@@ -3,7 +3,6 @@ import type { GoalView } from "@academorix/api";
 import { useAdminTeams, useTeamGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
-import { Card } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
@@ -13,7 +12,8 @@ import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytic
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
 import { TeamCombobox } from "../pickers";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { PageState } from "@/components/platform/page-states";
+import { Panel } from "../ui";
 import { GoalDetailDrawer, GoalRow } from "./goals-kit";
 
 /*
@@ -109,55 +109,57 @@ export function GoalsView() {
           </KpiStrip>
         ) : null}
 
-        {q.isError ? (
-          <Card>
-            <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-          </Card>
-        ) : !o ? (
-          <RowsSkeleton label={t("console.goals.loading")} rows={6} />
-        ) : (
-          <div className="space-y-5">
-            {shows("proposed") ? (
-              <GoalList
-                description={t("console.goals.team.proposalsHint")}
-                empty={t("console.goals.team.proposalsEmpty")}
-                why={t("console.goals.team.proposalsWhy")}
-                goals={o.proposals}
-                title={t("console.goals.team.proposals", { count: o.proposals.length })}
-                onOpen={open}
-              />
-            ) : null}
-            <div className="grid gap-5 xl:grid-cols-2">
-              {shows("behind") ? (
+        <PageState
+          error={q.error}
+          isPending={!o}
+          label={t("console.goals.loading")}
+          rows={6}
+          onRetry={() => void q.refetch()}
+        >
+          {o ? (
+            <div className="space-y-5">
+              {shows("proposed") ? (
                 <GoalList
-                  empty={t("console.goals.team.behindEmpty")}
-                  why={t("console.goals.team.behindWhy")}
-                  goals={o.behindGoals}
-                  title={t("console.goals.team.behind", { count: o.behindGoals.length })}
+                  description={t("console.goals.team.proposalsHint")}
+                  empty={t("console.goals.team.proposalsEmpty")}
+                  why={t("console.goals.team.proposalsWhy")}
+                  goals={o.proposals}
+                  title={t("console.goals.team.proposals", { count: o.proposals.length })}
                   onOpen={open}
                 />
               ) : null}
-              {shows("dueSoon") ? (
+              <div className="grid gap-5 xl:grid-cols-2">
+                {shows("behind") ? (
+                  <GoalList
+                    empty={t("console.goals.team.behindEmpty")}
+                    why={t("console.goals.team.behindWhy")}
+                    goals={o.behindGoals}
+                    title={t("console.goals.team.behind", { count: o.behindGoals.length })}
+                    onOpen={open}
+                  />
+                ) : null}
+                {shows("dueSoon") ? (
+                  <GoalList
+                    empty={t("console.goals.team.dueSoonEmpty")}
+                    why={t("console.goals.team.dueSoonWhy")}
+                    goals={o.dueSoonGoals}
+                    title={t("console.goals.team.dueSoon", { count: o.dueSoonGoals.length })}
+                    onOpen={open}
+                  />
+                ) : null}
+              </div>
+              {shows("achieved") ? (
                 <GoalList
-                  empty={t("console.goals.team.dueSoonEmpty")}
-                  why={t("console.goals.team.dueSoonWhy")}
-                  goals={o.dueSoonGoals}
-                  title={t("console.goals.team.dueSoon", { count: o.dueSoonGoals.length })}
+                  empty={t("console.goals.team.achievedEmpty")}
+                  why={t("console.goals.team.achievedWhy")}
+                  goals={o.recentlyAchieved}
+                  title={t("console.goals.team.achieved", { count: o.recentlyAchieved.length })}
                   onOpen={open}
                 />
               ) : null}
             </div>
-            {shows("achieved") ? (
-              <GoalList
-                empty={t("console.goals.team.achievedEmpty")}
-                why={t("console.goals.team.achievedWhy")}
-                goals={o.recentlyAchieved}
-                title={t("console.goals.team.achieved", { count: o.recentlyAchieved.length })}
-                onOpen={open}
-              />
-            ) : null}
-          </div>
-        )}
+          ) : null}
+        </PageState>
       </div>
       <GoalDetailDrawer goalId={openId} onClose={() => setOpenId(null)} />
     </PageShell>

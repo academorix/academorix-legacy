@@ -1,6 +1,10 @@
 import {
+  abVariantFor,
+  abVariantMessage,
+  AB_VARIANT_KEYS,
   copyFor,
   emptyResults,
+  pickAbWinner,
   nextAllowedSendAt,
   personalise,
   personaliseBlocks,
@@ -8,6 +12,9 @@ import {
   sendTimes,
   smsOptOutLine,
   underFrequencyCap,
+  type AbTest,
+  type AbVariantKey,
+  type AbVariantStats,
   type AudienceFilters,
   type CampaignResults,
   type CampaignSchedule,
@@ -70,6 +77,8 @@ export interface CampaignRecord {
   createdAt: Date;
   updatedAt: Date;
   version: number;
+  /** A/B test (row 2.74), or null. */
+  abTest: AbTest | null;
 }
 
 interface CampaignSqlRow {
@@ -96,12 +105,13 @@ interface CampaignSqlRow {
   created_at: Date;
   updated_at: Date;
   version: number;
+  ab_test: AbTest | null;
 }
 
 export const CAMPAIGN_COLUMNS = `id::text AS id, name, kind, state, audience_id::text AS audience_id, audience,
   audience_label, channels, template_id::text AS template_id, content, schedule, recipients, next_send_at,
   occurrence, created_by::text AS created_by, requested_by::text AS requested_by,
-  approved_by::text AS approved_by, approved_at, sent_at, cancelled_at, created_at, updated_at, version`;
+  approved_by::text AS approved_by, approved_at, sent_at, cancelled_at, created_at, updated_at, version, ab_test`;
 
 const d = (v: Date | null) => (v ? new Date(v) : null);
 const user = (v: string | null) => (v ? toPublicId("user", v) : null);
@@ -131,8 +141,30 @@ export function toCampaign(r: CampaignSqlRow): CampaignRecord {
     createdAt: new Date(r.created_at),
     updatedAt: new Date(r.updated_at),
     version: r.version,
+    abTest: r.ab_test ?? null,
   };
 }
+
+/** Channels any variant of the campaign may use (its own when there is no A/B test). */
+export function allChannels(c: Pick<CampaignRecord, "channels" | "abTest">): MarketingChannel[] {
+  const out = new Set<MarketingChannel>(c.channels);
+  for (const v of c.abTest?.variants ?? []) for (const ch of v.channels ?? []) out.add(ch);
+  return [...out];
+}
+
+/** The campaign as one variant renders it (test sends); an unknown key is the campaign itself. */
+export function abVariantMessageOf(
+  c: Pick<CampaignRecord, "name" | "content" | "channels" | "abTest">,
+  variant: string | null | undefined,
+): Pick<CampaignRecord, "name" | "content"> {
+  const key = (AB_VARIANT_KEYS as readonly string[]).includes(variant ?? "")
+    ? (variant as AbVariantKey)
+    : null;
+  return { name: c.name, content: abVariantMessage(c, c.abTest, key).content };
+}
+
+/** An A/B test still waiting for its winner (the rest of the audience gets nothing yet). */
+export const abUndecided = (c: Pick<CampaignRecord, "abTest">) => !!c.abTest && !c.abTest.winner;
 
 export async function loadCampaign(em: EntityManager, id: string): Promise<CampaignRecord | null> {
   const rows = await em.execute<CampaignSqlRow[]>(
@@ -221,6 +253,43 @@ export async function resultsFor(
     if (ch) ch.conversions += c.n;
   }
   return out;
+}
+
+/** Measures per A/B variant (sends carry their variant; conversions join on the send). */
+export async function abStatsFor(em: EntityManager, campaignId: string): Promise<AbVariantStats[]> {
+  const rows = await em.execute<
+    {
+      variant: string;
+      recipients: number;
+      sent: number;
+      delivered: number;
+      opened: number;
+      clicked: number;
+      conversions: number;
+    }[]
+  >(
+    `SELECT s.variant, count(DISTINCT s.user_id)::int AS recipients,
+            count(*) FILTER (WHERE s.status IN ('handed','sent','delivered'))::int AS sent,
+            count(*) FILTER (WHERE s.status = 'delivered')::int AS delivered,
+            count(*) FILTER (WHERE s.opened_at IS NOT NULL)::int AS opened,
+            count(*) FILTER (WHERE s.clicked_at IS NOT NULL)::int AS clicked,
+            (SELECT count(*) FROM campaign_conversions v
+              WHERE v.tenant_id = ?::uuid AND v.campaign_id = ?
+                AND v.send_id IN (SELECT id FROM sends x WHERE x.tenant_id = ?::uuid AND x.campaign_id = ? AND x.variant = s.variant))::int AS conversions
+       FROM sends s WHERE s.tenant_id = ?::uuid AND s.campaign_id = ? AND s.variant IS NOT NULL
+      GROUP BY s.variant ORDER BY s.variant`,
+    [
+      tid(em),
+      fromPublicId("campaign", campaignId),
+      tid(em),
+      fromPublicId("campaign", campaignId),
+      tid(em),
+      fromPublicId("campaign", campaignId),
+    ],
+  );
+  return rows
+    .filter((r) => (AB_VARIANT_KEYS as readonly string[]).includes(r.variant))
+    .map((r) => ({ ...r, key: r.variant as AbVariantKey }));
 }
 
 // --- rendering -----------------------------------------------------------------------------------
@@ -338,40 +407,30 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
     const occurrence = occurrenceKey(c);
     await withTenant(orm, { tenantID: tenantId }, async (em) => {
       const settings = await readSettings(em);
-      const ev = await evaluate(em, c.audience, c.channels, auth);
-      const at = nextAllowedSendAt(now, settings);
-      const recent = await recentSends(
-        em,
-        ev.pairs.map((p) => p.recipient.userId),
-        now,
-      );
-      for (const p of ev.pairs) {
-        const past = recent.get(`${p.recipient.userId}:${p.channel}`) ?? [];
-        const capped = !underFrequencyCap(past, now, settings.frequencyCap);
-        await em.execute(
-          `INSERT INTO sends (id, tenant_id, campaign_id, occurrence, user_id, channel, status, reason,
-                              scheduled_at, created_at, updated_at)
-           VALUES (?, ?::uuid, ?, ?, ?, ?, ?, ?, ?, now(), now())
-           ON CONFLICT (campaign_id, occurrence, user_id, channel) DO NOTHING`,
-          [
-            fromPublicId("marketingSend", newPublicId("marketingSend")),
-            tid(em),
-            fromPublicId("campaign", c.id),
-            occurrence,
-            fromPublicId("user", p.recipient.userId),
-            p.channel,
-            capped ? "skipped" : "queued",
-            capped ? "frequency_cap" : null,
-            at.toISOString(),
-          ],
-        );
-      }
+      const ev = await evaluate(em, c.audience, allChannels(c), auth);
+      // A/B test phase: only the test share gets a send now, each with its variant's channels.
+      const ab = abUndecided(c) ? c.abTest! : null;
+      const pairs = ab
+        ? ev.pairs.flatMap((p) => {
+            const variant = abVariantFor(c.id, p.recipient.userId, ab);
+            if (!variant) return [];
+            return abVariantMessage(c, ab, variant).channels.includes(p.channel)
+              ? [{ ...p, variant }]
+              : [];
+          })
+        : ev.pairs
+            .filter((p) => c.channels.includes(p.channel))
+            .map((p) => ({ ...p, variant: null as AbVariantKey | null }));
+      await insertSends(em, c.id, occurrence, pairs, now, settings);
       await em.execute(
-        `UPDATE campaigns SET recipients = ?, occurrence = ?, updated_at = now()
+        `UPDATE campaigns SET recipients = ?, occurrence = ?, updated_at = now(),
+                ab_test = CASE WHEN ab_test IS NULL THEN NULL
+                               ELSE jsonb_set(ab_test, '{decideAt}', to_jsonb(COALESCE(?::text, ab_test->>'decideAt'))) END
           WHERE id = ? AND tenant_id = ?::uuid`,
         [
           new Set(ev.pairs.map((p) => p.recipient.userId)).size,
           occurrence,
+          ab ? new Date(now.getTime() + ab.waitHours * 3_600_000).toISOString() : null,
           fromPublicId("campaign", c.id),
           tid(em),
         ],
@@ -381,6 +440,118 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
     await openSendJob(tenantId, c);
   }
   return due.length;
+}
+
+/** Queue one send per pair (skipped over the frequency cap); the UNIQUE key absorbs a re-run. */
+async function insertSends(
+  em: EntityManager,
+  campaignId: string,
+  occurrence: string,
+  pairs: readonly {
+    recipient: Recipient;
+    channel: MarketingChannel;
+    variant: AbVariantKey | null;
+  }[],
+  now: Date,
+  settings: MarketingSettings,
+): Promise<void> {
+  const at = nextAllowedSendAt(now, settings);
+  const recent = await recentSends(
+    em,
+    pairs.map((p) => p.recipient.userId),
+    now,
+  );
+  for (const p of pairs) {
+    const past = recent.get(`${p.recipient.userId}:${p.channel}`) ?? [];
+    const capped = !underFrequencyCap(past, now, settings.frequencyCap);
+    await em.execute(
+      `INSERT INTO sends (id, tenant_id, campaign_id, occurrence, user_id, channel, status, reason,
+                          scheduled_at, variant, created_at, updated_at)
+       VALUES (?, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?, now(), now())
+       ON CONFLICT (campaign_id, occurrence, user_id, channel) DO NOTHING`,
+      [
+        fromPublicId("marketingSend", newPublicId("marketingSend")),
+        tid(em),
+        fromPublicId("campaign", campaignId),
+        occurrence,
+        fromPublicId("user", p.recipient.userId),
+        p.channel,
+        capped ? "skipped" : "queued",
+        capped ? "frequency_cap" : null,
+        at.toISOString(),
+        p.variant,
+      ],
+    );
+  }
+}
+
+/**
+ * A/B tests whose wait is over and whose test sends are all handed: pick the winner on the set
+ * metric, then queue the winner for everyone in the audience who has no send yet (consent, the
+ * CRM blocker, quiet hours and the frequency cap apply as at any send). Audited
+ * `campaign.ab_winner`.
+ */
+async function decideAbTests(tenantId: string, now: Date): Promise<void> {
+  const orm = await getOrm();
+  const auth = system(tenantId);
+  const decided = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const rows = await em.execute<CampaignSqlRow[]>(
+      `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns c
+        WHERE c.tenant_id = ?::uuid AND c.state = 'sending' AND c.ab_test IS NOT NULL
+          AND c.ab_test->>'winner' IS NULL AND (c.ab_test->>'decideAt')::timestamptz <= ?
+          AND NOT EXISTS (SELECT 1 FROM sends s
+                           WHERE s.tenant_id = c.tenant_id AND s.campaign_id = c.id AND s.status = 'queued')`,
+      [tid(em), now.toISOString()],
+    );
+    const out: { c: CampaignRecord; winner: AbVariantKey; stats: AbVariantStats[] }[] = [];
+    if (rows.length === 0) return { out, rootPath: "" };
+    const settings = await readSettings(em);
+    for (const c of rows.map(toCampaign)) {
+      const stats = await abStatsFor(em, c.id);
+      const winner = pickAbWinner(stats, c.abTest!.metric);
+      // Guarded flip: a concurrent run that already decided changes nothing.
+      const flipped = await em.execute<{ id: string }[]>(
+        `UPDATE campaigns SET ab_test = ab_test || jsonb_build_object('winner', ?::text, 'decidedAt', ?::text),
+                updated_at = now(), version = version + 1
+          WHERE id = ? AND tenant_id = ?::uuid AND ab_test->>'winner' IS NULL
+          RETURNING id::text AS id`,
+        [winner, now.toISOString(), fromPublicId("campaign", c.id), tid(em)],
+      );
+      if (!flipped[0]) continue;
+      const msg = abVariantMessage(c, c.abTest, winner);
+      const ev = await evaluate(em, c.audience, msg.channels, auth);
+      const reached = await em.execute<{ user_id: string }[]>(
+        `SELECT DISTINCT user_id::text AS user_id FROM sends WHERE tenant_id = ?::uuid AND campaign_id = ?`,
+        [tid(em), fromPublicId("campaign", c.id)],
+      );
+      const tested = new Set(reached.map((r) => toPublicId("user", r.user_id)));
+      const rest = ev.pairs
+        .filter((p) => !tested.has(p.recipient.userId))
+        .map((p) => ({ ...p, variant: winner }));
+      await insertSends(em, c.id, c.occurrence ?? "once", rest, now, settings);
+      out.push({ c, winner, stats });
+    }
+    return { out, rootPath: await rootPathOf(em) };
+  });
+  for (const done of decided.out)
+    await recordSystemAudit(
+      tenantId,
+      {
+        action: "campaign.ab_winner",
+        target: { type: "campaign", id: done.c.id, label: done.c.name },
+        changes: [
+          { field: "winner", after: done.winner, class: "public" },
+          { field: "metric", after: done.c.abTest!.metric, class: "public" },
+          ...done.stats.map((s) => ({
+            field: `variant_${s.key}`,
+            after: `${s[done.c.abTest!.metric]}/${s.sent}`,
+            class: "public" as const,
+          })),
+        ],
+        dedupeKey: `campaign-ab-winner:${done.c.id}`,
+      },
+      decided.rootPath,
+    );
 }
 
 /** The member who sent the campaign: owner of its background job. */
@@ -477,10 +648,13 @@ interface DueSendRow {
   campaign_id: string;
   user_id: string;
   channel: string;
+  variant: AbVariantKey | null;
 }
 
 /** What the hand-off needs from a campaign or an automation. */
-type Sendable = Pick<CampaignRecord, "id" | "name" | "content" | "audience" | "channels">;
+type Sendable = Pick<CampaignRecord, "id" | "name" | "content" | "audience" | "channels"> & {
+  abTest?: AbTest | null;
+};
 
 /** An automation's message + its saved audience's filters (`automationUuid` is internal). */
 async function loadAutomationSendable(
@@ -519,7 +693,8 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
   const auth = system(tenantId);
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     const due = await em.execute<DueSendRow[]>(
-      `SELECT s.id::text AS id, s.campaign_id::text AS campaign_id, s.user_id::text AS user_id, s.channel
+      `SELECT s.id::text AS id, s.campaign_id::text AS campaign_id, s.user_id::text AS user_id, s.channel,
+              s.variant
          FROM sends s
          LEFT JOIN campaigns c ON c.id = s.campaign_id AND c.tenant_id = s.tenant_id
          LEFT JOIN automations a ON a.id = s.campaign_id AND a.tenant_id = s.tenant_id
@@ -540,7 +715,12 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
     // Recipient details (first name, language, team) — re-resolved now, never stored.
     const byCampaign = new Map<string, Map<string, Recipient>>();
     for (const [id, c] of campaigns) {
-      const ev = await evaluate(em, c.audience, c.channels, auth);
+      const ev = await evaluate(
+        em,
+        c.audience,
+        allChannels({ channels: c.channels, abTest: c.abTest ?? null }),
+        auth,
+      );
       byCampaign.set(id, new Map(ev.recipients.map((r) => [r.userId, r])));
     }
     const name = await academyName(tenantId);
@@ -564,11 +744,16 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
         continue;
       }
       const channel = row.channel as MarketingChannel;
-      const text = renderFor(c, channel, r.locale, {
-        first_name: r.firstName,
-        academy_name: name,
-        team_name: r.teamName,
-      });
+      const text = renderFor(
+        { name: c.name, content: abVariantMessage(c, c.abTest, row.variant).content },
+        channel,
+        r.locale,
+        {
+          first_name: r.firstName,
+          academy_name: name,
+          team_name: r.teamName,
+        },
+      );
       const token = channel === "email" ? `${tenantId}.${randomToken(24)}` : null;
       intents.push({
         row,
@@ -654,6 +839,7 @@ async function finish(tenantId: string, now: Date): Promise<void> {
     const rows = await em.execute<CampaignSqlRow[]>(
       `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns c
         WHERE c.tenant_id = ?::uuid AND state = 'sending'
+          AND (c.ab_test IS NULL OR c.ab_test->>'winner' IS NOT NULL)
           AND NOT EXISTS (SELECT 1 FROM sends s
                            WHERE s.tenant_id = c.tenant_id AND s.campaign_id = c.id AND s.status = 'queued')`,
       [tid(em)],
@@ -821,6 +1007,7 @@ async function runAutomations(tenantId: string, now: Date): Promise<void> {
 export async function dispatchTenant(tenantId: string, now = new Date()): Promise<number> {
   await claimDue(tenantId, now);
   await runAutomations(tenantId, now);
+  await decideAbTests(tenantId, now);
   const handed = await handDue(tenantId, now);
   await finish(tenantId, now);
   return handed;

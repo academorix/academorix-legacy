@@ -1,17 +1,8 @@
-import {
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Label,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { describeError } from "../refine/http-error";
+import { DecisionDialog } from "../crud/decision-dialog";
 
 export interface NoteDialogSpec {
   title: string;
@@ -36,83 +27,28 @@ export function NoteDialog({
   onClose: () => void;
 }) {
   const t = useT();
-  const [note, setNote] = useState("");
-  const [tried, setTried] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (spec) {
-      setNote("");
-      setTried(false);
-      setError(null);
-    }
-  }, [spec]);
-
-  const missing = Boolean(spec?.note?.required) && !note.trim();
-  const danger = spec?.tone === "danger";
-
-  const confirm = async () => {
-    if (!spec) return;
-    setTried(true);
-    if (missing) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await spec.run(note.trim());
-      onClose();
-    } catch (e) {
-      setError(describeError(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <AlertDialog.Backdrop isOpen={spec !== null} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[440px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>{spec?.title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <div className="type-small text-muted">{spec?.body}</div>
-            {spec?.note ? (
-              <TextField
-                className="w-full"
-                isInvalid={tried && missing}
-                isRequired={spec.note.required}
-                name="note"
-                value={note}
-                onChange={setNote}
-              >
-                <Label>{spec.note.label}</Label>
-                <TextArea className="w-full" rows={3} />
-                {spec.note.description ? <Description>{spec.note.description}</Description> : null}
-                <FieldError>{t("console.athletes.note.required")}</FieldError>
-              </TextField>
-            ) : null}
-            {error ? (
-              <p className="type-small text-danger" role="alert">
-                {error}
-              </p>
-            ) : null}
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("console.athletes.common.cancel")}
-            </Button>
-            <Button
-              isPending={busy}
-              variant={danger ? "danger" : "secondary"}
-              onPress={() => void confirm()}
-            >
-              {spec?.confirmLabel}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <DecisionDialog
+      body={spec?.body}
+      cancelLabel={t("console.athletes.common.cancel")}
+      confirmLabel={spec?.confirmLabel}
+      isOpen={spec !== null}
+      neutralVariant="secondary"
+      note={
+        spec?.note
+          ? {
+              name: "note",
+              label: spec.note.label,
+              hint: spec.note.description,
+              required: spec.note.required,
+              requiredMessage: t("console.athletes.note.required"),
+            }
+          : undefined
+      }
+      title={spec?.title}
+      tone={spec?.tone === "danger" ? "danger" : "default"}
+      onConfirm={(note) => (spec ? spec.run(note) : Promise.resolve())}
+      onOpenChange={(open) => !open && onClose()}
+    />
   );
 }

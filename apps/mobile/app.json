@@ -8,6 +8,92 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/brand/icon.png",
+    "locales": {
+      "ar": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "يُستخدَم عندما تختار تسجيل الصوت.",
+          "NSSpeechRecognitionUsageDescription": "يُستخدَم عندما تختار تحويل الكلام إلى نص."
+        }
+      },
+      "hi": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "यह तब उपयोग होता है जब आप ऑडियो रिकॉर्ड करना चुनते हैं।",
+          "NSSpeechRecognitionUsageDescription": "यह तब उपयोग होता है जब आप बोले हुए को टेक्स्ट में बदलना चुनते हैं।"
+        }
+      },
+      "ur": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "جب آپ آڈیو ریکارڈ کرنا منتخب کرتے ہیں تو یہ استعمال ہوتا ہے۔",
+          "NSSpeechRecognitionUsageDescription": "جب آپ بولی ہوئی بات کو متن میں تبدیل کرنا منتخب کرتے ہیں تو یہ استعمال ہوتا ہے۔"
+        }
+      },
+      "bn": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "আপনি অডিও রেকর্ড করতে বেছে নিলে এটি ব্যবহার করা হয়।",
+          "NSSpeechRecognitionUsageDescription": "আপনি কথাকে লেখায় রূপান্তর করতে বেছে নিলে এটি ব্যবহার করা হয়।"
+        }
+      },
+      "ml": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "നിങ്ങൾ ഓഡിയോ റെക്കോർഡ് ചെയ്യാൻ തിരഞ്ഞെടുക്കുമ്പോൾ ഇത് ഉപയോഗിക്കുന്നു.",
+          "NSSpeechRecognitionUsageDescription": "നിങ്ങൾ സംസാരം ടെക്സ്റ്റാക്കി മാറ്റാൻ തിരഞ്ഞെടുക്കുമ്പോൾ ഇത് ഉപയോഗിക്കുന്നു."
+        }
+      },
+      "fil": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Ginagamit kapag pinili mong mag-record ng audio.",
+          "NSSpeechRecognitionUsageDescription": "Ginagamit kapag pinili mong gawing text ang pagsasalita."
+        }
+      },
+      "fa": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "هنگامی که ضبط صدا را انتخاب می‌کنید استفاده می‌شود.",
+          "NSSpeechRecognitionUsageDescription": "هنگامی که تبدیل گفتار به متن را انتخاب می‌کنید استفاده می‌شود."
+        }
+      },
+      "ru": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Используется, когда вы решаете записать звук.",
+          "NSSpeechRecognitionUsageDescription": "Используется, когда вы решаете преобразовать речь в текст."
+        }
+      },
+      "zh-Hans": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "在你选择录制音频时使用。",
+          "NSSpeechRecognitionUsageDescription": "在你选择将语音转换为文字时使用。"
+        }
+      },
+      "fr": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Utilisé lorsque vous choisissez d’enregistrer du son.",
+          "NSSpeechRecognitionUsageDescription": "Utilisé lorsque vous choisissez de convertir la voix en texte."
+        }
+      },
+      "es": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Se usa cuando eliges grabar audio.",
+          "NSSpeechRecognitionUsageDescription": "Se usa cuando eliges convertir la voz en texto."
+        }
+      },
+      "pt-BR": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Usado quando você escolhe gravar áudio.",
+          "NSSpeechRecognitionUsageDescription": "Usado quando você escolhe transformar fala em texto."
+        }
+      },
+      "de": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Wird verwendet, wenn du dich für die Audioaufnahme entscheidest.",
+          "NSSpeechRecognitionUsageDescription": "Wird verwendet, wenn du dich dafür entscheidest, Sprache in Text umzuwandeln."
+        }
+      },
+      "tr": {
+        "ios": {
+          "NSMicrophoneUsageDescription": "Ses kaydetmeyi seçtiğinizde kullanılır.",
+          "NSSpeechRecognitionUsageDescription": "Konuşmayı metne dönüştürmeyi seçtiğinizde kullanılır."
+        }
+      }
+    },
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": false,
@@ -148,14 +234,14 @@
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Academorix uses the microphone only while you record a voice message in a conversation or dictate a question to Academorix AI. Dictation is turned into text on this device.",
-          "speechRecognitionPermission": "Academorix turns your dictation into text on this device for Academorix AI. Only the text is sent."
+          "microphonePermission": "Used when you choose to record audio.",
+          "speechRecognitionPermission": "Used when you choose to turn speech into text."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Academorix uses the microphone only while you record a voice message in a conversation or dictate a question to Academorix AI. Dictation is turned into text on this device.",
+          "microphonePermission": "Used when you choose to record audio.",
           "recordAudioAndroid": true
         }
       ],

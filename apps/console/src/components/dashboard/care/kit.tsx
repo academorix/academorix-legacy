@@ -124,7 +124,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
       <svg
         ref={ref}
         aria-label={t("console.care.care.kit.signatureBox")}
-        className="h-32 w-full touch-none rounded-md border border-border bg-surface"
+        className="h-32 w-full touch-none rounded-surface border border-border bg-surface"
         preserveAspectRatio="none"
         role="img"
         viewBox="0 0 300 100"

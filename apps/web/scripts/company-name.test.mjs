@@ -9,8 +9,10 @@
  *      README.md, AGENTS.md and REMAINING-TASKS.md;
  *   2. `apps/studio/seed/change-legal-v1.ndjson` when the seed has written it (it is not committed).
  *
- * Legal text v1.0 is the one exception (it changes with v1.0.1, ACA-2138), by path and by exact
- * string only: see `ALLOWLIST`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`.
+ * Legal text v1.0 follows the rule too (25 Nov 2026): it holds no company form. Its governing law
+ * (the Emirate of Ras Al Khaimah, counsel's choice for v1.0.1, ACA-2138) is the one thing that may
+ * still match, by path and by exact string only, and never next to a company form: see
+ * `EMIRATE_ONLY`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -23,7 +25,9 @@ import { fileURLToPath } from "node:url";
 
 import {
   ALLOWLIST,
+  COMPANY_FORMS,
   COMPANY_NAME,
+  EMIRATE_ONLY,
   FORBIDDEN,
   LEGAL_TEXT_PATHS,
   SCOPE,
@@ -31,6 +35,7 @@ import {
   documentViolations,
   holdsLegalText,
   isAllowlisted,
+  isEmirateOnly,
   isLegalTextDocument,
   legalTextStrings,
   violations,
@@ -51,8 +56,8 @@ const SKIP = new Set([
   "target",
 ]);
 const LEGAL = legalTextStrings();
-/** A sentence of legal text v1.0 that names the former company (until v1.0.1). */
-const V1_SENTENCE = [...LEGAL].find((s) => /FZ-LLC/.test(s) && !s.includes('"'));
+/** A sentence of legal text v1.0 that still names the former emirate: the governing law. */
+const V1_SENTENCE = [...LEGAL].find((s) => /Ras Al Khaimah/.test(s) && !s.includes('"'));
 /** The /legal hub's cards for the three v1.0 documents (`legalCardSummary`, `docs/legal.ts`). */
 const CARD_SUMMARIES = [
   "The agreement between Academorix and the academies that use it.",
@@ -132,8 +137,8 @@ test("the pattern tells the company's name from the former forms and licence det
 });
 
 test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file, by exact key", () => {
-  assert.ok(V1_SENTENCE, "legal text v1.0 still names the former company (until v1.0.1)");
-  const translated = `translated ${COMPANY_NAME.replace("LLC", "FZ-LLC")}`;
+  assert.ok(V1_SENTENCE, "legal text v1.0 still names the former emirate (the governing law)");
+  const translated = `translated ${COMPANY_NAME}, the laws of Ras Al Khaimah`;
   const entry = `  ${JSON.stringify(V1_SENTENCE)}:\n    ${JSON.stringify(translated)},`;
   const inline = `    ${JSON.stringify(V1_SENTENCE)}: ${JSON.stringify(translated)},`;
   for (const path of [
@@ -145,11 +150,29 @@ test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file,
     assert.deepEqual(violations(inline, LEGAL, path), [], path);
   }
   // A key that is only part of a v1.0 sentence is not exempt, even in a dictionary.
-  const part = V1_SENTENCE.slice(0, V1_SENTENCE.indexOf("FZ-LLC") + "FZ-LLC".length);
+  const part = V1_SENTENCE.slice(
+    0,
+    V1_SENTENCE.indexOf("Ras Al Khaimah") + "Ras Al Khaimah".length,
+  );
   assert.deepEqual(
     violations(`    ${JSON.stringify(part)}: "x",`, LEGAL, "apps/web/public/i18n/de.json"),
     [1],
   );
+  // The exemption is the emirate only: a company form in the translation of a v1.0 sentence fails.
+  for (const bad of [
+    "Figentra Technologies FZ-LLC",
+    "RAKEZ licence 47034892",
+    "a free zone company",
+  ])
+    assert.deepEqual(
+      violations(
+        `    ${JSON.stringify(V1_SENTENCE)}: ${JSON.stringify(`${bad} ${COMPANY_NAME}`)},`,
+        LEGAL,
+        "apps/web/public/i18n/de.json",
+      ),
+      [1],
+      bad,
+    );
   assert.deepEqual(
     violations(
       `  "Academorix is a brand of Figentra Technologies FZ-LLC.": "x",`,
@@ -205,7 +228,8 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
       JSON.stringify(legalEntity),
     );
   // Even when the string is a part of legal text v1.0 (no substring exemption).
-  assert.ok(V1_SENTENCE.includes("Figentra Technologies FZ-LLC"));
+  assert.ok(V1_SENTENCE.includes("Ras Al Khaimah"));
+  assert.equal(documentViolations(settings({ legalName: V1_SENTENCE }), LEGAL).length, 1);
   // A page (the /legal hub) never holds a v1.0 sentence, whole or in part.
   const hub = {
     _type: "page",
@@ -221,6 +245,16 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
     assert.deepEqual(documentViolations(doc, LEGAL), [], _id);
     const edited = { ...doc, summary: `${V1_SENTENCE} Licence 47034892.` };
     assert.equal(documentViolations(edited, LEGAL).length, 1, _id);
+    // Not even a string of legal text may hold a company form.
+    const legal = new Set([
+      ...LEGAL,
+      "Figentra Technologies FZ-LLC runs Academorix, in Ras Al Khaimah.",
+    ]);
+    const former = {
+      ...doc,
+      summary: "Figentra Technologies FZ-LLC runs Academorix, in Ras Al Khaimah.",
+    };
+    assert.equal(documentViolations(former, legal).length, 1, _id);
   }
   // The draft documents (cookies, delete account) are held to the rule in full.
   const cookies = { _type: "legal", _id: "legal-cookies", summary: V1_SENTENCE };
@@ -228,12 +262,45 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
   assert.equal(documentViolations(cookies, LEGAL).length, 1);
 });
 
+test("legal text v1.0 holds no company form: only its governing-law emirate is left", () => {
+  assert.ok(LEGAL.size > 500, "the legal modules are read");
+  const formed = [...LEGAL].filter((s) => COMPANY_FORMS.test(s));
+  assert.deepEqual(formed, [], "a legal v1.0 string names a former company form");
+  const mentionsCompany = [...LEGAL].filter((s) => s.includes(COMPANY_NAME));
+  assert.ok(mentionsCompany.length >= 10, "the text names Figentra Technologies LLC");
+  // Its sources, in both languages, hold no company form on any line (the emirate may stay).
+  for (const f of readdirSync(resolve(ROOT, "docs/legal/v1.0")).filter((n) => n.endsWith(".md"))) {
+    if (f === "CHANGES.md") continue;
+    const text = readFileSync(resolve(ROOT, "docs/legal/v1.0", f), "utf8");
+    assert.deepEqual(violations(text, LEGAL, `docs/legal/v1.0/${f}`), [], f);
+    assert.equal(text.includes("FZ-LLC"), false, f);
+  }
+  // A planted company form in a legal source fails, where the emirate alone does not.
+  const terms = readFileSync(resolve(ROOT, "docs/legal/v1.0/terms.en.md"), "utf8");
+  const planted = terms.replace(COMPANY_NAME, "Figentra Technologies FZ-LLC");
+  assert.notEqual(planted, terms);
+  assert.equal(violations(planted, LEGAL, "docs/legal/v1.0/terms.en.md").length >= 1, true);
+  assert.deepEqual(
+    violations("the courts of the Emirate of Ras Al Khaimah", LEGAL, "docs/legal/v1.0/terms.en.md"),
+    [],
+  );
+});
+
 test("the allowlists give a reason for every path and keep legal v1.0 and the pilot agreement out", () => {
-  for (const [path, reason] of [...Object.entries(ALLOWLIST), ...Object.entries(LEGAL_TEXT_PATHS)])
+  for (const [path, reason] of [
+    ...Object.entries(ALLOWLIST),
+    ...Object.entries(EMIRATE_ONLY),
+    ...Object.entries(LEGAL_TEXT_PATHS),
+  ])
     assert.ok(reason.length > 20, path);
+  // Only the drafting log is skipped; the legal text itself is read, with the emirate allowed.
   assert.equal(isAllowlisted("docs/legal/v1.0/CHANGES.md"), true);
-  assert.equal(isAllowlisted("docs/legal/v1.0/terms.en.md"), true);
-  assert.equal(isAllowlisted("docs/legal/pilot-agreement.md"), true);
+  assert.equal(isAllowlisted("docs/legal/v1.0/terms.en.md"), false);
+  assert.equal(isEmirateOnly("docs/legal/v1.0/terms.en.md"), true);
+  assert.equal(isAllowlisted("docs/legal/pilot-agreement.md"), false);
+  assert.equal(isEmirateOnly("docs/legal/pilot-agreement.md"), true);
+  assert.equal(isEmirateOnly("apps/web/lib/marketing/content/docs/legal-v1.generated.ts"), true);
+  assert.equal(isEmirateOnly("apps/web/lib/marketing/content/docs/about.ts"), false);
   assert.equal(isAllowlisted("docs/legal/company-facts.md"), false);
   assert.equal(isAllowlisted("apps/web/lib/marketing/content/docs/about.ts"), false);
   for (const s of [

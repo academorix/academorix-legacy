@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { ResourceKpis, Notice } from "@/components/platform";
 import {
   newIdempotencyKey,
@@ -11,6 +12,7 @@ import {
 } from "@academorix/api";
 import {
   useDecideExpenses,
+  useFileDownloadUrl,
   useFileUpload,
   useExpenses,
   useFinanceSetup,
@@ -49,13 +51,15 @@ import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { FileLinkList } from "@/components/platform/files/file-link-list";
 import { OcrReview } from "@/components/platform/files/ocr-review";
 import { notify } from "@/components/platform/notify";
+import { placeActions, useActionRunner, type ActionDef } from "@/components/platform/actions";
+import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { moneyTotals } from "../labels";
 import { PageShell, PageTabs } from "../layout";
-import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
+import { DetailSkeleton, ErrorNote } from "../ui";
 import {
   formatDateTime,
   money,
@@ -64,9 +68,11 @@ import {
   NotePrompt,
   useCommerceToasts,
 } from "../commerce/kit";
+import { claimOrThrow } from "./claim-result";
 import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from "./kit";
 import { fieldHelp } from "../help/registry";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { academyToday } from "../datetime";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -128,7 +134,7 @@ function DecisionCell({ e }: { e: ExpenseView }) {
         aria-label={t("console.finance.expenses.decision.cantAria", {
           reason: e.can.blocker ?? t("console.finance.expenses.decision.notAllowed"),
         })}
-        className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
         <Chip size="sm" variant="soft">
           <Chip.Label>{t("console.finance.expenses.decision.someoneElse")}</Chip.Label>
@@ -234,6 +240,7 @@ const expenseColumns = (t: Translate): readonly ResourceColumn<ExpenseView>[] =>
           <Paperclip aria-hidden className="size-3.5" />
           <span className="sr-only">{t("console.finance.expenses.receiptAttachedSr")} </span>
           <span className="max-w-32 truncate">{e.receipt.name}</span>
+          <ReceiptScan fileId={e.receipt.fileId as Id<"file">} />
         </span>
       ) : (
         <span className="text-muted">{t("console.finance.expenses.none")}</span>
@@ -701,7 +708,7 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
           {setup.categories.map((c) => (
             <li
               key={c.id}
-              className="flex items-center justify-between rounded-md border border-separator px-3 py-2"
+              className="flex items-center justify-between rounded-surface border border-separator px-3 py-2"
             >
               <span>
                 {c.name}
@@ -718,6 +725,49 @@ function VendorsTab({ setup }: { setup: FinanceSetup }) {
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+/** The receipt's scan as an icon and a word; a held-back file says why. */
+function ReceiptScan({ fileId }: { fileId: Id<"file"> }) {
+  const scan = useFileScan(fileId);
+  return <FileScanChip state={scan.state} />;
+}
+
+/** The signed link, only mounted once the file is clean. */
+function ReceiptOpen({ fileId, name }: { fileId: Id<"file">; name: string }) {
+  const t = useT();
+  const url = useFileDownloadUrl(fileId);
+  return url.data ? (
+    <a
+      aria-label={t("console.money.r165.receipt.openA11y", { name })}
+      className="type-small text-accent underline"
+      href={url.data.url}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {t("console.money.r165.receipt.open")}
+    </a>
+  ) : null;
+}
+
+/** The receipt in a claim: name, scan state in words, and a link that opens only a clean file. */
+function ReceiptPanel({ receipt }: { receipt: FileRef }) {
+  const t = useT();
+  const scan = useFileScan(receipt.fileId as Id<"file">);
+  const help = fileScanHelpKey(scan.state);
+  return (
+    <div className="space-y-1.5">
+      <p className="inline-flex flex-wrap items-center gap-2">
+        <Paperclip aria-hidden className="size-4" />
+        <span>{receipt.name}</span>
+        <FileScanChip state={scan.state} />
+        {scan.canOpen ? (
+          <ReceiptOpen fileId={receipt.fileId as Id<"file">} name={receipt.name} />
+        ) : null}
+      </p>
+      {help ? <p className="type-small text-muted">{t(help)}</p> : null}
     </div>
   );
 }
@@ -785,34 +835,42 @@ export function ExpensesView() {
       title={t("console.finance.expenses.title")}
       variant="list"
     >
-      {setup.isError ? (
-        <ErrorNote error={setup.error} onRetry={() => void setup.refetch()} />
-      ) : !s ? (
-        <RowsSkeleton label={t("console.finance.expenses.loading")} rows={8} />
-      ) : !view.can ? (
-        <ExpensesTab setup={s} />
-      ) : (
-        <PageTabs
-          ariaLabel={t("console.finance.expenses.views")}
-          value={tab}
-          onChange={(k) => setParams(k === "expenses" ? {} : { tab: String(k) }, { replace: true })}
-          tabs={[
-            { id: "expenses", label: t("console.finance.expenses.tab.expenses") },
-            { id: "recurring", label: t("console.finance.expenses.tab.recurring") },
-            { id: "vendors", label: t("console.finance.expenses.tab.vendors") },
-          ]}
-        >
-          <PageTabs.Panel className="pt-4" id="expenses">
+      <PageState
+        error={setup.error}
+        isPending={!s}
+        label={t("console.finance.expenses.loading")}
+        onRetry={() => void setup.refetch()}
+        rows={8}
+      >
+        {s ? (
+          !view.can ? (
             <ExpensesTab setup={s} />
-          </PageTabs.Panel>
-          <PageTabs.Panel className="pt-4" id="recurring">
-            <RecurringTab />
-          </PageTabs.Panel>
-          <PageTabs.Panel className="pt-4" id="vendors">
-            <VendorsTab setup={s} />
-          </PageTabs.Panel>
-        </PageTabs>
-      )}
+          ) : (
+            <PageTabs
+              ariaLabel={t("console.finance.expenses.views")}
+              value={tab}
+              onChange={(k) =>
+                setParams(k === "expenses" ? {} : { tab: String(k) }, { replace: true })
+              }
+              tabs={[
+                { id: "expenses", label: t("console.finance.expenses.tab.expenses") },
+                { id: "recurring", label: t("console.finance.expenses.tab.recurring") },
+                { id: "vendors", label: t("console.finance.expenses.tab.vendors") },
+              ]}
+            >
+              <PageTabs.Panel className="pt-4" id="expenses">
+                <ExpensesTab setup={s} />
+              </PageTabs.Panel>
+              <PageTabs.Panel className="pt-4" id="recurring">
+                <RecurringTab />
+              </PageTabs.Panel>
+              <PageTabs.Panel className="pt-4" id="vendors">
+                <VendorsTab setup={s} />
+              </PageTabs.Panel>
+            </PageTabs>
+          )
+        ) : null}
+      </PageState>
     </PageShell>
   );
 }
@@ -823,7 +881,7 @@ export function ExpenseDetailRoute() {
   const t = useT();
   const { id } = useParams();
   return (
-    <RouteDrawer ariaLabel={t("console.finance.expenses.detail.title")} size="md">
+    <RouteDrawer kind="expense" ariaLabel={t("console.finance.expenses.detail.title")} size="md">
       <ExpenseDetail id={id} />
     </RouteDrawer>
   );
@@ -836,6 +894,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
   const decide = useDecideExpenses();
   const pay = usePayExpenses();
   const [rejecting, setRejecting] = useState(false);
+  const runner = useActionRunner();
   if (q.isError)
     return (
       <ResourceDrawer cancelLabel={CLOSE(t)} title={t("console.finance.expenses.detail.title")}>
@@ -855,12 +914,58 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
         <p className="text-muted">{t("console.finance.expenses.detail.notFound")}</p>
       </ResourceDrawer>
     );
-  const approveIt = async () => {
-    const r = await runBulk(
-      () => decide.mutateAsync({ expenseIds: [e.id as ExpenseId], approve: true }),
-      "approved",
-    );
-    return r;
+  // Approving a claim tells the person who submitted it (`people`); paying it moves money to
+  // them or a vendor (`money`); rejecting asks for the reason in its own sheet (R1-11).
+  const claimActions: ActionDef<ExpenseView>[] = [
+    {
+      id: "approve-claim",
+      label: t("console.finance.expenses.action.approve"),
+      needs: "one",
+      cost: "people",
+      allowed: e.status === "submitted" && e.can.decide,
+      audience: () => 1,
+      confirm: ([x]) => ({
+        title: t("console.money.r165.approve.title", { number: x?.number ?? "" }),
+        body: t("console.money.r165.approve.body", {
+          amount: money(x!.total),
+          name: x?.submittedByName ?? "",
+        }),
+        confirmLabel: t("console.finance.expenses.action.approve"),
+        tone: "default",
+      }),
+      done: ([x]) => t("console.money.r165.approve.done", { number: x?.number ?? "" }),
+      run: ([x]) =>
+        claimOrThrow(decide.mutateAsync({ expenseIds: [x!.id as ExpenseId], approve: true })),
+    },
+    {
+      id: "reject-claim",
+      label: t("console.finance.expenses.action.reject"),
+      needs: "one",
+      cost: "people",
+      tone: "danger",
+      collects: true,
+      allowed: e.status === "submitted" && e.can.decide,
+      audience: () => 1,
+      run: () => setRejecting(true),
+    },
+    {
+      id: "pay-claim",
+      label:
+        e.payee.kind === "staff"
+          ? t("console.finance.expenses.action.markReimbursed")
+          : t("console.finance.expenses.action.markPaid"),
+      needs: "one",
+      cost: "money",
+      allowed: e.status === "approved" && e.can.pay,
+      amount: ([x]) => x?.total ?? null,
+      subject: ([x]) => x?.payee.name ?? "",
+      done: ([x]) => t("console.money.r165.pay.done", { number: x?.number ?? "" }),
+      run: ([x]) => claimOrThrow(pay.mutateAsync({ expenseIds: [x!.id as ExpenseId] })),
+    },
+  ];
+  const runClaim = (actionId: string) => {
+    const placed = placeActions(claimActions, "record", [e]).find((a) => a.id === actionId);
+    if (placed) void runner.run(placed, [e], { spot: "record", anchor: "menu" });
   };
   return (
     <>
@@ -872,7 +977,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
             ? {
                 label: t("console.finance.expenses.action.approve"),
                 isPending: decide.isPending,
-                onPress: () => void approveIt(),
+                onPress: () => runClaim("approve-claim"),
               }
             : e.status === "approved" && e.can.pay
               ? {
@@ -881,11 +986,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
                       ? t("console.finance.expenses.action.markReimbursed")
                       : t("console.finance.expenses.action.markPaid"),
                   isPending: pay.isPending,
-                  onPress: () =>
-                    void runBulk(
-                      () => pay.mutateAsync({ expenseIds: [e.id as ExpenseId] }),
-                      "paid",
-                    ),
+                  onPress: () => runClaim("pay-claim"),
                 }
               : undefined
         }
@@ -895,7 +996,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
                 {
                   label: t("console.finance.expenses.action.reject"),
                   variant: "danger-soft",
-                  onPress: () => setRejecting(true),
+                  onPress: () => runClaim("reject-claim"),
                 },
               ]
             : undefined
@@ -904,6 +1005,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
         title={`${e.number} · ${money(e.total)}`}
       >
         <div className="space-y-6">
+          {runner.host}
           {e.status === "submitted" && e.can.blocker ? (
             <Notice kind="warning">{e.can.blocker}</Notice>
           ) : null}
@@ -945,11 +1047,7 @@ function ExpenseDetail({ id }: { id: string | undefined }) {
           />
           <DrawerSection title={t("console.finance.expenses.detail.receipt")}>
             {e.receipt ? (
-              <p className="inline-flex items-center gap-1.5">
-                <Paperclip aria-hidden className="size-4" />
-                <span>{e.receipt.name}</span>
-                <span className="type-small text-muted">({e.receipt.fileId})</span>
-              </p>
+              <ReceiptPanel receipt={e.receipt} />
             ) : (
               <p className="text-muted">{t("console.finance.expenses.detail.noReceipt")}</p>
             )}
@@ -1025,7 +1123,7 @@ interface ExpenseValues extends Record<string, unknown> {
   idempotencyKey: string;
 }
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 const rateOf = (s: FinanceSetup, id: string) => s.vatRates.find((r) => r.id === id)?.bps ?? 0;
 
 /** The receipt slot: uploads straight to the private bucket (purpose `expense_receipt`), keeps only a reference. */

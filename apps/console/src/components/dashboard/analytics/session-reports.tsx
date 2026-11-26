@@ -11,6 +11,7 @@ import { useI18n } from "@/lib/i18n";
 import { downloadCsv, toCsv } from "../crud/csv";
 import { ViewSegment } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { academyToday } from "../datetime";
 
 /*
  * Spec 058 E.41 — session reports for finance (entitlements.view): utilisation and earned
@@ -23,8 +24,7 @@ const PERIODS = ["7", "30", "90"] as const;
 type Period = (typeof PERIODS)[number];
 const GROUPS: readonly SessionReportGroup[] = ["programme", "coach", "venue", "kind"];
 
-const day = (offset: number) =>
-  new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+const day = (offset: number) => academyToday(new Date(Date.now() + offset * 86_400_000));
 
 const moneyList = (list: SessionReport["rows"][number]["earned"]) =>
   list.length ? list.map((m) => formatMoney(money(m.amountMinor, m.currency))).join(" · ") : "—";

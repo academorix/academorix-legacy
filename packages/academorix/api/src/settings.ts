@@ -35,6 +35,73 @@ export interface AccountAcademy {
   dataRegion: DataRegionId;
 }
 
+export type OrganizationRole = "owner" | "admin" | "viewer";
+
+/** An academy inside an organization of the switcher. `member`: the caller can open it. */
+export interface OrganizationAcademy extends AccountAcademy {
+  member: boolean;
+}
+
+/**
+ * One organization in the switcher (`GET /me/organizations`). `role` is null when the caller
+ * reaches it only through an academy membership. The `can*` flags are the server's answer.
+ */
+export interface MyOrganization {
+  id: string;
+  name: string;
+  role: OrganizationRole | null;
+  academies: OrganizationAcademy[];
+  canCreateAcademy: boolean;
+  canManageMembers: boolean;
+  canRename: boolean;
+  canMoveAcademies: boolean;
+}
+
+/** One academy's figures in the organization home. Money: integer minor units of `currency`. */
+export interface OrganizationAcademyRollup {
+  tenantId: string;
+  name: string;
+  slug: string;
+  status: string;
+  dataRegion: string;
+  currency: string;
+  activeAthletes: number;
+  overdueInvoices: number;
+  overdueMinor: number;
+  collected30dMinor: number;
+  /** A count; null when the reader may not see it. */
+  safeguardingConcerns30d: number | null;
+  /** null = the first refresh is pending. */
+  refreshedAt: string | null;
+}
+
+/** `GET /organizations/:id/home` */
+export interface OrganizationHome {
+  organization: { id: string; name: string; role: OrganizationRole };
+  academies: OrganizationAcademyRollup[];
+  totals: {
+    academies: number;
+    activeAthletes: number;
+    overdueInvoices: number;
+    safeguardingConcerns30d: number | null;
+    /** Never summed across currencies. */
+    money: { currency: string; overdueMinor: number; collected30dMinor: number }[];
+  };
+}
+
+/** A member of an organization (`GET /organizations/:id/members`). */
+export interface OrganizationMember {
+  userId: string;
+  name: string;
+  email: string;
+  role: OrganizationRole;
+  /** `ten_…` ids; null = every academy of the organization. */
+  academyIds: string[] | null;
+  pending: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Settings values for one settings page at one scope. */
 export type SettingsValues = Record<string, string | number | boolean | readonly string[] | null>;
 
@@ -111,6 +178,12 @@ export interface SettingsApi {
   }): Promise<{ url: string; expiresAt: string }>;
   /** `GET /account/academies` */
   accountAcademies(): Promise<readonly AccountAcademy[]>;
+  /** `GET /me/organizations` — the switcher; needs no active academy. */
+  myOrganizations(): Promise<readonly MyOrganization[]>;
+  /** `GET /organizations/:id/home` — figures per academy in reach; the server decides who reads. */
+  organizationHome(id: string): Promise<OrganizationHome>;
+  /** `GET /organizations/:id/members` — owners / admins only (anyone else is refused). */
+  organizationMembers(id: string): Promise<readonly OrganizationMember[]>;
   /** `GET /settings/:key` — `key` = `<scopeId|tenant>:<page>`. */
   scopeSettings(key: string): Promise<SettingsValues>;
   /** `PATCH /settings/:key` — merges `values` into the stored ones. */

@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import { isApiError } from "@academorix/api";
 import {
   useAcademyClosure,
@@ -28,6 +29,7 @@ import { formatDate } from "../format";
 import { EntityCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErasureProgress } from "./erasure-progress";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -58,14 +60,7 @@ export function DataRegionRows() {
           <>
             {t("console.settings.privacy.regionRowBody")}
             {hosting ? ` ${hosting.note}` : ""}{" "}
-            <a
-              className="text-link underline-offset-4 hover:underline"
-              href={DATA_REGION_HELP_URL}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {t("dataRegion.helpLink")}
-            </a>
+            <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
           </>
         }
         label={t("dataRegion.storedIn")}
@@ -187,10 +182,20 @@ export function CloseAcademyBody() {
   const c = closure.data;
 
   if (c.status === "erased")
-    return <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>
+        <ErasureProgress closure={c} />
+      </div>
+    );
 
   if (c.status === "erasing")
-    return <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>
+        <ErasureProgress closure={c} />
+      </div>
+    );
 
   if (c.status === "closing")
     return (
@@ -200,6 +205,7 @@ export function CloseAcademyBody() {
             date: c.eraseAfter ? formatDate(c.eraseAfter) : "",
           })}
         </p>
+        <ErasureProgress closure={c} />
         <Button
           isPending={cancel.isPending}
           variant="secondary"

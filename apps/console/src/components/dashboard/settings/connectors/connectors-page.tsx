@@ -28,6 +28,7 @@ import { Button, Card, SearchField, Tabs } from "@heroui/react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { ActivityTimeline } from "@/components/platform/activity-timeline";
 import { StatusChip as ToneStatusChip, type StatusTone } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
@@ -35,8 +36,12 @@ import { pathEnabled } from "@/lib/modules";
 
 import { AuditEventDrawer } from "../../audit";
 import { actionLabel, changeSummary, formatWhen, roleLabel } from "../../audit/kit";
+import { AppProvides, AppsStore } from "../../apps/apps-store";
+import type { AppEntry } from "../../apps/apps-model";
+import { EmailSenderPanel, WhatsAppSenderPanel } from "./senders-panels";
 import { ErrorNote, RowsSkeleton } from "../../ui";
 import { EmptyState } from "@/components/platform/empty-state";
+import { Notice } from "@/components/platform/notice";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";
 import {
   calendarAccounts,
@@ -185,7 +190,35 @@ function StatusChip({ status }: { status: ConnectorStatus | ConnectorAccount["st
   );
 }
 
+/** The apps the new Apps screens show: the connectors, their states in sentences. */
+function useAppEntries(): AppEntry[] {
+  const t = useT();
+  const states = useConnectorStates();
+  return visible().map((c) => {
+    const reason = states[c.id].reason;
+    return {
+      id: c.id,
+      name: c.name,
+      description: t(c.description),
+      category: c.category,
+      provides: c.unlocks,
+      status: states[c.id].status,
+      reason: reason ? ("text" in reason ? reason.text : t(reason.key, reason.values)) : null,
+      ...(c.configHref ? { configHref: c.configHref } : {}),
+    };
+  });
+}
+
+/** Under the new frame (`console.shell.v2`) this page is Apps; the old shell keeps the grid. */
 export function ConnectorsPage() {
+  return useShellV2() ? <AppsPage /> : <LegacyConnectorsPage />;
+}
+
+function AppsPage() {
+  return <AppsStore apps={useAppEntries()} />;
+}
+
+function LegacyConnectorsPage() {
   const t = useT();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
@@ -233,7 +266,7 @@ export function ConnectorsPage() {
                   ) : (
                     <button
                       aria-label={t("console.settings.connectors.open", { name: c.name })}
-                      className="flex h-full w-full flex-col gap-2 rounded-inherit p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="flex h-full w-full flex-col gap-2 rounded-inherit p-4 text-start outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
                       type="button"
                       onClick={() => void navigate(`/settings/integrations/${c.id}`)}
                     >
@@ -277,6 +310,8 @@ export function ConnectorDetailPage() {
   const navigate = useNavigate();
   const { connectorId } = useParams();
   const states = useConnectorStates();
+  const v2 = useShellV2();
+  const entries = useAppEntries();
   const c = connectorById(connectorId);
   const back = (
     <p className="type-small -mt-3">
@@ -285,7 +320,7 @@ export function ConnectorDetailPage() {
         to="/settings/integrations"
       >
         <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />{" "}
-        {t("console.settings.connectors.back")}
+        {v2 ? t("console.apps.r172.allApps") : t("console.settings.connectors.back")}
       </Link>
     </p>
   );
@@ -302,6 +337,7 @@ export function ConnectorDetailPage() {
 
   const { status, reason, accounts } = states[c.id];
   const Icon = ICONS[c.id];
+  const entry = v2 ? entries.find((e) => e.id === c.id) : undefined;
   return (
     <SettingsPage
       actions={
@@ -359,6 +395,9 @@ export function ConnectorDetailPage() {
               </p>
             ) : null}
           </SettingsCard>
+          {entry ? <AppProvides app={entry} apps={entries} /> : null}
+          {c.id === "whatsapp" ? <WhatsAppSenderPanel /> : null}
+          {c.id === "resend" ? <EmailSenderPanel /> : null}
           {c.access ? (
             <SettingsCard
               helper={t("console.settings.connectors.accessHelper")}
@@ -381,9 +420,14 @@ export function ConnectorDetailPage() {
             title={t("console.settings.connectors.tab.settings")}
           >
             {c.configHref ? (
-              <Button size="sm" variant="secondary" onPress={() => void navigate(c.configHref!)}>
-                {t("console.settings.connectors.openSettings", { name: c.name })}
-              </Button>
+              <div className="space-y-3">
+                <Notice kind="info" title={t("console.settings.connectors.secretsTitle")}>
+                  {t("console.settings.connectors.secretsNote")}
+                </Notice>
+                <Button size="sm" variant="secondary" onPress={() => void navigate(c.configHref!)}>
+                  {t("console.settings.connectors.openSettings", { name: c.name })}
+                </Button>
+              </div>
             ) : (
               <p className="type-small text-muted">{t("console.settings.connectors.soonNote")}</p>
             )}

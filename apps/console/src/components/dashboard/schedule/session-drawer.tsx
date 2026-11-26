@@ -1,6 +1,6 @@
 import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
@@ -29,9 +29,9 @@ export function SessionDrawer({
   const wide = useMediaQuery("(min-width: 900px)");
   const reduce = useReducedMotion();
   // Keep the last session so the sheet's exit animation still has content.
-  const last = useRef(session);
-  if (session) last.current = session;
-  const shown = session ?? last.current;
+  const [lastSession, setLastSession] = useState(session);
+  if (session && session !== lastSession) setLastSession(session);
+  const shown = session ?? lastSession;
 
   useEffect(() => {
     if (!wide || !session) return;
@@ -74,7 +74,7 @@ export function SessionDrawer({
           key="session-drawer"
           animate={{ opacity: 1, x: 0 }}
           aria-label={t("console.ops.schedule.sessionDetails")}
-          className="m-2 ms-0 w-[360px] max-w-[40%] shrink-0 overflow-y-auto rounded-xl shadow-overlay"
+          className="m-2 ms-0 w-[360px] max-w-[40%] shrink-0 overflow-y-auto rounded-surface shadow-overlay"
           data-slot="session-drawer"
           exit={{ opacity: 0, x: reduce ? 0 : 24 }}
           initial={{ opacity: 0, x: reduce ? 0 : 24 }}

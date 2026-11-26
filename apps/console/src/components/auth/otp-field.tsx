@@ -1,12 +1,15 @@
-import { FieldError, Input, InputOTP, Label, REGEXP_ONLY_DIGITS, TextField } from "@heroui/react";
-import type { ReactNode, RefObject } from "react";
+import { FieldError, Input, Label, TextField } from "@heroui/react";
+import type { ReactNode } from "react";
+
+import { CodeField } from "@/components/platform/code-field";
+import type { CodeStatus } from "@/components/platform/code-field-model";
 
 /*
- * A one-time code field (spec 044, Requirement 10.3). A TOTP is six HeroUI `InputOTP` slots over
- * ONE real input, so pasting a code, password-manager and platform autofill
- * (`autocomplete="one-time-code"`) just work, and it submits itself on the sixth digit through
- * the form's Enter. A backup code stays a single text input (letters and dashes as printed).
- * No cognitive test (WCAG 3.3.8): the code can be pasted.
+ * A one-time code field (spec 044, Requirement 10.3), now a thin wrapper of the shared
+ * `CodeField` (owner, 15 Nov night: "every code moves"). A TOTP is the shared six-cell code field:
+ * paste and autofill (`one-time-code`) work, digits arrive one beat apart, a wrong code shakes the
+ * row once. A backup code stays a single text input (letters and dashes as printed): it is not a
+ * code of cells. No cognitive test (WCAG 3.3.8): the code can be pasted.
  */
 export function OtpField({
   label,
@@ -14,7 +17,7 @@ export function OtpField({
   onChange,
   kind,
   errorMessage,
-  inputRef,
+  status,
   autoFocus,
   onComplete,
 }: {
@@ -24,47 +27,23 @@ export function OtpField({
   /** `totp`: 6 digits; `backup`: a backup code as printed. */
   kind: "totp" | "backup";
   errorMessage?: string | null;
-  inputRef?: RefObject<HTMLInputElement | null>;
+  /** Totp only: the check in progress or its result (the shared field's motion). */
+  status?: CodeStatus;
   autoFocus?: boolean;
   /** A full TOTP was typed or pasted. */
   onComplete?: (code: string) => void;
 }) {
   if (kind === "totp")
     return (
-      <div className="space-y-2">
-        <Label htmlFor="otp-code">{label}</Label>
-        <InputOTP
-          autoComplete="one-time-code"
-          autoFocus={autoFocus}
-          id="otp-code"
-          inputMode="numeric"
-          isInvalid={Boolean(errorMessage)}
-          maxLength={6}
-          name="code"
-          pattern={REGEXP_ONLY_DIGITS}
-          ref={inputRef}
-          value={value}
-          onChange={(v) => onChange(v.replace(/\D/g, "").slice(0, 6))}
-          onComplete={onComplete}
-        >
-          <InputOTP.Group dir="ltr">
-            {[0, 1, 2].map((i) => (
-              <InputOTP.Slot key={i} index={i} />
-            ))}
-          </InputOTP.Group>
-          <InputOTP.Separator />
-          <InputOTP.Group dir="ltr">
-            {[3, 4, 5].map((i) => (
-              <InputOTP.Slot key={i} index={i} />
-            ))}
-          </InputOTP.Group>
-        </InputOTP>
-        {errorMessage ? (
-          <p className="type-small text-danger" role="alert">
-            {errorMessage}
-          </p>
-        ) : null}
-      </div>
+      <CodeField
+        autoFocus={autoFocus}
+        errorMessage={errorMessage}
+        label={label}
+        status={status}
+        value={value}
+        onChange={onChange}
+        onComplete={onComplete}
+      />
     );
   return (
     <TextField
@@ -77,7 +56,6 @@ export function OtpField({
     >
       <Label>{label}</Label>
       <Input
-        ref={inputRef}
         autoCapitalize="off"
         autoComplete="one-time-code"
         autoCorrect="off"

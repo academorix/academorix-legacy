@@ -625,6 +625,13 @@ export const STRINGS: Record<string, string> = {
   "Optional wearables integration, only when a guardian consents":
     "تكامل اختياري مع الأجهزة القابلة للارتداء، فقط عند موافقة ولي الأمر",
   "Our status page (status.academorix.com)": "صفحة الحالة الخاصة بنا (status.academorix.com)",
+  "Delivery of push notifications to Android devices, through Expo":
+    "إرسال الإشعارات الفورية إلى أجهزة أندرويد عبر Expo",
+  "Delivery of push notifications to iPhones and iPads, through Expo":
+    "إرسال الإشعارات الفورية إلى أجهزة آيفون وآيباد عبر Expo",
+  "Crash and error reports from our apps and websites, without names, email addresses or academy records":
+    "تقارير الأعطال والأخطاء من تطبيقاتنا ومواقعنا الإلكترونية، دون أسماء أو عناوين بريد إلكتروني أو سجلات أكاديميات",
+  "Crash and error reports, no personal data": "تقارير الأعطال والأخطاء، دون بيانات شخصية",
   "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
     "Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
   "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API":

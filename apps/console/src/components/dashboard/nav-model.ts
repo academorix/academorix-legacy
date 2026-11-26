@@ -4,14 +4,10 @@
  * ever toggles it; it never navigates (a page is opened by pressing a page).
  */
 
-/** Press on a group header: closed → open (every other group closes); open → closed. */
-export function toggleGroup(open: ReadonlySet<string>, id: string): Set<string> {
-  return open.has(id) ? new Set() : new Set([id]);
-}
-
 /**
- * The tree reports the whole expanded set when its chevron is pressed. Reduce that to the
- * accordion: the newly opened group wins and the rest close; a group that was closed stays closed.
+ * The tree reports the whole expanded set when a group header or its chevron is pressed (the
+ * tree toggles the group itself; ACA-2128). Reduce that to the accordion: the newly opened group
+ * wins and the rest close; a group that was closed stays closed.
  */
 export function accordionFromKeys(prev: ReadonlySet<string>, next: Iterable<string>): Set<string> {
   const keys = [...next];

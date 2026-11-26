@@ -9,7 +9,15 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 export type SettingsDomain = "account" | "people" | "money" | "communication" | "safety" | "data";
 
 const BY_DOMAIN: Record<SettingsDomain, readonly string[]> = {
-  account: ["organization", "profile", "branding", "email-branding", "domains", "plan"],
+  account: [
+    "organization",
+    "profile",
+    "branding",
+    "email-branding",
+    "domains",
+    "plan",
+    "requirements",
+  ],
   people: ["users", "member-defaults", "structure", "forms", "sports", "seasons", "documents"],
   money: [
     "sales-billing",

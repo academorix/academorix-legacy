@@ -522,7 +522,13 @@ export interface ListExtrasRequest {
 /** `GET /commerce/admin/extras?status=&athleteId=` — entitlements.view; newest first, 200 at most. */
 export const listExtras = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/extras" },
-  async (req: ListExtrasRequest): Promise<{ extras: ExtraWire[]; open: number }> =>
+  async (
+    req: ListExtrasRequest,
+  ): Promise<{
+    extras: ExtraWire[];
+    open: number;
+    canDecide: boolean;
+  }> =>
     guard(async () => {
       const a = me();
       staff(a, "entitlements.view");
@@ -564,6 +570,9 @@ export const listExtras = api(
       );
       return {
         open: got.open,
+        // The rule the decide routes check (`extras.decide`, tenant-wide), told to the console.
+        // A support session is refused on the financial-tagged decide routes: never offered there.
+        canDecide: !a.actingFor && holds(a, "extras.decide"),
         extras: got.rows.map((r) => {
           const payerId = pub("user", r.payer_user_id);
           const athleteId = toPublicId("athlete", r.athlete_id);

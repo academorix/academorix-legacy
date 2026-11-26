@@ -7,7 +7,7 @@ const { CONSOLE_PATHS, consoleLink, handoffLink } = await import("./console-url"
 describe("handoffLink", () => {
   it("puts the token and the record path in the fragment, never the query", () => {
     const url = new URL(handoffLink({ kind: "invoice", id: "inv_9" }, "tok-1")!);
-    expect(url.origin + url.pathname).toBe("https://app.academorix.com/handoff");
+    expect(url.origin + url.pathname).toBe("https://console.academorix.com/handoff");
     expect(url.search).toBe("");
     const hash = new URLSearchParams(url.hash.slice(1));
     expect(hash.get("token")).toBe("tok-1");
@@ -18,13 +18,13 @@ describe("handoffLink", () => {
 describe("consoleLink", () => {
   it("puts the id in the path and appends the workspace hint", () => {
     expect(consoleLink({ kind: "athlete", id: "ath_01" }, "falcons")).toBe(
-      "https://app.academorix.com/people/athletes/ath_01?workspace=falcons",
+      "https://console.academorix.com/people/athletes/ath_01?workspace=falcons",
     );
   });
 
   it("keeps a path's own query next to the workspace hint", () => {
     expect(consoleLink({ kind: "invoice", id: "inv_9" }, "falcons")).toBe(
-      "https://app.academorix.com/finance/invoices?invoice=inv_9&workspace=falcons",
+      "https://console.academorix.com/finance/invoices?invoice=inv_9&workspace=falcons",
     );
   });
 

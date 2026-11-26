@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -15,7 +16,7 @@ import {
 import type { DayOfWeek, DepositStatus, Id } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Plus } from "@gravity-ui/icons";
-import { Button, Card, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
+import { Button, Checkbox, Chip, Input, Label, TextField } from "@heroui/react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -30,6 +31,7 @@ import { PickSelect } from "../development/kit";
 import { DetailSkeleton, ErrorNote, RowsSkeleton } from "../ui";
 import { DayChips } from "./facility-drawer";
 import { formatSlot, isoToWall, minor, useIamCan } from "./kit";
+import { useNow } from "@/lib/use-now";
 
 /*
  * /schedule/facility-hires — Recurring hires (row 2.34)
@@ -229,11 +231,12 @@ export function HireSeriesView() {
       title={t("console.facilities.hires.title")}
       variant="list"
     >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : q.isPending ? (
-        <RowsSkeleton label={t("console.facilities.hires.loading")} rows={4} />
-      ) : (
+      <PageState
+        error={q.error}
+        isPending={q.isPending}
+        label={t("console.facilities.hires.loading")}
+        onRetry={() => void q.refetch()}
+      >
         <ResourceTable
           ariaLabel={t("console.facilities.hires.title")}
           columns={columns}
@@ -248,7 +251,7 @@ export function HireSeriesView() {
           selectable={false}
           onView={(s) => void navigate(s.id)}
         />
-      )}
+      </PageState>
     </PageShell>
   );
 }
@@ -300,13 +303,14 @@ function Field({
 }
 
 export function HireSeriesCreateRoute() {
+  const openedAt = useNow();
   const t = useT();
   const navigate = useNavigate();
   const facilities = useFacilities();
   const payers = useAdminPayers();
   const create = useCreateFacilityHireSeries();
   const zone = useAcademyDefaults().timezone;
-  const today = isoToWall(new Date().toISOString(), zone).slice(0, 10);
+  const today = isoToWall(new Date(openedAt).toISOString(), zone).slice(0, 10);
   const [resourceId, setResourceId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [hirer, setHirer] = useState<"member" | "external">("member");
@@ -372,7 +376,7 @@ export function HireSeriesCreateRoute() {
   };
 
   return (
-    <RouteDrawer ariaLabel={t("console.facilities.hires.new")} size="lg">
+    <RouteDrawer kind="hire-new" ariaLabel={t("console.facilities.hires.new")} size="lg">
       <ResourceDrawer
         cancelLabel={t("console.rest.common.close")}
         primary={{
@@ -582,7 +586,7 @@ export function HireSeriesDetailRoute() {
   const q = useFacilityHireSeries();
   const s = q.data?.find((x) => x.id === seriesId) ?? null;
   return (
-    <RouteDrawer ariaLabel={t("console.facilities.hires.col.hire")} size="lg">
+    <RouteDrawer kind="hire" ariaLabel={t("console.facilities.hires.col.hire")} size="lg">
       {q.isError ? (
         <ResourceDrawer
           cancelLabel={t("console.rest.common.close")}
@@ -612,13 +616,14 @@ export function HireSeriesDetailRoute() {
 }
 
 function SeriesBody({ s }: { s: HireSeriesView }) {
+  const openedAt = useNow();
   const t = useT();
   const skip = useSkipFacilityHireOccurrence();
   const cancel = useCancelFacilityHireSeries();
   const [skipping, setSkipping] = useState<FacilityBookingView | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [settling, setSettling] = useState<FacilityBookingView | null>(null);
-  const now = Date.now();
+  const now = openedAt;
   const withDeposit = s.occurrences.find((b) => b.deposit);
 
   return (

@@ -166,7 +166,7 @@ export function CurriculaRoute() {
               <Card key={c.id} className="p-0">
                 <button
                   aria-pressed={openId === c.id}
-                  className="w-full rounded-md p-4 text-start focus-visible:outline-2 data-[open=true]:bg-surface-secondary"
+                  className="w-full rounded-control p-4 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus data-[open=true]:bg-surface-secondary"
                   data-open={openId === c.id}
                   type="button"
                   onClick={() => setOpenId(c.id)}
@@ -294,7 +294,7 @@ function CurriculumDetail({
         {c.content.units.map((u, i) => {
           const totals = c.totals.find((x) => x.unitId === u.id);
           return (
-            <li key={u.id} className="rounded-md border border-default p-4">
+            <li key={u.id} className="rounded-surface border border-default p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold">
@@ -472,7 +472,7 @@ function CurriculumEditor({
       />
       <ol className="space-y-3">
         {d.units.map((u, i) => (
-          <li key={u.id} className="space-y-3 rounded-md border border-default p-4">
+          <li key={u.id} className="space-y-3 rounded-surface border border-default p-4">
             <div className="flex flex-wrap items-end gap-2">
               <TextInput
                 className="min-w-48 flex-1"

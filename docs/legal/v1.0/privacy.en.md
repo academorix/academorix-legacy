@@ -4,7 +4,7 @@
 
 If a translation differs from the English version, the English version prevails.
 
-How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.
+How Figentra Technologies LLC, which operates Academorix, collects, uses and protects personal data, including children's data.
 
 ## Contents
 
@@ -32,7 +32,7 @@ How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and 
 >
 > A plain summary to help you read the rest. It is not a substitute for the full text.
 >
-> - Figentra Technologies FZ-LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.
+> - Figentra Technologies LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.
 > - For athletes, families and staff inside an academy, the academy decides, and we process that data on its behalf. Ask your academy first.
 > - We collect what running an academy needs. Children's data never goes to analytics or advertising.
 > - Medical and safeguarding records are kept apart, restricted, and never used for analytics or AI.
@@ -42,7 +42,7 @@ How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and 
 
 ## 1. Who we are and what this policy covers
 
-Academorix is a brand of Figentra Technologies FZ-LLC, a free zone limited liability company registered in Ras Al Khaimah, United Arab Emirates. Its company details are in the Contact section at the end. In this policy, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.
+Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In this policy, “we”, “us” and “our” mean Figentra Technologies LLC.
 
 This policy explains how we handle personal data about visitors to academorix.com, people who contact us or book a demo, the people who hold Academorix accounts, and the athletes, families and staff whose records academies keep in Academorix.
 
@@ -146,12 +146,15 @@ Our sub-processors are:
 - Twilio — delivery of SMS messages and sign-in verification codes.
 - Unifonic — delivery of SMS messages.
 - Expo — delivery of push notifications to the mobile apps.
+- Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.
+- Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.
 - Cloudflare — hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses.
 - Sanity — content management for our website. No academy data.
 - PostHog — product analytics and masked session replay, only with consent. Hosted in the EU.
 - Google Analytics 4 — website analytics on academorix.com only, only with consent. No academy data.
 - Footbar — optional wearables integration, only when a guardian consents.
 - Better Stack — our status page (status.academorix.com).
+- Sentry — crash and error reports from our apps and websites, without names, email addresses or academy records. Hosted in the EU.
 - Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.
 - Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).
 
@@ -232,7 +235,7 @@ AI features are optional and stay off until the academy turns them on. A person 
 
 ## 17. Contact
 
-Figentra Technologies FZ-LLC, a free zone limited liability company registered with the Ras Al Khaimah Economic Zone (RAKEZ), licence number 47034892. Registered address: VUNE3340, Compass Building, Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.
+Figentra Technologies LLC, a limited liability company in the United Arab Emirates.
 
 Send privacy questions and requests to privacy@academorix.com. We have not appointed a data protection officer; this address reaches the team responsible for data protection. Report a security issue to security@academorix.com.
 

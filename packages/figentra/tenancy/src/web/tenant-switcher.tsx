@@ -40,7 +40,7 @@ export function TenantSwitcher({ className, onSwitched, describe }: TenantSwitch
                 className={cx(
                   "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-focus",
                   current
-                    ? "border-separator bg-surface-secondary"
+                    ? "border-accent bg-accent-soft"
                     : "border-separator bg-surface hover:bg-surface-secondary",
                   switching && !busy ? "opacity-60" : null,
                 )}

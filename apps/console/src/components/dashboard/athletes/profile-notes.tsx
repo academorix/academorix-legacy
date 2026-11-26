@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { notify } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteDetail, CoachNote } from "@academorix/api";
@@ -10,7 +11,6 @@ import { useT } from "@/lib/i18n";
 import { formatDate } from "../datetime";
 import { describeError } from "../refine/http-error";
 import { ToneChip } from "../tone-chip";
-import { ErrorNote, RowsSkeleton } from "../ui";
 import { TabHeader } from "./profile-kit";
 
 /*
@@ -27,19 +27,28 @@ export function NotesTab({ detail: d }: { detail: AdminAthleteDetail }) {
   return (
     <div className="space-y-6">
       <TabHeader title={t("console.coachNotes.tab")}>{t("console.coachNotes.tabHint")}</TabHeader>
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !notes ? (
-        <RowsSkeleton label={t("console.coachNotes.loading")} rows={3} />
-      ) : notes.length === 0 ? (
-        <EmptyState title={t("console.coachNotes.empty")} why={t("console.coachNotes.emptyHint")} />
-      ) : (
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
-          {notes.map((n) => (
-            <NoteRow key={n.id} note={n} />
-          ))}
-        </ul>
-      )}
+      <PageState
+        error={q.error}
+        isPending={!notes}
+        label={t("console.coachNotes.loading")}
+        onRetry={() => void q.refetch()}
+        rows={3}
+      >
+        {notes ? (
+          notes.length === 0 ? (
+            <EmptyState
+              title={t("console.coachNotes.empty")}
+              why={t("console.coachNotes.emptyHint")}
+            />
+          ) : (
+            <ul className="divide-y divide-separator rounded-surface border border-separator">
+              {notes.map((n) => (
+                <NoteRow key={n.id} note={n} />
+              ))}
+            </ul>
+          )
+        ) : null}
+      </PageState>
     </div>
   );
 }

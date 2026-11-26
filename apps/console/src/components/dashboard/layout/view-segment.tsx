@@ -1,7 +1,7 @@
-import { Segment } from "@heroui-pro/react/segment";
-import { clsx } from "clsx";
 import { useCallback, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useSearchParams } from "react-router";
+
+import { FitSegment } from "./fit-segment";
 
 /*
  * ViewSegment — switches the *view or filter of the same content in place*, 2–5 short
@@ -101,26 +101,15 @@ function PlainSegment<T extends string>({
   fullWidth,
 }: ViewSegmentProps<T>) {
   return (
-    <Segment
-      aria-label={ariaLabel}
-      className={clsx("max-w-full", fullWidth && "w-full", className)}
-      defaultSelectedKey={value === undefined ? (defaultValue ?? options[0]?.id) : undefined}
-      selectedKey={value}
+    <FitSegment
+      ariaLabel={ariaLabel}
+      className={className}
+      defaultValue={defaultValue ?? options[0]?.id}
+      fullWidth={fullWidth}
+      options={options}
       size={size}
-      onSelectionChange={(k) => onChange?.(String(k) as T)}
-    >
-      {options.map((o) => (
-        <Segment.Item
-          key={o.id}
-          aria-label={o.textValue}
-          className={clsx("whitespace-nowrap", fullWidth && "flex-1")}
-          id={o.id}
-          isDisabled={o.isDisabled}
-        >
-          {o.icon ? <o.icon aria-hidden className="size-3.5 shrink-0" /> : null}
-          {o.label}
-        </Segment.Item>
-      ))}
-    </Segment>
+      value={value}
+      onChange={onChange}
+    />
   );
 }

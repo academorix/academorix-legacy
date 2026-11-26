@@ -111,7 +111,7 @@ function EnrollEligibility({ values, data, set }: StepRenderProps<EnrollValues, 
   return (
     <section
       aria-label={t("console.athletes.field.eligibility")}
-      className="space-y-2 rounded-lg border border-separator p-4"
+      className="space-y-2 rounded-surface border border-separator p-4"
     >
       <p className="type-small text-muted">
         {p.team.seasonName} ·{" "}
@@ -361,7 +361,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
             const editable = customAttributesFor(liveFields, "enrollment", e.sportKey);
             const answers = customValueLines(allFields, e.attributes, locale, t);
             return (
-              <li key={e.id} className="rounded-lg border border-separator px-4 py-3">
+              <li key={e.id} className="rounded-surface border border-separator px-4 py-3">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -453,7 +453,7 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
       {past.length === 0 ? (
         <EmptyState className="py-6" title={t("console.athletes.enrollments.noneYet")} />
       ) : (
-        <ul className="divide-y divide-separator rounded-lg border border-separator">
+        <ul className="divide-y divide-separator rounded-surface border border-separator">
           {past.map((e) => (
             <li key={e.id} className="px-4 py-3">
               <p className="font-medium">{e.team.name}</p>

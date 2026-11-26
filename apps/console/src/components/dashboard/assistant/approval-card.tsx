@@ -40,7 +40,7 @@ export function ApprovalCard({
       aria-busy={sending !== null || undefined}
       aria-describedby={`${id}-note`}
       aria-labelledby={`${id}-title`}
-      className="flex flex-col gap-3 rounded-lg border border-separator bg-surface p-3"
+      className="flex flex-col gap-3 rounded-surface border border-separator bg-surface p-3"
       data-testid="assistant-approval"
     >
       <div className="flex items-start gap-2">

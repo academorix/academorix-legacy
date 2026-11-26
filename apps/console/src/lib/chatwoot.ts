@@ -85,7 +85,9 @@ function load(identity: ChatwootIdentityLike, locale: string, rtl: boolean): voi
   s.async = true;
   s.defer = true;
   s.src = chatwootScriptUrl(origin);
-  s.onload = () => w.chatwootSDK?.run({ websiteToken: identity.websiteToken, baseUrl: origin });
+  s.addEventListener("load", () =>
+    w.chatwootSDK?.run({ websiteToken: identity.websiteToken, baseUrl: origin }),
+  );
   document.head.appendChild(s);
   loadedOrigin = origin;
 }

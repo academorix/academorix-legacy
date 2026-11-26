@@ -4,6 +4,8 @@ import {
   checkRatio,
   checkStaffAssignment,
   consentGrantCurrent,
+  credentialStatus,
+  latestCredentials,
   leaderboardNameGranted,
   photoBlockedMessage,
   skillsChallengesGranted,
@@ -67,7 +69,13 @@ import {
   type Athlete,
 } from "./entities";
 import { getOrm } from "./orm";
-import { consentEntries, consentSet, credentialsOf, latestMediaConsents } from "./views";
+import {
+  CREDENTIAL_KINDS,
+  consentEntries,
+  consentSet,
+  credentialsOf,
+  latestMediaConsents,
+} from "./views";
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -905,6 +913,37 @@ export const staffClearance = api(
           };
         }),
       };
+    }),
+);
+
+/**
+ * Credential status words per staff member, for the staff list's hover card (tenancy `adminStaff`).
+ * One query for all the ids. Words only (valid / expiring / expired / missing / unverified): never an
+ * issuer, a reference, a date or a document. The caller (tenancy) has already checked who may see the list.
+ */
+export const staffCredentialStatus = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/staff-credential-status" },
+  async (req: {
+    staffIds: string[];
+  }): Promise<{ staff: { staffId: string; credentials: { kind: string; status: string }[] }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const creds = await credentialsOf(em, req.staffIds);
+        const day = today();
+        return {
+          staff: req.staffIds.map((staffId) => {
+            const latest = latestCredentials(creds, staffId as never);
+            return {
+              staffId,
+              credentials: CREDENTIAL_KINDS.map((kind) => ({
+                kind,
+                status: credentialStatus(latest.get(kind), day),
+              })),
+            };
+          }),
+        };
+      });
     }),
 );
 

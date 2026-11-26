@@ -3,7 +3,7 @@ import type { TeamLoadReport } from "@academorix/api";
 import { useAdminTeams, useTeamLoad } from "@academorix/api/react";
 import { WEARABLE_PROVIDERS, type Id } from "@academorix/domain";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { SummaryTable } from "@/components/platform";
@@ -45,9 +45,8 @@ export function TeamLoadView() {
   );
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);
   const [weeks, setWeeks] = useState<number>(6);
-  useEffect(() => {
-    if (!teamId && options[0]) setTeamId(options[0].id);
-  }, [options, teamId]);
+  // The first team is picked once the list loads (a guarded reset while rendering).
+  if (!teamId && options[0]) setTeamId(options[0].id);
 
   const report = useTeamLoad(teamId ?? undefined, weeks);
 

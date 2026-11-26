@@ -733,7 +733,7 @@ describe("presence: the site room's admission (plan §3)", () => {
 describe("pure: the console origin a preview is bound to", () => {
   const prod = {
     name: "production" as const,
-    consoleUrl: "https://app.academorix.com",
+    consoleUrl: "https://console.academorix.com",
     sessionCookieDomain: "academorix.com",
   };
   const staging = {
@@ -747,23 +747,21 @@ describe("pure: the console origin a preview is bound to", () => {
     sessionCookieDomain: "",
   };
 
-  it("production: app., console. and the caller's own workspace host only", () => {
-    for (const o of [
-      "https://app.academorix.com",
-      "https://console.academorix.com",
-      "https://falcons.academorix.com",
-    ])
+  it("production: console. and the caller's own workspace host only", () => {
+    for (const o of ["https://console.academorix.com", "https://falcons.academorix.com"])
       expect(previewConsoleOrigin(o, prod, "falcons"), o).toBe(o);
     for (const o of [
+      // app. is retired (owner 25 Nov): it only 301s to console., so it frames nothing.
+      "https://app.academorix.com",
       "https://eagles.academorix.com",
       "https://falcons.sites.academorix.com",
       "https://academorix.com",
-      "https://app.academorix.com/",
-      "https://APP.academorix.com",
-      "https://app.academorix.com:443",
-      "http://app.academorix.com",
+      "https://console.academorix.com/",
+      "https://CONSOLE.academorix.com",
+      "https://console.academorix.com:443",
+      "http://console.academorix.com",
       "http://localhost:3200",
-      "https://app.academorix.com.evil.example",
+      "https://console.academorix.com.evil.example",
       "null",
       "",
     ])

@@ -25,13 +25,13 @@ describe("coachForm", () => {
         { weekday: 1, from: "16:00", to: "18:00" },
         { weekday: 3, from: "17:00", to: "19:00" },
       ],
-      rate: "120.5",
+      rate: "120.50",
     });
   });
   it("uses the currency's exponent (BHD has three decimals)", () => {
     assert.equal(
       coachForm({ availability: [], hourlyRate: { amountMinor: 15_000, currency: "BHD" } }).rate,
-      "15",
+      "15.000",
     );
   });
 });

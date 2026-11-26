@@ -77,7 +77,7 @@ export function cleanHostname(input: string | null | undefined): string | null {
   return /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h) ? h : null;
 }
 
-/** The host part of an origin or URL (`https://app.academorix.com` → `app.academorix.com`). */
+/** The host part of an origin or URL (`https://console.academorix.com` → `console.academorix.com`). */
 export function hostOfUrl(url: string): string | null {
   try {
     return cleanHostname(new URL(url).host);

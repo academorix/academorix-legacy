@@ -132,7 +132,8 @@ export function ScopeField({
   const only = !multiple && options.length === 1 ? options[0]!.id : null;
   useEffect(() => {
     if (only && value !== only) onChange(only);
-  }, [only]); // eslint-disable-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- a single offered scope is picked once, when it appears; value and onChange are not triggers
+  }, [only]);
 
   if (!multiple)
     return (

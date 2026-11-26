@@ -131,9 +131,13 @@ export function DayPassQrButton({ id, holderName }: { id: DayPassId; holderName:
             <Modal.Body className="report-print space-y-2 text-center">
               <PrintStyles />
               {src ? (
-                <img alt={title} className="mx-auto size-48 rounded-lg bg-white p-2" src={src} />
+                <img
+                  alt={title}
+                  className="mx-auto size-48 rounded-surface bg-white p-2"
+                  src={src}
+                />
               ) : (
-                <Skeleton className="mx-auto size-48 rounded-lg" />
+                <Skeleton className="mx-auto size-48" />
               )}
               <p className="font-medium">{holderName}</p>
             </Modal.Body>

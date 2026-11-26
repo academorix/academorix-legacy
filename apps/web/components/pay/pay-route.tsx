@@ -42,6 +42,7 @@ interface PayLabels {
   invoice: string;
   amountDue: string;
   dueOn: string;
+  afterPaying: string;
   goneTitle: string;
   goneBody: string;
   paidTitle: string;
@@ -62,6 +63,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
     invoice: "Invoice",
     amountDue: "Amount due",
     dueOn: "Due",
+    afterPaying:
+      "You pay this amount by card. Once your bank confirms it, the academy sees the invoice as paid.",
     goneTitle: "This payment link is no longer valid.",
     goneBody:
       "It may have been paid, cancelled or replaced by a newer link. Ask the academy for a new one.",
@@ -89,6 +92,7 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
     invoice: "الفاتورة",
     amountDue: "المبلغ المستحق",
     dueOn: "تاريخ الاستحقاق",
+    afterPaying: "تدفع هذا المبلغ بالبطاقة. وبعد أن يؤكده البنك، ترى الأكاديمية الفاتورة مدفوعة.",
     goneTitle: "رابط الدفع هذا لم يعد صالحًا.",
     goneBody: "ربما تم دفعه أو إلغاؤه أو استبداله برابط أحدث. اطلب رابطًا جديدًا من الأكاديمية.",
     paidTitle: "تم استلام الدفعة.",
@@ -115,6 +119,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
     invoice: "Счёт",
     amountDue: "К оплате",
     dueOn: "Срок оплаты",
+    afterPaying:
+      "Вы оплачиваете эту сумму картой. Когда банк подтвердит платёж, академия увидит счёт оплаченным.",
     goneTitle: "Эта ссылка для оплаты больше не действует.",
     goneBody:
       "Возможно, счёт уже оплачен, отменён или ссылка заменена новой. Попросите академию прислать новую.",
@@ -256,6 +262,7 @@ export function payRoute() {
                     </dd>
                   </div>
                 </dl>
+                <p className="pay-note">{labels.afterPaying}</p>
                 <PayForm
                   amountLabel={amount}
                   declined={state === "declined"}

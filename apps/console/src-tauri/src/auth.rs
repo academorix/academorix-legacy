@@ -43,15 +43,16 @@ const AUTHORIZE_PATH: &str = "/desktop/authorize";
 /// How long the shell waits for the browser to come back with the `state` it sent.
 const PENDING_TTL: Duration = Duration::from_secs(10 * 60);
 /// The web console each channel signs in on (`apps/console/src/lib/return-origin.ts`).
-const PRODUCTION_CONSOLE: &str = "https://app.academorix.com";
+const PRODUCTION_CONSOLE: &str = "https://console.academorix.com";
 const STAGING_CONSOLE: &str = "https://staging.console.academorix.com";
 /// `tauri dev`: the console's own dev server.
 const LOCAL_CONSOLE: &str = "http://localhost:3200";
 /// Hosts the console is served from; a workspace host is `<slug>.<apex>`. A build for another
 /// domain sets `ACADEMORIX_CONSOLE_APEXES` (comma separated) at compile time.
-/// `console.` stays for old builds and links (it 301s to `app.`); staging keeps its hosts (ADR 0014 §3).
+/// `console.` is the production console (owner 25 Nov; the retired `app.` 301s to it); staging keeps
+/// its hosts (ADR 0014 §3).
 const DEFAULT_APEXES: [&str; 2] = ["console.academorix.com", "staging.console.academorix.com"];
-/// Production hosts are one label under this domain: `app.`, `auth.`, `<slug>.` (ADR 0014 §1–2).
+/// Production hosts are one label under this domain: `console.`, `auth.`, `<slug>.` (ADR 0014 §1–2).
 const TENANT_APEX: &str = "academorix.com";
 
 /// The token for this run: read once from the keychain, so the OS isn't asked on every request,
@@ -472,11 +473,11 @@ mod tests {
 
   #[test]
   fn the_browser_opens_only_the_console_sign_in_page() {
-    let url = authorize_url("https://app.academorix.com", STATE, CHALLENGE, false).unwrap();
+    let url = authorize_url("https://console.academorix.com", STATE, CHALLENGE, false).unwrap();
     assert_eq!(
       url.as_str(),
       format!(
-        "https://app.academorix.com/desktop/authorize?state={STATE}&code_challenge={CHALLENGE}&code_challenge_method=S256"
+        "https://console.academorix.com/desktop/authorize?state={STATE}&code_challenge={CHALLENGE}&code_challenge_method=S256"
       )
     );
     for host in [
@@ -492,14 +493,14 @@ mod tests {
       "https://academorix.com",
       "https://a.b.c.academorix.com.evil.example",
       "https://evilacademorix.com",
-      "http://app.academorix.com",
+      "http://console.academorix.com",
       "https://evil.example",
       "https://console.academorix.com.evil.example",
-      "https://app.academorix.com/anything",
-      "https://app.academorix.com/?x=1",
-      "https://app.academorix.com/#frag",
-      "https://user@app.academorix.com",
-      "https://user:pw@app.academorix.com",
+      "https://console.academorix.com/anything",
+      "https://console.academorix.com/?x=1",
+      "https://console.academorix.com/#frag",
+      "https://user@console.academorix.com",
+      "https://user:pw@console.academorix.com",
       "file:///etc/passwd",
       "academorix://auth/callback",
       "not a url",
@@ -510,7 +511,7 @@ mod tests {
 
   #[test]
   fn the_page_supplies_only_a_well_formed_state_and_challenge() {
-    let origin = "https://app.academorix.com";
+    let origin = "https://console.academorix.com";
     for (state, challenge) in [
       ("short", CHALLENGE),
       (STATE, "short"),
@@ -527,6 +528,6 @@ mod tests {
   fn plain_http_is_for_localhost_in_debug_builds_only() {
     assert!(authorize_url(LOCAL_CONSOLE, STATE, CHALLENGE, true).is_ok());
     assert!(authorize_url(LOCAL_CONSOLE, STATE, CHALLENGE, false).is_err());
-    assert!(authorize_url("http://app.academorix.com", STATE, CHALLENGE, true).is_err());
+    assert!(authorize_url("http://console.academorix.com", STATE, CHALLENGE, true).is_err());
   }
 }

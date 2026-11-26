@@ -14,7 +14,10 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
-import { useScheduleCommand, useSync } from "./data";
+import { LifecycleChip } from "@/components/platform/status";
+import { ConfirmDialog } from "../crud/confirm-dialog";
+import { feedState } from "../notifications/r183-model";
+import { useFeeds, useScheduleCommand, useSync } from "./data";
 import { SubscribeDrawer } from "./subscribe-drawer";
 
 /*
@@ -90,6 +93,12 @@ export function CalendarSyncSettingsPage() {
   const sync = useSync();
   const command = useScheduleCommand<CalendarSyncState>();
   const [subscribe, setSubscribe] = useState(false);
+  const feeds = useFeeds(true);
+  // Disconnecting stops sessions being written to that person's calendar: ask first.
+  const [disconnecting, setDisconnecting] = useState<{
+    linkId: string;
+    provider: string;
+  } | null>(null);
   const s = sync.data;
   useOAuthReturn(sync.refetch);
 
@@ -129,7 +138,37 @@ export function CalendarSyncSettingsPage() {
         }
         helper={t("console.ops.schedule.sync.linksHint")}
         title={t("console.ops.schedule.sync.linksTitle")}
-      />
+      >
+        {feeds.data && feeds.data.feeds.length > 0 ? (
+          <ul className="divide-y divide-separator">
+            {feeds.data.feeds.map((f) => {
+              const st = feedState(f);
+              return (
+                <li key={f.id} className="flex items-center justify-between gap-3 px-1 py-2">
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{f.label}</span>
+                    <span className="type-data block type-caption text-muted">
+                      {f.ownerName} · ••••{f.tokenHint}
+                    </span>
+                  </span>
+                  <LifecycleChip
+                    label={
+                      st === "in_use"
+                        ? t("console.ops.schedule.feed.inUse")
+                        : st === "not_opened"
+                          ? t("console.ops.schedule.feed.notOpened")
+                          : t("console.ops.schedule.feed.revokedState")
+                    }
+                    status={
+                      st === "in_use" ? "active" : st === "not_opened" ? "pending" : "inactive"
+                    }
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </SettingsCard>
 
       {sync.isError ? (
         <ErrorNote error={sync.error} onRetry={() => void sync.refetch()} />
@@ -165,13 +204,7 @@ export function CalendarSyncSettingsPage() {
                             isPending={command.mutation.isPending}
                             size="sm"
                             variant="tertiary"
-                            onPress={() =>
-                              void run(
-                                "schedule/sync/disconnect",
-                                { linkId: mine.id },
-                                t("console.ops.schedule.sync.disconnected", { provider: label }),
-                              )
-                            }
+                            onPress={() => setDisconnecting({ linkId: mine.id, provider: label })}
                           >
                             {t("console.ops.schedule.sync.disconnect")}
                           </Button>
@@ -297,6 +330,29 @@ export function CalendarSyncSettingsPage() {
         </>
       )}
       <SubscribeDrawer isOpen={subscribe} onOpenChange={setSubscribe} />
+      <ConfirmDialog
+        isOpen={disconnecting !== null}
+        spec={{
+          title: t("console.notify.r183.cal.disconnectTitle", {
+            provider: disconnecting?.provider ?? "",
+          }),
+          body: t("console.notify.r183.cal.disconnectBody", {
+            provider: disconnecting?.provider ?? "",
+          }),
+          confirmLabel: t("console.ops.schedule.sync.disconnect"),
+        }}
+        onConfirm={async () => {
+          if (!disconnecting) return;
+          await run(
+            "schedule/sync/disconnect",
+            { linkId: disconnecting.linkId },
+            t("console.ops.schedule.sync.disconnected", { provider: disconnecting.provider }),
+          );
+        }}
+        onOpenChange={(open) => {
+          if (!open) setDisconnecting(null);
+        }}
+      />
     </SettingsPage>
   );
 }

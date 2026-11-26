@@ -129,7 +129,7 @@ function KpiBlocks({ blocks }: { blocks: readonly AssistantBlock[] }) {
   const t = useT();
   const { format } = useI18n();
   return (
-    <KpiStrip className="rounded-md" label={t("console.assistant.blocks.figures")}>
+    <KpiStrip className="rounded-surface" label={t("console.assistant.blocks.figures")}>
       {blocks.map((b, i) => {
         const label = b.label ?? "";
         if (b.money)
@@ -190,7 +190,7 @@ function TrendBlock({ block }: { block: AssistantBlock }) {
   return (
     <figure
       aria-label={summary}
-      className="m-0 flex flex-col gap-2 rounded-md bg-surface p-3"
+      className="m-0 flex flex-col gap-2 rounded-surface bg-surface p-3"
       role="img"
     >
       <figcaption className="type-small font-medium">{label}</figcaption>
@@ -247,7 +247,7 @@ function RecordListBlock({ block }: { block: AssistantBlock }) {
                     <ArrowRight aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
                     <Link
                       aria-label={t("console.assistant.blocks.open", { label: it.label })}
-                      className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       to={href}
                     />
                   </ItemCard.Action>
@@ -439,7 +439,7 @@ function GuideBlock({ guide, canSave }: { guide: AssistantGuide; canSave: boolea
   return (
     <section
       aria-label={t("console.guides.block.label", { title: guide.title })}
-      className="flex flex-col gap-2 rounded-xl border border-separator p-3"
+      className="flex flex-col gap-2 rounded-surface border border-separator p-3"
       data-testid="assistant-guide"
     >
       <h3 className="type-small font-semibold">{guide.title}</h3>

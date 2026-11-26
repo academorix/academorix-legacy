@@ -1,7 +1,142 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { discountSentences, hasOtherEligibility, type DiscountLike } from "./finance-r163-model";
+import {
+  addDays,
+  changedPolicyFields,
+  discountSentences,
+  freezeIssues,
+  freezeReview,
+  hasOtherEligibility,
+  inclusiveDays,
+  laterVersionFrom,
+  offerSentence,
+  policySentences,
+  priceChange,
+  type DiscountLike,
+  type PolicyLike,
+} from "./finance-r163-model";
+
+const rules = { minDays: 7, maxDays: 30, maxDaysPerYear: 60, noticeDays: 3 };
+
+describe("freeze dates", () => {
+  it("counts both ends", () => {
+    assert.equal(inclusiveDays("2026-11-17", "2026-11-17"), 1);
+    assert.equal(inclusiveDays("2026-11-17", "2026-11-30"), 14);
+    assert.equal(inclusiveDays("2026-11-30", "2026-11-17"), 0);
+    assert.equal(inclusiveDays("", "2026-11-17"), 0);
+  });
+  it("adds days across a month end", () => {
+    assert.equal(addDays("2026-11-28", 5), "2026-12-03");
+    assert.equal(addDays("not-a-date", 5), "");
+    assert.equal(
+      freezeReview({ from: "2026-11-01", until: "2026-11-03" }, "garbage").renewsOn,
+      null,
+    );
+  });
+  it("moves the renewal by the days frozen", () => {
+    const r = freezeReview({ from: "2026-11-20", until: "2026-11-26" }, "2026-12-01");
+    assert.deepEqual(r, { days: 7, resumesOn: "2026-11-27", renewsOn: "2026-12-08" });
+    assert.equal(freezeReview({ from: "2026-11-20", until: "2026-11-26" }, null).renewsOn, null);
+  });
+});
+
+describe("freezeIssues", () => {
+  const today = "2026-11-17";
+  it("is quiet when the dates fit the rules", () => {
+    assert.deepEqual(freezeIssues(rules, { from: "2026-11-25", until: "2026-12-05", today }), []);
+  });
+  it("names each rule that is broken", () => {
+    const keys = freezeIssues(rules, { from: "2026-11-17", until: "2026-11-18", today }).map(
+      (s) => s.key,
+    );
+    assert.deepEqual(keys, [
+      "console.finance.r163.freeze.issue.min",
+      "console.finance.r163.freeze.issue.notice",
+    ]);
+  });
+  it("flags a freeze longer than the yearly limit", () => {
+    const keys = freezeIssues(rules, { from: "2026-12-01", until: "2027-03-01", today }).map(
+      (s) => s.key,
+    );
+    assert.ok(keys.includes("console.finance.r163.freeze.issue.max"));
+    assert.ok(keys.includes("console.finance.r163.freeze.issue.year"));
+  });
+  it("says nothing without rules", () => {
+    assert.deepEqual(freezeIssues(null, { from: "a", until: "b", today }), []);
+  });
+});
+
+describe("offers and prices", () => {
+  it("words a plan, a pack and a pay-as-you-go rate", () => {
+    assert.equal(
+      offerSentence("plan", { sessionsPerCycle: 8 }).key,
+      "console.finance.r163.offer.planCycle",
+    );
+    assert.equal(offerSentence("plan", null).key, "console.finance.r163.offer.planNotStated");
+    assert.equal(
+      offerSentence("pack", { credits: 10 }).key,
+      "console.finance.r163.offer.packNotStated",
+    );
+    assert.deepEqual(offerSentence("pack", { credits: 10, validityDays: 90 }).params, {
+      credits: 10,
+      days: 90,
+    });
+    assert.equal(offerSentence("payg", null).key, "console.finance.r163.offer.payg");
+  });
+  it("compares a new price with today's", () => {
+    assert.equal(priceChange(null, 100), null);
+    assert.deepEqual(priceChange(1000, 1200), { direction: "up", deltaMinor: 200 });
+    assert.deepEqual(priceChange(1000, 900), { direction: "down", deltaMinor: -100 });
+    assert.equal(priceChange(1000, 1000)?.direction, "same");
+  });
+});
+
+const policy: PolicyLike = {
+  cancelWindowHours: 12,
+  lateCancel: "forfeit",
+  noShow: "forfeit",
+  excused: "release",
+  excusedMakeUp: true,
+  academyCancel: "make_up",
+  holdMinutes: 15,
+  creditExpiryDays: 90,
+  parentOverride: false,
+  extrasMode: "review",
+  paygUnpaid: "block",
+  paygMode: "online",
+};
+
+describe("policySentences", () => {
+  it("gives one sentence per rule", () => {
+    const s = policySentences(policy);
+    assert.equal(s.length, 13);
+    assert.deepEqual(s[0], {
+      key: "console.finance.r163.policy.cancel.window",
+      params: { hours: 12 },
+    });
+    assert.equal(s[1]?.key, "console.finance.r163.policy.late.forfeit");
+    assert.equal(s[5]?.key, "console.finance.r163.policy.academy.make_up");
+  });
+  it("says a pay-as-you-go payment always comes back on an academy cancellation (CN-22a)", () => {
+    for (const academyCancel of ["release", "make_up", "refund"] as const) {
+      const s = policySentences({ ...policy, academyCancel });
+      assert.equal(s[6]?.key, "console.finance.r163.policy.academy.payg");
+    }
+  });
+  it("treats a zero window as cancel any time", () => {
+    assert.equal(
+      policySentences({ ...policy, cancelWindowHours: 0 })[0]?.key,
+      "console.finance.r163.policy.cancel.anytime",
+    );
+  });
+  it("lists what a new version changes", () => {
+    assert.deepEqual(
+      changedPolicyFields(policy, { ...policy, noShow: "release", holdMinutes: 20 }),
+      ["noShow", "holdMinutes"],
+    );
+  });
+});
 
 describe("discountSentences", () => {
   const f = {
@@ -96,5 +231,32 @@ describe("discountSentences", () => {
       "stack.adds",
       "off",
     ]);
+  });
+});
+
+describe("a later scheduled version", () => {
+  const v = (effectiveFrom: string, archivedAt: string | null = null) => ({
+    effectiveFrom,
+    archivedAt,
+  });
+  it("finds the first version after the from-date", () => {
+    assert.equal(
+      laterVersionFrom([v("2027-03-01"), v("2027-02-01")], "2027-01-01", ""),
+      "2027-02-01",
+    );
+  });
+  it("ignores earlier, same-day and archived versions", () => {
+    assert.equal(
+      laterVersionFrom([v("2026-12-01"), v("2027-01-01"), v("2027-02-01", "x")], "2027-01-01", ""),
+      null,
+    );
+  });
+  it("ignores versions at or after the new version's own end", () => {
+    assert.equal(laterVersionFrom([v("2027-03-01")], "2027-01-01", "2027-03-01"), null);
+    assert.equal(laterVersionFrom([v("2027-02-01")], "2027-01-01", "2027-03-01"), "2027-02-01");
+  });
+  it("says nothing without a from-date or a list", () => {
+    assert.equal(laterVersionFrom([v("2027-02-01")], "", ""), null);
+    assert.equal(laterVersionFrom([], "2027-01-01", ""), null);
   });
 });

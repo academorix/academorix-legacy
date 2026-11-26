@@ -102,7 +102,7 @@ function ParticipantAvatar({ p }: { p: ParticipantWire }) {
         {editing ? (
           <span
             aria-hidden
-            className="absolute -bottom-1 -end-1 rounded-sm bg-warning px-1 text-[9px] font-semibold leading-3 text-warning-foreground"
+            className="absolute -bottom-1 -end-1 rounded-control bg-warning px-1 text-[9px] font-semibold leading-3 text-warning-foreground"
           >
             {t("console.care.care.documents.edit")}
           </span>

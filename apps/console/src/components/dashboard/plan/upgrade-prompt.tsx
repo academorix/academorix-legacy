@@ -1,7 +1,8 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import { isPlanLimitError, isReadOnlyError, planLimitKind } from "@academorix/api";
 import type { PlanLimitKind } from "@academorix/domain";
-import { ArrowUpRightFromSquare, Rocket } from "@gravity-ui/icons";
-import { Button, Link } from "@heroui/react";
+import { Rocket } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
 import { useT } from "@/lib/i18n";
@@ -56,15 +57,9 @@ export function UpgradePrompt({
         <Button size="sm" onPress={() => void navigate("/settings/plan")}>
           {t("console.plan.limit.seePlans")}
         </Button>
-        <Link
-          className="type-small inline-flex items-center gap-1"
-          href={landingUrl("/pricing")}
-          rel="noopener"
-          target="_blank"
-        >
+        <ExternalLink className="type-small" href={landingUrl("/pricing")}>
           {t("console.plan.limit.comparePlans")}
-          <ArrowUpRightFromSquare aria-hidden className="size-3.5 rtl:-scale-x-100" />
-        </Link>
+        </ExternalLink>
       </div>
     </Notice>
   );

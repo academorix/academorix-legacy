@@ -30,25 +30,26 @@ const count = (re) =>
 // 2 on 2026-11-11: two display headings added since keep a size override on `type-title`
 // (inline-help.tsx, welcome-tour.tsx) until the scale has a small title role; 1 on 2026-11-13
 // (welcome-tour.tsx no longer has one; inline-help.tsx keeps its override).
-const RAW_TEXT_SIZES = 1;
+const RAW_TEXT_SIZES = 0;
 // Corner classes (docs/plans/radius-and-field-unification.md, section 5). A screen writes only
 // `rounded-control`, `rounded-surface`, `rounded-full`, their side forms, `rounded-none` and
 // `rounded-inherit`. Every other corner class in `.ts` / `.tsx` under `src` (tests and comments left
 // out, the files of ALLOW_LIST in radius-codemod.mjs skipped) is counted. Measured with
 // `node scripts/radius-codemod.mjs --summary` on 2026-11-16 (R1-02): 475 other classes, 101
-// `rounded-full`. A PR that removes classes lowers the number in the same PR; nobody raises it.
+// `rounded-full`. After the sweep (R1-03, 2026-11-17): 1 other class (the kept `rounded-b-[inherit]`),
+// 54 `rounded-full` (pills, counts, avatars kept by the pill review). A PR that removes classes lowers
+// the number in the same PR; nobody raises it.
 // ARBITRARY_RADII was 0 with a pattern that missed side forms; with them counted it is 1
 // (`rounded-b-[inherit]` in dashboard/settings/kit.tsx).
-const OTHER_CORNERS = 475;
+const OTHER_CORNERS = 1;
 // The allow-list of plan 4.2 only shrinks: today 11 entries covering 18 files. These two numbers
 // only go down; nobody raises them. A file that must be exempt goes through the plan, not here.
 const ALLOW_ENTRIES = 11;
 const ALLOW_FILES = 18;
-const PILLS = 101;
+const PILLS = 54;
 const ARBITRARY_RADII = 1;
 // Temporary, dated allowances (ci/scripts/temporary-debts.json: owner console-revamp, restore by 15 Dec 2026);
 // past the date, or without a valid entry, the ceilings above apply again.
-const OTHER_CORNERS_NOW = activeDebt("console.corner-ceiling")?.allow.ceiling ?? OTHER_CORNERS;
 const PILLS_NOW = activeDebt("console.rounded-full")?.allow.ceiling ?? PILLS;
 
 test("raw Tailwind font sizes don't grow (use the type-* utilities)", () => {
@@ -68,8 +69,8 @@ test("arbitrary radii don't grow (use the theme radius tokens)", () => {
 test("hand-typed corner classes don't grow (write rounded-control, rounded-surface or rounded-full)", () => {
   const { other } = countTree(src, ALLOW_LIST);
   assert.ok(
-    other <= OTHER_CORNERS_NOW,
-    `${other} corner classes other than rounded-control / -surface / -full (ceiling ${OTHER_CORNERS_NOW}, restore ${OTHER_CORNERS}): ` +
+    other <= OTHER_CORNERS,
+    `${other} corner classes other than rounded-control / -surface / -full (ceiling ${OTHER_CORNERS}): ` +
       "run `node scripts/radius-codemod.mjs --dry-run` for the plan",
   );
 });

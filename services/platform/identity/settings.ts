@@ -4,11 +4,17 @@ import {
   APP_ICON_VARIANTS,
   DEFAULT_APP_ICON,
   EMPTY_DISMISSALS,
+  EMPTY_CONSOLE_LAYOUT,
+  EMPTY_CONSOLE_LAYOUT_ROLE_DEFAULTS,
+  EMPTY_PINNED_PAGES,
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
   validateDashboardLayouts,
   validateDismissals,
+  validateConsoleLayout,
+  validateConsoleLayoutRoleDefaults,
+  validatePinnedPages,
   validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
@@ -258,6 +264,97 @@ export default defineSettings("identity", {
     },
     surfaces: ["console"],
   },
+  // Console revamp R1-04a (plan decisions 16, 17): the rail style, one model and three renderers;
+  // Grouped is the default. Personal, like theme and row height.
+  "appearance.navigation": {
+    type: "enum",
+    default: "grouped",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.navigation",
+      description: "setting.appearance.navigation.description",
+    },
+    keywords: ["navigation", "rail", "sidebar", "menu", "layout"],
+    page: "appearance",
+    group: "layout",
+    order: 5,
+    ui: {
+      options: [
+        { id: "grouped", i18n: "setting.option.navigation.grouped" },
+        { id: "two-level", i18n: "setting.option.navigation.twoLevel" },
+        { id: "workspace", i18n: "setting.option.navigation.workspace" },
+      ],
+    },
+    surfaces: ["console"],
+  },
+  // Console revamp R1-04: pages a person pinned to the rail, in order (nav item ids only).
+  "appearance.pinned": {
+    type: "json",
+    default: EMPTY_PINNED_PAGES,
+    scopes: ["user"],
+    permission: {},
+    validate: validatePinnedPages,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.pinned" },
+    page: "appearance",
+    group: "layout",
+    order: 6,
+    ui: { customPage: "rail" },
+    surfaces: ["console"],
+  },
+  // R1-24 layout mode (decisions 22 and 29): the person's own arrangement of the rail, the top bar
+  // and the settings list; ids only, shape and the "never hidden" pages checked by the validator.
+  "appearance.layout": {
+    type: "json",
+    default: EMPTY_CONSOLE_LAYOUT,
+    scopes: ["user"],
+    permission: {},
+    validate: validateConsoleLayout,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.layout" },
+    page: "appearance",
+    group: "layout",
+    order: 9,
+    ui: { customPage: "arrange" },
+    surfaces: ["console"],
+  },
+  // R1-24: the academy's starting layout per console role, set by owners and admins (the registry
+  // has no role level, so the roles live inside one academy value).
+  "appearance.layout.roleDefaults": {
+    type: "json",
+    default: EMPTY_CONSOLE_LAYOUT_ROLE_DEFAULTS,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateConsoleLayoutRoleDefaults,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.layout.roleDefaults" },
+    page: "appearance",
+    group: "layout",
+    order: 10,
+    ui: { customPage: "arrange" },
+    surfaces: ["console"],
+  },
+  // B8 (owner, 17 Nov): the banner at the top of each settings page. On by default; the console
+  // treats it as off while row height is Dense. Folded, only the banner's foot row remains.
+  "appearance.settingsPictures": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.settingsPictures",
+      description: "setting.appearance.settingsPictures.description",
+    },
+    keywords: ["banner", "pictures", "images", "settings"],
+    page: "appearance",
+    group: "layout",
+    order: 8,
+    surfaces: ["console"],
+  },
+
   // Console preferences (PREF-AUTOCLOSE, PREF-SINGLEKEY; owner decisions 2026-11-11): personal,
   // so they follow the person to every browser (apps/console preferences-model.ts).
   "console.autoClose": {

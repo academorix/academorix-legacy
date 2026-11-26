@@ -51,7 +51,7 @@ import { CheckingLine } from "../ui";
 import { Notice } from "@/components/platform";
 
 /*
- * M2 "Register athlete" — focus tier (RouteFocusSheet at /athletes/new):
+ * M2 "Register athlete" — step drawer (RouteDrawer lg at /athletes/new, step in ?step=):
  *   Athlete → Guardians & consents → Documents → Enrollment → Membership & first invoice → Review
  *
  * Every step validates with `validateAthleteDraft(step, draft, today)` from the domain
@@ -625,7 +625,7 @@ function GuardiansStep({
           const errs = Object.entries(errors).filter(([k]) => k.startsWith(`guardians.${i}.`));
           const consents = CONSENT_KINDS.filter((k) => g.consents[k]);
           return (
-            <li key={g.key} className="rounded-lg border border-separator p-4">
+            <li key={g.key} className="rounded-surface border border-separator p-4">
               <div className="flex flex-wrap items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -846,7 +846,7 @@ function DocumentsStep({
     <div className="space-y-3">
       <StepNote>{t("console.athletes.register.documentsNote")}</StepNote>
       {values.documents.map((d, i) => (
-        <fieldset key={d.key} className="rounded-lg border border-separator p-4">
+        <fieldset key={d.key} className="rounded-surface border border-separator p-4">
           <legend className="sr-only">
             {t("console.athletes.register.documentN", { n: i + 1 })}
           </legend>
@@ -957,7 +957,7 @@ function EligibilityPanel({
   return (
     <section
       aria-label={t("console.athletes.field.eligibility")}
-      className="space-y-3 rounded-lg border border-separator p-4"
+      className="space-y-3 rounded-surface border border-separator p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">
@@ -1026,7 +1026,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
   return (
     <section
       aria-label={t("console.athletes.register.firstInvoice")}
-      className="rounded-lg border border-separator p-4"
+      className="rounded-surface border border-separator p-4"
     >
       <h3 className="font-semibold">{t("console.athletes.register.firstInvoice")}</h3>
       <dl className="mt-2 grid grid-cols-2 gap-3 type-small">
@@ -1081,7 +1081,9 @@ export function buildRegisterFlow(
   return defineCreateFlow<RegisterValues, RegisterData>({
     id: "m2.register-athlete",
     resource: "athletes",
-    tier: "focus",
+    // A step drawer (the step is in the address); "Add guardian" stacks over it.
+    tier: "drawer",
+    size: "lg",
     module: "M2",
     title: t("console.athletes.register.title"),
     description: t("console.athletes.register.description"),
@@ -1234,7 +1236,7 @@ export function buildRegisterFlow(
             label: t("console.athletes.register.squadRole"),
             kind: "select",
             options: SQUAD_ROLES.map((r) => ({ id: r, label: t(SQUAD_LABEL[r]) })),
-            hidden: (v) => !v.teamId,
+            hidden: (vals) => !vals.teamId,
           },
           {
             name: "jerseyNumber",
@@ -1242,7 +1244,7 @@ export function buildRegisterFlow(
             kind: "number",
             min: 0,
             max: 99,
-            hidden: (v) => !v.teamId,
+            hidden: (vals) => !vals.teamId,
           },
         ],
         render: (p) => (

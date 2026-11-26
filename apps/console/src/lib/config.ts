@@ -15,22 +15,26 @@ import { liveModules } from "./remote-config";
  *
  * Every build talks only to the API; staging / production show only the pilot modules.
  */
-export const APP_ENV = resolveAppEnv(import.meta.env.VITE_APP_ENV as string | undefined);
+// Vite gives the build its env object; under node:test there is none, so the defaults apply.
+const env: Record<string, string | undefined> =
+  (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+
+export const APP_ENV = resolveAppEnv(env.VITE_APP_ENV as string | undefined);
 
 /**
  * The console build's version, sent with a support ticket (spec 046, 6.4). Set by CI as
  * `VITE_APP_VERSION` (a release tag or commit); local builds report the environment instead.
  */
 export const APP_VERSION: string =
-  (import.meta.env.VITE_APP_VERSION as string | undefined) || `console-${APP_ENV}`;
+  (env.VITE_APP_VERSION as string | undefined) || `console-${APP_ENV}`;
 
 /** staging / production: a missing API URL is a config error; only pilot modules are on. */
 export const STRICT = isStrictEnv(APP_ENV);
 
 /** Which backend this build talks to (see `resolveApiMode`). */
 export const API_MODE = resolveApiMode(
-  import.meta.env.VITE_API_URL as string | undefined,
-  import.meta.env.VITE_API_SERVICES as string | undefined,
+  env.VITE_API_URL as string | undefined,
+  env.VITE_API_SERVICES as string | undefined,
   APP_ENV,
 );
 
@@ -43,8 +47,8 @@ export const API_MODE = resolveApiMode(
 export const moduleOn = moduleFlags(
   APP_ENV,
   {
-    on: import.meta.env.VITE_MODULES_ON as string | undefined,
-    off: import.meta.env.VITE_MODULES_OFF as string | undefined,
+    on: env.VITE_MODULES_ON as string | undefined,
+    off: env.VITE_MODULES_OFF as string | undefined,
   },
   liveModules,
 );

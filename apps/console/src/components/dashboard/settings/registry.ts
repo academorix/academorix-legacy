@@ -6,6 +6,7 @@ import {
   Clock,
   Code,
   CreditCard,
+  Cubes3,
   FileText,
   Flag,
   Folder,
@@ -221,6 +222,17 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     icon: Code,
     description: "Services your academy connects, API keys and webhooks.", // i18n-ignore: English fallback, catalog key by id
     keywords: ["api", "webhooks", "xero", "keys", "connectors", "stripe", "footbar"],
+  },
+  {
+    // K3 (ACA-1202): one page per module: its switch, settings, command centre actions and AI tools.
+    id: "modules",
+    group: "academy",
+    label: "Modules", // i18n-ignore: English fallback, catalog key by id
+    level: "tenant",
+    icon: Cubes3,
+    description:
+      "Each module: on or off, its settings, its command centre actions and its Assistant tools.", // i18n-ignore: English fallback, catalog key by id
+    keywords: ["module", "features", "switch", "launcher", "shortcuts", "assistant", "tools"],
   },
   {
     id: "ai",

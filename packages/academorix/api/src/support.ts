@@ -549,6 +549,23 @@ export interface OperatorTicket extends SupportTicketSummary {
   locale: string;
 }
 
+/** One request support served in an academy (the Ops workbench's request log, ACA-2445). */
+export interface OperatorRequestLogEntry {
+  id: string;
+  at: Iso;
+  /** Null while the request is still running (or it never finished). */
+  endedAt: Iso | null;
+  method: string;
+  service: string;
+  /** The route without its query; a special-category route shows only its service. */
+  route: string;
+  /** `ok`, `error:<code>`, `refused:financial`; null when unfinished. */
+  outcome: string | null;
+  redacted: boolean;
+  sessionId: string;
+  grantId: string;
+}
+
 /** One platform's minimum / force-update versions (config's release policy). */
 export interface OperatorRelease {
   platform: "ios" | "android" | "web";
@@ -888,9 +905,20 @@ export interface SupportApi {
   operatorHealth(): Promise<OperatorHealth>;
   /** The hourly health samples of the last `days` (1–14, default 7), oldest first (I3). */
   operatorHealthHistory(days?: number): Promise<{ samples: OperatorHealthSample[] }>;
-  /** `GET /support/operator/tickets` — every academy's tickets (roster `support`). */
+  /**
+   * `GET /support/operator/tenants/:id/requests` — the requests support served in one academy
+   * during Impersonation Sessions, newest first (roster `support`; codes only, ACA-2445).
+   */
+  operatorTenantRequests(q: {
+    id: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ entries: readonly OperatorRequestLogEntry[]; nextCursor: string | null }>;
+  /** `GET /support/operator/tickets` — every academy's tickets (roster `support`), or one academy's. */
   operatorTickets(q?: {
     status?: SupportTicketStatus;
+    /** One academy's tickets (`ten_…`), for the Ops workbench. */
+    academy?: string;
     cursor?: string;
     limit?: number;
   }): Promise<{ items: readonly OperatorTicket[]; nextCursor: string | null }>;

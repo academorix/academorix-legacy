@@ -22057,8 +22057,6 @@
   "ops.workbench.events": "ترسیلات اور بیک گراؤنڈ جابز",
   "ops.workbench.openJobs": "جابز اور کرونز کھولیں",
   "ops.workbench.tickets": "سپورٹ درخواستیں",
-  "ops.workbench.ticketsNote": "سپورٹ ان باکس کی تازہ ترین {count} درخواستوں میں سے۔ صرف کوڈ اور ایپ ورژن: درخواست کا متن ان باکس میں رہتا ہے۔",
-  "ops.workbench.ticketsEmpty": "تازہ ترین درخواستوں میں اس اکیڈمی کی کوئی درخواست نہیں۔",
   "ops.workbench.col.surface": "سطح",
   "ops.workbench.col.appVersion": "ایپ ورژن",
   "ops.workbench.col.locale": "زبان",

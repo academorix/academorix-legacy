@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  cardDetailRows,
   clearanceReading,
   clearanceRowState,
   clinicalShown,
@@ -199,5 +200,16 @@ describe("dates", () => {
     const r = clearanceReading(row({ clearanceExpiresOn: "2026-12-01" }), TODAY);
     assert.equal(endsSoon(r, TODAY), 14);
     assert.equal(endsSoon(clearanceReading(row(), TODAY), TODAY), null);
+  });
+});
+
+describe("the held-back card row (D6, ACA-2107 / ACA-2151)", () => {
+  it("emergency information only reads as one 'not shared' row, never the held-back fields", () => {
+    assert.deepEqual(cardDetailRows("emergency"), ["notShared"]);
+    for (const k of ["conditions", "medication", "bloodType"] as const)
+      assert.ok(!cardDetailRows("emergency").includes(k), k);
+  });
+  it("the whole card (guardian, medical staff, consent given) lists the three rows", () => {
+    assert.deepEqual(cardDetailRows("full"), ["conditions", "medication", "bloodType"]);
   });
 });

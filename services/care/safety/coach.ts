@@ -20,6 +20,7 @@ import {
   staffIntents,
   validateConcern,
   validateIncidentDraft,
+  type MedicalCardDecision,
   type PickupPresentation,
   type SessionStage,
 } from "@academorix/domain";
@@ -107,6 +108,7 @@ import type {
   ConcernReceiptWire,
   EmergencyBroadcastWire,
   IncidentWire,
+  MedicalAccessWire,
   SessionSafetyWire,
   VerifyPickupResultWire,
 } from "./wire";
@@ -232,6 +234,21 @@ async function rosterViews(
   return out;
 }
 
+/**
+ * The session's medical WINDOW only (ACA-2151 follow-up). This decision is for the session, not
+ * one child, and takes no consent, so its `cardScope` would say nothing true: it is left out. How
+ * much of a card a coach sees is medical's answer per child (`medicalCard` / `cardScope`).
+ */
+function sessionWindow(d: MedicalCardDecision): MedicalAccessWire {
+  return {
+    allowed: d.allowed,
+    basis: d.basis,
+    reason: d.reason,
+    eventId: d.eventId,
+    window: d.window ? { ...d.window } : null,
+  };
+}
+
 async function sessionView(
   em: Em,
   a: Caller,
@@ -269,23 +286,25 @@ async function sessionView(
       };
     }),
     roster,
-    medical: medicalAccess({
-      viewerUserId: a.userID,
-      viewerRoles: rolesOf(a) as never,
-      isGuardian: false,
-      athleteId: ids[0] ?? "",
-      now,
-      sessions: [
-        {
-          eventId: s.event.id as never,
-          startsAt: s.event.startsAt,
-          endsAt: s.event.endsAt,
-          // On duty means ASSIGNED to this session, not team membership (ACA-2202).
-          onDutyUserIds: assignedCoach ? [a.userID] : [],
-          athleteIds: ids,
-        },
-      ],
-    }),
+    medical: sessionWindow(
+      medicalAccess({
+        viewerUserId: a.userID,
+        viewerRoles: rolesOf(a) as never,
+        isGuardian: false,
+        athleteId: ids[0] ?? "",
+        now,
+        sessions: [
+          {
+            eventId: s.event.id as never,
+            startsAt: s.event.startsAt,
+            endsAt: s.event.endsAt,
+            // On duty means ASSIGNED to this session, not team membership (ACA-2202).
+            onDutyUserIds: assignedCoach ? [a.userID] : [],
+            athleteIds: ids,
+          },
+        ],
+      }),
+    ),
     canStart: ratio.ok,
     started: !!(await em.findOne(StartRow, { eventId: s.event.id as never })),
     activeAlerts: active,

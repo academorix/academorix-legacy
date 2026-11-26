@@ -4,7 +4,8 @@
  * Assistant's draft card). These are pictures of the product in words: drawn, chips and the card's
  * buttons are plain text with the product's look and never take a press. With `live` (a row inside a
  * `kit/example-picture` box, ./row) they answer a press through ./parts-client: a chip with a state
- * flips, the step chips switch, the rest shows the example note (ui.md "Frames").
+ * flips, the step chips switch, the rest shows the example note (ui.md "Frames"); a drill of a plan
+ * and a day of a week are rows that open their detail in the box's drawer (./session).
  */
 import {
   ArrowShapeTurnUpRight,
@@ -26,6 +27,7 @@ import type { Locale } from "@/lib/i18n/locale";
 import type { StudioBlock, StudioChip, StudioLayerWords } from "@/lib/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";
+import { ExampleRow } from "../../kit/example-controls";
 import { Photo } from "../../kit/photo";
 import { ActionLive, ChipLive, StepsLive } from "./parts-client";
 
@@ -212,31 +214,80 @@ function CardBody({
       ) : null}
       {block.runs?.length ? (
         <ol className="csl-runs">
-          {block.runs.map((r, i) => (
-            <li key={r}>
-              <i aria-hidden="true">{i + 1}</i>
-              <span>
-                <Shirts text={r} />
-              </span>
-            </li>
-          ))}
+          {block.runs.map((r, i) =>
+            live ? (
+              <li key={r}>
+                <ExampleRow
+                  className="flex min-h-10 w-full items-center gap-3 rounded-(--radius) text-start"
+                  detail={
+                    <>
+                      {block.title ? <span className="text-muted">{block.title}</span> : null}
+                      <span className="leading-[1.8]">
+                        <Shirts text={r} />
+                      </span>
+                    </>
+                  }
+                  title={`${i + 1}. ${r.replace(/\{(\d+)\}/g, "$1").replace(/\[\[([^\]]+)\]\]/g, "$1")}`}
+                >
+                  <i aria-hidden="true">{i + 1}</i>
+                  <span className="leading-[1.8]">
+                    <Shirts text={r} />
+                  </span>
+                </ExampleRow>
+              </li>
+            ) : (
+              <li key={r}>
+                <i aria-hidden="true">{i + 1}</i>
+                <span>
+                  <Shirts text={r} />
+                </span>
+              </li>
+            ),
+          )}
         </ol>
       ) : null}
       {block.week?.length ? (
         <ul className="csl-week">
-          {block.week.map((w) => (
-            <li key={w.day + w.title} className="csl-wk">
-              <span className="d">{w.day}</span>
-              <span className="w">
-                <b>{w.title}</b>
-                <small>{w.meta}</small>
-              </span>
-              <span className="csl-lchip on">
-                <Check aria-hidden="true" />
-                {w.chip}
-              </span>
-            </li>
-          ))}
+          {block.week.map((w) => {
+            const row = (
+              <>
+                <span className="d">{w.day}</span>
+                <span className="w">
+                  <b>{w.title}</b>
+                  <small>{w.meta}</small>
+                </span>
+                <span className="csl-lchip on">
+                  <Check aria-hidden="true" />
+                  {w.chip}
+                </span>
+              </>
+            );
+            // a live row is a button with the row's look; the line between rows moves to its item
+            return live ? (
+              <li key={w.day + w.title} className="border-t border-(--separator) first:border-t-0">
+                <ExampleRow
+                  className="csl-wk w-full rounded-(--radius) text-start"
+                  detail={
+                    <>
+                      <span className="text-muted">{w.day}</span>
+                      <span>{w.meta}</span>
+                      <span className="csl-lchip on self-start">
+                        <Check aria-hidden="true" />
+                        {w.chip}
+                      </span>
+                    </>
+                  }
+                  title={w.title}
+                >
+                  {row}
+                </ExampleRow>
+              </li>
+            ) : (
+              <li key={w.day + w.title} className="csl-wk">
+                {row}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {block.messages?.map((m) => (

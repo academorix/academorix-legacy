@@ -36,6 +36,21 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Chart series (ACA-2372): HeroUI Pro derives --chart-1..5 from --accent, which a person's colour
+ * preset recolours. They follow --chart-accent instead: the academy's accent (or Academorix's),
+ * never a personal colour. Same layer as HeroUI Pro's, later in the file, so this one wins.
+ */
+@layer theme {
+  :root {
+    --chart-1: oklch(from var(--chart-accent) calc(l - 0.24) c h);
+    --chart-2: oklch(from var(--chart-accent) calc(l - 0.12) c h);
+    --chart-3: var(--chart-accent);
+    --chart-4: oklch(from var(--chart-accent) calc(l + 0.12) c h);
+    --chart-5: oklch(from var(--chart-accent) calc(l + 0.24) c h);
+  }
+}
+
+/*
  * Brand scale colours as utilities. The theme's own colours (mark, surface-selected, certificate-*)
  * and the font families are mapped once, in @academorix/theming/roles.css.
  */

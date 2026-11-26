@@ -18,6 +18,7 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Checks, More, Picto, Section, Status } from "../../kit/base";
+import { shotForLocale } from "../../kit/live-shot-variants";
 import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
@@ -28,6 +29,27 @@ import { BAND, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } fro
 export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
   const id = sectionId(section);
   const settings = site.settings;
+  // With sample figures the card is a report: the figures as whole cards above the screen, whose
+  // own figure row (a captured crop) is moved out of sight in CSS.
+  // Without `stats` (a document from before the field) the card keeps its earlier two columns.
+  const stats = section.stats?.length ? section.stats : null;
+  const head = (
+    <>
+      {section.cardLabel ? <GrowLabel settings={settings}>{section.cardLabel}</GrowLabel> : null}
+      {section.sample ? (
+        <Status className="self-start" kind="sample">
+          {section.sample}
+        </Status>
+      ) : null}
+      <h3
+        className={section.caseStyle === "display" ? "tg-case-h" : "mod-case-h"}
+        id={`${id}-case`}
+      >
+        {section.caseTitle}
+      </h3>
+      {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+    </>
+  );
   return (
     <Section
       {...BAND}
@@ -43,23 +65,12 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
           <GrowH2 section={section} />
         </header>
       ) : null}
-      <article aria-labelledby={`${id}-case`} className="mod-case tg-case">
+      <article
+        aria-labelledby={`${id}-case`}
+        className={cn("mod-case tg-case", stats && "is-report")}
+      >
         <div className="mod-case-t">
-          {section.cardLabel ? (
-            <GrowLabel settings={settings}>{section.cardLabel}</GrowLabel>
-          ) : null}
-          {section.sample ? (
-            <Status className="self-start" kind="sample">
-              {section.sample}
-            </Status>
-          ) : null}
-          <h3
-            className={section.caseStyle === "display" ? "tg-case-h" : "mod-case-h"}
-            id={`${id}-case`}
-          >
-            {section.caseTitle}
-          </h3>
-          {section.body ? <p className="ld-small text-muted">{section.body}</p> : null}
+          {head}
           <dl className="tg-case-dl">
             {section.rows.map((r) => (
               <div key={r.term + r.text}>
@@ -70,7 +81,23 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
           </dl>
         </div>
         <div className="mod-case-s">
-          <LivePic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
+          {stats ? (
+            <dl className="tg-case-stats">
+              {stats.map((st) => (
+                <div key={st.label}>
+                  <dt>{st.label}</dt>
+                  <dd className="tg-case-stat-v">{st.value}</dd>
+                  {st.note ? <dd className="tg-case-stat-n">{st.note}</dd> : null}
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          <div className={stats ? "tg-case-pic" : undefined}>
+            <LivePic
+              shot={shotForLocale(section.shot, site.locale)}
+              sizes="(max-width: 767px) 94vw, 700px"
+            />
+          </div>
         </div>
       </article>
     </Section>

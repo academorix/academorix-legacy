@@ -47,6 +47,8 @@
 @import "./land/demo.css";
 @import "./land/apps.css";
 @import "./land/library.css";
+/* The template previews on their trays: unlayered, over the live shot's own rules (ACA-2343). */
+@import "./land/library-templates.css";
 @import "./land/flows.css";
 @import "./land/certificate-check.css";
 /* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */

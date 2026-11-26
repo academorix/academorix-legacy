@@ -324,19 +324,13 @@ if (cmd === "list") {
       document.body.style.setProperty("visibility", "hidden", "important");
       frame.style.setProperty("visibility", "visible", "important");
     });
-  // The board's entrance motion (a phone that wipes in, a toast that pops) finishes before the
-  // picture is taken; looping motion is not waited for, and nothing waits more than 8 seconds.
-  await page.evaluate(() =>
-    Promise.race([
-      Promise.all(
-        document
-          .getAnimations()
-          .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
-          .map((a) => a.finished.catch(() => {})),
-      ),
-      new Promise((done) => setTimeout(done, 8000)),
-    ]),
-  );
+  // The picture is the screen at rest: entrance animations that run once (a pickup code's digits
+  // arriving one by one) are finished first, so the fallback never shows them half drawn; loops
+  // are left as they are.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+  });
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });

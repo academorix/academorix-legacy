@@ -15,10 +15,9 @@
  *
  * Motion (`map-motion.ts`): the map plays once when it comes into view (the land wipes in, "Your
  * academy" pops, the arcs draw from it one after another and each place pops as its line arrives);
- * then, only while `useDemoInView().running` (in view, tab visible, no pointer or focus on the map;
- * `data-run`), the AI arcs march, a comet runs along each arc and the live region's ring pulses; a
- * pause holds their place. All of it shows settled under reduced motion, and the pause button stops
- * the loops (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
+ * then, only while it is in view and the tab is visible (the kit's `live`), the AI arcs march, a
+ * comet runs along each arc and the live region's ring pulses. All of it shows settled under
+ * reduced motion, and the pause button stops the loops (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
  * legend and labels' words follow the page's language.
  */
 import {
@@ -191,12 +190,7 @@ export function ResidencyMap({
 
   return (
     <div className="flex flex-col gap-6">
-      <div
-        ref={wrap}
-        className="mp-loop relative"
-        data-motion="rise"
-        data-run={running ? "" : undefined}
-      >
+      <div ref={wrap} className="relative" data-motion="rise live">
         <div
           aria-describedby={hintId}
           aria-label={map.label}

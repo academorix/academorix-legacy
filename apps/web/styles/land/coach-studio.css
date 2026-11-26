@@ -392,14 +392,35 @@
     justify-content: space-between;
     gap: 16px 48px;
   }
+  /* ACA-2295: Apart and Together are the page's picture of the layers, so they get a row of two at
+     half the width each (the stages scale to their column: every length in them is in cqw, the
+     inline cap at the board's 384px is lifted); the flat board follows as a wide row, its shot beside
+     its words. */
   .csl-states {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 24px;
     list-style: none;
     margin: 0;
     padding: 0;
     counter-reset: csl-state;
+  }
+  .csl-states .csl-stage {
+    max-width: none !important; /* the stage's inline cap at the board size */
+  }
+  .csl-states > li:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .csl-states > li:nth-child(n + 3) .csl-state {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+  }
+  .csl-states > li:nth-child(n + 3) .csl-flatfr {
+    flex: none;
+    inline-size: min(100%, 460px);
+    max-width: 460px;
   }
   .csl-states > li {
     counter-increment: csl-state;
@@ -434,7 +455,14 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 32px;
     }
-    .csl-states .csl-stage,
+    .csl-states > li:nth-child(n + 3) .csl-state {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+    }
+    .csl-states .csl-stage {
+      max-width: 640px !important; /* beats the stage's inline cap */
+    }
     .csl-flatfr {
       max-width: 420px;
     }
@@ -498,19 +526,24 @@
   /* ── a lifted layer beside what it does ────────────────────────────────────────────────────────── */
   .csl-row {
     display: grid;
-    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto 1fr;
     grid-template-areas: "stage ." "stage copy" "stage extra" "stage .";
     column-gap: 64px;
     row-gap: 24px;
   }
   .csl-row.csl-flip {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 680px);
     grid-template-areas: ". stage" "copy stage" "extra stage" ". stage";
   }
   .csl-row .csl-stagecol {
     grid-area: stage;
     align-self: center;
+  }
+  /* ACA-2295: the stage keeps its aspect ratio and every length in it is in cqw, so it scales up to its
+     column (680px) instead of stopping at the board's 600px */
+  .csl-row .csl-stage {
+    max-width: none !important; /* the stage's inline cap at the board size */
   }
   .csl-copy {
     grid-area: copy;

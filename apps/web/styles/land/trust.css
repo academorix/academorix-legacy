@@ -511,7 +511,7 @@
     height: 16px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .tm-acc details[open] .tm-chev {
     transform: rotate(180deg);
@@ -1898,13 +1898,12 @@
     list-style: none;
   }
   /* ── map motion (ACA-2278; boards LandTrustMap, LandDataResidency) ──────────────────────────────
-     The map (its wrapper; never the clipped box itself, an observer would not see it) is
-     `data-motion="rise"`: the kit's runtime sets `data-in` once it is in view (the entrance plays
-     once; what is in the first window enters settled); `data-run` comes from the in-view rule
-     (`useDemoInView`, see "the loops" below). Order and delays: `map-motion.ts` (`--ed` is each
+     The map (its wrapper; never the clipped box itself, an observer would not see it) is `data-motion="rise live"`: the kit's runtime sets `data-in` once it is in view (the
+     entrance plays once; what is in the first window enters settled) and `data-live` on the one
+     live element in view with the tab visible. Order and delays: `map-motion.ts` (`--ed` is each
      part's delay; `--mp-draw` is its `ARC_MS`). Land wipes in, "Your academy" pops, the arcs draw
      from it one after another, each place pops as its line arrives and its label rises. Then,
-     while running only: the AI arcs march, a comet runs along each arc, the live region pulses. Only
+     while live only: the AI arcs march, a comet runs along each arc, the live region pulses. Only
      transform, opacity, clip-path and stroke-dashoffset move; boxes are reserved, so no layout
      shift. The hidden start states exist only under `data-motion-ready` (never under reduced
      motion, never without the script); reduced motion and no script show the settled map. */
@@ -2041,40 +2040,7 @@
     }
   }
 
-  /* the loops, the residency maps (ACA-2278 on the in-view rule of ACA-2385, kit/in-view.ts):
-     hero-map.tsx and residency-map.tsx are `.mp-loop` and set `data-run` while the map is in view,
-     the tab is visible and no pointer or focus is on it. The loops are set once the entrance has
-     started (`data-in`) and stand paused; `data-run` lets them run, so a pause holds their place.
-     A generated live shot that draws the same map (a `data-motion~="live"` frame) keeps `data-live`. */
-  @media (prefers-reduced-motion: no-preference) {
-    .mp-loop[data-in] .tm-arc.ai {
-      animation: tm-march 1.4s linear infinite paused;
-    }
-    .mp-loop[data-in] .tm-comet {
-      opacity: 1;
-      animation:
-        tm-flow 3s linear infinite paused,
-        mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards paused;
-    }
-    .mp-loop[data-in] .tm-comet.ai {
-      animation-duration: 5s, 400ms;
-    }
-    .mp-loop[data-in] .dr-comet {
-      opacity: 1;
-      animation:
-        tm-flow 3.6s linear infinite paused,
-        mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards paused;
-    }
-    .mp-loop[data-in] .tm-ring {
-      animation: tm-pulse 2.8s var(--ease-burst) infinite paused;
-    }
-    .mp-loop[data-in] .dr-halo {
-      animation: mp-halo 3.4s var(--ease-burst) infinite paused;
-    }
-    .mp-loop[data-run] :is(.tm-arc.ai, .tm-comet, .dr-comet, .tm-ring, .dr-halo) {
-      animation-play-state: running;
-    }
-  }
+  /* the loops: only for the one live map (in view, tab visible), and not while paused */
   [data-motion~="live"][data-live] .tm-arc.ai {
     animation: tm-march 1.4s linear infinite;
   }
@@ -2089,8 +2055,17 @@
       tm-flow 5s linear infinite,
       mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
   }
+  [data-motion~="live"][data-live] .dr-comet {
+    opacity: 1;
+    animation:
+      tm-flow 3.6s linear infinite,
+      mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
+  }
   [data-motion~="live"][data-live] .tm-ring {
     animation: tm-pulse 2.8s var(--ease-burst) infinite;
+  }
+  [data-motion~="live"][data-live] .dr-halo {
+    animation: mp-halo 3.4s var(--ease-burst) infinite;
   }
   /* the arc to a hovered or open point marches (the board's hover state) */
   @media (prefers-reduced-motion: no-preference) {

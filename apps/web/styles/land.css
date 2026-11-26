@@ -1559,10 +1559,33 @@
     height: 18px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   details[open] > .ld-faq-q svg {
     transform: rotate(180deg);
+  }
+  /* ── every disclosure opens and closes with one motion (ACA-2329) ─────────────────────────────────
+     All the site's accordions are native <details> (FAQs, the pricing comparison, the footer's phone
+     columns, the trust lists, the organisations timeline, Oversight's FAQ): the body's own reveal is
+     a short height + opacity transition on the `::details-content` box and the chevron turns with it,
+     both on --motion-snap / --ease-press, which the brand tokens set to 0ms under
+     prefers-reduced-motion (instant). Where `::details-content` or `interpolate-size` is missing the
+     panel simply opens at once, as before. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1)),
+      opacity var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1)),
+      content-visibility var(--motion-snap, 200ms) allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
   }
   .ld-faq-q:focus-visible {
     outline: 2px solid var(--focus);
@@ -2744,7 +2767,7 @@
     height: 14px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .lk-pbar-name[aria-expanded="true"] {
     background: var(--default);
@@ -3292,7 +3315,7 @@
     width: 18px;
     height: 18px;
     color: var(--muted);
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .lk-foot-d[open] > .lk-foot-q svg {
     transform: rotate(180deg);
@@ -3511,6 +3534,9 @@
   --field-border: var(--ink);
   --separator: color-mix(in oklch, var(--ink) 22%, transparent);
   --default: color-mix(in oklch, var(--ink) 12%, transparent);
+  /* the flat secondary button's face is the surface (theming controls.css C1): white with an ink edge
+     on the lime in both themes; the dark surface made it a near-black key with ink type (1.1:1) */
+  --surface: var(--white);
   --focus: var(--ink);
   background: var(--volt);
   color: var(--ink);

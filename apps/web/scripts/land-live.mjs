@@ -587,6 +587,8 @@ const INHERITED = new Set(
   ),
 );
 const VIEWPORT_MEDIA = /\b(width|height|aspect-ratio|orientation|resolution)\b/;
+/** Properties that name (or shape) a scroll or view timeline its descendants play on. */
+const TIMELINE_NAMES = /^(view|scroll)-timeline(-name|-axis|-inset)?$/;
 
 let order = 0;
 /** key -> { ctx, selectors: [{ raw, out, test }], decls, sources:Set, order } */
@@ -1274,6 +1276,15 @@ for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
     fill(chained),
     r.decls.filter((d) => d.prop.startsWith("--") || INHERITED.has(d.prop.toLowerCase())),
   );
+  // A timeline an ancestor names (`.lm-sc{view-timeline:--fbf block}`) would be lost on its
+  // display: contents copy, which has no box: the rows, chips and bars that play on it would then
+  // stay on their first, hidden keyframe. The shot's root is a box around the same frame, so it names
+  // the timeline instead (with the rule's own scope: no new scope class is handed out).
+  if (chained.length)
+    emit(
+      [`.${SCOPE}${scope}`],
+      r.decls.filter((d) => TIMELINE_NAMES.test(d.prop.toLowerCase())),
+    );
 }
 // the scope classes each shot's root carries
 for (const s of results) {

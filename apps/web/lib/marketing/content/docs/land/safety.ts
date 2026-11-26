@@ -95,6 +95,15 @@ const SHOTS = {
     alt: "Staff credentials in the console: Omar Haddad is a verified coach with first aid expiring on 2 December; Sara Nasser can't be assigned because her first aid expired on 9 November.",
     caption: "An expired check blocks the coach before the session, not after.",
   },
+  credentialsPhone: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
+    src: "/shots/safety/credentials-phone.webp",
+    width: 1260,
+    height: 1365,
+    alt: "Staff credentials in the console: Omar Haddad is a verified coach with first aid expiring on 2 December; Sara Nasser can't be assigned because her first aid expired on 9 November.",
+  },
   medicalLocked: {
     frame: "phone",
     theme: "light",
@@ -151,16 +160,14 @@ const SHOTS = {
     alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
     caption: "Every family answers; the roll-call fills in as they do.",
   },
-  /* The same roll-call composed for a phone: the sessions one under another, nothing cut (ACA-2283). */
   rollCallPhone: {
     frame: "browser",
     theme: "dark",
     tray: true,
     src: "/shots/safety/roll-call-phone.webp",
-    width: 1080,
-    height: 2370,
+    width: 1140,
+    height: 2394,
     alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
-    caption: "Every family answers; the roll-call fills in as they do.",
   },
 } satisfies Record<string, ProductShot>;
 
@@ -301,6 +308,7 @@ const SAFETY: PageDoc = {
       titleMark: "no",
       lede: "Background checks, coaching licences and first aid are tracked with their expiry dates. A coach is verified while all three are valid, and can't be assigned once one lapses.",
       shot: SHOTS.credentials,
+      phoneShot: SHOTS.credentialsPhone,
       shotWidth: 708,
       points: [
         {
@@ -473,8 +481,8 @@ const SAFETY: PageDoc = {
       titleMark: "accounted",
       lede: "Lightning, heat or a closed venue: one alert reaches every family on the affected sessions. Each family answers, and staff watch the roll-call fill in.",
       shot: SHOTS.rollCall,
-      shotWidth: 708,
       phoneShot: SHOTS.rollCallPhone,
+      shotWidth: 708,
       points: [
         {
           icon: "bolt",

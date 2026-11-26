@@ -59,8 +59,7 @@ const BILLING = `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}`;
 
 /**
  * Where academy data is hosted today: Google Cloud in Doha, Qatar (DPA v1.0 §8, ACA-2108). The
- * registry's default region (AWS UAE, me-central-1) is the move, on the rollout's date
- * (`{{opensOn:uae}}`, ACA-2318), not the host; the flag beside it is the registry's hosting country.
+ * registry's default region (AWS UAE, me-central-1) is the planned move, not the host (ACA-2342).
  */
 const STORED = "Hosted in Doha, Qatar";
 
@@ -383,10 +382,14 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
         {
           title: "Data in Doha, Qatar",
-          body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice.",
-          // No screen until "level-residency" is grabbed again with Doha, Qatar as the region (the
-          // current grab still reads the UAE): the card draws the place instead.
-          place: { country: "QA", place: "Doha, Qatar", where: "Google Cloud me-central1" },
+          body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.",
+          shot: part(
+            "level-residency",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU",
+            1020,
+            627,
+          ),
+          crop: { width: 340 },
         },
         {
           title: "Audit",

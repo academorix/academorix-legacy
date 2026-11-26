@@ -19,7 +19,7 @@ import {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Art, Cover, CutShot, Picture } from "./cover";
+import { Art, Cover, FitShot, Picture } from "./cover";
 import { coverOf, kindOf, pagesLabel, taskCount } from "./data";
 import { formatDate } from "./format";
 
@@ -174,18 +174,19 @@ export function ChangeChip({ entry, labels }: { entry: ChangelogEntryDoc; labels
   );
 }
 
-/** A release's screen (cut by its box) or, without one, its illustration on the tray. */
+/**
+ * A release's screen, whole at its own proportions on a pad that fits it (ACA-2346), or, without
+ * one, its illustration on the tray.
+ */
 export function ReleaseVisual({
   entry,
   kit,
-  width = 540,
 }: {
   entry: ChangelogEntryDoc;
   kit: LibraryKitSection;
-  width?: number;
 }) {
   const extra = kit.releases.find((r) => r.slug === entry.slug);
-  if (extra?.shot) return <CutShot shot={extra.shot} width={width} />;
+  if (extra?.shot) return <FitShot shot={extra.shot} />;
   return (
     <div aria-hidden="true" className="rs-cov rs-tray">
       <Art name={extra?.art ?? "news-feed"} />

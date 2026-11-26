@@ -10,6 +10,7 @@ import type { GrowListSection, GrowSplitSection, GrowWorksSection } from "@/lib/
 
 import { Icon } from "../../brand/icon";
 import { More, Section } from "../../kit/base";
+import { shotForLocale } from "../../kit/live-shot-variants";
 import { motion } from "../../kit/motion";
 import { CheckList, Figure, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
@@ -109,13 +110,13 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
     >
       <div className={cn(section.phoneShot && "max-md:hidden")}>
         <LivePic
-          shot={section.shot}
+          shot={shotForLocale(section.shot, site.locale)}
           sizes={stack ? "(max-width: 1279px) 94vw, 1200px" : "(max-width: 767px) 100vw, 820px"}
         />
       </div>
       {section.phoneShot ? (
         <div className="md:hidden">
-          <LivePic shot={section.phoneShot} sizes="100vw" />
+          <LivePic shot={shotForLocale(section.phoneShot, site.locale)} sizes="100vw" />
         </div>
       ) : null}
     </div>

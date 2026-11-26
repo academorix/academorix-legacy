@@ -1231,6 +1231,9 @@
     color: var(--muted);
     flex: none;
   }
+  .en-prow-c {
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
+  }
   .en-prow[open] .en-prow-c {
     transform: rotate(180deg);
   }
@@ -1327,35 +1330,16 @@
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--en-edge);
   }
+  /* As tall on a phone as on a desktop: the parts sit at real size (nothing scales), so a shorter
+     card cut the whole Audit and Single sign-on cards (185 and 206 px under a 22 px top) at 375
+     (ACA-2330). */
   .en-mini {
     position: relative;
-    height: 188px;
+    height: 236px;
     margin: 1px 1px 0;
     overflow: hidden;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     background: var(--en-raised);
-  }
-  @media (min-width: 768px) {
-    .en-mini {
-      height: 236px;
-    }
-  }
-  /* a card with no screen: the place its words name, centred (flag, place, provider) */
-  .en-place {
-    display: flex;
-    height: 100%;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding-inline: 20px;
-    text-align: center;
-  }
-  .en-place-w {
-    color: var(--muted);
-    font: 500 13px/1.3 var(--font-mono);
-    unicode-bidi: isolate;
-    white-space: nowrap;
   }
   /* a part of a screen at real size: the card's bottom edge cuts it straight (no radius, no shadow) */
   .en-crop {

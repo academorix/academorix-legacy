@@ -157,15 +157,7 @@ export function ResidencyHeroMap({
 
   return (
     <div ref={wrap} className="dr-wrap">
-      <div
-        ref={mapEl}
-        aria-label={label}
-        className="dr-map mp-loop"
-        data-motion="rise"
-        data-run={running ? "" : undefined}
-        dir="ltr"
-        role="group"
-      >
+      <div aria-label={label} className="dr-map" data-motion="rise live" dir="ltr" role="group">
         <ResidencyDots active={shown} home={home} id={uid} pins={arcs} ring={ring} />
         {children}
         {points.map((p) => (

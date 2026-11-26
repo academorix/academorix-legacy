@@ -4,7 +4,8 @@
  * - `libraryChangelogTop`: the h1 and lede, each release by email or RSS, beside the latest release
  *   with its screen;
  * - `Releases` (drawn by `libraryList` for the changelog): the kind filters, then every release
- *   on the timeline: its date and version, kind and area, title, summary, points, screen.
+ *   on the timeline: its date, version, kind and area, then its title, summary, points and
+ *   screen (whole, on a pad that fits it).
  *
  * The entries live in Sanity (`changelogEntry`), so the console's What's new panel reads the same.
  */
@@ -93,7 +94,7 @@ export async function LibraryChangelogTop({
                 <ArrowRight aria-hidden="true" />
               </a>
             </div>
-            <ReleaseVisual entry={latest} kit={kit} width={660} />
+            <ReleaseVisual entry={latest} kit={kit} />
           </article>
         ) : null}
       </div>
@@ -132,21 +133,23 @@ export function Releases({
           const extra = kit.releases.find((r) => r.slug === d.slug);
           return (
             <li key={d._id} className="rs-ent" data-rs-change={d.type} id={d.slug}>
+              {/* The date column carries the release's kind and area too, so it is not an empty
+                  strip beside a long entry (ACA-2346). */}
               <div className="rs-ent-d">
                 <b>
                   <time dateTime={d.date}>{formatDate(d.date, locale)}</time>
                 </b>
                 <small>{d.version}</small>
+                <span className="rs-ent-k">
+                  <ChangeChip entry={d} labels={labels} />
+                  {extra?.area ? <span className="rs-pill n">{extra.area}</span> : null}
+                </span>
               </div>
               <div aria-hidden="true" className="rs-ent-n">
                 <i />
               </div>
               <article aria-labelledby={`${d.slug}-title`} className="rs-ent-b">
                 <div className="rs-ent-t">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <ChangeChip entry={d} labels={labels} />
-                    {extra?.area ? <span className="rs-pill n">{extra.area}</span> : null}
-                  </span>
                   <h3 id={`${d.slug}-title`}>
                     {/* states: .rs-ent-t h3 a, library.css */}
                     <a href={`#${d.slug}`}>{d.title}</a>
@@ -154,7 +157,7 @@ export function Releases({
                   <p>{d.summary}</p>
                   <RichText locale={locale} newTabLabel={labels.opensInNewTab} value={d.body} />
                 </div>
-                <ReleaseVisual entry={d} kit={kit} width={640} />
+                <ReleaseVisual entry={d} kit={kit} />
               </article>
             </li>
           );

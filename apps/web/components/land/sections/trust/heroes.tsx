@@ -27,6 +27,7 @@ import type { SectionProps } from "../types";
 import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
+import { SceneLines } from "./map-drawing";
 import { ProviderName } from "./provider-name";
 import { TrustSceneFigure } from "./scene-motion";
 

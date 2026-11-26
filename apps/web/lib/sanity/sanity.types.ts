@@ -11089,6 +11089,7 @@ export type SafetyRow = {
     } & SafetyPoint
   >;
   shot: ProductShot;
+  phoneShot?: ProductShot;
   shotWidth?: number;
   lift?: ProductShot;
   liftWidth?: number;

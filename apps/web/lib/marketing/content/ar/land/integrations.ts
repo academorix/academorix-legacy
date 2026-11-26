@@ -624,6 +624,19 @@ export const STRINGS: Record<string, string> = {
   Payouts: "التحويلات",
   "To your bank, on Stripe's schedule": "إلى بنكك، وفق جدول Stripe",
   "Coming soon. Nothing to set up yet.": "قريباً. لا شيء لإعداده بعد.",
+  // Coming providers' questions (ACA-2280).
+  "When can I use it?": "متى أستطيع استخدامه؟",
+  "No. Connecting will be free on every plan.": "لا. سيكون الربط مجانياً في كل الباقات.",
+  "When Meta ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Meta يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When TikTok ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق TikTok يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When Zendesk ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Zendesk يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When Freshdesk ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Freshdesk يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When Tawk.to ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Tawk.to يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
 };
 
 export const MARKS: Record<string, string> = {

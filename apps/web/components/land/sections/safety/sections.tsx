@@ -40,19 +40,14 @@ export function SafetyRowBlock({ section, site }: SectionProps<SafetyRowSection>
     <SafetyRow
       flip={section.flip}
       media={
-        <>
-          <SafetyShot
-            className={cn(section.phoneShot && "max-md:hidden")}
-            lift={section.lift}
-            liftWidth={section.liftWidth}
-            settings={site.settings}
-            shot={section.shot}
-            width={section.shotWidth}
-          />
-          {section.phoneShot ? (
-            <SafetyShot className="md:hidden" settings={site.settings} shot={section.phoneShot} />
-          ) : null}
-        </>
+        <SafetyShot
+          lift={section.lift}
+          liftWidth={section.liftWidth}
+          phoneShot={section.phoneShot}
+          settings={site.settings}
+          shot={section.shot}
+          width={section.shotWidth}
+        />
       }
       points={section.points}
       section={section}

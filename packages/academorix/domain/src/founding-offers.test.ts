@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   FOUNDING_OFFER_BOUNDS,
+  STRIPE_TRIAL_MAX_DAYS,
+  STRIPE_TRIAL_MIN_HOURS,
+  clampStripeTrialEnd,
   FOUNDING_OFFER_DEFAULTS,
   FOUNDING_OFFER_SETTING_KEYS,
   foundingOffer,
@@ -168,5 +171,36 @@ describe("founding offer (L13, ACA-2135): terms from Ops-global settings", () =>
     expect(offerGrantRefusal("nope", 0)).toBe("unknown_offer");
     expect(foundingPlacesCount(10, offer)).toEqual({ used: 10, total: 10, full: true });
     expect(foundingPlacesCount(3, offer)).toEqual({ used: 3, total: 10, full: false });
+  });
+});
+
+describe("clampStripeTrialEnd (ACA-2161)", () => {
+  const now = new Date("2026-11-25T10:00:00Z");
+  const at = (ms: number) => new Date(now.getTime() + ms);
+  const HOUR = 3_600_000;
+
+  it("keeps a trial end inside Stripe's limits as it is", () => {
+    const end = at(30 * 24 * HOUR);
+    expect(clampStripeTrialEnd(end, now)).toEqual(end);
+  });
+
+  it("moves a first charge sooner than 48 hours out to 48 hours, never earlier", () => {
+    expect(clampStripeTrialEnd(at(HOUR), now)).toEqual(at(STRIPE_TRIAL_MIN_HOURS * HOUR));
+    expect(clampStripeTrialEnd(at(-5 * HOUR), now)).toEqual(at(STRIPE_TRIAL_MIN_HOURS * HOUR));
+    expect(clampStripeTrialEnd(at(STRIPE_TRIAL_MIN_HOURS * HOUR), now)).toEqual(at(48 * HOUR));
+  });
+
+  it("holds a first charge further out than 730 days at 730 days", () => {
+    const limit = at(STRIPE_TRIAL_MAX_DAYS * 24 * HOUR);
+    expect(clampStripeTrialEnd(at(900 * 24 * HOUR), now)).toEqual(limit);
+    expect(clampStripeTrialEnd(limit, now)).toEqual(limit);
+  });
+
+  it("a 24-month free period granted today stays inside the limit", () => {
+    const o = foundingOffer("founding_2026", { ...FOUNDING_OFFER_DEFAULTS, lockMonths: 24 })!;
+    const end = offerFirstChargeAt(o, now, { now });
+    expect(clampStripeTrialEnd(end, now).getTime() - now.getTime()).toBeLessThanOrEqual(
+      STRIPE_TRIAL_MAX_DAYS * 24 * HOUR,
+    );
   });
 });

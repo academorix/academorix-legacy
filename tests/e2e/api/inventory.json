@@ -274475,7 +274475,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:924"
+   "source": "services/platform/support/operator-console.ts:929"
   },
   {
    "service": "support",
@@ -274570,7 +274570,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:939"
+   "source": "services/platform/support/operator-console.ts:944"
   },
   {
    "service": "support",
@@ -274979,7 +274979,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:785"
+   "source": "services/platform/support/operator-console.ts:790"
   },
   {
    "service": "support",
@@ -275088,7 +275088,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:854"
+   "source": "services/platform/support/operator-console.ts:859"
   },
   {
    "service": "support",
@@ -275547,7 +275547,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:993"
+   "source": "services/platform/support/operator-console.ts:998"
   },
   {
    "service": "support",
@@ -275865,7 +275865,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:746"
+   "source": "services/platform/support/operator-console.ts:751"
   },
   {
    "service": "support",
@@ -277509,7 +277509,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:645"
+   "source": "services/platform/support/operator-console.ts:650"
   },
   {
    "service": "support",
@@ -277751,7 +277751,8 @@
       "type": "string",
       "enum": [
        "checkout",
-       "subscription"
+       "subscription",
+       "trial_end"
       ]
      }
     },
@@ -277761,7 +277762,7 @@
      "appliesTo"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:549"
+   "source": "services/platform/support/operator-console.ts:550"
   },
   {
    "service": "support",
@@ -278222,7 +278223,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:862"
+   "source": "services/platform/support/operator-console.ts:867"
   },
   {
    "service": "support",
@@ -278561,7 +278562,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:591"
+   "source": "services/platform/support/operator-console.ts:596"
   },
   {
    "service": "support",
@@ -280567,7 +280568,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:889"
+   "source": "services/platform/support/operator-console.ts:894"
   },
   {
    "service": "support",
@@ -280687,7 +280688,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:905"
+   "source": "services/platform/support/operator-console.ts:910"
   },
   {
    "service": "support",
@@ -284179,7 +284180,7 @@
      "reviewFlag"
     ]
    },
-   "source": "services/platform/tenancy/ops.ts:181"
+   "source": "services/platform/tenancy/ops.ts:178"
   },
   {
    "service": "tenancy",
@@ -284251,7 +284252,8 @@
       "type": "string",
       "enum": [
        "checkout",
-       "subscription"
+       "subscription",
+       "trial_end"
       ]
      }
     },
@@ -284263,7 +284265,7 @@
     ],
     "name": "OpsCouponResponse"
    },
-   "source": "services/platform/tenancy/ops.ts:484"
+   "source": "services/platform/tenancy/ops.ts:487"
   },
   {
    "service": "tenancy",
@@ -284338,7 +284340,7 @@
      "ref"
     ]
    },
-   "source": "services/platform/tenancy/ops.ts:419"
+   "source": "services/platform/tenancy/ops.ts:416"
   },
   {
    "service": "tenancy",
@@ -284531,7 +284533,7 @@
     ],
     "name": "SetFoundingOfferResponse"
    },
-   "source": "services/platform/tenancy/founding-offer-ops.ts:205"
+   "source": "services/platform/tenancy/founding-offer-ops.ts:186"
   },
   {
    "service": "tenancy",
@@ -284575,7 +284577,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/tenancy/ops.ts:387"
+   "source": "services/platform/tenancy/ops.ts:384"
   },
   {
    "service": "tenancy",
@@ -284723,7 +284725,7 @@
      "before"
     ]
    },
-   "source": "services/platform/tenancy/ops.ts:336"
+   "source": "services/platform/tenancy/ops.ts:333"
   },
   {
    "service": "tenancy",
@@ -284777,7 +284779,7 @@
     ],
     "name": "TenantStatusChange"
    },
-   "source": "services/platform/tenancy/ops.ts:157"
+   "source": "services/platform/tenancy/ops.ts:154"
   },
   {
    "service": "tenancy",
@@ -284831,7 +284833,7 @@
     ],
     "name": "TenantStatusChange"
    },
-   "source": "services/platform/tenancy/ops.ts:151"
+   "source": "services/platform/tenancy/ops.ts:148"
   },
   {
    "service": "tenancy",
@@ -284885,7 +284887,7 @@
      "before"
     ]
    },
-   "source": "services/platform/tenancy/ops.ts:288"
+   "source": "services/platform/tenancy/ops.ts:285"
   },
   {
    "service": "tenancy",
@@ -286638,7 +286640,7 @@
      "subscriptions"
     ]
    },
-   "source": "services/platform/tenancy/ops.ts:65"
+   "source": "services/platform/tenancy/ops.ts:62"
   },
   {
    "service": "tenancy",
@@ -298193,7 +298195,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:202"
+   "source": "services/platform/tenancy/signup.ts:204"
   },
   {
    "service": "tenancy",
@@ -298226,7 +298228,7 @@
     ],
     "name": "SignupDataRegionsWire"
    },
-   "source": "services/platform/tenancy/signup.ts:156"
+   "source": "services/platform/tenancy/signup.ts:158"
   },
   {
    "service": "tenancy",
@@ -298284,7 +298286,7 @@
     ],
     "name": "SlugAvailabilityWire"
    },
-   "source": "services/platform/tenancy/signup.ts:130"
+   "source": "services/platform/tenancy/signup.ts:132"
   },
   {
    "service": "tenancy",
@@ -299645,7 +299647,7 @@
      "url"
     ]
    },
-   "source": "services/platform/tenancy/billing.ts:650"
+   "source": "services/platform/tenancy/billing.ts:702"
   },
   {
    "service": "tenancy",
@@ -300240,7 +300242,7 @@
     ],
     "name": "SubscribeResponse"
    },
-   "source": "services/platform/tenancy/billing.ts:270"
+   "source": "services/platform/tenancy/billing.ts:311"
   },
   {
    "service": "tenancy",
@@ -300623,7 +300625,7 @@
     ],
     "name": "AcademyBillingWire"
    },
-   "source": "services/platform/tenancy/billing.ts:164"
+   "source": "services/platform/tenancy/billing.ts:166"
   },
   {
    "service": "tenancy",
@@ -313389,7 +313391,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/tenancy/billing.ts:965"
+   "source": "services/platform/tenancy/billing.ts:1026"
   },
   {
    "service": "verification",

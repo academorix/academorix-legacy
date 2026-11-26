@@ -34,9 +34,11 @@ import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
 import {
+  attachClaimToTenant,
   attachGrantToTenant,
   autoFoundingOn,
   claimFoundingPlace,
+  releaseClaim,
   takeDevFoundingChoice,
 } from "./founding-grants";
 import { foundingTerms } from "./founding-terms";
@@ -298,6 +300,18 @@ export async function foundAcademy(
       ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email).catch(() => null)
       : null;
 
+  // ACA-2161: the founding place is claimed BEFORE the academy exists (no academy named on the grant
+  // yet), so a claim that fails leaves nothing half-made: the invite is given back and the founder
+  // retries. Provisioning below gives the claimed place back if it fails.
+  const terms = await foundingTerms();
+  const now = new Date();
+  let founding;
+  try {
+    founding = await foundingOf(a.userID, account.email, invite, opts.organizationId, terms, now);
+  } catch (e) {
+    if (invite) await releaseAcademyInvite(invite.id);
+    throw e;
+  }
   let t;
   try {
     t = await provisionTenant({
@@ -317,6 +331,7 @@ export async function foundAcademy(
       setupMode: true,
     });
   } catch (e) {
+    if (founding.claimId) await releaseClaim(founding.claimId);
     if (invite) await releaseAcademyInvite(invite.id);
     // Two founders racing for one slug: the unique index answers for the loser.
     if ((e as { code?: string })?.code === "23505" || /duplicate key/i.test(String(e)))
@@ -326,20 +341,11 @@ export async function foundAcademy(
   // L13: the grant made at redemption names its academy at once (L13 re-review), before any other
   // founding write can fail and leave a place held by no academy.
   if (invite?.offer) await attachGrantToTenant(invite.id, t.tenantId);
-  const now = new Date();
   // ACA-2135: founding is automatic while places remain, for a new self-serve academy (a new
   // organization; an organization adding another academy is not a new founding academy). The place
-  // is claimed under the offer's lock, the count and the grant in one transaction.
-  const terms = await foundingTerms();
-  const founding = await foundingOf(
-    t.tenantId,
-    a.userID,
-    account.email,
-    invite,
-    opts.organizationId,
-    terms,
-    now,
-  );
+  // was claimed above under the offer's lock, the count and the grant in one transaction; it now
+  // names its academy.
+  if (founding.claimId) await attachClaimToTenant(founding.claimId, t.tenantId);
 
   // The founder, bound to the new tenant by the server (never by a body).
   const founder = authAs({
@@ -532,7 +538,6 @@ export function foundingTrial(offer: string, terms: FoundingOffer, now: Date) {
  * the offer's lock). `refused` says why an offer was not granted (the founding audit records it).
  */
 async function foundingOf(
-  tenantId: string,
   userId: string,
   email: string,
   invite: {
@@ -545,23 +550,29 @@ async function foundingOf(
 ): Promise<{
   offer: FoundingOfferKey | null;
   refused: { key: string; reason: OfferGrantRefusal } | null;
+  /** The grant row claimed here (no academy named yet), for `attachClaimToTenant` / `releaseClaim`. */
+  claimId: string | null;
 }> {
-  if (invite?.offer) return { offer: invite.offer, refused: null };
+  if (invite?.offer) return { offer: invite.offer, refused: null, claimId: null };
   if (organizationId || !autoFoundingOn(appMeta().environment.type === "test"))
-    return { offer: null, refused: invite?.offerRefused ?? null };
+    return { offer: null, refused: invite?.offerRefused ?? null, claimId: null };
   // A local backend only: an e2e journey picked the path for this address (founding-grants.ts).
   const dev = localDevOnly(appMeta().environment) ? takeDevFoundingChoice(email) : null;
   if (dev === false)
-    return { offer: null, refused: { key: FOUNDING_OFFER_KEY, reason: "offer_full" } };
+    return {
+      offer: null,
+      refused: { key: FOUNDING_OFFER_KEY, reason: "offer_full" },
+      claimId: null,
+    };
   const claim = await claimFoundingPlace(
-    tenantId,
+    null,
     userId,
     dev === true ? { ...terms, maxGrants: Number.MAX_SAFE_INTEGER } : terms,
     now,
   );
   return claim.offer
-    ? { offer: claim.offer, refused: null }
-    : { offer: null, refused: { key: FOUNDING_OFFER_KEY, reason: claim.refused } };
+    ? { offer: claim.offer, refused: null, claimId: claim.grantId }
+    : { offer: null, refused: { key: FOUNDING_OFFER_KEY, reason: claim.refused }, claimId: null };
 }
 
 /** A day in the founder's language for the welcome email ("20 November 2027"); UTC, as stored. */

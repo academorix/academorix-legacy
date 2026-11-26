@@ -132,22 +132,54 @@ export async function recordGrant(
  * place are serialised: the first commits its grant, the second counts it and gets none. Answers the
  * offer key and the grant time on success; null (with the reason) when the places are used up, in
  * which case the academy starts the standard trial.
+ *
+ * ACA-2161: sign-up claims BEFORE it provisions the academy, with no academy named yet (`tenantId`
+ * null, as an invite's grant is until `attachGrantToTenant`): a claim that fails then leaves
+ * nothing behind to undo, and a provisioning that fails gives the place back (`releaseClaim`).
+ * `grantId` names the row for `attachClaimToTenant` / `releaseClaim`.
  */
 export async function claimFoundingPlace(
-  tenantId: string,
+  tenantId: string | null,
   by: string,
   terms: FoundingOffer,
   at: Date,
 ): Promise<
-  | { offer: FoundingOfferKey; grantedAt: Date; refused: null }
-  | { offer: null; grantedAt: null; refused: OfferGrantRefusal }
+  | { offer: FoundingOfferKey; grantedAt: Date; grantId: string; refused: null }
+  | { offer: null; grantedAt: null; grantId: null; refused: OfferGrantRefusal }
 > {
   const key = FOUNDING_OFFER_KEY;
   return withOfferLock(key, async (tx) => {
     const refusal = offerGrantRefusal(key, await offersHeld(tx, key, { tenantId }), terms);
-    if (refusal) return { offer: null, grantedAt: null, refused: refusal };
-    await recordGrant(tx, { key, by, tenantId, at });
-    return { offer: key, grantedAt: at, refused: null };
+    if (refusal) return { offer: null, grantedAt: null, grantId: null, refused: refusal };
+    const grantId = await recordGrant(tx, { key, by, tenantId, at });
+    return { offer: key, grantedAt: at, grantId, refused: null };
+  });
+}
+
+/** ACA-2161: the academy exists now: the place claimed before it names it. */
+export async function attachClaimToTenant(grantId: string, tenantId: string): Promise<void> {
+  await db.exec`
+    UPDATE founding_offer_grants SET tenant_id = ${tenantId}
+     WHERE id = ${grantId} AND tenant_id IS NULL AND cleared_at IS NULL`;
+}
+
+/**
+ * ACA-2161: sign-up failed after the place was claimed and before an academy held it: the place is
+ * free again. Under the offer's lock like every other change to the count; only a grant that
+ * names no academy is cleared, so a place an academy holds is never given back here.
+ */
+export async function releaseClaim(grantId: string): Promise<boolean> {
+  const row = await db.queryRow<{ offer: string }>`
+    SELECT offer FROM founding_offer_grants
+     WHERE id = ${grantId} AND tenant_id IS NULL AND cleared_at IS NULL`;
+  if (!row) return false;
+  return withOfferLock(row.offer, async (tx) => {
+    const g = await tx.queryRow<{ id: string }>`
+      SELECT id FROM founding_offer_grants
+       WHERE id = ${grantId} AND tenant_id IS NULL AND cleared_at IS NULL FOR UPDATE`;
+    if (!g) return false;
+    await tx.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE id = ${grantId}`;
+    return true;
   });
 }
 

@@ -13,6 +13,7 @@ import {
   foundingOffer,
   offeredPeriodMinor,
   offerActive,
+  clampStripeTrialEnd,
   offerFirstChargeAt,
   offerIsFree,
   offerNoticeDue,
@@ -49,6 +50,7 @@ import { foundingTerms } from "./founding-terms";
 import {
   billingProvider,
   billingWebhookSecret,
+  customerIdempotencyKey,
   subscriptionOf,
   type BillingProvider,
   type ProviderSubscription,
@@ -206,6 +208,43 @@ export const academyBilling = api(
 );
 
 /**
+ * ACA-2161: the operator's coupon to put on this subscription now, or null. A coupon waits on the
+ * billing record while the academy is in a trial (a repeating coupon counts its months from when it
+ * is applied, so one applied earlier runs out before the first charge). It is due once the
+ * subscription is billing (`active`, or `past_due` after a failed first charge) after a trial.
+ */
+export function couponDueAtTrialEnd(
+  row: { coupon_ref: string | null; coupon_applied_at: Date | string | null } | null,
+  sub: { status: string; trialEnd: Date | null },
+): string | null {
+  if (!row?.coupon_ref || row.coupon_applied_at) return null;
+  if (!sub.trialEnd || (sub.status !== "active" && sub.status !== "past_due")) return null;
+  return row.coupon_ref;
+}
+
+/** Put the coupon that waited out the trial on the subscription, then record that it is on. */
+async function applyCouponAtTrialEnd(
+  p: BillingProvider,
+  tenantId: string,
+  subscriptionRef: string,
+  couponRef: string,
+): Promise<void> {
+  await p.applyCoupon({
+    subscriptionRef,
+    couponRef,
+    idempotencyKey: `${tenantId}:coupon-apply:${couponRef}`,
+  });
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE tenant_subscriptions SET coupon_applied_at = now(), updated_at = now()
+        WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+          AND coupon_ref = ? AND coupon_applied_at IS NULL`,
+      [couponRef],
+    ),
+  );
+}
+
+/**
  * Store a subscription's state and apply it to the academy's plan status. Returns the plan
  * status change (for the audit), or null when nothing changed.
  */
@@ -235,7 +274,9 @@ async function applySubscription(
       iso(sub.trialEnd),
       iso(meta.eventAt),
       // ACA-2135: an operator's coupon waiting for the first checkout reached the subscription.
-      LIVE.has(sub.status),
+      // ACA-2161: only a checkout without a trial carries it (the coupon would run out inside a
+      // trial); one that had a trial gets it at the trial's end (`couponDueAtTrialEnd`).
+      LIVE.has(sub.status) && sub.status !== "trialing" && !sub.trialEnd,
     ],
   );
   const next = planStatusForSubscription(sub.status);
@@ -383,17 +424,24 @@ export const subscribeAcademyPlan = api(
           const checkedAt = new Date();
           // The first charge after the free months: never sooner than the notice period after the
           // notice (sent now, below, when it is already due and has not gone out).
+          // ACA-2161: held inside Stripe's trial limits (48 hours to 730 days from now).
           const firstChargeAt = freeOffer
-            ? offerFirstChargeAt(freeOffer.offer, freeOffer.grantedAt, {
-                noticeSentAt: offerNoticeSentAt,
-                now: checkedAt,
-              })
+            ? clampStripeTrialEnd(
+                offerFirstChargeAt(freeOffer.offer, freeOffer.grantedAt, {
+                  noticeSentAt: offerNoticeSentAt,
+                  now: checkedAt,
+                }),
+                checkedAt,
+              )
             : null;
-          const trialEnd =
-            firstChargeAt &&
-            (!standardTrialEnd || firstChargeAt.getTime() > standardTrialEnd.getTime())
-              ? firstChargeAt
-              : standardTrialEnd;
+          const trialEnd = (() => {
+            const end =
+              firstChargeAt &&
+              (!standardTrialEnd || firstChargeAt.getTime() > standardTrialEnd.getTime())
+                ? firstChargeAt
+                : standardTrialEnd;
+            return end ? clampStripeTrialEnd(end, checkedAt) : null;
+          })();
           const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval, cat.versions);
           if (amountMinor === null)
             throw coded.failedPrecondition(
@@ -485,6 +533,7 @@ export const subscribeAcademyPlan = api(
                 name: academyName,
                 priceBook: quote.book,
                 billingCountry: quote.billingCountry,
+                idempotencyKey: customerIdempotencyKey(a.tenantID),
               }));
             if (!row)
               await withTenant(orm, a, (em) =>
@@ -559,8 +608,11 @@ export const subscribeAcademyPlan = api(
               priceBook: quote.book,
               billingCountry: quote.billingCountry,
               trialEnd,
-              // ACA-2135: an operator's coupon that has not reached a subscription yet.
-              couponRef: row?.coupon_ref && !row.coupon_applied_at ? row.coupon_ref : null,
+              // ACA-2135: an operator's coupon that has not reached a subscription yet. ACA-2161: not
+              // on a checkout with a trial: Stripe counts a repeating coupon's months from when it
+              // is applied, so it would run out inside the trial. It waits for the trial's end.
+              couponRef:
+                row?.coupon_ref && !row.coupon_applied_at && !trialEnd ? row.coupon_ref : null,
               // D19: a monthly plan without a trial renews on the 1st (UTC), first period
               // prorated; yearly plans start today (the form decides from interval and trial).
               anchorOnFirst: true,
@@ -834,6 +886,7 @@ export async function handleBillingWebhook(
       interval: isBillingInterval(interval) ? interval : null,
       eventAt,
     });
+    const couponDue = couponDueAtTrialEnd(row, sub);
     const root = await em.execute<{ path: string }[]>(
       `SELECT path::text AS path FROM scopes WHERE tenant_id = ?::uuid AND nlevel(path) = 1 LIMIT 1`,
       [fromPublicId("tenant", tenantId)],
@@ -845,6 +898,8 @@ export async function handleBillingWebhook(
       status: sub.status,
       plan: isSelfServePlan(plan) ? plan : null,
       periodEnd: sub.currentPeriodEnd,
+      couponDue,
+      subscriptionRef: sub.id,
     };
   });
   if (typeof res === "string") return { status: 200, outcome: res };
@@ -854,6 +909,12 @@ export async function handleBillingWebhook(
       audience: "billing",
       kind: "payment_failed",
     });
+  // ACA-2161: the trial is over and the operator's coupon waited for it: put it on now. A failure
+  // answers the webhook with an error, so Stripe delivers the event again.
+  if ("couponDue" in res && res.couponDue) {
+    const billing = billingProvider();
+    if (billing) await applyCouponAtTrialEnd(billing, tenantId, res.subscriptionRef, res.couponDue);
+  }
   const guardProvider = event.type === "customer.subscription.created" ? billingProvider() : null;
   if (guardProvider && obj.customer)
     await applyCountryGuard(guardProvider, {

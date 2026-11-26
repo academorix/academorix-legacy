@@ -712,9 +712,8 @@ export const PLATFORM_ERROR_CODES = [
   // ACA-2135: an operator's coupon outside 1-100 % or 1-24 months.
   "support_coupon_out_of_bounds",
   "tenancy_coupon_out_of_bounds",
-  // ACA-2135: a coupon refused during a free trial (or the founding free months), or while a
-  // checkout is open without it.
-  "tenancy_coupon_during_free_trial",
+  // ACA-2135: a coupon refused while a checkout is open without it. (A coupon during a free trial
+  // is no longer refused: it waits for the trial's end, ACA-2161.)
   "tenancy_coupon_checkout_open",
   "tenancy_founding_offer_ops_failed_precondition",
   "tenancy_is_not_settings_page",

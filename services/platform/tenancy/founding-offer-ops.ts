@@ -128,45 +128,26 @@ export function checkoutHoldsPrice(
   return now.getTime() - new Date(sub.checkout_opened_at).getTime() < CHECKOUT_HOLD_MS;
 }
 
-export const COUPON_DURING_TRIAL_MESSAGE =
-  "A coupon can't be applied during a free trial: it would run out before the first charge. Apply it after the trial ends.";
 export const COUPON_CHECKOUT_OPEN_MESSAGE =
   "This academy opened a subscription checkout in the last 24 hours that has not finished, and that checkout would not carry the coupon. Apply the coupon once the checkout has finished, or 24 hours after it was opened.";
 
-/** A plan record in a free trial now: `trialing`, with a trial end still in the future. */
-export function planInFreeTrial(
-  plan: { status: string; trialEndsAt: Date | null } | null,
-  now: Date,
-): boolean {
-  return (
-    plan?.status === "trialing" && !!plan.trialEndsAt && plan.trialEndsAt.getTime() > now.getTime()
-  );
-}
-
 /**
- * ACA-2135: why an operator's coupon can't be applied now, or null. A Stripe `repeating` coupon
- * counts its months from when it is applied, so one applied during a free trial (a trialing
- * subscription, the founding free months, or a standard no-card trial: a plan record that is
- * `trialing` with a trial end still in the future and no subscription) runs out before the first
- * charge. A checkout session
+ * ACA-2135 / ACA-2161: why an operator's coupon can't be applied now, or null. A checkout session
  * that is already open was created without the coupon, yet the subscription it makes would mark the
- * coupon as applied. (Deferring a coupon to the trial's end is ACA-2161.)
+ * coupon as applied. A coupon during a free trial is NOT refused: a Stripe `repeating` coupon counts
+ * its months from when it is applied, so it waits on the billing record and goes onto the
+ * subscription when the trial ends and charging starts (`couponDueAtTrialEnd`, billing.ts).
  */
 export function couponRefusal(
   sub: {
     subscription_ref?: string | null;
-    status?: string | null;
     checkout_opened_at?: Date | string | null;
   } | null,
-  foundingWindowOpen: boolean,
   now: Date,
-  planTrialing = false,
 ): {
-  code: "tenancy_coupon_during_free_trial" | "tenancy_coupon_checkout_open";
+  code: "tenancy_coupon_checkout_open";
   message: string;
 } | null {
-  if (foundingWindowOpen || planTrialing || sub?.status === "trialing")
-    return { code: "tenancy_coupon_during_free_trial", message: COUPON_DURING_TRIAL_MESSAGE };
   if (sub && !sub.subscription_ref && checkoutHoldsPrice(sub, now))
     return { code: "tenancy_coupon_checkout_open", message: COUPON_CHECKOUT_OPEN_MESSAGE };
   return null;

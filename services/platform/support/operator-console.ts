@@ -544,13 +544,18 @@ export const applyTenantCredit = api(
  * for `months` (1–24) months, a Stripe coupon made through tenancy's billing adapter. Operator with
  * the roster's `billing` capability and the second factor, a reason of 10 to 500 characters,
  * idempotent, audited (`billing.coupon_applied`) in the academy's log and the operator trail. A
- * running subscription gets it now; an academy without one (no card yet) on its first checkout.
+ * billing subscription gets it now; an academy without one (no card yet) on its first checkout; one
+ * still in a trial when the trial ends (`trial_end`, ACA-2161).
  */
 export const applyTenantCoupon = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/coupon" },
   async (
     req: TenantAction & { percentOff: number; months: number },
-  ): Promise<{ percentOff: number; months: number; appliesTo: "subscription" | "checkout" }> =>
+  ): Promise<{
+    percentOff: number;
+    months: number;
+    appliesTo: "subscription" | "checkout" | "trial_end";
+  }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
       const reason = await reasonOf(req.reason);

@@ -241,6 +241,25 @@ export function offerFirstChargeAt(
   return new Date(Math.max(end, from.getTime() + offer.noticeDays * DAY_MS));
 }
 
+/** Stripe Checkout refuses a `trial_end` less than 48 hours ahead (sandbox, 2026-11-25). */
+export const STRIPE_TRIAL_MIN_HOURS = 48;
+/** ... and one more than 730 days ahead (Stripe's trial limit). */
+export const STRIPE_TRIAL_MAX_DAYS = 730;
+
+/**
+ * ACA-2161: a trial end Stripe accepts: at least 48 hours and at most 730 days after `now`. A first
+ * charge that falls sooner than 48 hours moves out to the minimum (never earlier than promised); one
+ * further out than 730 days (a long free period plus the notice period) is held at the limit, so the
+ * checkout is never refused for its trial. Held at the limit means the first charge then falls
+ * earlier than the notice promised: fine for the 12-month offer (`freeMonths` is at most 24), and a
+ * longer period needs a subscription schedule rather than a trial.
+ */
+export function clampStripeTrialEnd(end: Date, now: Date): Date {
+  const min = now.getTime() + STRIPE_TRIAL_MIN_HOURS * 3_600_000;
+  const max = now.getTime() + STRIPE_TRIAL_MAX_DAYS * DAY_MS;
+  return new Date(Math.min(Math.max(end.getTime(), min), max));
+}
+
 /**
  * A day's margin on top of `noticeDays`: the hourly sweep sends the notice a day before the notice
  * period starts, so a missed run never leaves less than `noticeDays` between notice and charge.

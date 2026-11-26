@@ -33,6 +33,15 @@ import { coded } from "../../lib/errors";
 const stripeSecretKey = secret("StripeSecretKey");
 const billingWebhookSecretValue = secret("StripeBillingWebhookSecret");
 
+/**
+ * ACA-2161: the one Idempotency-Key for an academy's Stripe Customer, whichever path creates it
+ * first (a checkout, or an Ops coupon on an academy that has never been to checkout): the same key
+ * returns the same Customer, so a retry or a race never leaves two.
+ */
+export function customerIdempotencyKey(tenantId: string): string {
+  return `billing-customer:${tenantId}`;
+}
+
 export interface ProviderSubscription {
   id: string;
   status: string;
@@ -77,12 +86,17 @@ export interface BillingProvider {
     amountMinor: number;
     currency: string;
   }): Promise<string>;
-  /** A Stripe Customer for the academy (academy name + our tenant id; no person's data). */
+  /**
+   * A Stripe Customer for the academy (academy name + our tenant id; no person's data). ACA-2161:
+   * the Idempotency-Key is the caller's (`customerIdempotencyKey`), so a retried checkout or Ops
+   * coupon returns the same Customer instead of creating a second one.
+   */
   createCustomer(p: {
     tenantId: string;
     name: string;
     priceBook: string;
     billingCountry: string | null;
+    idempotencyKey: string;
   }): Promise<string>;
   /** A hosted Checkout page that starts the subscription and collects the card. */
   checkout(p: {
@@ -475,7 +489,7 @@ function stripeBilling(key: string): BillingProvider {
           "metadata[price_book]": p.priceBook,
           "metadata[billing_country]": p.billingCountry ?? undefined,
         },
-        `billing-customer:${p.tenantId}`,
+        p.idempotencyKey,
       );
       return c.id;
     },

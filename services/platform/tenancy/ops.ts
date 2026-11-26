@@ -2,8 +2,6 @@ import {
   ACADEMY_PLANS,
   isAcademyPlanId,
   parseId,
-  foundingOffer,
-  offerActive,
   priceBookForCountry,
   quoteOnBook,
   quotedPeriodMinor,
@@ -15,10 +13,9 @@ import { api } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
 import { publishAccountNotice } from "./account-notices";
-import { billingProvider } from "./billing-provider";
+import { billingProvider, customerIdempotencyKey } from "./billing-provider";
 import { TenantPlanRow, TenantRow } from "./entities";
-import { couponRefusal, planInFreeTrial } from "./founding-offer-ops";
-import { foundingTerms } from "./founding-terms";
+import { couponRefusal } from "./founding-offer-ops";
 import { getOrm } from "./orm";
 import { billingCatalogue } from "./billing-catalogue";
 import { activeOfferOf, livePlanOf, planOf, pricingQuoteOf } from "./plans";
@@ -470,16 +467,22 @@ export interface OpsCouponResponse {
   couponRef: string;
   percentOff: number;
   months: number;
-  /** `subscription`: on the running subscription now; `checkout`: on the academy's first checkout. */
-  appliesTo: "subscription" | "checkout";
+  /**
+   * `subscription`: on the running subscription now; `checkout`: on the academy's first checkout;
+   * `trial_end` (ACA-2161): waiting for the trial to end, then put on the subscription.
+   */
+  appliesTo: "subscription" | "checkout" | "trial_end";
 }
 
 /**
  * ACA-2135: an operator's coupon for one academy (the Support Service gates the operator, needs a
  * reason and records the audit). A Stripe coupon on the billing provider (the same adapter and test
- * double as every other billing call): `percentOff` off for `months` months. With a running
+ * double as every other billing call): `percentOff` off for `months` months. With a billing
  * subscription it is applied now; without one (a founding academy that has not added a card) it
- * waits on the billing record and the first checkout applies it. Never charges anything itself.
+ * waits on the billing record and the first checkout applies it. During a trial it waits too and
+ * is put on the subscription when the trial ends (ACA-2161: a repeating coupon counts its months
+ * from when it is applied, so one applied earlier would run out before the first charge). Never
+ * charges anything itself. The Stripe Customer it may open uses the academy's one customer key.
  */
 export const opsApplyCoupon = api(
   { expose: false, method: "POST", path: "/internal/ops/tenancy/:id/coupon" },
@@ -500,33 +503,16 @@ export const opsApplyCoupon = api(
           "Billing is not configured in this environment",
         );
       const orm = await getOrm();
-      const terms = await foundingTerms();
-      const { row, name, quote, foundingWindowOpen, planTrialing } = await withTenant(
-        orm,
-        { tenantID: req.id },
-        async (em) => {
-          const r = await subscriptionRow(em);
-          const t = await em.findOne(TenantRow, { id: req.id as never }, { fields: ["name"] });
-          const planRow = await em.findOne(TenantPlanRow, {});
-          return {
-            row: r,
-            name: t?.name ?? "Academy",
-            quote: await pricingQuoteOf(em, r),
-            // The founding free months are a trial: a coupon applied now would be spent inside them.
-            foundingWindowOpen: offerActive(
-              foundingOffer(planRow?.offer, terms),
-              planRow?.offerGrantedAt ?? null,
-              new Date(),
-            ),
-            // A standard no-card trial is a trial too: a trialing plan with a future end, no subscription.
-            planTrialing: planInFreeTrial(
-              planRow ? { status: planRow.status, trialEndsAt: planRow.trialEndsAt ?? null } : null,
-              new Date(),
-            ),
-          };
-        },
-      );
-      const refusal = couponRefusal(row, foundingWindowOpen, new Date(), planTrialing);
+      const { row, name, quote } = await withTenant(orm, { tenantID: req.id }, async (em) => {
+        const r = await subscriptionRow(em);
+        const t = await em.findOne(TenantRow, { id: req.id as never }, { fields: ["name"] });
+        return {
+          row: r,
+          name: t?.name ?? "Academy",
+          quote: await pricingQuoteOf(em, r),
+        };
+      });
+      const refusal = couponRefusal(row, new Date());
       if (refusal) throw coded.failedPrecondition(refusal.code, refusal.message);
       const couponRef = await p.coupon({
         percentOff: req.percentOff,
@@ -535,7 +521,13 @@ export const opsApplyCoupon = api(
         tenantId: req.id,
         idempotencyKey: `${req.id}:coupon:${req.key}`,
       });
-      const running = livePlanOf(row) && row?.subscription_ref ? row.subscription_ref : null;
+      // A trialing subscription (or the founding / standard trial before any subscription) keeps the
+      // coupon waiting: applied now it would run out before the first charge (ACA-2161).
+      const running =
+        livePlanOf(row) && row?.subscription_ref && row.status !== "trialing"
+          ? row.subscription_ref
+          : null;
+      const inTrial = row?.status === "trialing";
       if (running)
         await p.applyCoupon({
           subscriptionRef: running,
@@ -550,6 +542,7 @@ export const opsApplyCoupon = api(
           name,
           priceBook: quote.book,
           billingCountry: quote.billingCountry,
+          idempotencyKey: customerIdempotencyKey(req.id),
         }));
       await withTenant(orm, { tenantID: req.id }, async (em) => {
         await em.execute(
@@ -570,7 +563,7 @@ export const opsApplyCoupon = api(
         couponRef,
         percentOff: req.percentOff,
         months: req.months,
-        appliesTo: running ? "subscription" : "checkout",
+        appliesTo: running ? "subscription" : inTrial ? "trial_end" : "checkout",
       };
     }),
 );

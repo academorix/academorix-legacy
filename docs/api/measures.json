@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1711,
-  "sourceLines": 352272,
-  "testFiles": 961,
-  "testLines": 198524,
+  "sourceLines": 352370,
+  "testFiles": 962,
+  "testLines": 198813,
   "endpoints": 2092
  },
  "casts": {
@@ -190,19 +190,19 @@
   "recordSystemAudit": 60,
   "requirePermission": 301,
   "tenantCaller": 943,
-  "withTenant": 1512
+  "withTenant": 1513
  },
  "handlers": {
   "endpoints": 2092,
   "unmeasured": 0,
   "median": 32,
   "p90": 90,
-  "max": 355,
+  "max": 366,
   "largest": [
    {
     "key": "tenancy.subscribeAcademyPlan",
-    "lines": 355,
-    "source": "services/platform/tenancy/billing.ts:270"
+    "lines": 366,
+    "source": "services/platform/tenancy/billing.ts:311"
    },
    {
     "key": "community.decideModeration",
@@ -1417,8 +1417,8 @@
    }
   },
   "support": {
-   "sourceLines": 10461,
-   "testLines": 4768,
+   "sourceLines": 10466,
+   "testLines": 4745,
    "casts": {
     "asAny": 0,
     "asNever": 108,
@@ -1446,8 +1446,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 41080,
-   "testLines": 18827,
+   "sourceLines": 41173,
+   "testLines": 19139,
    "casts": {
     "asAny": 0,
     "asNever": 137,
@@ -1465,13 +1465,13 @@
     "recordSystemAudit": 5,
     "requirePermission": 73,
     "tenantCaller": 132,
-    "withTenant": 221
+    "withTenant": 222
    },
    "handlers": {
     "endpoints": 244,
     "median": 32,
-    "p90": 89,
-    "max": 355
+    "p90": 88,
+    "max": 366
    }
   },
   "verification": {

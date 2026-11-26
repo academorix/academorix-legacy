@@ -10,10 +10,7 @@ import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
 
 import { fakeStripeBilling } from "../tenancy/fake-stripe-billing";
-import {
-  COUPON_CHECKOUT_OPEN_MESSAGE,
-  COUPON_DURING_TRIAL_MESSAGE,
-} from "../tenancy/founding-offer-ops";
+import { COUPON_CHECKOUT_OPEN_MESSAGE } from "../tenancy/founding-offer-ops";
 import { overrideFoundingTerms } from "../tenancy/founding-terms";
 import { getOrm as tenancyOrm } from "../tenancy/orm";
 
@@ -197,14 +194,14 @@ describe("ACA-2135: per-academy offers from Ops", () => {
     ).rejects.toMatchObject({ code: "invalid_argument" });
 
     billing = fakeStripeBilling();
-    // A standard no-card trial (trialing plan, future end, no subscription) refuses the coupon.
-    await expect(
-      support.applyTenantCoupon(
-        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
-        as,
-      ),
-    ).rejects.toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
-    expect(billing.calls("coupon")).toEqual([]);
+    // A standard no-card trial (trialing plan, future end, no subscription) accepts the coupon
+    // (ACA-2161): it waits on the billing record, so its months start when charging starts.
+    const early = await support.applyTenantCoupon(
+      { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
+      as,
+    );
+    expect(early).toEqual({ percentOff: 50, months: 3, appliesTo: "checkout" });
+    expect(billing.calls("applyCoupon")).toEqual([]);
 
     // The trial is over (plan active, still no card): the coupon waits for the first checkout.
     await endTrial(A.tenantId);
@@ -214,7 +211,9 @@ describe("ACA-2135: per-academy offers from Ops", () => {
       as,
     );
     expect(r).toEqual({ percentOff: 50, months: 3, appliesTo: "checkout" });
+    // One Stripe coupon per operator action: the early one (trial) and this one.
     expect(billing.calls("coupon")).toEqual([
+      expect.objectContaining({ percentOff: 50, months: 3, tenantId: A.tenantId }),
       expect.objectContaining({ percentOff: 50, months: 3, tenantId: A.tenantId }),
     ]);
     expect(billing.calls("applyCoupon")).toEqual([]);
@@ -229,17 +228,16 @@ describe("ACA-2135: per-academy offers from Ops", () => {
     const [checkout] = billing.calls("checkout");
     expect(checkout?.couponRef).toMatch(/^coupon_fake_/);
 
-    // A trialing subscription (a trial on the card): a coupon would run out before the first
-    // charge, so it is refused.
+    // A trialing subscription (a trial on the card): the coupon waits for the trial's end
+    // (ACA-2161), when the billing webhook puts it on the subscription.
     await withTenant(await tenancyOrm(), { tenantID: A.tenantId }, (em) =>
       em.execute(`UPDATE tenant_subscriptions SET status = 'trialing'`),
     );
-    await expect(
-      support.applyTenantCoupon(
-        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 20, months: 6 },
-        as,
-      ),
-    ).rejects.toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
+    const waiting = await support.applyTenantCoupon(
+      { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 20, months: 6 },
+      as,
+    );
+    expect(waiting.appliesTo).toBe("trial_end");
     expect(billing.calls("applyCoupon")).toEqual([]);
 
     // Paid (an active, non-trialing subscription): a second coupon goes onto it at once.
@@ -256,7 +254,7 @@ describe("ACA-2135: per-academy offers from Ops", () => {
     ]);
   });
 
-  it("refuses a coupon during the founding free months, with a registered code and a message to act on", async () => {
+  it("accepts a coupon during the founding free months and keeps it waiting for the first charge", async () => {
     const A = await academy("acfound");
     const as = { authData: W.operator };
     const reason = reasonOf("founding coupon");
@@ -265,38 +263,18 @@ describe("ACA-2135: per-academy offers from Ops", () => {
       as,
     );
     billing = fakeStripeBilling();
-    const e = await support
-      .applyTenantCoupon(
-        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
-        as,
-      )
-      .catch((x: unknown) => x);
-    expect(e).toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
-    // Nothing reached the billing provider, and no coupon waits on the billing record.
-    expect(billing.calls("coupon")).toEqual([]);
-    // After the offer is cleared the academy is still in its standard trial: still refused.
-    await support.setTenantFoundingOffer(
-      { id: A.tenantId, idempotencyKey: idem(), reason, offer: null },
+    const r = await support.applyTenantCoupon(
+      { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
       as,
     );
-    await expect(
-      support.applyTenantCoupon(
-        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
-        as,
-      ),
-    ).rejects.toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
-    expect(billing.calls("coupon")).toEqual([]);
-    // Once the trial is over, the same coupon is accepted.
-    await endTrial(A.tenantId);
-    await expect(
-      support.applyTenantCoupon(
-        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
-        as,
-      ),
-    ).resolves.toMatchObject({ appliesTo: "checkout" });
+    // No subscription yet: the coupon waits on the billing record, nothing is put on a subscription
+    // now (it would be spent inside the free months).
+    expect(r).toEqual({ percentOff: 50, months: 3, appliesTo: "checkout" });
+    expect(billing.calls("coupon")).toHaveLength(1);
+    expect(billing.calls("applyCoupon")).toEqual([]);
   });
 
-  it("refuses a coupon in a standard no-card trial (no subscription), with no billing-provider call", async () => {
+  it("a coupon in a standard no-card trial waits on a new billing record, with no subscription charge", async () => {
     const A = await academy("acnocard");
     const as = { authData: W.operator };
     const reason = reasonOf("no-card trial coupon");
@@ -305,22 +283,21 @@ describe("ACA-2135: per-academy offers from Ops", () => {
     expect(trial.offer).toBeNull();
     const subs = async () =>
       withTenant(await tenancyOrm(), { tenantID: A.tenantId }, (em) =>
-        em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM tenant_subscriptions`),
+        em.execute<{ n: number; applied: number }[]>(
+          `SELECT count(*)::int AS n, count(coupon_applied_at)::int AS applied FROM tenant_subscriptions`,
+        ),
       );
     expect((await subs())[0]?.n).toBe(0);
     billing = fakeStripeBilling();
-    const e = await support
-      .applyTenantCoupon(
-        { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
-        as,
-      )
-      .catch((x: unknown) => x);
-    expect(e).toMatchObject({ code: "failed_precondition", message: COUPON_DURING_TRIAL_MESSAGE });
-    expect(billing.calls("coupon")).toEqual([]);
+    const r = await support.applyTenantCoupon(
+      { id: A.tenantId, idempotencyKey: idem(), reason, percentOff: 50, months: 3 },
+      as,
+    );
+    expect(r.appliesTo).toBe("checkout");
     expect(billing.calls("applyCoupon")).toEqual([]);
-    expect(billing.calls("createCustomer")).toEqual([]);
-    // Nothing was written: still no billing record.
-    expect((await subs())[0]?.n).toBe(0);
+    // One billing record (the Customer) opened, the coupon waiting and not yet applied.
+    expect(billing.calls("createCustomer")).toHaveLength(1);
+    expect((await subs())[0]).toEqual({ n: 1, applied: 0 });
   });
 
   it("refuses a coupon while a checkout opened in the last 24 hours has not finished; an older one does not block", async () => {

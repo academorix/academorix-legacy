@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
-import { PreviewTheme } from "@/app/preview-theme";
+import { usePreviewTheme } from "@/app/preview-theme";
 import { LandingAnalytics } from "@/lib/analytics";
 import { initErrorReporting } from "@/lib/error-reporting";
 
@@ -30,6 +30,7 @@ const themeScriptProps =
 
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const forcedTheme = usePreviewTheme();
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -42,10 +43,10 @@ export function Providers({ children }: { children: ReactNode }) {
       attribute="class"
       defaultTheme="light"
       enableSystem
+      forcedTheme={forcedTheme ?? undefined}
       scriptProps={themeScriptProps}
       themes={["light", "dark"]}
     >
-      <PreviewTheme />
       <RouterProvider navigate={router.push}>
         <QueryClientProvider client={queryClient}>
           <LandingAnalytics>

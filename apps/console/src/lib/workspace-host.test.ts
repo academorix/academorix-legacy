@@ -5,6 +5,7 @@ import {
   afterSignInUrl,
   customDomainFromLocation,
   movedWorkspaceUrl,
+  workspaceAddressForms,
   workspaceFromLocation,
 } from "./workspace-host";
 
@@ -103,5 +104,37 @@ describe("movedWorkspaceUrl", () => {
       movedWorkspaceUrl("https://old-name.academorix.com/", "admin", "academorix.com"),
       null,
     );
+  });
+});
+
+describe("workspaceAddressForms (ACA-2155)", () => {
+  it("is the production-style subdomain where the environment has workspace hosts", () => {
+    const f = workspaceAddressForms("elite", "https://console.academorix.com", "academorix.com");
+    assert.deepEqual(f.current, {
+      url: "https://elite.academorix.com",
+      label: "elite.academorix.com",
+    });
+    assert.equal(f.subdomain, true);
+    assert.equal(f.production, "elite.academorix.com");
+  });
+
+  it("uses this console with ?workspace= where it has none (staging), naming the production form", () => {
+    const f = workspaceAddressForms("elite", "https://staging.console.academorix.com", "");
+    assert.deepEqual(f.current, {
+      url: "https://staging.console.academorix.com/?workspace=elite",
+      label: "staging.console.academorix.com/?workspace=elite",
+    });
+    assert.equal(f.subdomain, false);
+    assert.equal(f.production, "elite.academorix.com");
+  });
+
+  it("follows a build's own apex (staging-aws on academorix.online)", () => {
+    const f = workspaceAddressForms(
+      "elite",
+      "https://console.academorix.online",
+      "academorix.online",
+    );
+    assert.equal(f.current.label, "elite.academorix.online");
+    assert.equal(f.subdomain, true);
   });
 });

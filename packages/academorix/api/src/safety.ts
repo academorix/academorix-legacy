@@ -403,6 +403,10 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   handedOff: number;
   /** Every recipient was handed off ("Sent"). */
   handoffCompletedAt: Iso | null;
+  /** The send (or Send again) asked for the hand-off: with `notifiedAt` null and no give-up, "Sending to N". */
+  handoffRequestedAt: Iso | null;
+  /** The sweeper gave up on the hand-off and on-call was paged: "not sent to everyone", offer Send again. */
+  handoffGaveUpAt: Iso | null;
   /** Staff discarded the alert before anyone was told (closed, never went out). */
   discardedAt: Iso | null;
   /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */

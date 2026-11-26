@@ -16,6 +16,7 @@ import { PlatformCoaching } from "./coaching";
 import { PlatformDay } from "./day";
 import { PlatformDuo } from "./duo";
 import { PlatformHero } from "./hero";
+import { PlatformIndex } from "./index-band";
 import { PlatformIntroHero } from "./intro";
 import { PlatformNumbers } from "./numbers";
 import { PlatformChecklist, PlatformGroup, PlatformSays } from "./overview";
@@ -37,4 +38,5 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   platformCoaching: PlatformCoaching as ComponentType<SectionProps<never>>,
   platformDuo: PlatformDuo as ComponentType<SectionProps<never>>,
   platformStack: PlatformStack as ComponentType<SectionProps<never>>,
+  platformIndex: PlatformIndex as ComponentType<SectionProps<never>>,
 };

@@ -6,7 +6,8 @@
  * - `platformGroup`: one group of capabilities: numbered label, the pain as the title, a lede on
  *   the far side, then a grid of cards, each a link to the capability's home page, and an
  *   optional capability across the whole row (the Shop).
- * - `platformChecklist`: rows of short points (what follows launch, what is built in everywhere).
+ * - `platformChecklist`: rows of short points (what follows launch, what is built in everywhere), or
+ *   with `layout: "proof"` the redesign's proof strip: three ruled columns, no cards.
  *
  * Every band is a `pf-sec`: a hairline above it and the page's two guide lines down the sides of
  * the content column (styles/land/platform.css). Server components.
@@ -154,8 +155,41 @@ export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
 
 /* -------------------------------------------------------------------------------- checklist */
 
+/**
+ * The proof strip (`layout: "proof"`, ACA-2306): three columns between hairlines, each row's name in
+ * display type over its points, no cards. The columns rise 60 ms apart once in view.
+ */
+function Proof({ section, id }: { section: PlatformChecklistSection; id: string }) {
+  return (
+    <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
+      <header className="ld-head">
+        {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+        <h2 className="ld-h2" id={`${id}-heading`}>
+          {section.title}
+        </h2>
+      </header>
+      <div className="pf-proof" {...motion("stagger")}>
+        {section.groups.map((g) => (
+          <div key={g._key ?? g.title} className="pf-proof-col">
+            <h3>{g.title}</h3>
+            <ul>
+              {g.items.map((item) => (
+                <li key={item}>
+                  <Check aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function PlatformChecklist({ section }: SectionProps<PlatformChecklistSection>) {
   const id = section.anchor ?? section._key;
+  if (section.layout === "proof") return <Proof id={id} section={section} />;
   const Mark = section.mark === "coming" ? Clock : Check;
   return (
     <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>

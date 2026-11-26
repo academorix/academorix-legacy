@@ -32160,6 +32160,8 @@ export namespace finance {
         receipt: FileRef | null
         status: string
         submittedByName: string
+        submittedById: string
+        mine: boolean
         submittedAt: string
         decidedByName: string | null
         decidedAt: string | null

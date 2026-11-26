@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1pnondz";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -302,6 +302,7 @@ export type SettingKey =
   | "security.staff.requireVerifiedIdentity"
   | "security.turnstile.enforce"
   | "security.turnstile.nativeMagicLinksPerHour"
+  | "sites.forms.botCheck"
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
@@ -629,6 +630,7 @@ export interface SettingValues {
   "security.staff.requireVerifiedIdentity": boolean;
   "security.turnstile.enforce": boolean;
   "security.turnstile.nativeMagicLinksPerHour": number;
+  "sites.forms.botCheck": "first-party" | "turnstile";
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
@@ -11857,6 +11859,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "sites.forms.botCheck": {
+    "key": "sites.forms.botCheck",
+    "module": "forms",
+    "type": "enum",
+    "default": "first-party",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.sites.forms.botCheck",
+    "description": "setting.sites.forms.botCheck.description",
+    "keywords": [
+      "bot",
+      "spam",
+      "captcha",
+      "turnstile",
+      "cloudflare",
+      "website",
+      "form"
+    ],
+    "page": "privacy",
+    "group": "websiteForms",
+    "order": 0,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "first-party",
+        "i18n": "setting.option.sites.forms.botCheck.firstParty"
+      },
+      {
+        "id": "turnstile",
+        "i18n": "setting.option.sites.forms.botCheck.turnstile"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "skills.clips.retentionDays": {
     "key": "skills.clips.retentionDays",
     "module": "video-analysis",
@@ -13881,6 +13931,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
         ]
+      },
+      {
+        "id": "websiteForms",
+        "keys": [
+          "sites.forms.botCheck"
+        ]
       }
     ]
   },
@@ -14562,6 +14618,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.sidebar.expanded",
   "setting.option.singleKeyShortcuts.off",
   "setting.option.singleKeyShortcuts.on",
+  "setting.option.sites.forms.botCheck.firstParty",
+  "setting.option.sites.forms.botCheck.turnstile",
   "setting.option.staffPhoto.block",
   "setting.option.staffPhoto.warn",
   "setting.option.taxDisplayPrices.exclusive",
@@ -14707,6 +14765,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.turnstile.enforce.description",
   "setting.security.turnstile.nativeMagicLinksPerHour",
   "setting.security.turnstile.nativeMagicLinksPerHour.description",
+  "setting.sites.forms.botCheck",
+  "setting.sites.forms.botCheck.description",
   "setting.skills.clips.retentionDays",
   "setting.skills.clips.retentionDays.description",
   "setting.skills.leaderboard.showNames",

@@ -38,6 +38,7 @@ export default class Client {
     public readonly facilities: facilities.ServiceClient
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly people: people.ServiceClient
+    public readonly planner: planner.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
     public readonly structure: structure.ServiceClient
     public readonly documents: documents.ServiceClient
@@ -97,6 +98,7 @@ export default class Client {
         this.facilities = new facilities.ServiceClient(base)
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.people = new people.ServiceClient(base)
+        this.planner = new planner.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
         this.structure = new structure.ServiceClient(base)
         this.documents = new documents.ServiceClient(base)
@@ -8525,6 +8527,267 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/withdraw`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+    }
+}
+
+/**
+ * planner — Planner by Academorix: a plan for a new venue or a change to one, kept as a draft
+ * with its plot, up to three layout options (A, B, C), the academy's own assumptions and its own
+ * evidence of demand. A plan holds places, sizes, assumptions and totals; never a child's name or
+ * a family's data. The pure planning engine lives in `@academorix/venue` (planner/); this service
+ * stores and guards the plans and answers, on the server only, who may plan (`canPlan`).
+ */
+export namespace planner {
+    export interface ArchivePlanRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface CanPlanWire {
+        canPlan: boolean
+        canView: boolean
+    }
+
+    export interface CreatePlanRequest {
+        idempotencyKey: string
+        /**
+         * The academy's words for the plan; holds no person.
+         */
+        name: string
+
+        /**
+         * The live venue this plan changes; omit or null for a new venue.
+         */
+        venueId?: string | null
+
+        /**
+         * `{ w, d, bearingDeg? }` in metres and degrees.
+         */
+        plot: any
+
+        /**
+         * Any subset of the engine's `Assumptions`; money in integer minor units.
+         */
+        assumptions?: any
+
+        /**
+         * `{ waitingList, enquiries, hireRequests, groups?, period? }`: the academy's own counts.
+         */
+        evidence?: any
+
+        /**
+         * Up to three options: `[{ key: "A" | "B" | "C", label, spaces: [{ kind, name, w, d, parts? }] }]`.
+         */
+        options?: any
+    }
+
+    export interface DemandEvidenceWire {
+        waitingList: number
+        enquiries: number
+        hireRequests: number
+        groups?: {
+            label: string
+            count: number
+        }[]
+        period?: string
+    }
+
+    export interface PlanFindingWire {
+        level: "ok" | "warn" | "refuse"
+        message: string
+        /**
+         * The rule set it comes from, or null for a guidance line.
+         */
+        source: string | null
+
+        about: string
+    }
+
+    export interface PlanOptionWire {
+        /**
+         * "A", "B" or "C".
+         */
+        key: string
+
+        label: string
+        spaces: PlannedSpaceWire[]
+        /**
+         * The fit checks for this option on the plot, from the engine; the words never say approved, certified or safe.
+         */
+        findings: PlanFindingWire[]
+    }
+
+    export interface PlanPlotWire {
+        /**
+         * Metres.
+         */
+        w: number
+
+        d: number
+        /**
+         * Degrees clockwise from north of the plot's long side; null = not set.
+         */
+        bearingDeg: number | null
+    }
+
+    export interface PlanSummaryWire {
+        id: string
+        name: string
+        status: string
+        venueId: string | null
+        plot: PlanPlotWire
+        optionKeys: string[]
+        version: number
+        updatedAt: string
+        canPlan: boolean
+        conceptLine: string
+    }
+
+    export interface PlanWire {
+        id: string
+        name: string
+        /**
+         * draft, opened (it became a live venue) or archived.
+         */
+        status: string
+
+        /**
+         * The live venue this plan changes, or null for a new venue.
+         */
+        venueId: string | null
+
+        plot: PlanPlotWire
+        /**
+         * The academy's own figures (the engine's `Assumptions`, any subset); money in integer minor units. Typed by the client package.
+         */
+        assumptions: any
+
+        evidence: DemandEvidenceWire
+        options: PlanOptionWire[]
+        /**
+         * The version a change must be made on.
+         */
+        version: number
+
+        createdByUserId: string
+        updatedByUserId: string
+        createdAt: string
+        updatedAt: string
+        /**
+         * Whether the caller may change this plan (the server's answer; a screen only hides).
+         */
+        canPlan: boolean
+
+        conceptLine: string
+    }
+
+    export interface PlannedSpaceWire {
+        /**
+         * A kind of space the Planner knows (`football`, `padel`, ...).
+         */
+        kind: string
+
+        name: string
+        /**
+         * Metres along the plot's long side, and across.
+         */
+        w: number
+
+        d: number
+        /**
+         * How many equal parts it splits into for sessions; absent = not split.
+         */
+        parts?: number
+    }
+
+    export interface UpdatePlanRequest {
+        idempotencyKey: string
+        /**
+         * The version the change was made on; another one answers `aborted` (reload and try again).
+         */
+        version: number
+
+        name?: string
+        /**
+         * The live venue this plan changes; null to make it a new venue again.
+         */
+        venueId?: string | null
+
+        plot?: any
+        assumptions?: any
+        evidence?: any
+        /**
+         * When given, replaces every option (a plan has at most A, B and C).
+         */
+        options?: any
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.archivePlan = this.archivePlan.bind(this)
+            this.canPlanNow = this.canPlanNow.bind(this)
+            this.createPlan = this.createPlan.bind(this)
+            this.plan = this.plan.bind(this)
+            this.plans = this.plans.bind(this)
+            this.updatePlan = this.updatePlan.bind(this)
+        }
+
+        public async archivePlan(id: string, params: ArchivePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans/${encodeURIComponent(id)}/archive`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+
+        /**
+         * What the caller may do with plans, from the server only (`canPlan` in access.ts). A caller with no right answers false and
+         * false (a probe tells nothing about any plan); every other endpoint answers `not_found` to them.
+         */
+        public async canPlanNow(): Promise<CanPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/can-plan`)
+            return await resp.json() as CanPlanWire
+        }
+
+        public async createPlan(params: CreatePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+
+        public async plan(id: string): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}`)
+            return await resp.json() as PlanWire
+        }
+
+        public async plans(params: {
+    includeArchived?: boolean
+}): Promise<{
+    plans: PlanSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans`, undefined, {query})
+            return await resp.json() as {
+    plans: PlanSummaryWire[]
+}
+        }
+
+        public async updatePlan(id: string, params: UpdatePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/planner/plans/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as PlanWire
         }
     }
 }

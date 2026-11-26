@@ -377,6 +377,41 @@ registry lives in `tools/scripts/regen-landing.mjs`; its test fails when a gener
 package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
 Exit code: 1 when a check fails or the lockfile is stale.
 
+## 10. The merge queue into development (Mergify)
+
+`.mergify.yml` at the repository root defines one queue, `development`. Mergify reads the file from the
+default branch, which is `development` (owner, 25 Nov). It never merges into `staging` or `main`: no rule
+names them. `staging` moves by the box's fast-forward and `main` by the owner's promotion.
+
+**Entering the queue.** A pull request into `development` is queued when all of these hold:
+
+- it carries the label `queue`;
+- it is not a draft and has no conflict;
+- its head SHA has a successful `box-green` commit status. The build box posts it after every suite passed on
+  box 1 within the known-red bars. This is the guard, the entry gate.
+
+No GitHub-hosted check is a condition (owner, 26 Nov: no hosted rerun), so nothing in the queue waits on a hosted
+runner. Mergify never approves, labels or retries on its own.
+
+**Batches.** Up to 10 queued pull requests go together, after at most 10 minutes of waiting, on one temporary
+draft pull request (`mergify/merge-queue/*`). The box tests that batch head and posts `box-green` on it, one
+box-green per batch. Mergify then merges each pull request with a merge commit. If no `box-green` arrives within 3
+hours, Mergify takes the batch out of the queue and nothing merges. A failing batch is split to find the pull
+request that broke it. The label `pilot-critical` moves a pull request to the front.
+
+**Taking a pull request out.** Remove the label `queue`, or comment `@mergifyio dequeue`.
+
+**Before it works (owner and build lane).**
+
+1. The owner installs the Mergify GitHub App on the `academorix` organization, for this repository only. Mergify
+   ignores the file until then.
+2. The owner checks that the plan covers us. Mergify's Free plan covers up to 5 active contributors on a private
+   repository. Check on the Mergify dashboard that batching (`batch_size`) and priorities are in the plan we are on.
+3. The build lane makes the box post the `box-green` commit status (context `box-green`, state `success` or
+   `failure`) on a pull request's head SHA and on each batch's draft pull request, through the GitHub App, as
+   `figentra bot`. Nothing posts it yet. Until it does, no pull request enters the queue, and box-green admin
+   merges go on as today.
+
 ## Production approval
 
 Production never changes without the owner's explicit yes. The repository is private and the plan has no

@@ -61,10 +61,21 @@ const arabicStorage = {
   ],
 };
 
+/**
+ * A build followed by a server, with the build's seconds on stderr (shown in the job log): the webServer timeouts
+ * below (5 and 6.7 minutes) have no measured number behind them (hazard H37), so every run records its own.
+ */
+const timedBuild = (label: string, build: string, serve: string) =>
+  `t0=$(date +%s); ${build} && echo "e2e: ${label} build took $(( $(date +%s) - t0 )) s" >&2 && ${serve}`;
+
 const consoleServer = {
   command: CONSOLE_DEV
     ? `pnpm --dir ../../apps/console exec vite --port ${CONSOLE_PORT} --strictPort`
-    : `pnpm --dir ../../apps/console exec vite build --outDir ${consoleDist} --emptyOutDir --logLevel warn && pnpm --dir ../../apps/console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
+    : timedBuild(
+        "console",
+        `pnpm --dir ../../apps/console exec vite build --outDir ${consoleDist} --emptyOutDir --logLevel warn`,
+        `pnpm --dir ../../apps/console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
+      ),
   url: CONSOLE_URL,
   reuseExistingServer: !CI,
   timeout: 300_000,
@@ -73,7 +84,11 @@ const consoleServer = {
 };
 
 const landingServer = {
-  command: `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next build && NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next start -p ${LANDING_PORT}`,
+  command: timedBuild(
+    "landing",
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next build`,
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next start -p ${LANDING_PORT}`,
+  ),
   url: LANDING_URL,
   reuseExistingServer: !CI,
   timeout: 400_000,

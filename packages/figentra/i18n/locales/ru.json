@@ -19814,6 +19814,7 @@
   "mobile.wearables.teamLoad.title": "Нагрузка Footbar · {weeks, plural, one {# неделя} few {# недели} many {# недель} other {# недели}}",
   "mobile.wearables.teamLoad.weeklyA11y": "Дистанция по неделям, от старых к новым: {values}",
   "mobile.wearables.weekOf": "Неделя с {date}",
+  "mobile.welcome.academyLabel": "Добро пожаловать в {academy}",
   "mobile.welcome.done": "Готово",
   "mobile.welcome.family.body": "Семьи видят все занятия и оплачивают счета, никого не разыскивая.",
   "mobile.welcome.family.title": "Расписание и платежи в одном месте",

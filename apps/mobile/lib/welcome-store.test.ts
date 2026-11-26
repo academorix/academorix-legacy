@@ -8,7 +8,14 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
-import { hasSeenWelcome, markWelcomeSeen, WELCOME_SEEN_KEY } from "./welcome-store";
+import {
+  hasSeenWelcome,
+  markWelcomeSeen,
+  readAcademyHint,
+  rememberAcademyHint,
+  WELCOME_ACADEMY_KEY,
+  WELCOME_SEEN_KEY,
+} from "./welcome-store";
 
 describe("welcome store", () => {
   beforeEach(() => store.clear());
@@ -17,5 +24,11 @@ describe("welcome store", () => {
     await markWelcomeSeen();
     expect(store.get(WELCOME_SEEN_KEY)).toBe("1");
     expect(await hasSeenWelcome()).toBe(true);
+  });
+  it("keeps the academy hint a link opened the welcome with", async () => {
+    expect(await readAcademyHint()).toBeNull();
+    await rememberAcademyHint("kouta");
+    expect(store.get(WELCOME_ACADEMY_KEY)).toBe("kouta");
+    expect(await readAcademyHint()).toBe("kouta");
   });
 });

@@ -19814,6 +19814,7 @@
   "mobile.wearables.teamLoad.title": "Footbar load · {weeks, plural, one {# week} other {# weeks}}",
   "mobile.wearables.teamLoad.weeklyA11y": "Weekly distance, oldest first: {values}",
   "mobile.wearables.weekOf": "Week of {date}",
+  "mobile.welcome.academyLabel": "Welcome to {academy}",
   "mobile.welcome.done": "Done",
   "mobile.welcome.family.body": "Families see every session and pay invoices without chasing anyone.",
   "mobile.welcome.family.title": "Schedule and payments in one place",

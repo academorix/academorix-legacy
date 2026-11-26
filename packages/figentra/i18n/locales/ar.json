@@ -19814,6 +19814,7 @@
   "mobile.wearables.teamLoad.title": "حمل Footbar · {weeks, plural, one {أسبوع واحد} two {أسبوعان} few {# أسابيع} many {# أسبوعًا} other {# أسبوعًا}}",
   "mobile.wearables.teamLoad.weeklyA11y": "المسافة الأسبوعية، الأقدم أولاً: {values}",
   "mobile.wearables.weekOf": "أسبوع {date}",
+  "mobile.welcome.academyLabel": "مرحبًا بك في {academy}",
   "mobile.welcome.done": "تم",
   "mobile.welcome.family.body": "ترى العائلات كل التدريبات وتدفع الفواتير دون الحاجة إلى المتابعة مع أحد.",
   "mobile.welcome.family.title": "الجدول والمدفوعات في مكان واحد",

@@ -191,6 +191,8 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
+  shopCollection: "shc",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */

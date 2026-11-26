@@ -39,7 +39,7 @@ const SETTLE_MS = 1200;
  */
 export function usePersonaTabStory(persona: Persona) {
   const segments = useSegments() as string[];
-  const { enabled, viewer, seen, ready } = useStories();
+  const { enabled, viewer, seen, ready, accountCreatedAt } = useStories();
   const tab = segments[0] === persona ? TAB_OF_GROUP[segments[1] ?? ""] : undefined;
 
   useEffect(() => {
@@ -47,7 +47,8 @@ export function usePersonaTabStory(persona: Persona) {
     const story = pickStory(MOBILE_STORIES, `mobile:${persona}:${tab}`, viewer);
     const due = story && isStoryDue(MOBILE_STORIES, story, viewer, seen) ? story : null;
     // Row 15.49: "What's new" takes a turn only when no story is due, under the same presenter lock.
-    if (!due && !whatsNewDue("mobile", seen)) return;
+    // A release that shipped before the account was made is not news (ACA-2229).
+    if (!due && !whatsNewDue("mobile", seen, accountCreatedAt)) return;
     const timer = setTimeout(() => {
       const now = Date.now();
       if (!storyGate.canPlay(now)) return;
@@ -57,5 +58,5 @@ export function usePersonaTabStory(persona: Persona) {
       else router.push("/whats-new");
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [enabled, ready, tab, persona, viewer, seen]);
+  }, [enabled, ready, tab, persona, viewer, seen, accountCreatedAt]);
 }

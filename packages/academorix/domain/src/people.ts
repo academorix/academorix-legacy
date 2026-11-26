@@ -52,6 +52,12 @@ export interface User {
    * the verified EN / AR names prefill empty name fields. Never carries the Emirates ID number.
    */
   verifiedIdentity?: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
+  /**
+   * When the account was made (server time); null / absent on older payloads and fixtures. The
+   * apps use it to leave a brand-new account's first screens quiet: no "What's new" for a release
+   * that shipped before the account existed, no dashboard story on its first day (ACA-2229).
+   */
+  createdAt?: Iso | null;
 }
 
 export interface TenantMembership {

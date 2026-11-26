@@ -8,7 +8,10 @@
  * - `pressType` — one specimen row per face, set in that face, with its families, weights, stack
  *   tokens and licence (`lib/marketing/brand-facts.ts`) and each family's Google Fonts page;
  * - `pressGuide` — the guide's head at `#brand-guide`: the jump bar (a client island), the title
- *   and the guide's parts numbered in reading order.
+ *   and the guide's parts numbered in reading order;
+ * - `pressSlash` — the wordmark's own slash at the lean on a night stage (the slash field allowed
+ *   there: a stage), wiped in once, and the four brand patterns, each with where it belongs;
+ * - `pressDrawings` — brand drawings (theme-aware, drawn inline), pictograms and the AI mark.
  *
  * Server components (the copy buttons are the client islands); every word is content. Brand
  * colours are the brand's own fixed values (a swatch is the same in light and dark), drawn from the
@@ -18,7 +21,9 @@ import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { Fragment, type ReactNode } from "react";
 
-import { TYPE_FACES } from "@/lib/marketing/brand-facts";
+import { ILLUSTRATION_NAMES } from "@academorix/brand/illustrations";
+
+import { LEAN_DEG, TYPE_FACES } from "@/lib/marketing/brand-facts";
 import {
   BRAND_OKLCH,
   pairContrast,
@@ -27,13 +32,18 @@ import {
 } from "@/lib/marketing/brand-palette";
 import type {
   PressColoursSection,
+  PressDrawingsSection,
   PressGuideSection,
+  PressSlashSection,
   PressTypeSection,
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
+import { AiMark } from "../../brand/ai-mark";
+import { Pictogram } from "../../brand/pictogram";
+import { BrandIllustration } from "@/components/site/spot-illustration";
 import { Head, Section } from "../../kit/base";
-import { Stagger } from "../../kit/motion";
+import { Stagger, Wipe } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
 import { NewTabMark } from "./parts";
@@ -236,6 +246,90 @@ export function PressGuide({ section }: SectionProps<PressGuideSection>) {
             </li>
           ))}
         </ol>
+      </div>
+    </Section>
+  );
+}
+
+/** The slash of the wordmark (`academorix-logo-*.svg`, viewBox 0 0 420 64), as the logo draws it. */
+const SLASH_POINTS = "80,4 108.875,4 100.55,59 71.675,59";
+
+export function PressSlash({ section }: SectionProps<PressSlashSection>) {
+  return (
+    <Section section={section}>
+      <div className="co-slash-grid">
+        <Wipe bg={BRAND_OKLCH.night} className="co-slash-stage">
+          <span aria-hidden="true" className="co-slash-field dark brand-pattern-slash-field" />
+          <svg aria-label={section.label} className="co-slash-art" role="img" viewBox="68 0 44 64">
+            <polygon fill={BRAND_OKLCH.volt} points={SLASH_POINTS} />
+          </svg>
+          <span className="co-slash-angle" dir="ltr">
+            {String(LEAN_DEG).replace("-", "\u2212")}°
+            <br />
+            --lean
+          </span>
+        </Wipe>
+        <Stagger as="ul" className="co-patterns">
+          {section.patterns.map((p, i) => {
+            const ground: BrandColour = i % 2 ? "night" : "paper";
+            return (
+              <li key={p.pattern} className="co-pat">
+                <span
+                  aria-hidden="true"
+                  className={cn("co-pat-tile", ground === "night" ? "dark" : "light")}
+                  style={{ background: BRAND_OKLCH[ground] }}
+                >
+                  <span className={cn("co-pat-ink", `brand-pattern-${p.pattern}`)} />
+                </span>
+                <h3 className="text-base font-semibold">{p.title}</h3>
+                <p className="ld-small text-muted">{p.body}</p>
+              </li>
+            );
+          })}
+        </Stagger>
+      </div>
+    </Section>
+  );
+}
+
+export function PressDrawings({ section }: SectionProps<PressDrawingsSection>) {
+  return (
+    <Section
+      section={{
+        ...section,
+        lede: section.lede && fill(section.lede, { count: String(ILLUSTRATION_NAMES.length) }),
+      }}
+      tone={section.tone ?? "muted"}
+    >
+      <Stagger as="ul" className="co-illos">
+        {section.drawings.map((d) => (
+          <li key={d.name} className="co-illo">
+            <span className="co-illo-art">
+              <BrandIllustration name={d.name} />
+            </span>
+            <span className="ld-small">{d.label}</span>
+          </li>
+        ))}
+      </Stagger>
+      <div className="mt-6 grid gap-6 min-[900px]:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]">
+        <div className="ld-feat gap-4!">
+          <h3 className="ld-h4 font-semibold">{section.pictograms.title}</h3>
+          <ul className="co-pictos">
+            {section.pictograms.items.map((p) => (
+              <li key={p.name}>
+                <Pictogram name={p.name} size={32} />
+                {p.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="ld-feat gap-4!">
+          <h3 className="ld-h4 font-semibold">{section.aiMark.title}</h3>
+          <div className="flex items-center gap-4">
+            <AiMark className="size-14 text-(--ai-ink)" />
+            <p className="ld-small m-0">{section.aiMark.body}</p>
+          </div>
+        </div>
       </div>
     </Section>
   );

@@ -333,7 +333,7 @@ export const STRINGS: Record<string, string> = {
   "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
     "Только кириллица: в Barlow нет кириллицы, поэтому русский текст набирается этими шрифтами",
   "{family} on Google Fonts": "{family} в Google Fonts",
-  // Press kit brand guide: the guide's head and jump bar (ACA-2340).
+  // Press kit brand guide: the guide's head, the slash and the drawings (ACA-2340).
   "The brand guide, on this page": "Брендбук — на этой странице",
   "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.":
     "Логотип, цвета, шрифты, косая черта и иллюстрации с правилами для каждого. Все цвета и размеры ниже взяты из файлов бренда самого продукта.",
@@ -341,10 +341,36 @@ export const STRINGS: Record<string, string> = {
   "The slash": "Косая черта",
   Drawings: "Иллюстрации",
   Pictures: "Снимки",
+  "The slash means speed": "Косая черта — это скорость",
+  "It leans 12 degrees, and only titles, the current-page tick, the speed bar and the slash itself lean. The slash field belongs to stages: sign-in, the kiosk, empty dashboards.":
+    "Наклон — 12 градусов, и наклонены только заголовки, отметка текущей страницы, полоса скорости и сама черта. Поле из черт — только для сцен: вход, киоск, пустые панели.",
+  "The slash in lime on a night stage, leaning 12 degrees":
+    "Косая черта цвета лайм на ночной сцене, наклон 12 градусов",
+  "Slash field": "Поле черт",
+  "Stages only: sign-in, the kiosk, empty dashboards": "Только сцены: вход, киоск, пустые панели",
+  Lanes: "Дорожки",
+  "Behind bands and tables, faded": "За полосами и таблицами, приглушённо",
+  "Tick rows": "Ряды отметок",
+  "The edge of a section, faded": "Край раздела, приглушённо",
+  "Programme field": "Поле программ",
+  "Programme pictograms, faded": "Пиктограммы программ, приглушённо",
+  "Drawings and pictograms": "Иллюстрации и пиктограммы",
+  "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.":
+    "Иллюстрации ({count}) в светлом и тёмном вариантах с наклоном 10 градусов и пиктограммы на сетке 24 px. Их можно бесплатно использовать в статье об Academorix.",
+  "An academy": "Академия",
+  "A payment": "Платёж",
+  "A win": "Победа",
+  "A goal": "Цель",
+  "A venue": "Площадка",
+  Pictograms: "Пиктограммы",
+  "The AI mark": "Знак ИИ",
+  "One mark, in brand lime. Never a sparkle, purple or a glow.":
+    "Один знак, цвета лайм. Никаких звёздочек, фиолетового и свечения.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Building with our first academies in the Gulf": "Заливе",
   "Lime on night, ink on paper": "Лайм",
+  "The slash means speed": "Косая черта",
 };

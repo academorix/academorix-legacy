@@ -328,7 +328,7 @@ export const STRINGS: Record<string, string> = {
   "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
     "للسيريلية فقط: لا يتضمن Barlow أحرفاً سيريلية، فيُعرض النص الروسي بهذين الخطين",
   "{family} on Google Fonts": "{family} على Google Fonts",
-  // Press kit brand guide: the guide's head and jump bar (ACA-2340).
+  // Press kit brand guide: the guide's head, the slash and the drawings (ACA-2340).
   "The brand guide, on this page": "دليل الهوية، في هذه الصفحة",
   "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.":
     "الشعار والألوان والخطوط والشرطة المائلة والرسوم، مع قواعد كل منها. كل لون ومقاس أدناه مأخوذ من ملفات الهوية في المنتج نفسه.",
@@ -336,10 +336,37 @@ export const STRINGS: Record<string, string> = {
   "The slash": "الشرطة المائلة",
   Drawings: "الرسوم",
   Pictures: "الصور",
+  "The slash means speed": "الشرطة المائلة تعني السرعة",
+  "It leans 12 degrees, and only titles, the current-page tick, the speed bar and the slash itself lean. The slash field belongs to stages: sign-in, the kiosk, empty dashboards.":
+    "تميل 12 درجة، ولا يميل سوى العناوين اللاتينية وعلامة الصفحة الحالية وشريط السرعة والشرطة نفسها. وحقل الشرطات للمنصات وحدها: تسجيل الدخول والكشك واللوحات الفارغة.",
+  "The slash in lime on a night stage, leaning 12 degrees":
+    "الشرطة المائلة باللون الليموني على منصة ليلية، بميل 12 درجة",
+  "Slash field": "حقل الشرطات",
+  "Stages only: sign-in, the kiosk, empty dashboards":
+    "للمنصات فقط: تسجيل الدخول والكشك واللوحات الفارغة",
+  Lanes: "المسارات",
+  "Behind bands and tables, faded": "خلف الأشرطة والجداول، باهتاً",
+  "Tick rows": "صفوف العلامات",
+  "The edge of a section, faded": "حافة لقسم، باهتة",
+  "Programme field": "حقل البرامج",
+  "Programme pictograms, faded": "رموز البرامج، باهتة",
+  "Drawings and pictograms": "الرسوم والرموز التوضيحية",
+  "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.":
+    "{count} رسماً بنسختين فاتحة وداكنة تميل 10 درجات، ورموز على شبكة 24 بكسل. مجانية للاستخدام بجانب مقال عن Academorix.",
+  "An academy": "أكاديمية",
+  "A payment": "دفعة",
+  "A win": "فوز",
+  "A goal": "هدف",
+  "A venue": "منشأة",
+  Pictograms: "الرموز",
+  "The AI mark": "علامة الذكاء الاصطناعي",
+  "One mark, in brand lime. Never a sparkle, purple or a glow.":
+    "علامة واحدة باللون الليموني. لا نجوم لامعة ولا بنفسجي ولا توهج.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Building with our first academies in the Gulf": "الخليج",
   "Lime on night, ink on paper": "الليموني",
+  "The slash means speed": "الشرطة المائلة",
 };

@@ -699,6 +699,132 @@
     font: 500 13px / 1.6 var(--font-mono);
   }
 
+  /* ── the slash: the wordmark's slash on a night stage (always night: a brand stage) ── */
+  .co-slash-grid {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 900px) {
+    .co-slash-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+  .co-slash-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 320px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--night);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-slash-field {
+    position: absolute;
+    inset: 0;
+    opacity: 0.8;
+    mask-image: linear-gradient(to bottom, black 20%, transparent 95%);
+  }
+  .co-slash-art {
+    position: relative;
+    width: auto;
+    height: 220px;
+  }
+  .co-slash-angle {
+    position: absolute;
+    inset-block-start: 16px;
+    inset-inline-end: 16px;
+    color: color-mix(in oklch, var(--chalk) 72%, transparent);
+    font: 500 12px / 1.4 var(--font-mono);
+    text-align: end;
+  }
+  .co-patterns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-pat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .co-pat-tile {
+    position: relative;
+    display: block;
+    height: 120px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-pat-ink {
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat;
+    mask-image: linear-gradient(to bottom, black 30%, transparent);
+  }
+
+  /* ── drawings, pictograms, the AI mark ── */
+  .co-illos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 720px) {
+    .co-illos {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .co-illo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .co-illo-art {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    transition: box-shadow var(--motion-quick) ease-out;
+  }
+  .co-illo-art:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  .co-pictos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-pictos li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 6px 10px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+  .co-pictos svg {
+    color: var(--foreground);
+  }
+
   /* the story's pull line: always a dark tile (the class `dark` on it), its line in display type */
   .ld-co-pull {
     position: relative;

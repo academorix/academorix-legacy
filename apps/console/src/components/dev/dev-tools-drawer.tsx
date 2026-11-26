@@ -1,11 +1,11 @@
 import { isApiError, type DemoAccount } from "@academorix/api";
 import { useDemoAccounts, useDevSeedSignIn } from "@academorix/api/react";
 import { ArrowRight, Wrench } from "@gravity-ui/icons";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
-import { EmptyState } from "@/components/platform";
+import { EmptyState, notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -91,9 +91,9 @@ function DevAccounts({
           : isApiError(e, "not_found")
             ? "console.dev.signInUnavailable"
             : null;
-        if (known) toast.danger(t(known));
+        if (known) notify.danger(t(known));
         else
-          toast.danger(t("console.dev.signInFailed"), {
+          notify.danger(t("console.dev.signInFailed"), {
             description: e instanceof Error ? e.message : undefined,
           });
       },

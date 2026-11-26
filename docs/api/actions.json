@@ -60186,6 +60186,55 @@
    "source": "services/academy/scheduling/private-sessions.ts"
   },
   {
+   "key": "scheduling.assignSessionCoach",
+   "service": "scheduling",
+   "name": "assignSessionCoach",
+   "endpoint": {
+    "method": "POST",
+    "path": "/schedule/sessions/:eventId/coaches",
+    "kind": "typed",
+    "expose": true,
+    "auth": true
+   },
+   "write": true,
+   "actors": [
+    "user"
+   ],
+   "permission": [
+    "events.manage"
+   ],
+   "permissionSource": "literal",
+   "permissionChecks": [],
+   "guards": [
+    "requireSessionCoachesCleared",
+    "requireStaffCleared"
+   ],
+   "risk": "L2",
+   "idempotency": "required",
+   "audit": [
+    "session.coach_assigned"
+   ],
+   "resource": null,
+   "invalidates": [],
+   "app": null,
+   "live": true,
+   "sensitive": false,
+   "tool": {
+    "name": "scheduling_assign_session_coach",
+    "default": false
+   },
+   "input": {
+    "type": "AssignSessionCoachRequest",
+    "fields": 3,
+    "hash": "94b65bbf1cbb"
+   },
+   "output": {
+    "type": "AssignSessionCoachResult",
+    "hash": "35a4bb67d9ac"
+   },
+   "source": "services/academy/scheduling/api.ts"
+  },
+  {
    "key": "scheduling.availabilityExceptions",
    "service": "scheduling",
    "name": "availabilityExceptions",
@@ -60471,7 +60520,9 @@
    "permissionChecks": [
     "events.manage"
    ],
-   "guards": [],
+   "guards": [
+    "requireACoach"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [],
@@ -60702,6 +60753,7 @@
    "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [
+    "requireACoach",
     "requireSessionCoachesCleared",
     "requireStaffCleared"
    ],
@@ -61197,6 +61249,7 @@
    "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [
+    "requireACoach",
     "requireSessionCoachesCleared",
     "requireStaffCleared"
    ],
@@ -62351,7 +62404,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "assertDemoSeedAllowedFor"
+    "assertDemoSeedAllowedFor",
+    "requireACoach"
    ],
    "risk": null,
    "idempotency": "none",

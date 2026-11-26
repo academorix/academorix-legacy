@@ -3,7 +3,7 @@ import { medical, scheduling } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { copySessions, soonSession } from "../../academy/scheduling/test-world";
-import { careWorld, type CareWorld } from "../safety/test-world";
+import { careWorld, dutyCoach, type CareWorld } from "../safety/test-world";
 
 /*
  * The medical card's on-duty check in a busy academy (round 8 follow-up): it reads "now - 3 h to
@@ -35,8 +35,10 @@ describe("the on-duty medical card in a busy academy", () => {
       },
       { authData: w.guardian },
     );
-    const onDuty = await soonSession(w, 20);
-    const later = await soonSession(w, 300);
+    // The coach is ASSIGNED to both (on duty means assigned to the session, ACA-2202).
+    const duty = await dutyCoach(w);
+    const onDuty = await soonSession(w, 20, { coachStaffIds: [duty.staffId] });
+    const later = await soonSession(w, 300, { coachStaffIds: [duty.staffId] });
     const start = new Date(
       (await scheduling.sessionInfo({ eventId: onDuty }, { authData: w.owner })).event.startsAt,
     );
@@ -56,7 +58,7 @@ describe("the on-duty medical card in a busy academy", () => {
 
     const open = await medical.medicalCard(
       { athleteId: adam, eventId: onDuty },
-      { authData: w.headCoach },
+      { authData: duty.auth },
     );
     expect(open.access).toMatchObject({ allowed: true, basis: "on_duty", eventId: onDuty });
     // D6: no Medical sharing decision here, so the emergency information only (the contacts).
@@ -66,7 +68,7 @@ describe("the on-duty medical card in a busy academy", () => {
     // The same coach for their own session hours away: outside the duty window, no card.
     const shut = await medical.medicalCard(
       { athleteId: adam, eventId: later },
-      { authData: w.headCoach },
+      { authData: duty.auth },
     );
     expect(shut.access.allowed).toBe(false);
     expect(shut.card).toBeNull();

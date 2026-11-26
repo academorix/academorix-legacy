@@ -33,7 +33,7 @@
   "presence": 1,
   "reports": 42,
   "safety": 77,
-  "scheduling": 77,
+  "scheduling": 78,
   "settings": 22,
   "site-sync": 1,
   "structure": 10,
@@ -172327,7 +172327,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1225"
+   "source": "services/care/medical/api.ts:1256"
   },
   {
    "service": "medical",
@@ -172656,7 +172656,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:423"
+   "source": "services/care/medical/api.ts:452"
   },
   {
    "service": "medical",
@@ -172986,7 +172986,7 @@
     ],
     "name": "MedicalCardViewWire"
    },
-   "source": "services/care/medical/api.ts:566"
+   "source": "services/care/medical/api.ts:597"
   },
   {
    "service": "medical",
@@ -173526,7 +173526,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:844"
+   "source": "services/care/medical/api.ts:875"
   },
   {
    "service": "medical",
@@ -174038,7 +174038,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:1002"
+   "source": "services/care/medical/api.ts:1033"
   },
   {
    "service": "medical",
@@ -174539,7 +174539,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:935"
+   "source": "services/care/medical/api.ts:966"
   },
   {
    "service": "medical",
@@ -175023,7 +175023,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:699"
+   "source": "services/care/medical/api.ts:730"
   },
   {
    "service": "medical",
@@ -175678,7 +175678,7 @@
     ],
     "name": "MedicalProfileViewWire"
    },
-   "source": "services/care/medical/api.ts:723"
+   "source": "services/care/medical/api.ts:754"
   },
   {
    "service": "medical",
@@ -175818,7 +175818,7 @@
     ],
     "name": "MedicalRosterWire"
    },
-   "source": "services/care/medical/api.ts:1089"
+   "source": "services/care/medical/api.ts:1120"
   },
   {
    "service": "medical",
@@ -175898,7 +175898,7 @@
      "athletes"
     ]
    },
-   "source": "services/care/medical/api.ts:1179"
+   "source": "services/care/medical/api.ts:1210"
   },
   {
    "service": "messaging",
@@ -229082,7 +229082,7 @@
      "rosters"
     ]
    },
-   "source": "services/care/safety/coach.ts:294"
+   "source": "services/care/safety/coach.ts:319"
   },
   {
    "service": "safety",
@@ -230725,7 +230725,7 @@
      "teamName"
     ]
    },
-   "source": "services/care/safety/coach.ts:328"
+   "source": "services/care/safety/coach.ts:354"
   },
   {
    "service": "safety",
@@ -230826,7 +230826,7 @@
     ],
     "name": "ConcernReceiptWire"
    },
-   "source": "services/care/safety/coach.ts:1065"
+   "source": "services/care/safety/coach.ts:1091"
   },
   {
    "service": "safety",
@@ -234920,7 +234920,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:1003"
+   "source": "services/care/safety/coach.ts:1029"
   },
   {
    "service": "safety",
@@ -235812,7 +235812,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/coach.ts:852"
+   "source": "services/care/safety/coach.ts:878"
   },
   {
    "service": "safety",
@@ -236781,7 +236781,7 @@
     ],
     "name": "VerifyPickupResultWire"
    },
-   "source": "services/care/safety/coach.ts:611"
+   "source": "services/care/safety/coach.ts:637"
   },
   {
    "service": "safety",
@@ -237435,7 +237435,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/coach.ts:377"
+   "source": "services/care/safety/coach.ts:403"
   },
   {
    "service": "safety",
@@ -237859,7 +237859,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:472"
+   "source": "services/care/safety/coach.ts:498"
   },
   {
    "service": "safety",
@@ -238235,7 +238235,7 @@
     ],
     "name": "SessionSafetyWire"
    },
-   "source": "services/care/safety/coach.ts:271"
+   "source": "services/care/safety/coach.ts:295"
   },
   {
    "service": "safety",
@@ -240785,7 +240785,7 @@
      "chased"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1087"
+   "source": "services/academy/scheduling/api.ts:1186"
   },
   {
    "service": "scheduling",
@@ -240898,7 +240898,7 @@
     ],
     "name": "RsvpWire"
    },
-   "source": "services/academy/scheduling/api.ts:975"
+   "source": "services/academy/scheduling/api.ts:1074"
   },
   {
    "service": "scheduling",
@@ -241561,7 +241561,7 @@
     ],
     "name": "EventDetailWire"
    },
-   "source": "services/academy/scheduling/api.ts:897"
+   "source": "services/academy/scheduling/api.ts:996"
   },
   {
    "service": "scheduling",
@@ -241935,7 +241935,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:776"
+   "source": "services/academy/scheduling/api.ts:875"
   },
   {
    "service": "scheduling",
@@ -242184,7 +242184,7 @@
      "blocks"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:297"
+   "source": "services/academy/scheduling/internal.ts:302"
   },
   {
    "service": "scheduling",
@@ -242612,7 +242612,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:483"
+   "source": "services/academy/scheduling/internal.ts:488"
   },
   {
    "service": "scheduling",
@@ -242673,7 +242673,7 @@
      "staffIds"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:349"
+   "source": "services/academy/scheduling/internal.ts:354"
   },
   {
    "service": "scheduling",
@@ -242887,7 +242887,7 @@
      "breaks"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:822"
+   "source": "services/academy/scheduling/internal.ts:827"
   },
   {
    "service": "scheduling",
@@ -242954,7 +242954,7 @@
      "links"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:238"
+   "source": "services/academy/scheduling/internal.ts:243"
   },
   {
    "service": "scheduling",
@@ -243021,7 +243021,7 @@
      "rules"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:268"
+   "source": "services/academy/scheduling/internal.ts:273"
   },
   {
    "service": "scheduling",
@@ -243146,7 +243146,7 @@
      "size"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:138"
+   "source": "services/academy/scheduling/internal.ts:143"
   },
   {
    "service": "scheduling",
@@ -243554,7 +243554,7 @@
     ],
     "name": "SessionInfo"
    },
-   "source": "services/academy/scheduling/internal.ts:418"
+   "source": "services/academy/scheduling/internal.ts:423"
   },
   {
    "service": "scheduling",
@@ -243622,7 +243622,7 @@
      "labels"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1073"
+   "source": "services/academy/scheduling/internal.ts:1078"
   },
   {
    "service": "scheduling",
@@ -243695,7 +243695,7 @@
      "lineupId"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:1023"
+   "source": "services/academy/scheduling/internal.ts:1028"
   },
   {
    "service": "scheduling",
@@ -243982,7 +243982,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:656"
+   "source": "services/academy/scheduling/internal.ts:661"
   },
   {
    "service": "scheduling",
@@ -244215,7 +244215,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:442"
+   "source": "services/academy/scheduling/internal.ts:447"
   },
   {
    "service": "scheduling",
@@ -244479,7 +244479,7 @@
      "users"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:611"
+   "source": "services/academy/scheduling/internal.ts:616"
   },
   {
    "service": "scheduling",
@@ -244619,7 +244619,7 @@
      "created"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:877"
+   "source": "services/academy/scheduling/internal.ts:882"
   },
   {
    "service": "scheduling",
@@ -244676,7 +244676,7 @@
      "users"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:567"
+   "source": "services/academy/scheduling/internal.ts:572"
   },
   {
    "service": "scheduling",
@@ -244799,7 +244799,7 @@
      "teams"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:766"
+   "source": "services/academy/scheduling/internal.ts:771"
   },
   {
    "service": "scheduling",
@@ -244950,7 +244950,7 @@
      "scopePath"
     ]
    },
-   "source": "services/academy/scheduling/internal.ts:65"
+   "source": "services/academy/scheduling/internal.ts:66"
   },
   {
    "service": "scheduling",
@@ -245069,7 +245069,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/internal.ts:933"
+   "source": "services/academy/scheduling/internal.ts:938"
   },
   {
    "service": "scheduling",
@@ -248485,7 +248485,7 @@
     ],
     "name": "ScheduleBoardWire"
    },
-   "source": "services/academy/scheduling/api.ts:223"
+   "source": "services/academy/scheduling/api.ts:225"
   },
   {
    "service": "scheduling",
@@ -248579,7 +248579,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1302"
+   "source": "services/academy/scheduling/api.ts:1401"
   },
   {
    "service": "scheduling",
@@ -248764,7 +248764,7 @@
      "season"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1313"
+   "source": "services/academy/scheduling/api.ts:1412"
   },
   {
    "service": "scheduling",
@@ -248851,7 +248851,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:544"
+   "source": "services/academy/scheduling/api.ts:549"
   },
   {
    "service": "scheduling",
@@ -248959,7 +248959,7 @@
      "free"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1381"
+   "source": "services/academy/scheduling/api.ts:1480"
   },
   {
    "service": "scheduling",
@@ -249135,7 +249135,7 @@
     ],
     "name": "SessionMovePreviewWire"
    },
-   "source": "services/academy/scheduling/api.ts:391"
+   "source": "services/academy/scheduling/api.ts:393"
   },
   {
    "service": "scheduling",
@@ -249273,7 +249273,7 @@
     ],
     "name": "SessionMoveResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:418"
+   "source": "services/academy/scheduling/api.ts:420"
   },
   {
    "service": "scheduling",
@@ -249382,7 +249382,7 @@
      "items"
     ]
    },
-   "source": "services/academy/scheduling/api.ts:1135"
+   "source": "services/academy/scheduling/api.ts:1234"
   },
   {
    "service": "scheduling",
@@ -249576,7 +249576,7 @@
     ],
     "name": "ResourceWire"
    },
-   "source": "services/academy/scheduling/api.ts:1170"
+   "source": "services/academy/scheduling/api.ts:1269"
   },
   {
    "service": "scheduling",
@@ -249657,6 +249657,76 @@
     ]
    },
    "source": "services/academy/scheduling/search.ts:31"
+  },
+  {
+   "service": "scheduling",
+   "endpoint": "assignSessionCoach",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/schedule/sessions/:eventId/coaches",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [],
+   "pathParams": [
+    "eventId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "eventId",
+     "wireName": "eventId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "staffId",
+     "wireName": "staffId",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "eventId": {
+      "type": "string"
+     },
+     "coachStaffIds": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "added": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "eventId",
+     "coachStaffIds",
+     "added"
+    ],
+    "name": "AssignSessionCoachResult"
+   },
+   "source": "services/academy/scheduling/api.ts:782"
   },
   {
    "service": "scheduling",
@@ -250122,7 +250192,7 @@
     ],
     "name": "SessionDraftPreviewWire"
    },
-   "source": "services/academy/scheduling/api.ts:605"
+   "source": "services/academy/scheduling/api.ts:610"
   },
   {
    "service": "scheduling",
@@ -250361,7 +250431,7 @@
     ],
     "name": "SessionCreateResultWire"
    },
-   "source": "services/academy/scheduling/api.ts:644"
+   "source": "services/academy/scheduling/api.ts:649"
   },
   {
    "service": "scheduling",

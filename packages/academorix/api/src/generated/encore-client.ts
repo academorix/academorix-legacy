@@ -8255,6 +8255,20 @@ export namespace scheduling {
         idempotencyKey: string
     }
 
+    export interface AssignSessionCoachRequest {
+        idempotencyKey: string
+        staffId: string
+    }
+
+    export interface AssignSessionCoachResult {
+        eventId: string
+        coachStaffIds: string[]
+        /**
+         * false when the coach was already on the session (nothing changed, nothing audited).
+         */
+        added: boolean
+    }
+
     /**
      * A literal union (not `typeof …[number]`): Encore's parser reads this type on the wire.
      */
@@ -9377,6 +9391,7 @@ export namespace scheduling {
             this.baseClient = baseClient
             this.acceptPrivateSession = this.acceptPrivateSession.bind(this)
             this.addAvailabilityException = this.addAvailabilityException.bind(this)
+            this.assignSessionCoach = this.assignSessionCoach.bind(this)
             this.availabilityExceptions = this.availabilityExceptions.bind(this)
             this.bookSession = this.bookSession.bind(this)
             this.calendarFeedIcs = this.calendarFeedIcs.bind(this)
@@ -9458,6 +9473,30 @@ export namespace scheduling {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/private-sessions/coaches/${encodeURIComponent(staffId)}/exceptions`, JSON.stringify(body), {headers})
             return await resp.json() as AvailabilityExceptionsWire
+        }
+
+        /**
+         * Put a coach on a session, also one that has already started (ACA-2202): the cover coach who
+         * runs it is then the on-duty coach for its children (medical card and emergency plan, inside
+         * the window, every read audited as before). `events.manage` on the session (a branch manager or
+         * an admin); the coach passes safety's vetting gate unless they coach the team; open until the
+         * medical window closes (30 minutes after the end), never on a cancelled or completed session.
+         * Audited as `session.coach_assigned` with the actor, the session and the coach: ids only.
+         */
+        public async assignSessionCoach(eventId: string, params: AssignSessionCoachRequest): Promise<AssignSessionCoachResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                staffId: params.staffId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/schedule/sessions/${encodeURIComponent(eventId)}/coaches`, JSON.stringify(body), {headers})
+            return await resp.json() as AssignSessionCoachResult
         }
 
         /**

@@ -46,6 +46,22 @@ export function can(
   return resolvePermissions(toIamGrants(a), scopePath).has(permission);
 }
 
+/**
+ * Whether the caller holds `permission` as STAFF somewhere in the active tenant: unconditionally
+ * on some node, or on their own teams (the `own-teams` grant a coach has). A family hold
+ * (`own-children`, `self`, `own-records`) does not count. AuthData carries the active tenant's
+ * grants only, so another academy's grant never answers here. Used where a relation the server
+ * reads itself (a coach ASSIGNED to a session, ACA-2202) stands in for the team the permission
+ * is usually checked on: the caller must still be staff who may hold it at all.
+ */
+export function holdsAsStaff(a: AuthData, permission: AcademorixPermission): boolean {
+  const r = resolvePermissions(toIamGrants(a), null);
+  if (r.has(permission)) return true;
+  return (r.conditional.get(permission) ?? []).some(
+    (alt) => alt.length > 0 && alt.every((c) => c === "own-teams"),
+  );
+}
+
 /** `can`, or `permission_denied`. */
 export function requirePermission(
   a: AuthData,

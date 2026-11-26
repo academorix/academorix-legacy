@@ -13,7 +13,7 @@ import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-wo
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
-import { careWorld, code, inYears, type CareWorld } from "./test-world";
+import { careWorld, code, dutyCoach, inYears, type CareWorld } from "./test-world";
 
 /* Ported from the retired fixture adapter's safety tests, against the real handlers + Postgres. */
 
@@ -952,5 +952,55 @@ describe("emergency broadcast + roll-call", () => {
         ),
       ),
     ).toBe("failed_precondition");
+  });
+});
+
+// ACA-2202: the session safety view decides "on duty" the way the medical card does: the coach
+// ASSIGNED to the session (whichever team they coach), never merely a coach of the team.
+describe("on duty follows the assigned session (ACA-2202)", () => {
+  it("a coach of ANOTHER team assigned to the session opens it and is on duty; not assigned, not found", async () => {
+    const listed = await dutyCoach(w, "Listed U10 Coach");
+    const outside = await dutyCoach(w, "Outside Cover Coach", w.u12);
+    const bystander = await dutyCoach(w, "Outside Coach not on it", w.u12);
+    const eventId = await soonSession(w, 20, {
+      coachStaffIds: [listed.staffId, outside.staffId],
+    });
+    const v = await safety.sessionSafety({ eventId }, { authData: outside.auth });
+    expect(v.medical).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+    expect(v.roster.map((r) => r.athleteId)).toContain(adam);
+    expect(await code(safety.sessionSafety({ eventId }, { authData: bystander.auth }))).toBe(
+      "not_found",
+    );
+    // The batch read answers the same: the assigned outside coach gets the roster, the other none.
+    expect(
+      (await safety.sessionRosters({ eventIds: [eventId] }, { authData: outside.auth })).rosters,
+    ).toHaveLength(1);
+    expect(
+      (await safety.sessionRosters({ eventIds: [eventId] }, { authData: bystander.auth })).rosters,
+    ).toEqual([]);
+  });
+
+  it("a coach of the team who is NOT assigned still opens the session but is not on duty", async () => {
+    const listed = await dutyCoach(w, "Listed U10 Coach");
+    const teamCoach = await dutyCoach(w, "U10 Coach not on it");
+    const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+    const v = await safety.sessionSafety({ eventId }, { authData: teamCoach.auth });
+    expect(v.medical.allowed).toBe(false);
+    const own = await safety.sessionSafety({ eventId }, { authData: listed.auth });
+    expect(own.medical).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+  });
+
+  it("a coach assigned in ANOTHER academy gets nothing here", async () => {
+    const other = await careWorld("safetyotheracad");
+    const away = await dutyCoach(other, "Coach of the other academy");
+    const listed = await dutyCoach(w, "Listed U10 Coach");
+    const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+    const theirs = await soonSession(other, 20, { coachStaffIds: [away.staffId] });
+    expect(
+      (await safety.sessionSafety({ eventId: theirs }, { authData: away.auth })).medical.allowed,
+    ).toBe(true);
+    expect(await code(safety.sessionSafety({ eventId }, { authData: away.auth }))).toBe(
+      "not_found",
+    );
   });
 });

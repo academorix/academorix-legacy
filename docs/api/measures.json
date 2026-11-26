@@ -919,8 +919,8 @@
    }
   },
   "medical": {
-   "sourceLines": 2712,
-   "testLines": 1569,
+   "sourceLines": 2720,
+   "testLines": 1689,
    "casts": {
     "asAny": 0,
     "asNever": 69,
@@ -1209,29 +1209,29 @@
    }
   },
   "scheduling": {
-   "sourceLines": 10987,
-   "testLines": 5060,
+   "sourceLines": 11185,
+   "testLines": 5356,
    "casts": {
     "asAny": 0,
-    "asNever": 194,
+    "asNever": 196,
     "asUnknownAs": 0
    },
    "ceremony": {
     "apiError": 1,
     "can": 19,
-    "coded": 161,
+    "coded": 164,
     "defineEndpoint": 0,
-    "fromPublicId": 41,
-    "guard": 66,
-    "idempotent": 23,
-    "recordAudit": 26,
+    "fromPublicId": 43,
+    "guard": 67,
+    "idempotent": 24,
+    "recordAudit": 27,
     "recordSystemAudit": 0,
-    "requirePermission": 11,
-    "tenantCaller": 62,
-    "withTenant": 81
+    "requirePermission": 12,
+    "tenantCaller": 63,
+    "withTenant": 83
    },
    "handlers": {
-    "endpoints": 77,
+    "endpoints": 78,
     "median": 43,
     "p90": 104,
     "max": 189

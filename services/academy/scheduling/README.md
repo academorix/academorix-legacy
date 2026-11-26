@@ -14,7 +14,8 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `moveSession`          | POST   | `/schedule/move`                          | yes      | conflict check, then `session-changed`                                                    |
 | `cancelSession`        | POST   | `/schedule/cancel`                        | yes      | one occurrence or the series from here                                                    |
 | `previewSessionDraft`  | POST   | `/schedule/sessions/preview`              | yes      | expands the RRULE and reports conflicts                                                   |
-| `createSessions`       | POST   | `/schedule/sessions`                      | yes      | creates a session or series; conflicts are `failed_precondition`                          |
+| `createSessions`       | POST   | `/schedule/sessions`                      | yes      | creates a session or series; conflicts are `failed_precondition`; at least one coach (`scheduling_session_needs_a_coach`) |
+| `assignSessionCoach`   | POST   | `/schedule/sessions/:eventId/coaches`     | yes      | ACA-2202: `events.manage` adds a (cover) coach, also after kick-off, until 30 min after the end; vetting gate; audited `session.coach_assigned` (ids only) |
 | `events`               | GET    | `/events`                                 | yes      | the caller's sessions, matches and trials (families: their children's)                    |
 | `event`                | GET    | `/events/:id`                             | yes      | one event with RSVPs                                                                      |
 | `respondRsvp`          | POST   | `/events/:id/rsvp`                        | yes      | guardian / athlete answer                                                                 |

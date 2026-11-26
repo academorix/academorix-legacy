@@ -151,7 +151,7 @@ const I18N = join(WEB, "public/i18n");
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
   const found = [];
-  for (const f of readdirSync(I18N).filter((f) => f.endsWith(".json"))) {
+  for (const f of readdirSync(I18N).filter((n) => n.endsWith(".json"))) {
     const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
     for (const [en, tr] of Object.entries(strings))
       if (UAE_WORDS.test(tr) && !/UAE|United Arab Emirates|Emirate/.test(en))
@@ -325,4 +325,54 @@ test("the residency line, the founding benefit and the demo privacy line draw th
   }
   assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Qatar");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);
+});
+
+/**
+ * The product screens on the trust and Enterprise pages say it nowhere either (ACA-2318 review): a
+ * live shot's own words ("Stored … UAE", "Your region United Arab Emirates", "files, in the UAE")
+ * contradict the Doha heading beside them. A screen that still reads the UAE is left off the page
+ * until it is grabbed again with Doha, Qatar as the region.
+ */
+const { LIVE_SHOTS } = await import("../lib/marketing/live-shots/index.ts");
+const SHOT_CLAIM =
+  /\b(Stored|kept|Your region|Hosting region|Records|Backups)\b.{0,200}?\b(UAE|United Arab Emirates)\b|\bin the (UAE|United Arab Emirates)\b/i;
+const shotText = (html) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z]+;/g, " ")
+    .replace(/\s+/g, " ");
+const shotClaim = (html) => shotText(html).match(SHOT_CLAIM)?.[0] ?? null;
+const TRUST_PAGES = ["trust", "security", "data-residency", "enterprise"];
+
+test("the trust and Enterprise pages show no product screen that stores data in the UAE", async () => {
+  const found = [];
+  let scanned = 0;
+  for (const slug of TRUST_PAGES) {
+    const doc = pageDoc(slug);
+    assert.ok(doc, slug);
+    const keys = new Set(
+      [...JSON.stringify(doc).matchAll(/\/shots\/([a-z0-9-]+)\/([a-z0-9-]+)\.webp/g)].map(
+        ([, area, name]) => `${area}/${name}`,
+      ),
+    );
+    for (const key of keys) {
+      if (!LIVE_SHOTS[key]) continue;
+      scanned++;
+      const c = shotClaim((await LIVE_SHOTS[key]()).default.html);
+      if (c) found.push(`${slug}: ${key}: "${c.slice(0, 80)}"`);
+    }
+  }
+  assert.ok(scanned > 10, `scanned ${scanned} live shots`);
+  assert.deepEqual(found, []);
+});
+
+test("the screen guard catches the grabs' UAE wording", () => {
+  for (const html of [
+    "<th>Stored</th><th>Processed</th><td>Records</td><td><i></i>UAE</td>",
+    "<span>Your region</span> <b>United Arab Emirates</b>",
+    "<p>Automatic backups</p><p>Databases and files, in the UAE</p>",
+    "<li>Records, files and video <i></i>UAE</li>",
+  ])
+    assert.ok(shotClaim(html), html);
+  assert.equal(shotClaim("<p>Records</p><p>Doha, Qatar</p>"), null);
 });

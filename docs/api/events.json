@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 266,
+  "subscriptions": 267,
   "cronJobs": 94,
-  "services": 46
+  "services": 47
  },
  "topics": [
   {
@@ -2704,6 +2704,11 @@
      "name": "person-registry-tenant-erasure",
      "service": "person-registry",
      "source": "services/platform/person-registry/erasure.ts"
+    },
+    {
+     "name": "planner-tenant-erasure",
+     "service": "planner",
+     "source": "services/academy/planner/erasure.ts"
     },
     {
      "name": "reports-tenant-erasure",

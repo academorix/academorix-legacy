@@ -139,6 +139,8 @@ export type AuditTargetType =
   | "facility_hire_series"
   // Venue in 3D: a venue's shape (ADR 0058)
   | "venue"
+  // Planner by Academorix: a plan for a new venue or a change (services/academy/planner)
+  | "venue_plan"
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
   | "hire_quote"
@@ -313,6 +315,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
   venue: "Venue",
+  venue_plan: "Venue plan",
   hire_extra: "Hire extra",
   hire_quote: "Hire quote",
   lineup: "Lineup",
@@ -1378,6 +1381,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "venue",
     "view",
   ),
+  // Planner by Academorix: plans for a new venue or a change; records carry ids, versions and counts only
+  "venue_plan.created": a("Venue plan created", "facilities", "venue_plan", "create"),
+  "venue_plan.updated": a("Venue plan changed", "facilities", "venue_plan", "update"),
+  "venue_plan.archived": a("Venue plan archived", "facilities", "venue_plan", "transition"),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),

@@ -11,7 +11,7 @@ services/
                         live, activity, support, ai, person-registry, onboarding, ocr, verification,
                         wallet, webhooks, website, forms
   academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk,
-                        workforce
+                        planner, workforce
   coaching/             development, studio, studio-sync, wearables, video-analysis
   care/                 safety, medical, documents
   money/                commerce, finance

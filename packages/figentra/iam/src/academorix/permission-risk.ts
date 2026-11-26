@@ -163,6 +163,8 @@ export const PERMISSION_RISK = {
   "facilities.manage": "L2",
   "facilities.book": "L2",
   "facilities.book_public": "L2",
+  "planning.plan": "L2",
+  "planning.view": "L0",
   "person_links.view": "L1",
   "person_links.request": "L2",
   "person_links.decide": "L3",

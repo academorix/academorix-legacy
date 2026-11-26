@@ -471,6 +471,11 @@ export const ID_PREFIX = {
   skillChallenge: "skc",
   /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
   skillAttempt: "ska",
+  // --- Planner by Academorix (services/academy/planner) ---
+  /** Planner: a plan for a new venue or a change to one (plot, assumptions, options A / B / C). */
+  venuePlan: "vpl",
+  /** Planner: one layout option (A, B or C) of a plan: its spaces and their sizes. */
+  venuePlanOption: "vpo",
   // --- workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce) ---
   /** Workforce: one duty shift (venue, role, start, end). */
   workforceShift: "wsh",

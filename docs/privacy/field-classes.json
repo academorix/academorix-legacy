@@ -9,10 +9,10 @@
   "secret"
  ],
  "summary": {
-  "services": 41,
+  "services": 42,
   "servicesWithClasses": 5,
-  "entities": 360,
-  "fields": 4158,
+  "entities": 362,
+  "fields": 4177,
   "classed": 421,
   "missing": 0,
   "unknown": 0,
@@ -344,6 +344,11 @@
    "file": null,
    "entities": 21,
    "fields": 313
+  },
+  "academy/planner": {
+   "file": null,
+   "entities": 2,
+   "fields": 19
   },
   "academy/scheduling": {
    "file": null,

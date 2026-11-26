@@ -33,6 +33,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
+import { isInviteRefusal } from "./invite-refusal";
 import {
   attachClaimToTenant,
   attachGrantToTenant,
@@ -293,11 +294,16 @@ export async function foundAcademy(
   // atomically, before anything is created; it is given back if provisioning fails (nothing exists
   // yet, so a retry with the same code works). With sign-up open a code is optional: one that is
   // given and usable is redeemed (its founding offer, if any, is granted); one that is not is
-  // ignored, since nobody needs it to sign up.
+  // ignored, since nobody needs it to sign up. Only the coded refusal is ignored (ACA-2175): any
+  // other failure (a database or network error) fails the sign-up, so a retry still redeems the
+  // code and the academy is never founded without its founding grant.
   const invite = (await identity.signupPolicy()).inviteOnly
     ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email)
     : req.inviteCode
-      ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email).catch(() => null)
+      ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email).catch((e: unknown) => {
+          if (isInviteRefusal(e)) return null;
+          throw e;
+        })
       : null;
 
   // ACA-2161: the founding place is claimed BEFORE the academy exists (no academy named on the grant

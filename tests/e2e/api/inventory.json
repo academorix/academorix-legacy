@@ -298195,7 +298195,7 @@
     ],
     "name": "CreatedAcademyWire"
    },
-   "source": "services/platform/tenancy/signup.ts:204"
+   "source": "services/platform/tenancy/signup.ts:205"
   },
   {
    "service": "tenancy",
@@ -298228,7 +298228,7 @@
     ],
     "name": "SignupDataRegionsWire"
    },
-   "source": "services/platform/tenancy/signup.ts:158"
+   "source": "services/platform/tenancy/signup.ts:159"
   },
   {
    "service": "tenancy",
@@ -298286,7 +298286,7 @@
     ],
     "name": "SlugAvailabilityWire"
    },
-   "source": "services/platform/tenancy/signup.ts:132"
+   "source": "services/platform/tenancy/signup.ts:133"
   },
   {
    "service": "tenancy",

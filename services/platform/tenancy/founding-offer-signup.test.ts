@@ -351,6 +351,59 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     );
   });
 
+  it("ACA-2175: a used code is ignored: the academy is founded, on the standard trial", async () => {
+    await takePlaces(10);
+    const f = await invitedFounder("used", KEY);
+    await db.exec`UPDATE academy_invites SET redeemed_at = now(), redeemed_by = 'usr_other' WHERE id = ${f.invite.id}`;
+    const created = await tenancy.createAcademy(
+      {
+        idempotencyKey: idem(),
+        name: "Falcon Swim Club",
+        sports: ["swimming"],
+        country: "AE",
+        language: "en",
+        slug: `falcon-${testSlug("s")}`,
+        inviteCode: f.code,
+      },
+      { authData: f.auth },
+    );
+    expect(created.plan).toMatchObject({ trialKind: "trial", offer: null });
+    expect(await liveGrants([created.tenantId])).toBe(0);
+  });
+
+  it("ACA-2175: a database error while redeeming the code fails the sign-up, and a retry works", async () => {
+    const f = await invitedFounder("dberr", KEY);
+    const foundWithCode = () =>
+      tenancy.createAcademy(
+        {
+          idempotencyKey: idem(),
+          name: "Falcon Swim Club",
+          sports: ["swimming"],
+          country: "AE",
+          language: "en",
+          slug: `falcon-${testSlug("s")}`,
+          inviteCode: f.code,
+        },
+        { authData: f.auth },
+      );
+    const real = db.queryRow.bind(db);
+    const spy = vi
+      .spyOn(db, "queryRow")
+      .mockImplementation(((s: TemplateStringsArray, ...v: unknown[]) =>
+        s.join("").includes("academy_invites")
+          ? Promise.reject(new Error("connection terminated"))
+          : real(s, ...(v as never[]))) as never);
+    try {
+      await expect(foundWithCode()).rejects.toBeDefined();
+    } finally {
+      spy.mockRestore();
+    }
+    // Nothing was founded and the code is still unspent: the retry redeems it and holds the grant.
+    const created = await foundWithCode();
+    expect(created.plan.offer).toMatchObject({ key: KEY, free: true });
+    expect(await liveGrants([created.tenantId])).toBe(1);
+  });
+
   it("two concurrent sign-ups for the last place: exactly one becomes founding", async () => {
     await takePlaces(9);
     const [a, b] = await Promise.all([selfServeFounder("racea"), selfServeFounder("raceb")]);

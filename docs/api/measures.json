@@ -3,10 +3,10 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1711,
-  "sourceLines": 352370,
-  "testFiles": 962,
-  "testLines": 198813,
+  "sourceFiles": 1712,
+  "sourceLines": 352395,
+  "testFiles": 963,
+  "testLines": 198899,
   "endpoints": 2092
  },
  "casts": {
@@ -1446,8 +1446,8 @@
    }
   },
   "tenancy": {
-   "sourceLines": 41173,
-   "testLines": 19139,
+   "sourceLines": 41198,
+   "testLines": 19225,
    "casts": {
     "asAny": 0,
     "asNever": 137,

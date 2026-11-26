@@ -657,10 +657,20 @@ const PRODUCT: PageDoc = {
                 {
                   title: "Due",
                   tone: "warn",
-                  count: 3,
+                  count: 5,
                   cards: [
                     {
                       title: "Saleh family",
+                      meta: "Term 1 fees",
+                      chip: { label: "Due today", tone: "warn" },
+                    },
+                    {
+                      title: "Haddad family",
+                      meta: "Term 1 fees",
+                      chip: { label: "Due today", tone: "warn" },
+                    },
+                    {
+                      title: "Khalil family",
                       meta: "Term 1 fees",
                       chip: { label: "Due today", tone: "warn" },
                     },
@@ -669,10 +679,20 @@ const PRODUCT: PageDoc = {
                 {
                   title: "Reminded",
                   tone: "info",
-                  count: 2,
+                  count: 4,
                   cards: [
                     {
                       title: "Al Zaabi family",
+                      meta: "Term 1 fees",
+                      chip: { label: "Reminder sent", tone: "info" },
+                    },
+                    {
+                      title: "Nasser family",
+                      meta: "Term 1 fees",
+                      chip: { label: "Reminder sent", tone: "info" },
+                    },
+                    {
+                      title: "Qasimi family",
                       meta: "Term 1 fees",
                       chip: { label: "Reminder sent", tone: "info" },
                     },
@@ -681,13 +701,23 @@ const PRODUCT: PageDoc = {
                 {
                   title: "Paid",
                   tone: "ok",
-                  count: 1,
+                  count: 4,
                   cards: [
                     {
                       title: "Rahman family",
                       meta: "Term 1 fees",
                       chip: { label: "Paid 16:52", tone: "ok" },
                       moveFrom: 0,
+                    },
+                    {
+                      title: "Khoury family",
+                      meta: "Term 1 fees",
+                      chip: { label: "Paid 14:10", tone: "ok" },
+                    },
+                    {
+                      title: "Mansour family",
+                      meta: "Term 1 fees",
+                      chip: { label: "Paid 11:25", tone: "ok" },
                     },
                   ],
                 },

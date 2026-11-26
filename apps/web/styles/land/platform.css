@@ -1433,9 +1433,14 @@
   .pf-bt .pf-more {
     margin-block-start: auto;
   }
-  /* The board spans the tile (ld-feat starts its children) at the height of its cards, no empty column foot. */
+  /*
+   * The board fills the tile (ld-feat starts its children): it grows into the height the tile's two
+   * rows leave under the words, down to the Open link, and never drives the tile taller than its
+   * floor (`contain: size` on the columns; --kb-h is the floor on its own row). Each column holds
+   * more cards than it shows and fades at the foot, so no column has an empty foot.
+   */
   .pf-bt-board {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
     align-self: stretch;
     min-width: 0;
     margin-inline: -4px;
@@ -1444,6 +1449,16 @@
     --kb-h: 172px;
     padding: 0;
     background: transparent;
+  }
+  .pf-bt-board > .kb-flow {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  .pf-bt-board .kb-cols {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: var(--kb-h);
+    contain: size;
   }
   .pf-bt-moment {
     display: grid;

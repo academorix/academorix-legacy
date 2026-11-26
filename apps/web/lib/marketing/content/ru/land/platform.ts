@@ -330,6 +330,14 @@ export const STRINGS: Record<string, string> = {
   "Al Zaabi family": "Семья Аз-Заби",
   "Reminder sent": "Напоминание отправлено",
   "Paid 16:52": "Оплачено 16:52",
+  "Haddad family": "Семья Хаддад",
+  "Khalil family": "Семья Халил",
+  "Nasser family": "Семья Насер",
+  "Qasimi family": "Семья Аль-Касими",
+  "Khoury family": "Семья Хури",
+  "Mansour family": "Семья Мансур",
+  "Paid 14:10": "Оплачено 14:10",
+  "Paid 11:25": "Оплачено 11:25",
   "plans by capacity, no VAT charged, and a card fee that falls as you grow.":
     "тарифа по вместимости, без НДС, и комиссия за карту, которая снижается по мере роста.",
   "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.":

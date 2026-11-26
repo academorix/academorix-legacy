@@ -91,8 +91,7 @@ export const STRINGS: Record<string, string> = {
     "Проверка биографии, лицензия, первая помощь, справочные номера.",
   "Identity checked": "Личность проверена",
   "Not shown.": "Не показывается.",
-  "Not shown to other families. A guardian sees it on their own child.":
-    "Другим семьям не показывается. Опекун видит её только у своего ребёнка.",
+  "Not shown to other families.": "Другим семьям не показывается.",
   "Document type, number or image; the method used.":
     "Тип, номер или изображение документа; использованный способ.",
   "Guardian verified": "Опекун подтверждён",

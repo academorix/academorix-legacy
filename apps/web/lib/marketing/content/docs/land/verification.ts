@@ -393,7 +393,7 @@ const HOW_ACADEMIES_ARE_VERIFIED: PageDoc = {
             cells: [
               "Identity checked",
               "Not shown.",
-              "Not shown to other families. A guardian sees it on their own child.",
+              "Not shown to other families.",
               "Document type, number or image; the method used.",
             ],
           },

@@ -84,8 +84,7 @@ export const STRINGS: Record<string, string> = {
     "فحص الخلفية، والترخيص، والإسعافات الأولية، وأرقام المراجع.",
   "Identity checked": "تم التحقق من الهوية",
   "Not shown.": "لا تظهر.",
-  "Not shown to other families. A guardian sees it on their own child.":
-    "لا تظهر للأسر الأخرى. يراها ولي الأمر على طفله فقط.",
+  "Not shown to other families.": "لا تظهر للأسر الأخرى.",
   "Document type, number or image; the method used.":
     "نوع المستند أو رقمه أو صورته؛ والطريقة المستخدمة.",
   "Guardian verified": "ولي أمر موثّق",

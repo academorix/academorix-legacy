@@ -67,15 +67,25 @@ type ProviderProps = {
   depth: number;
   onAnyOpenChange: (open: boolean) => void;
   children: ReactNode;
+  /**
+   * Whether this host's layers have a URL address (`?layer=`). A host that is not a route drawer
+   * (the docked assistant panel) passes false: its layers would otherwise take slot 0, the one a
+   * route drawer's stacked layers use, and a refresh would reopen the wrong layer (ACA-2436).
+   */
+  addressed?: boolean;
 };
 
 function RoutedProvider(props: ProviderProps) {
   return <StackedCore {...props} address={useRoutedAddress()} />;
 }
 
-export function StackedOverlayProvider(props: ProviderProps) {
+export function StackedOverlayProvider({ addressed = true, ...props }: ProviderProps) {
   const inRouter = useInRouterContext();
-  return inRouter ? <RoutedProvider {...props} /> : <StackedCore {...props} address={NO_ADDRESS} />;
+  return inRouter && addressed ? (
+    <RoutedProvider {...props} />
+  ) : (
+    <StackedCore {...props} address={NO_ADDRESS} />
+  );
 }
 
 function StackedCore({

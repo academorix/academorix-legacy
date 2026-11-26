@@ -128,7 +128,10 @@ test.describe("safeguarding — the DSL rota only", () => {
       await openConsole(page, "/front-desk");
       await expect(page.getByRole("heading", { name: "Reception", level: 1 })).toBeVisible();
       // The seeded session's title is "U10 Boys — passing and movement", so match the prefix.
-      const arrivals = page.getByRole("list", { name: /^Arrivals for U10 Boys/ });
+      // Two U10 sessions can share the title on today's board ("In session" and "Later today"),
+      // each listing the same squad; take one card's list, or every name reads twice and none is
+      // unique (ACA-2111, same cause as ACA-2116).
+      const arrivals = page.getByRole("list", { name: /^Arrivals for U10 Boys/ }).first();
       // A check-in can't be undone and lasts the day, so take the first child still expected
       // (Adam on a fresh database) rather than one an earlier run checked in. The row is then held
       // by the child's name, so it stays this row once checked in (a locator that filtered on the

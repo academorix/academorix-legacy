@@ -9,7 +9,7 @@ import {
   type ScopeTreeItem,
   type TenantScopeConfig,
 } from "@academorix/domain";
-import { useCan, useScopeLevels, useTenant } from "@academorix/tenancy";
+import { useCan, useScopeLabel, useScopeLevels, useTenant } from "@academorix/tenancy";
 import { Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useNotification } from "@refinedev/core";
@@ -20,7 +20,8 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { ScopePicker } from "../tenancy/scope-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "./kit";
 import { EnumCombobox } from "../pickers";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import { createI18n, scopeLabelKey } from "@academorix/i18n";
 import { Notice } from "@/components/platform";
 
 /*
@@ -54,13 +55,28 @@ export function StructureLevelsCard() {
   const [enabled, setEnabled] = useState<string[]>([]);
   const [labels, setLabels] = useState<LabelDraft>({});
   const [preview, setPreview] = useState<ScopeLevelsResult | null>(null);
+  // The level's own word in the reader's language, before the academy's rename (ACA-2154): the
+  // shell layers the renames over the catalogue, so read it from a translator without them.
+  const { options } = useI18n();
+  const baseT = useMemo(() => createI18n(options).t, [options]);
+  const defaultWord = (
+    l: { key: string; defaultLabel: string; defaultPluralLabel: string },
+    plural = false,
+  ) => baseT.dynamic(scopeLabelKey(l.key, plural), plural ? l.defaultPluralLabel : l.defaultLabel);
 
+  // A field holds the academy's rename only; empty shows the translated default as its hint.
   const baseline = useMemo(() => {
     if (!levels) return null;
     return {
       enabled: levels.enabled.map((l) => l.key),
       labels: Object.fromEntries(
-        levels.all.map((l) => [l.key, { label: l.label, pluralLabel: l.pluralLabel }]),
+        levels.all.map((l) => [
+          l.key,
+          {
+            label: l.label !== l.defaultLabel ? l.label : "",
+            pluralLabel: l.pluralLabel !== l.defaultPluralLabel ? l.pluralLabel : "",
+          },
+        ]),
       ) as LabelDraft,
     };
   }, [levels]);
@@ -80,7 +96,9 @@ export function StructureLevelsCard() {
     enabled.length !== baseline.enabled.length ||
     enabled.some((k) => !baseline.enabled.includes(k));
   const labelsChanged = levels.all.some(
-    (l) => labels[l.key]?.label !== l.label || labels[l.key]?.pluralLabel !== l.pluralLabel,
+    (l) =>
+      (labels[l.key]?.label ?? "").trim() !== baseline.labels[l.key]?.label ||
+      (labels[l.key]?.pluralLabel ?? "").trim() !== baseline.labels[l.key]?.pluralLabel,
   );
   const dirty = levelsChanged || labelsChanged;
 
@@ -158,9 +176,9 @@ export function StructureLevelsCard() {
                     }
                   >
                     <Label>
-                      {t("console.settings.structure.levelLabel", { level: l.defaultLabel })}
+                      {t("console.settings.structure.levelLabel", { level: defaultWord(l) })}
                     </Label>
-                    <Input maxLength={32} placeholder={l.defaultLabel} />
+                    <Input maxLength={32} placeholder={defaultWord(l)} />
                   </TextField>
                   <TextField
                     isDisabled={!canEdit || !on}
@@ -173,7 +191,7 @@ export function StructureLevelsCard() {
                     }
                   >
                     <Label>{t("console.settings.structure.plural")}</Label>
-                    <Input maxLength={32} placeholder={l.defaultPluralLabel} />
+                    <Input maxLength={32} placeholder={defaultWord(l, true)} />
                   </TextField>
                 </div>
                 <div className="flex items-center gap-3 sm:justify-end sm:pt-6">
@@ -190,7 +208,7 @@ export function StructureLevelsCard() {
                   ) : (
                     <Switch
                       aria-label={t("console.settings.structure.useLevel", {
-                        level: l.defaultLabel.toLowerCase(),
+                        level: defaultWord(l).toLocaleLowerCase(options.locale),
                       })}
                       isDisabled={!canEdit}
                       isSelected={on}
@@ -371,9 +389,10 @@ export function StructureTreeCard() {
   const { tenant } = useTenant();
   const canEdit = useCan("structure.edit", null);
   const [drawer, setDrawer] = useState<NodeDrawer | null>(null);
+  const scopeLabel = useScopeLabel();
   const tree = useMemo(() => buildScopeTree(scopes), [scopes]);
   if (!levels) return null;
-  const labelOf = (key: string) => levels.all.find((l) => l.key === key)?.label ?? key;
+  const labelOf = (key: string) => scopeLabel(key);
 
   const renderItem = (item: ScopeTreeItem) => {
     const n = item.node;
@@ -467,6 +486,8 @@ export function StructureTreeCard() {
 }
 
 function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
+  const scopeLabel = useScopeLabel();
+  const { locale } = useI18n();
   const t = useT();
   const layer = useOverlayLayer();
   const { levels, scopes } = useScopeLevels();
@@ -516,8 +537,9 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
         })
       : null;
   const typeLabel =
-    levels.all.find((l) => l.key === type)?.label.toLowerCase() ??
-    t("console.settings.structure.nodeWord");
+    type && levels.all.some((l) => l.key === type)
+      ? scopeLabel(type).toLocaleLowerCase(locale)
+      : t("console.settings.structure.nodeWord");
 
   return (
     <ResourceDrawer
@@ -596,7 +618,7 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
             isDisabled={typeChoices.length < 2}
             isRequired
             label={t("console.settings.structure.level")}
-            options={typeChoices.map((l) => ({ id: l.key, label: l.label }))}
+            options={typeChoices.map((l) => ({ id: l.key, label: scopeLabel(l.key) }))}
             value={type}
             onChange={setType}
           />

@@ -5,6 +5,7 @@ import {
   cleanCode,
   codeProblem,
   confirmRefusal,
+  needsFactor,
   problemKey,
   refusalKey,
   STEP_UP_CODE_MAX,
@@ -26,4 +27,15 @@ test("stable codes map to a refusal and a key", () => {
   assert.equal(confirmRefusal(undefined), "other");
   assert.equal(refusalKey("bad_code"), "console.security.confirm.badCode");
   assert.equal(problemKey("empty"), "console.security.confirm.empty");
+});
+
+test("a passkey change refused for want of a proved factor opens Confirm it's you (ACA-2437)", () => {
+  const idErr = (code: string, detail?: string) =>
+    Object.assign(new Error("x"), { name: "IdentityError", code, detail });
+  assert.equal(needsFactor(idErr("second_factor_required")), true);
+  assert.equal(needsFactor(idErr("unknown", "SECOND_FACTOR_REQUIRED")), true);
+  assert.equal(needsFactor(idErr("cancelled", "AUTH_CANCELLED")), false);
+  assert.equal(needsFactor(idErr("unauthenticated")), false);
+  assert.equal(needsFactor(new Error("second_factor_required")), false);
+  assert.equal(needsFactor(null), false);
 });

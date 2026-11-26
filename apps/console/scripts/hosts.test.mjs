@@ -9,6 +9,7 @@ import {
   appHostRedirect,
   assetCachePolicy,
   hostRedirect,
+  referrerPolicyFor,
   RESERVED_LABELS,
   reservedHost,
   slugMoveRedirect,
@@ -244,4 +245,19 @@ test("the share image is absolute on the host that was asked (ACA-2093)", () => 
     "https://club.example.org/og.png",
   );
   assert.equal(shareImageUrl(new URL("http://localhost:3200/")), "http://localhost:3200/og.png");
+});
+
+test("ACA-2144: invite, sign-in, sign-up and onboarding pages send no Referer", () => {
+  for (const p of [
+    "/i/K7QM-4XPA",
+    "/invite/accept",
+    "/sign-in",
+    "/sign-up",
+    "/onboarding",
+    "/onboarding/academy/plan",
+    "/Sign-In/",
+  ])
+    assert.equal(referrerPolicyFor(p), "no-referrer", p);
+  for (const p of ["/", "/teams", "/i", "/settings/users/invite", "/invite/accept/x"])
+    assert.equal(referrerPolicyFor(p), "strict-origin-when-cross-origin", p);
 });

@@ -43,7 +43,7 @@ import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
 import { PasswordField } from "@/components/password-field";
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -172,6 +172,20 @@ function Section({
 /** The passkeys card, which two-step points to when the account has no password. */
 const PASSKEYS_CARD = "security-passkeys";
 
+/**
+ * ACA-2437: sign out, then sign in again with a factor and come back to Security. The cards also
+ * render in onboarding, outside the console's session and router (ACA-2143), so no hook here
+ * requires either; the page reloads into sign-in.
+ */
+function useSignInAgain() {
+  const session = useOptionalConsoleSession();
+  return () => {
+    void (session ? session.signOut() : identity.signOut()).finally(() => {
+      window.location.assign(`/sign-in?next=${encodeURIComponent("/me/security")}`);
+    });
+  };
+}
+
 // Desktop app only: its words load with it.
 const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
 
@@ -194,18 +208,19 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
-  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432).
-  const retry = useConfirmThenRetry();
+  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
+  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
+  const signInAgain = useSignInAgain();
+  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
   // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
   // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
   const inApp = isDesktop();
 
-  async function add(e: FormEvent) {
-    e.preventDefault();
+  async function register(passkeyName: string): Promise<void> {
     setBusy(true);
     try {
       await retry.run(t("auth.security.addPasskey"), () =>
-        identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined),
+        identity.registerPasskey(passkeyName ? { name: passkeyName } : undefined),
       );
       notify.success(t("auth.security.passkeyAdded"));
       setAdding(false);
@@ -221,7 +236,12 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
     }
   }
 
-  async function remove(p: PasskeySummary) {
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    await register(name.trim());
+  }
+
+  async function remove(p: PasskeySummary): Promise<void> {
     setRemoving(p.id);
     try {
       await retry.run(t("auth.security.removePasskeyConfirm"), () => identity.removePasskey(p.id));
@@ -369,8 +389,10 @@ export function TwoFactorCard() {
   const [starting, setStarting] = useState(false);
   // Turn off / new codes for an account with no password: no password step, the wait on its button.
   const [direct, setDirect] = useState<"disable" | "regenerate" | null>(null);
-  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432).
-  const retry = useConfirmThenRetry();
+  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
+  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
+  const signInAgain = useSignInAgain();
+  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
   const noPassword = mine?.hasPassword === false;
 
   const turnOff = (pw?: string) =>
@@ -430,14 +452,18 @@ export function TwoFactorCard() {
   async function withPassword(e: FormEvent) {
     e.preventDefault();
     if (flow.kind !== "password") return;
+    await run(flow.action, password);
+  }
+
+  async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      if (flow.action === "enable") {
+      if (action === "enable") {
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
-      } else if (flow.action === "disable") {
+      } else if (action === "disable") {
         await turnOff(password);
         notify.success(t("auth.security.twoFactorOff"));
         reset();

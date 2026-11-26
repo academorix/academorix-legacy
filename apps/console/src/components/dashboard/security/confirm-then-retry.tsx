@@ -15,8 +15,10 @@ import {
  * step-up, which marks this session), then run it once more. Render `dialog` once in the card.
  * `message` turns a refusal that is NOT handled that way into its line (passkey only: sign in with
  * the passkey; a stale session: sign in again), or null; a closed dialog says nothing.
+ * `onSignInAgain` (ACA-2437): the dialog also offers signing in again with a factor, then coming
+ * back; choosing it closes the dialog as a no.
  */
-export function useConfirmThenRetry(): {
+export function useConfirmThenRetry(opts: { onSignInAgain?: () => void } = {}): {
   run: <T>(reason: string, action: () => Promise<T>) => Promise<T>;
   message: (e: unknown) => ReturnType<typeof refusalKey> | "declined";
   dialog: ReactNode;
@@ -50,6 +52,7 @@ export function useConfirmThenRetry(): {
     [factors],
   );
 
+  const { onSignInAgain } = opts;
   const dialog = (
     <ConfirmItsYou
       isOpen={reason !== null}
@@ -61,6 +64,14 @@ export function useConfirmThenRetry(): {
         // close on its own (Cancel, Escape) answers no.
         queueMicrotask(() => settle(false));
       }}
+      onSignInAgain={
+        onSignInAgain
+          ? () => {
+              settle(false);
+              onSignInAgain();
+            }
+          : undefined
+      }
     />
   );
 

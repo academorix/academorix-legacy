@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
+import { copyText } from "./copy-text";
 import { notify } from "./notify";
 
 /** A labelled value to copy (an API key, a DNS record): always left-to-right, selectable. */
@@ -27,13 +28,10 @@ export function CopyValue({ label, value }: { label: string; value: string }) {
           size="sm"
           variant="ghost"
           onPress={async () => {
-            try {
-              await navigator.clipboard.writeText(value);
+            if (await copyText(value)) {
               setCopied(true);
               notify.success(t("console.settings.copy.done", { label }));
-            } catch {
-              notify.danger(t("console.settings.copy.failed"));
-            }
+            } else notify.danger(t("console.settings.copy.failed"));
           }}
         >
           {copied ? (

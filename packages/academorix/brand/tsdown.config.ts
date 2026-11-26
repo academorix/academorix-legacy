@@ -14,6 +14,7 @@ export default defineConfig({
     "splash.ts",
     "ai-mark.ts",
     "ai-states.ts",
+    "key-green.ts",
   ],
   format: "esm",
   platform: "neutral",

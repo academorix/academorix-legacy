@@ -443,7 +443,7 @@ export function HeroBoard({
                 {VENUES.map((v) => (
                   <Radio
                     key={v.id}
-                    className={({ isSelected }) => cn("hhb-opt", isSelected && "on")}
+                    className={({ isSelected }) => cn("hhb-opt", isSelected && "on") ?? ""}
                     value={v.id}
                   >
                     {v.label}

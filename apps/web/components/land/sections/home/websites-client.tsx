@@ -126,7 +126,7 @@ function Site({
               {a.slots.map((s, i) => (
                 <Radio
                   key={s}
-                  className={({ isSelected }) => cn("h3w-slot", isSelected && "on")}
+                  className={({ isSelected }) => cn("h3w-slot", isSelected && "on") ?? ""}
                   value={String(i)}
                 >
                   {s}

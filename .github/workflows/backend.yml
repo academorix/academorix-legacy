@@ -300,9 +300,10 @@ jobs:
     name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})
     # Written by encore-affected.mjs: vars.CI_TEST_RUNNER's label for the first 7 shards, `ubuntu-latest` for the rest.
     runs-on: ${{ matrix.runner }}
-    # Up to 30 minutes of work after at most 25 minutes of waiting for a slot (test-slot.sh ENCORE_CI_SLOT_WAIT, 1500 s)
-    # on a shared machine: 55 minutes fit the 60.
-    timeout-minutes: 60
+    # Up to 30 minutes of work after at most 25 minutes of waiting for a memory slot (test-slot.sh ENCORE_CI_SLOT_WAIT,
+    # 1500 s) and at most 15 minutes for a start slot (machine-lock.sh acquire-start, below) on a shared machine: 70,
+    # plus 5 for the steps around them (checkout, setup, the Encore CLI, the clean-up): 75 (ACA-1819).
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       # {"include": [{"shard": 1, "runner": "<label>"}, ...]} (encore-affected.mjs).
@@ -345,6 +346,17 @@ jobs:
           img=encoredotdev/postgres:18
           docker image inspect "$img" >/dev/null 2>&1 && { echo "$img is present"; exit 0; }
           bash .github/actions/encore-cli/with-lock.sh /tmp/encore-ci-pull.lock 900 bash -c "docker image inspect $img >/dev/null 2>&1 || docker pull $img" || echo "::warning::could not pre-pull $img"
+      # Disk, not memory: with several shards starting their Postgres container at the same moment the machine's disk
+      # saturated (io pressure some avg10=66.51 on academorix-ci-4, train 14 shard 5/24, "could not start sql database as
+      # docker container: signal: killed" 17 s into encore test). At most 2 Encore starts per machine at once (a counting
+      # start slot, tests/e2e/ci/machine-lock.sh), held for the start only (120 s, then freed by itself); the shards
+      # otherwise run in parallel, and nothing waits for the pilot's exclusive slot. The io pressure is printed here
+      # (before) and in the start-slot release step (after). A GitHub-hosted shard takes no slot.
+      - name: Wait for an Encore start slot on this machine (disk)
+        if: runner.os == 'Linux'
+        env:
+          MACHINE_LOCK_START_WAIT_SEC: "900"
+        run: bash tests/e2e/ci/machine-lock.sh acquire-start
       - name: Log the pnpm install that Encore runs
         # Encore runs its own `pnpm install` and prints only the exit code. A pnpm shim first on
         # PATH records Encore's arguments and the full output, shown in the next step on failure.
@@ -440,6 +452,10 @@ jobs:
           echo "== disk (iostat -dxm 1 3)"; iostat -dxm 1 3 2>&1 || echo "(iostat is not installed on this runner)"
           echo "== top memory"; ps -eo pid,rss,comm --sort=-rss 2>/dev/null | head -8 || true
           true
+      - name: Io pressure after, and the start slot back
+        # Also after a failure or a cancel; harmless when the slot already freed itself or none was taken.
+        if: ${{ always() && runner.os == 'Linux' }}
+        run: bash tests/e2e/ci/machine-lock.sh release
       # LAST step of the job, after the failure-only diagnostics above (they look for the shard's SQL container, which this
       # step removes). Whatever this shard created: its containers (names that carry this app's local id AND this shard's namespace
       # id, nobody else's) and its namespace. Also after a failed or cancelled step; never fails.

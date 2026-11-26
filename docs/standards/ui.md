@@ -30,6 +30,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
+| MUST | A redesign (a full page, a new section, a new visual style, new motion) is designed in the Academorix product artifact first, linked on the issue and labelled `needs-design` until the design is there; pure fixes build directly | [Design first](#redesigns-design-first-aca-2324) |
 
 **Foundations**
 
@@ -366,6 +367,19 @@ holds the detail; the section wins if a line here reads differently.
    `heroui-pro-design-taste`. Look the component up before using it; never guess its API. For a console base
    component, `@stackra/ui`'s README and type definitions (`@stackra/ui/react`), and
    `tools/codemods/stackra-ui/MAPPING.md` for how it differs from the HeroUI one.
+
+### Redesigns: design first (ACA-2324)
+
+CTO decision on the owner's "for all revamp or redesign we need to sync with the artifacts first" (26 Nov 2026).
+
+- **MUST** Every redesign is designed before it is built. A redesign is a full page, a new section or band, a new
+  visual style or new motion, on the landing or any other surface.
+- **MUST** The design is made in the Academorix product artifact by the design lane (on Opus), following this file.
+  Its link goes on the issue.
+- **MUST** Until that link is there, the issue carries the label `needs-design`, and no build lane picks it up. The
+  build follows the agreed design; where the design and this file disagree, this file wins and the design is redrawn.
+- **MAY** Pure fixes build directly without a design: a broken or misplaced element, wording, a state, an
+  accessibility fix, and decisions already written here (for example the landing's phone menu and phone footer).
 
 ## 2. One stack per surface
 

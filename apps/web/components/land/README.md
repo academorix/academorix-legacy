@@ -236,7 +236,8 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
   Okta, OpenStreetMap, UAE PASS, Zendesk, Freshdesk, Tawk.to.
 - `Faq` `openFirst`: the first question starts open.
 - `Status` kind `bad`: a failed state, always an icon and a word.
-- `ProductShot` frame options: `tray` (the pale ring), `flush` (an edge the section cuts is straight;
+- `ProductShot` frame options: `tray` (a 10px ring of the page's ground with its hairline: every picture sits on
+  `--ld-frame-ground`, never white or Surface secondary, ACA-2304, `styles/land/frame-grounds.css`), `flush` (an edge the section cuts is straight;
   a frame with both tray and a bottom cut keeps its tray ring), `crop` (the zoomed phone) and `bar`
   (a browser bar only where the address matters).
 - The closing band's tertiary link, beside the primary and secondary actions.

@@ -23,6 +23,7 @@ import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
 import { PageNav, PageTransition } from "./page-nav";
 import { ProductBar } from "./product-bar";
+import { TopStack } from "./top-stack";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the site shell (skip link,
@@ -124,15 +125,19 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 >
                   {settings.chrome.skipToContent}
                 </a>
-                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
-                <AnnouncementBar locale={locale} />
-                <LandHeader
-                  locale={locale}
-                  nav={headerNav}
-                  pages={pages}
-                  panels={panels}
-                  phonePanels={phonePanels}
-                />
+                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). The bar
+                    and the header are one sticky stack with one controller; the page's sub-nav pins
+                    under it (top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449). */}
+                <TopStack>
+                  <AnnouncementBar locale={locale} />
+                  <LandHeader
+                    locale={locale}
+                    nav={headerNav}
+                    pages={pages}
+                    panels={panels}
+                    phonePanels={phonePanels}
+                  />
+                </TopStack>
                 {/* Page changes and section links (ui.md 5g.3 "Landing navigation"): before <main>,
                     so the new page is put at its top before the page's own layout effects. */}
                 <PageNav />

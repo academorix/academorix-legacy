@@ -57,6 +57,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
 | MUST | Web: glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-in-three-places-only) |
+| MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
+| MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
@@ -1695,6 +1697,62 @@ Nothing else is translucent or blurred: no card, no drawer, no page header, no m
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
 three are solid. Text over data must stay readable at AA.
 
+### The landing's top stack and its adaptive glass
+
+The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, always in this order:
+the announcement banner, the site header, and the page's sub-nav (the product bar on product, solution,
+sport and resource pages; the add-on navigation on add-on pages). Owner round 2, 26 Nov, ACA-2449.
+
+**One stack, one controller** (`apps/web/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
+
+- **MUST** The banner and the header sit in one sticky wrapper (`.ld-stack`); the sub-nav pins directly
+  under it. No bar sets its own `top` or reacts to scroll by itself; the controller writes
+  `<html data-head="show|hide">` and the measured stack height (`--ld-stack-h`) and everything else
+  follows from CSS.
+- **MUST** The header (with the banner) hides only on a downward scroll past the hero (the first section
+  of the page, never less than 96 px), and comes back on any upward scroll. Both need 10 px of travel in
+  one direction (hysteresis), so a small scroll never flips it. It stays while a menu is open or focus is
+  inside it, and a sub-nav's own scroll to a section never moves it.
+- **MUST** Hiding is a transform: the stack slides up by its height and the pinned sub-nav slides up into
+  its place by the same amount, on `--motion-sweep` / `--ease-press`. No `top`, `height` or margin
+  changes, so nothing under the stack moves. Under reduced motion the change is instant.
+- **MUST** The stack reserves its height in the flow (it is sticky, not fixed); anchors land under the
+  visible bars (`scroll-margin-top` from `--ld-stack-h` plus the sub-nav), and a sub-nav press scrolls
+  to just under the bars that will show when it arrives.
+- **MUST** The banner leaves only through its close button (remembered, hidden before first paint
+  next time). A page's own answer from the website endpoint may change its words, never remove a bar
+  that has painted.
+- **MUST** The sub-nav's current topic is the last section whose top has passed under the visible bars
+  (an `IntersectionObserver` line at the stack's foot, moved when the header hides or shows). A press
+  lights its topic at once.
+- **MUST** Keyboard and focus order stay banner, header, sub-nav, page; RTL mirrors by logical
+  properties only.
+
+**Glass** (`apps/web/styles/land/glass.css`, tokens `--ld-glass-*`).
+
+- **MUST** One recipe per tone, picked by the section under the stack: a section declares
+  `data-tone="light"`, `"dark"` or `"media"` (a photo or video behind); without it, its `.dark` /
+  `.light` scope or the page theme decides. The controller watches the band the glass bars cover (the
+  header's top, or the pinned sub-nav's when the header is hidden, to 1 px below the visible bars) and
+  sets `<html data-stack-tone>`; where two tones share the band the darker wins, so the light glass never
+  sits over a Night section while it arrives or leaves. The header and sub-nav take that tone's text
+  tokens (`.dark` / `.light`), so text stays AA over any section. Exactly one background per bar per
+  tone; no bar reads its own tone; no colour transition between tones (a fade passes through grey).
+- **MUST** The recipe: `backdrop-filter: blur() saturate() brightness()` (light 20 px / 1.6 / 1.04,
+  dark 24 px / 1.5 / 0.6, media 28 px / 1.4 / 0.5), a tint of the tone's ground mixed in oklab
+  (light 72 % Paper; dark 94 % and media 95 % `--night`, by name: over a Night section the bar is
+  Night, one surface with it, with no grey cast from the Paper gutters around an inset panel or a white
+  shot behind, and Chalk text far above 4.5:1), a 1 px inner highlight (inset shadow), a hairline edge
+  (light: `--separator`; dark and media: a dark one, Chalk 6 % in Night, never a light line), and on
+  the light recipe only a faint noise layer (3 % opacity) so the blur never bands (grey grain on Night
+  lifts it). Owner, 26 Nov, ACA-2449: "still muddy between them".
+- **MUST** Solid fallbacks: no `backdrop-filter` support, `prefers-reduced-transparency: reduce` →
+  the tone's ground, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
+- **MAY** A refraction (`backdrop-filter: url(#…)` with `feDisplacementMap`) is not used: it is Chromium
+  only and blurred small text. Add it only behind `@supports` and only if text stays AA.
+- At rest at the top of a page the header has the hero's ground (header and hero are one surface); the
+  glass starts once the page scrolls.
+
 ### The record timeline
 
 Every record page, in the console and in Ops, has the same timeline
@@ -2742,6 +2800,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |
 | 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |

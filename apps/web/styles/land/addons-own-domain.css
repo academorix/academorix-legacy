@@ -215,7 +215,7 @@
   .ao-od-night {
     position: relative;
     padding: clamp(56px, 6vw, 88px) var(--ld-gutter);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-od-grid {
     display: grid;
@@ -598,7 +598,7 @@
   .ao-od-volt {
     position: relative;
     padding: clamp(48px, 6vw, 80px) var(--ld-gutter);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-od-volt .ld-head {
     margin-block-end: 40px;
@@ -802,7 +802,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .ao-od-counter {
-      inset-block-start: var(--ld-header-h);
+      inset-block-start: var(--ld-stack-h);
       z-index: 2;
       flex-direction: row;
       align-items: baseline;

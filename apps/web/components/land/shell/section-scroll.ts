@@ -3,11 +3,11 @@
  * (owner, 25 Nov, ACA-2380):
  *
  * - smoothly, and as one instant jump under reduced motion (ui.md 5g.11);
- * - landing just under the bars that will be on screen when it arrives: below a pinned bar the
- *   header stays hidden, so the section lands under the bar alone; near the top of the page the
- *   header shows, so it lands under both;
- * - without moving the header: the scroll is the page's, not the visitor's, so the header's
- *   headroom (header.tsx) ignores it, even when it goes up to an earlier section. While it runs
+ * - landing just under the bars that will be on screen when it arrives: past the hero the banner
+ *   and header (the top stack) are hidden, so the section lands under the bar alone; within the hero
+ *   they show, so it lands under the stack and the bar (top-stack.tsx, ACA-2449);
+ * - without moving the header: the scroll is the page's, not the visitor's, so the stack's
+ *   headroom (top-stack.tsx) ignores it, even when it goes up to an earlier section. While it runs
  *   `<html data-nav-scroll>` is set; it is cleared when the page arrives, or at once when the
  *   visitor scrolls, presses or types, so their own scroll is read as usual again.
  *
@@ -15,15 +15,14 @@
  * the next Tab starts there.
  */
 
-/** The header stays where it is within this many pixels of the top (its headroom's top zone). */
-export const HEAD_TOP_ZONE = 96;
+import { STACK_EVENT, hideAfterFor, stackVar } from "./top-stack-state";
 
 /** Sent on `window` when a sub-nav scroll has ended (arrived or given up to the visitor). */
 export const NAV_SCROLL_END = "land:nav-scroll-end";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** A custom property of the page wrapper in px (the header's height, the bar's). */
+/** A custom property of the page wrapper in px (the header's height). */
 function tokenPx(name: string, fallback: number) {
   const main = document.getElementById("main");
   const v = parseFloat(getComputedStyle(main ?? document.documentElement).getPropertyValue(name));
@@ -61,16 +60,20 @@ export function scrollToSection(id: string, { barHeight }: { barHeight: number }
 
   const html = document.documentElement;
   const max = html.scrollHeight - window.innerHeight;
-  const headH = tokenPx("--ld-header-h", 72);
+  // the banner and header together (the top stack), measured; the header alone before it is
+  const stackH = stackVar("--ld-stack-h") || tokenPx("--ld-header-h", 72);
   const absolute = target.getBoundingClientRect().top + window.scrollY;
-  // where the page would stop under the bar alone; near the top the header shows, so under both
+  // where the page would stop under the bar alone; within the hero the stack shows, so under both
   const underBar = Math.min(max, Math.max(0, absolute - barHeight));
-  const headShows = id === "main" || underBar <= HEAD_TOP_ZONE;
+  const headShows = id === "main" || underBar <= hideAfterFor(stackH);
   const top =
-    id === "main" ? 0 : Math.min(max, Math.max(0, absolute - barHeight - (headShows ? headH : 0)));
+    id === "main" ? 0 : Math.min(max, Math.max(0, absolute - barHeight - (headShows ? stackH : 0)));
 
   html.setAttribute("data-nav-scroll", "");
-  html.dataset.head = headShows ? "show" : "hide";
+  if (html.dataset.head !== (headShows ? "show" : "hide")) {
+    html.dataset.head = headShows ? "show" : "hide";
+    window.dispatchEvent(new Event(STACK_EVENT));
+  }
 
   let frame = 0;
   let still = 0;

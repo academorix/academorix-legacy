@@ -99,4 +99,16 @@ describe("idempotentWriteOptions", () => {
     expect(order).toEqual(["refresh", "caller"]);
     expect(onSettled).toHaveBeenCalledWith("data", null, { eventId: "evt_1" }, "ctx");
   });
+
+  it("passes networkMode through when given and leaves it out otherwise (MB-7)", () => {
+    const api = client(() => null);
+    const qc = queryClient();
+    const plain = idempotentWriteOptions(api, qc, "respondRsvp", { roots: [] });
+    expect("networkMode" in plain).toBe(false);
+    const always = idempotentWriteOptions(api, qc, "respondRsvp", {
+      roots: [],
+      networkMode: "always",
+    });
+    expect(always.networkMode).toBe("always");
+  });
 });

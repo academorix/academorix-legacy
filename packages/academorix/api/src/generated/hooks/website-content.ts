@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,52 +16,52 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.websiteContent;
 
 /** `POST /website/operator/redirects` (website.createWebsiteRedirect); the idempotency key is added here. Refreshes: websiteRedirects, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const useCreateWebsiteRedirectMutation = () =>
-  useEndpointMutation(E.createWebsiteRedirect, (api, input: In<"createWebsiteRedirect">) => api.createWebsiteRedirect(input));
+export const useCreateWebsiteRedirectMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createWebsiteRedirect, (api, input: In<"createWebsiteRedirect">) => api.createWebsiteRedirect(input), options);
 
 /** `DELETE /website/operator/redirects/:id` (website.deleteWebsiteRedirect); the idempotency key is added here. Refreshes: websiteRedirects, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const useDeleteWebsiteRedirectMutation = () =>
-  useEndpointMutation(E.deleteWebsiteRedirect, (api, input: In<"deleteWebsiteRedirect">) => api.deleteWebsiteRedirect(input));
+export const useDeleteWebsiteRedirectMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.deleteWebsiteRedirect, (api, input: In<"deleteWebsiteRedirect">) => api.deleteWebsiteRedirect(input), options);
 
 /** `POST /website/operator/structure/discard` (website.discardWebsiteStructure); the idempotency key is added here. Refreshes: websiteStructure, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const useDiscardWebsiteStructureMutation = () =>
-  useEndpointMutation(E.discardWebsiteStructure, (api, input: In<"discardWebsiteStructure">) => api.discardWebsiteStructure(input));
+export const useDiscardWebsiteStructureMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.discardWebsiteStructure, (api, input: In<"discardWebsiteStructure">) => api.discardWebsiteStructure(input), options);
 
 /** `POST /website/operator/redirects/import` (website.importWebsiteRedirects); the idempotency key is added here. Refreshes: websiteRedirects, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const useImportWebsiteRedirectsMutation = () =>
-  useEndpointMutation(E.importWebsiteRedirects, (api, input: In<"importWebsiteRedirects">) => api.importWebsiteRedirects(input));
+export const useImportWebsiteRedirectsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.importWebsiteRedirects, (api, input: In<"importWebsiteRedirects">) => api.importWebsiteRedirects(input), options);
 
 /** `POST /website/operator/redirects/import-preview` (website.previewWebsiteRedirectImport); the idempotency key is added here. Refreshes: websiteRedirects. */
-export const usePreviewWebsiteRedirectImportMutation = () =>
-  useEndpointMutation(E.previewWebsiteRedirectImport, (api, input: In<"previewWebsiteRedirectImport">) => api.previewWebsiteRedirectImport(input));
+export const usePreviewWebsiteRedirectImportMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.previewWebsiteRedirectImport, (api, input: In<"previewWebsiteRedirectImport">) => api.previewWebsiteRedirectImport(input), options);
 
 /** `POST /website/operator/pages/:docType/:slug/publish` (website.publishWebsitePage); the idempotency key is added here. Refreshes: websitePages, websiteActivity, websiteContentOverview, websiteFallbacks, opsTrail, websitePublic. */
-export const usePublishWebsitePageMutation = () =>
-  useEndpointMutation(E.publishWebsitePage, (api, input: In<"publishWebsitePage">) => api.publishWebsitePage(input));
+export const usePublishWebsitePageMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.publishWebsitePage, (api, input: In<"publishWebsitePage">) => api.publishWebsitePage(input), options);
 
 /** `POST /website/operator/structure/publish` (website.publishWebsiteStructure); the idempotency key is added here. Refreshes: websiteStructure, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const usePublishWebsiteStructureMutation = () =>
-  useEndpointMutation(E.publishWebsiteStructure, (api, input: In<"publishWebsiteStructure">) => api.publishWebsiteStructure(input));
+export const usePublishWebsiteStructureMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.publishWebsiteStructure, (api, input: In<"publishWebsiteStructure">) => api.publishWebsiteStructure(input), options);
 
 /** `POST /website/operator/pages/:docType/:slug/restore` (website.restoreWebsitePageVersion); the idempotency key is added here. Refreshes: websitePages, websiteActivity, websiteContentOverview, websiteFallbacks, opsTrail, websitePublic. */
-export const useRestoreWebsitePageVersionMutation = () =>
-  useEndpointMutation(E.restoreWebsitePageVersion, (api, input: In<"restoreWebsitePageVersion">) => api.restoreWebsitePageVersion(input));
+export const useRestoreWebsitePageVersionMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.restoreWebsitePageVersion, (api, input: In<"restoreWebsitePageVersion">) => api.restoreWebsitePageVersion(input), options);
 
 /** `PUT /website/operator/structure` (website.saveWebsiteStructure); the idempotency key is added here. Refreshes: websiteStructure, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const useSaveWebsiteStructureMutation = () =>
-  useEndpointMutation(E.saveWebsiteStructure, (api, input: In<"saveWebsiteStructure">) => api.saveWebsiteStructure(input));
+export const useSaveWebsiteStructureMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.saveWebsiteStructure, (api, input: In<"saveWebsiteStructure">) => api.saveWebsiteStructure(input), options);
 
 /** `POST /website/operator/pages/:docType/:slug/schedule` (website.scheduleWebsitePage); the idempotency key is added here. Refreshes: websitePages, websiteActivity, websiteContentOverview, websiteFallbacks, opsTrail, websitePublic. */
-export const useScheduleWebsitePageMutation = () =>
-  useEndpointMutation(E.scheduleWebsitePage, (api, input: In<"scheduleWebsitePage">) => api.scheduleWebsitePage(input));
+export const useScheduleWebsitePageMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.scheduleWebsitePage, (api, input: In<"scheduleWebsitePage">) => api.scheduleWebsitePage(input), options);
 
 /** `POST /website/operator/pages/:docType/:slug/unschedule` (website.unscheduleWebsitePage); the idempotency key is added here. Refreshes: websitePages, websiteActivity, websiteContentOverview, websiteFallbacks, opsTrail, websitePublic. */
-export const useUnscheduleWebsitePageMutation = () =>
-  useEndpointMutation(E.unscheduleWebsitePage, (api, input: In<"unscheduleWebsitePage">) => api.unscheduleWebsitePage(input));
+export const useUnscheduleWebsitePageMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.unscheduleWebsitePage, (api, input: In<"unscheduleWebsitePage">) => api.unscheduleWebsitePage(input), options);
 
 /** `PUT /website/operator/redirects/:id` (website.updateWebsiteRedirect); the idempotency key is added here. Refreshes: websiteRedirects, websiteActivity, websiteContentOverview, opsTrail, websitePublic. */
-export const useUpdateWebsiteRedirectMutation = () =>
-  useEndpointMutation(E.updateWebsiteRedirect, (api, input: In<"updateWebsiteRedirect">) => api.updateWebsiteRedirect(input));
+export const useUpdateWebsiteRedirectMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateWebsiteRedirect, (api, input: In<"updateWebsiteRedirect">) => api.updateWebsiteRedirect(input), options);
 
 /** `GET /website/operator/activity` (website.websiteActivity). */
 export const useWebsiteActivity = (params?: In<"websiteActivity">) =>

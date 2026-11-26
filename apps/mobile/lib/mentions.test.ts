@@ -22,7 +22,7 @@ describe("activeMention", () => {
 
   it("returns the token after @ at the cursor", () => {
     const result = activeMention("hello @john how are you", 11);
-    expect(result).toEqual({ token: "john", start: 6, end: 11 });
+    expect(result).toEqual({ token: "john", query: "john", start: 6, end: 11 });
   });
 
   it("returns null when @ is at the end with no token", () => {

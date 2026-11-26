@@ -8,6 +8,7 @@ import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
 import { usePreviewTheme } from "@/app/preview-theme";
+import { PAGE_NAV_TYPES } from "@/components/land/shell/page-nav-types";
 import { LandingAnalytics } from "@/lib/analytics";
 import { initErrorReporting } from "@/lib/error-reporting";
 
@@ -47,7 +48,12 @@ export function Providers({ children }: { children: ReactNode }) {
       scriptProps={themeScriptProps}
       themes={["light", "dark"]}
     >
-      <RouterProvider navigate={router.push}>
+      {/* a link drawn by a HeroUI control is a page change like any other (page-nav.tsx) */}
+      <RouterProvider
+        navigate={(href, options) =>
+          router.push(href, { transitionTypes: PAGE_NAV_TYPES, ...options })
+        }
+      >
         <QueryClientProvider client={queryClient}>
           <LandingAnalytics>
             {children}

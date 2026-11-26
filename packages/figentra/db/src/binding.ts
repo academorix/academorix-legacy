@@ -5,7 +5,7 @@ import { defineEntityIds } from "./entity";
 import { definePublicIds } from "./public-id";
 
 /*
- * The Academorix binding: the only file in this package that names a product's id table.
+ * The product binding: the only file in this package that names a product's id table.
  * Everything under `@academorix/db/core` takes the prefix map instead; when the package is
  * extracted (row 14.10) this file moves to the product and the root export goes with it.
  */

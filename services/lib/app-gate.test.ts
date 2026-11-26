@@ -6,7 +6,9 @@ import {
   appGate,
   appIncludedInPlan,
   assertApp,
+  sourcesFromHoldings,
   type CatalogueAnswer,
+  type HoldingsAnswer,
 } from "./app-gate";
 
 /*
@@ -285,5 +287,99 @@ describe("PL-5a: an unrecognised plan is refused, no plan record is still admitt
     expect(e).toMatchObject({ code: "failed_precondition" });
     expect(JSON.stringify(e)).toContain("plan_feature_not_included");
     expect(String(e.message)).toContain("plan is not recognised");
+  });
+});
+
+describe("P21: the seams from the academy's add-ons", () => {
+  // An app no plan includes, so the plan never settles it and every seam is reachable.
+  const app = notIncludedLive!.app;
+  const plan = notIncludedLive!.plan;
+  const holdings = (source: string | null, active = true): HoldingsAnswer => ({
+    addOns: [{ id: app, active, source }],
+  });
+  const via = async (a: HoldingsAnswer) => {
+    const read = vi.fn(async () => a);
+    const answer = await appGate(app, async () => ({ plan }), sourcesFromHoldings(read));
+    return { answer, read };
+  };
+
+  it("a running purchase or order form opens it as purchased, a trial as trial, a grant as operator_grant", async () => {
+    expect((await via(holdings("purchase"))).answer).toEqual({ ok: true, via: "purchased" });
+    expect((await via(holdings("contract"))).answer).toEqual({ ok: true, via: "purchased" });
+    expect((await via(holdings("trial"))).answer).toEqual({ ok: true, via: "trial" });
+    expect((await via(holdings("operator"))).answer).toEqual({ ok: true, via: "operator_grant" });
+  });
+
+  it("an add-on that is not running, has no source, an unknown source or is another app's opens nothing", async () => {
+    for (const a of [
+      holdings("purchase", false),
+      holdings(null),
+      holdings("gift"),
+      { addOns: [{ id: "other_app", active: true, source: "purchase" }] },
+      { addOns: [] },
+    ])
+      expect((await via(a)).answer).toEqual({ ok: false, reason: "not_included" });
+  });
+
+  it("the add-ons are read once per gate call, and not at all when the plan already admits the app", async () => {
+    const r = await via(holdings("trial"));
+    expect(r.read).toHaveBeenCalledTimes(1);
+    const read = vi.fn(async () => holdings("trial"));
+    const admitted = await appGate(
+      includedLive!.app,
+      async () => ({ plan: includedLive!.plan }),
+      sourcesFromHoldings(read),
+    );
+    expect(admitted).toEqual({ ok: true, via: "plan" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("a reader that throws or answers something that is not a list closes every seam, never admits", async () => {
+    for (const read of [
+      async () => {
+        throw new Error("tenancy down");
+      },
+      async () => ({ addOns: "x" }) as unknown as HoldingsAnswer,
+      async () => null as unknown as HoldingsAnswer,
+    ])
+      expect(await appGate(app, async () => ({ plan }), sourcesFromHoldings(read))).toEqual({
+        ok: false,
+        reason: "not_included",
+      });
+  });
+
+  it("a holding cannot open an app that is not launched, or an unknown one", async () => {
+    const read = vi.fn(async () => ({
+      addOns: [
+        { id: notLiveApp ?? "x", active: true, source: "purchase" },
+        { id: "no_such_app", active: true, source: "purchase" },
+      ],
+    }));
+    if (notLiveApp)
+      expect(await appGate(notLiveApp, async () => ({ plan }), sourcesFromHoldings(read))).toEqual({
+        ok: false,
+        reason: "not_launched",
+      });
+    expect(
+      await appGate("no_such_app" as AddOnId, async () => ({ plan }), sourcesFromHoldings(read)),
+    ).toEqual({ ok: false, reason: "unknown_app" });
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it("assertApp lets a trial in and still throws the upgrade prompt without a holding", async () => {
+    await expect(
+      assertApp(
+        app,
+        async () => ({ plan }),
+        sourcesFromHoldings(async () => holdings("trial")),
+      ),
+    ).resolves.toBeUndefined();
+    await expect(
+      assertApp(
+        app,
+        async () => ({ plan }),
+        sourcesFromHoldings(async () => ({ addOns: [] })),
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 });

@@ -27,6 +27,8 @@ const HALF = 450;
 const SETTLE = 520;
 /** From one change of sport to the next: the hold plus the wipe. */
 const EVERY = HOLD + HALF + SETTLE;
+/** How far a finger moves (px) before its direction counts. */
+const SLOP = 10;
 
 /** Fetch and decode a card's picture ahead of its first showing (ACA-2382), at low priority. */
 function warm(src: string) {
@@ -84,6 +86,8 @@ export function PauseControl({ labels }: { labels: Labels }) {
   const playing = p.on;
   return (
     <ToggleButton
+      // the stage's own control: focus on it never holds the loop (kit/in-view.ts)
+      data-demo-free=""
       aria-label={playing ? labels.pause : labels.play}
       isSelected={!playing}
       size="sm"
@@ -108,7 +112,10 @@ export function PauseControl({ labels }: { labels: Labels }) {
  * large card changing with the tier-up wipe. It pauses while the pointer is over it, a control has
  * focus or the tab is hidden; off screen it goes back to the first sport, so it starts its round
  * again on return. It stops for good when the visitor drags, scrolls, uses the arrows or the keys
- * on the shelf, picks a card, turns the large card or presses pause. With reduced motion it never
+ * on the shelf, picks a card, turns the large card or presses pause. Only a sideways move counts:
+ * the page scrolled up or down with the pointer or a finger on the shelf (a trackpad's wheel, a
+ * swipe on a phone) leaves the loop playing. Pressing Play while the pointer is over the stage
+ * plays it: the pause control never holds the loop. With reduced motion it never
  * plays. Once the stage is in view the cards' pictures are fetched and decoded while the browser is
  * idle, so the first switch to a card never waits for its picture (ACA-2382).
  */
@@ -253,6 +260,8 @@ export function SportStage({
   /** A visitor moving the shelf themself (drag, wheel, arrows, keys) ends the loop. */
   const fromShelf = (target: EventTarget) =>
     target instanceof Element && Boolean(target.closest(".ld-rail-row, .ld-rail-arrow"));
+  /** Where a touch on the shelf began, until it shows which way it goes. */
+  const touchAt = useRef<{ x: number; y: number } | null>(null);
 
   const cap = captions[index];
 
@@ -266,13 +275,28 @@ export function SportStage({
             if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && fromShelf(e.target)) stop();
           }}
           onPointerDownCapture={(e) => {
-            if (fromShelf(e.target)) stop();
+            // an arrow always moves the shelf; on the row a finger is judged by the way it moves
+            // (below), and a press with the mouse counts at once
+            const arrow = e.target instanceof Element && e.target.closest(".ld-rail-arrow");
+            if (arrow || (e.pointerType === "mouse" && fromShelf(e.target))) stop();
           }}
           onTouchStartCapture={(e) => {
-            if (fromShelf(e.target)) stop();
+            const t = e.touches[0];
+            touchAt.current = t && fromShelf(e.target) ? { x: t.clientX, y: t.clientY } : null;
+          }}
+          onTouchMoveCapture={(e) => {
+            const from = touchAt.current;
+            const t = e.touches[0];
+            if (!from || !t) return;
+            const dx = Math.abs(t.clientX - from.x);
+            const dy = Math.abs(t.clientY - from.y);
+            if (Math.max(dx, dy) < SLOP) return;
+            touchAt.current = null;
+            if (dx > dy) stop();
           }}
           onWheelCapture={(e) => {
-            if (fromShelf(e.target)) stop();
+            // a page scrolled up or down over the shelf is not the shelf moved
+            if (fromShelf(e.target) && Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop();
           }}
         >
           <div className="hsc-shelf">{shelf}</div>

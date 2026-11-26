@@ -220,6 +220,8 @@ export function expenseView(
     receipt: e.receipt ?? null,
     status: e.status,
     submittedByName: d.userName(e.submittedBy) ?? UNKNOWN,
+    submittedById: e.submittedBy as string,
+    mine: (e.submittedBy as string) === a.userID,
     submittedAt: e.submittedAt.toISOString(),
     decidedByName: d.userName(e.decidedBy),
     decidedAt: e.decidedAt?.toISOString() ?? null,

@@ -2029,6 +2029,13 @@ export const endpointSpecs = {
       method: "GET",
       params: ["staffId"],
     },
+    /** `GET /tenancy/staff-transfers/inbox` (tenancy.staffTransferInbox) */
+    staffTransferInbox: {
+      resource: "staffAssignments",
+      op: "get",
+      method: "GET",
+      key: ["staffAssignments", "inbox"],
+    },
   },
   trials: {
     /** `PUT /people/trials/candidates/:candidateId/convert` (people.convertTrialCandidate) */
@@ -3013,6 +3020,7 @@ export const endpointKeys = {
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
+    staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),

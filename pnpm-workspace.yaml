@@ -137,6 +137,7 @@ catalog:
   expo-linking: 58.0.17
   expo-local-authentication: 58.0.3
   expo-localization: 58.0.5
+  expo-network: 58.0.5
   expo-notifications: 58.1.9
   expo-router: 58.0.31
   expo-secure-store: 58.0.3
@@ -400,6 +401,15 @@ allowBuilds:
 # so R8 accepts that absent compileOnly SDK (minifyReleaseWithR8). Drop the patch when the pin is lifted.
 patchedDependencies:
   '@stripe/stripe-react-native@0.77.0': patches/@stripe__stripe-react-native@0.77.0.patch
+
+# @refinedev/react-router 2.0.4 (the newest release) asks for react-router ^7, the console runs the catalog's 8
+# (ACA-2381). The binding uses only Navigate, UNSAFE_NavigationContext, useNavigate, useLocation, useParams,
+# matchPath and Link, all unchanged in 8; apps/console/src/components/dashboard/refine/router-binding.test.ts
+# pins that surface (imports, parse with params and the matchPath fallback, Link, go / back), so a router or
+# Refine upgrade that breaks it fails there. Drop this rule once Refine publishes a binding that accepts 8.
+peerDependencyRules:
+  allowedVersions:
+    "@refinedev/react-router>react-router": "8"
 
 # The licensed HeroUI packages import tailwind-variants (Pro's text-shimmer passes a custom twMergeConfig at
 # module load), but the registry stubs pnpm resolves declare no peer for it: the real payload arrives later

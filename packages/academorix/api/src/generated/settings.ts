@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "cwnj2w";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -47,6 +47,7 @@ export type SettingKey =
   | "avatars.seasonal.anniversary"
   | "avatars.seasonal.enabled"
   | "avatars.seasonal.themes"
+  | "billing.addOns.trialDays"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
   | "billing.credits.video.academyCap"
@@ -275,6 +276,7 @@ export type SettingKey =
   | "privacy.dataExport.linkHours"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
+  | "privacy.website.staffPhoto"
   | "privateSessions.cancelHoursBefore"
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
@@ -282,11 +284,19 @@ export type SettingKey =
   | "refunds.approvalThresholdMinor"
   | "refunds.requestWindowDays"
   | "reporting.currency"
+  | "retention.academy.erasureGraceDays"
+  | "retention.account.deletionGraceDays"
   | "retention.ai.usageMonths"
+  | "retention.ai.workingCopyDays"
   | "retention.audit.years"
+  | "retention.connectors.purgeDays"
   | "retention.financial.years"
+  | "retention.leads.days"
+  | "retention.ocr.fieldDays"
   | "retention.purge.enabled"
   | "retention.safeguarding.yearsAfterClose"
+  | "retention.stories.days"
+  | "retention.verification.evidenceDays"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
   | "safety.autonomy"
@@ -374,6 +384,7 @@ export interface SettingValues {
   "avatars.seasonal.anniversary": string;
   "avatars.seasonal.enabled": boolean;
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
+  "billing.addOns.trialDays": number;
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
   "billing.credits.video.academyCap": number;
@@ -602,6 +613,7 @@ export interface SettingValues {
   "privacy.dataExport.linkHours": number;
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
+  "privacy.website.staffPhoto": boolean;
   "privateSessions.cancelHoursBefore": number;
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
@@ -609,11 +621,19 @@ export interface SettingValues {
   "refunds.approvalThresholdMinor": number;
   "refunds.requestWindowDays": number;
   "reporting.currency": string;
+  "retention.academy.erasureGraceDays": number;
+  "retention.account.deletionGraceDays": number;
   "retention.ai.usageMonths": number;
+  "retention.ai.workingCopyDays": number;
   "retention.audit.years": number;
+  "retention.connectors.purgeDays": number;
   "retention.financial.years": number;
+  "retention.leads.days": number;
+  "retention.ocr.fieldDays": number;
   "retention.purge.enabled": boolean;
   "retention.safeguarding.yearsAfterClose": number;
+  "retention.stories.days": number;
+  "retention.verification.evidenceDays": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
   "safety.autonomy": unknown;
@@ -2246,6 +2266,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "billing.addOns.trialDays": {
+    "key": "billing.addOns.trialDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.addOns.trialDays",
+    "description": "setting.billing.addOns.trialDays.description",
+    "keywords": [
+      "add-on",
+      "trial",
+      "days",
+      "apps"
+    ],
+    "page": "platform",
+    "group": "billing",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "billing.credits.ai.academyCap": {
     "key": "billing.credits.ai.academyCap",
@@ -10826,6 +10881,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "privacy.website.staffPhoto": {
+    "key": "privacy.website.staffPhoto",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.website.staffPhoto",
+    "description": "setting.privacy.website.staffPhoto.description",
+    "keywords": [
+      "website",
+      "photo",
+      "consent",
+      "privacy",
+      "public"
+    ],
+    "page": "privacy",
+    "group": "websitePhoto",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "privateSessions.cancelHoursBefore": {
     "key": "privateSessions.cancelHoursBefore",
     "module": "scheduling",
@@ -11080,6 +11171,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.academy.erasureGraceDays": {
+    "key": "retention.academy.erasureGraceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.academy.erasureGraceDays",
+    "description": "setting.retention.academy.erasureGraceDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 11,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "retention.account.deletionGraceDays": {
+    "key": "retention.account.deletionGraceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.account.deletionGraceDays",
+    "description": "setting.retention.account.deletionGraceDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 30,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "retention.ai.usageMonths": {
     "key": "retention.ai.usageMonths",
     "module": "tenancy",
@@ -11114,6 +11277,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.ai.workingCopyDays": {
+    "key": "retention.ai.workingCopyDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.ai.workingCopyDays",
+    "description": "setting.retention.ai.workingCopyDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 12,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.audit.years": {
     "key": "retention.audit.years",
@@ -11150,6 +11349,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.connectors.purgeDays": {
+    "key": "retention.connectors.purgeDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.connectors.purgeDays",
+    "description": "setting.retention.connectors.purgeDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 13,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "retention.financial.years": {
     "key": "retention.financial.years",
     "module": "tenancy",
@@ -11185,6 +11420,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.leads.days": {
+    "key": "retention.leads.days",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.leads.days",
+    "description": "setting.retention.leads.days.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 17,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "retention.ocr.fieldDays": {
+    "key": "retention.ocr.fieldDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.ocr.fieldDays",
+    "description": "setting.retention.ocr.fieldDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 15,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.purge.enabled": {
     "key": "retention.purge.enabled",
@@ -11259,6 +11566,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.stories.days": {
+    "key": "retention.stories.days",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.stories.days",
+    "description": "setting.retention.stories.days.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 14,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "retention.verification.evidenceDays": {
+    "key": "retention.verification.evidenceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.verification.evidenceDays",
+    "description": "setting.retention.verification.evidenceDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 16,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "revenue.recognition": {
     "key": "revenue.recognition",
@@ -13761,7 +14140,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "billing",
         "keys": [
           "billing.dunning.readOnlyDays",
-          "billing.dunning.suspendDays"
+          "billing.dunning.suspendDays",
+          "billing.addOns.trialDays"
         ]
       },
       {
@@ -13806,7 +14186,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
-          "studio.eventMaps.purge.enabled"
+          "studio.eventMaps.purge.enabled",
+          "retention.account.deletionGraceDays",
+          "retention.academy.erasureGraceDays",
+          "retention.ai.workingCopyDays",
+          "retention.connectors.purgeDays",
+          "retention.stories.days",
+          "retention.ocr.fieldDays",
+          "retention.verification.evidenceDays",
+          "retention.leads.days"
         ]
       },
       {
@@ -13880,6 +14268,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
+        ]
+      },
+      {
+        "id": "websitePhoto",
+        "keys": [
+          "privacy.website.staffPhoto"
         ]
       }
     ]
@@ -14143,6 +14537,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.avatars.seasonal.enabled.description",
   "setting.avatars.seasonal.themes",
   "setting.avatars.seasonal.themes.description",
+  "setting.billing.addOns.trialDays",
+  "setting.billing.addOns.trialDays.description",
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
@@ -14657,6 +15053,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privacy.leaderboards.description",
   "setting.privacy.profile.visibility",
   "setting.privacy.profile.visibility.description",
+  "setting.privacy.website.staffPhoto",
+  "setting.privacy.website.staffPhoto.description",
   "setting.privateSessions.cancelHoursBefore",
   "setting.privateSessions.cancelHoursBefore.description",
   "setting.privateSessions.noShowFee",
@@ -14671,16 +15069,32 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.refunds.requestWindowDays.description",
   "setting.reporting.currency",
   "setting.reporting.currency.description",
+  "setting.retention.academy.erasureGraceDays",
+  "setting.retention.academy.erasureGraceDays.description",
+  "setting.retention.account.deletionGraceDays",
+  "setting.retention.account.deletionGraceDays.description",
   "setting.retention.ai.usageMonths",
   "setting.retention.ai.usageMonths.description",
+  "setting.retention.ai.workingCopyDays",
+  "setting.retention.ai.workingCopyDays.description",
   "setting.retention.audit.years",
   "setting.retention.audit.years.description",
+  "setting.retention.connectors.purgeDays",
+  "setting.retention.connectors.purgeDays.description",
   "setting.retention.financial.years",
   "setting.retention.financial.years.description",
+  "setting.retention.leads.days",
+  "setting.retention.leads.days.description",
+  "setting.retention.ocr.fieldDays",
+  "setting.retention.ocr.fieldDays.description",
   "setting.retention.purge.enabled",
   "setting.retention.purge.enabled.description",
   "setting.retention.safeguarding.yearsAfterClose",
   "setting.retention.safeguarding.yearsAfterClose.description",
+  "setting.retention.stories.days",
+  "setting.retention.stories.days.description",
+  "setting.retention.verification.evidenceDays",
+  "setting.retention.verification.evidenceDays.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",

@@ -341,11 +341,11 @@ describe("add-on prices by plan (table 2.4)", () => {
     expect(ADD_ONS.live_streaming.needsDpia).toBe(true);
   });
 
-  it("the branded app is billed yearly; sender IDs are not listed (D4, D14)", () => {
+  it("the branded app is billed yearly; sender IDs are Live at price on request (D4, D14)", () => {
     expect(ADD_ONS.branded_app.billing).toBe("year");
-    expect(ADD_ONS.sms_sender_ae.launchState).toBe("unlisted");
-    expect(ADD_ONS.sms_sender_sa.launchState).toBe("unlisted");
-    expect(ADD_ONS.ads_connector.launchState).toBe("after_launch");
+    expect(ADD_ONS.sms_sender_ae.launchState).toBe("live");
+    expect(ADD_ONS.sms_sender_sa.launchState).toBe("live");
+    expect(ADD_ONS.ads_connector.launchState).toBe("live");
   });
 
   it("every amount is a non-negative integer in every currency", () => {
@@ -697,17 +697,27 @@ describe("fix round (review 2026-11-14)", () => {
   });
 });
 
-describe("launch state tells the truth (review 2026-11-14)", () => {
-  it("no add-on with a price is live: priced add-ons are coming until they can be bought", () => {
+describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542)", () => {
+  /** An add-on that is not Live, with the plan's reason. Empty today: add one here, or it fails. */
+  const COMING_ADD_ONS: Readonly<Record<string, string>> = {};
+
+  it("no add-on is left Coming unless the plan says so", () => {
+    const notLive = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "live");
+    expect(notLive.filter((id) => !(id in COMING_ADD_ONS))).toEqual([]);
+    expect(notLive.length).toBe(Object.keys(COMING_ADD_ONS).length);
+  });
+
+  it("no add-on is unlisted, and the SMS sender IDs carry no invented price (D4: price on request)", () => {
+    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "unlisted")).toEqual([]);
+    for (const id of ["sms_sender_ae", "sms_sender_sa"] as const)
+      expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "contract")).toBe(true);
+  });
+
+  it("the priced add-ons are Live", () => {
     const priced = ADD_ON_IDS.filter((id) =>
       Object.values(ADD_ONS[id].perPlan).some((on) => on.kind === "price"),
     );
     expect(priced.length).toBeGreaterThan(0);
-    expect(priced.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([]);
-    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([
-      "basic_look",
-      "e_signatures",
-      "developer_api",
-    ]);
+    expect(priced.filter((id) => ADD_ONS[id].launchState !== "live")).toEqual([]);
   });
 });

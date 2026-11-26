@@ -598,16 +598,15 @@ function BudgetForm({ setup, branch }: { setup: FinanceSetup; branch: string | n
   const monthLabel = useMonthLabel();
   const { toastError } = useCommerceToasts();
   const save = useSaveBudget();
-  const now = new Date();
+  // The academy's month, not UTC's (ACA-1213).
+  const thisMonth = academyToday().slice(0, 7);
+  const [year, month] = thisMonth.split("-").map(Number);
   // Two months ahead back to nine ago — budgets are mostly set for the months to come.
-  const months = recentMonths(
-    12,
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1)),
-  );
+  const months = recentMonths(12, new Date(Date.UTC(year!, month! - 1 + 2, 1)));
   const [v, setV] = useState<BudgetValues>({
     branchScopeId: branch ?? setup.branches[0]?.id ?? null,
     categoryId: null,
-    period: now.toISOString().slice(0, 7),
+    period: thisMonth,
     amountMinor: null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});

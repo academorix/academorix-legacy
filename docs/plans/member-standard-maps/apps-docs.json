@@ -1,0 +1,101 @@
+{
+  "unit": "apps/docs",
+  "reviewed": {
+    "by": "lane lead (apps are proved by typecheck and the unit tests; no agent review)",
+    "on": "2026-11-17"
+  },
+  "note": "Moves the help centre's TypeScript lib and components into three modules. Stays at the app root because a framework, CI or the worker entry reads it there: app/ (Next router), styles/ (CSS with relative @source paths), content/, public/, custom-worker.mjs, next.config.mjs, lib/edge.mjs and lib/article-ids.mjs (loaded by next.config.mjs, the worker and the scripts outside the TypeScript graph), components/brand-illustration.tsx (named by ci/scripts/illustration-allowlist.json).",
+  "aliases": [
+    {
+      "prefix": "@/",
+      "root": "."
+    }
+  ],
+  "modules": [
+    {
+      "name": "site",
+      "summary": "The help centre's shared identity: site constants, copy, language list, SEO helpers and the logo."
+    },
+    {
+      "name": "articles",
+      "summary": "Reading an article: the content source (fumadocs) and the MDX component set."
+    },
+    {
+      "name": "search",
+      "summary": "Searching the help centre: the dialog and the search page."
+    }
+  ],
+  "moves": [
+    {
+      "from": "lib/copy.ts",
+      "to": "src/modules/site/functions/copy.function.ts",
+      "purpose": "The help centre's interface copy per language."
+    },
+    {
+      "from": "lib/i18n.ts",
+      "to": "src/modules/site/functions/i18n.function.ts",
+      "purpose": "The supported languages of the help centre and their direction."
+    },
+    {
+      "from": "lib/seo.ts",
+      "to": "src/modules/site/functions/seo.function.ts",
+      "purpose": "Metadata and canonical-link helpers for the help centre pages."
+    },
+    {
+      "from": "lib/site.ts",
+      "to": "src/modules/site/functions/site.function.ts",
+      "purpose": "Site-wide constants of the help centre (name, base URL, product links)."
+    },
+    {
+      "from": "components/logo.tsx",
+      "to": "src/modules/site/components/logo.tsx",
+      "purpose": "The help centre's logo component."
+    },
+    {
+      "from": "lib/source.ts",
+      "to": "src/modules/articles/functions/source.function.ts",
+      "purpose": "The fumadocs content source and the loader of article pages per language."
+    },
+    {
+      "from": "components/mdx.tsx",
+      "to": "src/modules/articles/components/mdx.tsx",
+      "purpose": "The MDX components an article may use."
+    },
+    {
+      "from": "components/search-dialog.tsx",
+      "to": "src/modules/search/components/search-dialog.tsx",
+      "purpose": "The search dialog opened from the help centre header."
+    },
+    {
+      "from": "components/search-page.tsx",
+      "to": "src/modules/search/components/search-page.tsx",
+      "purpose": "The search results page of the help centre."
+    },
+    {
+      "from": "scripts/edge.test.mjs",
+      "to": "lib/__tests__/edge.test.mjs",
+      "purpose": "Proves the edge helpers and the worker entry keep the credential and header rules."
+    },
+    {
+      "from": "scripts/content.test.mjs",
+      "to": "lib/__tests__/content.test.mjs",
+      "purpose": "Proves the content tree, its meta files, links and the in-app article ids agree."
+    }
+  ],
+  "keep": [
+    "lib/edge.mjs",
+    "lib/article-ids.mjs",
+    "components/brand-illustration.tsx",
+    "custom-worker.mjs",
+    "next.config.mjs",
+    "open-next.config.ts",
+    "postcss.config.mjs",
+    "source.config.ts",
+    "next-env.d.ts",
+    "wrangler.jsonc",
+    "TRANSLATIONS.md",
+    "scripts/check-worker-entry.mjs",
+    "scripts/worker-smoke.mjs"
+  ],
+  "keepPatterns": ["app/**", "styles/**", "content/**", "public/**"]
+}

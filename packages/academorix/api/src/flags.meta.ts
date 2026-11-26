@@ -279,6 +279,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "module switch, kept so an operator can pull or enable it per academy",
   },
+  workforce: {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason: "off for the pilot: the workforce service is server only until its screens exist",
+    removal: "services/academy/workforce/README.md",
+  },
   academyBranding: {
     owner: "platform",
     permanent: true,
@@ -321,6 +327,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
+  },
+  "facilities.hireIncome": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
+    removal: "docs/plans/venue-income-backend-2026-11-17.md",
   },
   "facilities.hireDeposits": {
     owner: "billing",

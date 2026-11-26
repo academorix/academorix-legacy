@@ -1,3 +1,7 @@
+/*
+ * Tables, lists, forms and record detail: the console's CRUD primitives (ADR 0010, amendment 2026-11-26).
+ * This file is the folder's public surface: a screen imports `../crud`, never a file inside the folder.
+ */
 export { BulkActionBar } from "./bulk-action-bar";
 export { ConfirmDialog } from "./confirm-dialog";
 export { downloadCsv, toCsv, withDisplayIdColumn } from "./csv";

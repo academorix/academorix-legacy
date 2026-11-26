@@ -1,0 +1,153 @@
+/* The feedback family (owner OK, lead decisions as drawn; FEEDBACK-PATTERNS-PROPOSAL.md; docs/standards/ui.md
+   "Feedback"). ONE theming layer over HeroUI's Toast, Alert, AlertDialog and FieldError, for the console,
+   Ops, Oversight and the website. Import AFTER the HeroUI styles and the theming layer:
+
+     @import "@academorix/ui/feedback.css";
+
+   One soft tint, ONE fine edge all the way round (never a bar on one side), the `--radius` surface corner,
+   one icon and one word per status. Six statuses: neutral (and info: there is NO info colour, HeroUI's
+   `accent` variant is drawn neutral), success, warning, danger, Academorix AI (neutral fill, the AI edge),
+   loading (neutral, a spinner). The status moves, the brand never does. */
+
+@layer components {
+  /* The recipe's variables, per status. `--fb-icon` takes the base status colour in dark. */
+  .alert,
+  .toast,
+  [data-feedback] {
+    --fb-fill: var(--surface-secondary);
+    --fb-edge: var(--separator);
+    --fb-icon: var(--muted);
+    --fb-title: var(--foreground);
+  }
+  .alert--success,
+  .toast--success,
+  [data-feedback="success"] {
+    --fb-fill: var(--success-soft);
+    --fb-edge: color-mix(in oklch, var(--success-soft-foreground) 25%, transparent);
+    --fb-icon: var(--success-soft-foreground);
+    --fb-title: var(--success-soft-foreground);
+  }
+  .alert--warning,
+  .toast--warning,
+  [data-feedback="warning"] {
+    --fb-fill: var(--warning-soft);
+    --fb-edge: color-mix(in oklch, var(--warning-soft-foreground) 30%, transparent);
+    --fb-icon: var(--warning-soft-foreground);
+    --fb-title: var(--warning-soft-foreground);
+  }
+  .alert--danger,
+  .toast--danger,
+  [data-feedback="danger"] {
+    --fb-fill: var(--danger-soft);
+    --fb-edge: color-mix(in oklch, var(--danger-soft-foreground) 30%, transparent);
+    --fb-icon: var(--danger-soft-foreground);
+    --fb-title: var(--danger-soft-foreground);
+  }
+  /* Academorix AI: no colour of its own: a neutral fill, the AI edge and the AI ink. */
+  [data-feedback="ai"] {
+    --fb-edge: var(--ai-edge, var(--separator));
+    --fb-icon: var(--ai-ink, var(--muted));
+  }
+  /* Dark: the soft fills are dark, the title is the normal text, the icon takes the base colour. */
+  :is(.dark, [data-theme="dark"]) :is(.alert--success, .toast--success, [data-feedback="success"]) {
+    --fb-icon: var(--success);
+    --fb-title: var(--foreground);
+  }
+  :is(.dark, [data-theme="dark"]) :is(.alert--warning, .toast--warning, [data-feedback="warning"]) {
+    --fb-icon: var(--warning);
+    --fb-title: var(--foreground);
+  }
+  :is(.dark, [data-theme="dark"]) :is(.alert--danger, .toast--danger, [data-feedback="danger"]) {
+    --fb-icon: var(--danger);
+    --fb-title: var(--foreground);
+  }
+
+  /* Alert (inline notice, page and section notice, app strip): flat, tint, one edge, the surface corner. */
+  .alert {
+    background-color: var(--fb-fill);
+    border: 1px solid var(--fb-edge);
+    border-radius: var(--radius-surface-size, 6px);
+    box-shadow: none;
+    color: var(--foreground);
+  }
+  /* Toast: the same recipe, floating: one soft shadow (the overlay's). */
+  .toast {
+    background-color: var(--fb-fill);
+    border: 1px solid var(--fb-edge);
+    border-radius: var(--radius-surface-size, 6px);
+    box-shadow: var(--overlay-shadow);
+    color: var(--foreground);
+  }
+  /* Info is not lime: HeroUI's `accent` variant is the neutral recipe here. */
+  .alert--accent,
+  .toast--accent,
+  .alert--default,
+  .toast--default {
+    --fb-fill: var(--surface-secondary);
+    --fb-edge: var(--separator);
+    --fb-icon: var(--muted);
+    --fb-title: var(--foreground);
+  }
+  .toast--default,
+  .toast--accent {
+    --fb-fill: var(--overlay);
+  }
+  .alert__indicator,
+  .toast__indicator {
+    color: var(--fb-icon);
+  }
+  /* Title 14 px / 600 in the status's own tone; body 14 px (13 px in a toast) in the normal text colour,
+     never the status colour, so long text stays easy to read. */
+  .alert__title,
+  .toast__title {
+    color: var(--fb-title);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .alert__description,
+  .toast__description {
+    color: var(--foreground);
+    font-size: 0.875rem;
+  }
+  .toast__description {
+    font-size: 0.8125rem;
+  }
+  /* The web toast: 460 px, the screen width minus 32 px on a phone; no bar on any side. */
+  .toast {
+    max-inline-size: calc(100vw - 2rem);
+    border-inline-start-width: 1px;
+  }
+
+  /* AlertDialog (a confirmation): the overlay surface, the surface corner, one soft shadow. */
+  .alert-dialog__dialog {
+    background-color: var(--overlay);
+    border-radius: var(--radius-surface-size, 6px);
+    box-shadow: var(--overlay-shadow);
+  }
+
+  /* Field message: no box; the error is danger text with its icon and words that say how to fix. */
+  .field-error {
+    color: var(--danger);
+    font-size: 0.75rem;
+  }
+
+  /* Touch has no hover: the close button is always reachable on the frontmost toast, and on focus. */
+  @media (hover: none) {
+    .toast[data-frontmost="true"] .toast__close-button {
+      pointer-events: auto;
+      opacity: 1;
+    }
+  }
+  .toast__close-button:focus-visible {
+    pointer-events: auto;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast,
+    .alert {
+      transition: none;
+      animation: none;
+    }
+  }
+}

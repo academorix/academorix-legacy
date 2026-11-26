@@ -1,0 +1,19 @@
+{
+  "note": "cut by replay-conversion.mjs --export; do not edit",
+  "since": "9d9d846a9aee1051296a2c01635fe9cf38a97448",
+  "from": "cba18231c397bfc07fbf97325c939dfabdb3022e",
+  "ids": [
+    "academy/attendance",
+    "academy/front-desk",
+    "academy/structure",
+    "care/documents",
+    "coaching/wearables",
+    "platform/forms",
+    "platform/ocr",
+    "platform/onboarding",
+    "platform/person-registry",
+    "platform/verification",
+    "platform/wallet",
+    "platform/webhooks"
+  ]
+}

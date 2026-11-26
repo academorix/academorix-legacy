@@ -1,8 +1,8 @@
 import { usePrivateSessions } from "@academorix/api/react";
-import { Text } from "react-native";
 
 import { CoachAvailability } from "@/components/onboarding/coach-availability";
 import { CoachExceptions } from "@/components/settings/coach-exceptions";
+import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { useI18n } from "@/lib/i18n";
 
@@ -20,11 +20,7 @@ export default function MyAvailability() {
         {(b) => {
           const mine = !b.can.book && !b.can.request ? b.coaches : [];
           if (!mine.length)
-            return (
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("mobile.availability.none")}
-              </Text>
-            );
+            return <Empty compact pictogram="schedule" title={t("mobile.availability.none")} />;
           return (
             <>
               <CoachAvailability />

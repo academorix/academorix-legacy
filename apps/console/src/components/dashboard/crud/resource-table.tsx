@@ -40,6 +40,8 @@ import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "../drawer";
 import { ErrorNote } from "../ui";
 import { PageAction } from "../layout/shell-layout";
 import { BulkActionBar } from "./bulk-action-bar";
+import { liftRowActions } from "./bulk-from-rows";
+import { bulkConfirm, runBulk } from "./run-bulk";
 import { FilterBar } from "./filter-bar";
 import { ShortcutButton } from "./shortcut-button";
 import { claimUrl, readUrlState, releaseUrl, writeUrlState } from "./url-state";
@@ -60,6 +62,7 @@ import { GroupMenu, LayoutControl, ListToolbar, SortMenu } from "./list-controls
 import { BoardView } from "./board-view";
 import { CalendarView } from "./calendar-view";
 import { EditableCell } from "./editable-cell";
+import { useListLayouts } from "./auto-layouts";
 import { offeredLayouts, resolveLayout, sanitizeLayoutPref } from "./list-layouts";
 import {
   ALL_VIEW,
@@ -70,6 +73,7 @@ import {
   readListUrl,
   resolveTab,
   writeListUrl,
+  LIST_LAYOUTS,
   LIST_URL_KEYS,
   type ListLayout,
 } from "./list-model";
@@ -164,6 +168,12 @@ export interface ResourceTableProps<T extends object> {
    * person picks is remembered for them. New list anatomy only.
    */
   layouts?: ListLayouts<T>;
+  /**
+   * Every list also gets the layouts it did not declare when its columns allow them (R1-34): a
+   * read-only board by its status (or another groupable) column and a calendar on a date column.
+   * Set false for a list where they would mislead.
+   */
+  autoLayouts?: boolean;
 }
 
 const compare = (a: Cell, b: Cell) => {
@@ -213,7 +223,8 @@ export function ResourceTable<T extends object>({
   rowGuideId,
   filtersGuideId,
   totals,
-  layouts,
+  layouts: declaredLayouts,
+  autoLayouts = true,
 }: ResourceTableProps<T>) {
   const t = useT();
   // The new list anatomy (R1-12) rides with the new shell (`console.shell.v2`).
@@ -280,9 +291,12 @@ export function ResourceTable<T extends object>({
   const [compact, setCompact] = useState(false);
   // The list anatomy's own state, all of it in the address: the tab the views sit on, the layout, the group.
   const [tab, setTab] = useState(ALL_VIEW);
+  const layouts = useListLayouts(declaredLayouts, autoLayouts && v2, columns, rows);
   const offered = useMemo(() => offeredLayouts(layouts), [layouts]);
-  const savedLayout = () => sanitizeLayoutPref(readLayoutPref(tableId), offered) ?? "table";
-  const [layout, setLayout] = useState<ListLayout>(() => resolveLayout(savedLayout(), offered));
+  // What the person asked for is kept as asked: a board found only once the rows arrive still opens.
+  const savedLayout = () => sanitizeLayoutPref(readLayoutPref(tableId), LIST_LAYOUTS) ?? "table";
+  const [wantedLayout, setLayout] = useState<ListLayout>(savedLayout);
+  const layout = resolveLayout(wantedLayout, offered);
   const chooseLayout = (next: ListLayout) => {
     setLayout(next);
     writeLayoutPref(tableId, next);
@@ -526,7 +540,7 @@ export function ResourceTable<T extends object>({
       const x = readListUrl(params);
       const wanted = resolveTab(mem.views ?? [], x.view);
       if (wanted !== tab || !first) applyView(wanted);
-      setLayout(resolveLayout(x.layout ?? savedLayout(), offered));
+      setLayout(x.layout ?? savedLayout());
       setGroup(x.group && columns.some((c) => c.id === x.group && c.group) ? x.group : null);
     }
     if (!first || u.search) setText(u.search);
@@ -619,7 +633,11 @@ export function ResourceTable<T extends object>({
         t,
         selectedRows,
       )
-    : declaredBulkActions;
+    : liftRowActions(declaredRowActions, selectedRows, declaredBulkActions, {
+        run: (sel, write, applies) => runBulk(t, sel, write, { applies }),
+        confirm: (action, count, tone) => bulkConfirm(t, action, count, tone),
+        noneApply: t("console.bulk.result.none"),
+      });
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 

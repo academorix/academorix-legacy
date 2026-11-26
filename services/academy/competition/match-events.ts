@@ -19,14 +19,12 @@ import { config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
-import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { allowedOn } from "../../lib/relations";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordChanged } from "../../platform/live/events";
-import { advanceKnockout } from "./api";
+import { advanceKnockout } from "./endpoints";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
 import {
   CompAthleteRow,
   CompGuardianRow,
@@ -52,6 +50,7 @@ import {
 import { liveView, stateWire, staffEventWire, toLogEvent, type MatchViewer } from "./match-view";
 import { getOrm } from "./orm";
 import type { MatchEventInputWire, MatchLiveWire, MatchLogWire, MatchSyncWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Match Day (plan ai-full-scope §16, M1): the match event log.
@@ -390,24 +389,27 @@ export const syncMatchEvents = api(
     }),
 );
 
-export const matchEventLog = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/fixtures/:fixtureId/events" },
-  async ({ fixtureId }: { fixtureId: string }): Promise<MatchLogWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const x = await access(em, a, fixtureId);
-        if (!x.staff && !x.record)
-          throw coded.permissionDenied(
-            "competition_match_log_is_for_teams_staff",
-            "The match log is for the team's staff",
-          );
-        return logWire(em, x, await logOf(em, x.f.id as string));
-      });
-    }),
-);
+/** Input checks of `matchEventLog`: the generated wrapper runs them after the permission check. */
+export async function prepareMatchEventLog(_req: { fixtureId: string }) {
+  if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
+}
+
+/** The body of `matchEventLog`: the generated wrapper does the session, the permission, the transaction. */
+export async function matchEventLogHandler(
+  { a, em }: ActionContext,
+  req: { fixtureId: string },
+  _prepared: Awaited<ReturnType<typeof prepareMatchEventLog>>,
+): Promise<MatchLogWire> {
+  const { fixtureId } = req;
+
+  const x = await access(em, a, fixtureId);
+  if (!x.staff && !x.record)
+    throw coded.permissionDenied(
+      "competition_match_log_is_for_teams_staff",
+      "The match log is for the team's staff",
+    );
+  return logWire(em, x, await logOf(em, x.f.id as string));
+}
 
 export const voidMatchEvent = api(
   {
@@ -470,192 +472,182 @@ export const voidMatchEvent = api(
     }),
 );
 
-interface ConfirmRequest {
+export interface ConfirmRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   fixtureId: string;
   version: number;
 }
 
-/**
- * Full time, once: the log's score and our scorers become the fixture's result (the same rules
- * as entering it by hand), under the result's version lock. A cup draw still needs its decider
- * on the result screen.
- */
-export const confirmFullTime = api(
-  {
-    expose: true,
-    auth: true,
-    method: "POST",
-    path: "/competition/fixtures/:fixtureId/full-time/confirm",
-  },
-  async (req: ConfirmRequest): Promise<MatchLogWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "confirmFullTime",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const x = await access(em, a, req.fixtureId);
-            if (!x.confirm)
-              throw coded.permissionDenied(
-                "competition_only_this_teams_coaches_or_academy_staff",
-                "Only this team's coaches or academy staff confirm full time",
-              );
-            const rows = await logOf(em, x.f.id as string);
-            if (x.f.status === "completed")
-              throw coded.failedPrecondition(
-                "competition_result_is_already_entered",
-                "The result is already entered",
-              );
-            if (x.f.status === "cancelled")
-              throw coded.failedPrecondition(
-                "competition_this_fixture_was_cancelled",
-                "This fixture was cancelled",
-              );
-            if (x.f.version !== req.version)
-              throw coded.aborted(
-                "competition_someone_else_entered_this_result_reload_and",
-                "Someone else entered this result — reload and check it",
-              );
-            const events = rows.map(toLogEvent);
-            const state = matchState(events);
-            if (state.phase !== "full_time")
-              throw coded.failedPrecondition(
-                "competition_record_full_time_first",
-                "Record full time first",
-              );
-            const cfg = sport(x.b.c.sportKey).competition;
-            if (cfg.result !== "score")
-              throw coded.failedPrecondition(
-                "competition_this_sports_result_is_entered_on_result",
-                "This sport's result is entered on the result screen",
-              );
-            const home = x.b.entries.find((e) => e.id === x.f.homeEntryId)!;
-            const oursHome = home.teamId === x.f.teamId;
-            const result = {
-              kind: "score" as const,
-              home: oursHome ? state.ours : state.theirs,
-              away: oursHome ? state.theirs : state.ours,
-              decider: null,
-            };
-            const why = scoringStrategy(sport(x.b.c.sportKey).scoring).validateResult(
-              cfg,
-              x.b.c.format as CompetitionFormat,
-              result,
-            );
-            if (why) throw coded.failedPrecondition("competition_result_invalid_input", why);
-            const { goals } = scorersFromLog(liveMatchEvents(events));
-            const scorers: Scorer[] = cfg.scorerLabel
-              ? [...goals].map(([athleteId, count]) => ({ athleteId: athleteId as never, count }))
-              : [];
-            const why2 = validateScorers(scorers, state.ours);
-            if (why2) throw coded.failedPrecondition("competition_result_invalid_input", why2);
-            const ctx = await context(em, a);
-            const f = x.b.fixtures.find((y) => y.id === x.f.id)!;
-            f.result = result;
-            f.scorers = scorers;
-            f.status = "completed";
-            f.version += 1;
-            f.resultEnteredBy = a.userID as never;
-            f.resultEnteredAt = new Date();
-            const pending: { f: FixtureRec; kind: FixtureChangedV1["kind"] }[] = [
-              { f, kind: "result" },
-            ];
-            advanceKnockout(em, a, x.b, f.round, pending);
-            settleCompetition(x.b);
-            x.b.c.updatedAt = new Date();
-            await em.flush();
-            for (const p of pending) await publishFixture(a, x.b, p.f, p.kind, ctx.teamRows);
-            const y = { ...x, f };
-            return {
-              x: y,
-              wire: await logWire(em, y, rows),
-              score: `${state.ours}–${state.theirs}`,
-            };
-          });
-          await announceMatch(a, { team: out.x.team, fixtureId: out.x.f.id as string }, [
-            {
-              eventId: null,
-              kind: "full_time_confirmed",
-              channel: null,
-              side: null,
-              athleteId: null,
-            },
-          ]);
-          await recordAudit(a, a.tenantID, {
-            action: "match.full_time_confirmed",
-            scopePath: out.x.team.scopePath,
-            target: {
-              type: "fixture",
-              id: out.x.f.id as string,
-              label: out.x.team.name,
-              parent: { type: "competition", id: out.x.b.c.id as string },
-            },
-            changes: [{ field: "score", after: out.score, class: "internal" }],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await announce(
-            recordChanged.publish(
-              recordChange(
-                a.tenantID,
-                out.x.team.scopePath,
-                "fixture",
-                out.x.f.id as string,
-                "update",
-              ),
-            ),
-          );
-          return out.wire;
-        },
-      );
-    }),
-);
+/** Input checks of `confirmFullTime`: the generated wrapper runs them after the permission check. */
+export async function prepareConfirmFullTime(_req: ConfirmRequest) {
+  if (!(await matchFlag(EVENT_LOG_FLAG))) throw off();
+}
 
-export const matchLive = api(
-  { expose: true, auth: true, method: "GET", path: "/competition/fixtures/:fixtureId/live" },
-  async ({ fixtureId }: { fixtureId: string }): Promise<MatchLiveWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!(await matchFlag(EVENT_LOG_FLAG)) || !(await matchFlag(LIVE_FLAG))) throw off();
-      const fairOn = await matchFlag(FAIR_MINUTES_FLAG);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const x = await access(em, a, fixtureId);
-        const events = (await logOf(em, x.f.id as string)).map(toLogEvent);
-        const viewer: MatchViewer =
-          x.staff || x.record
-            ? { role: "staff", notes: x.staff }
-            : x.children.size
-              ? { role: "family", children: x.children }
-              : { role: "medical" };
-        const home = x.b.entries.find((e) => e.id === x.f.homeEntryId)!;
-        const away = x.b.entries.find((e) => e.id === x.f.awayEntryId);
-        const opponent = home.teamId === x.f.teamId ? (away?.name ?? null) : home.name;
-        const names =
-          viewer.role === "family"
-            ? await namesOf(em, [...x.children], true)
-            : await namesOf(em, [...idsIn(events), ...x.squad]);
-        return liveView(viewer, {
-          fixtureId: x.f.id as string,
-          teamName: x.team.name,
-          opponent,
-          events,
-          names,
-          squad: x.squad,
-          matchLength: x.b.c.durationMin,
-          fairMinutesOn: fairOn,
-        });
-      });
-    }),
-);
+/** The body of `confirmFullTime`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function confirmFullTimeHandler(
+  { a, em }: ActionContext,
+  req: ConfirmRequest,
+  _prepared: Awaited<ReturnType<typeof prepareConfirmFullTime>>,
+) {
+  const x = await access(em, a, req.fixtureId);
+  if (!x.confirm)
+    throw coded.permissionDenied(
+      "competition_only_this_teams_coaches_or_academy_staff",
+      "Only this team's coaches or academy staff confirm full time",
+    );
+  const rows = await logOf(em, x.f.id as string);
+  if (x.f.status === "completed")
+    throw coded.failedPrecondition(
+      "competition_result_is_already_entered",
+      "The result is already entered",
+    );
+  if (x.f.status === "cancelled")
+    throw coded.failedPrecondition(
+      "competition_this_fixture_was_cancelled",
+      "This fixture was cancelled",
+    );
+  if (x.f.version !== req.version)
+    throw coded.aborted(
+      "competition_someone_else_entered_this_result_reload_and",
+      "Someone else entered this result — reload and check it",
+    );
+  const events = rows.map(toLogEvent);
+  const state = matchState(events);
+  if (state.phase !== "full_time")
+    throw coded.failedPrecondition("competition_record_full_time_first", "Record full time first");
+  const cfg = sport(x.b.c.sportKey).competition;
+  if (cfg.result !== "score")
+    throw coded.failedPrecondition(
+      "competition_this_sports_result_is_entered_on_result",
+      "This sport's result is entered on the result screen",
+    );
+  const home = x.b.entries.find((e) => e.id === x.f.homeEntryId)!;
+  const oursHome = home.teamId === x.f.teamId;
+  const result = {
+    kind: "score" as const,
+    home: oursHome ? state.ours : state.theirs,
+    away: oursHome ? state.theirs : state.ours,
+    decider: null,
+  };
+  const why = scoringStrategy(sport(x.b.c.sportKey).scoring).validateResult(
+    cfg,
+    x.b.c.format as CompetitionFormat,
+    result,
+  );
+  if (why) throw coded.failedPrecondition("competition_result_invalid_input", why);
+  const { goals } = scorersFromLog(liveMatchEvents(events));
+  const scorers: Scorer[] = cfg.scorerLabel
+    ? [...goals].map(([athleteId, count]) => ({ athleteId: athleteId as never, count }))
+    : [];
+  const why2 = validateScorers(scorers, state.ours);
+  if (why2) throw coded.failedPrecondition("competition_result_invalid_input", why2);
+  const ctx = await context(em, a);
+  const f = x.b.fixtures.find((y) => y.id === x.f.id)!;
+  f.result = result;
+  f.scorers = scorers;
+  f.status = "completed";
+  f.version += 1;
+  f.resultEnteredBy = a.userID as never;
+  f.resultEnteredAt = new Date();
+  const pending: { f: FixtureRec; kind: FixtureChangedV1["kind"] }[] = [{ f, kind: "result" }];
+  advanceKnockout(em, a, x.b, f.round, pending);
+  settleCompetition(x.b);
+  x.b.c.updatedAt = new Date();
+  await em.flush();
+  for (const p of pending) await publishFixture(a, x.b, p.f, p.kind, ctx.teamRows);
+  const y = { ...x, f };
+  const out = {
+    x: y,
+    wire: await logWire(em, y, rows),
+    score: `${state.ours}–${state.theirs}`,
+  };
+
+  return {
+    out,
+    audit: {
+      scopePath: out.x.team.scopePath,
+      target: {
+        type: "fixture",
+        id: out.x.f.id as string,
+        label: out.x.team.name,
+        parent: { type: "competition", id: out.x.b.c.id as string },
+      },
+      changes: [{ field: "score", after: out.score, class: "internal" }],
+    },
+  };
+}
+
+/** What `confirmFullTime` does between the commit and the audit line, inside the replay. */
+export async function afterCommitConfirmFullTime(
+  a: ActionContext["a"],
+  _req: ConfirmRequest,
+  out: Awaited<ReturnType<typeof confirmFullTimeHandler>>["out"],
+): Promise<void> {
+  await announceMatch(a, { team: out.x.team, fixtureId: out.x.f.id as string }, [
+    {
+      eventId: null,
+      kind: "full_time_confirmed",
+      channel: null,
+      side: null,
+      athleteId: null,
+    },
+  ]);
+}
+
+/** What `confirmFullTime` does after the transaction and the audit line: its answer is the response. */
+export async function finishConfirmFullTime(
+  out: Awaited<ReturnType<typeof confirmFullTimeHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<MatchLogWire> {
+  await announce(
+    recordChanged.publish(
+      recordChange(a.tenantID, out.x.team.scopePath, "fixture", out.x.f.id as string, "update"),
+    ),
+  );
+  return out.wire;
+}
+
+/** Input checks of `matchLive`: the generated wrapper runs them after the permission check. */
+export async function prepareMatchLive(_req: { fixtureId: string }) {
+  if (!(await matchFlag(EVENT_LOG_FLAG)) || !(await matchFlag(LIVE_FLAG))) throw off();
+  const fairOn = await matchFlag(FAIR_MINUTES_FLAG);
+  return { fairOn };
+}
+
+/** The body of `matchLive`: the generated wrapper does the session, the permission, the transaction. */
+export async function matchLiveHandler(
+  { a, em }: ActionContext,
+  req: { fixtureId: string },
+  { fairOn }: Awaited<ReturnType<typeof prepareMatchLive>>,
+): Promise<MatchLiveWire> {
+  const { fixtureId } = req;
+
+  const x = await access(em, a, fixtureId);
+  const events = (await logOf(em, x.f.id as string)).map(toLogEvent);
+  const viewer: MatchViewer =
+    x.staff || x.record
+      ? { role: "staff", notes: x.staff }
+      : x.children.size
+        ? { role: "family", children: x.children }
+        : { role: "medical" };
+  const home = x.b.entries.find((e) => e.id === x.f.homeEntryId)!;
+  const away = x.b.entries.find((e) => e.id === x.f.awayEntryId);
+  const opponent = home.teamId === x.f.teamId ? (away?.name ?? null) : home.name;
+  const names =
+    viewer.role === "family"
+      ? await namesOf(em, [...x.children], true)
+      : await namesOf(em, [...idsIn(events), ...x.squad]);
+  return liveView(viewer, {
+    fixtureId: x.f.id as string,
+    teamName: x.team.name,
+    opponent,
+    events,
+    names,
+    squad: x.squad,
+    matchLength: x.b.c.durationMin,
+    fairMinutesOn: fairOn,
+  });
+}
 
 // --- internal (subscribers) -------------------------------------------------------------------------
 

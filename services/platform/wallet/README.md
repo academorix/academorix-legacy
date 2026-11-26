@@ -1,11 +1,12 @@
 # wallet
 
-Apple Wallet and Google Wallet membership passes (row 2.21, ADR 0023). The QR is an opaque,
+Apple Wallet and Google Wallet passes (membership, staff ID, shop loyalty) (row 2.21, ADR 0023). The QR is an opaque,
 revocable token; only its SHA-256 is stored.
 
 | Endpoint | |
 | --- | --- |
 | `POST /wallet/passes` | issue a pass for me or my child: token (once), signed .pkpass (base64), Google save link; revokes the previous one |
+| `POST /wallet/passes/own` | issue my own staff ID (staff only) or shop loyalty card; revokes my previous one of that kind |
 | `GET /wallet/passes` | my passes (no token) |
 | `PUT /wallet/passes/:id/revoke` | holder, or owner / admin; idempotent |
 | `POST /internal/wallet/resolve` | internal: scanned token → pass + subject in the caller's academy; else `not_found` |

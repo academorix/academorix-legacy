@@ -91,7 +91,8 @@ export function mentionTargets(
   const mine = members.filter((m) => m.userId !== myUserId);
   const allowed = new Set(mine.map((m) => m.userId));
   const out = new Set<string>(chipIds.filter((id) => allowed.has(id)));
-  for (const id of collectMentions(body, mine, myUserId)) out.add(id);
+  // The sender takes part in the matching (`@Sam Lee` never falls back to `@Sam`), then is dropped.
+  for (const id of collectMentions(body, members, myUserId)) if (allowed.has(id)) out.add(id);
   return [...out].slice(0, 20);
 }
 

@@ -166,7 +166,7 @@ import VerifyEmail, {
 
 export { color, font, radius } from "./tokens";
 export { oklchToHex, parseOklch } from "./oklch";
-export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
+export { EMAIL_LOCALES, emailLocale, isRtl, type EmailCopy, type EmailLocale } from "./i18n";
 export { Blocks } from "./components/blocks";
 export { EVENT_NOTICE_KINDS, type EventNoticeKind } from "./emails/event-notice";
 export {

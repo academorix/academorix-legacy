@@ -29166,5 +29166,10 @@
   "console.ops.reports.view.update": "Обновить",
   "console.ops.reports.view.updateReport": "Обновить сохранённый отчёт",
   "setting.billing.addOns.trialDays": "Срок пробного периода дополнения",
-  "setting.billing.addOns.trialDays.description": "Сколько дней длится собственный пробный период академии для дополнения. Каждое дополнение можно попробовать один раз, дальше оно покупается. Стандарт — 14 дней."
+  "setting.billing.addOns.trialDays.description": "Сколько дней длится собственный пробный период академии для дополнения. Каждое дополнение можно попробовать один раз, дальше оно покупается. Стандарт — 14 дней.",
+  "console.money.r135.drawer.bankReference": "Референс банка",
+  "console.money.r135.payouts.col.bankReference": "Референс банка",
+  "console.money.alerts.body.currencyMismatch": "Платёж картой пришёл в валюте, отличной от валюты счёта, поэтому он не зачтён. Верните его в Stripe или проведите вручную в валюте счёта.",
+  "console.money.r135.drawer.bankReferenceNone": "Банк пока не передал его",
+  "console.money.alerts.kind.currencyMismatch": "Платёж картой в другой валюте"
 }

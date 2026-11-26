@@ -29166,5 +29166,10 @@
   "console.ops.reports.view.update": "Update",
   "console.ops.reports.view.updateReport": "Update saved report",
   "setting.billing.addOns.trialDays.description": "How many days an academy's own trial of an add-on runs. Each academy can try each add-on once; after that it is bought. The standard is 14 days.",
-  "setting.billing.addOns.trialDays": "Add-on trial length"
+  "setting.billing.addOns.trialDays": "Add-on trial length",
+  "console.money.r135.drawer.bankReference": "Bank reference",
+  "console.money.alerts.body.currencyMismatch": "A card payment arrived in a different currency from its invoice, so it was not applied. Refund it in Stripe, or book it by hand in the invoice's currency.",
+  "console.money.r135.drawer.bankReferenceNone": "Not given by your bank yet",
+  "console.money.alerts.kind.currencyMismatch": "Card payment in another currency",
+  "console.money.r135.payouts.col.bankReference": "Bank reference"
 }

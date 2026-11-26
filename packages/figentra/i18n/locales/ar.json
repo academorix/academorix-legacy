@@ -29166,5 +29166,10 @@
   "console.ops.reports.view.update": "تحديث",
   "console.ops.reports.view.updateReport": "تحديث التقرير المحفوظ",
   "setting.billing.addOns.trialDays": "مدة تجربة الإضافة",
-  "setting.billing.addOns.trialDays.description": "عدد أيام تجربة الأكاديمية لإضافة بنفسها. يمكن لكل أكاديمية تجربة كل إضافة مرة واحدة، وبعدها تُشترى. المعتاد 14 يومًا."
+  "setting.billing.addOns.trialDays.description": "عدد أيام تجربة الأكاديمية لإضافة بنفسها. يمكن لكل أكاديمية تجربة كل إضافة مرة واحدة، وبعدها تُشترى. المعتاد 14 يومًا.",
+  "console.money.r135.drawer.bankReferenceNone": "لم يقدّمه بنكك بعد",
+  "console.money.alerts.kind.currencyMismatch": "دفعة بطاقة بعملة مختلفة",
+  "console.money.r135.drawer.bankReference": "مرجع البنك",
+  "console.money.r135.payouts.col.bankReference": "مرجع البنك",
+  "console.money.alerts.body.currencyMismatch": "وصلت دفعة بطاقة بعملة تختلف عن عملة فاتورتها، فلم تُطبَّق عليها. استردها في Stripe أو سجّلها يدويًا بعملة الفاتورة."
 }

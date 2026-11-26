@@ -1,6 +1,5 @@
 import { isApiError } from "@academorix/api";
 import { ApiProvider, useSupportSession } from "@academorix/api/react";
-import { Toast, toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -16,12 +15,14 @@ import { AppShell } from "./components/app-shell";
 import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
+import { FeedbackSettingsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
+import { notify, NotifyRegion } from "./lib/notify";
 import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
@@ -214,7 +215,7 @@ export function App() {
         <OpsI18n>
           <RouterProvider router={router} />
           <StepUpDialog />
-          <Toast.Provider placement="bottom end" />
+          <NotifyRegion />
         </OpsI18n>
       </ApiProvider>
     </QueryClientProvider>
@@ -264,7 +265,7 @@ function Shell() {
     if (out === "ended") return;
     signedOutByUser.current = false;
     // Still signed in on the server: say so instead of pretending, and stay where we are.
-    toast.danger(t("ops.signOut.failed"), {
+    notify.danger(t("ops.signOut.failed"), {
       description: out.failed instanceof Error ? out.failed.message : undefined,
     });
   }
@@ -341,6 +342,7 @@ function OperatorGate({
             onExpiry={reread}
           />
         ) : null}
+        <FeedbackSettingsBridge />
         <Outlet />
       </AppShell>
     </ReasonRuleProvider>

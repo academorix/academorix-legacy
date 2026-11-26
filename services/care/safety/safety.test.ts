@@ -4,9 +4,10 @@ import {
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
+import { auditRecorded } from "../../platform/audit/events";
 import { authAs, grant, idem } from "../../lib/testing";
 import { ADULT_DECIDES_AI } from "./core";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
@@ -979,10 +980,28 @@ describe("emergency broadcast + roll-call", () => {
     expect((await settled(w, b.id)).rollCall.total).toBeGreaterThanOrEqual(2);
     const mine = await safety.myEmergencyAlerts({ authData: w.guardian });
     expect(mine.alerts[0]!.athleteNames).toEqual(["Adam"]);
+    const audits = vi.spyOn(auditRecorded, "publish");
     await safety.acknowledgeEmergency(
       { idempotencyKey: idem(), broadcastId: b.id, status: "safe" },
       { authData: w.guardian },
     );
+    // ACA-2369: the guardian's own answer is audited per child (status words, never the note);
+    // the same answer again records nothing new.
+    const answered = () =>
+      audits.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.action === "emergency.acknowledged" && m.target.id === b.id);
+    expect(answered()).toHaveLength(1);
+    expect(answered()[0]!.target.athleteId).toMatch(/^ath_/);
+    expect(answered()[0]!.changes).toEqual([
+      { field: "ackStatus", before: null, after: "safe", class: "internal" },
+    ]);
+    await safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId: b.id, status: "safe", note: "All fine" },
+      { authData: w.guardian },
+    );
+    expect(answered()).toHaveLength(1);
+    audits.mockRestore();
     const after = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
     expect(after.rollCall.acknowledged).toBe(1);
     await safety.closeEmergencyBroadcast(

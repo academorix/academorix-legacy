@@ -41,6 +41,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { UNKNOWN_PLAN_STATUS } from "../../lib/app-gate";
 import { assertPlanRoom } from "../../lib/plan-limits";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
@@ -87,18 +88,38 @@ export interface PlanState {
   offerGrantedAt?: Date | null;
 }
 
-/** The plan of the tenant `em` is bound to; null = no plan record (sales-provisioned: no limits). */
-export async function planOf(em: EntityManager, now = new Date()): Promise<PlanState | null> {
+/**
+ * The plan record of the tenant `em` is bound to: `state` null with `unknownPlan` false = no plan
+ * record (sales-provisioned: no limits); `state` null with `unknownPlan` true = a record whose plan
+ * id this build does not know (lead row PL-5a: the app gate refuses it, plan limits do not).
+ */
+export async function planRecordOf(
+  em: EntityManager,
+  now = new Date(),
+): Promise<{ state: PlanState | null; unknownPlan: boolean }> {
   const row = await em.findOne(TenantPlanRow, {});
-  if (!row || !isAcademyPlanId(row.plan)) return null;
+  if (!row) return { state: null, unknownPlan: false };
+  if (!isAcademyPlanId(row.plan)) return { state: null, unknownPlan: true };
   const stored = isAcademyPlanStatus(row.status) ? row.status : "active";
   return {
-    plan: row.plan,
-    status: effectivePlanStatus(stored, row.trialEndsAt ?? null, now),
-    trialEndsAt: row.trialEndsAt ?? null,
-    offer: row.offer ?? null,
-    offerGrantedAt: row.offerGrantedAt ?? null,
+    state: {
+      plan: row.plan,
+      status: effectivePlanStatus(stored, row.trialEndsAt ?? null, now),
+      trialEndsAt: row.trialEndsAt ?? null,
+      offer: row.offer ?? null,
+      offerGrantedAt: row.offerGrantedAt ?? null,
+    },
+    unknownPlan: false,
   };
+}
+
+/**
+ * The plan of the tenant `em` is bound to; null = no plan record (sales-provisioned: no limits),
+ * and also a record with a plan id this build does not know (every limit treats both alike; only
+ * the plan view tells them apart, `planRecordOf`).
+ */
+export async function planOf(em: EntityManager, now = new Date()): Promise<PlanState | null> {
+  return (await planRecordOf(em, now)).state;
 }
 
 export async function liveBranchCount(em: EntityManager): Promise<number> {
@@ -243,7 +264,10 @@ export async function pricingQuoteOf(
 export interface AcademyPlanWire {
   plan: string | null;
   name: string;
-  /** trialing | active | read_only; null with no plan record (sales-provisioned). */
+  /**
+   * trialing | active | read_only; null with no plan record (sales-provisioned); `unknown_plan`
+   * (with `plan` null) when the record names a plan id this build does not know (PL-5a).
+   */
   status: string | null;
   /** ISO time the trial ends (also kept after it ended); null when there was no trial. */
   trialEndsAt: string | null;
@@ -339,8 +363,12 @@ export function planPrices(
   );
 }
 
+/** The plan view's `status`: the plan's, else `unknown_plan` for an unrecognised plan id (PL-5a), else null. */
+export const planStatusWire = (s: PlanState | null, unknownPlan: boolean): string | null =>
+  s?.status ?? (unknownPlan ? UNKNOWN_PLAN_STATUS : null);
+
 export async function planView(em: EntityManager, now = new Date()): Promise<AcademyPlanWire> {
-  const s = await planOf(em, now);
+  const { state: s, unknownPlan } = await planRecordOf(em, now);
   const def = s ? ACADEMY_PLANS[s.plan] : null;
   const trialing = s?.status === "trialing";
   const sub = await subscriptionRow(em);
@@ -350,7 +378,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   return {
     plan: s?.plan ?? null,
     name: def?.name ?? "Custom",
-    status: s?.status ?? null,
+    status: planStatusWire(s, unknownPlan),
     trialEndsAt: s?.trialEndsAt?.toISOString() ?? null,
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,

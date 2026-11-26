@@ -9,17 +9,17 @@
   "secret"
  ],
  "summary": {
-  "services": 40,
-  "servicesWithClasses": 4,
-  "entities": 351,
-  "fields": 4042,
-  "classed": 306,
+  "services": 42,
+  "servicesWithClasses": 5,
+  "entities": 363,
+  "fields": 4208,
+  "classed": 451,
   "missing": 0,
   "unknown": 0,
   "byClass": {
-   "public": 2,
-   "internal": 261,
-   "personal": 13,
+   "public": 6,
+   "internal": 389,
+   "personal": 26,
    "special": 28,
    "secret": 2
   }
@@ -212,6 +212,65 @@
      "missing": [],
      "unknown": []
     },
+    "HireExtraRow": {
+     "table": "hire_extras",
+     "fields": {
+      "active": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "kind": "public",
+      "name": "public",
+      "priceMinor": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceIds": "internal",
+      "tenantId": "internal",
+      "unit": "public",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireQuoteRow": {
+     "table": "hire_quotes",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "currency": "internal",
+      "depositMinor": "internal",
+      "endsAt": "internal",
+      "hirerEmail": "personal",
+      "hirerName": "personal",
+      "hirerOrganisation": "personal",
+      "hirerPhone": "personal",
+      "id": "internal",
+      "kind": "internal",
+      "lines": "internal",
+      "minorsTakePart": "internal",
+      "number": "internal",
+      "payToConfirmBps": "internal",
+      "replacedBy": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceId": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "totals": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "validUntil": "internal",
+      "vatMode": "internal",
+      "vatRateBps": "internal",
+      "version": "internal",
+      "year": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "HireSeriesRow": {
      "table": "facility_hire_series",
      "fields": {
@@ -236,6 +295,25 @@
       "status": "internal",
       "tenantId": "internal",
       "title": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireTermsRow": {
+     "table": "hire_terms",
+     "fields": {
+      "ending": "internal",
+      "leadMaxDays": "internal",
+      "leadMinHours": "internal",
+      "maxMinutes": "internal",
+      "minMinutes": "internal",
+      "resourceId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
       "version": "internal"
      },
      "missing": [],
@@ -304,6 +382,11 @@
    "entities": 21,
    "fields": 313
   },
+  "academy/planner": {
+   "file": null,
+   "entities": 2,
+   "fields": 19
+  },
   "academy/scheduling": {
    "file": null,
    "entities": 16,
@@ -313,6 +396,149 @@
    "file": null,
    "entities": 5,
    "fields": 54
+  },
+  "academy/workforce": {
+   "file": "services/academy/workforce/field-classes.ts",
+   "entities": {
+    "AssignmentRow": {
+     "table": "workforce_assignments",
+     "fields": {
+      "assignedBy": "internal",
+      "createdAt": "internal",
+      "id": "internal",
+      "shiftId": "internal",
+      "staffId": "internal",
+      "status": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "AvailabilityRow": {
+     "table": "workforce_availability",
+     "fields": {
+      "available": "internal",
+      "createdAt": "internal",
+      "fromMinute": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "note": "personal",
+      "onDate": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "toMinute": "internal",
+      "updatedAt": "internal",
+      "weekday": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ClockEventRow": {
+     "table": "workforce_clock_events",
+     "fields": {
+      "at": "internal",
+      "atVenue": "personal",
+      "createdAt": "internal",
+      "distanceM": "personal",
+      "enteredBy": "internal",
+      "flags": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "method": "internal",
+      "phoneSeenAt": "internal",
+      "proof": "internal",
+      "reason": "personal",
+      "recordedOffline": "internal",
+      "shiftId": "internal",
+      "staffId": "internal",
+      "tenantId": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LeaveBalanceRow": {
+     "table": "workforce_leave_balances",
+     "fields": {
+      "createdAt": "internal",
+      "entitledDays": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "setBy": "internal",
+      "staffId": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "year": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "LeaveRequestRow": {
+     "table": "workforce_leave_requests",
+     "fields": {
+      "createdAt": "internal",
+      "days": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decisionNote": "personal",
+      "fromDate": "internal",
+      "id": "internal",
+      "kind": "personal",
+      "note": "personal",
+      "staffId": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "toDate": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "ShiftRow": {
+     "table": "workforce_shifts",
+     "fields": {
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "endsAt": "internal",
+      "id": "internal",
+      "note": "internal",
+      "offSite": "internal",
+      "remoteAllowed": "internal",
+      "role": "internal",
+      "startsAt": "internal",
+      "status": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "SwapRow": {
+     "table": "workforce_swaps",
+     "fields": {
+      "createdAt": "internal",
+      "decidedAt": "internal",
+      "decidedBy": "internal",
+      "decisionNote": "personal",
+      "fromStaffId": "internal",
+      "id": "internal",
+      "kind": "internal",
+      "offeredShiftId": "internal",
+      "reason": "personal",
+      "respondedAt": "internal",
+      "respondedBy": "internal",
+      "shiftId": "internal",
+      "state": "internal",
+      "tenantId": "internal",
+      "toStaffId": "internal",
+      "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    }
+   },
+   "unknownEntities": []
   },
   "care/documents": {
    "file": null,
@@ -477,7 +703,7 @@
   "comms/community": {
    "file": null,
    "entities": 14,
-   "fields": 175
+   "fields": 176
   },
   "comms/marketing": {
    "file": null,
@@ -716,7 +942,7 @@
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 100
+   "fields": 101
   },
   "platform/verification": {
    "file": null,

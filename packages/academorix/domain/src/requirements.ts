@@ -1,0 +1,389 @@
+/*
+ * Self-service requirements (ACA-2165): everything an academy owes Academorix before it goes
+ * live, as one list with a status per item. Pure rules, shared by the tenancy service (which
+ * stores and decides), the console (which renders) and the Ops review queue. The server's answer
+ * is the truth: the console never recomputes the gate.
+ *
+ * Three sources of an item's status:
+ *   agreement  an in-app acceptance (version, signer, time, document hash), never a line of text
+ *   review     a person at Academorix approves what the academy submitted (Ops review queue)
+ *   derived    read from another service (payouts, background checks, the safeguarding lead)
+ *
+ * Didit (automated identity and business checks) stays OFF until its safety checks pass and the
+ * owner says yes; until then every `review` item is decided by a person.
+ */
+
+/*
+ * The key unions are written out (not `(typeof LIST)[number]`): Encore's parser reads these types
+ * when a service's API signature names them and does not resolve an indexed access on a const.
+ */
+export type RequirementsKind = "academy" | "single_coach" | "school";
+export const REQUIREMENTS_KINDS: readonly RequirementsKind[] = [
+  "academy",
+  "single_coach",
+  "school",
+];
+
+/** A stored business type's requirements kind; anything but a school or a single coach is an academy. */
+export function requirementsKindOf(businessType: string | null | undefined): RequirementsKind {
+  if (businessType === "school") return "school";
+  if (businessType === "single_coach") return "single_coach";
+  return "academy";
+}
+
+export type RequirementKey =
+  | "terms"
+  | "dpa"
+  | "founding_agreement"
+  | "privacy_notice"
+  | "trade_licence"
+  | "owner_identity"
+  | "coach_identity"
+  | "signatory_authority"
+  | "payout_details"
+  | "sms_sender_name"
+  | "staff_background_checks"
+  | "safeguarding_lead";
+export const REQUIREMENT_KEYS: readonly RequirementKey[] = [
+  "terms",
+  "dpa",
+  "founding_agreement",
+  "privacy_notice",
+  "trade_licence",
+  "owner_identity",
+  "coach_identity",
+  "signatory_authority",
+  "payout_details",
+  "sms_sender_name",
+  "staff_background_checks",
+  "safeguarding_lead",
+];
+
+export type RequirementSource = "agreement" | "review" | "derived";
+
+export const REQUIREMENT_SOURCE: Readonly<Record<RequirementKey, RequirementSource>> = {
+  terms: "agreement",
+  dpa: "agreement",
+  founding_agreement: "agreement",
+  privacy_notice: "agreement",
+  trade_licence: "review",
+  owner_identity: "review",
+  coach_identity: "review",
+  signatory_authority: "review",
+  sms_sender_name: "review",
+  payout_details: "derived",
+  staff_background_checks: "derived",
+  safeguarding_lead: "derived",
+};
+
+/** The agreement an item records (the item's key is the agreement's kind). */
+export type AgreementKind = "terms" | "dpa" | "founding_agreement" | "privacy_notice";
+export const AGREEMENT_KINDS: readonly AgreementKind[] = [
+  "terms",
+  "dpa",
+  "founding_agreement",
+  "privacy_notice",
+];
+export const isAgreementKind = (k: string): k is AgreementKind =>
+  (AGREEMENT_KINDS as readonly string[]).includes(k);
+
+/** The items a person at Academorix reviews: what the academy uploads or types. */
+export type ReviewKey =
+  | "trade_licence"
+  | "owner_identity"
+  | "coach_identity"
+  | "signatory_authority"
+  | "sms_sender_name";
+export const REVIEW_KEYS: readonly ReviewKey[] = [
+  "trade_licence",
+  "owner_identity",
+  "coach_identity",
+  "signatory_authority",
+  "sms_sender_name",
+];
+export const isReviewKey = (k: string): k is ReviewKey =>
+  (REVIEW_KEYS as readonly string[]).includes(k);
+
+/**
+ * The review items that make an academy "verified" (identity and business). The SMS sender name is
+ * reviewed too but is a messaging registration, not part of the badge or of the go-live gate.
+ */
+export const VERIFICATION_KEYS: readonly ReviewKey[] = [
+  "trade_licence",
+  "owner_identity",
+  "coach_identity",
+  "signatory_authority",
+];
+
+/**
+ * Status of one item. `todo` until the academy acts; `in_review` while it waits for a person;
+ * `changes_requested` (ask again) and `rejected` both carry the reviewer's reason and let the
+ * academy submit again; `done` is final until something is withdrawn.
+ */
+export type RequirementStatus = "todo" | "in_review" | "changes_requested" | "rejected" | "done";
+
+export type ReviewDecision = "approve" | "ask_again" | "reject";
+export const REVIEW_DECISIONS: readonly ReviewDecision[] = ["approve", "ask_again", "reject"];
+
+/** The status a decision leaves behind. */
+export const DECISION_STATUS: Readonly<Record<ReviewDecision, RequirementStatus>> = {
+  approve: "done",
+  ask_again: "changes_requested",
+  reject: "rejected",
+};
+
+/** A reason is required to ask again or reject (the academy reads it); an approval needs none. */
+export const decisionNeedsReason = (d: ReviewDecision): boolean => d !== "approve";
+
+/** The academy may submit (again) from these states. */
+export function canSubmit(status: RequirementStatus): boolean {
+  return status === "todo" || status === "changes_requested" || status === "rejected";
+}
+
+/** A person may decide only an item that is waiting for review. */
+export function canDecide(status: RequirementStatus): boolean {
+  return status === "in_review";
+}
+
+/** What an academy of this kind owes, in the order the page shows it. */
+export interface RequirementSpec {
+  key: RequirementKey;
+  /** Counts toward the go-live gate (the verification set, the agreements, the safeguarding lead). */
+  gates: boolean;
+}
+
+export interface RequirementFacts {
+  /** The academy takes card payments (`onlinePayments`): payout details, and a single coach's licence. */
+  cardPayments: boolean;
+  /** A founding offer applies to the academy: the founding agreement is signed as an order form. */
+  foundingOffer: boolean;
+}
+
+/**
+ * The requirement keys of a kind, in display order.
+ * - academy: all of them (payout details only with card payments, as the Stripe steps).
+ * - single coach: their own identity replaces the company check; a trade licence or permit and
+ *   payout details only when they take card payments.
+ * - school: the terms, a signatory with an authority letter, the safeguarding lead; no payout
+ *   details, no company licence, no founding offer.
+ */
+export function requirementSpecs(kind: RequirementsKind, f: RequirementFacts): RequirementSpec[] {
+  const gated = (key: RequirementKey): RequirementSpec => ({ key, gates: true });
+  const open = (key: RequirementKey): RequirementSpec => ({ key, gates: false });
+  const agreements = (): RequirementSpec[] => [
+    gated("terms"),
+    gated("dpa"),
+    ...(f.foundingOffer && kind !== "school" ? [gated("founding_agreement")] : []),
+    gated("privacy_notice"),
+  ];
+  if (kind === "school")
+    return [
+      ...agreements(),
+      gated("signatory_authority"),
+      gated("safeguarding_lead"),
+      open("sms_sender_name"),
+    ];
+  if (kind === "single_coach")
+    return [
+      ...agreements(),
+      gated("coach_identity"),
+      ...(f.cardPayments ? [gated("trade_licence"), open("payout_details")] : []),
+      open("sms_sender_name"),
+      gated("safeguarding_lead"),
+      open("staff_background_checks"),
+    ];
+  return [
+    ...agreements(),
+    gated("trade_licence"),
+    gated("owner_identity"),
+    ...(f.cardPayments ? [open("payout_details")] : []),
+    open("sms_sender_name"),
+    open("staff_background_checks"),
+    gated("safeguarding_lead"),
+  ];
+}
+
+export interface RequirementItemState {
+  key: RequirementKey;
+  status: RequirementStatus;
+}
+
+export interface RequirementRow extends RequirementSpec {
+  source: RequirementSource;
+  status: RequirementStatus;
+}
+
+/** The list the page shows: each spec with its source and its current status (`todo` if none). */
+export function requirementRows(
+  kind: RequirementsKind,
+  f: RequirementFacts,
+  states: readonly RequirementItemState[],
+): RequirementRow[] {
+  const by = new Map(states.map((s) => [s.key, s.status] as const));
+  return requirementSpecs(kind, f).map((s) => ({
+    ...s,
+    source: REQUIREMENT_SOURCE[s.key],
+    status: by.get(s.key) ?? "todo",
+  }));
+}
+
+/** "Verified academy": every verification item the kind needs is approved (and there is one). */
+export function isVerified(rows: readonly RequirementRow[]): boolean {
+  const need = rows.filter((r) => (VERIFICATION_KEYS as readonly string[]).includes(r.key));
+  return need.length > 0 && need.every((r) => r.status === "done");
+}
+
+/** The three groups the go-live gate names. */
+export type GateGroup = "verification" | "agreements" | "safeguardingLead";
+
+export interface GoLiveGate {
+  /** Every gating item is done. */
+  open: boolean;
+  /** The groups still open, in the order they are shown. */
+  blocked: GateGroup[];
+  /** The first gating item that is not done, for the deep link. */
+  firstOpen: RequirementKey | null;
+}
+
+const GROUP_OF: Readonly<Partial<Record<RequirementKey, GateGroup>>> = {
+  terms: "agreements",
+  dpa: "agreements",
+  founding_agreement: "agreements",
+  privacy_notice: "agreements",
+  trade_licence: "verification",
+  owner_identity: "verification",
+  coach_identity: "verification",
+  signatory_authority: "verification",
+  safeguarding_lead: "safeguardingLead",
+};
+
+/** The go-live gate group a requirement belongs to; null for the items that never block. */
+export const gateGroupOf = (key: RequirementKey): GateGroup | null => GROUP_OF[key] ?? null;
+
+/** Go live waits for verification, the agreements and the safeguarding lead (ACA-2165 item 4). */
+export function goLiveGate(rows: readonly RequirementRow[]): GoLiveGate {
+  const open = rows.filter((r) => r.gates && r.status !== "done");
+  const order: GateGroup[] = ["verification", "agreements", "safeguardingLead"];
+  const blocked = order.filter((g) => open.some((r) => GROUP_OF[r.key] === g));
+  return { open: open.length === 0, blocked, firstOpen: open[0]?.key ?? null };
+}
+
+/**
+ * The review items' payload an academy submits, as far as the rules go: a document item needs a
+ * file, the SMS sender name needs a valid name, an identity item needs the masked number's last
+ * four. Returns the reason a submission is refused, or null.
+ */
+export const SMS_SENDER_NAME = /^[A-Za-z][A-Za-z0-9 ]{1,9}[A-Za-z0-9]$/;
+
+export interface ReviewSubmission {
+  fileIds?: readonly string[];
+  /** The last four characters of an identity document's number (never the whole number). */
+  numberLast4?: string;
+  /** The SMS sender name, or the authorised signatory's name. */
+  text?: string;
+}
+
+export function submissionProblem(key: ReviewKey, s: ReviewSubmission): string | null {
+  const files = s.fileIds?.length ?? 0;
+  switch (key) {
+    case "trade_licence":
+      return files > 0 ? null : "requirements_file_needed";
+    case "owner_identity":
+    case "coach_identity":
+      if (files === 0) return "requirements_file_needed";
+      return /^[A-Za-z0-9]{4}$/.test(s.numberLast4 ?? "") ? null : "requirements_number_last4";
+    case "signatory_authority":
+      if (files === 0) return "requirements_file_needed";
+      return (s.text ?? "").trim().length >= 2 ? null : "requirements_signatory_name";
+    case "sms_sender_name":
+      return SMS_SENDER_NAME.test((s.text ?? "").trim()) ? null : "requirements_sender_name";
+  }
+}
+
+/** The identity number as the academy and the reviewer see it: dots and the last four. */
+export const maskedLast4 = (last4: string): string => `•••• ${last4.slice(-4)}`;
+
+/*
+ * The documents an academy accepts in the app. `sha256` is the hash of the approved source file
+ * (docs/legal/v1.0/SHA256SUMS); the server records it with the acceptance, so the record names the
+ * exact text. The founding agreement (the order form) is not in the repository: its version, hash
+ * and link are platform settings (`legal.foundingAgreement.*`) the owner sets when the signed-off
+ * text is published; until then it cannot be accepted (`requirements_agreement_unavailable`).
+ */
+export const LEGAL_VERSION = "1.0";
+export type LegalLocale = "en" | "ar";
+export const LEGAL_LOCALES: readonly LegalLocale[] = ["en", "ar"];
+export const isLegalLocale = (l: string): l is LegalLocale =>
+  (LEGAL_LOCALES as readonly string[]).includes(l);
+
+export interface AgreementDocument {
+  kind: AgreementKind;
+  version: string;
+  locale: LegalLocale;
+  sha256: string;
+  /** The public page that shows the text the hash covers. */
+  path: string;
+}
+
+export const LEGAL_DOCUMENTS: readonly AgreementDocument[] = [
+  doc(
+    "terms",
+    "en",
+    "8892da38a29c3b6f9f618f49644c49faefd05925a406f4a808904aad0070caf2",
+    "/legal/terms",
+  ),
+  doc(
+    "terms",
+    "ar",
+    "db2e11ed84d9b67617a0002a04bf7f66f671e66aac0bda853191aad821ad969b",
+    "/legal/terms",
+  ),
+  doc(
+    "dpa",
+    "en",
+    "f3f13e94aaa19dffe04a1dd65fc2a3c47cde4c18fbc805450d519b64d7ab78b5",
+    "/legal/dpa",
+  ),
+  doc(
+    "dpa",
+    "ar",
+    "4567ea3af205e52b2f32b755ac71c9a100336e2de6c0ada7980a03905c659d56",
+    "/legal/dpa",
+  ),
+  doc(
+    "privacy_notice",
+    "en",
+    "086530d025da7c9316c869d43ad64988e972db4c39a395c520d8ad47d84db2e3",
+    "/legal/privacy",
+  ),
+  doc(
+    "privacy_notice",
+    "ar",
+    "eae7096a030e0f5594b991a12e6633de4c5429a3cfe615500b416de47a8c0162",
+    "/legal/privacy",
+  ),
+];
+
+function doc(
+  kind: AgreementKind,
+  locale: LegalLocale,
+  sha256: string,
+  path: string,
+): AgreementDocument {
+  return { kind, version: LEGAL_VERSION, locale, sha256, path };
+}
+
+/** The in-repo document for a kind, version and locale, or null (the founding agreement is a setting). */
+export function legalDocument(
+  kind: AgreementKind,
+  version: string,
+  locale: LegalLocale,
+): AgreementDocument | null {
+  return (
+    LEGAL_DOCUMENTS.find((d) => d.kind === kind && d.version === version && d.locale === locale) ??
+    null
+  );
+}
+
+/** A SHA-256 as 64 lowercase hex characters. */
+export const isSha256 = (s: string): boolean => /^[0-9a-f]{64}$/.test(s);

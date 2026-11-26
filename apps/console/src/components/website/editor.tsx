@@ -2,10 +2,13 @@ import type { SiteEditorV2View } from "@academorix/api";
 import { useSitePreview } from "@academorix/api/react";
 import {
   SITE_LIMITS,
+  SITE_POLICY_PATHS,
+  SITE_POLICY_TITLES,
   SITE_V2_LIMITS,
   siteChanges,
   type SiteDocumentV2,
   type SiteLocale,
+  type SitePolicyKind,
   type SiteSectionKindV2,
 } from "@academorix/domain";
 import { Button, Tabs } from "@heroui/react";
@@ -16,6 +19,8 @@ import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { EmptyState, errorSentence, Notice, notify, useShortcut } from "@/components/platform";
+import { WorkSurfaceSheet, useWorkSurfaceSheet } from "@/components/platform/shell/work-surface";
+import { workPanelMode } from "@/components/platform/shell/work-surface-model";
 import { useT } from "@/lib/i18n";
 
 import { DesignTab } from "./design-tab";
@@ -34,6 +39,7 @@ import { useSharedWebsiteDraft } from "./use-shared-website-draft";
 import { useWebsiteDraft, type WebsiteDraft } from "./use-website-draft";
 import {
   addPage,
+  addPolicyPage,
   addSection,
   changeCount,
   duplicateSection,
@@ -139,6 +145,8 @@ function EditorBody({
   const idTag = draft.shared?.idTag;
   const phone = useMediaQuery("(max-width: 639px)");
   const wide = useMediaQuery("(min-width: 1024px)");
+  // The end panel: docked from 1024 px, a side drawer from 1000, a bottom sheet below (W10).
+  const panelMode = workPanelMode({ phone, sheet: useWorkSurfaceSheet(), dock: wide });
 
   const [langChoice, setLang] = useState<SiteLocale>(doc.defaultLocale);
   const lang = doc.locales.includes(langChoice) ? langChoice : doc.defaultLocale;
@@ -247,6 +255,20 @@ function EditorBody({
 
   const onAddPage = () => {
     const r = addPage(draft.latest(), SITE_LIMITS.pages, idTag, draft.shared?.takenIds());
+    if (!r) return;
+    edit(() => r.doc);
+    setPageId(r.pageId);
+    setSelection({ type: "page", id: r.pageId });
+  };
+
+  const onAddPolicy = (kind: SitePolicyKind) => {
+    const r = addPolicyPage(
+      draft.latest(),
+      { path: SITE_POLICY_PATHS[kind], title: SITE_POLICY_TITLES[kind] },
+      { pages: SITE_LIMITS.pages, menuLinks: SITE_LIMITS.menuLinks },
+      idTag,
+      draft.shared?.takenIds(),
+    );
     if (!r) return;
     edit(() => r.doc);
     setPageId(r.pageId);
@@ -367,6 +389,7 @@ function EditorBody({
                       pageId={page.id}
                       selection={selection}
                       onAddPage={onAddPage}
+                      onAddPolicy={onAddPolicy}
                       onAddSection={() => setLibraryOpen(true)}
                       onOpenPage={(id) => {
                         setPageId(id);
@@ -429,7 +452,7 @@ function EditorBody({
             )}
           </main>
 
-          {!phone && wide ? (
+          {panelMode === "dock" ? (
             <aside
               aria-label={t("console.website.panel.end")}
               className="w-[340px] shrink-0 overflow-y-auto border-s border-separator bg-surface p-3"
@@ -439,8 +462,8 @@ function EditorBody({
           ) : null}
         </div>
 
-        {/* Narrower than 1024 px: the selection's settings open as a drawer. */}
-        {!phone && !wide ? (
+        {/* 1000 to 1023 px: the selection's settings open as a drawer. */}
+        {panelMode === "drawer" ? (
           <OverlaySheet
             ariaLabel={t("console.website.panel.end")}
             isOpen={selection !== null}
@@ -451,6 +474,17 @@ function EditorBody({
               {endPanel}
             </ResourceDrawer>
           </OverlaySheet>
+        ) : null}
+        {/* Below 1000 px: one bottom sheet, opening at half so the preview stays in sight. */}
+        {panelMode === "sheet" ? (
+          <WorkSurfaceSheet
+            ariaLabel={t("console.website.panel.end")}
+            isOpen={selection !== null}
+            testId="website-end-sheet"
+            onOpenChange={(open) => !open && setSelection(null)}
+          >
+            <div className="px-4 pt-1">{endPanel}</div>
+          </WorkSurfaceSheet>
         ) : null}
 
         <SectionLibrary

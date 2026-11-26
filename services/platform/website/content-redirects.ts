@@ -343,6 +343,8 @@ export const updateWebsiteRedirect = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The operator is authorised above; the not-found is the redirect's
+          // own existence.
           const db = await loadRedirectRows();
           const cur = db.find((r) => r.id === req.id);
           if (!cur) throw coded.notFound("website_not_found", "no redirect with that id");
@@ -415,6 +417,8 @@ export const deleteWebsiteRedirect = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The operator is authorised above; the not-found is the redirect's
+          // own existence.
           const gone = await withGlobal(await getOrm(), async (em) => {
             const rows = await em.execute<{ from_path: string; to_path: string }[]>(
               `DELETE FROM website_redirects WHERE id = ? RETURNING from_path, to_path`,

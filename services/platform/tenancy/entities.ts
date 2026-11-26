@@ -127,6 +127,12 @@ export const TenantRow = defineEntity({
     defaultLocale: p.text().nullable(),
     /** When the owner pressed Go live (readiness.ts); null = setup mode (nothing reaches families). */
     liveAt: p.datetime().columnType("timestamptz").nullable(),
+    /**
+     * "Verified academy" (ACA-2165, migration 49): when every verification item its kind needs was
+     * approved by a person at Academorix; cleared when one stops being approved. Set only by
+     * requirements-ops.ts in the decision's transaction.
+     */
+    verifiedAt: p.datetime().columnType("timestamptz").nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
   },
 });

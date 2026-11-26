@@ -43,6 +43,29 @@ export interface SupportActivityEntryWire {
   redacted: boolean;
 }
 
+/** One request support served in an academy (the Ops workbench's request log, ACA-2445). */
+export interface OperatorRequestLogEntryWire {
+  id: string;
+  at: string;
+  /** Null while the request is still running (or it never finished). */
+  endedAt: string | null;
+  method: string;
+  service: string;
+  /** The route without its query; a special-category route shows only its service. */
+  route: string;
+  /** `ok`, `error:<code>`, `refused:financial`; null when unfinished. */
+  outcome: string | null;
+  redacted: boolean;
+  sessionId: string;
+  grantId: string;
+}
+
+export interface OperatorRequestLogWire {
+  /** Newest first. */
+  entries: OperatorRequestLogEntryWire[];
+  nextCursor: string | null;
+}
+
 export interface SupportActivityWire {
   grant: SupportGrantWire;
   sessions: {
@@ -554,6 +577,42 @@ export interface OperatorReleaseWire {
   /** Below this, the app must update before use. */
   forceUpdateBelow: string;
   updateUrl: string | null;
+}
+
+/** Where a "Live now" block on Ops → Releases reads from (ACA-2433). */
+export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas";
+
+/**
+ * One live line (ACA-2433), as the provider says it: the App Store's version on sale or in review,
+ * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+ */
+export interface OperatorLiveReleaseEntryWire {
+  kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel";
+  /** The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store. */
+  name: string | null;
+  /** Marketing version / version name / Worker tag / EAS runtime version. */
+  version: string | null;
+  /** Build number / version codes / Worker version id / EAS update group (short). */
+  build: string | null;
+  /** The provider's own state word (WAITING_FOR_REVIEW, completed, deployment, the EAS branch). */
+  status: string | null;
+  /** Provider free text cut to one line (a release message), or a Play staged-rollout share. */
+  detail: string | null;
+  platforms: string[];
+  /** When it was created or deployed (ISO), when the provider says. */
+  at: string | null;
+}
+
+/** One source of the "Live now" blocks (ACA-2433); credentials stay on the server. */
+export interface OperatorLiveReleaseSourceWire {
+  source: OperatorLiveReleaseSource;
+  platform: "ios" | "android" | "web" | null;
+  /** `not_connected`: its credential isn't set; `unavailable`: the provider didn't answer. */
+  state: "ok" | "not_connected" | "unavailable";
+  /** The dotted version on sale (iOS, Android production) for "Set minimum to the live version". */
+  liveVersion: string | null;
+  entries: OperatorLiveReleaseEntryWire[];
+  checkedAt: string;
 }
 
 /** One operator on the roster with their capabilities (least privilege, ACA-505). */

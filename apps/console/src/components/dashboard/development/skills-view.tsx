@@ -1,7 +1,12 @@
 import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AdminAthleteRow, AthleteAssessment } from "@academorix/api";
-import { useAdminAthletes, useAthleteAssessments, useAthleteGoals } from "@academorix/api/react";
+import {
+  useAdminAthletes,
+  useAdminTeams,
+  useAthleteAssessments,
+  useAthleteGoals,
+} from "@academorix/api/react";
 import {
   skillProfile,
   sport,
@@ -16,11 +21,14 @@ import { useNavigate, useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { ResourceTable, useResource, type ResourceColumn } from "../crud";
+import { ResourceTable, useResource, type ResourceColumn, type ResourceFilter } from "../crud";
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate } from "../format";
 import { FromTo } from "../from-to";
+import { sportLabel } from "../sports-labels";
 import { PageShell } from "../layout";
+import { AssessmentKpis } from "./assessments-kpis";
+import { AssessmentRecent } from "./assessments-recent";
 import { Sparkline, TrendMark } from "./kit";
 import { attributeBreakdown, gapToTarget, skillTargets } from "./skill-taxonomy-model";
 
@@ -29,7 +37,9 @@ import { attributeBreakdown, gapToTarget, skillTargets } from "./skill-taxonomy-
  *   /development/progress                 athletes → progress by skill category
  *   /development/progress/:athleteId      technical · tactical · physical · mental: current,
  *                                         previous, trend, history (drawer)
- *   /development/assessments              athletes → assessment history
+ *   /development/assessments              coverage figures, the latest assessments, athletes →
+ *                                         assessment history (filter by team / sport; "Assess"
+ *                                         opens the skill card)
  *   /development/assessments/:athleteId   every saved assessment, newest first, with the
  *                                         change per category against the one before (drawer)
  * Recording an assessment stays on the athlete's skill card (People › Athlete › Card).
@@ -44,6 +54,7 @@ const name = (r: Pick<AdminAthleteRow, "athlete">) =>
 function AthletesPage({ mode }: { mode: Mode }) {
   const t = useT();
   const q = useAdminAthletes();
+  const teams = useAdminTeams();
   const navigate = useNavigate();
   const list = useResource({ noun: "athlete", plural: "athletes", module: "M11", list: q });
   const columns: readonly ResourceColumn<AdminAthleteRow>[] = [
@@ -66,33 +77,79 @@ function AthletesPage({ mode }: { mode: Mode }) {
       value: (r) => r.age,
     },
   ];
+  // Team and sport narrow the table in the browser: the options are the academy's own teams and
+  // the sports those teams play (read from the registry for their names).
+  const teamRows = teams.data ?? [];
+  const filters: readonly ResourceFilter<AdminAthleteRow>[] = [
+    {
+      id: "team",
+      label: t("console.development.skills.col.teams"),
+      allLabel: t("console.development.skills.allTeams"),
+      options: teamRows.map((r) => ({ id: r.team.id, label: r.team.name })),
+      match: (r, v) => r.teams.some((team) => team.id === v),
+    },
+    {
+      id: "sport",
+      label: t("console.development.skills.col.sport"),
+      allLabel: t("console.development.skills.allSports"),
+      options: [...new Set(teamRows.map((r) => r.team.sportKey))].map((k) => ({
+        id: k,
+        label: sportLabel(t, k),
+      })),
+      match: (r, v) => r.sports.includes(v as SportKey),
+    },
+  ];
   const title = mode === "progress" ? t("nav.item.progress") : t("nav.item.assessments");
+  const table = (
+    <PageState
+      error={q.error}
+      isPending={q.isPending}
+      label={t("console.development.skills.loading")}
+      onRetry={() => void q.refetch()}
+      rows={6}
+    >
+      <ResourceTable
+        ariaLabel={title}
+        columns={columns}
+        csvFilename={mode}
+        empty={{
+          title: t("console.development.skills.noAthletes"),
+          description: t("console.development.skills.noAthletesWhy"),
+        }}
+        filters={filters}
+        getRowId={(r) => r.athlete.id}
+        // Recording stays on the athlete's skill card; whether the person may assess there is the server's answer.
+        rowActions={
+          mode === "assessments"
+            ? [
+                {
+                  id: "assess",
+                  label: t("console.development.assessments.assess"),
+                  onAction: (r) => void navigate(`/people/athletes/${r.athlete.id}?tab=card`),
+                },
+              ]
+            : []
+        }
+        onView={(r) => void navigate(r.athlete.id)}
+        resource={list}
+      />
+    </PageState>
+  );
   return (
     <PageShell
       description={t(`console.development.skills.${mode}.description`)}
       title={title}
       variant="list"
     >
-      <PageState
-        error={q.error}
-        isPending={q.isPending}
-        label={t("console.development.skills.loading")}
-        onRetry={() => void q.refetch()}
-        rows={6}
-      >
-        <ResourceTable
-          ariaLabel={title}
-          columns={columns}
-          csvFilename={mode}
-          empty={{
-            title: t("console.development.skills.noAthletes"),
-            description: t("console.development.skills.noAthletesWhy"),
-          }}
-          getRowId={(r) => r.athlete.id}
-          onView={(r) => void navigate(r.athlete.id)}
-          resource={list}
-        />
-      </PageState>
+      {mode === "assessments" ? (
+        <div className="space-y-5">
+          <AssessmentKpis />
+          <AssessmentRecent />
+          {table}
+        </div>
+      ) : (
+        table
+      )}
     </PageShell>
   );
 }
@@ -280,7 +337,7 @@ export function AthleteProgressRoute() {
           <DrawerSection
             key={key}
             title={t("console.development.skills.sportSection", {
-              sport: sport(key).name,
+              sport: sportLabel(t, key),
               date: formatDate(rows.at(-1)!.assessedAt.slice(0, 10)),
             })}
           >
@@ -307,14 +364,32 @@ export function AthleteAssessmentsRoute() {
   return (
     <AthleteDrawer mode="assessments">
       {(groups) =>
-        groups.flatMap(([key, rows]) =>
-          rows
+        groups.flatMap(([key, rows]) => [
+          // The sport's card over every assessment: current, previous, trend and the line over time.
+          ...(rows.length > 1
+            ? [
+                <DrawerSection
+                  key={`${key}:trend`}
+                  title={t("console.development.assessments.trend", {
+                    sport: sportLabel(t, key),
+                    count: rows.length,
+                  })}
+                >
+                  <ul className="divide-y divide-border">
+                    {profileOf(key, rows).map((c) => (
+                      <CategoryRow key={c.category} c={c} />
+                    ))}
+                  </ul>
+                </DrawerSection>,
+              ]
+            : []),
+          ...rows
             .map((a, i) => ({ a, prev: rows[i - 1] }))
             .reverse()
             .map(({ a, prev }) => (
               <DrawerSection
                 key={a.id}
-                title={`${formatDate(a.assessedAt.slice(0, 10))} · ${sport(key).name}`}
+                title={`${formatDate(a.assessedAt.slice(0, 10))} · ${sportLabel(t, key)}`}
               >
                 <p className="type-small text-muted">
                   {t("console.development.skills.assessedBy", { name: a.assessedByName })}
@@ -329,7 +404,7 @@ export function AthleteAssessmentsRoute() {
                 {a.note ? <p className="type-small">{a.note}</p> : null}
               </DrawerSection>
             )),
-        )
+        ])
       }
     </AthleteDrawer>
   );

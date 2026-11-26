@@ -6,6 +6,8 @@ import type {
   ThreadSummary,
 } from "@academorix/api";
 import {
+  useEditMessage,
+  useFileUpload,
   useMessageContacts,
   useMessageInbox,
   useMe,
@@ -33,6 +35,7 @@ import {
   Flag,
   Lock,
   Megaphone,
+  Microphone,
   Paperclip,
   Person,
   Persons,
@@ -59,6 +62,14 @@ import { useMediaQuery } from "../crud/use-media-query";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { StaffAvatar } from "../staff-avatar";
+import {
+  ComposerMode,
+  MessageMenu,
+  ReactionChips,
+  ReplyQuoteLine,
+  ThreadListActions,
+  useToggleReaction,
+} from "./message-actions";
 import { DeliveryTicks, LinkCard, MessageAttachments, MessageBubble } from "./message-parts";
 import {
   avatarRoleOf,
@@ -72,6 +83,7 @@ import {
 } from "./messages-model";
 import { Notice } from "@/components/platform";
 import { useLatest } from "@/lib/use-latest";
+import { canRecordVoice, VoiceRecorder } from "./voice-recorder";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -786,7 +798,15 @@ function Conversation({
   // The moment this thread was opened: an oversight read is logged with who and when.
   const [openedAt] = useState(() => new Date());
   const send = useSendMessage();
+  const edit = useEditMessage();
+  const reactions = useToggleReaction();
   const report = useReportMessage();
+  // The next send answers a message (a quote) or rewrites the caller's own (the original is kept).
+  const [mode, setMode] = useState<
+    { kind: "reply"; m: MessageView } | { kind: "edit"; m: MessageView } | null
+  >(null);
+  // Members act on messages; an oversight read and a thread they can't post in only read.
+  const canAct = !t.oversight && t.postBlocked === null;
   const typing = useThreadTyping(t.id);
   // Who else has this conversation open now; an oversight read joins no room.
   const presence = useThreadPresence(t.id, !t.oversight);
@@ -800,6 +820,10 @@ function Conversation({
   const [files, setFiles] = useState<FileRef[]>([]);
   const [attaching, setAttaching] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // MSG-6: a voice message recorded here is uploaded and sent at once; nothing stays in the browser.
+  const [recording, setRecording] = useState(false);
+  const [sendingVoice, setSendingVoice] = useState(false);
+  const voiceUpload = useFileUpload({ purpose: "message" });
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const endRef = useRef<HTMLLIElement | null>(null);
   // Typing is sent at most once per 2 s; the hook switches it off after 4 s of quiet.
@@ -833,10 +857,30 @@ function Conversation({
     time: new Intl.DateTimeFormat(formatLocale, { timeStyle: "short" }).format(openedAt),
   })}`;
 
+  const clearComposer = () => {
+    setMode(null);
+    setBody("");
+    setChips([]);
+    setIsEmpty(true);
+  };
+
   const submit = async () => {
     try {
+      if (mode?.kind === "edit") {
+        await edit.mutateAsync({ messageId: mode.m.id, body });
+        clearComposer();
+        typing.setTyping(false);
+        return;
+      }
       const mentions = mentionTargets(chips, body, t.members, myUserId);
-      await send.mutateAsync({ threadId: t.id, body, attachments: files, mentions });
+      await send.mutateAsync({
+        threadId: t.id,
+        body,
+        attachments: files,
+        mentions,
+        ...(mode?.kind === "reply" ? { replyToMessageId: mode.m.id } : {}),
+      });
+      setMode(null);
       setBody("");
       setChips([]);
       setIsEmpty(true);
@@ -845,6 +889,25 @@ function Conversation({
       typing.setTyping(false);
     } catch (e) {
       notify.danger(errorSentence(e));
+    }
+  };
+
+  const sendVoice = async (file: File, seconds: number) => {
+    setRecording(false);
+    setSendingVoice(true);
+    try {
+      const ref = await voiceUpload.upload(file, { durationSeconds: seconds });
+      await send.mutateAsync({
+        threadId: t.id,
+        body: "",
+        attachments: [ref],
+        ...(mode?.kind === "reply" ? { replyToMessageId: mode.m.id } : {}),
+      });
+      if (mode?.kind === "reply") setMode(null);
+    } catch (e) {
+      notify.danger(errorSentence(e));
+    } finally {
+      setSendingVoice(false);
     }
   };
 
@@ -911,6 +974,7 @@ function Conversation({
               <span className="type-small text-muted">{t.members.length}</span>
             </Button>
             {t.canMute ? <MuteMenu t={t} /> : null}
+            {t.oversight ? null : <ThreadListActions t={t} />}
           </div>
         </header>
         {t.oversight || t.involvesMinor || onlineNames.length || t.notice ? (
@@ -958,7 +1022,7 @@ function Conversation({
                 mine={m.mine}
                 sentAt={m.sentAt}
                 footer={
-                  m.mine || m.reportCount || (m.canReport && !m.reportedByMe) ? (
+                  m.mine || m.reportCount || (m.canReport && !m.reportedByMe) || canAct ? (
                     <>
                       {m.mine ? (
                         <DeliveryTicks delivery={m.delivery} summary={m.receiptSummary} />
@@ -974,10 +1038,35 @@ function Conversation({
                           {tr("console.care.care.messages.report")}
                         </Button>
                       ) : null}
+                      {canAct ? (
+                        <MessageMenu
+                          m={m}
+                          onEdit={() => {
+                            setMode({ kind: "edit", m });
+                            setBody(m.body);
+                            setChips([]);
+                            setIsEmpty(m.body.trim() === "");
+                            setFiles([]);
+                            setAttaching(false);
+                          }}
+                          onReact={(emoji) =>
+                            void reactions.toggle(
+                              m.id,
+                              emoji,
+                              !m.reactions.some((r) => r.emoji === emoji && r.mine),
+                            )
+                          }
+                          onReply={() => {
+                            if (mode?.kind === "edit") clearComposer();
+                            setMode({ kind: "reply", m });
+                          }}
+                        />
+                      ) : null}
                     </>
                   ) : null
                 }
               >
+                {m.replyTo ? <ReplyQuoteLine quote={m.replyTo} /> : null}
                 {m.body ? (
                   <p className="whitespace-pre-wrap type-small" dir="auto">
                     {m.body}
@@ -987,6 +1076,11 @@ function Conversation({
                 {m.links.map((l) => (
                   <LinkCard key={l.url} link={l} />
                 ))}
+                <ReactionChips
+                  disabled={!canAct || reactions.isPending}
+                  reactions={m.reactions}
+                  onToggle={(emoji, on) => void reactions.toggle(m.id, emoji, on)}
+                />
                 {t.oversight && m.revisions.length > 0 ? <EditHistory m={m} /> : null}
               </MessageBubble>
             </li>
@@ -1009,7 +1103,8 @@ function Conversation({
         ) : null}
         {t.postBlocked === null ? (
           <footer className="sticky bottom-0 space-y-2 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5">
-            {attaching ? (
+            {mode ? <ComposerMode mode={mode} onCancel={clearComposer} /> : null}
+            {attaching && mode?.kind !== "edit" ? (
               <FileDropzone
                 multiple
                 purpose="message"
@@ -1046,29 +1141,75 @@ function Conversation({
                 }
               }}
             />
-            <div className="flex items-center justify-between gap-2">
-              <Button
-                isIconOnly
-                aria-expanded={attaching}
-                aria-label={tr("console.care.care.messages.attachFile")}
-                size="sm"
-                variant="secondary"
-                onPress={() => setAttaching((v) => !v)}
-              >
-                <Paperclip aria-hidden className="size-4" />
-              </Button>
-              <Button
-                isDisabled={
-                  !canSend({ isEmpty, files: files.length, uploading, sending: send.isPending }) ||
-                  body.length > MAX_MESSAGE_LENGTH
-                }
-                variant="primary"
-                onPress={() => void submit()}
-              >
-                {tr("console.care.care.messages.send")}
-                <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-              </Button>
-            </div>
+            {recording ? (
+              <VoiceRecorder
+                onCancel={(reason) => {
+                  setRecording(false);
+                  if (reason) notify.danger(reason);
+                }}
+                onDone={(file, seconds) => void sendVoice(file, seconds)}
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Button
+                    isIconOnly
+                    aria-expanded={attaching}
+                    aria-label={tr("console.care.care.messages.attachFile")}
+                    isDisabled={mode?.kind === "edit"}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => setAttaching((v) => !v)}
+                  >
+                    <Paperclip aria-hidden className="size-4" />
+                  </Button>
+                  {canRecordVoice() ? (
+                    <Button
+                      isIconOnly
+                      aria-busy={sendingVoice}
+                      aria-label={
+                        sendingVoice
+                          ? tr("console.care.care.messages.voice.sending")
+                          : tr("console.care.care.messages.voice.record")
+                      }
+                      isDisabled={mode?.kind === "edit" || sendingVoice || send.isPending}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setRecording(true)}
+                    >
+                      <Microphone
+                        aria-hidden
+                        className={clsx("size-4", sendingVoice && "animate-pulse")}
+                      />
+                    </Button>
+                  ) : null}
+                </div>
+                <Button
+                  isDisabled={
+                    (mode?.kind === "edit"
+                      ? isEmpty || edit.isPending || body === mode.m.body
+                      : !canSend({
+                          isEmpty,
+                          files: files.length,
+                          uploading,
+                          sending: send.isPending,
+                        })) || body.length > MAX_MESSAGE_LENGTH
+                  }
+                  variant="primary"
+                  onPress={() => void submit()}
+                >
+                  {mode?.kind === "edit"
+                    ? tr("console.care.care.messages.saveEdit")
+                    : tr("console.care.care.messages.send")}
+                  <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                </Button>
+              </div>
+            )}
+            {sendingVoice ? (
+              <p aria-live="polite" className="type-small text-muted">
+                {tr("console.care.care.messages.voice.sending")}
+              </p>
+            ) : null}
             <p className="type-small text-muted">
               {showNames
                 ? tr("console.care.care.messages.seesWhatYouWrite", {

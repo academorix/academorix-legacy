@@ -106,6 +106,24 @@ export async function wire(
 }
 
 /** A case the caller may see: their own, or any in the academy for an owner / admin; else not_found. */
+/**
+ * Authorise a subject's write before the idempotency helper (C-37): a replay never runs the
+ * callback. The case must be one the caller sees, and they must be the person being verified
+ * (the subject of a case never changes).
+ */
+async function asSubject(
+  a: AuthData & { tenantID: string },
+  id: string,
+  code:
+    | "verification_only_person_being_verified_can_consent"
+    | "verification_only_person_being_verified_can_start"
+    | "verification_only_person_being_verified_can_appeal",
+  message: string,
+): Promise<void> {
+  const c = await withTenant(await getOrm(), a, (em) => loadCase(em, a, id));
+  if (!actsFor(a, c)) throw coded.permissionDenied(code, message);
+}
+
 async function loadCase(
   em: Parameters<Parameters<typeof withTenant>[2]>[0],
   a: AuthData,
@@ -436,6 +454,12 @@ export const recordConsent = api(
         );
       if (!LOCALES.includes(req.locale))
         throw coded.invalidArgument("verification_unsupported_locale", "unsupported locale");
+      await asSubject(
+        a,
+        req.id,
+        "verification_only_person_being_verified_can_consent",
+        "only the person being verified can consent",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -446,13 +470,8 @@ export const recordConsent = api(
         },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
+            // Only the subject consents to their own check (authorised above).
             const c = await loadCase(em, a, req.id);
-            // Only the subject consents to their own check.
-            if (!actsFor(a, c))
-              throw coded.permissionDenied(
-                "verification_only_person_being_verified_can_consent",
-                "only the person being verified can consent",
-              );
             if (isTerminal(c.status as CaseStatus))
               throw coded.failedPrecondition(
                 "verification_this_case_is_closed",
@@ -519,6 +538,12 @@ export const createSession = api(
           "verification_returnurl_must_be_https_or_http",
           "returnUrl must be https (or http://localhost outside production)",
         );
+      await asSubject(
+        a,
+        req.id,
+        "verification_only_person_being_verified_can_start",
+        "only the person being verified can start the check",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -531,11 +556,6 @@ export const createSession = api(
           const orm = await getOrm();
           const c = await withTenant(orm, a, async (em) => {
             const row = await loadCase(em, a, req.id);
-            if (!actsFor(a, row))
-              throw coded.permissionDenied(
-                "verification_only_person_being_verified_can_start",
-                "only the person being verified can start the check",
-              );
             if (isTerminal(row.status as CaseStatus))
               throw coded.failedPrecondition(
                 "verification_this_case_is_closed",
@@ -626,6 +646,12 @@ export const appealCase = api(
   }): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await asSubject(
+        a,
+        req.id,
+        "verification_only_person_being_verified_can_appeal",
+        "only the person being verified can appeal",
+      );
       return idempotent(
         idempotencyStore,
         {
@@ -637,11 +663,6 @@ export const appealCase = api(
         async () => {
           const out = await withTenant(await getOrm(), a, async (em) => {
             const c = await loadCase(em, a, req.id);
-            if (!actsFor(a, c))
-              throw coded.permissionDenied(
-                "verification_only_person_being_verified_can_appeal",
-                "only the person being verified can appeal",
-              );
             const appeals = await em.count(VerificationReviewRow, {
               caseId: c.id as never,
               action: "appeal",

@@ -1,5 +1,6 @@
 import { Display, Globe, Moon, Sun } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import { Segment } from "@heroui-pro/react/segment";
 import { useEffect, useState } from "react";
 
@@ -33,9 +34,9 @@ export function LanguageMenu() {
           }}
         >
           {OPS_LOCALES.map((l) => (
-            <Dropdown.Item key={l} id={l} textValue={t(`ops.language.${l}`)}>
+            <Dropdown.Item key={l} id={l} textValue={ACADEMORIX_LOCALES.get(l).nativeLabel}>
               <Dropdown.ItemIndicator />
-              <Label lang={l}>{t(`ops.language.${l}`)}</Label>
+              <Label lang={l}>{ACADEMORIX_LOCALES.get(l).nativeLabel}</Label>
             </Dropdown.Item>
           ))}
         </Dropdown.Menu>

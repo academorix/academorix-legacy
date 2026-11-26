@@ -355,9 +355,11 @@ export interface AddOnDefinition {
   freeSubstitute?: string;
   onDowngrade: "convert_to_paid" | "end_at_period_end" | "run_to_term_end";
   /**
-   * Whether it can be bought today: `live` only for what an academy gets now (included features).
-   * Every priced add-on is `soon` until its purchase flow ships (D28): it is shown "Not on sale
-   * yet" in Ops and "Coming soon" on the site, never with a price promise (review 2026-11-14).
+   * Whether it can be bought today. Owner decision (2026-11-16, ACA-1542): every add-on is `live`,
+   * so `live` is the default of `addOn()`. `soon` / `after_launch` stay in the type for a future
+   * add-on that really ships later (it must be named in `COMING_ADD_ONS` in the catalogue test, with
+   * the plan's reason). `unlisted` stays for an add-on that must never be shown; none is today (the
+   * SMS sender IDs are Live at "price on request", D4: no quote yet, so no invented amount).
    */
   launchState: "live" | "soon" | "after_launch" | "unlisted";
   /** Must be named in a signed DPIA before it is sold (D25: Cloudflare Stream, outside the UAE). */
@@ -412,7 +414,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   own_domain: addOn({
     id: "own_domain",
-    launchState: "soon",
     name: "Own domain",
     kind: "feature",
     billing: "plan_interval",
@@ -422,7 +423,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // D26: from Pro; Business includes it.
   white_label: addOn({
     id: "white_label",
-    launchState: "soon",
     name: "White label (hide “Powered by”, own fonts)",
     kind: "feature",
     billing: "plan_interval",
@@ -432,7 +432,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   email_sender: addOn({
     id: "email_sender",
-    launchState: "soon",
     name: "Own email sender",
     kind: "feature",
     billing: "plan_interval",
@@ -447,7 +446,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // D16: included from Business; the academy's own Meta account stays a free Connection.
   whatsapp_number: addOn({
     id: "whatsapp_number",
-    launchState: "soon",
     name: "Own WhatsApp number (on Academorix's WhatsApp account)",
     kind: "service",
     billing: "plan_interval",
@@ -464,7 +462,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   payroll: addOn({
     id: "payroll",
-    launchState: "soon",
     name: "Payroll and WPS",
     kind: "feature",
     billing: "plan_interval",
@@ -480,7 +477,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // D15: included on Enterprise only; Pro 249, Business 199. D25: DPIA names Cloudflare Stream.
   live_streaming: addOn({
     id: "live_streaming",
-    launchState: "soon",
     name: "Live streaming",
     kind: "feature",
     billing: "plan_interval",
@@ -508,7 +504,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // D14: from Business, 749 a month billed yearly + 2,900 setup; 549 on Enterprise (not free).
   branded_app: addOn({
     id: "branded_app",
-    launchState: "soon",
     name: "Branded store app (own Apple and Google accounts)",
     kind: "service",
     billing: "year",
@@ -535,12 +530,10 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
       enterprise: inc(),
     },
     onDowngrade: "end_at_period_end",
-    launchState: "after_launch",
     rule: "R3",
   }),
   extra_academy: addOn({
     id: "extra_academy",
-    launchState: "soon",
     name: "Extra academy",
     kind: "capacity",
     billing: "plan_interval",
@@ -555,7 +548,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   extra_branch: addOn({
     id: "extra_branch",
-    launchState: "soon",
     name: "Extra branch",
     kind: "capacity",
     billing: "plan_interval",
@@ -570,7 +562,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   extra_staff_login: addOn({
     id: "extra_staff_login",
-    launchState: "soon",
     name: "Extra staff login",
     kind: "capacity",
     billing: "plan_interval",
@@ -585,7 +576,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   premium_support: addOn({
     id: "premium_support",
-    launchState: "soon",
     name: "Premium support (4 h response, WhatsApp line, quarterly review)",
     kind: "service",
     billing: "plan_interval",
@@ -601,7 +591,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // One-off. Starter gets the light version (10 h). Enterprise includes it, with a 12-month term.
   guided_onboarding: addOn({
     id: "guided_onboarding",
-    launchState: "soon",
     name: "Guided onboarding (data import, 2 trainings)",
     kind: "one_off",
     billing: "one_off",
@@ -618,7 +607,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // D10: checks a safeguarding rule requires are free; optional checks AED 5.
   identity_checks: addOn({
     id: "identity_checks",
-    launchState: "soon",
     name: "Identity checks",
     kind: "usage",
     billing: "per_event",
@@ -634,7 +622,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   // D9: at cost. A staff member may upload their own certificate for free.
   background_checks: addOn({
     id: "background_checks",
-    launchState: "soon",
     name: "Background checks (UAE)",
     kind: "usage",
     billing: "per_event",
@@ -649,7 +636,6 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
   }),
   wearables: addOn({
     id: "wearables",
-    launchState: "soon",
     name: "Wearables (Footbar, with guardian consent)",
     kind: "usage",
     billing: "per_unit_month",
@@ -662,15 +648,15 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     },
     unitMeter: "wearables.connected_athletes",
   }),
-  // D4: not listed until a UAE aggregator / Unifonic quote arrives.
+  // D4: Live (owner, ACA-1542) but with no amount until a UAE aggregator / Unifonic quote arrives:
+  // `contract` on every plan = price on request, never an invented price.
   sms_sender_ae: addOn({
     id: "sms_sender_ae",
     name: "Own SMS sender ID, UAE",
     kind: "service",
     billing: "plan_interval",
     minimumPlan: null,
-    perPlan: { starter: NO, pro: NO, business: NO, enterprise: NO },
-    launchState: "unlisted",
+    perPlan: { starter: CONTRACT, pro: CONTRACT, business: CONTRACT, enterprise: CONTRACT },
     freeSubstitute: "The academy's own Unifonic or Twilio account (a free Connection)",
     rule: null,
   }),
@@ -680,8 +666,7 @@ export const ADD_ONS: Readonly<Record<AddOnId, AddOnDefinition>> = {
     kind: "service",
     billing: "plan_interval",
     minimumPlan: null,
-    perPlan: { starter: NO, pro: NO, business: NO, enterprise: NO },
-    launchState: "unlisted",
+    perPlan: { starter: CONTRACT, pro: CONTRACT, business: CONTRACT, enterprise: CONTRACT },
     freeSubstitute: "The academy's own Unifonic account (a free Connection)",
     rule: null,
   }),

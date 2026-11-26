@@ -353,3 +353,36 @@
 .axl .kan-col.ld-fc-over {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
+
+/* ── hand-built pictures (kit/example-press.tsx): a control of the example that answers with the note.
+   It keeps the picture's own look (the reset has no specificity, so the picture's rules win) and gets
+   every state (ui.md 5e): a tint on hover devices, a deeper one pressed, the focus ring. ── */
+:where(.ld-ex-press) {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.ld-ex-press {
+  cursor: var(--cursor-interactive, pointer);
+  transition:
+    background-color var(--motion-quick, 140ms) ease,
+    color var(--motion-quick, 140ms) ease,
+    box-shadow var(--motion-quick, 140ms) ease;
+}
+@media (hover: hover) {
+  .ld-ex-press[data-hovered] {
+    box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+  }
+}
+.ld-ex-press[data-pressed] {
+  box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+}
+.ld-ex-press[data-focus-visible] {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}

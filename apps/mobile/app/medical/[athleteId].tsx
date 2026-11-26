@@ -10,6 +10,7 @@ import { Linking, Text, View } from "react-native";
 import { splitName } from "@/components/safety/labels";
 import { MedicalCardView } from "@/components/safety/medical-card-view";
 import { medicalCardFromProfile } from "@/components/safety/medical-profile-model";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { Pill } from "@/components/ui/pill";
@@ -164,7 +165,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
               ))}
             </Card>
           ) : (
-            <Text className="px-1 font-body text-muted">{t("mobile.medical.noneRecorded")}</Text>
+            <Empty compact calm pictogram="athlete" title={t("mobile.medical.noneRecorded")} />
           )}
         </Section>
       ) : null}

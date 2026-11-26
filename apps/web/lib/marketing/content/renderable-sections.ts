@@ -195,6 +195,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "pressFacts",
   "pressLogos",
   "pressPictures",
+  "pressType",
   "pricingAddOns",
   "pricingBand",
   "pricingBestPrice",

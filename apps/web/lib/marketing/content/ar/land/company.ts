@@ -283,7 +283,13 @@ export const STRINGS: Record<string, string> = {
     "لا يقل عرض الشعار النصي عن {px} بكسل على الشاشة أو {mm} مم في الطباعة. أصغر من ذلك، استخدم الرمز.",
   "Stretch, recolour or put the logo on a busy photo":
     "لا تمدّد الشعار ولا تغيّر ألوانه ولا تضعه على صورة مزدحمة",
-  // Press kit brand guide: colours (ACA-2340).
+  // Press kit brand guide: colours and type (ACA-2340). Type samples stay in their own script.
+  "Register taken, Hall A": "Register taken, Hall A",
+  "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.":
+    "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+  "Coach Studio by Academorix": "Coach Studio by Academorix",
+  "4 × 100 m · lane 3 · 2:00": "4 × 100 m · lane 3 · 2:00",
+  "سُجّل الحضور في القاعة A": "سُجّل الحضور في القاعة A",
   Colours: "الألوان",
   "Lime on night, ink on paper": "الليموني على الليلي، والحبر على الورقي",
   "Lime is our signature. Use it for marks and fills, never for text on white.":
@@ -309,6 +315,19 @@ export const STRINGS: Record<string, string> = {
   "fine for text": "مناسب للنص",
   "never for text": "لا يُستخدم للنص أبداً",
   "Copy HEX": "انسخ HEX",
+  Type: "الخطوط",
+  "Type for Latin, Arabic and Cyrillic": "خطوط للاتينية والعربية والسيريلية",
+  "Headings lean forward; reading text stands straight. Every face is open source.":
+    "العناوين اللاتينية تميل إلى الأمام، ونص القراءة يقف مستقيماً. كل الخطوط مفتوحة المصدر.",
+  "Display and titles, italic capitals": "العناوين الكبيرة، بأحرف كبيرة مائلة",
+  "Reading text, labels and data": "نص القراءة والتسميات والبيانات",
+  "The endorsement line and captions; numbers and code in the mono":
+    "سطر التبنّي والتعليقات؛ والأرقام والرموز بالخط أحادي المسافة",
+  "Arabic titles stand upright, never leaning; reading text; the endorsement line":
+    "العناوين العربية تقف مستقيمة ولا تميل أبداً؛ ونص القراءة؛ وسطر التبنّي",
+  "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
+    "للسيريلية فقط: لا يتضمن Barlow أحرفاً سيريلية، فيُعرض النص الروسي بهذين الخطين",
+  "{family} on Google Fonts": "{family} على Google Fonts",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

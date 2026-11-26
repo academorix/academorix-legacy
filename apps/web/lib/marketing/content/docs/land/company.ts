@@ -771,6 +771,46 @@ const PRESS: PageDoc = {
       copied: "Copied",
     },
     {
+      _type: "pressType",
+      _key: "type",
+      anchor: "type",
+      tone: "muted",
+      eyebrow: "Type",
+      title: "Type for Latin, Arabic and Cyrillic",
+      lede: "Headings lean forward; reading text stands straight. Every face is open source.",
+      rows: [
+        {
+          face: "display",
+          role: "Display and titles, italic capitals",
+          sample: "Register taken, Hall A",
+        },
+        {
+          face: "sans",
+          role: "Reading text, labels and data",
+          sample:
+            "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+        },
+        {
+          face: "endorse",
+          role: "The endorsement line and captions; numbers and code in the mono",
+          sample: "Coach Studio by Academorix",
+          sampleBody: "4 × 100 m · lane 3 · 2:00",
+        },
+        {
+          face: "arabic",
+          role: "Arabic titles stand upright, never leaning; reading text; the endorsement line",
+          sample: "سُجّل الحضور في القاعة A",
+          sampleBody: "سباحة الفريق عند 16:30 في المسار 3، والكاراتيه عند 17:00 في قاعة الدوجو.",
+        },
+        {
+          face: "cyrillic",
+          role: "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these",
+          sample: "Журнал посещений",
+        },
+      ],
+      linkLabel: "{family} on Google Fonts",
+    },
+    {
       _type: "pressPictures",
       _key: "pictures",
       anchor: "pictures",

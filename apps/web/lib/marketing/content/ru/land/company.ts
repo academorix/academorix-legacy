@@ -288,7 +288,13 @@ export const STRINGS: Record<string, string> = {
     "Словесный знак никогда не бывает уже {px} пкс на экране или {mm} мм в печати. Если меньше, используйте символ.",
   "Stretch, recolour or put the logo on a busy photo":
     "Не растягивайте и не перекрашивайте логотип, не помещайте его на пёструю фотографию",
-  // Press kit brand guide: colours (ACA-2340).
+  // Press kit brand guide: colours and type (ACA-2340). Type samples stay in their own script.
+  "Register taken, Hall A": "Register taken, Hall A",
+  "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.":
+    "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+  "Coach Studio by Academorix": "Coach Studio by Academorix",
+  "4 × 100 m · lane 3 · 2:00": "4 × 100 m · lane 3 · 2:00",
+  "سُجّل الحضور في القاعة A": "سُجّل الحضور في القاعة A",
   Colours: "Цвета",
   "Lime on night, ink on paper": "Лайм на ночи, графит на бумаге",
   "Lime is our signature. Use it for marks and fills, never for text on white.":
@@ -314,6 +320,19 @@ export const STRINGS: Record<string, string> = {
   "fine for text": "подходит для текста",
   "never for text": "никогда для текста",
   "Copy HEX": "Скопировать HEX",
+  Type: "Шрифты",
+  "Type for Latin, Arabic and Cyrillic": "Шрифты для латиницы, арабского и кириллицы",
+  "Headings lean forward; reading text stands straight. Every face is open source.":
+    "Заголовки наклонены вперёд, основной текст стоит прямо. Все шрифты открытые.",
+  "Display and titles, italic capitals": "Крупные заголовки, курсивные прописные",
+  "Reading text, labels and data": "Основной текст, подписи и данные",
+  "The endorsement line and captions; numbers and code in the mono":
+    "Строка «by Academorix» и подписи; цифры и код моноширинным",
+  "Arabic titles stand upright, never leaning; reading text; the endorsement line":
+    "Арабские заголовки стоят прямо, без наклона; основной текст; строка «by Academorix»",
+  "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
+    "Только кириллица: в Barlow нет кириллицы, поэтому русский текст набирается этими шрифтами",
+  "{family} on Google Fonts": "{family} в Google Fonts",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

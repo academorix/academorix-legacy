@@ -506,6 +506,86 @@
     }
   }
 
+  /* ── the brand guide: type. Each sample is set in its own face and script. ── */
+  .co-specs {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-spec {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  @media (min-width: 900px) {
+    .co-spec {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      align-items: center;
+    }
+  }
+  .co-sample {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .co-sample p {
+    margin: 0;
+  }
+  .co-sample.is-display .co-sample-main,
+  .co-sample.is-cyrillic .co-sample-main {
+    font: italic 900 clamp(36px, 6vw, 72px) / 0.92 var(--font-display);
+    text-transform: uppercase;
+  }
+  .co-sample.is-sans .co-sample-main {
+    font: 400 20px / 1.5 var(--font-sans);
+  }
+  .co-sample.is-sans b {
+    font-weight: 700;
+  }
+  .co-sample.is-endorse .co-sample-main {
+    font: 600 clamp(24px, 3vw, 32px) / 1.15 var(--font-endorse);
+    letter-spacing: -0.03em;
+  }
+  .co-sample.is-endorse .co-sample-body {
+    font: 400 17px / 1.6 var(--font-mono);
+    color: var(--muted);
+  }
+  /* Arabic titles stand upright: never italic, never leaning (docs/standards/ui.md 5g.1). */
+  .co-sample.is-arabic .co-sample-main {
+    font: 800 clamp(30px, 5vw, 52px) / 1.35 var(--font-arabic-display);
+  }
+  .co-sample.is-arabic .co-sample-body {
+    font: 400 19px / 1.8 var(--font-arabic);
+  }
+  .co-spec-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+  .co-weights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-weights li {
+    padding: 5px 7px;
+    border-radius: 4px;
+    background: var(--surface-secondary);
+    font: 500 12px / 1 var(--font-mono);
+  }
+
   /* the story's pull line: always a dark tile (the class `dark` on it), its line in display type */
   .ld-co-pull {
     position: relative;

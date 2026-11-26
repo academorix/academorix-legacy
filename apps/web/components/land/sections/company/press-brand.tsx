@@ -4,7 +4,9 @@
  *
  * - `pressColours` — each brand colour on its swatch with HEX, RGB and OKLCH (converted from the
  *   token by `lib/marketing/brand-palette.ts`, never typed) and a copy button; the lime scale; and
- *   text-on-ground pairs, each ratio computed and judged against WCAG AA in words and a mark.
+ *   text-on-ground pairs, each ratio computed and judged against WCAG AA in words and a mark;
+ * - `pressType` — one specimen row per face, set in that face, with its families, weights, stack
+ *   tokens and licence (`lib/marketing/brand-facts.ts`) and each family's Google Fonts page.
  *
  * Server components (the copy buttons are the client islands); every word is content. Brand
  * colours are the brand's own fixed values (a swatch is the same in light and dark), drawn from the
@@ -12,19 +14,23 @@
  */
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
+import { Fragment, type ReactNode } from "react";
 
+import { TYPE_FACES } from "@/lib/marketing/brand-facts";
 import {
   BRAND_OKLCH,
   pairContrast,
   paletteEntry,
   type BrandColour,
 } from "@/lib/marketing/brand-palette";
-import type { PressColoursSection } from "@/lib/marketing/content";
+import type { PressColoursSection, PressTypeSection } from "@/lib/marketing/content";
+import { fill } from "@/lib/marketing/copy";
 
 import { Section } from "../../kit/base";
 import { Stagger } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
+import { NewTabMark } from "./parts";
 
 /** The ink that reads best on a brand ground: graphite or chalk, whichever contrasts more. */
 function inkOn(ground: BrandColour): BrandColour {
@@ -104,6 +110,89 @@ export function PressColours({ section }: SectionProps<PressColoursSection>) {
           );
         })}
       </ul>
+    </Section>
+  );
+}
+
+/** A reading-text sample: `**word**` is set bold. */
+function sampleText(text: string): ReactNode {
+  return text
+    .split(/(\*\*[^*]+\*\*)/)
+    .map((part, i) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        <b key={i}>{part.slice(2, -2)}</b>
+      ) : (
+        <Fragment key={i}>{part}</Fragment>
+      ),
+    );
+}
+
+/** The script each face's samples are written in (they stay in it in every language). */
+const SAMPLE_LANG = {
+  display: "en",
+  sans: "en",
+  endorse: "en",
+  arabic: "ar",
+  cyrillic: "ru",
+} as const;
+
+export function PressType({ section, site }: SectionProps<PressTypeSection>) {
+  const newTab = site.settings.labels.library.opensInNewTab;
+  // In Arabic the Arabic row leads; in Russian the Cyrillic one.
+  const lead = site.locale === "ar" ? "arabic" : site.locale === "ru" ? "cyrillic" : undefined;
+  const rows = lead
+    ? [...section.rows].sort((a, b) => Number(b.face === lead) - Number(a.face === lead))
+    : section.rows;
+  return (
+    <Section section={section} tone={section.tone ?? "muted"}>
+      <Stagger as="ul" className="co-specs">
+        {rows.map((r) => {
+          const face = TYPE_FACES[r.face];
+          const lang = SAMPLE_LANG[r.face];
+          return (
+            <li key={r.face} className="co-spec">
+              <div
+                className={cn("co-sample", `is-${r.face}`)}
+                dir={lang === "ar" ? "rtl" : "ltr"}
+                lang={lang}
+              >
+                <p className="co-sample-main">{sampleText(r.sample)}</p>
+                {r.sampleBody ? <p className="co-sample-body">{sampleText(r.sampleBody)}</p> : null}
+              </div>
+              <div className="co-spec-meta">
+                <h3 className="text-base font-semibold" dir="ltr" lang="en">
+                  {face.families.join(" · ")}
+                </h3>
+                <p className="ld-small text-muted">{r.role}</p>
+                <ul className="co-weights">
+                  {face.weights.map((w) => (
+                    <li key={w} dir="ltr">
+                      {w}
+                    </li>
+                  ))}
+                </ul>
+                <code className="co-spec-code">
+                  <bdi dir="ltr">{[...face.tokens, face.licence].join(" · ")}</bdi>
+                </code>
+                <span className="flex flex-col items-start gap-1">
+                  {face.families.map((family, i) => (
+                    <a
+                      key={family}
+                      className="ld-more"
+                      href={face.links[i]}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      {fill(section.linkLabel, { family })}
+                      <NewTabMark label={newTab} />
+                    </a>
+                  ))}
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </Stagger>
     </Section>
   );
 }

@@ -113,6 +113,7 @@ export async function storeFor(em: Em, a: Pick<AuthData, "grantedPaths">): Promi
 /** Keep the caller in the staff directory (names for saved reports / schedules). */
 async function rememberCaller(em: Em, a: Caller) {
   const row = await em.findOne(RptPersonRow, { userId: a.userID as never });
+  if (row?.erasedAt) return; // an erased member stays masked (ACA-2104)
   if (row) {
     row.name = a.displayName;
     row.updatedAt = new Date();
@@ -625,6 +626,7 @@ export const reportRecipients = api(
       );
       const out: ReportRecipientWire[] = [];
       for (const p of people) {
+        if (p.erasedAt) continue; // an erased member is no recipient (ACA-2104)
         const acc = await recipientAccess(p.userId, a.tenantID);
         if (acc.view) out.push({ userId: p.userId, name: p.name, email: p.email, role: acc.role });
       }

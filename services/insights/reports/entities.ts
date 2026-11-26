@@ -53,6 +53,8 @@ export const RptAthleteRow = defineEntity({
     name: p.text(),
     photoUrl: p.text().nullable(),
     updatedAt: ts(),
+    /** Set when the athlete's own (adult) account was erased: name + photo stay masked. */
+    erasedAt: ts().nullable(),
   },
 });
 
@@ -212,6 +214,8 @@ export const RptPersonRow = defineEntity({
     name: p.text(),
     email: p.text(),
     updatedAt: ts(),
+    /** Set when the member's account was erased: name + e-mail stay masked. */
+    erasedAt: ts().nullable(),
   },
 });
 

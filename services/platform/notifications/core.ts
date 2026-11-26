@@ -36,6 +36,7 @@ import {
   type StaffTaskKind,
 } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
@@ -48,6 +49,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
 import { emailHash, emailSuppressed } from "./suppressions";
+import { ERASED, linkContact, recipientErased } from "./contact-members";
 import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
@@ -1672,6 +1674,8 @@ async function attemptSms(
   // The hash is recorded before the STOP check: a STOP-skipped delivery still links its member to
   // the number, so an erasure sees a number shared with this member (member-erasure.ts).
   dl.toHash = sha256Hex(to);
+  // The member ↔ number link outlives a fallback hop that replaces this hash (ACA-2211).
+  await linkContact(em, "sms", dl.toHash, dl.recipientUserId);
   if (await smsStopped(em, dl.toHash))
     return { status: "skipped", error: "recipient replied STOP by SMS" };
   const provider = smsProvider(cfg.provider);
@@ -1730,6 +1734,8 @@ async function attemptWhatsApp(
   dl.provider = "whatsapp_cloud";
   dl.accountModel = "managed";
   dl.toHash = r.toHash;
+  // Kept apart from the row: an email fallback hop replaces `to_hash` (ACA-2211).
+  await linkContact(em, "whatsapp", r.toHash, dl.recipientUserId);
   return r.outcome;
 }
 
@@ -1936,8 +1942,19 @@ export async function dispatchDue(
       seen.push(id);
       try {
         const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-          const dl = await em.findOne(DeliveryRow, { id: id as never });
-          if (!dl) return false;
+          // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
+          // wrote; one that ran first left the row no longer `sending`, or the member erased.
+          const dl = await em.findOne(
+            DeliveryRow,
+            { id: id as never },
+            { lockMode: LockMode.PESSIMISTIC_WRITE },
+          );
+          if (!dl || dl.status !== "sending") return false;
+          if (await recipientErased(em, dl.recipientUserId)) {
+            applyOutcome(dl, { status: "skipped", error: ERASED }, now);
+            await em.flush();
+            return false;
+          }
           const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
           if (!note || isLostPlaceholder(note)) {
             // Nothing to send (or a lost-recipient placeholder, whose empty body must never go
@@ -2074,10 +2091,12 @@ export function digestText(
 export async function sendDigests(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
+    // Locked (ACA-2211): a member erasure that cancels these rows first is waited for and its
+    // rows drop out; one that comes later waits for this send and then clears what it wrote.
     const due = await em.find(
       DeliveryRow,
       { status: "queued", mode: "digest", sendAt: { $lte: now } },
-      { limit: 500 },
+      { limit: 500, lockMode: LockMode.PESSIMISTIC_WRITE },
     );
     if (due.length === 0) return 0;
     const notes = new Map(

@@ -32,6 +32,7 @@ export const facilityKeys = {
   venueVersions: (venueId: string) => ["facilities", "venues", venueId, "versions"] as const,
   venueLive: (venueId: string, at: string) =>
     ["facilities", "venues", venueId, "live", at] as const,
+  imagery: ["facilities", "map", "imagery"] as const,
 };
 
 type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
@@ -184,6 +185,17 @@ export const useVenueModel = (venueId: Id<"resource"> | null, opts: { draft?: bo
     queryKey: facilityKeys.venueModel(venueId ?? "", draft),
     queryFn: () => api.venueModel({ venueId: venueId!, draft }),
     enabled: Boolean(venueId),
+  });
+};
+/** The satellite base map (E2): the style to load, or `available: false`. Never kept (`gcTime: 0`): the address holds the key. */
+export const useVenueImagery = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.imagery,
+    queryFn: () => api.venueImagery(),
+    enabled: opts.enabled !== false,
+    gcTime: 0,
+    staleTime: 10 * 60_000,
   });
 };
 /**

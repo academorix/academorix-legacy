@@ -94,13 +94,6 @@ export function StoryDialog({
                     total={total}
                   />
                 </div>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => end({ method: "skip", slideIndex: index })}
-                >
-                  {t("tours.skip")}
-                </Button>
               </div>
             </Modal.Header>
             <Modal.Body>
@@ -113,7 +106,7 @@ export function StoryDialog({
                 <div
                   aria-hidden
                   inert
-                  className="grid aspect-video place-items-center rounded-2xl bg-surface-secondary text-mark"
+                  className="grid aspect-video place-items-center rounded-surface bg-surface-secondary text-mark"
                 >
                   <Suspense
                     fallback={
@@ -174,10 +167,20 @@ export function StoryDialog({
                     </Button>
                   </>
                 ) : (
-                  <Button size="sm" variant="primary" onPress={() => go(index + 1, "button")}>
-                    {t("tours.next")}
-                    <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
-                  </Button>
+                  <>
+                    {/* One set of controls (R1-10): Back, Skip and Next all live in the foot. */}
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onPress={() => end({ method: "skip", slideIndex: index })}
+                    >
+                      {t("tours.skip")}
+                    </Button>
+                    <Button size="sm" variant="primary" onPress={() => go(index + 1, "button")}>
+                      {t("tours.next")}
+                      <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                    </Button>
+                  </>
                 )}
               </div>
             </Modal.Footer>

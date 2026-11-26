@@ -255,7 +255,7 @@ export function AcademyFeatures() {
   return (
     <section
       aria-labelledby="sidekick-academy-features"
-      className="space-y-3 rounded-lg border border-separator px-4 py-3"
+      className="space-y-3 rounded-surface border border-separator px-4 py-3"
       data-testid="sidekick-academy-features"
     >
       <h3 className="type-small m-0 font-semibold" id="sidekick-academy-features">

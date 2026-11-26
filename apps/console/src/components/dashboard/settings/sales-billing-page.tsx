@@ -1,6 +1,7 @@
 import { useSettingsScopes } from "@academorix/api/react";
 import type { SettingsScopeSelector } from "@academorix/api";
 import { useMemo } from "react";
+import { Navigate } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
@@ -11,6 +12,8 @@ import { FrameworkCards, useFrameworkScope, useScopeLabels } from "./framework/f
 import { SALES_SECTIONS, kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 import { LegacyValuesNotice } from "./legacy-notice";
+import { moneyTabHref } from "./money-model";
+import { useMoneyTabsOn } from "./money-tabs";
 
 /*
  * Settings → Sales & billing (settings audit §5.2): invoices, tax, currency, payment methods,
@@ -19,6 +22,12 @@ import { LegacyValuesNotice } from "./legacy-notice";
  * shows where it came from. Domain data (entities, ZATCA) stays on its own page, linked below.
  */
 export function SalesBillingPage() {
+  // Under the new shell Sales & invoicing is the Invoicing tab of Money; the address still lands.
+  const v2 = useMoneyTabsOn();
+  return v2 ? <Navigate replace to={moneyTabHref("invoicing")} /> : <SalesBillingLegacy />;
+}
+
+function SalesBillingLegacy() {
   const { t } = useI18n();
   const scopes = useSettingsScopes();
   const options = useMemo(

@@ -47,10 +47,10 @@ function BoardCard({ b }: { b: StudioBoardSummary }) {
   return (
     <li>
       <Link
-        className="flex h-full flex-col gap-2 rounded-xl border border-border bg-surface p-2 transition-colors hover:bg-surface-secondary"
+        className="flex h-full flex-col gap-2 rounded-control border border-border bg-surface p-2 transition-colors hover:bg-surface-secondary"
         to={`/studio/boards/${b.id}`}
       >
-        <div className="aspect-[16/10] overflow-hidden rounded-lg bg-surface-secondary">
+        <div className="aspect-[16/10] overflow-hidden rounded-surface bg-surface-secondary">
           {full.data && full.data.content.mode === "field" ? (
             <SurfaceSvg
               className="h-full"

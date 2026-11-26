@@ -95,7 +95,7 @@ export const canRevoke = (invite: { status: string }): boolean => invite.status 
  * the screen never shows a link that may be wrong.
  */
 const CONSOLE_ORIGINS = new Map<string, string>([
-  ["ops.academorix.com", "https://app.academorix.com"],
+  ["ops.academorix.com", "https://console.academorix.com"],
   ["staging.ops.academorix.com", "https://staging.console.academorix.com"],
   // staging-aws: the host map on its own domain (owner direction 2026-11-13).
   ["ops.academorix.online", "https://app.academorix.online"],

@@ -501,9 +501,12 @@ const SITES = {
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
   // domainTarget "": website custom domains stay off (tenancy refuses them) until the zone
   // routes an academy's own domain to the sites Worker; today it would reach the console.
+  // 25 Nov launch (owner "migrate everything", CTO): staging sites moved off academorix.com to
+  // `<slug>.academorix.online` (one level, so the free wildcard certificate covers it); old hosts
+  // redirect permanently. The internal hosts there (360, design, brand, hub …) are reserved slugs.
   staging: {
-    apex: "sites-staging.academorix.com",
-    formerApexes: [],
+    apex: "academorix.online",
+    formerApexes: ["sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
   },
@@ -515,9 +518,11 @@ const SITES = {
     domainTarget: "",
     purgeOrigin: "",
   },
+  // 25 Nov launch: production sites moved to the separate domain `<slug>.academorix.site` (ADR-0021
+  // §4 "moving to the separate domain"); `<slug>.sites.academorix.com` redirects permanently.
   production: {
-    apex: "sites.academorix.com",
-    formerApexes: [],
+    apex: "academorix.site",
+    formerApexes: ["sites.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
   },
@@ -628,10 +633,11 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
-    // ADR 0014 §1: `console.` 301s to `app.`; every sign-in screen lives on `auth.`.
+    // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
+    // (apps/console/worker/hosts.ts). Every sign-in screen lives on `auth.`.
     case "production":
       return {
-        consoleUrl: "https://app.academorix.com",
+        consoleUrl: "https://console.academorix.com",
         authUrl: "https://auth.academorix.com",
         opsUrl: "https://ops.academorix.com",
         siteUrl: "https://academorix.com",

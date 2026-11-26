@@ -18,8 +18,8 @@ capabilities:
   cap-pwa: { manifest: public/manifest.webmanifest, icons_dir: public }
   cap-custom-domains:
     hosts:
-      # ADR 0014 §1: app. + auth.; console. only 301s to app.; <slug>. via the wildcard route.
-      production: [app.academorix.com, auth.academorix.com, console.academorix.com]
+      # ADR 0014 §1, owner 25 Nov: console. + auth.; the retired app. only 301s to console.; <slug>. via the wildcard route.
+      production: [console.academorix.com, auth.academorix.com, app.academorix.com]
       staging: [staging.console.academorix.com]
   cap-a11y-strict: true
   # Desktop shell (src-tauri), ADR-0013: signed installers + updater manifest via a custom pipeline (policy.yaml allows it).
@@ -67,13 +67,14 @@ secrets:
 
 infra:
   infra-dns:
-    - { host: app.academorix.com, env: production }
-    - { host: auth.academorix.com, env: production }
     - { host: console.academorix.com, env: production }
+    - { host: auth.academorix.com, env: production }
+    # Retired 25 Nov: kept only so old links 301 to console. (worker/hosts.ts appHostRedirect).
+    - { host: app.academorix.com, env: production }
     - { host: staging.console.academorix.com, env: staging }
   infra-sentry: { platform: javascript-browser }
   infra-monitors:
-    - { name: console-health, type: http, url: https://app.academorix.com/, envs: [production], period: 1m }
+    - { name: console-health, type: http, url: https://console.academorix.com/, envs: [production], period: 1m }
     - { name: console-auth-health, type: http, url: https://auth.academorix.com/sign-in, envs: [production], period: 1m }
 
 operations:

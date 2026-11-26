@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "fs";
-import { join } from "path";
+import { dirname, join } from "path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Android's Fabric rejects a string `letterSpacing` (blank screen after sign-in, 2026-10-25) and
@@ -81,5 +81,44 @@ describe("native sources", () => {
       ),
     );
     expect(bad.filter((f) => !f.endsWith("styled.tsx"))).toEqual([]);
+  });
+});
+
+// vc38 (Android): no brand font loaded at all. Uniwind sends `react-native` imports to its own
+// re-export, which has no `AssetRegistry`; expo-asset reads it there, `Asset.fromModule` threw and
+// `useFonts(APP_FONTS)` failed. metro.config.js routes expo-asset straight to React Native.
+describe("fonts reach the native build (metro passthrough)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { bypassesUniwind } = require("../metro-react-native-passthrough.js") as {
+    bypassesUniwind: (moduleName: string, origin: string) => boolean;
+  };
+  const pnpmAsset =
+    "/repo/node_modules/.pnpm/expo-asset@58.0.21_expo@58/node_modules/expo-asset/build/Asset.js";
+
+  it("expo-asset's react-native import skips Uniwind", () => {
+    expect(bypassesUniwind("react-native", pnpmAsset)).toBe(true);
+    expect(
+      bypassesUniwind("react-native", "C:\\repo\\node_modules\\expo-asset\\build\\Asset.js"),
+    ).toBe(true);
+  });
+
+  it("app code and other packages keep Uniwind's components", () => {
+    expect(bypassesUniwind("react-native", "/repo/apps/mobile/components/brand/wordmark.tsx")).toBe(
+      false,
+    );
+    expect(bypassesUniwind("react-native", "/repo/node_modules/heroui-native/lib/index.js")).toBe(
+      false,
+    );
+    expect(bypassesUniwind("expo-modules-core", pnpmAsset)).toBe(false);
+  });
+
+  it("metro.config.js applies it", () => {
+    const metro = readFileSync(join(__dirname, "..", "metro.config.js"), "utf8");
+    expect(metro).toMatch(/bypassesUniwind\(moduleName, context\.originModulePath\)/);
+  });
+
+  it("the gap it covers: expo-asset takes AssetRegistry from react-native", () => {
+    const asset = readFileSync(join(dirname(require.resolve("expo-asset")), "Asset.js"), "utf8");
+    expect(asset).toMatch(/import \{ AssetRegistry \} from 'react-native'/);
   });
 });

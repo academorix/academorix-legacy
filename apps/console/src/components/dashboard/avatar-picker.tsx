@@ -30,17 +30,20 @@ import { Panel } from "./ui";
  * character. Steps for look, face, hair, outfit and extras, a large live preview and "Surprise
  * me"; nothing is saved until they press Save. Members choose look, face, skin, hair (and colour),
  * expression, facial hair and glasses and may switch seasonal themes off; the outfit follows
- * their role. Only their own: the write has no user id in it, and the server refuses anything
+ * their role. Never offered to an athlete (AC-8). Only their own: the write has no user id in it, and the server refuses anything
  * off its allow-list. Saving refetches `me`, so the header and every list follow.
  */
 export function AvatarPicker() {
   const { me } = useConsoleSession();
   if (!me) return null;
+  const role = avatarRoleFor(me.consoleRole ?? "viewer");
+  // No athlete path builds an avatar (AC-8): athletes show initials until a character is picked.
+  if (role === "athlete") return null;
   return (
     <AvatarBuilder
       key={me.user.id}
       name={fullName(me.user)}
-      role={avatarRoleFor(me.consoleRole ?? "viewer")}
+      role={role}
       seed={me.user.id}
       stored={storedAvatar(me.user.avatar)}
     />

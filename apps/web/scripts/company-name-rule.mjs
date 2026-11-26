@@ -8,15 +8,20 @@
  * names the company another way ("… FZ-LLC", "… FZE", "… L.L.C.") or carries the former licence
  * (its authority, its numbers, its registered address, its emirate or its free zone).
  *
- * The one exception is the owner-approved legal text v1.0 (`docs/legal/v1.0`), which names the
- * former company on purpose until legal v1.0.1 (ACA-2138). It is exempt only where it lives, by
- * path and by exact string, never by substring:
+ * The legal text v1.0 (`docs/legal/v1.0`) follows the same rule since 25 Nov 2026 (owner, ACA-2113):
+ * it names the company "Figentra Technologies LLC" and no licence detail. The one thing in it that
+ * still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah (Terms
+ * clause 20 and its short version): a legal choice for counsel (legal v1.0.1, ACA-2138), not a
+ * company detail. So the exception is the EMIRATE only, never a form of the name, a licence
+ * number, an authority, an address or a free zone, and only where the text lives, by path and by
+ * exact string, never by substring:
  *
- *   - its sources and the modules generated from them (`ALLOWLIST`);
+ *   - its sources and the modules generated from them (`EMIRATE_ONLY`): a line fails only when it
+ *     holds a company form (`COMPANY_FORMS`);
  *   - a dictionary entry whose English key is exactly a string of that text, in a dictionary file
- *     (`LEGAL_TEXT_PATHS`), with its translation;
+ *     (`LEGAL_TEXT_PATHS`), with its translation, unless the line holds a company form;
  *   - in a Sanity document, a string that is exactly a string of that text, inside the terms,
- *     privacy or DPA document itself (`isLegalTextDocument`).
+ *     privacy or DPA document itself (`isLegalTextDocument`), unless it holds a company form.
  *
  * Every other surface, the /legal hub's cards and /llms.txt included, names no former form.
  */
@@ -26,42 +31,48 @@ import { fileURLToPath } from "node:url";
 
 export const COMPANY_NAME = "Figentra Technologies LLC";
 
+/** Another form of the company's name, a detail of the former free-zone licence, or a free zone. */
+const COMPANY_PATTERNS = [
+  // Another form of the name.
+  String.raw`Figentra Technologies(?! LLC\b)`,
+  String.raw`\bFZ[- ]?LLC\b`,
+  String.raw`\bLLC[- ]FZ\b`,
+  String.raw`\bLLC ?\(FZ\)`,
+  String.raw`\bFZE\b`,
+  String.raw`\bL\.L\.C\b`,
+  String.raw`ش\.م\.ح`,
+  // The former licence: its authority, numbers and registered address.
+  String.raw`\bRAKEZ\b`,
+  String.raw`(?<!\p{L})راكز(?!\p{L})`, // not the plural مراكز ("centres", "positions")
+  String.raw`\b47034892\b`,
+  String.raw`\b0000004092655\b`,
+  String.raw`\bVUNE3340\b`,
+  "Compass Building",
+  "Al Hulaila",
+  // A free zone (where the former company was licensed).
+  String.raw`\bfree[- ]?zones?\b`,
+];
+
+/** The former company's emirate, Ras Al Khaimah, as the site's languages write it. */
+const EMIRATE_PATTERNS = [
+  String.raw`\bRas[\s-]+(?:al|el)[\s-]*Kha[iï]mah?\b`,
+  String.raw`\bRas al-Chaima\b`,
+  "Рас-эль-Хайма",
+  String.raw`ر[أا]س[\s‌]*ال[\s‌]*خ[يی]م[ةهہ]`, // ar, fa, ur
+  "রাস আল খাইমা", // bn
+  "रास अल ख़?ैमा", // hi
+  "റാസ് അൽ ഖൈമ|റാസൽ ?ഖൈമ", // ml
+  "哈伊马角", // zh-hans
+];
+
 /**
- * Any other form of the company's name, or a detail of the former free-zone licence, in any case
- * and in the scripts the 15 site languages use.
+ * A company form: another form of the name, a licence detail or a free zone, in any case and in
+ * the scripts the 15 site languages use. The legal text v1.0 may never hold one.
  */
-export const FORBIDDEN = new RegExp(
-  [
-    // Another form of the name.
-    String.raw`Figentra Technologies(?! LLC\b)`,
-    String.raw`\bFZ[- ]?LLC\b`,
-    String.raw`\bLLC[- ]FZ\b`,
-    String.raw`\bLLC ?\(FZ\)`,
-    String.raw`\bFZE\b`,
-    String.raw`\bL\.L\.C\b`,
-    String.raw`ش\.م\.ح`,
-    // The former licence: its authority, numbers and registered address.
-    String.raw`\bRAKEZ\b`,
-    String.raw`(?<!\p{L})راكز(?!\p{L})`, // not the plural مراكز ("centres", "positions")
-    String.raw`\b47034892\b`,
-    String.raw`\b0000004092655\b`,
-    String.raw`\bVUNE3340\b`,
-    "Compass Building",
-    "Al Hulaila",
-    // Its emirate, Ras Al Khaimah, as the site's languages write it.
-    String.raw`\bRas[\s-]+(?:al|el)[\s-]*Kha[iï]mah?\b`,
-    String.raw`\bRas al-Chaima\b`,
-    "Рас-эль-Хайма",
-    String.raw`ر[أا]س[\s‌]*ال[\s‌]*خ[يی]م[ةهہ]`, // ar, fa, ur
-    "রাস আল খাইমা", // bn
-    "रास अल ख़?ैमा", // hi
-    "റാസ് അൽ ഖൈമ|റാസൽ ?ഖൈമ", // ml
-    "哈伊马角", // zh-hans
-    // A free zone (where the former company was licensed).
-    String.raw`\bfree[- ]?zones?\b`,
-  ].join("|"),
-  "iu",
-);
+export const COMPANY_FORMS = new RegExp(COMPANY_PATTERNS.join("|"), "iu");
+
+/** Everything the rule forbids: a company form or the former emirate. */
+export const FORBIDDEN = new RegExp([...COMPANY_PATTERNS, ...EMIRATE_PATTERNS].join("|"), "iu");
 
 /** The repository areas the rule reads (paths from the repository root). */
 export const SCOPE = [
@@ -82,14 +93,8 @@ export const TEXT =
 
 /** Paths (or folders, ending in "/") the rule does not read, each with its reason. */
 export const ALLOWLIST = {
-  "docs/legal/v1.0/":
-    "the owner-approved legal text v1.0 (SHA256SUMS-pinned, its CHANGES.md quotes the former names as history); it changes name with legal v1.0.1 (ACA-2138)",
-  "docs/legal/pilot-agreement.md":
-    "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by legal v1.0.1 (ACA-2138), not edited here",
-  "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs; changes with legal v1.0.1",
-  "apps/web/lib/marketing/content/ar/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs; changes with legal v1.0.1",
+  "docs/legal/v1.0/CHANGES.md":
+    "the drafting log of the legal text v1.0: it quotes the former names and licence as the history of the draft (section 11 records the 25 Nov 2026 change)",
   "docs/runbooks/owner-decisions-2026-11-10.md":
     "a dated record of the 10 Nov 2026 decision; superseded by ACA-2113, kept as history",
   "docs/EAS-REACT-NATIVE-PLAYBOOK.md":
@@ -113,6 +118,21 @@ export const ALLOWLIST = {
 };
 
 /**
+ * Files that may name the former emirate as a governing law and nothing else: a line fails only
+ * when it holds a company form (`COMPANY_FORMS`).
+ */
+export const EMIRATE_ONLY = {
+  "docs/legal/v1.0/":
+    "the legal text v1.0 (SHA256SUMS-pinned): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (legal v1.0.1, ACA-2138); the company is Figentra Technologies LLC",
+  "docs/legal/pilot-agreement.md":
+    "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by legal v1.0.1 (ACA-2138), not edited here",
+  "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
+    "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+  "apps/web/lib/marketing/content/ar/legal-v1.generated.ts":
+    "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+};
+
+/**
  * The files that may hold a dictionary entry of legal text v1.0 (its English key exactly a string
  * of that text, and its translation): the language dictionaries and the Arabic and Russian
  * TypeScript dictionaries they are generated from. Nowhere else is such an entry exempt.
@@ -132,6 +152,9 @@ const under = (paths, path) =>
   Object.keys(paths).some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p));
 
 export const isAllowlisted = (path) => under(ALLOWLIST, path);
+
+/** Whether a file may name the former emirate (a governing law) but no company form. */
+export const isEmirateOnly = (path) => typeof path === "string" && under(EMIRATE_ONLY, path);
 
 /** Whether a dictionary entry of legal text v1.0 in this file is exempt (by path). */
 export const holdsLegalText = (path) => typeof path === "string" && under(LEGAL_TEXT_PATHS, path);
@@ -173,17 +196,26 @@ export function isLegalText(s, legal) {
 const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"${m[1]}"`));
 
 /**
- * The lines of a text file (`path` from the repository root) that break the rule, 1-based. Only
- * in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of an entry whose English key is exactly a
- * string of legal text v1.0 exempt: the key on the same line (`"key": "value"`) or on the line
- * before (`"key":` then the value).
+ * The lines of a text file (`path` from the repository root) that break the rule, 1-based. A file
+ * in `EMIRATE_ONLY` may name the former emirate (a governing law), so a line there breaks the rule
+ * only when it holds a company form. Only in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of
+ * an entry whose English key is exactly a string of legal text v1.0 exempt, again only for the
+ * emirate: the key on the same line (`"key": "value"`) or on the line before (`"key":` then the
+ * value).
  */
 export function violations(text, legal, path) {
   const exempt = holdsLegalText(path);
+  const emirateOnly = isEmirateOnly(path);
   const lines = text.split("\n");
   const found = [];
   lines.forEach((line, i) => {
     if (!FORBIDDEN.test(line)) return;
+    if (COMPANY_FORMS.test(line)) {
+      found.push(i + 1);
+      return;
+    }
+    // Only the emirate is left on this line.
+    if (emirateOnly) return;
     if (exempt) {
       const key = literals(line)[0];
       if (key !== undefined && legal.has(key)) return;
@@ -222,10 +254,12 @@ export function isLegalTextDocument(doc) {
 
 /**
  * The strings of a document that break the rule. Only inside a legal v1.0 document is a string
- * that is exactly a string of that text exempt; every other document (site settings, pages, the
- * /legal hub) is held to the rule in full.
+ * that is exactly a string of that text exempt, and only for the emirate (never a company form);
+ * every other document (site settings, pages, the /legal hub) is held to the rule in full.
  */
 export function documentViolations(doc, legal) {
   const exempt = isLegalTextDocument(doc);
-  return [...stringsOf(doc)].filter((s) => FORBIDDEN.test(s) && !(exempt && isLegalText(s, legal)));
+  return [...stringsOf(doc)].filter(
+    (s) => FORBIDDEN.test(s) && !(exempt && isLegalText(s, legal) && !COMPANY_FORMS.test(s)),
+  );
 }

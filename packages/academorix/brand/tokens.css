@@ -270,6 +270,8 @@
   --ease-drive: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-sweep: cubic-bezier(0.83, 0, 0.17, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.2, 1);
+  /* For pressable cards only (Oversight .pressable--card, phone cards, the landing's tiles). No
+     library control scales: a key travels on its ledge (@academorix/theming controls.css, C1). */
   --press-scale: 0.97;
   --exit-ratio: 0.7;
 }

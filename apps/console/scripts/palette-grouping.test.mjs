@@ -42,7 +42,7 @@ test("sections come in a fixed order, empty ones are dropped, row order is kept"
   const sections = groupByCategory(rows, commandCategory);
   assert.deepEqual(
     sections.map((s) => s.category),
-    ["people", "teams", "create", "pages", "settings"],
+    ["people", "teams", "pages", "settings", "create"],
   );
   assert.deepEqual(
     sections.find((s) => s.category === "pages").items.map((r) => r.id),

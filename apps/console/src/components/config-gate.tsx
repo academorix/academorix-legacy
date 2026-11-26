@@ -268,7 +268,7 @@ export function UpdateScreen({ url }: { url: string | null }) {
 /** An academy host no academy answers to (unknown, closed, or a custom domain not live yet). */
 export function AcademyNotFound() {
   const { t } = useI18n();
-  const app = CONSOLE_APEX ? `https://app.${CONSOLE_APEX}/sign-in` : "/sign-in";
+  const app = CONSOLE_APEX ? `https://console.${CONSOLE_APEX}/sign-in` : "/sign-in";
   return (
     <FullScreen>
       <h1 className="type-h2">{t("console.configGate.notFoundTitle")}</h1>

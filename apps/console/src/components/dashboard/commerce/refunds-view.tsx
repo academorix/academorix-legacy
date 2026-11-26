@@ -9,8 +9,8 @@ import {
   useMarkRefundPaidOut,
 } from "@academorix/api/react";
 import { formatMoney, type RefundId, type RefundStatus } from "@academorix/domain";
-import { CircleCheck, CircleXmark, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Chip, Tooltip } from "@heroui/react";
+import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { Button, Tooltip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -38,6 +38,7 @@ import {
   useCommerceToasts,
 } from "./kit";
 import { IssueRefundFlow } from "./refund-flow";
+import { approveControl, awaitsDecision } from "./refund-flow-model";
 
 /*
  * /refunds — the approval queue first (pending, oldest first), then every refund.
@@ -87,10 +88,6 @@ function CreditNoteLink({ id, number }: { id: string; number: string }) {
   );
 }
 
-/** Waiting for a decision: a request to approve, or a failed card refund to settle (S.77). */
-const awaitsDecision = (r: RefundView) =>
-  r.status === "pending_approval" || (r.status === "failed" && !r.resolution);
-
 function DecisionCell({ r }: { r: RefundView }) {
   const t = useT();
   if (r.status === "failed" && r.resolution)
@@ -101,35 +98,26 @@ function DecisionCell({ r }: { r: RefundView }) {
     );
   if (r.status === "failed" && r.can.decide)
     return (
-      <Chip color="danger" size="sm" variant="soft">
-        <TriangleExclamation aria-hidden className="size-3" />
-        <Chip.Label>{t("console.commerce.refunds.failedWaiting")}</Chip.Label>
-      </Chip>
+      <AttentionChip label={t("console.commerce.refunds.failedWaiting")} status="action_required" />
     );
-  if (!awaitsDecision(r))
+  const control = approveControl(r, true);
+  if (control.state === "none")
     return <span className="type-small text-muted">{r.decidedByName ?? "—"}</span>;
-  if (r.can.decide)
+  if (control.state === "enabled")
     return (
-      <Chip color="accent" size="sm" variant="soft">
-        <Chip.Label>{t("console.commerce.refunds.decision.canDecide")}</Chip.Label>
-      </Chip>
+      <AttentionChip label={t("console.commerce.refunds.decision.canDecide")} status="review" />
     );
+  // The requester can never approve their own request: shown, not hidden, with the server's reason.
+  const reason = control.reason ?? t("console.commerce.refunds.decision.cantDecideThis");
   return (
     <Tooltip delay={150}>
       <Tooltip.Trigger
-        aria-label={t("console.commerce.refunds.decision.cantDecide", {
-          reason: r.can.blocker ?? t("console.commerce.refunds.decision.notAllowed"),
-        })}
-        className="inline-flex rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+        aria-label={t("console.commerce.refunds.decision.cantDecide", { reason })}
+        className="inline-flex rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
       >
-        <Chip size="sm" variant="soft">
-          <TriangleExclamation aria-hidden className="size-3" />
-          <Chip.Label>{t("console.commerce.refunds.decision.blocked")}</Chip.Label>
-        </Chip>
+        <AttentionChip label={t("console.commerce.refunds.decision.blocked")} status="blocked" />
       </Tooltip.Trigger>
-      <Tooltip.Content placement="top">
-        {r.can.blocker ?? t("console.commerce.refunds.decision.cantDecideThis")}
-      </Tooltip.Content>
+      <Tooltip.Content placement="top">{reason}</Tooltip.Content>
     </Tooltip>
   );
 }
@@ -174,9 +162,7 @@ function useRefundColumns() {
         cell: (r) => (
           <span className="inline-flex items-center justify-end gap-1.5">
             {r.overThreshold ? (
-              <Chip color="warning" size="sm" variant="soft">
-                <Chip.Label>{t("console.commerce.refunds.overThreshold")}</Chip.Label>
-              </Chip>
+              <AttentionChip label={t("console.commerce.refunds.overThreshold")} status="warning" />
             ) : null}
             <MoneyText value={r.amount} />
           </span>
@@ -342,6 +328,10 @@ export function RefundsView() {
           {
             id: "approve",
             label: t("console.commerce.refunds.approve"),
+            cost: "money" as const,
+            // Only a request that waits for a decision; a blocked one (the requester's own) still
+            // shows, and pressing it says why in a toast.
+            isAvailable: (r: RefundView) => approveControl(r, true).state !== "none",
             onAction: (r: RefundView) =>
               r.can.decide
                 ? approveRows([r])
@@ -357,22 +347,32 @@ export function RefundsView() {
                     }),
                     "approved",
                   ),
-            confirm: (r: RefundView) => ({
-              title: t("console.commerce.refunds.approveOne.title"),
-              body:
-                r.status === "failed"
-                  ? t("console.commerce.refunds.approveOne.bodyFailed", { payer: r.payer.name })
-                  : r.destination === "wallet"
-                    ? t("console.commerce.refunds.approveOne.bodyWallet", { payer: r.payer.name })
-                    : t("console.commerce.refunds.approveOne.bodyCard", { payer: r.payer.name }),
-              confirmLabel: t("console.commerce.refunds.approve"),
-              tone: "default" as const,
-            }),
+            confirm: (r: RefundView) => {
+              const amount = formatMoney(r.amount);
+              const manual = r.destination !== "card" && r.destination !== "wallet";
+              return {
+                title: t("console.money.r118.approve.title", { amount, payer: r.payer.name }),
+                body:
+                  r.status === "failed"
+                    ? t("console.money.r118.approve.bodyFailed", { amount, payer: r.payer.name })
+                    : r.destination === "wallet"
+                      ? t("console.money.r118.approve.bodyWallet", { amount, payer: r.payer.name })
+                      : manual
+                        ? t("console.money.r118.approve.bodyManual", {
+                            amount,
+                            payer: r.payer.name,
+                          })
+                        : t("console.money.r118.approve.bodyCard", { amount, payer: r.payer.name }),
+                confirmLabel: t("console.money.r118.approve.label", { amount }),
+                tone: "default" as const,
+              };
+            },
           },
           {
             id: "decline",
             label: t("console.commerce.refunds.decline"),
             tone: "danger" as const,
+            isAvailable: (r: RefundView) => awaitsDecision(r),
             onAction: (r: RefundView) => setDeclining([r]),
           },
         ]

@@ -30,7 +30,8 @@ export interface KpiSpec<T> {
 /**
  * The KPI group of a CRUD list (spec 056 §8): composable figures over the same rows the table
  * shows — total, active, pending, warnings, money — so the numbers and the list always agree.
- * Skeleton while the rows load; nothing while the load failed (the table carries the error).
+ * Built on the platform `KpiGroup` / `Kpi`: a skeleton (after 300 ms) while the rows load, a
+ * failed tile with retry when `failed`.
  *
  * The figures are computed client-side from the rows the page holds, which is exact while a
  * list hook returns the whole list (every list that uses this today). Spec 056 §8 asks for
@@ -41,11 +42,17 @@ export function ResourceKpis<T>({
   label,
   rows,
   items,
+  failed,
+  onRetry,
 }: {
   /** The group's accessible name, e.g. "Staff figures". */
   label: string;
   rows: readonly T[] | null;
   items: readonly KpiSpec<T>[];
+  /** The rows failed to load: every tile says so (the table carries the full error). */
+  failed?: boolean;
+  /** Retry for a failed load; each failed tile gets a button. */
+  onRetry?: () => void;
 }) {
   const values = useMemo(
     () =>
@@ -62,6 +69,21 @@ export function ResourceKpis<T>({
         : null,
     [rows, items],
   );
+  // A failed load: every tile says so, each with Retry (the same lazy strip draws them).
+  if (failed && !values)
+    return (
+      <LazyKpiStrip
+        count={items.length}
+        label={label}
+        tiles={items.map((k) => ({
+          id: k.id,
+          label: k.label,
+          state: "failed" as const,
+          value: null,
+          onRetry,
+        }))}
+      />
+    );
   const tiles = values
     ? values.map(({ k, sum, n, detail }) => ({
         id: k.id,

@@ -105,7 +105,7 @@ export function PostCard({
   return (
     <article
       aria-label={t("console.community.post.by", { name: post.author.name })}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
       data-post-id={post.id}
     >
       <header className="flex items-start gap-2">

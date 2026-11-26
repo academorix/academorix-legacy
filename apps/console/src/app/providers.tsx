@@ -74,7 +74,7 @@ export function Providers({ children }: { children: ReactNode }) {
               <PreferencesProvider>
                 <RealtimeProvider realtime={backend?.realtime ?? null}>{children}</RealtimeProvider>
               </PreferencesProvider>
-              <Toast.Provider placement="bottom end" />
+              <Toast.Provider placement="bottom" />
             </ConfigEnvironment>
           </ApiProvider>
         </QueryClientProvider>

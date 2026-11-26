@@ -4,6 +4,7 @@ import {
   useAcademyBilling,
   useAcademyPlan,
   useChooseAcademyPlan,
+  useFlag,
   useSubscribeAcademyPlan,
 } from "@academorix/api/react";
 import {
@@ -27,6 +28,7 @@ import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
+import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
@@ -78,6 +80,7 @@ export function PlanSettingsPage() {
 
 function PlanBody({ view }: { view: AcademyPlanView }) {
   const { t } = useI18n();
+  const v2 = useFlag("console.shell.v2");
   // One page: current plan -> usage -> choose -> AI credits -> invoices (launch feedback #38).
   return (
     <>
@@ -91,7 +94,13 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       >
         <UsageRows />
       </SettingsCard>
-      {view.plan !== null ? <ChoosePlan view={view} /> : null}
+      {view.plan === null ? null : v2 ? (
+        <SettingsCard helper={t("console.plans.r171.helper")} title={t("console.plans.r171.title")}>
+          <PlanChangeFlow view={view} />
+        </SettingsCard>
+      ) : (
+        <ChoosePlan view={view} />
+      )}
       <SettingsCard
         flush
         helper={t("console.settings.billing.ai.helper")}
@@ -247,7 +256,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           return (
             <li
               key={id}
-              className="flex flex-col gap-3 rounded-md border border-separator p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-surface border border-separator p-4 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -278,7 +287,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
             </li>
           );
         })}
-        <li className="flex flex-col gap-3 rounded-md border border-separator p-4 sm:flex-row sm:items-center">
+        <li className="flex flex-col gap-3 rounded-surface border border-separator p-4 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold">{ACADEMY_PLANS.enterprise.name}</p>
             <p className="type-small">

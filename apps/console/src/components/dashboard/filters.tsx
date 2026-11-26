@@ -41,16 +41,19 @@ export function SearchFilter({
   value,
   onChange,
   placeholder,
+  compact,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Small step (32 px on desktop): for a row whose neighbours are small buttons (L16). */
+  compact?: boolean;
 }) {
   return (
     <SearchField className="w-full sm:w-72" name="search" value={value} onChange={onChange}>
       <Label>{label}</Label>
-      <SearchField.Group>
+      <SearchField.Group className={compact ? "md:h-8" : undefined}>
         <SearchField.SearchIcon />
         <SearchField.Input placeholder={placeholder} />
         <SearchField.ClearButton />

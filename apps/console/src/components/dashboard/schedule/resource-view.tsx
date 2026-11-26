@@ -232,7 +232,7 @@ export function ResourceView({
   return (
     <div
       aria-label={t("console.ops.schedule.resource.on", { day: day.toString() })}
-      className="agenda agenda--week relative overflow-auto rounded-xl border border-separator bg-surface"
+      className="agenda agenda--week relative overflow-auto rounded-surface border border-separator bg-surface"
       data-slot="agenda"
       role="grid"
       style={{ ["--agenda-slot-height" as string]: `${slotPx}px`, height: "min(72vh, 760px)" }}
@@ -297,7 +297,7 @@ export function ResourceView({
                       from: formatClock(b.start, tz),
                       to: formatClock(b.end, tz),
                     })}
-                    className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-md border border-dashed border-separator px-1 text-[10px] text-muted"
+                    className="pointer-events-none absolute inset-x-0.5 z-[5] rounded-surface border border-dashed border-separator px-1 text-[10px] text-muted"
                     role="img"
                     style={{
                       top: Math.max(0, topOf(b.start)),
@@ -326,7 +326,10 @@ export function ResourceView({
                           venue: s.venue,
                           count: s.conflicts.length,
                         })}
-                        className={clsx("agenda__event select-none", dragging && "opacity-40")}
+                        className={clsx(
+                          "agenda__event cursor-pointer select-none hover:brightness-95 active:brightness-90 focus-visible:outline-2 focus-visible:outline-focus",
+                          dragging && "opacity-40",
+                        )}
                         data-readonly={!s.canEdit || undefined}
                         data-session-id={s.eventId}
                         data-slot="agenda-event"
@@ -340,7 +343,10 @@ export function ResourceView({
                         tabIndex={0}
                         onClick={() => onSelect(s.eventId)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") onSelect(s.eventId);
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            onSelect(s.eventId);
+                          }
                         }}
                         onPointerDown={(e) => {
                           if (e.button !== 0 || !s.canEdit) return;

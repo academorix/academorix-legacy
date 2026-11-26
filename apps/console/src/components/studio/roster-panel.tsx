@@ -39,7 +39,7 @@ export function DraggablePlayer({
     <li
       ref={setNodeRef}
       className={clsx(
-        "flex items-center gap-2 rounded-lg border border-transparent px-2 py-1.5",
+        "flex items-center gap-2 rounded-surface border border-transparent px-2 py-1.5",
         !disabled &&
           "cursor-grab hover:border-border hover:bg-surface-secondary active:cursor-grabbing touch-none",
         isDragging && "opacity-40",

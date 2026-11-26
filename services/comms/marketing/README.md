@@ -113,8 +113,21 @@ paid invoice (`invoice-changed` kind `paid`) or at once under `registration`, an
 - BYO SMS credentials (done): settings `secret` keys owned by notifications
   (`notifications/settings-definitions.ts`); former `provider_credentials` rows move on first use.
 
-## Not in Phase 1
+## Phase 2 (done)
 
-WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
-and units per send), A/B tests (row 2.74), CSV
-import with double opt-in (row 2.75), open / click tracking (provider events not wired yet).
+- A/B tests (row 2.74): `campaigns.ab_test` (2–3 variants, 10–50 % test share, metric, 1–72 h
+  wait); `sends.variant`. The dispatcher sends the test share first (stable hash per person),
+  then `decideAbTests` picks the best rate (tie → A), audits `campaign.ab_winner` and queues the
+  winner for everyone else. One-off campaigns only.
+- CSV contact import with double opt-in (row 2.75, `imports.ts`): only the email column is read;
+  members of this academy who are Recipients (guardians / adults, never a minor) get
+  `pending_double_opt_in` / `import_declared` (never an opt-in) and a confirmation email; only
+  their POST on `/marketing/confirm/:token` appends the opt-in (source `link`). Opted-out people
+  are never asked again. Imports keep counts only; tokens are stored hashed.
+  Link lifetime: setting `marketing.importConfirmDays`.
+
+## Not yet
+
+WhatsApp, credits / top-ups and metering (SMS already records provider, account model and units
+per send), open / click tracking (provider events not wired yet — A/B on opened / clicked picks A
+until they are).

@@ -124,7 +124,7 @@ const SLUG = /^[a-z][a-z0-9-]{2,30}[a-z0-9]$/;
  *
  *   local / test   `http://localhost:<port>` (the console dev and e2e servers)
  *   staging        the staging console host (`consoleUrl`; ADR 0014 §3: no tenant hosts there)
- *   production     `app.` (`consoleUrl`), `console.`, or the caller's own workspace host
+ *   production     `console.` (`consoleUrl`), or the caller's own workspace host
  *                  `https://<slug>.academorix.com` (ADR 0014 §1)
  *
  * A verified custom console domain is not accepted (yet): it would need tenancy's list here.

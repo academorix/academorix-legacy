@@ -11,8 +11,8 @@
  "summary": {
   "services": 40,
   "servicesWithClasses": 4,
-  "entities": 349,
-  "fields": 4004,
+  "entities": 351,
+  "fields": 4031,
   "classed": 304,
   "missing": 0,
   "unknown": 0,
@@ -479,8 +479,8 @@
   },
   "comms/marketing": {
    "file": null,
-   "entities": 19,
-   "fields": 190
+   "entities": 21,
+   "fields": 217
   },
   "comms/messaging": {
    "file": "services/comms/messaging/field-classes.ts",

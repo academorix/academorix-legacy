@@ -110,6 +110,31 @@ export function currencyExponent(currency: string): number {
 }
 
 /**
+ * What a person typed → integer minor units, or null when it is not an amount ≥ 0: digits with
+ * at most the currency's own decimals ("449", "449.5", "1.005" in KWD). Integer arithmetic only,
+ * so "1.005" never becomes 100.49999… and rounds a unit short (FS-4).
+ */
+export function parseMinorUnits(text: string, currency: string): number | null {
+  const exp = currencyExponent(currency);
+  const m = /^(\d{1,12})(?:\.(\d*))?$/.exec(text.trim());
+  if (!m) return null;
+  const frac = m[2] ?? "";
+  if (frac.length > exp) return null;
+  const minor = Number(m[1]) * 10 ** exp + (frac ? Number(frac.padEnd(exp, "0")) : 0);
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
+/** Integer minor units → the input's text with the currency's decimals ("449.00"), no float. */
+export function minorUnitsText(minor: number, currency: string): string {
+  const exp = currencyExponent(currency);
+  if (exp === 0) return String(minor);
+  const sign = minor < 0 ? "-" : "";
+  const abs = Math.abs(minor);
+  const unit = 10 ** exp;
+  return `${sign}${Math.trunc(abs / unit)}.${String(abs % unit).padStart(exp, "0")}`;
+}
+
+/**
  * The Intl tag money is written in when a call passes none (ACA-2127): the app's language, so the
  * currency symbol follows it ("AED 100.00" in English, "د.إ." in Arabic). Each app binds it when its
  * language or digits change; before that, and in tests and servers, it is English.

@@ -2,13 +2,13 @@ import { APP_ENV } from "./config";
 
 /*
  * The web console's origin, for "Continue in the console" (spec 045 criterion 4.7). Build-time
- * `EXPO_PUBLIC_CONSOLE_URL` wins; otherwise production is app.academorix.com (ADR 0014), staging
+ * `EXPO_PUBLIC_CONSOLE_URL` wins; otherwise production is console.academorix.com (app. was retired on 25 Nov and only 301s there), staging
  * staging.console.academorix.com (docs/staging.md), development the local Vite server.
  */
 const ORIGIN =
   process.env.EXPO_PUBLIC_CONSOLE_URL ??
   (APP_ENV === "production"
-    ? "https://app.academorix.com"
+    ? "https://console.academorix.com"
     : APP_ENV === "staging"
       ? "https://staging.console.academorix.com"
       : "http://localhost:3200");
@@ -86,4 +86,15 @@ export function consoleLink(target: ConsoleTarget, workspaceSlug: string): strin
   const u = new URL(url);
   u.searchParams.set("workspace", workspaceSlug);
   return u.toString();
+}
+
+/**
+ * The console's self-serve sign-up (`apps/console/src/app/router.tsx`, path `sign-up`): "Create
+ * your academy" on the welcome and sign-in screens opens it in the in-app browser until a native
+ * onboarding exists. Built from the same origin as every other console link, never a fixed host.
+ */
+export const CONSOLE_SIGNUP_PATH = "/sign-up";
+
+export function consoleSignupUrl(): string | null {
+  return consoleUrl(CONSOLE_SIGNUP_PATH);
 }

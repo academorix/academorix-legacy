@@ -1,0 +1,76 @@
+import { withGlobal } from "@academorix/db";
+import { api } from "encore.dev/api";
+import { secret } from "encore.dev/config";
+import { CronJob } from "encore.dev/cron";
+import { warn } from "encore.dev/log";
+
+import {
+  EMERGENCY_LOOKBACK_MS,
+  EMERGENCY_STUCK_MS,
+  emergencyPathReady,
+  pingHeartbeat,
+  type HeartbeatResult,
+} from "../../lib/heartbeat";
+import { readAppSecret } from "../../lib/secrets";
+import { getOrm } from "./orm";
+
+/*
+ * Better Stack heartbeat for the emergency alert fan-out (launch item). Every 5 minutes: ping only
+ * when the safety database answers AND no stored alert is stuck mid hand-off:
+ *
+ *   emergency_broadcasts  handoff_completed_at IS NULL (not every recipient handed to
+ *                         notifications), closed_at IS NULL, discarded_at IS NULL, and sent_at
+ *                         older than 2 minutes (a hand-off attempt older than that is stale, see
+ *                         STALE_ATTEMPT_MS in emergency-handoff.ts) and younger than 24 hours
+ *                         (older ones are abandoned: staff can Discard or Close them).
+ *
+ * The queue itself (the `emergency-handoff` Pub/Sub topic) has no queryable depth; its backlog
+ * shows as exactly this state, because the job only finishes a broadcast by setting
+ * `handoff_completed_at`. Unhealthy: no ping, one warning with a count (never an alert id, title,
+ * message or recipient). The value is the Encore secret `BetterStackHeartbeatEmergency`, set by a human
+ * in production only; unset = nothing visible. Cross-academy count via the policies' bypass clause.
+ */
+const betterStackHeartbeatEmergency = secret("BetterStackHeartbeatEmergency");
+
+/** How many alerts are stuck, across every academy. Throws when the database does not answer. */
+export async function stuckEmergencyHandoffs(): Promise<number> {
+  return withGlobal(await getOrm(), async (em) => {
+    await em.execute("select set_config('app.bypass_rls', 'on', true)");
+    const rows = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM emergency_broadcasts
+        WHERE handoff_completed_at IS NULL AND closed_at IS NULL AND discarded_at IS NULL
+          AND sent_at < now() - (? * interval '1 second')
+          AND sent_at > now() - (? * interval '1 second')`,
+      [EMERGENCY_STUCK_MS / 1000, EMERGENCY_LOOKBACK_MS / 1000],
+    );
+    return rows[0]?.n ?? 0;
+  });
+}
+
+/** Internal: one heartbeat run (the cron's endpoint). Never throws. */
+export const emergencyHeartbeat = api(
+  { expose: false, method: "POST", path: "/internal/safety/emergency/betterstack/ping" },
+  async (): Promise<{ result: HeartbeatResult | "unhealthy" }> => {
+    const url = readAppSecret(betterStackHeartbeatEmergency);
+    if (!url) return { result: "skipped" };
+    let handoffStuck: number;
+    try {
+      handoffStuck = await stuckEmergencyHandoffs();
+    } catch {
+      warn("heartbeat_check_failed", { beat: "emergency", reason: "database" });
+      return { result: "unhealthy" };
+    }
+    if (!emergencyPathReady({ handoffStuck })) {
+      warn("heartbeat_skipped_unhealthy", { beat: "emergency", handoffStuck });
+      return { result: "unhealthy" };
+    }
+    return { result: await pingHeartbeat("emergency", url, warn) };
+  },
+);
+
+export const _emergencyHeartbeat = new CronJob("safety-emergency-betterstack-heartbeat", {
+  title:
+    "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
+  every: "5m",
+  endpoint: emergencyHeartbeat,
+});

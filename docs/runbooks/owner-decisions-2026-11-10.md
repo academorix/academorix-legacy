@@ -22,7 +22,7 @@ consent; entering secret values; merges and production deploys; contracts with o
 
 | # | Decision | Answer |
 | --- | --- | --- |
-| N-1 | Legal name on contracts, legal pages, store config and invoices | **Figentra Technologies FZ-LLC**, the registered name (RAKEZ licence 47034892, registration 0000004092655). No mainland L.L.C exists; the 2026-10-31 "L.L.C everywhere" rule is withdrawn, and the FZ-LLC to L.L.C rename (#777) closes unmerged. |
+| N-1 | Legal name on contracts, legal pages, store config and invoices | **Figentra Technologies FZ-LLC**, the registered name (RAKEZ licence 47034892, registration 0000004092655). No mainland L.L.C exists; the 2026-10-31 "L.L.C everywhere" rule is withdrawn, and the FZ-LLC to L.L.C rename (#777) closes unmerged. **Superseded 25 Nov 2026 (owner, ACA-2113): the name is Figentra Technologies LLC, with no licence details until the new licence is issued; the single source is `COMPANY_FACTS` in `@academorix/domain`.** |
 
 ## Commercial
 

@@ -70,7 +70,7 @@ describe("configFor on the AWS environments", () => {
   it("prod-aws gets the production values, api.academorix.com included", () => {
     const c = configFor("production", "https://prod-aws-academorix-xt52.encr.app", "prod-aws");
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
-    expect(c.consoleUrl).toBe("https://app.academorix.com");
+    expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.sessionCookieDomain).toBe("academorix.com");
   });
 });
@@ -118,7 +118,7 @@ describe("configFor", () => {
   it("production: Footbar not configured until the app is registered", () => {
     const c = configFor("production", "https://prod-academorix-xt52.encr.app");
     expect(c.apiBaseUrl).toBe("https://api.academorix.com");
-    expect(c.consoleUrl).toBe("https://app.academorix.com");
+    expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.authUrl).toBe("https://auth.academorix.com");
     expect(c.sessionCookieDomain).toBe("academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");
@@ -174,6 +174,8 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
   it("lists every site apex of every environment (never a trusted origin)", () => {
     expect([...ALL_SITE_APEXES].sort()).toEqual(
       [
+        "academorix.online",
+        "academorix.site",
         "sites-staging.academorix.com",
         "sites.academorix.com",
         "sites.academorix.online",
@@ -182,11 +184,14 @@ describe("academy website hosts (ADR-0021 §4, owner decision 2026-11-11)", () =
     );
   });
 
-  it("staging and production serve slug hosts under the interim apex", () => {
+  it("staging and production serve slug hosts on their own domains; the interim apexes redirect", () => {
     const prod = configFor("production", "https://api.academorix.com/", "production").sites;
-    expect(prod).toMatchObject({ apex: "sites.academorix.com", formerApexes: [] });
+    expect(prod).toMatchObject({ apex: "academorix.site", formerApexes: ["sites.academorix.com"] });
     const staging = configFor("staging", API, "staging").sites;
-    expect(staging).toMatchObject({ apex: "sites-staging.academorix.com", formerApexes: [] });
+    expect(staging).toMatchObject({
+      apex: "academorix.online",
+      formerApexes: ["sites-staging.academorix.com"],
+    });
     // The two never share an apex: a staging site can't answer on a production host.
     expect(prod.apex.endsWith(staging.apex) || staging.apex.endsWith(prod.apex)).toBe(false);
   });
@@ -263,8 +268,8 @@ describe("host sets (owner direction 2026-11-13, docs/runbooks/review-loop.md)",
       customDomainTarget: "tenants.staging.academorix.com",
       cloudflareZoneId: "",
       sites: {
-        apex: "sites-staging.academorix.com",
-        formerApexes: [],
+        apex: "academorix.online",
+        formerApexes: ["sites-staging.academorix.com"],
         domainTarget: "",
         purgeOrigin: "",
       },

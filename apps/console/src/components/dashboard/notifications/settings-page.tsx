@@ -12,7 +12,7 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Checkbox, Label, Switch } from "@heroui/react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -23,6 +23,8 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
 import { EnumCombobox } from "../pickers";
 import { ChannelsCard } from "./channels-card";
+import { unavailableFallbacks } from "./channels-model";
+import { WeeklyDigestsCard } from "./weekly-digests-card";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -114,7 +116,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
-  useEffect(() => setDraft(initial), [initial]);
+  // New saved settings replace the draft (adjusted while rendering, not in an effect).
+  const [seenInitial, setSeenInitial] = useState(initial);
+  if (seenInitial !== initial) {
+    setSeenInitial(initial);
+    setDraft(initial);
+  }
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const channels = settings.channels.filter((c) => c.available);
   const readOnly = !settings.canEdit;
@@ -343,6 +350,8 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         </div>
       </SettingsCard>
 
+      <WeeklyDigestsCard />
+
       {/* FOLLOWUP-B and NS11: academy switches kept in the settings framework. */}
       <FrameworkCards
         groups={["urgentNotices", "familyInvites"]}
@@ -376,6 +385,27 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
             if (next) setDraft((d) => ({ ...d, fallback: next }));
           }}
         />
+        {unavailableFallbacks(draft.fallback, settings.channels).length > 0 ? (
+          <p className="type-small mt-3 text-warning" role="status">
+            {t("console.ops.notifications.settings.fallbackUnavailable", {
+              channels: format.list(
+                unavailableFallbacks(draft.fallback, settings.channels).map((c) =>
+                  labels.channel(c),
+                ),
+              ),
+            })}
+          </p>
+        ) : null}
+        {settings.channels.find((c) => c.channel === "whatsapp")?.available === false ? (
+          <p className="type-small mt-3 text-muted">
+            {t("console.ops.notifications.settings.fallbackWhatsappOff")}
+          </p>
+        ) : null}
+        {readOnly ? (
+          <p className="type-small mt-3 text-muted">
+            {t("console.ops.notifications.settings.viewOnly")}
+          </p>
+        ) : null}
       </SettingsCard>
 
       <ChannelsCard readOnly={readOnly} settings={settings} />

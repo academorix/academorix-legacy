@@ -39,7 +39,10 @@ test("People 360 and the document list are wired to the ContextMenu primitive", 
     "dashboard/athletes/guardian-360.tsx",
     "dashboard/staff/staff-profile.tsx",
   ])
-    assert.match(read(p), /menu=\{\{/, `${p} hands Person360 its action list`);
+    // An inline list (`menu={{`) or the action system's record menu (R1-53: `recordMenu={…}`, whose
+    // `context` the header's ContextMenu reads, asserted below).
+    assert.match(read(p), /\bmenu=\{\{|\brecordMenu=\{/, `${p} hands Person360 its action list`);
+  assert.match(shell, /recordMenu\s*\?\s*recordMenu\.context/);
   const docs = read("dashboard/athletes/profile-documents.tsx");
   assert.match(docs, /<ContextMenu getMenu=\{documentMenu\}>/);
   assert.match(docs, /data-document-id=\{d\.id\}/);

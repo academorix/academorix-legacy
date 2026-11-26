@@ -1,8 +1,9 @@
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { readTenantTheme } from "@academorix/theming";
 import { clsx } from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { LanguageMenu } from "@/components/platform/language-menu";
+import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
@@ -12,7 +13,7 @@ import { useTheme } from "@/lib/theme";
 import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
 
 import { Carousel } from "./carousel";
-import { SLIDES, type AuthContextKind } from "./slides";
+import { useSignInSlides, type AuthContextKind } from "./slides";
 import { TipLine } from "./tip-line";
 
 /*
@@ -70,7 +71,7 @@ export function AuthFrame({
       }),
     });
   }, [academy, feed, resets]);
-  const slides = SLIDES[context === "signup" ? "signup" : "signin"];
+  const slides = useSignInSlides(context === "signup" ? "signup" : "signin");
   const [interacted, setInteracted] = useState(false);
   // Focus inside the form holds the carousel (it resumes when focus leaves the form).
   const [formFocused, setFormFocused] = useState(false);
@@ -108,7 +109,7 @@ export function AuthFrame({
             ) : (
               <Wordmark className="h-7 text-[28px]" />
             )}
-            <LanguageSwitch />
+            <LanguageMenu />
           </header>
           <div
             className={clsx(
@@ -155,14 +156,20 @@ function BrandPanel({
   held: boolean;
 }) {
   const { t } = useI18n();
+  const slides = useSignInSlides(context);
   return (
     <aside
       aria-label={t("auth.frame.panel")}
-      className="sticky top-0 hidden h-dvh min-h-[40rem] min-w-0 self-start p-3 ps-0 lg:block"
+      className="sticky top-0 hidden h-dvh min-h-[40rem] min-w-0 self-start p-3 lg:block"
       data-testid="auth-brand-panel"
     >
-      {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
-      <div className="auth-stage flex h-full overflow-hidden rounded-3xl text-foreground ring-1 ring-foreground/5">
+      {/* The stage: an inset card, 12 px from the edge (the aside's padding), 6 px corners (the
+          surface radius), Night in both themes (the dark theme scope, so the words on it follow);
+          the aside is sticky so a long form scrolls past it. */}
+      <div
+        className="dark auth-stage flex h-full overflow-hidden rounded-surface text-foreground ring-1 ring-foreground/5"
+        data-theme="dark"
+      >
         <div
           aria-hidden
           className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"
@@ -173,10 +180,10 @@ function BrandPanel({
           ) : (
             <>
               <p className="mb-8 flex items-center gap-2.5 type-small font-semibold text-muted">
-                <span aria-hidden className="block h-4 w-1.5 -skew-x-12 rounded-xs bg-accent" />
+                <Mark className="block h-4 w-1.5 -skew-x-12 bg-accent" />
                 {t("auth.panel.kicker")}
               </p>
-              <Carousel context={context} held={held} slides={SLIDES[context]} />
+              <Carousel context={context} held={held} slides={slides} />
             </>
           )}
         </div>
@@ -200,7 +207,7 @@ function AcademyInitial({ academy, size }: { academy: AuthAcademy; size: number 
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-md bg-surface-secondary font-semibold text-surface-secondary-foreground"
+      className="grid shrink-0 place-items-center rounded-surface bg-surface-secondary font-semibold text-surface-secondary-foreground"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
       {academy.name.trim().charAt(0).toUpperCase()}
@@ -226,13 +233,12 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
       data-testid="auth-academy-context"
     >
       <div className="flex items-center gap-5">
-        <span className="rounded-2xl bg-surface p-2 shadow-2xl shadow-black/25">
+        <span className="rounded-surface bg-surface p-2 shadow-2xl shadow-black/25">
           <AcademyLogo academy={academy} size={96} />
         </span>
         {academy.brandColor ? (
-          <span
-            aria-hidden
-            className="block h-10 w-2.5 -skew-x-12 rounded-xs"
+          <Mark
+            className="block h-10 w-2.5 -skew-x-12"
             style={{ background: academy.brandColor }}
           />
         ) : null}
@@ -260,44 +266,5 @@ function PoweredBy() {
       {t("auth.frame.poweredBy")}
       <Wordmark className="h-3.5 text-[14px]" />
     </p>
-  );
-}
-
-/** English ⇄ العربية (the console's own locale; sets lang + dir on <html>). */
-export function LanguageSwitch() {
-  const { t, locale, setLocale } = useI18n();
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
-  return (
-    <div
-      aria-label={t("console.shell.language")}
-      className="flex shrink-0 items-center gap-1 rounded-full bg-surface-secondary p-0.5"
-      role="group"
-    >
-      {languages.map((l) => {
-        const active = locale === l.code;
-        return (
-          <button
-            key={l.code}
-            aria-pressed={active}
-            className={clsx(
-              "min-h-8 rounded-full px-2.5 type-caption sm:px-3 font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
-              active
-                ? "bg-background text-foreground shadow-xs"
-                : "text-muted hover:text-foreground",
-            )}
-            lang={l.code}
-            type="button"
-            onClick={() => setLocale(l.code as AcademorixLocale)}
-          >
-            {/* The short code on a phone keeps three languages inside 375 px; the name stays
-                the accessible name either way. */}
-            <span aria-hidden className="sm:hidden">
-              {l.code.toUpperCase()}
-            </span>
-            <span className="max-sm:sr-only">{l.nativeLabel}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }

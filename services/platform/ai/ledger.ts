@@ -16,7 +16,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { randomUUID } from "node:crypto";
-import { config, iam, settings, tenancy } from "~encore/clients";
+import { iam, settings, tenancy } from "~encore/clients";
+import { flags } from "./flag-reads";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs } from "../../lib/synthetic-auth";
@@ -47,7 +48,7 @@ type Tenant = AuthData & { tenantID: string };
 
 /** Token-priced credits (ADR 0038 §12): the operator's global `ai.credits.tokenPriced`. */
 export async function tokenPricedOn(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.credits.tokenPriced" })).on;
+  return (await flags.capabilityFlag({ key: "ai.credits.tokenPriced" })).on;
 }
 
 // --- allowances (owner decision 2026-11-12) ------------------------------------------------------
@@ -75,8 +76,8 @@ async function contractFigure(
 ): Promise<number> {
   try {
     return key === "ai.credits.contractAllowance"
-      ? (await config.capabilityNumber({ key: "ai.credits.contractAllowance" })).value
-      : (await config.capabilityNumber({ key: "ai.video.contractAllowance" })).value;
+      ? (await flags.capabilityNumber({ key: "ai.credits.contractAllowance" })).value
+      : (await flags.capabilityNumber({ key: "ai.video.contractAllowance" })).value;
   } catch {
     return 0;
   }
@@ -116,7 +117,7 @@ export async function videoAllowance(): Promise<number> {
  */
 export async function capabilityOff(capability: string): Promise<boolean> {
   const list = parseCapabilitySwitches(
-    (await config.capabilityText({ key: "ai.capabilities.off" })).value,
+    (await flags.capabilityText({ key: "ai.capabilities.off" })).value,
   );
   return capabilitySwitchedOff(list, capability);
 }

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { OwnerSnapshot, ReportScheduleView } from "@academorix/api";
 import {
@@ -188,7 +189,7 @@ function ReportCard({
   );
   return href ? (
     <Link
-      className="block h-full rounded-md focus-visible:ring-2 focus-visible:ring-focus"
+      className="block h-full rounded-control focus-visible:ring-2 focus-visible:ring-focus"
       to={href}
     >
       {body}
@@ -476,6 +477,7 @@ export function ScheduleRoute() {
   const { id } = useParams();
   return (
     <RouteDrawer
+      kind="report-schedule"
       ariaLabel={t("console.ops.reports.home.scheduleLabel")}
       prev="/reports?tab=schedules"
       size="lg"
@@ -698,40 +700,43 @@ function ScheduleDrawer({ id }: { id: ReportScheduleId | null }) {
         </DrawerSection>
         {existing ? (
           <DrawerSection title={t("console.ops.reports.home.previewTitle")}>
-            {preview.isError ? (
-              <ErrorNote error={preview.error} onRetry={() => void preview.refetch()} />
-            ) : !preview.data ? (
-              <RowsSkeleton rows={3} />
-            ) : (
-              <div className="space-y-2 rounded-md border border-separator p-3 type-small">
-                <p className="inline-flex items-center gap-1.5 font-semibold">
-                  <Envelope aria-hidden className="size-4" />
-                  {preview.data.reportTitle}
-                </p>
-                <p className="type-small text-muted">{preview.data.scopeLabel}</p>
-                <ul className="type-small grid grid-cols-2 gap-1">
-                  {preview.data.highlights.map((h) => (
-                    <li key={h.label}>
-                      <span className="text-muted">{h.label}: </span>
-                      <span className="type-data">{h.value}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="type-small text-muted">
-                  {t("console.ops.reports.home.rowsShown", {
-                    shown: preview.data.preview.rows.length,
-                    total: preview.data.totalRows,
-                  })}{" "}
-                  ·{" "}
-                  {preview.data.csv
-                    ? t("console.ops.reports.home.csvAttachedFile", {
-                        filename: preview.data.csv.filename,
-                      })
-                    : t("console.ops.reports.home.noAttachment")}{" "}
-                  · {t("console.ops.reports.home.notSent")}
-                </p>
-              </div>
-            )}
+            <PageState
+              error={preview.error}
+              isPending={!preview.data}
+              onRetry={() => void preview.refetch()}
+              rows={3}
+            >
+              {preview.data ? (
+                <div className="space-y-2 rounded-surface border border-separator p-3 type-small">
+                  <p className="inline-flex items-center gap-1.5 font-semibold">
+                    <Envelope aria-hidden className="size-4" />
+                    {preview.data.reportTitle}
+                  </p>
+                  <p className="type-small text-muted">{preview.data.scopeLabel}</p>
+                  <ul className="type-small grid grid-cols-2 gap-1">
+                    {preview.data.highlights.map((h) => (
+                      <li key={h.label}>
+                        <span className="text-muted">{h.label}: </span>
+                        <span className="type-data">{h.value}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="type-small text-muted">
+                    {t("console.ops.reports.home.rowsShown", {
+                      shown: preview.data.preview.rows.length,
+                      total: preview.data.totalRows,
+                    })}{" "}
+                    ·{" "}
+                    {preview.data.csv
+                      ? t("console.ops.reports.home.csvAttachedFile", {
+                          filename: preview.data.csv.filename,
+                        })
+                      : t("console.ops.reports.home.noAttachment")}{" "}
+                    · {t("console.ops.reports.home.notSent")}
+                  </p>
+                </div>
+              ) : null}
+            </PageState>
           </DrawerSection>
         ) : null}
       </RouteOverlayForm>

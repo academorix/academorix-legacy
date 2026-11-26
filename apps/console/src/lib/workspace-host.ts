@@ -113,7 +113,7 @@ export function currentWorkspaceHint(): string | null {
 
 /**
  * Where a finished sign-in continues (ADR 0014 §1): on the sign-in host it is the academy host
- * the person came from (`?workspace=`, already a validated slug) or `app.`; elsewhere null —
+ * the person came from (`?workspace=`, already a validated slug) or `console.`; elsewhere null —
  * stay on this host. `next` is a same-origin path (`safeNext`).
  */
 export function afterSignInUrl(

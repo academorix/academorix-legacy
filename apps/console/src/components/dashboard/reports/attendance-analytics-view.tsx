@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import type { AthleteAttendanceSession, AttendanceAnalytics } from "@academorix/api";
@@ -42,6 +43,7 @@ import {
   useReportsCan,
 } from "./kit";
 import { EntityCombobox } from "../pickers";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * /attendance/analytics (M5): attendance rate, trend, lateness, no-shows and RSVP vs
@@ -128,119 +130,125 @@ export function AttendanceAnalyticsView() {
           ) : null}
         </div>
 
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !a || !s ? (
-          <RowsSkeleton label={t("console.common.loading.attendance")} rows={8} />
-        ) : (
-          <>
-            <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
-              <MetricKpi
-                kind="percent"
-                label={t("console.matches.col.attendance")}
-                previous={a.previous.rate}
-                value={s.rate}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.lateArrivals", { count: s.late })}
-                kind="percent"
-                label={t("console.athletes.attendance.late")}
-                value={s.lateRate}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.saidYes")}
-                label={t("console.reports.attendanceAnalytics.noShows")}
-                tone={s.noShows ? "warning" : undefined}
-                value={s.noShows}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.rsvpDetail", {
-                  kept: s.rsvpKept,
-                  confirmed: s.rsvpConfirmed,
-                })}
-                kind="percent"
-                label={t("console.reports.attendanceAnalytics.rsvpKept")}
-                value={s.rsvpAccuracy}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.cameWithoutYes")}
-                label={t("console.reports.attendanceAnalytics.walkIns")}
-                value={s.walkIns}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.fourWeeks")}
-                label={t("console.reports.attendanceAnalytics.dropOutRisk")}
-                tone={a.risk.length ? "danger" : undefined}
-                value={a.risk.length}
-              />
-            </KpiStrip>
-
-            <div className="grid gap-4 lg:grid-cols-3">
-              <Panel
-                className="lg:col-span-2"
-                description={t("console.reports.attendanceAnalytics.weeklyRateConfirmedRegisters")}
-                title={t("console.reports.attendanceAnalytics.trend")}
-              >
-                <TrendChart a={a} />
-              </Panel>
-              <Panel
-                description={t("console.reports.attendanceAnalytics.everyMarkInThePeriod")}
-                title={t("console.reports.attendanceAnalytics.attendanceMix")}
-              >
-                <MixChart a={a} />
-              </Panel>
-            </div>
-
-            <Panel
-              action={
-                <div className="print:hidden">
-                  <ViewSwitcher
-                    ariaLabel={t("console.reports.attendanceAnalytics.breakDownBy")}
-                    options={ATTENDANCE_DIMENSIONS}
-                    value={groupBy}
-                    onChange={(v) => {
-                      params.set("by", v);
-                      setParams(params, { replace: true });
-                    }}
-                  />
-                </div>
-              }
-              description={t("console.reports.attendanceAnalytics.lowestAttendanceFirstTheRows")}
-              title={t("console.reports.attendanceAnalytics.breakdown")}
-            >
-              {a.groups.length === 0 ? (
-                <EmptyState
-                  illustration="attendance"
-                  title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
-                  why={t("console.reports.attendanceAnalytics.noConfirmedRegistersWhy")}
+        <PageState
+          error={q.error}
+          isPending={!a || !s}
+          label={t("console.common.loading.attendance")}
+          onRetry={() => void q.refetch()}
+          rows={8}
+        >
+          {a && s ? (
+            <>
+              <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
+                <MetricKpi
+                  kind="percent"
+                  label={t("console.matches.col.attendance")}
+                  previous={a.previous.rate}
+                  value={s.rate}
                 />
-              ) : (
-                <>
-                  {groupBy !== "athlete" ? <GroupChart a={a} /> : null}
-                  <div className="mt-4">
-                    <ReportDataTable
-                      caption={t("console.reports.attendance.attendanceBy", { group: groupBy })}
-                      rowHref={
-                        groupBy === "athlete"
-                          ? (i) => `/attendance/analytics/athletes/${a.groups[i]!.key}`
-                          : undefined
-                      }
-                      rowKeys={a.groups.map((g) => g.key)}
-                      table={a.table}
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.lateArrivals", { count: s.late })}
+                  kind="percent"
+                  label={t("console.athletes.attendance.late")}
+                  value={s.lateRate}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.saidYes")}
+                  label={t("console.reports.attendanceAnalytics.noShows")}
+                  tone={s.noShows ? "warning" : undefined}
+                  value={s.noShows}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.rsvpDetail", {
+                    kept: s.rsvpKept,
+                    confirmed: s.rsvpConfirmed,
+                  })}
+                  kind="percent"
+                  label={t("console.reports.attendanceAnalytics.rsvpKept")}
+                  value={s.rsvpAccuracy}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.cameWithoutYes")}
+                  label={t("console.reports.attendanceAnalytics.walkIns")}
+                  value={s.walkIns}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.fourWeeks")}
+                  label={t("console.reports.attendanceAnalytics.dropOutRisk")}
+                  tone={a.risk.length ? "danger" : undefined}
+                  value={a.risk.length}
+                />
+              </KpiStrip>
+
+              <div className="grid gap-4 lg:grid-cols-3">
+                <Panel
+                  className="lg:col-span-2"
+                  description={t(
+                    "console.reports.attendanceAnalytics.weeklyRateConfirmedRegisters",
+                  )}
+                  title={t("console.reports.attendanceAnalytics.trend")}
+                >
+                  <TrendChart a={a} />
+                </Panel>
+                <Panel
+                  description={t("console.reports.attendanceAnalytics.everyMarkInThePeriod")}
+                  title={t("console.reports.attendanceAnalytics.attendanceMix")}
+                >
+                  <MixChart a={a} />
+                </Panel>
+              </div>
+
+              <Panel
+                action={
+                  <div className="print:hidden">
+                    <ViewSwitcher
+                      ariaLabel={t("console.reports.attendanceAnalytics.breakDownBy")}
+                      options={ATTENDANCE_DIMENSIONS}
+                      value={groupBy}
+                      onChange={(v) => {
+                        params.set("by", v);
+                        setParams(params, { replace: true });
+                      }}
                     />
                   </div>
-                </>
-              )}
-            </Panel>
+                }
+                description={t("console.reports.attendanceAnalytics.lowestAttendanceFirstTheRows")}
+                title={t("console.reports.attendanceAnalytics.breakdown")}
+              >
+                {a.groups.length === 0 ? (
+                  <EmptyState
+                    illustration="attendance"
+                    title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
+                    why={t("console.reports.attendanceAnalytics.noConfirmedRegistersWhy")}
+                  />
+                ) : (
+                  <>
+                    {groupBy !== "athlete" ? <GroupChart a={a} /> : null}
+                    <div className="mt-4">
+                      <ReportDataTable
+                        caption={t("console.reports.attendance.attendanceBy", { group: groupBy })}
+                        rowHref={
+                          groupBy === "athlete"
+                            ? (i) => `/attendance/analytics/athletes/${a.groups[i]!.key}`
+                            : undefined
+                        }
+                        rowKeys={a.groups.map((g) => g.key)}
+                        table={a.table}
+                      />
+                    </div>
+                  </>
+                )}
+              </Panel>
 
-            <Panel
-              description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
-              title={t("console.reports.attendanceAnalytics.dropOutRisk")}
-            >
-              <RiskList risk={a.risk} />
-            </Panel>
-          </>
-        )}
+              <Panel
+                description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
+                title={t("console.reports.attendanceAnalytics.dropOutRisk")}
+              >
+                <RiskList risk={a.risk} />
+              </Panel>
+            </>
+          ) : null}
+        </PageState>
       </div>
     </PageShell>
   );
@@ -334,11 +342,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
         {parts.map((p) => (
           <li key={p.name} className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-muted">
-              <span
-                aria-hidden
-                className="inline-block size-2.5 rounded-sm"
-                style={{ background: p.color }}
-              />
+              <Mark className="inline-block size-2.5" style={{ background: p.color }} />
               {p.name}
             </span>
             <span className="type-data">
@@ -476,6 +480,7 @@ export function AthleteAttendanceRoute() {
   const { id } = useParams();
   return (
     <RouteDrawer
+      kind="athlete-attendance"
       ariaLabel={t("console.reports.attendanceAnalytics.athleteAttendance")}
       prev="/attendance/analytics"
       size="lg"

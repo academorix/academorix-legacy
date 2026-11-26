@@ -13,6 +13,7 @@ import {
 import { useReducedMotion } from "@/lib/motion";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CreateAcademy } from "@/components/auth/create-academy";
 import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { Wordmark } from "@/components/brand/wordmark";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -192,6 +193,7 @@ export default function Welcome() {
             </Button>
           </View>
         )}
+        {replaying ? null : <CreateAcademy layout="welcome" testID="welcome.createAcademy" />}
       </View>
     </View>
   );

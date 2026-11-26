@@ -205,7 +205,7 @@ function RatioCard({ settings, canEdit }: { settings: SafetySettings; canEdit: b
         {rules.map((r, i) => (
           <div
             key={r.id || i}
-            className="grid grid-cols-2 items-end gap-3 rounded-lg border border-separator p-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto]"
+            className="grid grid-cols-2 items-end gap-3 rounded-surface border border-separator p-3 sm:grid-cols-[1.4fr_1fr_1fr_1fr_auto]"
           >
             <Field
               field={{
@@ -771,7 +771,7 @@ function AutonomyCard({ settings, canEdit }: { settings: SafetySettings; canEdit
         {draft.bands.map((b, i) => (
           <div
             key={i}
-            className="grid grid-cols-[1fr_auto] items-end gap-3 rounded-lg border border-separator p-3 sm:grid-cols-[8rem_1fr_auto]"
+            className="grid grid-cols-[1fr_auto] items-end gap-3 rounded-surface border border-separator p-3 sm:grid-cols-[8rem_1fr_auto]"
           >
             <Field
               field={{

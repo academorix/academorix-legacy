@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import type { EntitlementException, StaffExtra } from "@academorix/api";
 import {
   useCommerceSettings,
@@ -11,13 +12,14 @@ import type {
   EntitlementExceptionResolution,
   ExtraDecision,
 } from "@academorix/domain";
-import { formatMoney } from "@academorix/domain";
+import { formatMoney, money } from "@academorix/domain";
 import { Button, Checkbox } from "@heroui/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { notify } from "@/components/platform";
 import { EmptyState } from "@/components/platform/empty-state";
+import { EXCEPTION_LIST_CAP, ListCutNote, listCut } from "@/components/platform/list-cut";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
@@ -26,9 +28,21 @@ import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../d
 import { PageShell } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { SettingsFields } from "../settings/kit";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { Panel } from "../ui";
 import { AdjustForm } from "./entitlements-view";
-import { NoAccess, useCommerceToasts } from "./kit";
+import { NoAccess, PermButton, useCommerceToasts } from "./kit";
+import {
+  affectedPeople,
+  exceptionFacts,
+  namesLine,
+  PANEL_KINDS,
+  PANEL_RESOLUTIONS,
+  liveSelection,
+  resolutionCostFor,
+  sumAmounts,
+  sumUnits,
+  type ExceptionKindId,
+} from "./session-money-model";
 
 /*
  * Spec 058 E.28 / E.31 — Finance › Exceptions: everything about session units that waits for a
@@ -68,7 +82,28 @@ function useSelection() {
         return n;
       }),
     clear: () => setSel(new Set()),
+    setAll: (ids: readonly string[]) => setSel(new Set(ids)),
   };
+}
+
+/** Select every row on the list, or clear the selection when all of them are already selected. */
+function SelectAll({
+  ids,
+  live,
+  sel,
+}: {
+  ids: readonly string[];
+  live: readonly string[];
+  sel: ReturnType<typeof useSelection>;
+}) {
+  const t = useT();
+  if (!ids.length) return null;
+  const all = live.length === ids.length;
+  return (
+    <Button size="sm" variant="ghost" onPress={() => (all ? sel.clear() : sel.setAll(ids))}>
+      {all ? t("console.exceptions.clearSelection") : t("console.exceptions.selectAll")}
+    </Button>
+  );
 }
 
 function Pick({
@@ -112,8 +147,18 @@ export function ExceptionsView() {
   const resolve = useResolveEntitlementExceptions();
   const { errorText } = useCommerceToasts();
   const extraSel = useSelection();
-  const conflictSel = useSelection();
-  const unresolvedSel = useSelection();
+  // The server's answers say whether this person may decide an extra / resolve an exception
+  // (listExtras.canDecide, listEntitlementExceptions.canResolve: commerce, hr-16-money-server-1).
+  // Only an explicit `true` opens the buttons: an answer without the flag keeps them shut.
+  const canDecide = serverAllows(extras.data, "canDecide");
+  const canResolve = serverAllows(exceptions.data, "canResolve");
+  const sels: Record<ExceptionKindId, ReturnType<typeof useSelection>> = {
+    payg_held: useSelection(),
+    pack_reversed: useSelection(),
+    payment_pending: useSelection(),
+    unresolved_reservation: useSelection(),
+    attendance_conflict: useSelection(),
+  };
   const [pending, setPending] = useState<Pending | null>(null);
   const [priceFor, setPriceFor] = useState<StaffExtra | null>(null);
   const [adjustFor, setAdjustFor] = useState<string | null>(null);
@@ -128,7 +173,10 @@ export function ExceptionsView() {
 
   const extraRows = extras.data?.extras ?? [];
   const exRows = exceptions.data?.exceptions ?? [];
+  const exCut = listCut(exRows.length, EXCEPTION_LIST_CAP);
   const byKind = (k: EntitlementExceptionKind) => exRows.filter((e) => e.kind === k);
+  // Selections only count rows still on the list (a refetch or another person can remove some).
+  const extraIds = liveSelection(extraSel.sel, extraRows);
 
   const approve = async (ids: string[]) => {
     try {
@@ -157,151 +205,179 @@ export function ExceptionsView() {
       <div className="space-y-6">
         <Panel
           action={
-            extraSel.sel.size ? (
+            extraRows.length ? (
               <div className="flex flex-wrap gap-2">
-                <Button
-                  isPending={decide.isPending}
-                  size="sm"
-                  variant="primary"
-                  onPress={() => void approve([...extraSel.sel])}
-                >
-                  {t("console.exceptions.approveInvoice", { count: extraSel.sel.size })}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onPress={() =>
-                    setPending({ what: "extras", ids: [...extraSel.sel], decision: "waive" })
-                  }
-                >
-                  {t("console.exceptions.waive")}
-                </Button>
+                <SelectAll ids={extraRows.map((x) => x.id)} live={extraIds} sel={extraSel} />
+                {extraIds.length ? (
+                  <>
+                    <PermButton
+                      allowed={canDecide}
+                      isPending={decide.isPending}
+                      size="sm"
+                      variant="primary"
+                      onPress={() => void approve(extraIds)}
+                    >
+                      {t("console.exceptions.approveInvoice", { count: extraIds.length })}
+                    </PermButton>
+                    <PermButton
+                      allowed={canDecide}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() =>
+                        setPending({ what: "extras", ids: extraIds, decision: "waive" })
+                      }
+                    >
+                      {t("console.exceptions.waive")}
+                    </PermButton>
+                  </>
+                ) : null}
               </div>
             ) : null
           }
           description={t("console.exceptions.extrasHint")}
           title={t("console.exceptions.extras", { count: extras.data?.open ?? 0 })}
         >
-          {extras.isError ? (
-            <ErrorNote error={extras.error} onRetry={() => void extras.refetch()} />
-          ) : !extras.data ? (
-            <RowsSkeleton rows={3} />
-          ) : !extraRows.length ? (
-            <EmptyState
-              title={t("console.exceptions.noExtras")}
-              why={t("console.exceptions.noExtrasWhy")}
-            />
-          ) : (
-            <SummaryTable
-              caption={t("console.exceptions.extras", { count: extraRows.length })}
-              columns={[
-                {
-                  id: "pick",
-                  header: "",
-                  cell: (x) => (
-                    <Pick
-                      id={x.id}
-                      label={t("console.exceptions.select", { name: x.athleteName })}
-                      sel={extraSel}
-                    />
-                  ),
-                },
-                {
-                  id: "who",
-                  header: t("console.entitlements.col.player"),
-                  cell: (x) => x.athleteName,
-                },
-                {
-                  id: "date",
-                  header: t("console.entitlements.col.date"),
-                  cell: (x) => x.attendedOn,
-                },
-                {
-                  id: "status",
-                  header: t("console.entitlements.col.status"),
-                  cell: (x) =>
-                    `${t.dynamic(`console.exceptions.status.${x.status}`, x.status)}${x.flag ? ` · ${t.dynamic(`console.exceptions.flag.${x.flag}`, x.flag)}` : ""}`,
-                },
-                {
-                  id: "payer",
-                  header: t("console.exceptions.payer"),
-                  cell: (x) => x.payerName ?? "—",
-                },
-                {
-                  id: "amount",
-                  header: t("console.entitlements.col.amount"),
-                  align: "end",
-                  cell: (x) => (x.amount ? formatMoney(x.amount) : t("console.exceptions.noPrice")),
-                },
-                {
-                  id: "actions",
-                  header: t("console.pricing.col.actions"),
-                  align: "end",
-                  cell: (x) => (
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {x.amount ? null : (
-                        <Button size="sm" variant="secondary" onPress={() => setPriceFor(x)}>
-                          {t("console.exceptions.setPrice")}
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" onPress={() => setAdjustFor(x.athleteId)}>
-                        {t("console.exceptions.adjust")}
-                      </Button>
-                    </div>
-                  ),
-                },
-              ]}
-              getRowId={(x) => x.id}
-              rows={extraRows}
-            />
-          )}
-        </Panel>
-        {(
-          [
-            ["attendance_conflict", conflictSel, ["keep", "corrected"]],
-            ["unresolved_reservation", unresolvedSel, ["release", "forfeit"]],
-          ] as const
-        ).map(([kind, sel, choices]) => (
-          <Panel
-            key={kind}
-            action={
-              sel.sel.size ? (
-                <div className="flex flex-wrap gap-2">
-                  {choices.map((c) => (
-                    <Button
-                      key={c}
-                      size="sm"
-                      variant={c === "forfeit" ? "danger-soft" : "secondary"}
-                      onPress={() =>
-                        setPending({ what: "exceptions", ids: [...sel.sel], resolution: c })
-                      }
-                    >
-                      {t(`console.exceptions.resolve.${c}`, { count: sel.sel.size })}
-                    </Button>
-                  ))}
-                </div>
-              ) : null
-            }
-            description={t(`console.exceptions.kind.${kind}.hint`)}
-            title={t(`console.exceptions.kind.${kind}.title`, { count: byKind(kind).length })}
+          <PageState
+            error={extras.error}
+            isPending={!extras.data}
+            onRetry={() => void extras.refetch()}
+            rows={3}
           >
-            {exceptions.isError ? (
-              <ErrorNote error={exceptions.error} onRetry={() => void exceptions.refetch()} />
-            ) : !exceptions.data ? (
-              <RowsSkeleton rows={2} />
-            ) : !byKind(kind).length ? (
+            {!extraRows.length ? (
               <EmptyState
-                title={t("console.exceptions.none")}
-                why={t(`console.exceptions.kind.${kind}.none`)}
+                title={t("console.exceptions.noExtras")}
+                why={t("console.exceptions.noExtrasWhy")}
               />
             ) : (
-              <ExceptionTable kind={kind} rows={byKind(kind)} sel={sel} />
+              <SummaryTable
+                caption={t("console.exceptions.extras", { count: extraRows.length })}
+                columns={[
+                  {
+                    id: "pick",
+                    header: "",
+                    cell: (x) => (
+                      <Pick
+                        id={x.id}
+                        label={t("console.exceptions.select", { name: x.athleteName })}
+                        sel={extraSel}
+                      />
+                    ),
+                  },
+                  {
+                    id: "who",
+                    header: t("console.entitlements.col.player"),
+                    cell: (x) => x.athleteName,
+                  },
+                  {
+                    id: "date",
+                    header: t("console.entitlements.col.date"),
+                    cell: (x) => x.attendedOn,
+                  },
+                  {
+                    id: "status",
+                    header: t("console.entitlements.col.status"),
+                    cell: (x) =>
+                      `${t.dynamic(`console.exceptions.status.${x.status}`, x.status)}${x.flag ? ` · ${t.dynamic(`console.exceptions.flag.${x.flag}`, x.flag)}` : ""}`,
+                  },
+                  {
+                    id: "payer",
+                    header: t("console.exceptions.payer"),
+                    cell: (x) => x.payerName ?? "—",
+                  },
+                  {
+                    id: "amount",
+                    header: t("console.entitlements.col.amount"),
+                    align: "end",
+                    cell: (x) =>
+                      x.amount ? formatMoney(x.amount) : t("console.exceptions.noPrice"),
+                  },
+                  {
+                    id: "actions",
+                    header: t("console.pricing.col.actions"),
+                    align: "end",
+                    cell: (x) => (
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {x.amount ? null : (
+                          <Button size="sm" variant="secondary" onPress={() => setPriceFor(x)}>
+                            {t("console.exceptions.setPrice")}
+                          </Button>
+                        )}
+                        <Button size="sm" variant="ghost" onPress={() => setAdjustFor(x.athleteId)}>
+                          {t("console.exceptions.adjust")}
+                        </Button>
+                      </div>
+                    ),
+                  },
+                ]}
+                getRowId={(x) => x.id}
+                rows={extraRows}
+              />
             )}
-          </Panel>
-        ))}
+          </PageState>
+        </Panel>
+        {PANEL_KINDS.map((kind) => {
+          const sel = sels[kind];
+          const rows = byKind(kind);
+          const choices = PANEL_RESOLUTIONS[kind];
+          const ids = liveSelection(sel.sel, rows);
+          return (
+            <Panel
+              key={kind}
+              action={
+                rows.length ? (
+                  <div className="flex flex-wrap items-start justify-end gap-3">
+                    <SelectAll ids={rows.map((r) => r.id)} live={ids} sel={sel} />
+                    {(ids.length ? choices : []).map((c) => (
+                      <div key={c} className="flex flex-col items-end gap-1">
+                        <PermButton
+                          allowed={canResolve}
+                          size="sm"
+                          variant={c === "forfeit" ? "danger-soft" : "secondary"}
+                          onPress={() =>
+                            setPending({
+                              what: "exceptions",
+                              ids,
+                              resolution: c as EntitlementExceptionResolution,
+                            })
+                          }
+                        >
+                          {resolveLabel(t, kind, c, ids.length)}
+                        </PermButton>
+                        <span className="type-small text-muted">
+                          {t(`console.money.r164.cost.${resolutionCostFor(kind, c)}`)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null
+              }
+              description={t(`console.exceptions.kind.${kind}.hint`)}
+              title={t(`console.exceptions.kind.${kind}.title`, { count: rows.length })}
+            >
+              <PageState
+                error={exceptions.error}
+                isPending={!exceptions.data}
+                onRetry={() => void exceptions.refetch()}
+                rows={2}
+              >
+                {!rows.length ? (
+                  <EmptyState
+                    title={t("console.exceptions.none")}
+                    why={t(`console.exceptions.kind.${kind}.none`)}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    <KindSummary cut={exCut} kind={kind} rows={rows} />
+                    <ExceptionTable kind={kind} rows={rows} sel={sel} />
+                  </div>
+                )}
+              </PageState>
+            </Panel>
+          );
+        })}
       </div>
       <ReasonDialog
-        body={pending ? pendingBody(t, pending) : null}
+        body={pending ? pendingBody(t, pending, exRows) : null}
         confirmLabel={t("console.exceptions.confirm")}
         isOpen={pending !== null}
         title={t("console.exceptions.reasonTitle")}
@@ -327,8 +403,7 @@ export function ExceptionsView() {
               reason,
             });
             notify.success(t("console.exceptions.resolved", { count: r.results.length }));
-            conflictSel.clear();
-            unresolvedSel.clear();
+            for (const k of PANEL_KINDS) sels[k].clear();
           }
         }}
         onOpenChange={(o) => !o && setPending(null)}
@@ -353,9 +428,111 @@ export function ExceptionsView() {
   );
 }
 
-function pendingBody(t: ReturnType<typeof useT>, p: Pending): string {
+const KEEP_LIKE: readonly string[] = ["pack_reversed", "payment_pending"];
+
+/** The button's words: "keep the register" only fits a conflict, the other kinds keep a result. */
+function resolveLabel(t: ReturnType<typeof useT>, kind: ExceptionKindId, c: string, count: number) {
+  return c === "keep" && KEEP_LIKE.includes(kind)
+    ? t("console.money.r164.resolve.keep", { count })
+    : t.dynamic(`console.exceptions.resolve.${c}`, c, { count });
+}
+
+/**
+ * The dialog says what the answer does and names who it reaches; an answer that moves money also
+ * names the amount (ui.md: cost by consequence).
+ */
+function pendingBody(
+  t: ReturnType<typeof useT>,
+  p: Pending,
+  all: readonly EntitlementException[],
+): ReactNode {
   if (p.what === "extras") return t("console.exceptions.waiveBody", { count: p.ids.length });
-  return t(`console.exceptions.resolveBody.${p.resolution}`, { count: p.ids.length });
+  const rows = all.filter((e) => p.ids.includes(e.id));
+  const keepResult =
+    p.resolution === "keep" && rows.length > 0 && rows.every((r) => KEEP_LIKE.includes(r.kind));
+  const base = keepResult
+    ? t("console.money.r164.resolve.keepBody", { count: p.ids.length })
+    : t(`console.exceptions.resolveBody.${p.resolution}`, { count: p.ids.length });
+  const kinds = new Set(rows.map((r) => r.kind));
+  const cost = resolutionCostFor(kinds.size === 1 ? [...kinds][0]! : "", p.resolution);
+  const names = namesLine(affectedPeople(rows));
+  const held = p.resolution === "waive" ? sumAmounts(rows) : [];
+  const who = names.shown.join(", ") + (names.more ? ` +${names.more}` : "");
+  // No amount here (lead verdict Y7): a sum made in the browser is before VAT, and the invoice the
+  // family gets is the server's figure with VAT, known only once it is made.
+  return (
+    <div className="space-y-1">
+      <p>{base}</p>
+      {cost !== "reversible" && who ? (
+        <p>{t("console.money.r164.dialog.reaches", { names: who })}</p>
+      ) : null}
+      {p.resolution === "waive" && held.length ? (
+        <p className="type-data">
+          {t("console.money.fu.waive.writesOff", {
+            amount: held.map((x) => formatMoney(money(x.amountMinor, x.currency))).join(" · "),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Who is affected and what the panel holds, before the table. */
+function KindSummary({
+  kind,
+  rows,
+  cut,
+}: {
+  kind: ExceptionKindId;
+  rows: readonly EntitlementException[];
+  /** The open list reached the server's page size: these sums cover that page only (N1). */
+  cut: number | null;
+}) {
+  const t = useT();
+  const names = namesLine(affectedPeople(rows));
+  const totals = sumAmounts(rows);
+  const credits = sumUnits(rows);
+  return (
+    <div className="type-small space-y-1 text-muted">
+      <p>
+        {names.more
+          ? t("console.money.r164.panel.affectsMore", {
+              names: names.shown.join(", "),
+              count: names.more,
+            })
+          : t("console.money.r164.panel.affects", { names: names.shown.join(", ") })}
+      </p>
+      {kind === "payg_held" && totals.length ? (
+        <p className="type-data">
+          {t("console.money.n3.panel.holdsAmountBeforeVat", {
+            amount: totals.map((x) => formatMoney(money(x.amountMinor, x.currency))).join(" · "),
+          })}
+        </p>
+      ) : null}
+      {kind === "pack_reversed" && credits > 0 ? (
+        <p className="type-data">{t("console.money.r164.panel.creditsOwed", { count: credits })}</p>
+      ) : null}
+      <ListCutNote cut={cut} />
+    </div>
+  );
+}
+
+/** One sentence per row: what happened, with the figures the server sent. */
+function rowWhat(t: ReturnType<typeof useT>, e: EntitlementException): string {
+  const f = exceptionFacts(e);
+  if (e.kind === "payg_held")
+    return f.amount
+      ? t("console.money.r164.row.payg_held", {
+          amount: formatMoney(money(f.amount.amountMinor, f.amount.currency)),
+        })
+      : t("console.money.r164.row.payg_held_noPrice");
+  if (e.kind === "pack_reversed")
+    return f.units && f.units > 0
+      ? t("console.money.r164.row.pack_reversed", {
+          credits: t("console.money.r164.panel.creditsOwed", { count: f.units }),
+        })
+      : t("console.money.r164.row.pack_reversed_all");
+  return t.dynamic(`console.money.r164.row.${e.kind}`, e.kind);
 }
 
 function ExceptionTable({
@@ -396,7 +573,24 @@ function ExceptionTable({
             </Link>
           ),
         },
-        { id: "session", header: t("console.entitlements.col.session"), cell: (x) => x.sessionId },
+        ...(kind === "pack_reversed"
+          ? []
+          : [
+              {
+                id: "session",
+                header: t("console.entitlements.col.session"),
+                cell: (x: EntitlementException) => x.sessionId ?? "—",
+              },
+            ]),
+        ...(kind === "payg_held" || kind === "pack_reversed" || kind === "payment_pending"
+          ? [
+              {
+                id: "what",
+                header: t("console.money.r164.col.what"),
+                cell: (x: EntitlementException) => rowWhat(t, x),
+              },
+            ]
+          : []),
         ...(kind === "attendance_conflict"
           ? [
               {
@@ -484,5 +678,12 @@ function PriceForm({ extra }: { extra: StaffExtra }) {
         />
       </OverlayForm>
     </ResourceDrawer>
+  );
+}
+
+/** Whether the server's answer carries `flag: true` (rule 5: the server decides; absent = no). */
+function serverAllows(answer: object | undefined, flag: "canDecide" | "canResolve"): boolean {
+  return (
+    answer !== undefined && flag in answer && (answer as Record<string, unknown>)[flag] === true
   );
 }

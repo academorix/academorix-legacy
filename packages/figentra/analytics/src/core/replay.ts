@@ -16,6 +16,8 @@ export const REPLAY_BLOCKED_ROUTES: readonly RegExp[] = [
   // category), and the console's moderation and oversight are tabs of the one community route,
   // so the whole community is off (children's photos and names are there too).
   /(^|\/)community(\/|$)/i,
+  // Messages: threads with minors and with guardians (replay masks text; this is defence in depth).
+  /(^|\/)messages(\/|$)/i,
 ];
 
 export function replayAllowedOn(

@@ -23,10 +23,10 @@ export default function StoryIllustration({ surface }: { surface: string }) {
 
   return (
     <div aria-hidden className="w-full max-w-md px-6" inert>
-      <Card className="gap-0 rounded-2xl border border-separator/60 p-0 shadow-lg">
+      <Card className="gap-0 rounded-surface border border-separator/60 p-0 shadow-lg">
         <div className="flex items-center justify-between gap-3 border-b border-separator px-4 py-3">
           <span className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+            <span className="grid size-8 shrink-0 place-items-center rounded-surface bg-accent text-accent-foreground">
               <Pictogram name={entry.pictogram} size={18} />
             </span>
             <span className="truncate font-semibold">{title}</span>

@@ -165,6 +165,15 @@ ad-conversion and single sign-on secrets are in its "Secrets read by one service
 `node tools/scripts/secrets/doctor.mjs` prints the complete list of declared names from the code (names only).
 A human sets every value; staging needs `--env staging` (runbook "How to set a secret"). Tests need none.
 
+Also read by the code and not yet listed in that runbook:
+
+| Name | Service | Required | Purpose |
+| ---- | ------- | -------- | ------- |
+| `BetterStackHeartbeatNotifications` | notifications | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while the delivery path is healthy (notifications DB answers; no delivery or workflow-outbox row pending over 10 min); unset = no ping |
+| `BetterStackHeartbeatEmergency` | safety | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while emergency alerts can fan out (safety DB answers; no stored alert unfinished after 2 min); unset = no ping |
+| `BetterStackHeartbeatScheduler` | config | optional (production only) | Better Stack heartbeat URL, pinged hourly: the cron scheduler is running; unset = no ping |
+| `EsriApiKey` | facilities | optional | Esri API key: satellite imagery on the venue maps (owner item E2), read through `readAppSecret`, sent only to signed-in `facilities.view` members on an Academorix origin; unset = `available: false`, the map keeps its own base style |
+
 **Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
 read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when
 `appMeta().environment.type === "test"` — so Stripe, Resend, Twilio, WhatsApp, Footbar, calendar

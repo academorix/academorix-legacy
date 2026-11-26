@@ -250,8 +250,8 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
     );
     let w = await commerce.connectBalance({ authData: A.finance });
     expect(w.feeBps).toBe(150);
-    // Fake provider's Stripe fee: 2.9 % + 1.00 → 548 + 100.
-    expect(w.balances).toEqual([
+    // Fake provider's Stripe fee: 2.9 % + 1.00 → 548 + 100. The R1-17 balance also carries Stripe figures, held, nextPayout and a statement (connect-balance.test.ts); this pins the ledger figures.
+    expect(w.balances).toMatchObject([
       {
         currency: "AED",
         collectedMinor: 18_900,
@@ -367,7 +367,7 @@ describe("Academorix Pay: direct charges, fees, refunds, payouts, merchant walle
 
   it("is tenant-isolated: B's wallet holds only its own payment and a payout on A's account never reaches B", async () => {
     // Only B's own (platform) payment from the test above: none of A's fees, refunds or payouts.
-    expect((await commerce.connectBalance({ authData: B.finance })).balances).toEqual([
+    expect((await commerce.connectBalance({ authData: B.finance })).balances).toMatchObject([
       {
         currency: "AED",
         collectedMinor: 18_900,

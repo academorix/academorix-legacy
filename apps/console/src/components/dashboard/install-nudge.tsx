@@ -43,7 +43,7 @@ export function InstallNudge() {
   return (
     <aside
       aria-label={t("console.installNudge.label")}
-      className="fixed inset-x-4 bottom-4 z-40 rounded-xl border border-separator bg-overlay p-4 shadow-overlay motion-overlay sm:inset-x-auto sm:end-4 sm:w-80"
+      className="fixed inset-x-4 bottom-4 z-40 rounded-surface border border-separator bg-overlay p-4 shadow-overlay motion-overlay sm:inset-x-auto sm:end-4 sm:w-80"
     >
       <div className="flex items-start gap-3">
         <ArrowDownToSquare aria-hidden className="mt-0.5 size-5 shrink-0 text-accent" />

@@ -400,7 +400,7 @@ const PINNED_PARTS = [
 ];
 
 describe("athleteFace (AC-8)", () => {
-  it("shows initials for an athlete nobody has picked a face for, whatever the id or sport", () => {
+  it("shows initials for an athlete, whatever the id, the sport or a stored pick", () => {
     for (const seed of ["ath_aaaaaaaaaaaaaaaaaaaaaaaaaa", "ath_bbbbbbbbbbbbbbbbbbbbbbbbbb", null])
       expect(athleteFace({ role: "athlete", seed, sportKey: "football" })).toEqual({
         kind: "initials",
@@ -410,14 +410,12 @@ describe("athleteFace (AC-8)", () => {
     });
   });
 
-  it("draws the character once a pick is stored (builder config or a first-set face id)", () => {
+  it("ignores a stored builder config or first-set face id: it is kept, never drawn", () => {
     const seed = "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa";
-    const picked = athleteFace({ role: "athlete", seed, avatar: { hair: "bob" } });
-    expect(picked).toEqual({
-      kind: "character",
-      character: avatarCharacter({ role: "athlete", seed, avatar: { hair: "bob" } }),
+    expect(athleteFace({ role: "athlete", seed, avatar: { hair: "bob" } })).toEqual({
+      kind: "initials",
     });
-    expect(athleteFace({ role: "athlete", seed, choice: "f02" }).kind).toBe("character");
+    expect(athleteFace({ role: "athlete", seed, choice: "f02" })).toEqual({ kind: "initials" });
   });
 
   it("keeps the character for every other role, picked or not, and leaves avatarCharacter as it is", () => {
@@ -426,7 +424,7 @@ describe("athleteFace (AC-8)", () => {
         kind: "character",
         character: avatarCharacter({ role, seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa" }),
       });
-    // The builder's live preview still reads a full character for an athlete with no pick.
+    // A preview of a stored athlete config still reads a full character (nothing deleted).
     expect(avatarCharacter({ role: "athlete", seed: "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa" }).role).toBe(
       "athlete",
     );

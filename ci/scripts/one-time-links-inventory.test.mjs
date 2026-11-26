@@ -28,6 +28,10 @@ const PUBLIC_GET = {
     "GUARDED",
     "Better Auth: magic link, email verification, delete-account (one-time-links.ts)",
   ],
+  "* /marketing/confirm/:token": [
+    "POST_ONLY",
+    "double opt-in confirm link of a contact import (marketing/imports.ts)",
+  ],
   "* /marketing/unsubscribe/:token": [
     "POST_ONLY",
     "marketing email unsubscribe (marketing.test.ts)",
@@ -142,10 +146,15 @@ test("the inventory lists nothing that is gone", () => {
   assert.deepEqual(stale, [], `remove from the inventory: ${stale.join(", ")}`);
 });
 
-test("the two POST_ONLY links answer GET with a page and consume only on POST", () => {
+test("the POST_ONLY links answer GET with a page and consume only on POST", () => {
   for (const [key, [kind]] of Object.entries(PUBLIC_GET)) {
     if (kind !== "POST_ONLY") continue;
-    const src = readFileSync(join(repo, found.get(key)), "utf8");
+    const file = readFileSync(join(repo, found.get(key)), "utf8");
+    // Only this route's handler: from its `path:` to the next route in the file (as the DEV test does).
+    const at = file.indexOf(`path: "${key.split(" ")[1]}"`);
+    assert.ok(at >= 0, `${key}: route not found in ${found.get(key)}`);
+    const next = file.indexOf('path: "', at + 1);
+    const src = file.slice(at, next < 0 ? undefined : next);
     assert.match(
       src,
       /if \(req\.method === "GET"\) \{[\s\S]*?<form method="post">[\s\S]*?return;/,

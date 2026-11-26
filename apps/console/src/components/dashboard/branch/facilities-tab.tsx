@@ -27,7 +27,7 @@ export function FacilitiesTab({ branchScopeId }: { branchScopeId: Id<"scope"> })
     return (
       <div className="space-y-3">
         {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-lg" />
+          <Skeleton key={i} className="h-16 w-full" />
         ))}
       </div>
     );
@@ -49,7 +49,7 @@ export function FacilitiesTab({ branchScopeId }: { branchScopeId: Id<"scope"> })
       {facilities.map((f) => (
         <Link
           key={f.resource.id}
-          className="block rounded-lg border border-separator p-3 hover:bg-surface-secondary"
+          className="block rounded-control border border-separator p-3 hover:bg-surface-secondary"
           to="/academy/facilities"
         >
           <div className="flex items-start justify-between gap-2">

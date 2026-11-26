@@ -94,6 +94,7 @@ const SHELL_ITEMS: &[(&str, &str)] = &[
   ("schedule-window", "Open schedule in a new &window"),
   ("check-updates", "Check for &updates…"),
   ("help-site", "Academorix &Help"),
+  ("whats-new", "What's &New"),
   ("privacy-policy", "&Privacy policy"),
   ("terms", "&Terms"),
   ("mute-hour", "Pause notifications for 1 hour"),
@@ -107,6 +108,8 @@ const SHELL_ITEMS: &[(&str, &str)] = &[
 /// Pages of ours outside the console, opened in the browser. The landing's address can be set
 /// for a build (`VITE_LANDING_URL`, the variable the console reads too).
 const HELP_SITE: &str = "https://help.academorix.com";
+/// The landing's release notes (`CHANGELOG_PATH` in @academorix/domain walkthroughs/whats-new.ts).
+const CHANGELOG_PATH: &str = "/resources/changelog";
 fn landing(path: &str) -> String {
   let base = option_env!("VITE_LANDING_URL").map(str::trim).filter(|b| !b.is_empty());
   format!("{}{path}", base.unwrap_or("https://academorix.com").trim_end_matches('/'))
@@ -432,6 +435,8 @@ impl Inner {
     // Help always works: the help site, the legal pages and contact open without a session.
     let mut help = vec![
       Row::item("help-site"),
+      // DESK-2: the release notes on demand (the landing's changelog, signed in or not).
+      Row::item("whats-new"),
       Row::Item { id: "shortcuts", enabled: signed_in },
       Row::item("contact"),
       Row::Separator,
@@ -739,6 +744,7 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
     "zoom-in" => set_zoom(app, Some(ZOOM_STEP)),
     "zoom-out" => set_zoom(app, Some(-ZOOM_STEP)),
     "help-site" => open_in_browser(app, HELP_SITE),
+    "whats-new" => open_in_browser(app, &landing(CHANGELOG_PATH)),
     "show-welcome" => crate::welcome::show_again(app),
     "privacy-policy" => open_in_browser(app, &landing("/legal/privacy")),
     "terms" => open_in_browser(app, &landing("/legal/terms")),
@@ -1081,6 +1087,7 @@ mod tests {
     }
     let help = menus.iter().find(|m| m.id == "menu-help").expect("Help");
     assert!(help.rows.contains(&Row::item("help-site")));
+    assert!(help.rows.contains(&Row::item("whats-new")), "DESK-2: What's New in Help");
     assert!(help.rows.contains(&Row::Item { id: "shortcuts", enabled: false }));
     let tray = ids(&out.tray_menu(SystemTime::now()));
     assert_eq!(tray, [TRAY_OPEN, "sign-in", "open-at-login", "check-updates"]);

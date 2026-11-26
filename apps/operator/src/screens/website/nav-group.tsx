@@ -1,14 +1,7 @@
 import { Lock } from "@gravity-ui/icons";
-import { Popover } from "@heroui/react";
+import { Chip, Popover } from "@heroui/react";
 import { Sidebar } from "@heroui-pro/react/sidebar";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type RefObject,
-  type SVGProps,
-} from "react";
+import { useRef, useState, type ComponentType, type RefObject, type SVGProps } from "react";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
@@ -26,10 +19,6 @@ import { useWaitingChanges } from "@/lib/website/waiting";
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-
-/** The count pill (brand accent fill with its own foreground: readable in both themes). */
-const COUNT =
-  "min-w-5 rounded-full bg-accent px-1.5 text-center text-xs font-semibold text-accent-foreground";
 
 function ItemChips({
   item,
@@ -50,7 +39,8 @@ function ItemChips({
     );
   if (item.badge === "approvals" && waiting)
     return (
-      <Sidebar.MenuChip aria-label={w("waiting", { count: waiting })} className={COUNT}>
+      // The theme's "for you" count (roles.css [data-count]) on the library's menu chip.
+      <Sidebar.MenuChip aria-label={w("waiting", { count: waiting })} data-count="for-you">
         {waiting}
       </Sidebar.MenuChip>
     );
@@ -110,9 +100,9 @@ function RailFlyout({
                         {w("readOnly")}
                       </span>
                     ) : item.badge === "approvals" && waiting ? (
-                      <span aria-hidden className={COUNT}>
+                      <Chip aria-hidden data-count="for-you" size="sm">
                         {waiting}
-                      </span>
+                      </Chip>
                     ) : null}
                   </Link>
                 </li>
@@ -145,16 +135,22 @@ export function NavGroup({
   const label = t(section.labelKey);
   const active = section.items.some((i) => i.id === current);
   const [open, setOpen] = useState(active);
-  // Following navigation: arriving on a Website page opens the group.
-  useEffect(() => {
+  // Following navigation: arriving on a Website page opens the group (adjusted while rendering;
+  // the seen value starts as `open` does, so nothing runs on mount).
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
     if (active) setOpen(true);
-  }, [active]);
+  }
 
   const anchor = useRef<HTMLElement | null>(null);
   const [flyout, setFlyout] = useState(false);
-  useEffect(() => {
+  // Leaving the rail closes the flyout (the flyout starts closed, so nothing runs on mount).
+  const [wasRail, setWasRail] = useState(rail);
+  if (wasRail !== rail) {
+    setWasRail(rail);
     if (!rail) setFlyout(false);
-  }, [rail]);
+  }
 
   const count = waiting ? waiting : null;
 
@@ -168,10 +164,15 @@ export function NavGroup({
               <span ref={anchor} className="relative flex">
                 <Glyph aria-hidden className="size-4" />
                 {count ? (
-                  <span
+                  // The count itself on the icon, as the console's rail shows it (no hand-drawn dot).
+                  <Chip
                     aria-hidden
-                    className="absolute -end-1 -top-1 size-2 rounded-full bg-accent"
-                  />
+                    className="pointer-events-none absolute -end-2 -top-2"
+                    data-count="for-you"
+                    size="sm"
+                  >
+                    {count}
+                  </Chip>
                 ) : null}
               </span>
               <span className="sr-only">
@@ -209,7 +210,7 @@ export function NavGroup({
         </Sidebar.MenuLabel>
         {/* Closed: the count of what waits for this operator. Open: it moves onto Approvals. */}
         {!open && count ? (
-          <Sidebar.MenuChip aria-label={w("waiting", { count })} className={COUNT}>
+          <Sidebar.MenuChip aria-label={w("waiting", { count })} data-count="for-you">
             {count}
           </Sidebar.MenuChip>
         ) : null}

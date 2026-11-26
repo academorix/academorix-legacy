@@ -95,18 +95,9 @@ describe("only the named hosts may sign in (F45)", () => {
       "https://falcons.academorix.app/",
     ])
       expect(trusted(prod, url), url).toBe(true);
-    for (const url of [
-      "https://falcons.academorix.online/teams",
-      "https://pitching.academorix.online/",
-      "https://my360.academorix.online/",
-      "https://app.academorix.online/",
-      "https://auth.academorix.online/reset-password",
-      "https://ops.academorix.online/",
-    ])
-      expect(trusted(aws, url), url).toBe(true);
   });
 
-  it("every other host under a trusted apex is refused, in production and staging-aws", () => {
+  it("every other host under a trusted apex is refused", () => {
     for (const url of [
       "https://pitch.academorix.com/deck",
       "https://360.academorix.com/",
@@ -135,6 +126,12 @@ describe("only the named hosts may sign in (F45)", () => {
       expect(trusted(prod, url), url).toBe(false);
     // The guard itself refuses the trailing-dot form (check 081049's note), not only Better Auth.
     expect(isSiteOrigin("https://pitch.academorix.com.", [], originsOf(prod))).toBe(true);
+  });
+
+  // 25 Nov: academorix.online is the staging academy-website apex (envConfig().sites), so every
+  // host under it is a site host and never trusted, in every environment. staging-aws, which
+  // served its console on the same domain, is retired (CTO, launch 25 Nov).
+  it("every academorix.online host is refused on staging-aws: 360., pitch. and the retired console alike", () => {
     for (const url of [
       "https://360.academorix.online/",
       "https://pitch.academorix.online/deck",
@@ -143,18 +140,47 @@ describe("only the named hosts may sign in (F45)", () => {
       "https://design.academorix.online/",
       "https://brand.academorix.online/",
       "https://hub.academorix.online/",
+      "https://falcons.academorix.online/teams",
+      "https://ace.academorix.online/", // the demo host named for staging-aws: a site host now
+      "https://app.academorix.online/",
+      "https://auth.academorix.online/reset-password",
     ])
       expect(trusted(aws, url), url).toBe(false);
     // production never trusted the .online hosts, and still does not.
     expect(trusted(prod, "https://falcons.academorix.online/")).toBe(false);
   });
 
+  it("an Origin or redirect field on academorix.online is a site origin, with or without the deny list", () => {
+    const awsOrigins = originsOf(aws);
+    for (const list of [aws.untrustedHosts, []]) {
+      for (const host of ["360", "pitch", "falcons", "app"]) {
+        const origin = `https://${host}.academorix.online`;
+        expect(isSiteOrigin(origin, list, awsOrigins)).toBe(true);
+        expect(siteRefusal({ origin }, list, awsOrigins)).toBe("origin");
+        expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, list, awsOrigins)).toBe(
+          "refuse",
+        );
+        expect(apiOriginRule({ origin }, list, awsOrigins)).toBe("anonymous");
+      }
+      // A trusted console Origin naming an academorix.online return address: refused on the callback.
+      expect(
+        siteRefusal(
+          {
+            origin: "https://staging.console.academorix.com",
+            body: { callbackURL: "https://360.academorix.online/" },
+          },
+          list,
+          awsOrigins,
+        ),
+      ).toBe("callback");
+    }
+  });
+
   it("the guard refuses an unnamed host as an Origin and in a redirect field", () => {
     for (const [c, origin] of [
       [prod, "https://pitch.academorix.com"],
       [prod, "https://design.academorix.com"],
-      [aws, "https://pitch.academorix.online"],
-      [aws, "https://design.academorix.online"],
+      [prod, "https://crm.academorix.com"],
     ] as const) {
       const list = originsOf(c);
       const denied = c.untrustedHosts;
@@ -177,19 +203,14 @@ describe("only the named hosts may sign in (F45)", () => {
       expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, denied, list)).toBe("refuse");
       expect(apiOriginRule({ origin }, denied, list)).toBe("anonymous");
     }
-    for (const [c, origin] of [
-      [prod, "https://falcons.academorix.com"],
-      [prod, "https://app.academorix.com"],
-      [aws, "https://falcons.academorix.online"],
-      [aws, "https://app.academorix.online"],
-    ] as const) {
-      const list = originsOf(c);
+    for (const origin of ["https://falcons.academorix.com", "https://app.academorix.com"]) {
+      const list = originsOf(prod);
       expect(
-        siteRefusal({ origin, body: { callbackURL: "/teams" } }, c.untrustedHosts, list),
+        siteRefusal({ origin, body: { callbackURL: "/teams" } }, prod.untrustedHosts, list),
       ).toBeNull();
-      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, c.untrustedHosts, list)).toBe(
-        "proceed",
-      );
+      expect(
+        apiOriginRule({ origin, cookie: "x.session_token=1" }, prod.untrustedHosts, list),
+      ).toBe("proceed");
     }
   });
 
@@ -266,7 +287,7 @@ describe("only the named hosts may sign in (F45)", () => {
     expect([...labels].filter(isAcademyLabel), "runbook hosts an academy could claim").toEqual([]);
   });
 
-  it("every seeded academy may sign in on its own host (the 3-letter demo slug is named)", () => {
+  it("every seeded academy but the 3-letter demo slug is an academy host", () => {
     const seed = resolve(dirname(fileURLToPath(import.meta.url)), "../../lib/seed");
     const slugs = new Set<string>();
     for (const file of readdirSync(seed).filter(
@@ -276,13 +297,19 @@ describe("only the named hosts may sign in (F45)", () => {
         slugs.add(m[1]!);
     expect(slugs.has("ace"), "the scan reads the demo world").toBe(true);
     for (const slug of slugs) {
-      const origin = `https://${slug}.academorix.online`;
-      expect(trusted(aws, `${origin}/`), origin).toBe(true);
+      const origin = `https://${slug}.academorix.com`;
+      const academy = slug !== "ace";
+      expect(trusted(prod, `${origin}/`), origin).toBe(academy);
       expect(
-        apiOriginRule({ origin, cookie: "x.session_token=1" }, aws.untrustedHosts, originsOf(aws)),
-      ).toBe("proceed");
+        apiOriginRule(
+          { origin, cookie: "x.session_token=1" },
+          prod.untrustedHosts,
+          originsOf(prod),
+        ),
+      ).toBe(academy ? "proceed" : "refuse");
     }
-    // The demo host is named on staging-aws only, never in production.
-    expect(trusted(prod, "https://ace.academorix.com/")).toBe(false);
+    // The demo host was named on staging-aws only; academorix.online is a site apex now (25 Nov),
+    // so it is refused there like every other host under it.
+    expect(trusted(aws, "https://ace.academorix.online/")).toBe(false);
   });
 });

@@ -62,8 +62,8 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       // The landing (apex + www; the app redirects www to the apex).
       "academorix.com": "web",
       "www.academorix.com": "web",
-      // The console's own hosts (ADR 0014 §1): app., auth., console. (301 to app.), go. (links).
-      "app.academorix.com": "console",
+      // The console's own hosts (ADR 0014 §1, owner 25 Nov): console., auth., go. (links). The
+      // retired app. is left to the console Worker's own Custom Domain, which 301s it to console.
       "auth.academorix.com": "console",
       "console.academorix.com": "console",
       "go.academorix.com": "console",
@@ -284,12 +284,6 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       expect: "2xx-3xx",
     },
     {
-      pattern: "app.academorix.com/*",
-      fallback: null,
-      probe: "app.academorix.com",
-      expect: "2xx-3xx",
-    },
-    {
       pattern: "auth.academorix.com/*",
       fallback: null,
       probe: "auth.academorix.com",
@@ -349,7 +343,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     {
       pattern: "*/*",
       fallback: "academorix-console",
-      probe: "app.academorix.com",
+      probe: "console.academorix.com",
       expect: "2xx-3xx",
     },
   ],

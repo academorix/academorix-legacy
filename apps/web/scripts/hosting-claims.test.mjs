@@ -169,6 +169,7 @@ const STATED = {
   "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
   "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
   PostHog: [/Hosted in the EU/, /European Union/],
+  Sentry: [/Hosted in the EU/, /European Union/],
   Anthropic: [/Processed in the United States/, /United States/],
   "Amazon Bedrock": [/Processed in the EU \(Sweden\)/, /Sweden/],
 };
@@ -231,6 +232,7 @@ const STATED_AS = {
   "Google Cloud": /Doha, Qatar/,
   "Amazon Web Services": /UAE.*planned/,
   PostHog: /European Union|^EU$/,
+  Sentry: /European Union|^EU$/,
   Anthropic: /United States/,
   "Amazon Bedrock": /Sweden|Stockholm/,
 };

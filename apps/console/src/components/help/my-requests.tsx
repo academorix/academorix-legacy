@@ -1,5 +1,6 @@
 import {
   SUPPORT_TICKET_MESSAGE_MAX,
+  type SupportTicketDetail,
   type SupportTicketStatus,
   type SupportTicketSummary,
 } from "@academorix/api";
@@ -15,12 +16,13 @@ import { useEffect, useState } from "react";
 
 import { useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
-import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
-import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
+import { PageState } from "@/components/platform/page-states";
 import { useI18n } from "@/lib/i18n";
 
 import { SupportConfirmDialog } from "./confirm-dialog";
+import { SupportFiles } from "./support-files";
+import { lastReply, ticketPlace } from "./support-ticket-model";
 
 /*
  * "My requests" in the Help panel (row 2.50): the member's support tickets (owners / admins also
@@ -48,20 +50,36 @@ export function MyRequests({
   enabled: boolean;
   onOpen: (id: string) => void;
 }) {
-  const { t, format } = useI18n();
+  const { t } = useI18n();
   const q = useSupportTickets(undefined, { enabled });
 
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data) return <RowsSkeleton label={t("support.requests.title")} rows={3} />;
-  if (q.data.items.length === 0)
-    return <EmptyState title={t("support.requests.empty")} why={t("support.requests.emptyWhy")} />;
+  return (
+    <PageState
+      count={q.data?.items.length}
+      empty={{ title: t("support.requests.empty"), why: t("support.requests.emptyWhy") }}
+      error={q.error}
+      isPending={q.isPending}
+      onRetry={() => void q.refetch()}
+    >
+      {q.data ? <TicketRows items={q.data.items} onOpen={onOpen} /> : null}
+    </PageState>
+  );
+}
 
+function TicketRows({
+  items,
+  onOpen,
+}: {
+  items: readonly SupportTicketSummary[];
+  onOpen: (id: string) => void;
+}) {
+  const { t, format } = useI18n();
   return (
     <ul className="space-y-2" data-testid="support-requests">
-      {q.data.items.map((r) => (
+      {items.map((r) => (
         <li key={r.id}>
           <button
-            className="flex min-h-11 w-full items-center gap-3 rounded-md border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+            className="flex min-h-11 w-full items-center gap-3 rounded-control border border-separator p-3 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
             type="button"
             onClick={() => onOpen(r.id)}
           >
@@ -74,6 +92,9 @@ export function MyRequests({
               </span>
               <span className="block truncate type-small" dir="auto">
                 {r.preview}
+              </span>
+              <span className="type-small block text-muted">
+                {t("console.support.r180.sentFrom", { place: ticketPlace(r.route) })}
               </span>
               <span className="type-small block text-muted">
                 {r.id} · {t("support.requests.updated", { time: format.relative(r.updatedAt) })}
@@ -89,12 +110,25 @@ export function MyRequests({
 }
 
 export function RequestThread({ id }: { id: string }) {
-  const { t, format } = useI18n();
+  const { t } = useI18n();
   const q = useSupportTicket(id);
 
-  if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
-  if (!q.data) return <RowsSkeleton label={t("support.requests.thread")} rows={4} />;
-  const { ticket, messages } = q.data;
+  return (
+    <PageState
+      empty={{ title: t("support.requests.empty") }}
+      error={q.error}
+      isPending={q.isPending}
+      onRetry={() => void q.refetch()}
+    >
+      {q.data ? <Thread detail={q.data} /> : null}
+    </PageState>
+  );
+}
+
+function Thread({ detail }: { detail: SupportTicketDetail }) {
+  const { t, format } = useI18n();
+  const { ticket, messages } = detail;
+  const last = lastReply(messages);
 
   return (
     <div className="space-y-5">
@@ -103,6 +137,18 @@ export function RequestThread({ id }: { id: string }) {
         <StatusChip status={ticket.status} />
         <span className="type-small text-muted">{ticket.id}</span>
       </div>
+      <p className="type-small text-muted">
+        {last.kind === "support"
+          ? t("console.support.r180.lastReply.support", { time: format.relative(last.at) })
+          : last.kind === "member"
+            ? t("console.support.r180.lastReply.member", {
+                name: last.name,
+                time: format.relative(last.at),
+              })
+            : t("console.support.r180.lastReply.none")}
+        {" · "}
+        {t("console.support.r180.sentFrom", { place: ticketPlace(ticket.route) })}
+      </p>
 
       <ol aria-label={t("support.requests.thread")} className="space-y-3">
         {messages.map((m) => (
@@ -124,6 +170,7 @@ export function RequestThread({ id }: { id: string }) {
               <p className="type-small break-words whitespace-pre-wrap" dir="auto">
                 {m.body}
               </p>
+              <SupportFiles fileIds={m.fileRefs} />
             </Card>
           </li>
         ))}

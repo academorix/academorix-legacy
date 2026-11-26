@@ -100,7 +100,7 @@ function Swatch({
       aria-label={hint ? `${label}, ${hint}` : label}
       className={({ isSelected, isFocusVisible }) =>
         clsx(
-          "group flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border p-2 text-center outline-none transition-colors",
+          "group flex cursor-pointer flex-col items-center gap-1.5 rounded-control border p-2 text-center outline-none transition-colors",
           isSelected ? "border-accent bg-accent-soft" : "border-border hover:bg-surface-secondary",
           isFocusVisible && "outline-2 outline-offset-2 outline-focus",
         )

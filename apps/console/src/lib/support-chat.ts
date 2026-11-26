@@ -3,8 +3,7 @@ import { useLocation } from "react-router";
 
 import { useChatwootWidget } from "./chatwoot";
 import { useI18n } from "./i18n";
-import { useIntercomMessenger } from "./intercom";
-import { isSensitiveRoute } from "./intercom-policy";
+import { isSensitiveRoute } from "./chat-routes";
 import { SUPPORT_SESSION_AT_LOAD } from "./support-session";
 
 /*
@@ -13,7 +12,8 @@ import { SUPPORT_SESSION_AT_LOAD } from "./support-session";
  *
  *   none      nothing loads, nothing else is asked for
  *   chatwoot  the self-hosted Chatwoot widget (chatwoot.ts), with the server-signed identity
- *   intercom  the Intercom Messenger (intercom.ts), unchanged
+ *
+ * The console has ONE support chat (C11): any other provider the server names loads nothing.
  *
  * Never asked for while impersonating or on a sensitive route; each widget also shuts itself
  * down there.
@@ -22,9 +22,9 @@ import { SUPPORT_SESSION_AT_LOAD } from "./support-session";
 /** What the help panel shows about the chat (its privacy line). */
 export interface SupportChatNotice {
   enabled: boolean;
-  provider: "intercom" | "chatwoot";
-  /** Intercom's data region; "uae" for Chatwoot (Academorix's own servers). */
-  region: string;
+  provider: "chatwoot";
+  /** Where the chat's data lives: Academorix's own servers in the UAE. */
+  region: "uae";
 }
 
 export function useSupportChat(): SupportChatNotice | null {
@@ -37,7 +37,6 @@ export function useSupportChat(): SupportChatNotice | null {
   const identity = impersonating ? null : (chat.data ?? null);
   const provider = identity?.provider ?? "none";
 
-  const intercom = useIntercomMessenger(provider === "intercom");
   const chatwootOn = useChatwootWidget({
     identity,
     pathname,
@@ -48,7 +47,5 @@ export function useSupportChat(): SupportChatNotice | null {
 
   if (provider === "chatwoot")
     return { enabled: chatwootOn || identity?.enabled === true, provider, region: "uae" };
-  if (provider === "intercom" && intercom)
-    return { enabled: intercom.enabled, provider, region: intercom.region };
   return null;
 }

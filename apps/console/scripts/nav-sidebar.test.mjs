@@ -11,17 +11,33 @@ import {
   accordionFromKeys,
   isGroupMarked,
   openForRoute,
-  toggleGroup,
 } from "../src/components/dashboard/nav-model.ts";
 
 const set = (...k) => new Set(k);
 
+/** A press on a group header: the tree toggles the key in the set it was given and reports it. */
+const press = (open, id) => {
+  const next = new Set(open);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return accordionFromKeys(open, next);
+};
+
 test("pressing a closed group opens it and closes every other", () => {
-  assert.deepEqual([...toggleGroup(set("people"), "teams")], ["teams"]);
+  assert.deepEqual([...press(set("people"), "teams")], ["teams"]);
+  assert.deepEqual([...press(set(), "teams")], ["teams"]);
 });
 
 test("pressing the open group closes it (and leaves nothing open)", () => {
-  assert.equal(toggleGroup(set("teams"), "teams").size, 0);
+  assert.equal(press(set("teams"), "teams").size, 0);
+});
+
+test("ACA-2128: after a page in one group, another group opens on the first press", () => {
+  // The route opened People (a page in it was picked); the next press on Teams opens Teams.
+  const afterRoute = openForRoute(set(), "people");
+  assert.deepEqual([...press(afterRoute, "teams")], ["teams"]);
+  // And the press after that on People opens People again.
+  assert.deepEqual([...press(press(afterRoute, "teams"), "people")], ["people"]);
 });
 
 test("the chevron's expanded set reduces to the newly opened group", () => {
@@ -51,19 +67,34 @@ test("the nav tree never navigates from a group header", () => {
   );
   assert.ok(!/useNavigate|navigate\(/.test(src), "NavTree must not call navigate()");
   // Pages navigate through their `href`; groups have no href.
-  assert.ok(/onAction=\{\(\) => setExpanded\(toggleGroup\(expanded, e\.id\)\)\}/.test(src));
-  // ACA-2128: both handlers read the rendered set, never the latest state.
-  assert.ok(/setExpanded\(accordionFromKeys\(expanded, /.test(src));
+  assert.ok(/onExpandedChange=\{\(keys\) => setExpanded\(\(s\) => accordionFromKeys\(/.test(src));
 });
 
-test("ACA-2128: a header press and the tree report agree, so another group opens after a page in the first", () => {
-  // The group of the current page is open; the person presses another group header. Both
-  // handlers fire, each from the rendered set: they must reach the same answer in any order.
-  const rendered = set("people");
-  const fromPress = toggleGroup(rendered, "teams");
-  const fromTree = accordionFromKeys(rendered, ["people", "teams"]);
-  assert.deepEqual([...fromPress], ["teams"]);
-  assert.deepEqual([...fromTree], ["teams"]);
-  // The old bug: the tree report read the state the press had just set, and reopened people.
-  assert.deepEqual([...accordionFromKeys(fromPress, ["people", "teams"])], ["people"]);
+test("ACA-2128: an expandable group header has no onAction of its own", () => {
+  const src = readFileSync(
+    new URL("../src/components/dashboard/nav-tree.tsx", import.meta.url),
+    "utf8",
+  );
+  // The tree toggles a row with children itself; an own onAction runs first and the tree's
+  // toggle second, whose expanded set then re-opens the group that was open before.
+  assert.ok(!/toggleGroup/.test(src), "the group header must not toggle by hand");
+  assert.ok(/<Sidebar\.MenuItem key=\{e\.id\} id=\{e\.id\} textValue=\{text\}>/.test(src));
+});
+
+test("the nav tree follows the route and the rail during render, not in an effect", () => {
+  const tree = readFileSync(
+    new URL("../src/components/dashboard/nav-tree.tsx", import.meta.url),
+    "utf8",
+  );
+  // A route change opens the current page's group (openForRoute), once per new route.
+  assert.match(
+    tree,
+    /if \(seenRoute !== routeKey\) \{\s*setSeenRoute\(routeKey\);\s*setExpanded\(\(s\) => openForRoute\(s, currentGroup\)\);/,
+  );
+  // Leaving the rail closes the flyout.
+  assert.match(
+    tree,
+    /if \(seenRail !== rail\) \{\s*setSeenRail\(rail\);\s*if \(!rail\) setFlyout\(null\);/,
+  );
+  assert.doesNotMatch(tree, /useEffect\(/);
 });

@@ -93,7 +93,7 @@ test("clearAll without key enumeration still drops the active academy's record",
   assert.deepEqual([...m.keys()], ["academorix.console.theme"]);
 });
 
-test("the sign-in host never stores an academy's brand; app and workspace hosts do", () => {
+test("the sign-in host never stores an academy's brand; console and workspace hosts do", () => {
   const base = {
     tenantId: "ten_a",
     preview: false,
@@ -102,7 +102,7 @@ test("the sign-in host never stores an academy's brand; app and workspace hosts 
     active: null,
   };
   assert.equal(mayStoreBrand({ ...base, host: "auth.academorix.com" }), false);
-  assert.equal(mayStoreBrand({ ...base, host: "app.academorix.com" }), true);
+  assert.equal(mayStoreBrand({ ...base, host: "console.academorix.com" }), true);
   assert.equal(mayStoreBrand({ ...base, host: "elite.academorix.com" }), true);
   assert.equal(onAuthHost("AUTH.academorix.com", "academorix.com"), true);
   assert.equal(onAuthHost("auth.academorix.com", ""), false);
@@ -112,7 +112,7 @@ test("no store for a preview, after reset (no tenant), or after another tab clea
   const base = {
     tenantId: "ten_a",
     preview: false,
-    host: "app.academorix.com",
+    host: "console.academorix.com",
     apex: "academorix.com",
     ownsPointer: true,
     active: "ten_a",
@@ -138,9 +138,10 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
+  // A signed-out cold start also clears the search recents (follow-up 34), so it is a block.
   assert.match(
     code,
-    /if \(state === "signed_out"\) \{\s*clearAcademyBrand\(\{ keepLive: false \}\)/,
+    /if \(state === "signed_out"\) \{[\s\S]*?clearAcademyBrand\(\{ keepLive: false \}\);[\s\S]*?clearRecents\(\);[\s\S]*?\}/,
   );
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
 });

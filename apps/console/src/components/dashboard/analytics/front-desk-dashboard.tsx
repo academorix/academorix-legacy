@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useFrontDeskToday, useReceptionBoard } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
@@ -11,9 +12,10 @@ import { useAssistantContext } from "../assistant";
 import { formatTime, formatWeekday } from "../format";
 import { FamiliesToChase } from "../families/families-to-chase";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel } from "../ui";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
+import { useIsKiosk } from "../studio/kiosk-privacy";
 
 /*
  * Home for the front desk: today only — sessions, arrivals, pick-ups and payments due —
@@ -76,6 +78,8 @@ export function FrontDeskDashboard() {
 function DeskKpis() {
   const { t } = useI18n();
   const q = useFrontDeskToday();
+  // A wall is read by the room: no money on it (kiosk-model.ts).
+  const kiosk = useIsKiosk();
   const d = q.data;
   if (q.isError)
     return (
@@ -105,7 +109,7 @@ function DeskKpis() {
         label={t("console.analytics.desk.pickedUp")}
         value={d.pickedUp}
       />
-      {d.paymentsDue ? (
+      {d.paymentsDue && !kiosk ? (
         <MetricKpi
           currency={d.paymentsDue.currency}
           detail={
@@ -137,36 +141,39 @@ function DeskSessions() {
       bodyClassName="pb-2"
       title={t("console.analytics.desk.todaySessions")}
     >
-      {board.isError ? (
-        <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
-      ) : !board.data ? (
-        <RowsSkeleton rows={4} />
-      ) : board.data.sessions.length ? (
-        <ul className="divide-y divide-separator">
-          {board.data.sessions.map((s) => (
-            <li key={s.eventId} className="flex min-h-11 items-center justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{s.teamName}</span>
-                <span className="type-small block text-muted">
-                  {formatTime(s.startsAt)} · {s.venue}
-                </span>
-              </span>
-              <span className="type-data shrink-0 text-muted">
-                {t("console.analytics.desk.arrivals", {
-                  here: s.counts.here + s.counts.pickedUp,
-                  expected: s.counts.expected,
-                })}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          illustration="empty-schedule"
-          title={t("console.analytics.overview.noSessions")}
-          why={t("console.analytics.overview.noSessionsWhy")}
-        />
-      )}
+      <PageState error={board.error} isPending={!board.data} onRetry={() => void board.refetch()}>
+        {board.data ? (
+          board.data.sessions.length ? (
+            <ul className="divide-y divide-separator">
+              {board.data.sessions.map((s) => (
+                <li
+                  key={s.eventId}
+                  className="flex min-h-11 items-center justify-between gap-3 py-2"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{s.teamName}</span>
+                    <span className="type-small block text-muted">
+                      {formatTime(s.startsAt)} · {s.venue}
+                    </span>
+                  </span>
+                  <span className="type-data shrink-0 text-muted">
+                    {t("console.analytics.desk.arrivals", {
+                      here: s.counts.here + s.counts.pickedUp,
+                      expected: s.counts.expected,
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              illustration="empty-schedule"
+              title={t("console.analytics.overview.noSessions")}
+              why={t("console.analytics.overview.noSessionsWhy")}
+            />
+          )
+        ) : null}
+      </PageState>
     </Panel>
   );
 }

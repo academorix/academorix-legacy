@@ -1,43 +1,83 @@
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 
+import type { FrameKind } from "@/lib/guides";
+
 import { BrandIllustration } from "./brand-illustration";
+import { PlayIcon } from "./icons";
+
+/** Where a frame is shown: the width changes, the frame never does (styles/globals.css). */
+export type FrameSize = "thumb" | "card" | "lead" | "step";
 
 /**
- * The frame every help visual sits in (ACA-2351): one 16:9 box, one corner radius, the brand
- * illustration panel behind a centred drawing, so a guide's thumbnail never crops, stretches or
- * changes size from page to page. Until a real screenshot or clip exists the drawing is the
- * placeholder; `video` adds a play mark and a spoken "video coming soon" label. No word is ever drawn
- * inside the picture (the text beside it carries the meaning), and nothing here is real data:
- * screenshots that replace a drawing use the sample academy only.
+ * The ONE frame every help visual sits in (ACA-2351, docs/standards/ui.md "Help centre visuals"):
+ * a 16:9 box with the 6 px surface corner and the illustration panel behind it. Its content is
+ * fitted inside and never cropped or stretched (ACA-2290, ACA-2303), at every size from a 96 px
+ * search thumbnail to the 640 px lead of an article.
+ *
+ * Three kinds: `picture` (a section or a concept), `console` (a browser frame, for guides done in
+ * the console) and `phone` (a phone frame, for guides done in the app). `clip` adds a play disc for
+ * a guide that gets a short video. Until a real capture exists the guide's brand illustration stands
+ * in the frame; no word is drawn inside a picture, the caption beside it carries the meaning.
+ * Captures that replace a drawing come from the sample academy only, never a real person.
+ *
+ * Decorative by default (the title and caption next to it say what it is); `videoLabel` gives a
+ * frame on its own, such as an MDX card, a spoken "video coming soon".
  */
 export function GuideFrame({
   name,
+  kind = "picture",
+  clip,
   video,
-  videoLabel = "Video coming soon",
+  videoLabel,
+  size = "card",
+  className,
 }: {
   name: BrandIllustrationName;
+  kind?: FrameKind;
+  /** A video length ("1:30"), or true: the frame shows a play disc. */
+  clip?: string | boolean;
+  /** Older spelling of `clip` (the MDX home cards). */
   video?: boolean;
+  /** Read by screen readers after a video frame that has no caption beside it. */
   videoLabel?: string;
+  size?: FrameSize;
+  className?: string;
 }) {
+  const playable = Boolean(clip || video);
   return (
     <span
-      className="relative mt-3 flex aspect-video w-full items-center justify-center overflow-hidden rounded-(--radius) bg-(--illustration-panel)"
-      data-guide-frame={video ? "video" : "image"}
+      className={["help-frame", className].filter(Boolean).join(" ")}
+      data-guide-frame={playable ? "video" : "image"}
+      data-kind={kind}
+      data-size={size}
     >
-      <BrandIllustration className="w-1/2 max-w-48" name={name} />
-      {video ? (
-        <>
-          <span
-            aria-hidden
-            className="absolute inset-s-3 bottom-3 flex size-9 items-center justify-center rounded-full bg-(--illustration-backdrop)"
-          >
-            <svg className="ms-0.5 size-4 rtl:-scale-x-100" viewBox="0 0 16 16">
-              <path d="M3 1.5v13l11-6.5z" style={{ fill: "var(--illustration-primary)" }} />
-            </svg>
+      {kind === "console" ? (
+        <span aria-hidden className="help-frame-browser">
+          <span className="help-frame-bar">
+            <span />
+            <span />
+            <span />
+            <span className="help-frame-address" />
           </span>
-          <span className="sr-only">{videoLabel}</span>
-        </>
+          <span className="help-frame-screen">
+            <BrandIllustration className="w-[36%]" name={name} />
+          </span>
+        </span>
+      ) : kind === "phone" ? (
+        <span aria-hidden className="help-frame-phone">
+          <span className="help-frame-screen">
+            <BrandIllustration className="w-[72%]" name={name} />
+          </span>
+        </span>
+      ) : (
+        <BrandIllustration className="w-[40%] max-w-48" name={name} />
+      )}
+      {playable ? (
+        <span aria-hidden className="help-frame-play">
+          <PlayIcon className="ms-[6%] size-[45%] rtl:-scale-x-100" />
+        </span>
       ) : null}
+      {playable && videoLabel ? <span className="sr-only">{videoLabel}</span> : null}
     </span>
   );
 }

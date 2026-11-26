@@ -198,3 +198,108 @@ h1,
 [data-active="true"][data-active="true"]::before {
   content: none;
 }
+
+/*
+ * Help visuals (ACA-2351; docs/standards/ui.md "Help centre visuals"). ONE frame: 16:9, the 6 px
+ * surface corner, the illustration panel behind it; its content is fitted inside, never cropped or
+ * stretched, at every width (a 96 px search thumbnail, a card, a 176 px step, a 640 px lead). The
+ * console and phone frames are drawn in percentages of the frame, so they scale with it. Tokens only.
+ */
+.help-frame {
+  position: relative;
+  display: flex;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  background: var(--illustration-panel);
+}
+.help-frame[data-size="thumb"] {
+  width: 6rem;
+}
+.help-frame-browser {
+  position: absolute;
+  inset: 9% 8% 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.375rem 0.375rem 0 0;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.help-frame-bar {
+  display: flex;
+  height: 12%;
+  min-height: 0.375rem;
+  flex: none;
+  align-items: center;
+  gap: 4%;
+  padding-inline: 3%;
+  background: var(--surface-secondary);
+}
+.help-frame-bar > span {
+  width: 2.2%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  background: var(--field-border);
+  opacity: 0.6;
+}
+.help-frame-bar > .help-frame-address {
+  width: auto;
+  height: 50%;
+  flex: 0 1 46%;
+  aspect-ratio: auto;
+  margin-inline: auto;
+  background: var(--background);
+  opacity: 1;
+}
+.help-frame-phone {
+  position: absolute;
+  top: 8%;
+  bottom: -6%;
+  width: 30%;
+  overflow: hidden;
+  border-radius: 14% / 7%;
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--field-border);
+}
+.help-frame-phone::before {
+  content: "";
+  position: absolute;
+  top: 4%;
+  inset-inline: 35%;
+  height: 4%;
+  border-radius: 999px;
+  background: var(--foreground);
+  opacity: 0.85;
+}
+.help-frame-screen {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  background: var(--illustration-panel);
+}
+.help-frame-phone > .help-frame-screen {
+  position: absolute;
+  inset: 12% 6% 0;
+  border-radius: 8%;
+}
+.help-frame-play {
+  position: absolute;
+  bottom: 7%;
+  inset-inline-start: 4%;
+  display: flex;
+  width: 11%;
+  min-width: 1.25rem;
+  max-width: 2.75rem;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--illustration-backdrop);
+  color: var(--illustration-primary);
+}

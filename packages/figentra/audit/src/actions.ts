@@ -611,6 +611,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  // ACA-2442: reception charged the payer's saved card (consent recorded on the entry)
+  "invoice.card_on_file_charged": a(
+    "Card on file charged at the desk",
+    "billing",
+    "invoice",
+    "create",
+    "financial",
+  ),
   "invoice.payment_link_created": a(
     "Payment link sent",
     "billing",

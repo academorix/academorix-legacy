@@ -364,6 +364,37 @@ export interface PaymentResult {
  * `provider: "fake"` on a local backend without a Stripe key.
  */
 /** A hosted invoice pay link (the URL carries its one-time token; never stored server-side). */
+/**
+ * One of an order's payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry
+ * only. `blocked` says why it can't be charged now (null: it can).
+ */
+export interface DeskSavedCard {
+  id: string;
+  brand: string;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+  blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null;
+}
+
+export interface DeskSavedCards {
+  orderId: string;
+  amountDue: Money;
+  cards: readonly DeskSavedCard[];
+  /** Why no card can be charged for this order at all (null: pick one). */
+  blocker: string | null;
+}
+
+/** A card-on-file charge started at the desk: the invoice is marked paid when the provider confirms. */
+export interface DeskCardCharge {
+  amount: Money;
+  /** `succeeded` or `processing`. */
+  status: string;
+  brand: string;
+  last4: string | null;
+}
+
 export interface PayLink {
   url: string;
   expiresAt: string;
@@ -1363,6 +1394,22 @@ export interface CommerceApi {
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
   ): Promise<OrderView>;
+  /**
+   * The saved cards of an order's payer for "Card on file" at the desk (`payments.record_desk`):
+   * brand, last 4, expiry and whether each can be charged now; another academy's order is
+   * not_found.
+   */
+  deskSavedCards(orderId: OrderId): Promise<DeskSavedCards>;
+  /**
+   * Charge the order's payer's saved card for the whole amount due, at the desk without a till
+   * (on an open till use `takeTillPayment` with `card_on_file`). Needs `payments.record_desk` and
+   * the payer's consent (`payerConsented: true`, recorded on the audit entry); off-session on the
+   * academy's account. A decline is `failed_precondition` and nothing is taken; the invoice is
+   * marked paid when the provider confirms.
+   */
+  chargeDeskCardOnFile(
+    input: Idempotent & { orderId: OrderId; paymentMethodId: string; payerConsented: boolean },
+  ): Promise<{ order: OrderView; cardCharge: DeskCardCharge }>;
   /**
    * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
    * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.

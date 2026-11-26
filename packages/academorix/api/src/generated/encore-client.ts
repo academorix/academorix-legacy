@@ -4421,11 +4421,23 @@ export namespace frontdesk {
          * Take a desk payment on the caller's open till: commerce settles the order's whole amount due
          * (cash drawer or card terminal → ledger, invoice + order paid, audited), then the till records
          * it with the next receipt number (returned). Refused without an open till.
+         * `card_on_file` (ACA-2442): commerce charges the payer's saved card (`paymentMethodId`) with the
+         * payer's consent (`payerConsented`); the invoice settles when the provider confirms, and the
+         * till keeps it as a card line (never the drawer's cash).
          */
         public async takeTillPayment(orderId: string, params: {
     idempotencyKey: string
     method: string
     reference: string
+    /**
+     * `card_on_file`: the payer's saved card to charge.
+     */
+    paymentMethodId?: string | null
+
+    /**
+     * `card_on_file`: staff confirm the payer agreed to the charge.
+     */
+    payerConsented?: boolean
 }): Promise<front_desk.TillMovementWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4434,8 +4446,10 @@ export namespace frontdesk {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                method:    params.method,
-                reference: params.reference,
+                method:          params.method,
+                payerConsented:  params.payerConsented,
+                paymentMethodId: params.paymentMethodId,
+                reference:       params.reference,
             }
 
             // Now make the actual call to the API
@@ -27078,12 +27092,71 @@ export namespace commerce {
         qr: string | null
     }
 
+    /**
+     * A card-on-file charge started at the desk: the invoice settles when the provider confirms.
+     */
+    export interface DeskCardChargeWire {
+        amount: Money
+        /**
+         * The provider's answer: `succeeded` or `processing` (settles on the webhook).
+         */
+        status: string
+
+        brand: string
+        last4: string | null
+    }
+
+    /**
+     * The order after a card-on-file charge, and the charge itself.
+     */
+    export interface DeskCardOnFileResultWire {
+        order: OrderViewOutWire
+        cardCharge: DeskCardChargeWire
+    }
+
+    export interface DeskCardRequest {
+        paymentMethodId: string
+        /**
+         * Staff confirm the payer agreed, at the desk, to this card being charged this amount.
+         */
+        payerConsented: boolean
+
+        idempotencyKey: string
+    }
+
     export interface DeskChangeRequest {
         kind: "pause" | "resume" | "cancel" | "change_plan"
         reason?: string | null
         atPeriodEnd?: boolean | null
         planId?: string | null
         idempotencyKey: string
+    }
+
+    /**
+     * One of the payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry only,
+     * never the provider ref. `blocked` says why it can't be charged now (null: it can).
+     */
+    export interface DeskSavedCardWire {
+        id: string
+        brand: string
+        last4: string | null
+        expMonth: number | null
+        expYear: number | null
+        isDefault: boolean
+        blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null
+    }
+
+    /**
+     * The saved cards of an order's payer and what a card-on-file charge would take.
+     */
+    export interface DeskSavedCardsWire {
+        orderId: string
+        amountDue: Money
+        cards: DeskSavedCardWire[]
+        /**
+         * Why no card can be charged for this order at all (card payments off, amount refused); null: fine.
+         */
+        blocker: string | null
     }
 
     /**
@@ -28748,6 +28821,7 @@ export namespace commerce {
             this.assignCases = this.assignCases.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.chargeDeskCardOnFile = this.chargeDeskCardOnFile.bind(this)
             this.childOffers = this.childOffers.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
@@ -28769,6 +28843,7 @@ export namespace commerce {
             this.decideExtraSessions = this.decideExtraSessions.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
             this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
+            this.deskSavedCards = this.deskSavedCards.bind(this)
             this.exportTaxDocuments = this.exportTaxDocuments.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
@@ -29517,6 +29592,29 @@ export namespace commerce {
             return await resp.json() as BulkResultWire
         }
 
+        /**
+         * `POST /commerce/admin/orders/:id/card-on-file` — charge the payer's saved card for the order's
+         * whole amount due (`payments.record_desk`, the payer's recorded consent). Answers the order and
+         * the charge; the invoice is marked paid when the provider confirms (webhook). A decline is a
+         * `failed_precondition` naming the provider's code; nothing is taken.
+         */
+        public async chargeDeskCardOnFile(id: string, params: DeskCardRequest): Promise<DeskCardOnFileResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                payerConsented:  params.payerConsented,
+                paymentMethodId: params.paymentMethodId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/${encodeURIComponent(id)}/card-on-file`, JSON.stringify(body), {headers})
+            return await resp.json() as DeskCardOnFileResultWire
+        }
+
         public async childOffers(params: {
     athleteId: string
 }): Promise<entitlements.ChildOffersWire> {
@@ -29960,6 +30058,16 @@ export namespace commerce {
         minor: number
     }[]
 }
+        }
+
+        /**
+         * `GET /commerce/admin/orders/:id/saved-cards` — the order's payer's saved cards for "Card on
+         * file" at the desk: brand, last 4, expiry and whether each can be charged now.
+         */
+        public async deskSavedCards(id: string): Promise<DeskSavedCardsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/orders/${encodeURIComponent(id)}/saved-cards`)
+            return await resp.json() as DeskSavedCardsWire
         }
 
         /**

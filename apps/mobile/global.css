@@ -9,7 +9,7 @@
 /*
  * THE semantic theme (light + dark), shared 1:1 with the console and the landing: every role as
  * `--color-<role>` (what the tenant runtime updates) with each HeroUI Native `--<role>` pointed
- * at it, filled fields and the radius (the 1 px field edge is set at the end of this file). Generated from
+ * at it, filled fields and the radius (the phone's own control rules follow below). Generated from
  * packages/figentra/theming/src/core/semantic.ts — overrides native.css's roles. Never hand-edit it.
  */
 @import "@academorix/theming/native.css";
@@ -154,9 +154,10 @@
  * No ledge on the phone: the main action is solid volt with its keyline (above). Tokens only.
  */
 
-/* Item 8: fields carry one even 1 px edge (--color-field-border), the same in light and dark. This
-   file is the phone only, so the shared theme (console, website) keeps its own field look. The
-   library reads this one variable in input, text area, select, OTP, checkbox and radio. */
+/* Item 8: fields carry one even 1 px edge (--color-field-border), the same in light and dark. The
+   shared theme draws the same width everywhere (C4); it is restated here so the phone does not
+   depend on it. The library reads this one variable in input, text area, select, OTP, checkbox
+   and radio. */
 @layer theme {
   :root {
     @variant light {
@@ -167,9 +168,9 @@
 
     @variant dark {
       --field-border-width: 1px;
-      /* Item 1: on night the main action's edge is a dark green, so the volt face shows its keyline
-         (the shared theme's dark keyline is the volt itself, invisible). Phone only; the web keeps
-         the shared token until console-revamp sets the same value there. */
+      /* Item 1: on night the main action's edge is a dark green, so the volt face shows its keyline.
+         The shared theme now carries the same value; it is restated here so the phone does not
+         depend on it. */
       --color-keyline: oklch(0.52 0.15 134);
       --color-danger-keyline: oklch(0.44 0.15 25);
     }
@@ -204,8 +205,8 @@
   /* THEME-S (the lead's ruling of 19 Nov, shared with the console): the chosen item is the shared
      `segment` fill with ONE 1 px `segment-edge`: the fill alone is under 3:1 against its track
      (1.12:1 light, 1.02:1 dark), so the edge carries the contrast (3.38:1 light, 3.18:1 dark).
-     This replaces L14's "no second edge" for the segment only. Needs `--color-segment-edge` from
-     the shared theme (console-revamp's hr-01-theme-3-v3 native.css). */
+     This replaces L14's "no second edge" for the segment only. `--color-segment-edge` comes from
+     the shared theme (@academorix/theming/native.css). */
   background-color: var(--color-segment);
   border-width: 1px;
   border-color: var(--color-segment-edge);
@@ -238,7 +239,8 @@
 
 /* Item 17: a chosen chip takes the library's own selected look (accent-soft all over, a fine edge in
    the mark colour; the label changes colour only, its weight stays the chip's own); an unchosen one
-   is a flat surface chip with the field edge. */
+   is a flat surface chip with the field edge. No font family on the chip: a rule that names a face
+   would override the Arabic font (lead rule L6). */
 .toggle-button__root--is-selected {
   border-width: 1px;
   border-color: var(--color-mark);
@@ -249,9 +251,6 @@
   border-width: 1px;
   border-color: var(--color-field-border);
 }
-
-/* No font family here: a rule that names a face would override the Arabic font (lead rule L6); the
-   chip label already carries its own weight class. */
 
 /* The surface ladder (owner rule of 19 Nov, /work/handover/SURFACE-LADDER.md, rule 3): a table sits
    inside a surface (the screen wraps it: one edge, no shadow); its header is on that same surface,

@@ -671,6 +671,163 @@
     margin-inline-start: auto;
   }
 
+  /* where we are: the drawn plate beside the facts in rows */
+  .co-place-grid {
+    display: grid;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (min-width: 900px) {
+    .co-place-grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 40px;
+    }
+  }
+  .co-plate {
+    position: relative;
+    aspect-ratio: 600 / 380;
+    margin: 0;
+    overflow: hidden;
+  }
+  .co-plate-map {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .co-plate-sea {
+    fill: var(--surface-secondary);
+  }
+  .co-plate-wave {
+    stroke: var(--separator);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  .co-plate-grid {
+    fill: none;
+    stroke: var(--separator);
+    stroke-width: 1;
+  }
+  .co-plate-land {
+    fill: var(--surface);
+  }
+  .co-plate-coast {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 2;
+  }
+  .co-plate-road {
+    fill: none;
+    stroke: var(--separator);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 6;
+  }
+  .co-plate-slash {
+    fill: var(--accent);
+    opacity: 0.55;
+  }
+  .co-plate-halo {
+    fill: var(--accent);
+    opacity: 0.35;
+  }
+  .co-plate-pin {
+    position: absolute;
+    width: 30px;
+    translate: -50% -100%;
+  }
+  .co-plate-pin svg {
+    display: block;
+    width: 30px;
+    height: auto;
+  }
+  .co-plate-pin-body {
+    fill: var(--foreground);
+  }
+  .co-plate-pin-dot {
+    fill: var(--accent);
+  }
+  .co-plate-zone {
+    position: absolute;
+    inset-inline-end: 14px;
+    inset-block-start: 12px;
+    font: 500 11px / 1.3 var(--font-mono, var(--font-sans));
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .co-plate-tag {
+    position: absolute;
+    inset-inline-start: 16px;
+    inset-block-end: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-width: calc(100% - 32px);
+    padding: 10px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+      0 8px 20px -8px color-mix(in oklch, var(--foreground) 18%, transparent);
+  }
+  .co-plate-tag b {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .co-plate-tag span {
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  @media (max-width: 479px) {
+    .co-plate-tag {
+      inset-inline-start: 10px;
+      inset-block-end: 10px;
+      max-width: calc(100% - 20px);
+      padding: 8px 10px;
+    }
+  }
+  .co-facts {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-fact {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 0;
+    border-top: 1px solid var(--separator);
+  }
+  .co-fact:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .co-week {
+    margin: 8px 0 0;
+  }
+  .co-week-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .co-day {
+    padding: 6px 7px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font: 500 12px / 1 var(--font-mono, var(--font-sans));
+  }
+  [lang="ar"] .co-day {
+    font: 500 13px / 1.2 var(--font-sans);
+  }
+  /* a working day: fill AND outline (never colour alone) */
+  .co-day.is-on {
+    background: var(--accent-soft);
+    color: var(--foreground);
+    box-shadow: inset 0 0 0 1px var(--mark);
+  }
+
   /* ── the press kit's pictures: a part of a screen on a pale tile, cut by its bottom edge ──── */
   .co-pic {
     position: relative;

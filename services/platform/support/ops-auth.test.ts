@@ -519,8 +519,26 @@ describe("ops auth hardening (support)", () => {
       (o) => o.userId === r.userId,
     );
     expect(listed).toMatchObject({ name: "Nadia New", invitedUntil: r.enrolUntil });
-    // Inviting the same address again finds the same account (no second one).
-    expect((await invite(W.operator)).userId).toBe(r.userId);
+    // Inviting an address already on the roster is refused: an invite never rewrites capabilities
+    // (Change does that), and no second account is made.
+    expect(await outcome(invite(W.operator))).toBe(
+      "already_exists/support_operator_already_on_roster",
+    );
+    expect(
+      await outcome(
+        support.inviteOperator(
+          {
+            email: email.toUpperCase(),
+            name: "Nadia New",
+            capabilities: ["support", "roster", "billing"],
+            reason: REASON,
+            idempotencyKey: idem(),
+          },
+          { authData: W.operator },
+        ),
+      ),
+    ).toBe("already_exists/support_operator_already_on_roster");
+    expect((await support.isOperator({ userId: r.userId })).capabilities).toEqual(["support"]);
     const { entries } = await support.operatorChangeHistory(
       { source: "trail", key: "roster" },
       { authData: W.operator },

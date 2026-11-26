@@ -9,7 +9,7 @@
  * it so it keeps its name and its focus.
  */
 import { Button } from "@heroui/react";
-import { ArrowRotateLeft } from "@gravity-ui/icons";
+import { ArrowRotateLeft, Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { useRef, useState, type CSSProperties } from "react";
 
@@ -22,14 +22,6 @@ import { VerifyMark } from "./mark";
 const ROWS = 5;
 /** Rows, then the mark. */
 const STEPS = ROWS + 1;
-
-function Tick() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24">
-      <polyline points="5,12 10,17 19,7" />
-    </svg>
-  );
-}
 
 function Run({ demo }: { demo: VerifyChecksDemo }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -57,7 +49,7 @@ function Run({ demo }: { demo: VerifyChecksDemo }) {
             {demo.rows.map((r, i) => (
               <li key={r.label} className={cn("vf-srow", i < done ? "is-done" : "is-wait")}>
                 <span className="vf-tick">
-                  <Tick />
+                  <Check aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">{r.label}</span>
                 <span className="vf-st">{r.status}</span>

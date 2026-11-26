@@ -6,18 +6,18 @@
   "exposed": 1426,
   "exposedWrites": 810,
   "exposedWritesByPermissionSource": {
-   "check": 103,
-   "declared": 11,
+   "check": 94,
+   "declared": 35,
    "dynamic": 3,
-   "helper": 171,
-   "literal": 217,
-   "none": 305
+   "helper": 163,
+   "literal": 214,
+   "none": 301
   },
-  "exposedWritesWithPermission": 388,
+  "exposedWritesWithPermission": 389,
   "exposedWritesWithGuardOnly": 165,
   "exposedWritesWithAudit": 433,
   "exposedWritesIdempotent": 704,
-  "withRisk": 682,
+  "withRisk": 684,
   "withResource": 275,
   "withApp": 19,
   "live": 235,
@@ -25804,7 +25804,7 @@
     "type": "QueueDocumentWire",
     "hash": "3ebced0cad78"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/queue.ts"
   },
   {
    "key": "documents.cancelSignatureRequest",
@@ -25850,7 +25850,7 @@
     "type": "SignatureRequestWire",
     "hash": "ebe28e2e9c4b"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/signatures.ts"
   },
   {
    "key": "documents.declineSignature",
@@ -25896,7 +25896,7 @@
     "type": "SignatureRequestWire",
     "hash": "ebe28e2e9c4b"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/signatures.ts"
   },
   {
    "key": "documents.demoCoverage",
@@ -25960,7 +25960,7 @@
    "permission": [
     "documents.manage"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -26004,7 +26004,7 @@
    "permission": [
     "documents.templates.manage"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -26049,7 +26049,7 @@
     "documents.signatures.send",
     "documents.templates.manage"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -26115,7 +26115,7 @@
     "type": null,
     "hash": "034f84352a53"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/reminders.ts"
   },
   {
    "key": "documents.myDocuments",
@@ -26133,7 +26133,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "documents.manage",
     "documents.signatures.send"
@@ -26202,7 +26202,7 @@
     "type": null,
     "hash": "508c818dc355"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/family.ts"
   },
   {
    "key": "documents.purgeAll",
@@ -26374,7 +26374,7 @@
     "type": "QueueDocumentWire",
     "hash": "3ebced0cad78"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/queue.ts"
   },
   {
    "key": "documents.runExpiryReminders",
@@ -26418,7 +26418,7 @@
     "type": null,
     "hash": "3a4d70f77633"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/reminders.ts"
   },
   {
    "key": "documents.saveDocumentTemplate",
@@ -26464,7 +26464,7 @@
     "type": "TemplateWire",
     "hash": "ea7aa6a44844"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/templates.ts"
   },
   {
    "key": "documents.sendForSignature",
@@ -26510,7 +26510,7 @@
     "type": null,
     "hash": "323f2aea8c43"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/signatures.ts"
   },
   {
    "key": "documents.signDocument",
@@ -26558,7 +26558,7 @@
     "type": "SignatureRequestWire",
     "hash": "ebe28e2e9c4b"
    },
-   "source": "services/care/documents/api.ts"
+   "source": "services/care/documents/signatures.ts"
   },
   {
    "key": "documents.signatureRequest",
@@ -26576,7 +26576,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "documents.signatures.send"
    ],
@@ -26620,7 +26620,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "documents.signatures.send"
    ],
@@ -32283,10 +32283,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -32356,7 +32355,7 @@
     "type": null,
     "hash": "4bb0a36864ee"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/internal.ts"
   },
   {
    "key": "forms.discardDraft",
@@ -32374,10 +32373,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -32447,7 +32445,7 @@
     "type": null,
     "hash": "23885386971d"
    },
-   "source": "services/platform/forms/api.ts"
+   "source": "services/platform/forms/internal.ts"
   },
   {
    "key": "forms.getDraft",
@@ -32465,13 +32463,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "settings.tenant.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": "L3",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "forms",
@@ -32510,7 +32507,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -32552,13 +32549,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "settings.tenant.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": "L3",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "forms",
@@ -32597,10 +32593,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -32646,10 +32641,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -32695,7 +32689,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "approvals.view",
     "athletes.view",
@@ -32732,7 +32726,7 @@
     "type": "ApprovalInboxWire",
     "hash": "3bdc9ef984f2"
    },
-   "source": "services/academy/front-desk/approvals.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.assignVisitorEscort",
@@ -32942,7 +32936,7 @@
     "reception.use",
     "visitors.manage"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireDeskOrVisitors"
@@ -32968,7 +32962,7 @@
     "type": null,
     "hash": "049daee7fe07"
    },
-   "source": "services/academy/front-desk/passes.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.dayPasses",
@@ -32989,7 +32983,7 @@
     "reception.use",
     "visitors.manage"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireDeskOrVisitors"
@@ -33015,7 +33009,7 @@
     "type": null,
     "hash": "47fd3f7b23bf"
    },
-   "source": "services/academy/front-desk/passes.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.decideApprovals",
@@ -33279,13 +33273,11 @@
    "permission": [
     "payments.record_desk"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [
     "finance.manage"
    ],
-   "guards": [
-    "requireDesk"
-   ],
+   "guards": [],
    "risk": "L3",
    "idempotency": "required",
    "audit": [
@@ -33309,7 +33301,7 @@
     "type": "TillSessionWire",
     "hash": "ce3c4400d08c"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.purgeAll",
@@ -34018,7 +34010,7 @@
     "finance.manage",
     "payments.record_desk"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireTillReader"
@@ -34044,7 +34036,7 @@
     "type": "TillDayWire",
     "hash": "1e43d4bd4f50"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.tillReceipt",
@@ -34065,7 +34057,7 @@
     "finance.manage",
     "payments.record_desk"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireTillReader"
@@ -34091,7 +34083,7 @@
     "type": "TillReceiptWire",
     "hash": "30b967d6f109"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.tillState",
@@ -34112,7 +34104,7 @@
     "finance.manage",
     "payments.record_desk"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireTillReader"
@@ -34138,7 +34130,7 @@
     "type": "TillStateWire",
     "hash": "79df559d743e"
    },
-   "source": "services/academy/front-desk/till.ts"
+   "source": "services/academy/front-desk/api.ts"
   },
   {
    "key": "frontdesk.visitorLog",
@@ -49467,7 +49459,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -49514,7 +49506,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -49648,7 +49640,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -49690,7 +49682,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -49736,7 +49728,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -49760,7 +49752,7 @@
     "type": "SampleStateWire",
     "hash": "84c232c28bfe"
    },
-   "source": "services/platform/onboarding/sample.ts"
+   "source": "services/platform/onboarding/api.ts"
   },
   {
    "key": "onboarding.onboardingSummary",
@@ -49804,7 +49796,7 @@
     "type": "OnboardingSummaryWire",
     "hash": "65f69ea4a26c"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/summary.ts"
   },
   {
    "key": "onboarding.removeOnboardingSample",
@@ -49868,7 +49860,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -49915,7 +49907,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -49961,7 +49953,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "settings.tenant.edit"
    ],
@@ -50035,7 +50027,7 @@
     "type": "JourneyRunWire",
     "hash": "7e2ae489213d"
    },
-   "source": "services/platform/onboarding/api.ts"
+   "source": "services/platform/onboarding/start.ts"
   },
   {
    "key": "people.acceptFamilyInvite",
@@ -55993,7 +55985,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -56021,7 +56013,7 @@
     "type": "LinkRequestWire",
     "hash": "f8a3c0124024"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/api.ts"
   },
   {
    "key": "person-registry.endLinkRequest",
@@ -56039,7 +56031,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "person_links.request"
    ],
@@ -56069,7 +56061,7 @@
     "type": "LinkRequestWire",
     "hash": "f8a3c0124024"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/api.ts"
   },
   {
    "key": "person-registry.linksOverview",
@@ -56347,13 +56339,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "check",
-   "permissionChecks": [
+   "permission": [
     "athletes.edit"
    ],
+   "permissionSource": "declared",
+   "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L2",
    "idempotency": "optional",
    "audit": [
     "global_person.registered"
@@ -56376,7 +56368,7 @@
     "type": null,
     "hash": "335a29a9deb0"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/api.ts"
   },
   {
    "key": "person-registry.requestLink",
@@ -56486,13 +56478,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "check",
-   "permissionChecks": [
+   "permission": [
     "person_links.view"
    ],
+   "permissionSource": "declared",
+   "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -56513,7 +56505,7 @@
     "type": null,
     "hash": "ac6b32d81f1b"
    },
-   "source": "services/platform/person-registry/registry.ts"
+   "source": "services/platform/person-registry/api.ts"
   },
   {
    "key": "person-registry.sharedRecord",
@@ -66846,7 +66838,7 @@
    "permission": [
     "structure.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [
     "structure.edit"
    ],
@@ -66892,7 +66884,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -66920,7 +66912,7 @@
     "type": "CustomAttributeWire",
     "hash": "0c7e9787d959"
    },
-   "source": "services/academy/structure/custom-attributes.ts"
+   "source": "services/academy/structure/api.ts"
   },
   {
    "key": "structure.createCustomAttribute",
@@ -66940,7 +66932,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -66968,7 +66960,7 @@
     "type": "CustomAttributeWire",
     "hash": "0c7e9787d959"
    },
-   "source": "services/academy/structure/custom-attributes.ts"
+   "source": "services/academy/structure/api.ts"
   },
   {
    "key": "structure.demoCoverage",
@@ -67030,7 +67022,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "structure.edit"
    ],
@@ -67056,7 +67048,7 @@
     "type": null,
     "hash": "4477ccc68aff"
    },
-   "source": "services/academy/structure/custom-attributes.ts"
+   "source": "services/academy/structure/api.ts"
   },
   {
    "key": "structure.purgeAll",
@@ -67248,7 +67240,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L2",
@@ -67276,7 +67268,7 @@
     "type": "CustomAttributeWire",
     "hash": "0c7e9787d959"
    },
-   "source": "services/academy/structure/custom-attributes.ts"
+   "source": "services/academy/structure/api.ts"
   },
   {
    "key": "studio-sync.studioSync",
@@ -84178,7 +84170,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -84248,7 +84240,7 @@
     "type": null,
     "hash": "403583e06faa"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/badges.ts"
   },
   {
    "key": "verification.businessVerified",
@@ -84332,7 +84324,7 @@
     "type": "SessionWire",
     "hash": "b9fec265836a"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/session.ts"
   },
   {
    "key": "verification.decideCase",
@@ -84526,7 +84518,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -84615,7 +84607,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -84730,7 +84722,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/open.ts"
   },
   {
    "key": "verification.recordConsent",
@@ -84748,7 +84740,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -84820,7 +84812,7 @@
     "type": "VerificationCaseWire",
     "hash": "3ef1a5e73dd7"
    },
-   "source": "services/platform/verification/api.ts"
+   "source": "services/platform/verification/open.ts"
   },
   {
    "key": "verification.reviewCase",
@@ -87389,7 +87381,7 @@
     "type": "IssuedPassWire",
     "hash": "23b787080500"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/issue.ts"
   },
   {
    "key": "wallet.issuePass",
@@ -87436,7 +87428,7 @@
     "type": "IssuedPassWire",
     "hash": "23b787080500"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/issue.ts"
   },
   {
    "key": "wallet.listPasses",
@@ -87454,7 +87446,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -87520,7 +87512,7 @@
     "type": "ResolvedPassWire",
     "hash": "cf85cdd9b1ac"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/resolve.ts"
   },
   {
    "key": "wallet.revokePass",
@@ -87538,7 +87530,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": null,
@@ -87724,7 +87716,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.connect",
     "wearables.view"
@@ -87755,7 +87747,7 @@
     "type": "WearableConnectionViewWire",
     "hash": "8c014f75e689"
    },
-   "source": "services/coaching/wearables/connect.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.eptsTimeline",
@@ -87773,7 +87765,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.view"
    ],
@@ -87791,7 +87783,7 @@
     "default": false
    },
    "input": {
-    "type": "{ wearableSessionId: string; }",
+    "type": "{ wearableSessionId: string }",
     "fields": 1,
     "hash": "8315a98ed50f"
    },
@@ -87799,7 +87791,7 @@
     "type": null,
     "hash": "05b23d8cf037"
    },
-   "source": "services/coaching/wearables/epts.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.eventLoad",
@@ -87817,7 +87809,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.view"
    ],
@@ -87843,7 +87835,7 @@
     "type": "EventLoadWire",
     "hash": "92305115db61"
    },
-   "source": "services/coaching/wearables/sessions.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.fetchEpts",
@@ -87861,7 +87853,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.epts.fetch",
     "wearables.view"
@@ -87892,7 +87884,7 @@
     "type": "EptsTimelineWire",
     "hash": "b058ab90810b"
    },
-   "source": "services/coaching/wearables/epts.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.footbarCallback",
@@ -87956,7 +87948,7 @@
    "permission": [
     "settings.tenant.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L0",
@@ -87980,7 +87972,7 @@
     "type": "FootbarIntegrationWire",
     "hash": "1cb780f8a4d8"
    },
-   "source": "services/coaching/wearables/integration.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.footbarStatus",
@@ -87998,7 +87990,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.connect",
     "wearables.view"
@@ -88027,7 +88019,7 @@
     "type": "WearableConnectionViewWire",
     "hash": "8c014f75e689"
    },
-   "source": "services/coaching/wearables/connect.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.footbarWebhook",
@@ -88306,7 +88298,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.view"
    ],
@@ -88332,7 +88324,7 @@
     "type": "TeamLoadWire",
     "hash": "ab8f8c311b24"
    },
-   "source": "services/coaching/wearables/sessions.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.wearableSession",
@@ -88350,7 +88342,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.epts.fetch",
     "wearables.view"
@@ -88379,7 +88371,7 @@
     "type": "WearableSessionDetailWire",
     "hash": "e4c1465aca45"
    },
-   "source": "services/coaching/wearables/sessions.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "wearables.wearableSessions",
@@ -88397,7 +88389,7 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "check",
+   "permissionSource": "declared",
    "permissionChecks": [
     "wearables.view"
    ],
@@ -88425,7 +88417,7 @@
     "type": null,
     "hash": "c4ec14c21144"
    },
-   "source": "services/coaching/wearables/sessions.ts"
+   "source": "services/coaching/wearables/api.ts"
   },
   {
    "key": "webhooks.catalog",
@@ -88443,13 +88435,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "settings.tenant.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": "L3",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "webhooks",
@@ -88519,7 +88510,7 @@
     "type": "EndpointWithSecret",
     "hash": "8e3443dac0d5"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/signing.ts"
   },
   {
    "key": "webhooks.listDeliveries",
@@ -88537,13 +88528,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "settings.tenant.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": "L3",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "webhooks",
@@ -88582,13 +88572,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "settings.tenant.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": "L3",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "webhooks",
@@ -88669,10 +88658,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -88747,7 +88735,7 @@
     "type": "EndpointWithSecret",
     "hash": "8e3443dac0d5"
    },
-   "source": "services/platform/webhooks/api.ts"
+   "source": "services/platform/webhooks/signing.ts"
   },
   {
    "key": "webhooks.sendTest",
@@ -88765,10 +88753,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -88812,10 +88799,9 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
-    "settings.tenant.view"
+    "settings.tenant.edit"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",

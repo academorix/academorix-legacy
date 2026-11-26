@@ -1,7 +1,7 @@
 import { AppLayout } from "@heroui-pro/react/app-layout";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AvatarDefs } from "@/components/dashboard/role-avatar";
@@ -30,6 +30,7 @@ import { useShortcuts } from "../command-center/use-shortcuts";
 import { ActivityRegistrar } from "../activity";
 import { PageOutletHide, PageOutletProvider, PageOutletSlot } from "./page-outlet";
 import { PanelSlot, PanelSlotProvider, usePanelSlot } from "./panel-slot";
+import { usePanelWidth } from "./panel-width";
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
 import { PHONE_QUERY } from "@/components/dashboard/drawer/drawer-model";
 import { BottomBar } from "./bottom-bar";
@@ -48,7 +49,7 @@ import {
 /**
  * The new console frame (R1-04, R1-05), chosen in app/root.tsx by the `console.shell.v2` flag and
  * loaded as its own chunk: HeroUI Pro AppLayout with the rail, the sticky glass top bar (strips
- * above it), the page, and the one 400 px panel slot on the right.
+ * above it), the page, and the one panel slot at the inline end (460 px, resizable, ACA-2434).
  */
 export default function ConsoleShellV2({ children }: { children: ReactNode }) {
   return (
@@ -82,6 +83,8 @@ function Frame({ children }: { children: ReactNode }) {
 
   useEffect(() => rememberRoute(pathname, search), [pathname, search]);
   const userId = useConsoleSession().me?.user.id ?? null;
+  // The panel slot's width on desktop, remembered per person on this device (ACA-2434).
+  const panelWidth = usePanelWidth(userId);
   const navId = currentNavItem(pathname)?.id;
   useEffect(() => {
     if (navId) rememberRecent(userId, navId);
@@ -127,12 +130,15 @@ function Frame({ children }: { children: ReactNode }) {
             {/* The Assistant renders in the panel slot (R1-09); its body loads on first open. */}
             <AssistantRegistrar />
             <AppLayout
-              // The panel slot is 400 px (AppLayout's aside defaults to 320).
-              // On a phone the panels are a sheet (below), not AppLayout's side sheet.
-              aside={phone ? undefined : <PanelSlot />}
+              // The panel slot opens 460 px wide (AppLayout's aside defaults to 320) and the person
+              // resizes it by its inner edge; it pushes the page, never covers it (ACA-2434). No
+              // width transition while the edge is dragged. On a phone the panels are a sheet
+              // (below), not AppLayout's side sheet.
+              aside={phone ? undefined : <PanelSlot resize={panelWidth} />}
               asideMobile="sheet"
               asideOpen={slot.openId !== null}
-              className={`[&_[data-slot=app-layout-aside]]:[--app-layout-aside-width:400px] ${rail.overlayClass}`}
+              className={`[&_[data-slot=app-layout-aside]]:[--app-layout-aside-width:var(--panel-slot-width)] ${panelWidth.isDragging ? "[&_[data-slot=app-layout-aside]]:[--app-layout-aside-duration:0s] select-none" : ""} ${rail.overlayClass}`}
+              style={{ "--panel-slot-width": `${panelWidth.width}px` } as CSSProperties}
               navbar={
                 <div>
                   <StripHost />

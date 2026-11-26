@@ -656,9 +656,18 @@ test.describe("support session, operator and chat identity", () => {
       "coach",
       h.route === "/athletes" &&
         Array.isArray(h.articles) &&
-        str(h.helpCentreUrl).startsWith("http") &&
-        str(h.searchUrl).startsWith("http"),
+        typeof h.helpCentreUrl === "string" &&
+        typeof h.searchUrl === "string",
       "help carries the route, articles and the Help Centre links",
+    );
+    // ACA-2124: help.academorix.com serves the console; no help link may lead there, and with no
+    // Help Centre address (the default) there is no link and no article list at all.
+    must(
+      r,
+      "coach",
+      !JSON.stringify(h).includes("help.academorix.com") &&
+        (str(h.helpCentreUrl) !== "" || arr(h.articles).length === 0),
+      "no help link leads to help.academorix.com",
     );
     must(
       r,
@@ -675,7 +684,7 @@ test.describe("support session, operator and chat identity", () => {
     must(
       r,
       "coach",
-      str(ar.helpCentreUrl).includes("/ar"),
+      str(ar.helpCentreUrl) === "" || str(ar.helpCentreUrl).includes("/ar"),
       "the Arabic locale points at the Arabic Help Centre",
     );
     for (const locale of ["ru", "xx", ""])

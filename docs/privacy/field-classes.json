@@ -12,13 +12,13 @@
   "services": 40,
   "servicesWithClasses": 4,
   "entities": 351,
-  "fields": 4040,
-  "classed": 304,
+  "fields": 4042,
+  "classed": 306,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 2,
-   "internal": 259,
+   "internal": 261,
    "personal": 13,
    "special": 28,
    "secret": 2
@@ -338,6 +338,7 @@
     "CardRow": {
      "table": "cards",
      "fields": {
+      "alertRule": "internal",
       "allergies": "special",
       "athleteId": "internal",
       "bloodType": "special",
@@ -433,6 +434,7 @@
     "ProfileRow": {
      "table": "profiles",
      "fields": {
+      "alertRule": "internal",
       "athleteId": "internal",
       "emergencyPlan": "special",
       "immunisations": "special",

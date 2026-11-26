@@ -106,8 +106,8 @@ const SHELL_ITEMS: &[(&str, &str)] = &[
 ];
 
 /// Pages of ours outside the console, opened in the browser. The landing's address can be set
-/// for a build (`VITE_LANDING_URL`, the variable the console reads too).
-const HELP_SITE: &str = "https://help.academorix.com";
+/// for a build (`VITE_LANDING_URL`, the variable the console reads too). No item opens
+/// help.academorix.com: it serves the console until the docs deploy lands (ACA-2124).
 /// The landing's release notes (`CHANGELOG_PATH` in @academorix/domain walkthroughs/whats-new.ts).
 const CHANGELOG_PATH: &str = "/resources/changelog";
 fn landing(path: &str) -> String {
@@ -432,7 +432,7 @@ impl Inner {
       window.extend([Row::Separator, Row::Os(Os::BringAllToFront)]);
     }
 
-    // Help always works: the help site, the legal pages and contact open without a session.
+    // Help always works: help, the legal pages and contact open without a session.
     let mut help = vec![
       Row::item("help-site"),
       // DESK-2: the release notes on demand (the landing's changelog, signed in or not).
@@ -743,7 +743,9 @@ pub fn on_menu_event(app: &AppHandle, id: &str) {
     "zoom-reset" => set_zoom(app, None),
     "zoom-in" => set_zoom(app, Some(ZOOM_STEP)),
     "zoom-out" => set_zoom(app, Some(-ZOOM_STEP)),
-    "help-site" => open_in_browser(app, HELP_SITE),
+    // ACA-2124: Help opens the console's own help panel; signed out, the landing's contact page.
+    "help-site" if native.lock().state.signed_in => to_page(app, "help"),
+    "help-site" => open_in_browser(app, &landing("/contact")),
     "whats-new" => open_in_browser(app, &landing(CHANGELOG_PATH)),
     "show-welcome" => crate::welcome::show_again(app),
     "privacy-policy" => open_in_browser(app, &landing("/legal/privacy")),

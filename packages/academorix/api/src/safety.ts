@@ -463,6 +463,12 @@ export interface SafetyApi {
       kind: ConsentCenterKind;
       granted: boolean;
       note?: string | null;
+      /**
+       * The wording version the app showed (`consentTextVersion(kind)` from the build's own copy).
+       * A yes is refused with `safety_consent_wording_changed` when the server's wording has moved
+       * on, so a yes is never recorded against words the person did not read (row 7.8, MB-3).
+       */
+      shownTextVersion?: string | null;
     },
   ): Promise<ConsentCenterView>;
   accessLog(athleteId: Id<"athlete">): Promise<AccessLogView>;

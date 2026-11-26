@@ -1080,7 +1080,10 @@ outside the assistant never renders these.
   invoice; a Coach Studio proposal opens the board with the instruction filled into the Studio AI
   box, with a muted line saying the assistant suggested it, and is never sent until the coach
   presses Send; nothing is written from the panel); `source` → HeroUI Pro `ChatSource` chips naming the
-  tools used. Numbers only ever come from the block, never from the answer text.
+  tools used; `message_draft` → a surface card with the AI-written title and body, the suggested audience
+  and channels as soft chips, `AiDraftLabel` until the person edits, Edit (in place) and Use, which opens
+  the announcement composer prefilled (in memory, never in the URL) with the same label; nothing is sent
+  until the person sends it there (ACA-2434). Numbers only ever come from the block, never from the answer text.
 - **Question** — `AskCard`: one question, `RadioGroup` (single), `CheckboxGroup` (multiple), two
   labelled buttons (yes / no), or a `TextField` with the free-text guard line (text). Send and Skip;
   keyboard first; the server's refusal shows under the field and the card stays open.
@@ -1704,6 +1707,10 @@ One place per page type, and nowhere else.
 Always the Academorix AI mark (the lime ball with three speed bars), never a sparkle and never purple.
 Anything it would send or change is a draft the person confirms. The docked panel shares one slot with
 Activity and Help, so one is open at a time. The first time a person opens it, they choose what it may do.
+On desktop the slot opens 460 px wide at the inline end and pushes the page, never covering it; the person
+resizes it by its inner edge (a separator with its value: drag, the arrow keys, Home for the default, End for
+the widest, double-click to reset) between 360 and 720 px, never leaving the page under 600 px, and the width
+is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 
 ### Settings, split in two
 

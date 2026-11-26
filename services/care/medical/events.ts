@@ -22,7 +22,10 @@ export interface MedicalStatusChangedV1 {
   /** valid | expired | unknown — the pre-participation clearance (eligibility). */
   clearance: string;
   clearanceExpiresOn: string | null;
-  /** A severe allergy / anaphylaxis or a condition on the card (a flag, no detail). */
+  /**
+   * A severe / anaphylaxis allergy on the card or an emergency plan in the profile (a flag, no
+   * detail). Emergency information only (ACA-2151, D6): a condition or medication never sets it.
+   */
   hasAlert: boolean;
   cause: "clearance" | "injury" | "card" | "profile";
   occurredAt: string;

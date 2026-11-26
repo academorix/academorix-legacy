@@ -219,8 +219,23 @@ export interface ConnectAccountState {
 
 /** The connected account's payout bank account (last 4 and bank name only) and schedule. */
 export interface PayoutDetails {
+  /** The bank Stripe pays out to in the account's default currency (CN-17). */
   bank: { last4: string; bankName: string | null } | null;
   schedule: PayoutSchedule | null;
+  /**
+   * One bank per payout currency (Stripe's `default_for_currency` one, else the first in that
+   * currency), so a payout shows the bank of its own currency (CN-17). Absent when the provider
+   * did not list them (the fake): then only `bank` is known.
+   */
+  banks?: PayoutBank[];
+}
+
+/** A payout bank for one currency: last 4 and bank name only. */
+export interface PayoutBank {
+  /** ISO 4217, lower case as Stripe sends it. */
+  currency: string;
+  last4: string;
+  bankName: string | null;
 }
 
 export interface PayoutSchedule {
@@ -277,13 +292,18 @@ export function payoutFailureCode(raw: string | null | undefined): PayoutFailure
   return PAYOUT_FAILURE_CODES.includes(raw) ? (raw as PayoutFailureCode) : "other";
 }
 
-/** Stripe's Account object → the payout bank (last 4, bank name) and schedule. Nothing else is kept. */
+/**
+ * Stripe's Account object → the payout bank (last 4, bank name) for the account's default
+ * currency, one bank per payout currency, and the schedule. Nothing else is kept (CN-17).
+ */
 export function payoutDetailsOf(a: {
+  default_currency?: string | null;
   external_accounts?: {
     data?: {
       object?: string;
       last4?: string;
       bank_name?: string | null;
+      currency?: string | null;
       default_for_currency?: boolean;
     }[];
   } | null;
@@ -301,7 +321,25 @@ export function payoutDetailsOf(a: {
   const banks = (a.external_accounts?.data ?? []).filter(
     (x) => (x.object ?? "bank_account") === "bank_account" && typeof x.last4 === "string",
   );
-  const bank = banks.find((x) => x.default_for_currency) ?? banks[0];
+  const cur = (x: { currency?: string | null }) => (x.currency ?? "").toLowerCase();
+  // Per currency: the bank Stripe pays that currency to, else the first one in it.
+  const byCurrency = new Map<string, (typeof banks)[number]>();
+  for (const x of banks) {
+    const c = cur(x);
+    if (!c) continue;
+    const held = byCurrency.get(c);
+    if (!held || (x.default_for_currency && !held.default_for_currency)) byCurrency.set(c, x);
+  }
+  const home = (a.default_currency ?? "").toLowerCase();
+  // The account's own currency first; a bank with no currency on it only when none matches.
+  const bank =
+    (home ? byCurrency.get(home) : undefined) ??
+    banks.find((x) => x.default_for_currency) ??
+    banks[0];
+  const shown = (x: (typeof banks)[number]) => ({
+    last4: x.last4!.slice(-4),
+    bankName: x.bank_name?.slice(0, 80) ?? null,
+  });
   const sc = a.settings?.payouts?.schedule;
   const interval =
     sc?.interval === "manual" ||
@@ -311,9 +349,8 @@ export function payoutDetailsOf(a: {
       ? sc.interval
       : null;
   return {
-    bank: bank
-      ? { last4: bank.last4!.slice(-4), bankName: bank.bank_name?.slice(0, 80) ?? null }
-      : null,
+    bank: bank ? shown(bank) : null,
+    banks: [...byCurrency].map(([currency, x]) => ({ currency, ...shown(x) })),
     schedule: interval
       ? {
           interval,
@@ -766,6 +803,7 @@ export function stripeProvider(key: string): PaymentProvider {
         payouts_enabled?: boolean;
         details_submitted?: boolean;
         requirements?: { currently_due?: string[] };
+        default_currency?: string | null;
         external_accounts?: Parameters<typeof payoutDetailsOf>[0]["external_accounts"];
         settings?: Parameters<typeof payoutDetailsOf>[0]["settings"];
       }>(`accounts/${encodeURIComponent(ref)}`);

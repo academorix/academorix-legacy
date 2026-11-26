@@ -31,6 +31,7 @@ import {
   type ChargeAccount,
   type ConnectAccountState,
   type ConnectPayout,
+  type PayoutBank,
   type PayoutDetails,
   type PayoutFailureCode,
   type PayoutSchedule,
@@ -92,7 +93,18 @@ export interface ConnectStatusWire {
   payoutBank: { last4: string; bankName: string | null } | null;
   /** The payout schedule (read only; changed on Stripe); null as for `payoutBank`. */
   payoutSchedule: PayoutSchedule | null;
+  /** One payout bank per currency (last 4 and bank name), read as `payoutBank`; empty otherwise. */
+  payoutBanks: PayoutBank[];
+  /**
+   * Why `payoutBank` is what it is (CN-17), so a failed read never reads as "no bank":
+   * `read` Stripe answered (a null bank then really means none is attached), `failed` Stripe
+   * could not be read, `withheld` the caller may not see it (no second factor, or a support
+   * session), `not_read` this response does not read it (or the academy is not connected).
+   */
+  payoutRead: PayoutRead;
 }
+
+export type PayoutRead = "read" | "failed" | "withheld" | "not_read";
 
 /** The refusal for a country without Stripe Connect: before any provider call. */
 export function assertConnectCountry(country: string): void {
@@ -148,6 +160,8 @@ export function statusWire(r: Row | null): ConnectStatusWire {
       connectCountries: [...CONNECT_COUNTRIES],
       payoutBank: null,
       payoutSchedule: null,
+      payoutBanks: [],
+      payoutRead: "not_read",
     };
   const state =
     r.charges_enabled && r.payouts_enabled
@@ -170,12 +184,41 @@ export function statusWire(r: Row | null): ConnectStatusWire {
     connectCountries: [...CONNECT_COUNTRIES],
     payoutBank: null,
     payoutSchedule: null,
+    payoutBanks: [],
+    payoutRead: "not_read",
   };
 }
 
-/** The status with the payout bank and schedule of this response (never stored). */
-export function withPayout(w: ConnectStatusWire, p: PayoutDetails | null): ConnectStatusWire {
-  return { ...w, payoutBank: p?.bank ?? null, payoutSchedule: p?.schedule ?? null };
+/**
+ * The status with the payout bank and schedule of this response (never stored). `read` says why
+ * they are null when they are: by default `read` with details, `not_read` without.
+ */
+export function withPayout(
+  w: ConnectStatusWire,
+  p: PayoutDetails | null,
+  read: PayoutRead = p ? "read" : "not_read",
+): ConnectStatusWire {
+  return {
+    ...w,
+    payoutBank: p?.bank ?? null,
+    payoutSchedule: p?.schedule ?? null,
+    payoutBanks: p?.banks ?? [],
+    payoutRead: w.connected ? read : "not_read",
+  };
+}
+
+/**
+ * The payout bank of one currency (CN-17): the listed bank for it, or, when the provider listed
+ * no banks per currency, the account's one bank. Null when there is none in that currency.
+ */
+export function payoutBankFor(
+  p: PayoutDetails | null,
+  currency: string,
+): { last4: string; bankName: string | null } | null {
+  if (!p) return null;
+  if (!p.banks) return p.bank;
+  const b = p.banks.find((x) => x.currency === currency.toLowerCase());
+  return b ? { last4: b.last4, bankName: b.bankName } : null;
 }
 
 /** Store the flags of an Account object (status refresh or the verified webhook). */
@@ -310,10 +353,10 @@ export const connectStatus = api(
       // verification on the account the status still answers, without the bank and schedule.
       // An operator acting for this member in a support session never gets the bank or schedule.
       const wire = a.actingFor
-        ? withPayout(full, null)
+        ? withPayout(full, null, "withheld")
         : await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled()).then(
             () => full,
-            () => withPayout(full, null),
+            () => withPayout(full, null, "withheld"),
           );
       // Not connected and the academy's country has no Stripe Connect yet: the console hides the
       // Connect button and says cash / bank transfer recording still works.
@@ -343,13 +386,14 @@ async function connectStatusOf(a: ReturnType<typeof me>): Promise<ConnectStatusW
       );
     return withPayout(statusWire(row), payout);
   } catch (e) {
-    // Stripe unreachable: show what we last knew (the reason is logged, backlog E8).
+    // Stripe unreachable: show what we last knew (the reason is logged, backlog E8), and say the
+    // bank could not be read rather than that there is none (CN-17).
     warn("commerce: connect account refresh failed", {
       code: e instanceof APIError ? e.code : "error",
       reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
     });
   }
-  return statusWire(row);
+  return withPayout(statusWire(row), null, "failed");
 }
 
 interface OnboardingRequest extends Idem {
@@ -716,6 +760,12 @@ export interface ConnectPayoutWire {
   createdAt: string;
   /** Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail. */
   failureCode: PayoutFailureCode | null;
+  /**
+   * The payout bank for this payout's own currency (last 4, bank name; CN-17), read with the
+   * list for this response only. Null when Stripe holds no bank in that currency or the bank
+   * read failed (`status.payoutRead` tells which).
+   */
+  bank: { last4: string; bankName: string | null } | null;
 }
 
 /** `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe). */
@@ -745,6 +795,8 @@ export const connectPayouts = api(
         });
         throw e;
       });
+      // The bank and schedule are a second, best-effort read: the list still answers without them.
+      const details = await readPayoutDetails(provider, row.account_ref);
       return {
         payouts: list.map((p) => ({
           id: p.id,
@@ -753,9 +805,9 @@ export const connectPayouts = api(
           arrivalDate: p.arrivalDate,
           createdAt: p.createdAt,
           failureCode: p.failureCode ?? null,
+          bank: payoutBankFor(details, p.currency),
         })),
-        // The bank and schedule are a second, best-effort read: the list still answers without them.
-        status: withPayout(statusWire(row), await readPayoutDetails(provider, row.account_ref)),
+        status: withPayout(statusWire(row), details, details ? "read" : "failed"),
       };
     }),
 );

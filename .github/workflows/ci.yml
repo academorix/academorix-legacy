@@ -180,6 +180,13 @@ jobs:
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
         run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+      - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
+        # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
+        run: pnpm layout:check
+      - name: Exposed writes declare a permission (report only, never fails the job; ACA-2006)
+        # tools/scripts/data/write-permissions.json: every exposed write names a permission or a written reason; pending
+        # only shrinks. --check (exit 1 on a new write that declares neither) becomes the gate on the lead's call.
+        run: node tools/scripts/write-permissions.mjs --check || echo "::warning::a new exposed write declares no permission (node tools/scripts/write-permissions.mjs --check)"
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

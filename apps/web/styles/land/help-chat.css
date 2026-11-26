@@ -268,7 +268,7 @@
     width: 96px;
     height: 4px;
     overflow: hidden;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: color-mix(in oklch, var(--ai-ink) 14%, transparent);
   }
   .hc-run > i {

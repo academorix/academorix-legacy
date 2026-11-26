@@ -64,9 +64,8 @@ The owner signs in to Ops only. Rules the design rests on:
   `chargedFromCodeProblems` only keeps the trial's non-length fields equal to the code; the AED list price
   stays equal to `ACADEMY_PLANS` (`catalogueProblems`) until the console, landing and Ops read the catalogue.
 - A status chip tied to an add-on that is not on sale (`launchState` soon / after_launch) can only be Coming,
-  except the explicit owner override list `OWNER_LIVE_OVERRIDES` (`status-rule.ts`: own domain, payroll and
-  WPS, Shop, Workforce (formerly Operations) are Live by the owner's decision of 2026-11-16). Delete an entry once the price book
-  says `live` (`staleOverrides()`; its test fails until you do).
+  (`status-rule.ts`). Every add-on is `live` in the price book (owner, 2026-11-16; ACA-1542), so no chip has a
+  ceiling today; `pricing-catalogue.test.ts` fails if an add-on is left Coming without being named there.
   A provider's product status is read from the code (`INTEGRATIONS` or a status declared next to its proof);
   an operator edits only site fields.
   Intercom is out of the stack: no entry in `provider-catalogue.ts`, no seeded `website_providers` row (migration 6

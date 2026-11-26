@@ -87,7 +87,7 @@
   .fd-meter i {
     display: block;
     height: 10px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--surface-tertiary);
     transform: skewX(var(--lean));
   }

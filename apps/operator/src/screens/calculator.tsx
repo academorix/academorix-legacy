@@ -19,7 +19,7 @@ import {
   type CatalogueCurrency,
   type MonthUsage,
 } from "@academorix/domain";
-import { Button, Label, NumberField, toast } from "@heroui/react";
+import { Button, Label, NumberField } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import {
@@ -31,6 +31,7 @@ import {
   type Cadence,
 } from "@/lib/calculator";
 import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
 import { Choice, Facts, MultiChoice, PageHeader, Section, StatusNote, SummaryTable } from "@/ui";
 
 /*
@@ -231,9 +232,9 @@ export function CalculatorScreen() {
     });
     try {
       await navigator.clipboard.writeText(text);
-      toast.success(t("ops.calculator.copied"));
+      notify.success(t("ops.calculator.copied"));
     } catch {
-      toast.danger(t("ops.calculator.copyFailed"));
+      notify.danger(t("ops.calculator.copyFailed"));
     }
   }
 

@@ -4,9 +4,10 @@
  * name, so the client never matches claims to a person by name. The server says whose they are in
  * one way: `GET /finance/expenses` answers a holder of `expenses.submit` WITHOUT `expenses.view`
  * with that caller's own claims only; a holder of `expenses.view` gets the academy's (scoped)
- * claims, which the contract does not mark as mine (owed: a `mine` flag or `submittedById`).
- * So the block reads and shows claims only from the server-scoped read; for anyone with the
- * academy-wide read it is hidden. No React or native import here.
+ * claims. Each claim now carries the server's `mine` flag and `submittedById` (ACA-763), but
+ * showing a viewer's own claims from the academy-wide read waits for the owner's or lead's
+ * confirmation, so the block still reads and shows claims only from the server-scoped read; for
+ * anyone with the academy-wide read it is hidden. No React or native import here.
  */
 
 import { isNotAvailable } from "@academorix/api";

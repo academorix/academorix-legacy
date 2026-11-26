@@ -63,4 +63,4 @@ no stated reason.
 | --- | --- | --- | --- | --- |
 | v1.0.0 | | | | |
 
-Record the rollback targets for the release in its notes (`docs/releases/<version>.md`, "Release record").
+Record the rollback targets for the release in its notes (`docs/release/<version>.md`, "Release record").

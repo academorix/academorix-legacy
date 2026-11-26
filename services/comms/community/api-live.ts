@@ -381,7 +381,8 @@ export const endLiveSession = api(
                 l.replayAssetRef = ended.replayAssetRef;
                 l.replayUntil = null;
               } else if (l.reviewHold) {
-                // Reviewed and closed while it ran: the lead's copy goes after the usual 30 days.
+                // Its review was closed while it ran (a removal by the lead ends it first, so this
+                // is a safety net): the lead's copy goes after the usual 30 days.
                 l.replayAssetRef = ended.replayAssetRef;
                 l.replayUntil = new Date(
                   at.getTime() + COMMUNITY_LIMITS.removedMediaDays * 86_400_000,

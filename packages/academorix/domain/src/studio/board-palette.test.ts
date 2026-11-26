@@ -115,3 +115,35 @@ describe("arrowHead", () => {
     expect(head[0]).toBeLessThan(5);
   });
 });
+
+describe("wavyPoints and arrowHead on bad input (lead F67)", () => {
+  it("a zero, negative or non-finite wavelength draws the path straight, and returns", () => {
+    for (const wavelength of [0, -3, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(wavyPoints([0, 0, 10, 0], 1, wavelength)).toEqual([0, 0, 10, 0]);
+    }
+    expect(wavyPoints([0, 0, 10, 0], Number.NaN, 2)).toEqual([0, 0, 10, 0]);
+  });
+
+  it("never returns a NaN, skips a segment with a non-finite end, and caps the steps", () => {
+    const out = wavyPoints([0, 0, Number.NaN, 5, 10, 0, 20, 0], 1, 2);
+    expect(out.length).toBeGreaterThan(0);
+    expect(out.every((v) => Number.isFinite(v))).toBe(true);
+    const huge = wavyPoints([0, 0, 1e9, 0], 1, 1e-9);
+    expect(huge.length).toBeLessThanOrEqual(2 * 2001 + 2);
+  });
+
+  it("keeps the normal zig-zag for good input", () => {
+    const out = wavyPoints([0, 0, 10, 0], 1, 2);
+    expect(out.length).toBeGreaterThan(4);
+    expect(out[0]).toBe(0);
+    expect(out[out.length - 2]).toBeCloseTo(10);
+  });
+
+  it("arrowHead gives an empty list, not NaN, for too few points or a bad number", () => {
+    expect(arrowHead([], 2)).toEqual([]);
+    expect(arrowHead([1, 2], 2)).toEqual([]);
+    expect(arrowHead([0, 0, 5, 0], Number.NaN)).toEqual([]);
+    expect(arrowHead([0, 0, Number.NaN, 0], 2)).toEqual([]);
+    expect(arrowHead([0, 0, 5, 0], 2)).toHaveLength(6);
+  });
+});

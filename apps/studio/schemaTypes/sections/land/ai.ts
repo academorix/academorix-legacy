@@ -100,6 +100,9 @@ export const aiJourneyHero = defineSection(
         preview: { select: { title: "aiTitle", subtitle: "sport" } },
       },
     ),
+    str("aiName", {
+      description: 'The sender named on each AI card ("Academorix AI"); the brand name when empty.',
+    }),
     str("carouselLabel", { required: true, description: "Accessible name of the sport tabs." }),
     str("pauseLabel", { required: true }),
     str("playLabel", { required: true }),

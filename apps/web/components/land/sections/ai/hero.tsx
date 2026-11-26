@@ -38,6 +38,7 @@ export function AiJourneyHero({ section, site }: SectionProps<AiJourneyHeroSecti
     });
   return (
     <HeroCarousel
+      aiName={section.aiName ?? "Academorix AI"}
       id={id}
       label={section.carouselLabel}
       labelledBy={`${id}-title`}

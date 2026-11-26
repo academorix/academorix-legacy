@@ -27,6 +27,11 @@ import { usePhone } from "./use-phone";
  * page's language under it, the Beta chip after it and the check at the end of the chosen row. No
  * flags: a flag is a country. Choosing loads this page in that language (`switchLocalePath`,
  * keeping the query and hash): a full load by design, each locale is its own root layout.
+ *
+ * It also carries the good parts of website-a's cut (a7e524a4f2, superseded): the search is
+ * keyboard first (ArrowDown moves into the list, Enter takes the first match), a Beta row says
+ * "Translated, being read by native speakers" under its name on a phone and to a screen reader
+ * everywhere (ui.md "Picker"), and "No matches" repeats the typed words.
  */
 
 interface Row {
@@ -104,11 +109,29 @@ export function LanguageSwitch({
       value={query}
       variant="secondary"
       onChange={setQuery}
+      // Enter takes the first row the search still shows.
+      onSubmit={() => {
+        if (visible[0]) go(visible[0].id);
+      }}
     >
       <SearchField.Group>
         <SearchField.SearchIcon />
         {/* 16 px on a phone so the page never zooms. */}
-        <SearchField.Input className="max-md:text-base" placeholder={preferences.languageSearch} />
+        <SearchField.Input
+          className="max-md:text-base"
+          placeholder={preferences.languageSearch}
+          // Keyboard first (ui.md "Picker"): ArrowDown from the search moves into the list.
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown") return;
+            const first = e.currentTarget
+              .closest("[role=dialog]")
+              ?.querySelector<HTMLElement>(".ld-langs [role=option]");
+            if (first) {
+              e.preventDefault();
+              first.focus();
+            }
+          }}
+        />
         <SearchField.ClearButton />
       </SearchField.Group>
     </SearchField>
@@ -150,6 +173,12 @@ export function LanguageSwitch({
               {r.name === r.label ? null : (
                 <span className="truncate text-xs text-muted">{r.name}</span>
               )}
+              {/* The Beta line: under the name on a phone, read out with the row everywhere. */}
+              {r.beta ? (
+                <span className="text-xs text-muted md:sr-only">
+                  {preferences.languageBetaNote}
+                </span>
+              ) : null}
             </span>
             {r.beta ? (
               <Status className="ms-auto" kind="beta">
@@ -163,9 +192,10 @@ export function LanguageSwitch({
     </ListBox>
   );
 
-  // Said once for every Beta row (ui.md: the chip and its line, the same words for a screen reader).
+  // Said once above the list on a wide screen (each Beta row also reads it out); a phone shows it
+  // under each Beta row instead (ui.md "Picker"). Hidden from screen readers: the rows say it.
   const betaNote = (
-    <p className="flex items-center gap-2 text-xs text-muted">
+    <p aria-hidden className="flex items-center gap-2 text-xs text-muted">
       <Status kind="beta">{land.status.beta}</Status>
       <span>{preferences.languageBetaNote}</span>
     </p>
@@ -220,7 +250,6 @@ export function LanguageSwitch({
                 {preferences.languageLabel}
               </Drawer.Heading>
               {search}
-              {betaNote}
             </Drawer.Header>
             <Drawer.Body className="min-h-0 flex-1 overflow-y-auto p-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
               {list}

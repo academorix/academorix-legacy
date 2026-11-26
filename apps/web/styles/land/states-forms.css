@@ -291,20 +291,10 @@
     font: 500 15px/1.35 var(--font-sans);
     transition: background-color 140ms;
   }
-  .rs-toc .fs-toc-list a:hover {
-    background: var(--default);
-  }
-  .rs-toc .fs-toc-list a:active {
-    background: var(--default);
-  }
   .rs-toc .fs-toc-list a:focus-visible {
     outline-offset: -2px;
   }
-  .rs-toc .fs-toc-list a[aria-current="true"] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground, var(--foreground));
-    font-weight: 600;
-  }
+  /* hover and the current entry: styles/land/selection.css (ACA-2286) */
   .fs-toc-n {
     display: inline-grid;
     place-items: center;

@@ -121,41 +121,6 @@
   .aj-hero-canvas[data-ready] {
     opacity: 1;
   }
-  .aj-moment {
-    position: absolute;
-    inset-inline-end: clamp(16px, 3vw, 40px);
-    bottom: clamp(16px, 3vw, 40px);
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    max-width: calc(100% - 32px);
-    padding: 8px 12px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--separator);
-    color: var(--foreground);
-    font-size: 14px;
-    line-height: 1.35;
-  }
-  .aj-moment-bars {
-    display: inline-grid;
-    gap: 2px;
-  }
-  .aj-moment-bars > i {
-    display: block;
-    height: 3px;
-    background: var(--mark);
-    transform: skewX(var(--lean));
-  }
-  .aj-moment-bars > i:nth-child(1) {
-    width: 13px;
-  }
-  .aj-moment-bars > i:nth-child(2) {
-    width: 18px;
-  }
-  .aj-moment-bars > i:nth-child(3) {
-    width: 9px;
-  }
   .aj-hero-in {
     position: relative;
     z-index: 1;
@@ -219,10 +184,6 @@
     [dir="rtl"] .aj-hero-photo {
       mask-image: linear-gradient(to top, transparent 2%, currentColor 38%);
     }
-    .aj-moment {
-      top: 12px;
-      bottom: auto;
-    }
   }
 
   /* ── hero: the sport carousel ─────────────────────────────────────────────────────────────── */
@@ -244,24 +205,39 @@
     width: max(66%, calc(100% - (100vw - var(--ld-wrap)) / 2 - 360px));
     pointer-events: none;
   }
-  /* The AI card on the photo: what Academorix AI prepared for this sport. */
-  .aj-hero-card {
+  /* The AI card on the photo: a message from Academorix AI about this sport (ACA-2319). A head with
+     the AI avatar (the mark on a volt tile), the sender's name and the time; the scene in small muted
+     words; the message itself on a faint AI tint with a lime keyline on its start edge; the line that
+     says what it is (a draft, a suggestion) under a hairline. Its shadow is soft and fades into the
+     photo, never a hard edge (ACA-2290); the hero's foot is open (enter.css), so nothing cuts it. */
+  .aj-hero-cards > .aj-hero-card {
     position: absolute;
     inset-inline-end: clamp(16px, 3vw, 40px);
-    bottom: clamp(16px, 3vw, 40px);
+    bottom: clamp(24px, 3.4vw, 48px);
     z-index: 2;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    width: min(360px, calc(100% - 32px));
-    padding: 14px 16px;
-    border-radius: 12px;
+    gap: 12px;
+    width: min(380px, calc(100% - 32px));
+    padding: 16px 18px 14px;
+    border-radius: 16px;
     border: 1px solid var(--border);
     background: var(--surface);
-    box-shadow: var(--overlay-shadow);
+    box-shadow:
+      var(--ld-lift-edge),
+      0 1px 2px 0 color-mix(in oklch, var(--ink) 8%, transparent),
+      0 10px 24px -10px color-mix(in oklch, var(--ink) 22%, transparent),
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
     color: var(--foreground);
     outline: none;
     pointer-events: auto;
+  }
+  :is(.dark, [data-theme="dark"]) .aj-hero-cards > .aj-hero-card {
+    box-shadow:
+      var(--ld-lift-edge),
+      0 1px 2px 0 oklch(0 0 0 / 0.3),
+      0 12px 28px -10px oklch(0 0 0 / 0.5),
+      0 32px 64px -28px oklch(0 0 0 / 0.6);
   }
   .aj-hero-card[data-inert] {
     visibility: hidden;
@@ -273,32 +249,72 @@
   .aj-hero-card:not([data-inert]) {
     animation: aj-rise var(--aj-dur-rise) var(--aj-ease-out) both;
   }
-  .aj-hero-card-moment {
+  .aj-hero-card-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    color: var(--muted);
-    font-size: 13px;
+    gap: 10px;
+    min-width: 0;
   }
-  .aj-hero-card-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 15px;
+  .aj-hero-card-avatar {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--volt);
+    color: var(--ai-on-volt);
   }
   .aj-hero-card-mark {
-    width: 18px;
-    height: 18px;
-    color: var(--ai-ink);
+    width: 20px;
+    height: 20px;
+  }
+  .aj-hero-card-from {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+    min-width: 0;
+    line-height: 1.3;
+  }
+  .aj-hero-card-name {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .aj-hero-card-time {
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .aj-hero-card-moment {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .aj-hero-card-msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border-inline-start: 3px solid var(--ai-ink);
+    background: color-mix(in oklch, var(--ai-ink) 9%, var(--surface));
+  }
+  .aj-hero-card-title {
+    font-weight: 600;
+    font-size: 15px;
+    line-height: 1.35;
   }
   .aj-hero-card-body {
     font-size: 14px;
     line-height: 1.45;
   }
   .aj-hero-card-label {
+    padding-top: 10px;
+    border-top: 1px solid var(--separator);
     color: var(--muted);
     font-size: 12px;
+    line-height: 1.4;
   }
   /* The sport tabs (the library Tabs) and the pause button beside them. */
   .aj-sports {
@@ -308,6 +324,13 @@
     width: max-content;
     max-width: calc(100vw - 2 * var(--ld-gutter));
     margin-top: 8px;
+  }
+  /* Each sport tab is as wide as its name, on one line: the library shares the row out evenly, which
+     broke "Karate and martial arts" over two lines in a 32 px tab and cut it at the top and foot. */
+  .aj-sports .tabs__tab {
+    width: auto;
+    flex: none;
+    white-space: nowrap;
   }
 
   /* ── the cases player ─────────────────────────────────────────────────────────────────────── */
@@ -1506,8 +1529,6 @@
     }
     .aj-hero-cards > .aj-hero-card {
       grid-area: 1 / 1;
-    }
-    .aj-hero-card {
       position: relative;
       inset: auto;
       width: auto;

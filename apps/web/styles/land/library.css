@@ -867,18 +867,11 @@
       color 140ms,
       border-color 140ms;
   }
-  .rs-toc a:hover {
-    color: var(--foreground);
-  }
   .rs-toc a:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .rs-toc a[aria-current="true"] {
-    border-inline-start-color: var(--mark);
-    color: var(--foreground);
-    font-weight: 600;
-  }
+  /* hover and current (no start-edge track any more): styles/land/selection.css (ACA-2286) */
   .rs-left {
     margin-top: 18px;
     display: flex;
@@ -1348,21 +1341,11 @@
     font: 500 14.5px/1.3 var(--font-sans);
     transition: background-color 140ms;
   }
-  .rs-plist a:hover {
-    background: var(--surface-secondary);
-  }
-  .rs-plist a:active {
-    background: var(--surface-tertiary);
-  }
   .rs-plist a:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .rs-plist a[aria-current="step"] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
+  /* hover, pressed and the current step: styles/land/selection.css (ACA-2286) */
   .rs-plist a small {
     margin-inline-start: auto;
     color: var(--muted);

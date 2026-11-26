@@ -71,9 +71,8 @@
 @import "./land/motion.css";
 /* The progress line in a tab of an auto-advancing carousel or rail (components/land/util/tab-progress.tsx). */
 @import "./land/tab-progress.css";
-/* The theme switch and the header menu items: chosen and current states (ui 5g.10). */
+/* The theme switch: its chosen state (ui 5g.10). */
 @import "./land/theme-switch.css";
-@import "./land/navbar-current.css";
 /* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
 @import "./land/enter.css";
 @import "./land/help-chat.css";
@@ -81,6 +80,8 @@
 @import "./land/kit-rules.css";
 /* States, second group: forms, resource states (boards LandFormStates, LandResourceStates). */
 @import "./land/states-forms.css";
+/* The ONE selected and hover look of every landing menu, sub-nav, sidebar and selectable list (ACA-2286). */
+@import "./land/selection.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */

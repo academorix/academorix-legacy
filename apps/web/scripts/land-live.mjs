@@ -1422,11 +1422,17 @@ const declText = (d) => {
     }
   return `${d.prop}:${v}${d.important ? "!important" : ""}`;
 };
+// The motion tokens have one source, the brand CSS (ACA-2385, kit/motion-tokens.ts): a board's own
+// copy of them (the canvas's lab values) is never written again, so the frames move on the site's clock.
+const MOTION_TOKEN =
+  /^--(?:motion-(?:instant|quick|snap|sprint|sweep)|ease-(?:burst|drive|sweep|press))$/;
 let css = "";
 let open = [];
 const ctxEq = (a, b) =>
   a.length === b.length && a.every((x, i) => x.name === b[i].name && x.params === b[i].params);
-for (const r of outRules) {
+for (const rule of outRules) {
+  const r = { ...rule, decls: rule.decls.filter((d) => !MOTION_TOKEN.test(d.prop)) };
+  if (!r.decls.length) continue;
   if (!ctxEq(open, r.ctx)) {
     css += "}".repeat(open.length) + (open.length ? "\n" : "");
     for (const a of r.ctx) css += `@${a.name} ${a.params}{`;

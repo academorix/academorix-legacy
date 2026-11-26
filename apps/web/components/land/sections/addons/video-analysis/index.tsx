@@ -6,8 +6,10 @@
  *                tracked dots, each tagged with its shirt number, run one play along trails that draw
  *                behind them; three anonymous opposing dots and the keeper move too and the ball goes
  *                carry, pass, run, shot. In the head-up panel the sprints, the distance and the top
- *                speed roll with the play and a bar fills; then three event chips pop in. Plays once
- *                when the hero is in view, rests on its last frame; one slow pulse on "Tracking".
+ *                speed roll with the play and a bar fills; then three event chips pop in. Loops while
+ *                the hero is on screen (`LoopStage` on the panel, scoped to the hero: pauses on hover,
+ *                focus, a hidden tab), resting on its last frame between plays; the numbers roll
+ *                once; one slow pulse on "Tracking".
  *   VideoCheck   a Night stage: the clip timeline (footage, shots, sprints, press), a Football /
  *                Basketball switch (the library Segment in `sport-card.tsx`, which holds the chosen sport) and the three approval steps.
  *   VideoShare   the lime stage: Upload and Share side by side, each with a live console screen.
@@ -32,6 +34,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Eyebrow, Head, Title } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import { Roll } from "../../../kit/motion";
 import { Shot } from "../../../kit/shot";
 import type { SectionProps } from "../../types";
@@ -306,7 +309,7 @@ export function VideoHero({ section: s, site }: SectionProps<AoVideoHeroSection>
       section={s}
       site={site}
     >
-      <div className="ao-va-hud" data-motion="live">
+      <LoopStage className="ao-va-hud" data-motion="live" every={8000} scope=".ao-va-hero">
         <div className="ao-va-hud-h">
           <span className="ao-va-rec">
             <i />
@@ -332,7 +335,7 @@ export function VideoHero({ section: s, site }: SectionProps<AoVideoHeroSection>
           <i />
         </span>
         <p className="ao-va-hud-f">{h.note}</p>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }

@@ -261,7 +261,9 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Durations and easing from the motion tokens only; transform and opacity only, no layout animation | [5g.11](#5g11-motion), [§4](#4-visual-rules) |
 | MUST | Mobile uses interruptible springs, except linear progress | [§4](#4-visual-rules) |
 | MUST | Under reduced motion everything is 0 ms except sprint and sweep at 120 ms; nothing counts, slides, tilts or loops | [5g.11](#5g11-motion) |
-| MUST | Nothing loops except real progress and the AI streak; motion never carries meaning alone | [5g.11](#5g11-motion) |
+| MUST | Nothing loops except real progress, the AI streak and a landing product demo while on screen (the loop rule); motion never carries meaning alone | [5g.11](#5g11-motion) |
+| MUST | Landing demos and reveals start by the one in-view rule (`useDemoInView`: 25 % of the element or 200 px, never on mount); a looped demo shows its first change within 1.5 s and pauses on hover, focus, a hidden tab and off screen | [5g.11](#5g11-motion) |
+| MUST | Landing motion comes from the one kit (`components/land/kit/motion-kit.tsx`); no private `IntersectionObserver`, `setInterval` loop or motion-library import (the oxlint guard) | [5g.11](#5g11-motion) |
 | MUST | AI motion: only the streak and one edge sweep | [§4](#4-visual-rules) |
 | MUST | Carousels reserve a fixed box, change every 5 to 7 s with progress tied to tabs, pause on hover, focus and off screen, at most 6 slides; reduced motion shows slide one with manual tabs | [5g.11](#5g11-motion) |
 | MUST | The logo handover plays once per academy per device and never blocks | [5b](#5b-logo-handover) |
@@ -2286,8 +2288,61 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 - **MUST** Durations come from the tokens, never typed into a screen.
 - **MUST** Under reduced motion every duration is 0 except `motion-sprint` and `motion-sweep` at 120 ms; nothing
   counts up, slides, sweeps, tilts or loops; a crossfade or a still replaces it.
-- **MUST** Nothing loops except progress that tracks real work and the AI streak while a request runs (section 4).
+- **MUST** Nothing loops except progress that tracks real work, the AI streak while a request runs (section 4), and a
+  landing product demo while it is on screen (the loop rule below).
 - **MUST** Motion never carries meaning on its own.
+
+**One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
+420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
+`@academorix/brand/tokens.css` (with its reduced-motion block); no other stylesheet defines them again. On the landing the
+other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's `--duration-fast` → quick and
+`--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
+`--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
+`components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
+is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
+generates both.
+
+**In view** (landing; ACA-2384, ACA-2385).
+
+- **MUST** Every landing demo and reveal starts by the one in-view rule, `useDemoInView(ref)` in
+  `components/land/kit/in-view.ts`: when the visible part reaches 25 % of the element or 200 px, whichever comes first.
+  Never on mount, never with a positive `rootMargin`, never before it is on screen. The page's runtimes (`MotionRuntime`,
+  the enter runtime) use the same rule (`meetsInView`).
+- **MUST** A component never makes its own `IntersectionObserver`, `setInterval` loop or mount-time start: it uses
+  `useDemoInView`, `useLoop` or a kit piece.
+
+**Loop** (landing product demos; owner and CTO, 25 Nov, ACA-2384 point 3).
+
+- **MUST** A product demo (the product doing something) loops while it is on screen; it pauses while the pointer or
+  keyboard focus is on it, while the tab is hidden and while it is off screen, and starts its round again when it comes
+  back into view.
+- **MUST** Its first visible change comes within 1.5 s of the start (the kit's default is 1.2 s).
+- **MUST** One-time reveals (a fade or rise on scroll, a count-up, a marker sweep) stay one-time: once per page view, when
+  they enter.
+- **MUST** Under reduced motion it shows its settled frame and never moves.
+
+**Kit** (web landing). One entry, `apps/web/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
+`motion-client.tsx`, `enter-client.ts`, `styles/land/motion.css`, `enter.css`):
+
+| Piece | What |
+| --- | --- |
+| `useDemoInView`, `useLoop`, `useReducedMotion`, `useTabHidden` | the in-view rule, the loop, the visitor's settings |
+| `Reveal`, `Stagger`, `Fan`, `Wipe`, `Land`, `Mark`, `Roll`, `Rise`, `Runner` | one-time entrances (server components) |
+| `LoopDemo` | a looped demo in frames: first change within 1.5 s, loops while on screen, pauses by the rule |
+| `LoopStage` | the same rule for a demo whose moves are the page's CSS keyframes |
+| `Typewriter` | a line typed in on entry, the whole line read once by assistive tech |
+| `CountUp` | a number counted to its value on entry; money in integer minor units through `formatMoney` |
+| `Presence` | a panel in and out with height and opacity (accordions, panels); instant under reduced motion |
+| `PRESS` | the press class: sink to `--press-scale`, spring back |
+
+- **MUST** The guard: an oxlint override in `.oxlintrc.jsonc` on `apps/web/components/**` refuses a raw
+  `IntersectionObserver`, `setInterval` and imports of `motion`, `motion/react` and `framer-motion` outside
+  `components/land/kit/**`. Its allow-list holds the components still being moved onto the kit ("migrating (ACA-2385)")
+  and a few that watch the page rather than play anything (scroll spies, sticky bars, a form countdown); a file leaves the
+  list as soon as it no longer needs it.
+- **Catalogue:** every pattern live, with its tokens, light and dark, English and Arabic:
+  [`/internal/motion`](https://academorix.com/internal/motion) (internal: noindex, in no sitemap or menu;
+  `apps/web/app/[locale]/internal/motion`). A new pattern is added to the kit and the catalogue first.
 
 **Carousels** (owner, 14 Nov; hero and showcase).
 

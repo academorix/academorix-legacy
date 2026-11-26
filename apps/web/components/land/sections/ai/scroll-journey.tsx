@@ -19,6 +19,12 @@
  * (where the pinned screen cannot hold a step's words) get a plain article instead (`ai.css`); the
  * scroll code stands down there. So does a page without script (`scripting: none`): every word,
  * every id on the same element, nothing moves.
+ *
+ * The stage's canvas follows the landing's one in-view rule (`useDemoInView`, ACA-2385): it is made
+ * the first time the stage is in view (25 % of it or 200 px; on an idle moment, at most
+ * `START.journeyIdleMs` later), never on mount, so a plain article (no stage) never makes it; it
+ * pauses when no part of the stage is on screen or the tab is hidden, and draws each picture at once
+ * under reduced motion. The scroll itself, not a timer, moves the bars.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
@@ -27,6 +33,7 @@ import { Link, RouterProvider } from "react-aria-components";
 
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
+import { useDemoInView, useTabHidden } from "../../kit/in-view";
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
 import { START } from "./motion";
@@ -119,10 +126,6 @@ function sampleGrid(img: HTMLImageElement): PhotoGrid | null {
   }
 }
 
-function prefersReduced() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export function ScrollJourney({
   intro,
   chapters,
@@ -162,6 +165,22 @@ export function ScrollJourney({
   /** The match photo's brightness, once sampled: the vision chapter's frame forms from it. */
   const [photo, setPhoto] = useState<PhotoGrid | null>(null);
   const t = useMemo(() => (k: string) => stageText[k] ?? "", [stageText]);
+  // The one in-view rule (no hold: the scroll is the person's own, a hover holds nothing here).
+  const demo = useDemoInView(stage, { hold: false });
+  const hidden = useTabHidden();
+  const { reduced, entered, inView } = demo;
+  const reducedNow = useRef(reduced);
+  useEffect(() => {
+    reducedNow.current = reduced;
+    field.current?.setStill(reduced);
+  }, [reduced]);
+  // Off screen or a hidden tab: the bars hold still (a move in progress settles when it comes back).
+  const showing = inView && !hidden;
+  const showingNow = useRef(showing);
+  useEffect(() => {
+    showingNow.current = showing;
+    field.current?.setVisible(showing);
+  }, [showing]);
 
   // The story as keyframes: what the bars show, which words are shown, how much scroll each takes.
   const keys = useMemo(() => {
@@ -202,11 +221,11 @@ export function ScrollJourney({
     });
   }, [keys, shapes, credits, bars, photo, rtl]);
 
-  // Start the Field once the page is idle; follow size, theme, visibility and reduced motion.
+  // Make the Field the first time the stage is in view (on an idle moment); follow size and theme.
   useEffect(() => {
     const el = stage.current;
     const cv = canvas.current;
-    if (!el || !cv) return;
+    if (!entered || !el || !cv) return;
     let cancelled = false;
     const cleanups: (() => void)[] = [];
     const start = () => {
@@ -216,29 +235,19 @@ export function ScrollJourney({
         f = new Field(cv, {
           count: el.clientWidth < 460 ? COUNT.small : COUNT.large,
           palette: readPalette(el),
-          still: prefersReduced(),
+          still: reducedNow.current,
         });
       } catch {
         return;
       }
       field.current = f;
       f.resize(el.clientWidth);
+      f.setVisible(showingNow.current);
       // The journey is a dark band in both themes (cinema), so the bars glow lime.
       f.setGlow(Boolean(el.closest(".dark")));
       setBars(f.count);
       const ro = new ResizeObserver(() => f.resize(el.clientWidth));
       ro.observe(el);
-      let onScreen = true;
-      const update = () => f.setVisible(onScreen && document.visibilityState === "visible");
-      const io = new IntersectionObserver(([e]) => {
-        onScreen = Boolean(e?.isIntersecting);
-        update();
-      });
-      io.observe(el);
-      document.addEventListener("visibilitychange", update);
-      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const onMotion = () => f.setStill(mq.matches);
-      mq.addEventListener("change", onMotion);
       const mo = new MutationObserver(() => {
         f.setPalette(readPalette(el));
         f.setGlow(Boolean(el.closest(".dark")));
@@ -246,9 +255,6 @@ export function ScrollJourney({
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
       cleanups.push(() => {
         ro.disconnect();
-        io.disconnect();
-        document.removeEventListener("visibilitychange", update);
-        mq.removeEventListener("change", onMotion);
         mo.disconnect();
         f.destroy();
       });
@@ -264,7 +270,7 @@ export function ScrollJourney({
       for (const c of cleanups) c();
       field.current = null;
     };
-  }, []);
+  }, [entered]);
 
   // The scroll drives everything: where we are between two keyframes, which words are shown.
   useEffect(() => {
@@ -288,7 +294,7 @@ export function ScrollJourney({
       const local = (s - starts[i]!) / keys[i]!.weight;
       // Hold the first half of each keyframe, move to the next in the second half.
       let tt = i < keys.length - 1 ? Math.max(0, (local - 0.5) / 0.5) : 0;
-      if (prefersReduced()) tt = tt < 0.5 ? 0 : 1;
+      if (reducedNow.current) tt = tt < 0.5 ? 0 : 1;
       const now = tt < 0.5 ? i : Math.min(keys.length - 1, i + 1);
       const f = field.current;
       const a = formations[i];
@@ -357,7 +363,7 @@ export function ScrollJourney({
     const id = href.replace(/^#/, "");
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: prefersReduced() ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: reducedNow.current ? "auto" : "smooth", block: "start" });
     window.history.replaceState(window.history.state, "", `#${id}`);
     // Move the reading position too, so a screen reader carries on from the chapter's heading.
     document.getElementById(`${id}-title`)?.focus({ preventScroll: true });

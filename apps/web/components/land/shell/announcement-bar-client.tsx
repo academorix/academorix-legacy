@@ -123,17 +123,19 @@ export function AnnouncementBarView({
           {bar.places ? <b> {bar.places}</b> : null}
         </span>
         {/* The link says "See the offer" beside the sentence; on a phone the sentence drops and the
-            link carries the message (CSS swaps the two spans). Its name is the label either way. */}
+            link carries the message (CSS swaps the two spans, display: none drops the other from the
+            name). Its name is its visible words (ACA-2264, label-content-name-mismatch): the label on a
+            wide screen; the sentence then the label (read only) on a phone. */}
         <SiteLink
-          aria-label={bar.link.label}
           className={`ld-more ld-annc-more${isExternal(bar.link.href) ? " is-ext" : ""}`}
           data-cta="announcement.link"
           href={bar.link.href}
           mark={false}
         >
           <span className="ld-annc-l-d">{bar.link.label}</span>
-          <span aria-hidden="true" className="ld-annc-l-p">
+          <span className="ld-annc-l-p">
             {bar.text}
+            <span className="sr-only">, {bar.link.label}</span>
           </span>
           {/* rtl-mirrored: .ld-more svg in land.css / kit-rules.css */}
           {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}

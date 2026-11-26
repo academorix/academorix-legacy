@@ -109,8 +109,6 @@ function PlanCard({
   const p = billed(plan, billing, currency);
   const headingId = `plan-${plan.id}`;
   const support = land.support.find((s) => s.id === plan.id)?.text;
-  // Phones keep fewer rows (LandPricingPhone board); the support row only when none are named.
-  const phone = land.phoneRows?.length ? new Set(land.phoneRows) : null;
   return (
     <li
       aria-labelledby={headingId}
@@ -164,18 +162,16 @@ function PlanCard({
         <span className="sr-only">{fill(t.planCta, { plan: plan.name })}</span>
       </Cta>
       <hr className="border-separator" />
+      {/* every row and the support line on phones too (ACA-2291); `phoneRows` is not read */}
       <dl className="ld-allow">
         {land.rows.map((r) => (
-          <div
-            key={r.key}
-            className={cn("contents", phone && !phone.has(r.key) && "max-md:hidden")}
-          >
+          <div key={r.key} className="contents">
             <dt>{r.label}</dt>
             <dd>{rowValue(plan, r.key, t)}</dd>
           </div>
         ))}
         {support ? (
-          <div className={cn("contents", phone && "max-md:hidden")}>
+          <div className="contents">
             <dt>{land.supportLabel}</dt>
             <dd>{support}</dd>
           </div>

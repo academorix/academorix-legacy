@@ -127,7 +127,7 @@ function Included({ section, site }: SectionProps<PricingIncludedSection>) {
         {section.items.map((f) => (
           <li
             key={f.title}
-            className="ld-feat max-md:flex-row max-md:items-center max-md:gap-3 max-md:px-4! max-md:py-3!"
+            className="ld-feat max-md:flex-row max-md:flex-wrap max-md:items-center max-md:gap-3 max-md:px-4! max-md:py-3!"
           >
             <span className="flex items-start justify-between gap-3 md:w-full max-md:contents">
               {f.ai ? (
@@ -140,7 +140,7 @@ function Included({ section, site }: SectionProps<PricingIncludedSection>) {
               <ShipChip className="max-md:order-last" settings={site.settings} status={f.status} />
             </span>
             <h3 className="ld-h3 max-md:flex-1 max-md:text-base!">{f.title}</h3>
-            <p className="ld-small max-md:hidden">{f.body}</p>
+            <p className="ld-small max-md:basis-full">{f.body}</p>
           </li>
         ))}
       </ul>

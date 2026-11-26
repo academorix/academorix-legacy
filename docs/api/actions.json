@@ -8542,9 +8542,9 @@
     "default": false
    },
    "input": {
-    "type": "{ q?: Query<\"q\">; limit?: Query<number, \"limit\">; }",
-    "fields": 2,
-    "hash": "b9462e5f0fba"
+    "type": "{ q?: Query<\"q\">; limit?: Query<number, \"limit\">; ids?: Query<string, \"ids\">; }",
+    "fields": 3,
+    "hash": "fa224a34ec69"
    },
    "output": {
     "type": null,

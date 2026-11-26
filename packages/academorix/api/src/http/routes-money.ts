@@ -415,7 +415,15 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/payers",
     impl: (c) => async (q) =>
-      wire((await c.enc.commerce.adminPayers({ q: q?.q, limit: q?.limit })).payers),
+      wire(
+        (
+          await c.enc.commerce.adminPayers({
+            q: q?.q,
+            limit: q?.limit,
+            ids: q?.ids?.length ? q.ids.join(",") : undefined,
+          })
+        ).payers,
+      ),
   },
   adminProducts: {
     service: "commerce",

@@ -31,6 +31,11 @@ import {
 } from "./signup-gate";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
+import {
+  bindLinkToBrowser,
+  MAGIC_LINK_TTL_SECONDS,
+  markLinkBrowser,
+} from "./one-time-link-browser";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { mintAppleClientSecret } from "./apple-client-secret";
 import {
@@ -570,7 +575,9 @@ function create(
       // password is still asked for it.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
-        expiresIn: 15 * 60,
+        // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts). Tokens are stored
+        // plain (`magic-link:<token>`), which `isMagicLinkLive` reads.
+        expiresIn: MAGIC_LINK_TTL_SECONDS,
         sendMagicLink: async ({ email, url, token }, ctx) => {
           // Delivered by notifications (Resend); never logged — the link and the code are
           // credentials. A magic link for a new address also creates the account, already verified.
@@ -580,6 +587,10 @@ function create(
           // so the answer's cookies say nothing about accounts (identity/sign-in-code.ts).
           const browser =
             ctx?.request && ctx.headers?.get("origin") ? markAskingBrowser(ctx) : null;
+          // ACA-2233: the same browser's link cookie (one value per browser, for every address), so the link
+          // mailed below works only where it was asked for (identity/one-time-link-browser.ts).
+          const linkBrowser =
+            ctx?.request && ctx.headers?.get("origin") ? markLinkBrowser(ctx) : null;
           // One lookup for both rules below, whatever the answer.
           const exists = await accountExists(email);
           // Only while sign-up is closed (invite-only: staging and production):
@@ -613,6 +624,9 @@ function create(
               });
             }
           }
+          // Bound before it is mailed; if the binding can't be stored, no link goes out (fail closed).
+          if (ctx && linkBrowser)
+            await bindLinkToBrowser(ctx.context.internalAdapter, token, linkBrowser);
           await sendAuthEmail({
             to: email,
             kind: "magic_link",

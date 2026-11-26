@@ -17,12 +17,12 @@ import { DrawerSection } from "../drawer";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
-  staffDecisionCost,
   transferDecisions,
   transferSentence,
   type StaffTransferDecision,
 } from "./staff-assignments-model";
 import { useStaffLabels } from "./staff-labels";
+import { transferDecisionSpec } from "./staff-transfer-decision";
 
 /*
  * Staff 360 → Branches: the branch the member works in now, the history of past branches and the
@@ -55,40 +55,15 @@ export function StaffAssignmentsTab({
   const hasOpen = d.transfers.some((x) => x.status === "requested" || x.status === "approved");
   const past = d.assignments.filter((a) => a.id !== d.current?.id);
 
-  const spec = (tr: StaffTransferView, decision: StaffTransferDecision): NoteDialogSpec => {
-    const told =
-      staffDecisionCost(decision, tr.status) === "people"
-        ? ` ${t("console.staff.assignments.told", { name })}`
-        : "";
-    return {
-      title: t(`console.staff.assignments.${decision}.title`, { branch: tr.toBranchName }),
-      body: `${t(`console.staff.assignments.${decision}.body`, {
-        name,
-        date: formatDate(tr.effectiveOn),
-      })}${told}`,
-      confirmLabel: t(`console.staff.assignments.${decision}.confirm`),
-      tone: decision === "approve" ? "default" : "danger",
-      note:
-        decision === "approve"
-          ? undefined
-          : {
-              label: t(
-                decision === "reject"
-                  ? "console.staff.assignments.reject.note"
-                  : "console.staff.assignments.cancel.note",
-              ),
-              required: decision === "reject",
-            },
-      run: async (note) => {
-        await decide.mutateAsync({
-          transferId: tr.id as Id<"staffTransfer">,
-          decision,
-          ...(note ? { note } : {}),
-        });
-        notify.success(t(`console.staff.assignments.${decision}.done`));
-      },
-    };
-  };
+  const spec = (tr: StaffTransferView, decision: StaffTransferDecision): NoteDialogSpec =>
+    transferDecisionSpec(t, tr, decision, name, async (note) => {
+      await decide.mutateAsync({
+        transferId: tr.id as Id<"staffTransfer">,
+        decision,
+        ...(note ? { note } : {}),
+      });
+      notify.success(t(`console.staff.assignments.${decision}.done`));
+    });
 
   return (
     <div className="space-y-5">

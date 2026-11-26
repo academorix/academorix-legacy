@@ -59,3 +59,15 @@ export const staffRequestCost = (approveNow: boolean): TransferCost =>
 export const openStaffTransfer = <T extends { status: TransferStatus }>(
   transfers: readonly T[],
 ): T | null => transfers.find((t) => t.status === "requested" || t.status === "approved") ?? null;
+
+/**
+ * The decisions the approvals inbox offers for one transfer: the state's moves, narrowed by the
+ * server's own answer (`canDecide` for approve / reject, `canCancel` for cancel).
+ */
+export function inboxDecisions(t: {
+  status: TransferStatus;
+  canDecide: boolean;
+  canCancel: boolean;
+}): readonly StaffTransferDecision[] {
+  return transferDecisions(t.status).filter((d) => (d === "cancel" ? t.canCancel : t.canDecide));
+}

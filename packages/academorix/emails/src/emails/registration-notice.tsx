@@ -31,11 +31,11 @@ const copy = bilingual({
       received: "We've received your request",
       declined: "An update on your registration",
     },
-    body: (p: RegistrationNoticeEmailProps) =>
+    body: (p: RegistrationNoticeEmailProps): string =>
       p.kind === "received"
         ? `${p.recipientFirstName ? `Hi ${p.recipientFirstName}` : "Hi"}, thank you. ${p.academy.name} has your registration request and will review it. We'll email you as soon as there's a decision.`
         : `${p.recipientFirstName ? `Hi ${p.recipientFirstName}` : "Hi"}, ${p.academy.name} can't offer a place for this registration request. Please contact the academy if you'd like to talk it through.`,
-    reason: (p: RegistrationNoticeEmailProps) =>
+    reason: (p: RegistrationNoticeEmailProps): string =>
       `You're getting this because this address was used for a registration request with ${p.academy.name}.`,
   },
   ar: {

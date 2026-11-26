@@ -91,8 +91,13 @@ export function defineLocales<const D extends Readonly<Record<string, LocaleDefi
       if (!input) return options.defaultLocale;
       const tag = input.replace("_", "-");
       if (isLocale(tag)) return tag;
-      const lang = languageOf(tag);
-      return codes.find((c) => c === lang && !resolved.get(c)?.qa) ?? options.defaultLocale;
+      // "tl" is Tagalog, which the Filipino catalog covers; "zh-CN", "pt-PT" and the like read the catalog of their language.
+      const lang = languageOf(tag) === "tl" ? "fil" : languageOf(tag);
+      return (
+        codes.find((c) => c === lang && !resolved.get(c)?.qa) ??
+        codes.find((c) => languageOf(c) === lang && !resolved.get(c)?.qa) ??
+        options.defaultLocale
+      );
     },
     list: (opts) => [...resolved.values()].filter((r) => opts?.includeQa || !r.qa),
   };

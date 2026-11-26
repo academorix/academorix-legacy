@@ -1,7 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "extends": ["//"],
-  "tags": ["service"],
+  "tags": ["service", "tier:service"],
   "tasks": {
     "test": { "cache": false },
     "gen:client": { "cache": false },

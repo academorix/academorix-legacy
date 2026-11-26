@@ -69,12 +69,18 @@ compose → message a parent; `dev-only`), `account-delete` (Rami; `dev-only`), 
 folder's `README.md`.
 
 **CI (spec 050).** `apps/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator
-build against staging, on an iPhone 17 Pro and an iPad Pro 13": the `smoke` tag on PRs, every
-journey in `en` then `ar` on `main`. Sign-in values come from the EAS `preview` environment
-(`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept both the plain `-e` names
-and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e` (`macos-15`, values
-from Infisical `/ci`). `production.yml` needs a green `e2e` run on the same commit, and a release
-also needs a signed [`docs/standards/device-checklist.md`](standards/device-checklist.md).
+build against staging, on an iPhone 17 Pro and an iPad Pro 13": every journey in `en` then `ar`.
+It is started by hand only (`workflow_dispatch`; owner, 2026-10-18: a run on every PR and push is a
+paid EAS build and used up the allowance), so run it on the release commit:
+`eas workflow:run .eas/workflows/e2e.yml` in `apps/mobile`. Its `smoke` jobs (the `smoke` tag, PR
+only) wait for a PR trigger, so every green run today is the full suite. Sign-in values come from the
+EAS `preview` environment (`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept
+both the plain `-e` names and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e`
+(`macos-15`, suite `smoke` or `full`; values from Infisical `/ci` over OIDC, repository secrets of
+the same names only while the vault is not wired).
+**Release gate:** `production.yml` needs a green `e2e` run on the same commit, and a release also
+needs a signed [`docs/standards/device-checklist.md`](standards/device-checklist.md); a local
+release build follows the same gate by hand ([runbook](runbooks/mobile-release.md) §4 step 2).
 
 ### Still manual or not yet automated
 

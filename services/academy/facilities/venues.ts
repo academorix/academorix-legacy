@@ -278,7 +278,8 @@ const NOTE_MAX = 160;
 export const NOTE_INPUT_MAX = 1_000;
 
 /**
- * A publish note is a short remark about the change, never a contact (the table promises no personal data). Trimmed and cut
+ * A publish note is a short remark about the change, never a contact. The guard below is best effort, so the field is
+ * classed `personal` (`field-classes.ts`) and read only in the `facilities.manage` version list. Trimmed and cut
  * to 160 characters; refused when `holdsContact` (the venue package's one rule, also used for names) finds an email address,
  * a link with credentials or a phone number, in Latin, Arabic-Indic or Persian digits. Best effort, not proof.
  */

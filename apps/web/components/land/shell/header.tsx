@@ -3,7 +3,7 @@
 import { ChevronDown } from "@gravity-ui/icons";
 import { Navbar } from "@heroui-pro/react/navbar";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import {
   useCallback,
   useEffect,
@@ -12,7 +12,6 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
-  type RefObject,
   type ReactNode,
 } from "react";
 
@@ -24,6 +23,7 @@ import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { Cta } from "../kit/cta";
+import { chosenLink } from "../util/menu-link";
 import { isActiveHref } from "../util/nav-utils";
 import { usePagePath } from "../util/page-path";
 import { useSignedInHint } from "../util/signed-in-hint";
@@ -31,8 +31,7 @@ import { useSiteCopy } from "../util/site-copy";
 import { LanguageSwitch } from "../util/preferences";
 import { useAfterChange } from "../util/use-after-change";
 import { MobileMenu } from "./mobile-menu";
-import { HEAD_TOP_ZONE, NAV_SCROLL_END, navScrolling } from "./section-scroll";
-import { useStageTone } from "./stage-tone";
+import { useStackTone } from "./top-stack";
 
 const OPEN_DELAY = 80;
 const CLOSE_DELAY = 180;
@@ -72,90 +71,6 @@ function useScrolled() {
   return scrolled;
 }
 
-/** Scroll further than this before the header may hide (px): it never hides at the top of a page. */
-const HIDE_AFTER = HEAD_TOP_ZONE;
-
-/**
- * The headroom header (owner review 16 Nov, W3): the bar hides when the page scrolls down and
- * comes back on an upward scroll; at the top of the page it stays. While a page's own bar is
- * pinned (the product bar or an add-on page's navigation: `html[data-pbar-stuck]`) it comes back
- * only once the visitor has scrolled up past that bar's start, never in the middle of the page,
- * so the two bars never cover the content together (owner, 25 Nov, ACA-2380 and ACA-2352). A
- * sub-nav press scrolls the page itself (`data-nav-scroll`, section-scroll.ts): the header holds
- * still through it, even when it goes up to an earlier section. It only sets `data-head` on
- * `<html>` ("hide" / "show"); the CSS (land.css, section 4) slides the header with `translate` and
- * moves the pinned product bar with it (`.lk-pbar.is-stuck` sits under the header while it shows and
- * at the top while it is hidden). The header keeps its place in the flow, so nothing jumps.
- * It stays shown while a menu is open or focus is inside it, and the page's overscroll bounce
- * (above the top, past the end) is not a direction.
- */
-function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
-  const restart = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    const html = document.documentElement;
-    let last = window.scrollY;
-    let frame = 0;
-    const set = (v: "hide" | "show") => {
-      if (html.dataset.head !== v) html.dataset.head = v;
-    };
-    const held = () => {
-      const head = headRef.current;
-      if (!head) return false;
-      // a desktop menu or the phone menu open (the phone menu's own accordion rows are not it)
-      return (
-        head.matches(":focus-within") ||
-        head.querySelector('[data-top][aria-expanded="true"], dialog[open]') !== null
-      );
-    };
-    const read = () => {
-      frame = 0;
-      const y = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      // the bounce above the top and past the end moves the page without the visitor's direction
-      if (y < 0 || y > max + 1) return;
-      const dy = y - last;
-      last = y;
-      // the page's own scroll to a section (a sub-nav press) is not the visitor's direction
-      if (navScrolling()) return;
-      if (y <= HIDE_AFTER) set("show");
-      else if (dy < 0 && !html.hasAttribute("data-pbar-stuck")) set("show");
-      else if (dy > 0 && !held()) set("hide");
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(read);
-    };
-    // a route change starts at the top; focus or a key into the header brings it back
-    last = window.scrollY;
-    set("show");
-    restart.current = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      delete html.dataset.head;
-      last = window.scrollY;
-      set("show");
-    };
-    const onFocus = () => set("show");
-    // after a sub-nav scroll the next direction is read from where it arrived
-    const onNavEnd = () => {
-      last = window.scrollY;
-    };
-    const head = headRef.current;
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener(NAV_SCROLL_END, onNavEnd);
-    head?.addEventListener("focusin", onFocus);
-    return () => {
-      restart.current = null;
-      if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener(NAV_SCROLL_END, onNavEnd);
-      head?.removeEventListener("focusin", onFocus);
-      delete html.dataset.head;
-    };
-  }, [headRef]);
-  // a route change starts the read again from the top, as a new page does
-  useAfterChange(pathname, () => restart.current?.());
-}
-
 /** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */
 export interface HeaderPage {
   href: string;
@@ -172,7 +87,8 @@ export interface HeaderPage {
  * Menus follow the disclosure-navigation pattern. Pointer: a menu opens shortly after the pointer
  * rests on its trigger and closes shortly after it leaves both trigger and panel; a click pins it.
  * Keyboard: Enter / Space / ↓ opens, ← → move between triggers, Tab walks into the panel, Esc
- * closes and returns focus. A route change and an outside press close it.
+ * closes and returns focus. A route change, a chosen link (even to the page being read) and an
+ * outside press close it.
  *
  * `panels` are the menus' panels, rendered on the server (`MegaPanel`) so photos and pictograms
  * stay out of this component's JavaScript.
@@ -204,10 +120,10 @@ export function LandHeader({
   const { chrome, land } = useSiteCopy().settings;
   const href = (path: string) => localePath(path, locale);
   const page = pageAt(pages, pathname);
-  const headRef = useRef<HTMLElement>(null);
   const scrolled = useScrolled();
-  useHeadroom(headRef, pathname);
-  const tone = useStageTone(headRef, scrolled);
+  // The tone of the section under the top stack (top-stack.tsx): its glass recipe and text tokens.
+  // Before the first reading (the server), the page's own tone.
+  const tone = useStackTone();
   // The console's signed-in hint (`amx_signed_in`): "Open dashboard" takes the place of Sign in and
   // the page's action. Server and first client render show the default pair, so hydration matches.
   const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
@@ -252,6 +168,44 @@ export function LandHeader({
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
+  }, [open, close]);
+
+  // Choosing a link in the bar or the open panel closes the menu, also when it leads to the page
+  // being read (a hash or the same path: no route change follows), and Esc closes it wherever focus
+  // is (ACA-2443). A key press hands focus back to the menu's trigger, so it is not lost with the
+  // hidden panel. The press is read in the capture phase (React Aria links stop its propagation)
+  // and acted on once it is over: closing at once would take the link out of the page before
+  // next/link handles the press, and the browser would load the page in full.
+  useEffect(() => {
+    if (!open) return;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const trigger = () => navRef.current?.querySelector<HTMLElement>(`[data-menu="${open}"]`);
+    const onClick = (e: MouseEvent) => {
+      if (!chosenLink(e, navRef.current)) return;
+      const back = e.detail === 0 ? trigger() : null;
+      later = setTimeout(() => {
+        close();
+        back?.focus({ preventScroll: true });
+      });
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const back = navRef.current?.contains(document.activeElement) ? trigger() : null;
+      close();
+      back?.focus({ preventScroll: true });
+    };
+    const onHistory = () => close();
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("popstate", onHistory);
+    window.addEventListener("hashchange", onHistory);
+    return () => {
+      clearTimeout(later);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onHistory);
+      window.removeEventListener("hashchange", onHistory);
+    };
   }, [open, close]);
 
   // The open panel lights the link of the page being read (LandNavMega: "the current page's link
@@ -311,16 +265,16 @@ export function LandHeader({
   const openMenu = nav.menus.find((m) => m.key === open && m.groups);
 
   return (
-    // The header slides away by `translate` only while <html data-head="hide"> (useHeadroom,
-    // land.css section 4); its box never changes, so nothing shifts.
+    // The header slides away with the banner (the top stack, top-stack.tsx) by `translate` only
+    // while <html data-head="hide">; its box never changes, so nothing shifts. Over a dark or
+    // media section it takes the dark tokens, over a light one the light tokens (ui.md, "The
+    // landing's top stack").
     <header
-      ref={headRef}
       className={cn(
-        "ld-header lk-head",
+        "ld-header ld-glass lk-head",
         !scrolled && "ld-header-flush",
-        // stuck: the stage under the bar decides (Paper or Night); at the top the page's own tone
-        (tone ? tone === "dark" : page?.dark) && "dark",
-        scrolled && tone === "light" && "light",
+        (tone ? tone !== "light" : page?.dark) && "dark",
+        tone === "light" && "light",
       )}
     >
       {openMenu ? <div aria-hidden="true" className="ld-mega-dim max-[1099px]:hidden" /> : null}

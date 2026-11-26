@@ -84,6 +84,7 @@ export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory }
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
+export { useOptimisticCachePatch, useOptimisticOverlay, type CachedList } from "./optimistic";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
 export { SubPageHeader } from "./sub-page-header";

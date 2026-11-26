@@ -157,6 +157,7 @@ export const STRINGS: Record<string, string> = {
   "Six weeks out, one calendar and a plan families can read.":
     "За шесть недель — один календарь и план, понятный семьям.",
   "Delete account": "Удалить аккаунт",
+  "Child safety": "Безопасность детей",
 
   // AI navigation entries
   "See what it does": "Посмотрите, что он делает",

@@ -10,7 +10,9 @@
  * - **Pause:** while the pointer or keyboard focus is on it (`hold`, on by default), while the tab is
  *   hidden, and while it is off screen. Hover and focus are kept apart: it waits while either one
  *   holds it, and one letting go (the pointer leaving, a blur) never releases the other (WEB-T29).
- *   Resuming after a pause keeps the round.
+ *   Resuming after a pause keeps the round. A demo's own play / pause control is marked
+ *   `data-demo-free`: pressing or focusing it never holds the demo (a visitor who presses Play wants
+ *   it to play), and it lets go of a hold the pointer set.
  * - **Reduced motion:** `reduced` is true on the server and under `prefers-reduced-motion`, and then
  *   `running` is never true: the demo shows its settled frame.
  *
@@ -177,25 +179,33 @@ export function useDemoInView(
   useEffect(() => {
     const el = ref.current;
     if (!el || !hold) return;
+    // the demo's own play / pause control never holds it
+    const free = (n: unknown) => n instanceof Element && n.closest("[data-demo-free]") !== null;
     const enterPointer = (e: PointerEvent) => {
       if (e.pointerType === "mouse") setHovered(true);
     };
     const leavePointer = () => setHovered(false);
-    const focusIn = () => setFocused(true);
+    // pressing the free control lets go of the hold the pointer set
+    const onPress = (e: Event) => {
+      if (free(e.target)) setHovered(false);
+    };
+    const focusIn = (e: FocusEvent) => setFocused(!free(e.target));
     const focusOut = (e: FocusEvent) => {
-      // focus moving inside the element keeps it held
+      // focus moving inside the element keeps it held, unless it moves to the free control
       const to = e.relatedTarget;
-      if (to instanceof Node && el.contains(to)) return;
+      if (to instanceof Node && el.contains(to) && !free(to)) return;
       setFocused(false);
     };
     el.addEventListener("pointerenter", enterPointer as EventListener);
     el.addEventListener("pointerleave", leavePointer);
-    el.addEventListener("focusin", focusIn);
+    el.addEventListener("pointerdown", onPress);
+    el.addEventListener("focusin", focusIn as EventListener);
     el.addEventListener("focusout", focusOut as EventListener);
     return () => {
       el.removeEventListener("pointerenter", enterPointer as EventListener);
       el.removeEventListener("pointerleave", leavePointer);
-      el.removeEventListener("focusin", focusIn);
+      el.removeEventListener("pointerdown", onPress);
+      el.removeEventListener("focusin", focusIn as EventListener);
       el.removeEventListener("focusout", focusOut as EventListener);
     };
   }, [ref, hold]);

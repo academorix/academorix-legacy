@@ -20840,6 +20840,12 @@ export namespace wearables {
          * The "Share Footbar data with <academy>" consent; must be true.
          */
         consent: boolean
+
+        /**
+         * The consent wording version the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`). Recorded on the
+         * consent; a yes against other words is refused. An app that does not send it records none.
+         */
+        shownTextVersion?: string | null
     }
 
     export interface ConnectStartWire {
@@ -21226,8 +21232,9 @@ export namespace wearables {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                athleteId: params.athleteId,
-                consent:   params.consent,
+                athleteId:        params.athleteId,
+                consent:          params.consent,
+                shownTextVersion: params.shownTextVersion,
             }
 
             // Now make the actual call to the API

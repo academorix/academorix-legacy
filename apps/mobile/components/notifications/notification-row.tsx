@@ -1,18 +1,24 @@
-import { isApiError } from "@academorix/api";
 import { useActOnNotification, useMarkNotifications } from "@academorix/api/react";
 import type { InlineActionKind, Notification } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Spinner } from "heroui-native";
 import { SwipeableRow } from "heroui-native-pro";
 import { Lock } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { programmeTone } from "@/components/brand/programme-tone";
 import { Pill } from "@/components/ui/pill";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
+import { programmeOf } from "@/lib/programme";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { staffNotificationKeys } from "@/lib/staff";
 
@@ -27,7 +33,8 @@ const ACTED_LABEL: Record<InlineActionKind, AcademorixMessageKey> = {
 };
 
 /**
- * One inbox row: category icon, title/body, child + time, unread dot, and the safe inline
+ * One inbox row (a `StripeRow`: programme stripe when it belongs to a session or a child, category
+ * icon, title/body, time, unread dot, child and category line) with the safe inline
  * actions (Going / Can't go / Acknowledge write through the API; Pay opens the pay sheet —
  * money is never taken from the inbox). Tapping opens the deep link and marks it read.
  */
@@ -44,15 +51,43 @@ export function NotificationRow({
   const act = useActOnNotification();
   const mark = useMarkNotifications();
   const { toast } = useToast();
+  const online = useIsOnline();
   const unread = n.readAt === null && n.archivedAt === null;
   const archived = n.archivedAt !== null;
   // Staff kinds are kind-only copy: read them in the app's language (row 15.12).
   const staffKeys = staffNotificationKeys(n);
   const title = staffKeys ? t(staffKeys.title) : n.title;
   const body = staffKeys ? t(staffKeys.body) : n.body;
+  // Displayed text from the server may carry a member's words (a message preview): isolate its
+  // direction; the staff kinds are our own copy. The spoken label below keeps the plain strings.
+  const shownTitle = staffKeys ? title : memberText(title);
+  const shownBody = staffKeys ? body : memberText(body);
+
+  // A failed mark or archive says what did not happen (the request itself is unchanged).
+  const update = (action: "read" | "unread" | "archive" | "unarchive") => {
+    const label =
+      action === "archive"
+        ? t("mobile.notifications.state.archiveFailed")
+        : t("mobile.notifications.state.updateFailed");
+    mark.mutate(
+      { ids: [n.id], action },
+      {
+        onError: (e) => toastFailure(toast, label, e, { fallback: t("mobile.feedback.wentWrong") }),
+      },
+    );
+  };
 
   const open = () => {
-    if (unread) mark.mutate({ ids: [n.id], action: "read" });
+    if (unread)
+      mark.mutate(
+        { ids: [n.id], action: "read" },
+        {
+          onError: (e) =>
+            toastFailure(toast, t("mobile.notifications.state.updateFailed"), e, {
+              fallback: t("mobile.feedback.wentWrong"),
+            }),
+        },
+      );
     const target = n.deepLink?.mobile;
     if (target && target !== "/notifications") router.push(target as Href);
   };
@@ -61,7 +96,15 @@ export function NotificationRow({
     if (kind === "pay") {
       const invoiceId = n.data.invoiceId;
       if (typeof invoiceId === "string") router.push(`/pay/${invoiceId}` as Href);
-      mark.mutate({ ids: [n.id], action: "read" });
+      mark.mutate(
+        { ids: [n.id], action: "read" },
+        {
+          onError: (e) =>
+            toastFailure(toast, t("mobile.notifications.state.updateFailed"), e, {
+              fallback: t("mobile.feedback.wentWrong"),
+            }),
+        },
+      );
       return;
     }
     try {
@@ -69,17 +112,13 @@ export function NotificationRow({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t(ACTED_LABEL[kind]) });
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("mobile.notifications.row.error"),
-      });
+      toastFailure(toast, t("mobile.notifications.row.error"), e);
     }
   };
 
   const toggleArchive = () => {
     void Haptics.selectionAsync();
-    mark.mutate({ ids: [n.id], action: archived ? "unarchive" : "archive" });
+    update(archived ? "unarchive" : "archive");
   };
 
   const a11y = [
@@ -92,6 +131,17 @@ export function NotificationRow({
   ]
     .filter(Boolean)
     .join(". ");
+
+  // A row about a session, a fixture or a child takes the programme stripe; the programme comes
+  // from the sport the server names in the row's data, else the stripe is the academy's accent.
+  const belongs =
+    n.athleteId !== null ||
+    typeof n.data.eventId === "string" ||
+    typeof n.data.fixtureId === "string";
+  const sportKey = typeof n.data.sportKey === "string" ? n.data.sportKey : null;
+  const programme = sportKey ? programmeOf(sportKey) : undefined;
+  const tone = programmeTone(sportKey);
+  const showActions = n.actions.length > 0 && !archived;
 
   return (
     <SwipeableRow
@@ -106,7 +156,7 @@ export function NotificationRow({
             variant="accent"
             onPress={() => {
               void Haptics.selectionAsync();
-              mark.mutate({ ids: [n.id], action: "read" });
+              update("read");
             }}
           >
             {t("mobile.notifications.row.markRead")}
@@ -123,14 +173,20 @@ export function NotificationRow({
       </SwipeableRow.Actions>
 
       <SwipeableRow.Content>
-        <View
-          className={`gap-3 rounded-md border p-4 ${unread ? "border-foreground/20 bg-surface" : "border-border bg-surface"}`}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={a11y}
-            accessibilityHint={n.deepLink ? t("mobile.notifications.row.opensDetails") : undefined}
-            accessibilityActions={[
+        <StripeRow
+          testID={`notifications.row.${n.id}`}
+          stripe={belongs}
+          programme={programme}
+          title={shownTitle}
+          subtitle={shownBody}
+          subtitleLines={3}
+          titleBold={unread}
+          accessibilityLabel={a11y}
+          accessibilityHint={n.deepLink ? t("mobile.notifications.row.opensDetails") : undefined}
+          onPress={open}
+          pressableProps={{
+            onLongPress: toggleArchive,
+            accessibilityActions: [
               {
                 name: "archive",
                 label: archived
@@ -143,67 +199,90 @@ export function NotificationRow({
                   ? t("mobile.notifications.row.markRead")
                   : t("mobile.notifications.row.markUnread"),
               },
-            ]}
-            onAccessibilityAction={(e) => {
+            ],
+            onAccessibilityAction: (e) => {
               if (e.nativeEvent.actionName === "archive") toggleArchive();
-              if (e.nativeEvent.actionName === "toggleRead")
-                mark.mutate({ ids: [n.id], action: unread ? "read" : "unread" });
-            }}
-            onLongPress={toggleArchive}
-            onPress={open}
-            className="flex-row gap-3"
-          >
-            <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+              if (e.nativeEvent.actionName === "toggleRead") update(unread ? "read" : "unread");
+            },
+          }}
+          leading={
+            <View
+              className={`size-10 items-center justify-center rounded-full ${belongs && sportKey ? tone.soft : "bg-surface-secondary"}`}
+            >
               <Icon as={CATEGORY_ICON[n.category]} size={20} />
             </View>
-            <View className="flex-1 gap-1">
-              <View className="flex-row items-center gap-2">
-                <Text
-                  numberOfLines={2}
-                  className={`flex-1 text-base text-foreground ${unread ? "font-body-bold" : "font-body-semibold"}`}
-                >
-                  {title}
-                </Text>
-                {unread ? (
-                  <View accessible={false} className="size-2.5 rounded-full bg-link" />
-                ) : null}
-              </View>
-              <Text numberOfLines={3} className="font-body text-sm text-muted">
-                {body}
+          }
+          trailing={
+            <View className="items-end gap-1.5">
+              <Text className="font-body-medium text-xs text-muted">
+                {relativeFromNow(n.createdAt)}
               </Text>
-              <View className="mt-1 flex-row flex-wrap items-center gap-2">
+              {unread ? (
+                <View accessible={false} className="size-2.5 rounded-full bg-link" />
+              ) : null}
+            </View>
+          }
+          footer={
+            <>
+              <View className="flex-row flex-wrap items-center gap-2">
                 <Text className="font-body-medium text-xs text-muted">
-                  {t(CATEGORY_SHORT[n.category])} · {relativeFromNow(n.createdAt)}
+                  {t(CATEGORY_SHORT[n.category])}
                 </Text>
-                {childName ? <Pill label={childName} /> : null}
+                {childName ? <Pill label={childName} rowHeight /> : null}
                 {n.mandatory ? (
-                  <Pill label={t("mobile.notifications.row.required")} icon={Lock} tone="info" />
+                  <Pill
+                    label={t("mobile.notifications.row.required")}
+                    icon={Lock}
+                    tone="info"
+                    rowHeight
+                  />
                 ) : null}
               </View>
-            </View>
-          </Pressable>
-
-          {n.actions.length > 0 && !archived ? (
-            n.actedWith ? (
-              <Pill label={t(ACTED_LABEL[n.actedWith])} tone="success" />
-            ) : (
-              <View className="flex-row gap-2 ps-13">
-                {n.actions.map((a, i) => (
-                  <Button
-                    key={a.kind}
-                    size="sm"
-                    variant={i === 0 ? "primary" : "secondary"}
-                    isDisabled={act.isPending}
-                    onPress={() => void run(a.kind)}
-                    accessibilityLabel={`${a.label}: ${title}`}
-                  >
-                    <Button.Label className="font-body-semibold">{a.label}</Button.Label>
-                  </Button>
-                ))}
-              </View>
-            )
-          ) : null}
-        </View>
+              {showActions ? (
+                n.actedWith ? (
+                  <View className="flex-row">
+                    <Pill label={t(ACTED_LABEL[n.actedWith])} tone="success" rowHeight />
+                  </View>
+                ) : (
+                  <View className="gap-2">
+                    <View className="flex-row flex-wrap gap-2">
+                      {n.actions.map((a, i) => (
+                        <Button
+                          key={a.kind}
+                          testID={`notifications.action.${a.kind}.${n.id}`}
+                          size="sm"
+                          variant={i === 0 ? "primary" : "secondary"}
+                          isDisabled={act.isPending || (!online && a.kind !== "pay")}
+                          onPress={() => void run(a.kind)}
+                          accessibilityLabel={`${a.label}: ${title}`}
+                          className="min-h-11"
+                        >
+                          {act.isPending && act.variables?.action === a.kind ? (
+                            i === 0 ? (
+                              <ButtonSpinner />
+                            ) : (
+                              <Spinner size="sm" />
+                            )
+                          ) : null}
+                          <Button.Label className="font-body-semibold">{a.label}</Button.Label>
+                        </Button>
+                      ))}
+                    </View>
+                    {!online && n.actions.some((a) => a.kind !== "pay") ? (
+                      <Text
+                        testID={`notifications.action.offline.${n.id}`}
+                        className="font-body text-xs text-muted"
+                        accessibilityLiveRegion="polite"
+                      >
+                        {t("mobile.offline.needsConnection")}
+                      </Text>
+                    ) : null}
+                  </View>
+                )
+              ) : null}
+            </>
+          }
+        />
       </SwipeableRow.Content>
     </SwipeableRow>
   );

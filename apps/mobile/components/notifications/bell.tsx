@@ -1,22 +1,31 @@
 import { useNotificationCounts } from "@academorix/api/react";
 import { router } from "expo-router";
+import { Button } from "heroui-native";
 import { Bell } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
 
 /** Header bell with the unread count; opens the inbox. The count is also in the label. */
 export function NotificationBell() {
+  const { t } = useI18n();
   const counts = useNotificationCounts();
   const unread = counts.data?.unread ?? 0;
   const badge = unread > 99 ? "99+" : String(unread);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
-      hitSlop={8}
+    <Button
+      isIconOnly
+      size="sm"
+      variant="ghost"
+      testID="notifications.bell"
+      accessibilityLabel={
+        unread > 0
+          ? t("mobile.notifications.bell.unread", { count: unread })
+          : t("mobile.header.notifications")
+      }
       onPress={() => router.push("/notifications")}
-      className="size-10 items-center justify-center rounded-full"
+      className="size-11"
     >
       <Icon as={Bell} size={22} />
       {unread > 0 ? (
@@ -29,6 +38,6 @@ export function NotificationBell() {
           </Text>
         </View>
       ) : null}
-    </Pressable>
+    </Button>
   );
 }

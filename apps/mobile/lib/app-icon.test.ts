@@ -8,7 +8,10 @@ import {
   appIconOffer,
   applyAppIcon,
   dismissAppIconOffer,
+  dropPendingAppIcon,
+  flushPendingAppIcon,
   readAppliedIcon,
+  readCurrentIcon,
   readDismissedOffers,
 } from "./app-icon";
 import type { SyncKV } from "./theme-store";
@@ -37,6 +40,22 @@ describe("app icon device state (spec 057 §3.4)", () => {
     expect(readAppliedIcon(kv)).toBe("night");
   });
 
+  it("holds a deferred choice until the app leaves the foreground", async () => {
+    const kv = memory();
+    const set = vi.fn(async () => undefined);
+    const native = { supported: true, set };
+    await applyAppIcon(kv, "paper", native, true);
+    expect(set).not.toHaveBeenCalled();
+    expect(readAppliedIcon(kv)).toBe("default");
+    expect(readCurrentIcon(kv)).toBe("paper");
+    await flushPendingAppIcon(kv, native);
+    expect(set).toHaveBeenCalledWith("paper");
+    expect(readAppliedIcon(kv)).toBe("paper");
+    expect(readCurrentIcon(kv)).toBe("paper");
+    await flushPendingAppIcon(kv, native);
+    expect(set).toHaveBeenCalledTimes(1);
+  });
+
   it("remembers dismissed offers once per variant", () => {
     const kv = memory();
     dismissAppIconOffer(kv, "paper");
@@ -44,6 +63,55 @@ describe("app icon device state (spec 057 §3.4)", () => {
     expect(readDismissedOffers(kv)).toEqual(["paper"]);
     kv.setItem("academorix.appIcon.dismissed", "{not json");
     expect(readDismissedOffers(kv)).toEqual([]);
+  });
+});
+
+describe("a waiting Android choice (R7 review)", () => {
+  it("is forgotten by a sign-out or an academy switch, so the next person never gets it", async () => {
+    const kv = memory();
+    const set = vi.fn(async () => undefined);
+    await applyAppIcon(kv, "night", { supported: true, set }, true);
+    expect(readCurrentIcon(kv)).toBe("night");
+    dropPendingAppIcon(kv);
+    expect(readCurrentIcon(kv)).toBe("default");
+    await flushPendingAppIcon(kv, { supported: true, set });
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("a switch that fails keeps the choice for the next background", async () => {
+    const kv = memory();
+    await applyAppIcon(kv, "night", { supported: true, set: vi.fn() }, true);
+    const failing = vi.fn(async () => {
+      throw new Error("native failed");
+    });
+    await expect(flushPendingAppIcon(kv, { supported: true, set: failing })).rejects.toThrow();
+    expect(readCurrentIcon(kv)).toBe("night");
+    const ok = vi.fn(async () => undefined);
+    await flushPendingAppIcon(kv, { supported: true, set: ok });
+    expect(ok).toHaveBeenCalledWith("night");
+  });
+});
+
+describe("flush discipline (R7 second review)", () => {
+  it("two overlapping flushes switch once, and a newer choice made meanwhile survives", async () => {
+    const kv = memory();
+    let release: () => void = () => undefined;
+    const set = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          release = r;
+        }),
+    );
+    const native = { supported: true, set };
+    await applyAppIcon(kv, "night", native, true);
+    const a = flushPendingAppIcon(kv, native);
+    const b = flushPendingAppIcon(kv, native);
+    // A newer tap while the switch is running.
+    await applyAppIcon(kv, "paper", native, true);
+    release();
+    await Promise.all([a, b]);
+    expect(set).toHaveBeenCalledTimes(1);
+    expect(readCurrentIcon(kv)).toBe("paper");
   });
 });
 

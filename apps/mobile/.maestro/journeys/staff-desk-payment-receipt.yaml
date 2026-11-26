@@ -1,0 +1,74 @@
+# Front desk: take payment for a payer, record cash, see the receipt, Done. Written without being run.
+# Gated by frontDesk.mobilePayments (on by default; a tenant can switch it off): when the screen shows desk.payment.noAccess
+# the steps are skipped and the flow passes. Records a real cash payment (dev-only; re-seed). Needs no enrolled Face ID.
+appId: app.academorix.mobile
+name: staff desk — take cash payment, receipt, Done
+tags: [journey, staff, front-desk, payments, dev-only]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Hessa Al Suwaidi
+      EMAIL: '${typeof EMAIL_HESSA !== "undefined" ? EMAIL_HESSA : typeof MAESTRO_EMAIL_HESSA !== "undefined" ? MAESTRO_EMAIL_HESSA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home|Today"
+    timeout: 30000
+- openLink: academorix://staff/payment
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open" # iOS "Open in Academorix?" confirmation
+- extendedWaitUntil:
+    visible:
+      id: "desk.payment.noAccess|desk.payment.search"
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible:
+        id: "desk.payment.noAccess" # flag off (or no permission): nothing to prove here
+    commands:
+      - tapOn:
+          id: "desk.payment.search"
+      - inputText: "Mansoori"
+      - hideKeyboard
+      - extendedWaitUntil:
+          visible:
+            id: 'desk\.payment\.payer\.[^.]+'
+          timeout: 20000
+          label: "No payer matches the search (seed expectation: a payer with an open invoice)"
+      - tapOn:
+          id: 'desk\.payment\.payer\.[^.]+'
+          index: 0
+      - extendedWaitUntil:
+          visible:
+            id: 'desk\.payment\.take\..*'
+          timeout: 20000
+          label: "The payer has no open invoice with an order"
+      - tapOn:
+          id: 'desk\.payment\.take\..*'
+          index: 0
+      - tapOn:
+          id: "desk.payment.method.cash"
+      - tapOn:
+          id: "desk.payment.reference"
+      - inputText: "MAESTRO-CASH"
+      - hideKeyboard
+      - tapOn:
+          id: "desk.payment.confirm"
+      - extendedWaitUntil:
+          visible:
+            id: "desk.receipt"
+          timeout: 30000
+          label: "No receipt (till closed, no permission or the server refused: see the toast)"
+      - assertVisible:
+          id: "desk.receipt.tick"
+      - assertVisible:
+          id: "desk.receipt.amount"
+      - takeScreenshot: desk-payment-01-receipt
+      - tapOn:
+          id: "desk.receipt.done"
+      - assertNotVisible:
+          id: "desk.receipt"
+- runFlow: ../subflows/sign-out-persona.yaml

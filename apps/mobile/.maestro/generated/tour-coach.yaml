@@ -633,6 +633,18 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-security-two-factor
+- openLink: academorix://security
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-security
 - openLink: academorix://settings
 - runFlow:
     when:
@@ -657,6 +669,42 @@ tags: [tour, coach]
     id: "state.error"
     optional: true
 - takeScreenshot: tour-coach-share-academy
+- openLink: academorix://shop/basket
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-shop-basket
+- openLink: academorix://shop/checkout
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-shop-checkout
+- openLink: academorix://shop
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertNotVisible:
+    id: "state.error"
+    optional: true
+- takeScreenshot: tour-coach-shop
 - openLink: academorix://stories/drafts
 - runFlow:
     when:

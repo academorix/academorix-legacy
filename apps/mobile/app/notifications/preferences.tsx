@@ -1,9 +1,4 @@
-import {
-  isApiError,
-  type CategoryView,
-  type PreferencePatch,
-  type PreferencesView,
-} from "@academorix/api";
+import { type CategoryView, type PreferencePatch, type PreferencesView } from "@academorix/api";
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
@@ -16,21 +11,30 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { ListGroup, Switch, TextField, Input, Label, FieldError } from "heroui-native";
-import { Segment } from "heroui-native-pro";
-import { Check, Lock } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { LinkButton, ListGroup, useThemeColor } from "heroui-native";
+import { ToggleButton } from "heroui-native-pro";
+import { ViewSegment } from "@/components/ui/view-segment";
+import { Lock, Moon } from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels";
 import { MarketingConsentSection } from "@/components/notifications/marketing-consent";
+import { preferenceNeedsSync } from "@/components/notifications/preference-sync-model";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useNotificationCategoryOffered } from "@/lib/modules";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -40,10 +44,17 @@ const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
  * overrides. Each change saves immediately; a failure reverts and says why.
  */
 export default function NotificationPreferences() {
+  const { t } = useI18n();
   const q = useNotificationPreferences();
   return (
     <Screen onRefresh={() => q.refetch()} contentClassName="gap-8">
-      <QueryState query={q}>{(view) => <Editor view={view} />}</QueryState>
+      {/* The tone pool behind the top of the body (academy-wide, so the accent). */}
+      <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
+        <ToneGlow testID="notificationsPrefs.glow" height={240} />
+      </View>
+      <QueryState query={q} title={t("mobile.queryState.title.preferences")}>
+        {(view) => <Editor view={view} />}
+      </QueryState>
     </Screen>
   );
 }
@@ -53,9 +64,17 @@ function Editor({ view }: { view: PreferencesView }) {
   const offered = useNotificationCategoryOffered();
   const save = useUpdateNotificationPreferences();
   const { toast } = useToast();
+  const online = useIsOnline();
+  const [lockInk] = useThemeColor(["accent-soft-foreground"]);
   const [pref, setPref] = useState<Preference>(view.preference);
   const [child, setChild] = useState<string | null>(null);
-  useEffect(() => setPref(view.preference), [view.preference]);
+  // The working copy follows the saved preference whenever the server hands over a new one
+  // (compared with the last one seen, while rendering): not an effect.
+  const [seenPreference, setSeenPreference] = useState(view.preference);
+  if (preferenceNeedsSync(seenPreference, view.preference)) {
+    setSeenPreference(view.preference);
+    setPref(view.preference);
+  }
 
   const channels = view.channels.filter((c) => c.available);
   const later = view.channels.filter((c) => !c.available).map((c) => c.label);
@@ -68,11 +87,7 @@ function Editor({ view }: { view: PreferencesView }) {
       await save.mutateAsync({ patch });
     } catch (e) {
       setPref(before);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("mobile.notifications.prefs.saveFailed"),
-      });
+      toastFailure(toast, t("mobile.notifications.prefs.saveFailed"), e);
     }
   };
 
@@ -99,7 +114,7 @@ function Editor({ view }: { view: PreferencesView }) {
   return (
     <>
       {view.children.length > 0 ? (
-        <View className="gap-3">
+        <Rise index={0} className="gap-3">
           <Eyebrow className="px-1">{t("mobile.notifications.prefs.settingsFor")}</Eyebrow>
           <View className="flex-row flex-wrap gap-2">
             <FilterChip
@@ -118,43 +133,32 @@ function Editor({ view }: { view: PreferencesView }) {
           </View>
           {child ? (
             <ListGroup className="rounded-md">
-              <ListGroup.Item
-                accessibilityRole="switch"
-                accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
-                  name: childName ?? "",
-                })}
-                accessibilityState={{ checked: !!childPref?.paused }}
-                onPress={() => {
+              <SwitchRow
+                testID="notificationsPrefs.pause"
+                title={t("mobile.notifications.prefs.pauseTitle", { name: childName ?? "" })}
+                description={t("mobile.notifications.prefs.pauseHint")}
+                selected={!!childPref?.paused}
+                disabled={!online}
+                blockRow={!online}
+                onRowPress={() => {
                   const next = structuredClone(pref);
                   next.children[child] = { ...childPref, paused: !childPref?.paused };
                   void commit({ children: { [child]: next.children[child]! } }, next);
                 }}
-              >
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">
-                    {t("mobile.notifications.prefs.pauseTitle", { name: childName ?? "" })}
-                  </ListGroup.ItemTitle>
-                  <ListGroup.ItemDescription className="font-body">
-                    {t("mobile.notifications.prefs.pauseHint")}
-                  </ListGroup.ItemDescription>
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix>
-                  <Switch
-                    isSelected={!!childPref?.paused}
-                    onSelectedChange={(v) => {
-                      const next = structuredClone(pref);
-                      next.children[child] = { ...childPref, paused: v };
-                      void commit({ children: { [child]: next.children[child]! } }, next);
-                    }}
-                    accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
-                      name: childName ?? "",
-                    })}
-                  />
-                </ListGroup.ItemSuffix>
-              </ListGroup.Item>
+                onSelectedChange={(v) => {
+                  const next = structuredClone(pref);
+                  next.children[child] = { ...childPref, paused: v };
+                  void commit({ children: { [child]: next.children[child]! } }, next);
+                }}
+                accessibilityLabel={t("mobile.notifications.prefs.pauseA11y", {
+                  name: childName ?? "",
+                })}
+              />
               {childPref ? (
                 <ListGroup.Item
+                  testID="notificationsPrefs.useDefaults"
                   accessibilityRole="button"
+                  disabled={!online}
                   accessibilityLabel={t("mobile.notifications.prefs.resetA11y", {
                     name: childName ?? "",
                   })}
@@ -173,11 +177,20 @@ function Editor({ view }: { view: PreferencesView }) {
               ) : null}
             </ListGroup>
           ) : null}
-        </View>
+        </Rise>
       ) : null}
 
-      <View className="gap-3">
+      <Rise index={1} className="gap-3">
         <Eyebrow className="px-1">{t("mobile.notifications.prefs.whatYouGet")}</Eyebrow>
+        {!online ? (
+          <Text
+            testID="notificationsPrefs.offlineNote"
+            className="px-1 font-body text-xs text-muted"
+            accessibilityLiveRegion="polite"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
         {/* shortcut: staff tasks hidden for everyone until the staff persona's Me screen (spec 054 6.6) shows them. */}
         {view.categories
@@ -185,99 +198,97 @@ function Editor({ view }: { view: PreferencesView }) {
             (cat) =>
               cat.category !== "marketing" && cat.category !== "staff" && offered(cat.category),
           )
-          .map((cat) => {
+          .map((cat, i) => {
             const paused = !!childPref?.paused && !cat.mandatory;
             return (
-              <View
+              <Rise
                 key={cat.category}
-                className={`gap-3 rounded-md border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
+                index={Math.min(i + 2, 6)}
+                className="rounded-lg border border-border bg-surface p-4"
               >
-                <View className="flex-row gap-3">
-                  <Icon as={CATEGORY_ICON[cat.category]} size={20} color="muted" />
-                  <View className="flex-1 gap-0.5">
-                    <View className="flex-row items-center gap-1.5">
-                      <Text className="font-body-semibold text-base text-foreground">
-                        {t(`notifications.category.${cat.category}`)}
-                      </Text>
-                      {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
+                {/* Dimmed here, not on the Rise: its animated opacity would override the class. */}
+                <View className={`gap-3 ${paused ? "opacity-50" : ""}`}>
+                  <View className="flex-row gap-3">
+                    <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+                      <Icon as={CATEGORY_ICON[cat.category]} size={20} />
                     </View>
-                    <Text className="font-body text-sm text-muted">
-                      {t(`notifications.category.${cat.category}.description`)}
-                    </Text>
-                  </View>
-                </View>
-                <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
-                  {channels.map((c) => {
-                    const locked = cat.locked.includes(c.channel);
-                    const on = locked || channelEnabled(pref, cat.category, c.channel, child);
-                    return (
-                      <Pressable
-                        key={c.channel}
-                        accessibilityRole="switch"
-                        accessibilityLabel={`${cat.label}, ${c.label}`}
-                        accessibilityState={{ checked: on, disabled: locked || paused }}
-                        accessibilityHint={
-                          locked ? t("mobile.notifications.prefs.alwaysOn") : undefined
-                        }
-                        disabled={locked || paused || save.isPending}
-                        onPress={() => toggleCell(cat, c.channel, !on)}
-                        className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
-                          on
-                            ? "border-foreground bg-foreground"
-                            : "border-border bg-surface-secondary"
-                        }`}
-                      >
-                        {locked ? (
-                          <Icon as={Lock} size={12} color="background" />
-                        ) : on ? (
-                          <Icon as={Check} size={12} color="background" strokeWidth={2.5} />
-                        ) : null}
-                        <Text
-                          className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
-                        >
-                          {t(CHANNEL_SHORT[c.channel])}
+                    <View className="flex-1 gap-0.5">
+                      <View className="flex-row items-center gap-1.5">
+                        <Text className="font-body-semibold text-base text-foreground">
+                          {t(`notifications.category.${cat.category}`)}
                         </Text>
-                      </Pressable>
-                    );
-                  })}
+                        {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
+                      </View>
+                      <Text className="font-body text-sm text-muted">
+                        {t(`notifications.category.${cat.category}.description`)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
+                    {channels.map((c) => {
+                      const locked = cat.locked.includes(c.channel);
+                      const on = locked || channelEnabled(pref, cat.category, c.channel, child);
+                      return locked ? (
+                        // Always on: the library toggle itself, lit and disabled, with its lock.
+                        <ToggleButton
+                          key={c.channel}
+                          testID={`notificationsPrefs.cell.${cat.category}.${c.channel}`}
+                          size="sm"
+                          isSelected
+                          isDisabled
+                          accessibilityRole="checkbox"
+                          accessibilityLabel={`${cat.label}, ${c.label}`}
+                          accessibilityState={{ selected: true, checked: true, disabled: true }}
+                          accessibilityHint={t("mobile.notifications.prefs.alwaysOn")}
+                          className="min-h-11 gap-1.5 rounded-full px-4 py-0"
+                        >
+                          <Icon as={Lock} size={14} rawColor={lockInk} />
+                          <ToggleButton.Label className="font-body-semibold text-sm">
+                            {t(CHANNEL_SHORT[c.channel])}
+                          </ToggleButton.Label>
+                        </ToggleButton>
+                      ) : (
+                        <ChoiceChip
+                          key={c.channel}
+                          testID={`notificationsPrefs.cell.${cat.category}.${c.channel}`}
+                          multiple
+                          size="touch"
+                          label={t(CHANNEL_SHORT[c.channel])}
+                          accessibilityLabel={`${cat.label}, ${c.label}`}
+                          selected={on}
+                          disabled={paused || save.isPending || !online}
+                          onPress={() => toggleCell(cat, c.channel, !on)}
+                        />
+                      );
+                    })}
+                  </View>
+                  {cat.mandatoryReason ? (
+                    <Text className="font-body text-xs text-muted">
+                      {cat.mandatory
+                        ? t("mobile.notifications.prefs.alwaysOnReason", {
+                            reason: cat.mandatoryReason,
+                          })
+                        : cat.mandatoryReason}
+                    </Text>
+                  ) : null}
+                  {!cat.mandatory && !child ? (
+                    <ViewSegment
+                      isDisabled={!online}
+                      value={pref.mode[cat.category]}
+                      onChange={(v) => {
+                        const mode = v === "digest" ? "digest" : "instant";
+                        const next = structuredClone(pref);
+                        next.mode[cat.category] = mode;
+                        void commit({ mode: { [cat.category]: mode } }, next);
+                      }}
+                      options={[
+                        { value: "instant", label: t("mobile.notifications.prefs.instant") },
+                        { value: "digest", label: t("mobile.notifications.prefs.digest") },
+                      ]}
+                    />
+                  ) : null}
                 </View>
-                {cat.mandatoryReason ? (
-                  <Text className="font-body text-xs text-muted">
-                    {cat.mandatory
-                      ? t("mobile.notifications.prefs.alwaysOnReason", {
-                          reason: cat.mandatoryReason,
-                        })
-                      : cat.mandatoryReason}
-                  </Text>
-                ) : null}
-                {!cat.mandatory && !child ? (
-                  <Segment
-                    value={pref.mode[cat.category]}
-                    onValueChange={(v: string) => {
-                      const mode = v === "digest" ? "digest" : "instant";
-                      const next = structuredClone(pref);
-                      next.mode[cat.category] = mode;
-                      void commit({ mode: { [cat.category]: mode } }, next);
-                    }}
-                  >
-                    <Segment.Group>
-                      <Segment.ScrollView>
-                        <Segment.Indicator />
-                        <Segment.Item value="instant">
-                          <Segment.Label className="font-body-semibold">
-                            {t("mobile.notifications.prefs.instant")}
-                          </Segment.Label>
-                        </Segment.Item>
-                        <Segment.Item value="digest">
-                          <Segment.Label className="font-body-semibold">
-                            {t("mobile.notifications.prefs.digest")}
-                          </Segment.Label>
-                        </Segment.Item>
-                      </Segment.ScrollView>
-                    </Segment.Group>
-                  </Segment>
-                ) : null}
-              </View>
+              </Rise>
             );
           })}
         {later.length ? (
@@ -287,29 +298,42 @@ function Editor({ view }: { view: PreferencesView }) {
             })}
           </Text>
         ) : null}
-      </View>
+      </Rise>
 
-      {!child ? <MarketingConsentSection /> : null}
+      {!child ? (
+        <Rise index={6}>
+          <MarketingConsentSection />
+        </Rise>
+      ) : null}
 
-      {!child ? <Timing pref={pref} onCommit={commit} /> : null}
+      {!child ? (
+        <Rise index={6}>
+          <Timing pref={pref} online={online} onCommit={commit} />
+        </Rise>
+      ) : null}
 
-      <Pressable
-        accessibilityRole="button"
+      <LinkButton
+        size="sm"
+        testID="notificationsPrefs.push"
         accessibilityLabel={pushLabel}
         onPress={() => router.push("/notifications/push")}
-        className="px-1"
+        className="h-auto min-h-11 self-start px-1"
       >
-        <Text className="font-body-semibold text-sm text-link">{pushLabel}</Text>
-      </Pressable>
+        <LinkButton.Label className="font-body-semibold text-sm text-link">
+          {pushLabel}
+        </LinkButton.Label>
+      </LinkButton>
     </>
   );
 }
 
 function Timing({
   pref,
+  online,
   onCommit,
 }: {
   pref: Preference;
+  online: boolean;
   onCommit: (patch: PreferencePatch, next: Preference) => Promise<void>;
 }) {
   const { t } = useI18n();
@@ -335,53 +359,67 @@ function Timing({
   return (
     <View className="gap-3">
       <Eyebrow className="px-1">{t("mobile.notifications.prefs.timing")}</Eyebrow>
+      {!online ? (
+        <Text className="px-1 font-body text-xs text-muted" accessibilityLiveRegion="polite">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <ListGroup className="rounded-md">
-        <ListGroup.Item
-          accessibilityRole="switch"
+        <SwitchRow
+          testID="notificationsPrefs.quietHours"
+          title={t("mobile.notifications.prefs.quietHours")}
+          description={t("mobile.notifications.prefs.quietHoursHint")}
+          selected={pref.quietHours.enabled}
+          disabled={!online}
+          blockRow={!online}
+          onRowPress={() => saveQuiet(start, end, !pref.quietHours.enabled)}
+          onSelectedChange={(v) => saveQuiet(start, end, v)}
           accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
-          accessibilityState={{ checked: pref.quietHours.enabled }}
-          onPress={() => saveQuiet(start, end, !pref.quietHours.enabled)}
-        >
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("mobile.notifications.prefs.quietHours")}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {t("mobile.notifications.prefs.quietHoursHint")}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              isSelected={pref.quietHours.enabled}
-              onSelectedChange={(v) => saveQuiet(start, end, v)}
-              accessibilityLabel={t("mobile.notifications.prefs.quietHours")}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
+        />
       </ListGroup>
+      {pref.quietHours.enabled ? (
+        <View className="flex-row items-center gap-2 px-1">
+          <Icon as={Moon} size={16} color="muted" />
+          <Text
+            testID="notificationsPrefs.quietWindow"
+            className="font-body-medium text-sm text-muted"
+          >
+            {t("mobile.notifications.prefs.quietWindow", {
+              start: pref.quietHours.start,
+              end: pref.quietHours.end,
+            })}
+          </Text>
+        </View>
+      ) : null}
       {pref.quietHours.enabled ? (
         <View className="flex-row gap-3">
           <ClockField
+            id="from"
             label={t("mobile.notifications.prefs.from")}
             value={start}
             onChange={setStart}
             onDone={() => saveQuiet()}
+            disabled={!online}
             valid={valid(start)}
           />
           <ClockField
+            id="until"
             label={t("mobile.notifications.prefs.until")}
             value={end}
             onChange={setEnd}
             onDone={() => saveQuiet()}
+            disabled={!online}
             valid={valid(end)}
           />
         </View>
       ) : null}
       <ClockField
+        id="digestAt"
         label={t("mobile.notifications.prefs.digestAt")}
         value={digestAt}
         onChange={setDigestAt}
         valid={valid(digestAt)}
+        disabled={!online}
         onDone={() => {
           if (valid(digestAt)) void onCommit({ digestAt }, { ...pref, digestAt });
         }}
@@ -391,15 +429,19 @@ function Timing({
           {t("mobile.notifications.prefs.timesIn", { zone: pref.timezone.replace("_", " ") })}
         </Text>
         {zone && zone !== pref.timezone ? (
-          <Pressable
-            accessibilityRole="button"
+          <LinkButton
+            size="sm"
             accessibilityLabel={t("mobile.notifications.prefs.useZoneA11y", { zone })}
             onPress={() => void onCommit({ timezone: zone }, { ...pref, timezone: zone })}
+            className="h-auto min-h-11 self-start px-0"
+            hitSlop={14}
+            isDisabled={!online}
+            testID="notificationsPrefs.useZone"
           >
-            <Text className="font-body-semibold text-xs text-link">
+            <LinkButton.Label className="font-body-semibold text-xs text-link">
               {t("mobile.notifications.prefs.useZone", { zone: zone.replace("_", " ") })}
-            </Text>
-          </Pressable>
+            </LinkButton.Label>
+          </LinkButton>
         ) : null}
       </View>
     </View>
@@ -407,32 +449,36 @@ function Timing({
 }
 
 function ClockField({
+  id,
   label,
   value,
   onChange,
   onDone,
   valid,
+  disabled = false,
 }: {
+  id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   onDone: () => void;
   valid: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
   return (
-    <TextField isInvalid={!valid} className="flex-1">
-      <Label className="font-body-semibold">{label}</Label>
-      <Input
-        value={value}
-        onChangeText={onChange}
-        onEndEditing={onDone}
-        placeholder={t("mobile.notifications.prefs.clockPlaceholder")}
-        keyboardType="numbers-and-punctuation"
-        maxLength={5}
-        accessibilityLabel={t("mobile.notifications.prefs.clockA11y", { label })}
-      />
-      <FieldError>{t("mobile.notifications.prefs.clockError")}</FieldError>
-    </TextField>
+    <FormField
+      disabled={disabled}
+      label={label}
+      className="flex-1"
+      invalid={!valid}
+      error={t("mobile.notifications.prefs.clockError")}
+      testID={`notificationsPrefs.clock.${id}`}
+      value={value}
+      onChangeText={onChange}
+      placeholder={t("mobile.notifications.prefs.clockPlaceholder")}
+      accessibilityLabel={t("mobile.notifications.prefs.clockA11y", { label })}
+      inputProps={{ onEndEditing: onDone, keyboardType: "numbers-and-punctuation", maxLength: 5 }}
+    />
   );
 }

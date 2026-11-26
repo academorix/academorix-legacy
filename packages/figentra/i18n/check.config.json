@@ -141,6 +141,7 @@
       "why": "no t(\"key\") or <T k=\"key\"> literal call at the time of writing (checked by scanning with the check's own usedKeys). A new app or package that starts calling t() against these locales is added to keyDirs in the same change."
     }
   ],
+  "devOnlyFiles": ["apps/mobile/app/kit.tsx"],
   "shellFiles": [
     "apps/mobile/app/coach/_layout.tsx",
     "apps/mobile/app/family/_layout.tsx",

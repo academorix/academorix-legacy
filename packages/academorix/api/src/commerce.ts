@@ -225,6 +225,12 @@ export interface OrderView extends Omit<Order, "lines"> {
   issuer: IssuerView | null;
   /** Still refundable (paid − refunds that aren't rejected). */
   refundable: Money;
+  /**
+   * Only on the answer to `recordDeskPayment`: what the till recorded for THIS desk payment, cash
+   * rounding included (integer minor units). The desk receipt shows it and nothing else; the order's
+   * `paidAtDesk` is the invoice's cumulative desk credit and leaves the rounding out.
+   */
+  deskTaken?: Money;
   can: {
     pay: boolean;
     requestRefund: boolean;

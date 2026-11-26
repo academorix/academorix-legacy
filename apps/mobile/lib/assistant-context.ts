@@ -13,6 +13,11 @@
  *     known `kind`. A label or topic that itself reads as medical/safeguarding is dropped.
  */
 
+import {
+  ASSISTANT_SENSITIVE_KEY_PATTERN,
+  ASSISTANT_SENSITIVE_TEXT_PATTERN,
+} from "@academorix/domain";
+
 import type { AcademorixMessageKey, T } from "./message";
 
 export type AssistantPersona = "coach" | "family" | "athlete";
@@ -21,18 +26,11 @@ export type AssistantPersona = "coach" | "family" | "athlete";
 export const PRIVATE_SEGMENTS: readonly string[] = ["safety", "medical", "cases"];
 
 /**
- * Keys that are medical or safeguarding. Deliberately broad (substring match): a false
- * positive costs a missing field, a false negative leaks a child's health or welfare data.
+ * Keys that are medical or safeguarding, and the same vocabulary for free text: one list, shared
+ * with the backend (`@academorix/domain`, FS-5), re-exported here under the phone's own names.
  */
-export const SENSITIVE_PATTERN =
-  /medic|allerg|injur|concern|safeguard|case|incident|disclos|diagnos|health|condition|welfare|safety|wellbeing/i;
-
-/**
- * The same vocabulary for free text (labels, topics), on word boundaries so a name such as
- * "Casey" survives while "Omar – injury update" does not.
- */
-export const SENSITIVE_TEXT_PATTERN =
-  /\b(medic\w*|allerg\w*|injur\w*|concerns?|safeguard\w*|cases?|incidents?|disclos\w*|diagnos\w*|health\w*|conditions?|welfare|safety|wellbeing)\b/i;
+export const SENSITIVE_PATTERN = ASSISTANT_SENSITIVE_KEY_PATTERN;
+export const SENSITIVE_TEXT_PATTERN = ASSISTANT_SENSITIVE_TEXT_PATTERN;
 
 /** The record kinds the assistant may know about. */
 export const RECORD_KINDS = [

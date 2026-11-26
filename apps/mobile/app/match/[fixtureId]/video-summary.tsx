@@ -53,7 +53,7 @@ export default function VideoSummaryScreen() {
       : (f?.competitionName ?? null);
   const date = f ? weekdayDayMonth(new Date(f.startsAt)) : null;
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.videoSummary")}>
       {(s) => {
         const cards = summaryCards(s.matches);
         return (

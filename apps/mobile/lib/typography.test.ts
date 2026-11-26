@@ -45,6 +45,27 @@ describe("applyScriptTypography on native", () => {
       }
   });
 
+  it("the four HeroUI weight variables follow the script (c-list 29)", () => {
+    const font = (script: "latin" | "arabic" | "cyrillic") => {
+      calls.length = 0;
+      applyScriptTypography(script);
+      return calls[0] as Record<string, string>;
+    };
+    expect(font("latin")["--font-semibold"]).toBe("Barlow_600SemiBold");
+    // Tajawal has no 600: semibold takes 700, like the body roles.
+    expect(font("arabic")["--font-semibold"]).toBe("Tajawal_700Bold");
+    expect(font("arabic")["--font-medium"]).toBe("Tajawal_500Medium");
+    expect(font("cyrillic")["--font-normal"]).toBe("Roboto_400Regular");
+    // Each equals its body role in every script.
+    for (const s of ["latin", "arabic", "cyrillic"] as const) {
+      const v = font(s);
+      expect(v["--font-normal"]).toBe(v["--font-body"]);
+      expect(v["--font-medium"]).toBe(v["--font-body-medium"]);
+      expect(v["--font-semibold"]).toBe(v["--font-body-semibold"]);
+      expect(v["--font-bold"]).toBe(v["--font-body-bold"]);
+    }
+  });
+
   it("Arabic zeroes every tracking step", () => {
     applyScriptTypography("arabic");
     expect(calls[0]?.["--tracking-wide"]).toBe(0);

@@ -33,13 +33,13 @@ export default function PublishedFormScreen() {
   );
   const locales = useMemo(() => [locale, "en"], [locale]);
 
-  if (!q.data) return <QueryPending query={q} rows={4} />;
+  if (!q.data) return <QueryPending query={q} rows={4} title={t("mobile.queryState.title.form")} />;
   const doc = q.data.document as StoredForm;
 
   return (
-    <Screen>
+    <Screen testID="form.root">
       <Stack.Screen options={{ title: localize(doc.title, locales) ?? t("mobile.header.form") }} />
-      <View className="gap-1">
+      <View testID="form.version" className="gap-1">
         <Text className="font-body text-sm text-muted">
           {t("mobile.forms.stored.version", { version: q.data.version })}
         </Text>

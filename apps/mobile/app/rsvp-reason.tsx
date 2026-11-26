@@ -1,14 +1,23 @@
 import { useEvent } from "@academorix/api/react";
 import { type Id } from "@academorix/domain";
 import { Button, TextArea } from "heroui-native";
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
 import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/components/commerce/feedback";
+import { sendReason } from "@/components/family/rsvp-reason-model";
 import { useRsvpAction } from "@/components/family/use-rsvp-action";
 import { QueryPending } from "@/components/ui/screen";
 import { SheetHeader } from "@/components/ui/sheet-header";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { Face } from "@/components/ui/staff-avatar";
+import { dayLabel, time } from "@/lib/format";
+import { programmeOf } from "@/lib/programme";
 
 /**
  * Native formSheet route for the RSVP cancellation reason on Android.
@@ -57,26 +66,71 @@ function RsvpReasonForm({
 }) {
   const { t } = useI18n();
   const q = useEvent(eventId);
-  useRsvpAction();
-
   // Find the athlete's RSVP to get the first name
   const rsvp = q.data?.rsvps.find((r) => r.athleteId === athleteId);
   const firstName = rsvp?.athlete.firstName ?? "…";
   const whoKind = self ? "self" : "other";
   const cantTitle = t("mobile.family.rsvp.cantMakeItTitle", { who: whoKind, name: firstName });
 
-  if (!q.data) return <QueryPending query={q} rows={2} />;
+  const [saved, setSaved] = useState(false);
+  // The sheet closes a moment after the tick, so the answer is seen to be saved.
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+    },
+    [],
+  );
+
+  if (!q.data) return <QueryPending query={q} rows={2} title={t("mobile.queryState.title.rsvp")} />;
+  const event = q.data.event;
 
   return (
-    <View className="gap-4 p-6 pb-8">
+    <View className="gap-4 overflow-hidden p-6 pb-8">
+      <ToneGlow programme={event.sportKey} height={200} />
       <SheetHeader title={cantTitle} subtitle={t("mobile.family.rsvp.letCoachesKnow")} />
-      <ReasonField
-        eventId={eventId}
-        athleteId={athleteId}
-        firstName={firstName}
-        self={self}
-        version={rsvp?.version}
+      <StripeRow
+        testID="rsvp-reason.context"
+        programme={programmeOf(event.sportKey)}
+        title={event.title}
+        subtitle={`${dayLabel(event.startsAt)} · ${time(event.startsAt)}`}
+        leading={
+          rsvp ? (
+            <Face
+              kind="athlete"
+              size="sm"
+              firstName={rsvp.athlete.firstName}
+              lastName={rsvp.athlete.lastName}
+              photoUrl={rsvp.athlete.photoUrl}
+              seed={rsvp.athlete.id}
+              sportKey={event.sportKey}
+            />
+          ) : undefined
+        }
       />
+      {saved ? (
+        <View testID="rsvp-reason.saved" className="items-center gap-3 py-6">
+          <SuccessTick
+            size={72}
+            label={t("mobile.event.reason.saved")}
+            onDone={() => {
+              closeTimer.current = setTimeout(() => router.back(), 600);
+            }}
+          />
+          <Text className="font-body-semibold text-base text-foreground">
+            {t("mobile.event.reason.saved")}
+          </Text>
+        </View>
+      ) : (
+        <ReasonField
+          eventId={eventId}
+          athleteId={athleteId}
+          firstName={firstName}
+          self={self}
+          version={rsvp?.version}
+          onSaved={() => setSaved(true)}
+        />
+      )}
     </View>
   );
 }
@@ -87,6 +141,7 @@ function ReasonField({
   firstName,
   self,
   version,
+  onSaved,
 }: {
   eventId: Id<"event">;
   athleteId: Id<"athlete">;
@@ -94,24 +149,38 @@ function ReasonField({
   self: boolean;
   /** The invitation's version when this sheet opened. */
   version: number | undefined;
+  /** The answer was sent (or queued offline): the sheet shows it saved, then closes. */
+  onSaved: () => void;
 }) {
   const { t } = useI18n();
   const { respond } = useRsvpAction();
+  const { toast } = useToast();
   const [reason, setReason] = useState("");
+  const [sending, setSending] = useState(false);
   const valid = reason.trim().length > 0;
 
   const submit = () => {
-    if (!valid) return;
-    void respond({
-      eventId,
-      athleteId,
-      athleteName: firstName,
-      status: "cancelled",
-      note: reason.trim(),
-      self,
-      ...(version !== undefined ? { expectedVersion: version } : {}),
+    if (!valid || sending) return;
+    setSending(true);
+    // A failed write keeps the sheet open (the toast says why) and the button enabled again, with
+    // the typed reason kept, so a retry sends the same request (F12).
+    void sendReason(
+      reason,
+      (note) =>
+        respond({
+          eventId,
+          athleteId,
+          athleteName: firstName,
+          status: "cancelled",
+          note,
+          self,
+          ...(version !== undefined ? { expectedVersion: version } : {}),
+        }),
+      (e) => toastFailure(toast, t("mobile.labels.rsvp.toast.failed"), e),
+    ).then((outcome) => {
+      setSending(false);
+      if (outcome === "saved") onSaved();
     });
-    router.back();
   };
 
   return (
@@ -128,7 +197,7 @@ function ReasonField({
       />
       <Button
         variant="danger"
-        isDisabled={!valid}
+        isDisabled={!valid || sending}
         onPress={submit}
         testID="rsvp-reason-submit"
         accessibilityLabel={t("mobile.family.rsvp.cancelRsvp")}

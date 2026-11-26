@@ -3,16 +3,22 @@ import { useAthleteGoals } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
-import { Plus } from "lucide-react-native";
+import { CloudOff, Plus, WifiOff } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
+import { Rise } from "@/components/ui/rise";
 import { Section } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 
 import { openGoalForm } from "./goal-form";
+import { goalsSectionView } from "./goals-section-model";
 import { GoalRow } from "./goal-row";
 
 /** Where a goal opens: inside the athlete's Goals tab, or the shared root route. */
@@ -41,12 +47,15 @@ export function GoalsList({
   onOpen,
   onNew,
   pastOpenByDefault = false,
+  firstIndex = 0,
 }: {
   data: AthleteGoals;
   onOpen: GoalHref;
   /** Null when the viewer can neither propose nor create. */
   onNew: (() => void) | null;
   pastOpenByDefault?: boolean;
+  /** Where this list starts in the screen's arrival order (a poster above it takes the first). */
+  firstIndex?: number;
 }) {
   const { t } = useI18n();
   const [pastOpen, setPastOpen] = useState(pastOpenByDefault);
@@ -69,42 +78,48 @@ export function GoalsList({
 
   return (
     <View className="gap-6">
-      <Section
-        title={t("mobile.goals.section.current")}
-        action={onNew ? newLabel : undefined}
-        onAction={onNew ?? undefined}
-        actionTestID="goals.propose"
-      >
-        <Text className="px-1 font-body text-xs text-muted">
-          {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
-        </Text>
-        {current.length ? (
-          <View className="gap-2.5">
-            {current.map((g) => (
-              <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
-            ))}
-          </View>
-        ) : (
-          <Text className="px-1 font-body text-sm text-muted">{t("mobile.goals.noCurrent")}</Text>
-        )}
-      </Section>
-
-      {data.past.length ? (
+      <Rise index={firstIndex}>
         <Section
-          title={t("mobile.goals.section.past")}
-          action={
-            pastOpen ? t("mobile.goals.hide") : t("mobile.goals.show", { count: data.past.length })
-          }
-          onAction={() => setPastOpen((o) => !o)}
+          title={t("mobile.goals.section.current")}
+          action={onNew ? newLabel : undefined}
+          onAction={onNew ?? undefined}
+          actionTestID="goals.propose"
         >
-          {pastOpen ? (
+          <Text className="px-1 font-body text-xs text-muted">
+            {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
+          </Text>
+          {current.length ? (
             <View className="gap-2.5">
-              {data.past.map((g) => (
+              {current.map((g) => (
                 <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
               ))}
             </View>
-          ) : null}
+          ) : (
+            <Text className="px-1 font-body text-sm text-muted">{t("mobile.goals.noCurrent")}</Text>
+          )}
         </Section>
+      </Rise>
+
+      {data.past.length ? (
+        <Rise index={firstIndex + 1}>
+          <Section
+            title={t("mobile.goals.section.past")}
+            action={
+              pastOpen
+                ? t("mobile.goals.hide")
+                : t("mobile.goals.show", { count: data.past.length })
+            }
+            onAction={() => setPastOpen((o) => !o)}
+          >
+            {pastOpen ? (
+              <View className="gap-2.5">
+                {data.past.map((g) => (
+                  <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
+                ))}
+              </View>
+            ) : null}
+          </Section>
+        </Rise>
       ) : null}
     </View>
   );
@@ -116,25 +131,74 @@ export function GoalsList({
  */
 export function ProfileGoalsSection({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { t } = useI18n();
-  const q = useAthleteGoals(athleteId);
-  if (q.isError) return null;
+  const online = useIsOnline();
+  const moduleOn = useModuleOn("goals");
+  // With the module off nothing is asked (the read would only be refused).
+  const q = useAthleteGoals(moduleOn ? athleteId : null);
   const data = q.data;
+  const view = goalsSectionView(moduleOn, q, online);
+  // Off or refused: nothing (F41). A real failure says so (with Try again); loading is the skeleton.
+  if (view === "hidden") return null;
+  if (!data && view === "error") {
+    const copy = ERROR_COPY[errorKind(q.error, online)];
+    return (
+      <Section title={t("mobile.goals.section.goals")}>
+        <Notice
+          testID="goals.failed"
+          tone={online ? "danger" : "warning"}
+          icon={online ? CloudOff : WifiOff}
+          role="alert"
+          title={t("mobile.queryState.title.goals")}
+          {...(copy.action === "retry"
+            ? {
+                action: (
+                  <Button
+                    testID="goals.retry"
+                    variant="secondary"
+                    size="sm"
+                    className="min-h-11 self-start"
+                    accessibilityLabel={t("mobile.queryState.retry")}
+                    onPress={() => void q.refetch()}
+                  >
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.queryState.retry")}
+                    </Button.Label>
+                  </Button>
+                ),
+              }
+            : {})}
+        >
+          {t(copy.descriptionKey)}
+        </Notice>
+      </Section>
+    );
+  }
   const onNew =
     data && (data.can.create || data.can.propose) ? () => openGoalForm(athleteId) : null;
   return !data ? (
     <Section title={t("mobile.goals.section.goals")}>
-      <Skeleton className="h-20 w-full rounded-md" />
+      <Skeleton testID="goals.loading" className="h-20 w-full rounded-md" />
     </Section>
   ) : !data.current.length && !data.past.length ? (
     <Section title={t("mobile.goals.section.goals")}>
       <View className="gap-3 rounded-md border border-border bg-surface p-4">
-        <Text className="font-body text-sm text-muted">
-          {t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
+        <Empty
+          compact
+          testID="goals.empty"
+          pictogram="athlete"
+          title={t("mobile.goals.empty.title")}
+          description={t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
             name: data.athleteName.split(" ")[0] ?? data.athleteName,
           })}
-        </Text>
+        />
         {onNew ? (
-          <Button variant="secondary" size="sm" onPress={onNew} className="self-start">
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={onNew}
+            className="min-h-11 self-center"
+            testID="goals.propose"
+          >
             <Icon as={Plus} size={14} />
             <Button.Label className="font-body-semibold">
               {data.can.create ? t("mobile.goals.create") : t("mobile.goals.propose")}

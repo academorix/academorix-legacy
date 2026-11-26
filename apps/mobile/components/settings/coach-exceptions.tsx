@@ -6,7 +6,7 @@ import {
 } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Button, ListGroup } from "heroui-native";
-import { Segment } from "heroui-native-pro";
+import { ViewSegment } from "@/components/ui/view-segment";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
@@ -62,7 +62,7 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
       <Text className="px-1 font-body text-sm text-muted">
         {t("mobile.availability.exceptions.hint")}
       </Text>
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.coachExceptions")}>
         {(d) =>
           d.exceptions.length ? (
             <ListGroup className="rounded-md">
@@ -132,26 +132,14 @@ export function CoachExceptions({ staffId }: { staffId: Id<"staff"> }) {
           minimumDate={from}
           onChange={setUntil}
         />
-        <Segment
+        <ViewSegment<AvailabilityExceptionReason>
           value={reason}
-          onValueChange={(v: string) => {
-            void Haptics.selectionAsync();
-            setReason(v as AvailabilityExceptionReason);
-          }}
-        >
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              {REASONS.map((r) => (
-                <Segment.Item key={r} value={r}>
-                  <Segment.Label className="font-body-semibold">
-                    {t(`mobile.availability.exceptions.reason.${r}`)}
-                  </Segment.Label>
-                </Segment.Item>
-              ))}
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
+          onChange={setReason}
+          options={REASONS.map((r) => ({
+            value: r,
+            label: t(`mobile.availability.exceptions.reason.${r}`),
+          }))}
+        />
         <Button
           size="md"
           variant="secondary"

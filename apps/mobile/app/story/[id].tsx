@@ -10,7 +10,6 @@ import {
   AppState,
   BackHandler,
   I18nManager,
-  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -29,7 +28,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePrimerOffer } from "@/components/notifications/push-primer";
 import { ProgressBars } from "@/components/story/progress-bars";
-import { Icon } from "@/components/ui/icon";
+import { ChromeIconButton } from "@/components/story/chrome";
+import { AlwaysDark } from "@/components/story/dark";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n, useScript } from "@/lib/i18n";
 import { routeOn } from "@/lib/modules";
 import { arabicTextStyle } from "@/lib/typography";
@@ -39,7 +40,7 @@ import { FIRST_TAB_STORIES, MOBILE_STORIES } from "@/walkthroughs/stories";
 import { useStories } from "@/walkthroughs/use-stories";
 
 /*
- * The Story Screen (spec 053 Requirement 5): a full-screen story with a progress bar per slide,
+ * The Story Screen (spec 053 Requirement 5), always dark: a full-screen story with a progress bar per slide,
  * a 5 s auto-advance, press-and-hold to pause, tap the leading / trailing third (mirrored in
  * RTL), horizontal swipe, swipe down or the cross to skip. No auto-advance under VoiceOver or
  * TalkBack, while the text is being scrolled or the app is in the background.
@@ -49,6 +50,14 @@ type Trigger = "first_visit" | "settings";
 type Advance = "auto" | "tap" | "swipe" | "button" | "a11y";
 
 export default function StoryScreen() {
+  return (
+    <AlwaysDark>
+      <StoryScreenBody />
+    </AlwaysDark>
+  );
+}
+
+function StoryScreenBody() {
   const { id, trigger: rawTrigger } = useLocalSearchParams<{ id: string; trigger?: string }>();
   const trigger: Trigger = rawTrigger === "first_visit" ? "first_visit" : "settings";
   const { t } = useI18n();
@@ -220,7 +229,7 @@ export default function StoryScreen() {
     }),
   );
 
-  if (!story || !available) return <View className="flex-1 bg-background" />;
+  if (!story || !available) return <View className="flex-1 bg-night" />;
 
   const slide = story.slides[index]!;
   const cta =
@@ -244,22 +253,19 @@ export default function StoryScreen() {
   };
 
   return (
-    <GestureHandlerRootView className="flex-1 bg-background" testID="story.root">
+    <GestureHandlerRootView className="flex-1 bg-night" testID="story.root">
+      <ToneGlow height={320} />
       <View
         className="flex-row items-center gap-3 px-4 pb-2"
         style={{ paddingTop: insets.top + 8 }}
       >
         <ProgressBars count={count} current={index} progress={progress} steps={reduceMotion} />
-        <Pressable
+        <ChromeIconButton
           testID="story.skip"
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.story.skip")}
-          hitSlop={8}
+          icon={X}
+          label={t("mobile.story.skip")}
           onPress={() => finish("skipped", "skip")}
-          className="size-11 items-center justify-center"
-        >
-          <Icon as={X} size={24} />
-        </Pressable>
+        />
       </View>
 
       <GestureDetector gesture={gesture}>
@@ -282,7 +288,7 @@ export default function StoryScreen() {
           }
         >
           <View
-            className="aspect-[4/3] w-full max-w-[480px] items-center justify-center self-center rounded-xl bg-surface"
+            className="aspect-[4/3] w-full max-w-[480px] items-center justify-center self-center overflow-hidden rounded-xl border border-chalk/10 bg-ink/40"
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
@@ -291,7 +297,7 @@ export default function StoryScreen() {
           <Text
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            className="font-heading-bold text-3xl text-foreground"
+            className="font-heading-bold text-3xl text-chalk"
             style={arabicTextStyle(script, 40)}
           >
             {title}
@@ -302,7 +308,7 @@ export default function StoryScreen() {
             onScrollEndDrag={() => setScrolling(false)}
             onMomentumScrollEnd={() => setScrolling(false)}
           >
-            <Text className="font-body text-lg text-muted" style={arabicTextStyle(script, 30)}>
+            <Text className="font-body text-lg text-chalk/80" style={arabicTextStyle(script, 30)}>
               {body}
             </Text>
           </ScrollView>

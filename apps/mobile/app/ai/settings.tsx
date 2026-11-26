@@ -21,8 +21,7 @@ import {
 import { aiProviderStatusKind, type AiProviderStatusKind } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { router } from "expo-router";
-import { Button, Switch } from "heroui-native";
-import { Segment } from "heroui-native-pro";
+import { Button, Spinner } from "heroui-native";
 import {
   ChartNoAxesColumn,
   MessageSquare,
@@ -32,17 +31,21 @@ import {
 } from "lucide-react-native";
 import { ScrollView, Text, View } from "react-native";
 
+import { NeedsConnection, ReadFailed } from "@/components/ai/read-failed";
+import { toastFailure } from "@/components/commerce/feedback";
 import { AiMark } from "@/components/ui/ai-mark";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
+import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { ViewSegment } from "@/components/ui/view-segment";
+import { useIsOnline } from "@/lib/connectivity";
 import { relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
-
-const errorMessage = (e: unknown): string | undefined =>
-  e instanceof Error ? e.message : undefined;
 
 /*
  * The Sidekick settings on mobile (plan ai-full-scope §4; Coach / Parent / Sidekick artboards), a
@@ -66,14 +69,9 @@ export default function SidekickSettingsSheet() {
       </View>
       {q.data ? (
         <Body settings={q.data} />
-      ) : q.isError ? (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">
-          {errorMessage(q.error) ?? t("mobile.ai.settings.loadFailed")}
-        </Text>
       ) : (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
-          {t("mobile.ai.settings.loading")}
-        </Text>
+        // Loading, offline or failed: the shared state names what did not load and offers Try again.
+        <QueryPending query={q} rows={3} title={t("mobile.queryState.title.aiSettings")} />
       )}
     </ScrollView>
   );
@@ -83,20 +81,13 @@ function Body({ settings }: { settings: SidekickSettings }) {
   const { t } = useI18n();
   const track = useTrack();
   const { toast } = useToast();
+  const online = useIsOnline();
   const set = useSetAiPreferences();
   const reset = useResetAiHints();
   // Outside assistants: a guardian's Connected apps, only from the server's features answer.
   const connectors = !!useAssistantAvailability(settings.guardian).data?.features?.connectors;
   const p = settings.preferences;
-  const failed = (e: unknown) => {
-    const description = errorMessage(e);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    toast.show({
-      variant: "danger",
-      label: t("mobile.ai.settings.saveFailed"),
-      ...(description ? { description } : {}),
-    });
-  };
+  const failed = (e: unknown) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e);
 
   const save = (
     input: Parameters<typeof set.mutate>[0],
@@ -122,12 +113,14 @@ function Body({ settings }: { settings: SidekickSettings }) {
 
   return (
     <>
+      {!online ? <NeedsConnection testID="ai-settings-offline" /> : null}
       {p ? (
         <View className="gap-4">
           <Eyebrow>{t("mobile.ai.settings.answers")}</Eyebrow>
           <Choice<AiTone>
             label={t("mobile.ai.settings.tone")}
             value={p.tone}
+            disabled={!online}
             options={[
               ["friendly", "mobile.ai.settings.tone.friendly"],
               ["formal", "mobile.ai.settings.tone.formal"],
@@ -137,6 +130,7 @@ function Body({ settings }: { settings: SidekickSettings }) {
           <Choice<AiLength>
             label={t("mobile.ai.settings.length")}
             value={p.length}
+            disabled={!online}
             options={[
               ["short", "mobile.ai.settings.length.short"],
               ["detailed", "mobile.ai.settings.length.detailed"],
@@ -146,6 +140,7 @@ function Body({ settings }: { settings: SidekickSettings }) {
           <Choice<AiReplyLanguage>
             label={t("mobile.ai.settings.language")}
             value={p.language}
+            disabled={!online}
             options={[
               ["auto", "mobile.ai.settings.language.auto"],
               ["en", "mobile.ai.settings.language.en"],
@@ -162,6 +157,7 @@ function Body({ settings }: { settings: SidekickSettings }) {
           label={t("mobile.ai.settings.dictation")}
           hint={t("mobile.ai.settings.dictationHint")}
           value={settings.dictation}
+          disabled={!online}
           onChange={(on) => save({ dictation: on }, "dictation", on ? "on" : "off")}
         />
       ) : null}
@@ -172,12 +168,14 @@ function Body({ settings }: { settings: SidekickSettings }) {
             label={t("mobile.ai.settings.suggest")}
             hint={t("mobile.ai.settings.suggestHint")}
             value={settings.suggestHints}
+            disabled={!online}
             onChange={(on) => save({ suggestHints: on }, "suggest_hints", on ? "on" : "off")}
           />
           <Button
             size="sm"
             variant="secondary"
-            className="self-start"
+            className="min-h-11 self-start"
+            isDisabled={reset.isPending || !online}
             accessibilityLabel={t("mobile.ai.settings.resetHints")}
             onPress={() =>
               reset.mutate(undefined, {
@@ -241,11 +239,13 @@ function Body({ settings }: { settings: SidekickSettings }) {
 function Choice<V extends string>({
   label,
   value,
+  disabled = false,
   options,
   onChange,
 }: {
   label: string;
   value: V;
+  disabled?: boolean;
   options: readonly (readonly [V, AcademorixMessageKey])[];
   onChange: (v: V) => void;
 }) {
@@ -253,18 +253,13 @@ function Choice<V extends string>({
   return (
     <View className="gap-2">
       <Text className="font-body-medium text-sm text-foreground">{label}</Text>
-      <Segment value={value} onValueChange={(v: string) => onChange(v as V)}>
-        <Segment.Group>
-          <Segment.ScrollView>
-            <Segment.Indicator />
-            {options.map(([v, key]) => (
-              <Segment.Item key={v} value={v}>
-                <Segment.Label className="font-body-semibold">{t(key)}</Segment.Label>
-              </Segment.Item>
-            ))}
-          </Segment.ScrollView>
-        </Segment.Group>
-      </Segment>
+      <ViewSegment<V>
+        accessibilityLabel={label}
+        value={value}
+        isDisabled={disabled}
+        onChange={onChange}
+        options={options.map(([v, key]) => ({ value: v, label: t(key) }))}
+      />
     </View>
   );
 }
@@ -273,21 +268,26 @@ function Toggle({
   label,
   hint,
   value,
+  disabled = false,
   onChange,
 }: {
   label: string;
   hint: string;
   value: boolean;
+  disabled?: boolean;
   onChange: (on: boolean) => void;
 }) {
   return (
-    <View className="flex-row items-center justify-between gap-3">
-      <View className="flex-1">
-        <Text className="font-body-medium text-sm text-foreground">{label}</Text>
-        <Text className="font-body text-xs text-muted">{hint}</Text>
-      </View>
-      <Switch isSelected={value} onSelectedChange={onChange} accessibilityLabel={label} />
-    </View>
+    <SwitchRow
+      variant="plain"
+      titleClassName="font-body-medium text-sm text-foreground"
+      title={label}
+      description={hint}
+      selected={value}
+      disabled={disabled}
+      onSelectedChange={onChange}
+      accessibilityLabel={label}
+    />
   );
 }
 
@@ -348,19 +348,42 @@ type SidekickChildId = Parameters<typeof useConsentCenter>[0] & string;
 
 function Conversations() {
   const { t } = useI18n();
+  const online = useIsOnline();
   const q = useAssistantThreads({ limit: 20 });
   const threads = q.data?.threads ?? [];
   return (
     <View className="gap-2">
       <Eyebrow>{t("mobile.ai.settings.conversations")}</Eyebrow>
-      {threads.length ? (
+      {!q.data ? (
+        // A failed or waiting read is not "no saved conversations": say so, with Try again.
+        q.isError || !online ? (
+          <ReadFailed
+            testID="ai-settings-conversations-error"
+            title={t("mobile.ai.state.conversationsFailedTitle")}
+            error={q.error}
+            online={online}
+            onRetry={() => void q.refetch()}
+          />
+        ) : (
+          <View
+            accessibilityLiveRegion="polite"
+            testID="ai-settings-conversations-loading"
+            className="flex-row items-center gap-2 py-2"
+          >
+            <Spinner size="sm" />
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.ai.state.conversationsLoading")}
+            </Text>
+          </View>
+        )
+      ) : threads.length ? (
         <RowGroup>
           {threads.map((th, i) => (
             <LinkRow
               key={th.id}
               first={i === 0}
               icon={MessageSquare}
-              title={th.title}
+              title={memberText(th.title)}
               detail={relativeFromNow(th.updatedAt)}
               onPress={() => router.back()}
             />
@@ -418,6 +441,7 @@ function ProviderSection() {
 function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const update = useUpdateAiSettings();
   const value = (settings.providerChoice ?? "default") as ProviderChoice;
   const label = (c: string): string =>
@@ -431,44 +455,32 @@ function ProviderChoiceRow({ settings }: { settings: AiSettings }) {
       <Text className="font-body-medium text-sm text-foreground">
         {t("mobile.ai.settings.provider.choose")}
       </Text>
-      <Segment
+      <ViewSegment<ProviderChoice>
+        accessibilityLabel={t("mobile.ai.settings.provider.choose")}
         value={value}
-        onValueChange={(v: string) => {
-          void Haptics.selectionAsync();
+        isDisabled={!online || update.isPending}
+        onChange={(v) => {
           update.mutate(
             {
               enabled: settings.enabled,
               monthlyCap: settings.monthlyCap,
-              provider: v as ProviderChoice,
+              provider: v,
             },
             {
               onSuccess: () => {
                 void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                 toast.show({ variant: "success", label: t("mobile.ai.settings.provider.saved") });
               },
-              onError: (e) => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                toast.show({
-                  variant: "danger",
-                  label: t("mobile.ai.settings.saveFailed"),
-                  ...(errorMessage(e) ? { description: errorMessage(e) } : {}),
-                });
-              },
+              onError: (e) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e),
             },
           );
         }}
-      >
-        <Segment.Group>
-          <Segment.ScrollView>
-            <Segment.Indicator />
-            {settings.choices.map((c) => (
-              <Segment.Item key={c} value={c} accessibilityLabel={label(c)}>
-                <Segment.Label className="font-body-semibold">{label(c)}</Segment.Label>
-              </Segment.Item>
-            ))}
-          </Segment.ScrollView>
-        </Segment.Group>
-      </Segment>
+        options={settings.choices.map((c) => ({
+          value: c as ProviderChoice,
+          label: label(c),
+          accessibilityLabel: label(c),
+        }))}
+      />
     </View>
   );
 }
@@ -492,6 +504,7 @@ function ProviderFacts({
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const check = useCheckAiProvider();
   const kind = aiProviderStatusKind(info);
   const missing: AcademorixMessageKey[] = [
@@ -525,7 +538,8 @@ function ProviderFacts({
         <Button
           size="sm"
           variant={kind === "ready" ? "secondary" : "primary"}
-          isDisabled={check.isPending}
+          className="min-h-11"
+          isDisabled={check.isPending || !online}
           accessibilityLabel={t("mobile.ai.settings.provider.checkNowLabel")}
           onPress={() =>
             check.mutate(
@@ -547,14 +561,8 @@ function ProviderFacts({
                     ),
                   });
                 },
-                onError: (e) => {
-                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                  toast.show({
-                    variant: "danger",
-                    label: t("mobile.ai.settings.provider.checkFailed"),
-                    ...(errorMessage(e) ? { description: errorMessage(e) } : {}),
-                  });
-                },
+                onError: (e) =>
+                  toastFailure(toast, t("mobile.ai.settings.provider.checkFailed"), e),
               },
             )
           }

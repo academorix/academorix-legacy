@@ -7,7 +7,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { expandAudiencePaths } from "@/lib/audience-paths";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
@@ -85,8 +85,7 @@ export function useReact() {
       set
         .mutateAsync({ targetType, targetId, emoji: mine === emoji ? null : emoji })
         .catch((e: unknown) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({ variant: "danger", label: errorText(t, e) });
+          toastFailure(toast, t("mobile.feedback.wentWrong"), e);
         });
     },
     [set, t, toast],

@@ -1,0 +1,53 @@
+# Register sent view: mark all present -> submit -> the sent view (tick, counts) -> Done back to Today. Written without being run.
+# A variation on J3 (coach-session-safety), which stops at the sent view; this one checks the sent view and Done. Same seed needs as J3.
+appId: app.academorix.mobile
+name: coach — register sent view and Done
+tags: [journey, coach, attendance]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Lina Park
+      EMAIL: '${typeof EMAIL_LINA !== "undefined" ? EMAIL_LINA : typeof MAESTRO_EMAIL_LINA !== "undefined" ? MAESTRO_EMAIL_LINA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'today\.takeAttendance\..*'
+    direction: DOWN
+    timeout: 30000
+    label: "No register open for Lina today (seed expectation, task 4.4)"
+- tapOn:
+    id: 'today\.takeAttendance\..*'
+- extendedWaitUntil:
+    visible:
+      id: "attendance.markAllPresent"
+    timeout: 20000
+- tapOn:
+    id: "attendance.markAllPresent"
+- scrollUntilVisible:
+    element:
+      id: "attendance.submit"
+    direction: DOWN
+- tapOn:
+    id: "attendance.submit"
+- extendedWaitUntil:
+    visible:
+      id: 'attendance\.(submitted|confirmed)'
+    timeout: 20000
+    label: "The sent view did not show (the sheet may have come back as a draft)"
+- assertVisible:
+    id: "attendance.sent.tick"
+- assertNotVisible:
+    id: "attendance.submit" # the register form is gone, not under the sent view
+- takeScreenshot: register-sent-01-sent-view
+- tapOn:
+    id: "attendance.done"
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 15000
+- assertNotVisible:
+    id: 'attendance\.(submitted|confirmed)'
+- runFlow: ../subflows/sign-out-persona.yaml

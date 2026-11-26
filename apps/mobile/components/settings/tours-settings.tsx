@@ -1,13 +1,14 @@
 import { useTrack } from "@academorix/analytics/native";
-import { isApiError } from "@academorix/api";
 import { useSetToursAutoplay, useDeviceTours } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
-import { router } from "expo-router";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { Alert, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { Eyebrow } from "@/components/ui/typography";
+import { NavRow } from "@/components/ui/nav-row";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 import { useStories } from "@/walkthroughs/use-stories";
 
@@ -24,13 +25,7 @@ export function ToursSettings() {
   const { toast } = useToast();
   if (!enabled) return null;
 
-  const fail = (e: unknown) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    toast.show({
-      variant: "danger",
-      label: isApiError(e) ? e.message : t("mobile.tours.failed"),
-    });
-  };
+  const fail = (e: unknown) => toastFailure(toast, t("mobile.tours.failed"), e);
 
   const confirmReset = () =>
     Alert.alert(t("mobile.tours.reset"), t("mobile.tours.resetBody"), [
@@ -57,50 +52,31 @@ export function ToursSettings() {
     <View className="gap-3">
       <Eyebrow className="px-1">{t("mobile.tours.title")}</Eyebrow>
       <ListGroup className="rounded-md">
-        <ListGroup.Item accessible={false}>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("setting.tours.autoplay")}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {t("setting.tours.autoplay.description")}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              testID="settings.tours.autoplay"
-              accessibilityLabel={t("setting.tours.autoplay")}
-              isDisabled={autoplay.isPending}
-              isSelected={tours.autoplay}
-              onSelectedChange={(on) => {
-                void Haptics.selectionAsync();
-                autoplay.mutate(on, {
-                  onSuccess: () =>
-                    track("tours_autoplay_changed", { surface: "mobile", enabled: on }),
-                  onError: fail,
-                });
-              }}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
+        <SwitchRow
+          title={t("setting.tours.autoplay")}
+          description={t("setting.tours.autoplay.description")}
+          switchTestID="settings.tours.autoplay"
+          accessibilityLabel={t("setting.tours.autoplay")}
+          disabled={autoplay.isPending}
+          selected={tours.autoplay}
+          onSelectedChange={(on) => {
+            void Haptics.selectionAsync();
+            autoplay.mutate(on, {
+              onSuccess: () => track("tours_autoplay_changed", { surface: "mobile", enabled: on }),
+              onError: fail,
+            });
+          }}
+        />
         {replayable.length ? (
-          <ListGroup.Item
+          <NavRow
             testID="settings.tours.replay"
-            accessibilityRole="button"
+            title={t("mobile.tours.replay")}
+            description={t("mobile.tours.replayHint")}
             accessibilityLabel={t("mobile.tours.replay")}
             accessibilityHint={t("mobile.tours.replayHint")}
-            onPress={() => router.push("/tours")}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.tours.replay")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.tours.replayHint")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
+            chevron="heroui"
+            href="/tours"
+          />
         ) : null}
         <ListGroup.Item
           testID="settings.tours.reset"

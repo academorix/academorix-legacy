@@ -1,11 +1,9 @@
 import { useMySecurity } from "@academorix/api/react";
 import { router, usePathname } from "expo-router";
-import { ShieldCheck, X } from "lucide-react-native";
+import { ShieldCheck } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Icon } from "@/components/ui/icon";
+import { BannerBar } from "@/components/ui/banner-bar";
 import { useI18n } from "@/lib/i18n";
 import { passkeysSupported } from "@/lib/passkey";
 import { PERSONAS } from "@/lib/persona";
@@ -20,7 +18,6 @@ import { useSession } from "@/lib/session";
  */
 export function FactorGraceBanner() {
   const { t, locale } = useI18n();
-  const insets = useSafeAreaInsets();
   const { persona } = useSession();
   const pathname = usePathname();
   const [hidden, setHidden] = useState(false);
@@ -44,37 +41,18 @@ export function FactorGraceBanner() {
       ? "/security/passkeys"
       : "/security/two-factor";
   return (
-    <View
+    <BannerBar
+      tone="warning"
+      icon={ShieldCheck}
       testID="factorGrace.banner"
-      accessibilityRole="summary"
-      className="flex-row items-center gap-3 bg-warning-soft px-4 pb-3"
-      style={{ paddingTop: insets.top + 8 }}
+      actionLabel={t("mobile.security.grace.setUp")}
+      actionTestID="factorGrace.setUp"
+      onAction={() => router.push(target)}
+      dismissLabel={t("mobile.passkeyNudge.later")}
+      dismissTestID="factorGrace.later"
+      onDismiss={() => setHidden(true)}
     >
-      <Icon as={ShieldCheck} size={20} color="warning-soft-foreground" />
-      <Text className="flex-1 font-body text-sm leading-5 text-warning-soft-foreground">
-        {t("auth.security.requiredBy", { date })}
-      </Text>
-      <Pressable
-        testID="factorGrace.setUp"
-        accessibilityRole="button"
-        accessibilityLabel={t("mobile.security.grace.setUp")}
-        className="min-h-11 justify-center rounded-md px-2"
-        hitSlop={6}
-        onPress={() => router.push(target)}
-      >
-        <Text className="font-body-semibold text-sm text-warning-soft-foreground underline">
-          {t("mobile.security.grace.setUp")}
-        </Text>
-      </Pressable>
-      <Pressable
-        testID="factorGrace.later"
-        accessibilityRole="button"
-        accessibilityLabel={t("mobile.passkeyNudge.later")}
-        className="size-11 items-center justify-center"
-        onPress={() => setHidden(true)}
-      >
-        <Icon as={X} size={18} color="warning-soft-foreground" />
-      </Pressable>
-    </View>
+      {t("auth.security.requiredBy", { date })}
+    </BannerBar>
   );
 }

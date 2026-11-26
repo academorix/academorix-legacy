@@ -1,23 +1,28 @@
 import type { CommunityLiveStart } from "@academorix/api";
 import { useCommunityHome, useLivePreflight, useStartLiveSession } from "@academorix/api/react";
 import { router } from "expo-router";
-import { Button, Input, Switch, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { TriangleAlert } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { AudiencePicker } from "@/components/community/audience-picker";
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
+import { Notice } from "@/components/ui/notice";
 import { QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useReachableAudiences } from "@/components/community/hooks";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Go live (staff, only where `home.livePaths` is not empty). Before starting, the audience's photo
@@ -28,6 +33,7 @@ import { useToast } from "@/lib/toast";
 export default function GoLive() {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const home = useCommunityHome();
   const preflight = useLivePreflight();
   const start = useStartLiveSession();
@@ -67,8 +73,7 @@ export default function GoLive() {
         setStarted(s);
       })
       .catch((e: unknown) => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        toast.show({ variant: "danger", label: errorText(t, e) });
+        toastFailure(toast, t("mobile.feedback.wentWrong"), e);
       });
   };
 
@@ -82,7 +87,7 @@ export default function GoLive() {
       {started ? (
         <View className="gap-4">
           <View
-            className="gap-2 rounded-md bg-surface-secondary p-4"
+            className="gap-2 rounded-md border border-border bg-surface p-4"
             testID="community.live.ingest"
           >
             <Text className="font-body-semibold text-base text-foreground">
@@ -129,8 +134,8 @@ export default function GoLive() {
           </Button>
         </View>
       ) : (
-        <QueryState query={home}>
-          {(_h) => (
+        <QueryState query={home} title={t("mobile.queryState.title.community")}>
+          {() => (
             <View className="gap-4">
               <AudiencePicker
                 paths={livePaths}
@@ -140,17 +145,52 @@ export default function GoLive() {
                   setConfirmed(false);
                 }}
               />
-              <TextField isRequired>
-                <Input
-                  value={title}
-                  onChangeText={setTitle}
-                  maxLength={80}
-                  testID="community.live.title"
-                  placeholder={t("mobile.community.live.titlePlaceholder")}
-                  accessibilityLabel={t("mobile.community.live.titleLabel")}
-                  className="font-body"
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.community.live.titleLabel")}
+                hideLabel
+                required
+                testID="community.live.title"
+                value={title}
+                onChangeText={setTitle}
+                placeholder={t("mobile.community.live.titlePlaceholder")}
+                inputClassName="font-body"
+                inputProps={{ maxLength: 80 }}
+              />
+              {preflight.isPending && scopePath ? (
+                <Text
+                  testID="community.live.preflight.checking"
+                  accessibilityRole="progressbar"
+                  className="px-1 font-body text-sm text-muted"
+                >
+                  {t("mobile.community.state.preflightChecking")}
+                </Text>
+              ) : null}
+              {preflight.isError && scopePath ? (
+                <Notice
+                  tone="warning"
+                  compact
+                  testID="community.live.preflight.error"
+                  title={t("mobile.community.state.preflightFailed")}
+                  action={
+                    ERROR_COPY[errorKind(preflight.error, online)].action === "retry" ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="min-h-11 self-start"
+                        testID="community.live.preflight.retry"
+                        accessibilityLabel={t("mobile.queryState.retry")}
+                        onPress={() => check({ scopePath })}
+                      >
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.queryState.retry")}
+                        </Button.Label>
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {t(ERROR_COPY[errorKind(preflight.error, online)].descriptionKey)}
+                </Notice>
+              ) : null}
               {preflight.data && !preflight.data.video ? (
                 <Text className="font-body text-sm text-muted">
                   {t("mobile.community.live.videoOff")}
@@ -167,22 +207,20 @@ export default function GoLive() {
                       {t("mobile.community.live.noConsent", { count: without })}
                     </Text>
                   </View>
-                  <View className="flex-row items-center gap-3">
-                    <Text className="flex-1 font-body-semibold text-sm text-foreground">
-                      {t("mobile.community.live.confirmCamera")}
-                    </Text>
-                    <Switch
-                      testID="community.live.confirm"
-                      accessibilityLabel={t("mobile.community.live.confirmCamera")}
-                      isSelected={confirmed}
-                      onSelectedChange={setConfirmed}
-                    />
-                  </View>
+                  <SwitchRow
+                    variant="plain"
+                    titleClassName="font-body-semibold text-sm text-foreground"
+                    title={t("mobile.community.live.confirmCamera")}
+                    switchTestID="community.live.confirm"
+                    accessibilityLabel={t("mobile.community.live.confirmCamera")}
+                    selected={confirmed}
+                    onSelectedChange={setConfirmed}
+                  />
                 </View>
               ) : null}
               <Button
                 size="lg"
-                isDisabled={!ready}
+                isDisabled={!ready || !online}
                 testID="community.live.start"
                 accessibilityLabel={t("mobile.community.live.start")}
                 onPress={go}
@@ -192,6 +230,11 @@ export default function GoLive() {
                   {t("mobile.community.live.start")}
                 </Button.Label>
               </Button>
+              {!online ? (
+                <Text testID="community.live.offline" className="px-1 font-body text-sm text-muted">
+                  {t("mobile.offline.needsConnection")}
+                </Text>
+              ) : null}
             </View>
           )}
         </QueryState>

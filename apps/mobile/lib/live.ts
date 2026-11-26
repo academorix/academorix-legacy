@@ -1,8 +1,11 @@
 import { createHttpClient, createRealtime, resolveApiMode } from "@academorix/api/http";
 import { jwtBearerAuth, secureTokenStore } from "@academorix/identity/native";
 import { createNativeIdentityClient } from "@academorix/identity/native/live";
+import * as Application from "expo-application";
+import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 
+import { appUserAgent, withUserAgent } from "./app-user-agent";
 import { APP_ENV } from "./config";
 import { nativePasskeyAssertion, nativePasskeyCeremony } from "./passkey";
 import { maintenanceBlock } from "./remote-config";
@@ -52,6 +55,16 @@ export const backend =
         }),
         identity: createNativeIdentityClient({
           baseURL: `${API_MODE.baseURL}/auth`,
+          // The session keeps this user agent: the list reads "Academorix app on iPhone 15" (F15).
+          fetch: withUserAgent(
+            (input, init) => fetch(input, init),
+            appUserAgent({
+              appVersion: Application.nativeApplicationVersion,
+              modelName: Device.modelName,
+              osName: Device.osName,
+              osVersion: Device.osVersion,
+            }),
+          ),
           apiBaseURL: API_MODE.baseURL,
           storage: session,
           nativePasskey: nativePasskeyCeremony,

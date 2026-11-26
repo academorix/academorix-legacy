@@ -41,10 +41,10 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Volt is a fill; on a light ground use `mark`, `link`, `text-warning-text`; never Volt text, icon, border or ring there | [§4](#4-visual-rules) |
 | MUST | Warning is never small text in light; danger text on a dark solid fill is `ink` | [5g.1](#5g1-foundations) |
 | MUST | A count for you is filled, an overdue count is an outline | [5g.1](#5g1-foundations) |
-| MUST | Programme colours only on tags, stripes, dots, calendar blocks, chart series; a tag under 3:1 takes a keyline | [Accent and sport](#accent-and-sport), [5g.1](#5g1-foundations) |
+| MUST | Programme colours only on tags, stripes, dots, calendar blocks, chart series (mobile also: poster, tone pool, face ring, media ground, 5i); a tag under 3:1 takes a keyline | [Accent and sport](#accent-and-sport), [5g.1](#5g1-foundations), [5i](#5i-mobile-the-look) |
 | MUST | The accent follows the academy's brand (lime when none), never the sport; the logo, illustrations and AI mark stay Academorix lime | [Accent and sport](#accent-and-sport), [§4](#4-visual-rules) |
 | MUST | A colliding status colour moves, never the academy's brand colour; the owner is told as information | [§4](#4-visual-rules) |
-| MUST | No gradient on a UI surface (artwork exceptions: AI edge, card tier frame, soft3d avatars) | [5g.1](#5g1-foundations) |
+| MUST | No gradient on a UI surface (artwork exceptions: AI edge, card tier frame, soft3d avatars, the mobile poster and tone pool) | [5g.1](#5g1-foundations), [5i](#5i-mobile-the-look) |
 | MUST | Type from the type classes only; Barlow Condensed italic capitals only name a place (page title, dialog title, stage heading, big-number caption) | [5g.1](#5g1-foundations), [§4](#4-visual-rules) |
 | MUST | Sentence case; forms 16 px, tables 14 px; tabular figures for numbers | [5g.1](#5g1-foundations) |
 | MUST | Arabic is Changa / Tajawal, upright, never capitals; Latin digits by default | [5g.1](#5g1-foundations), [5g.9](#5g9-content) |
@@ -263,7 +263,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Durations and easing from the motion tokens only; transform and opacity only, no layout animation | [5g.11](#5g11-motion), [§4](#4-visual-rules) |
 | MUST | Mobile uses interruptible springs, except linear progress | [§4](#4-visual-rules) |
 | MUST | Under reduced motion everything is 0 ms except sprint and sweep at 120 ms; nothing counts, slides, tilts or loops | [5g.11](#5g11-motion) |
-| MUST | Nothing loops except real progress, the AI streak and a landing product demo while on screen (the loop rule); motion never carries meaning alone | [5g.11](#5g11-motion) |
+| MUST | Nothing loops except real progress, the AI streak and a landing product demo while on screen (the loop rule; mobile also: live pulse, story or clip progress); motion never carries meaning alone | [5g.11](#5g11-motion), [5i](#5i-mobile-the-look) |
 | MUST | Landing demos and reveals start by the one in-view rule (`useDemoInView`: 25 % of the element or 200 px, never on mount); a looped demo shows its first change within 1.5 s and pauses on hover, focus, a hidden tab and off screen | [5g.11](#5g11-motion) |
 | MUST | Landing motion comes from the one kit (`components/land/kit/motion-kit.tsx`); no private `IntersectionObserver`, `setInterval` loop or motion-library import (the oxlint guard) | [5g.11](#5g11-motion) |
 | MUST | AI motion: only the streak and one edge sweep | [§4](#4-visual-rules) |
@@ -1868,7 +1868,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | Control and card edges; hairlines between rows | `border`; `separator` | |
 | Accent fill; readable accent; link; focus | `accent` + `accent-foreground`; `mark`; `link`; `focus` | Volt is never text, an icon, a border or a ring on a light ground (section 4) |
 | Status | `success`, `warning`, `danger`, each with `-soft` and `-soft-foreground`; "new" is `accent-soft` | icon and word always; no info colour: information is the neutral surface with an icon (owner decision 14 Nov, on recommendation) |
-| Programme | `programme-*` | tags, stripes, dots, calendar blocks, chart series only (5e "Accent and sport") |
+| Programme | `programme-*` | tags, stripes, dots, calendar blocks, chart series only (5e "Accent and sport"); on mobile also the uses in 5i |
 
 - **MUST** Warning is a fill or an icon in the light theme, never small text (3.4:1); amber text is
   `warning-soft-foreground` (`text-warning-text`). On a solid danger fill in dark the text is `ink`.
@@ -1876,7 +1876,7 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 - **MUST** A programme tag under 3:1 against its ground takes a `foreground` keyline; in light a Volt fill takes
   the `keyline` so its edge shows.
 - **MUST** No gradient on a UI surface. The exceptions are artwork: the Assistant's edge (section 4), the player
-  card's tier frame and the `soft3d` avatar look.
+  card's tier frame, the `soft3d` avatar look, and on mobile the hero poster and the tone pool (5i).
 
 **Type scale.** Use the type classes; a screen never sets a font family, size or weight of its own.
 
@@ -2368,7 +2368,8 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 - **MUST** Under reduced motion every duration is 0 except `motion-sprint` and `motion-sweep` at 120 ms; nothing
   counts up, slides, sweeps, tilts or loops; a crossfade or a still replaces it.
 - **MUST** Nothing loops except progress that tracks real work, the AI streak while a request runs (section 4), and a
-  landing product demo while it is on screen (the loop rule below).
+  landing product demo while it is on screen (the loop rule below); on mobile also the live pulse and a story's or
+  clip's progress (5i).
 - **MUST** Motion never carries meaning on its own.
 
 **One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
@@ -2621,6 +2622,37 @@ tokens and components. What is its own:
 - **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office
   names) come from the authority's profile, never from a screen or the catalogue
   (`apps/oversight/AGENTS.md`).
+
+## 5i. Mobile: the look
+
+Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as one unit on 20 Nov. Applies to
+`apps/mobile` only; every other rule in this file still holds there. Plan and pieces:
+`docs/plans/mobile-revamp-map-2026-11-16.md`, `docs/plans/mobile-kit-guide-2026-11-17.md`.
+
+- **MUST** Colour. The programme colour of a session, team or child may also tint (a) the hero poster that opens a tab
+  root or the first screen of a flow, (b) a tone pool behind the top of a screen, (c) a face's ring, a stripe on a row
+  and a media stage's ground. Academy-wide things take the accent. The poster and the pool are artwork (the gradient
+  exception). The accent stays the one action colour: one accent action per screen, never white. A deep poster ground
+  comes from a token per programme, never from a colour written in a screen.
+- **MUST** Pieces. Shared components only: `HeroPoster`, `ToneGlow`, `MediaStage` (with `GlassTag` and `Sticker`),
+  `PhotoCard`, `StripeRow`, `StoryRing`, `LivePulse`, `CountUp`, `ProgressRing`, `SpeedBars`, `Rise`, `SuccessTick`,
+  `CodeField` and `CodeDisplay`, `ProductLockup`, `ExternalMark` and `ExternalLink`, `IllustrationPanel`, `Face` and
+  `AvatarGroup`, `PressableScale` (`apps/mobile/components/ui`, `components/brand`, `lib/motion.tsx`). No screen draws
+  its own. A glass tag may sit on a picture (floating chrome on media).
+- **MUST** Motion. Entrances (`Rise`), counts, rings and bars play once. Loops only for live (the live pulse), a story's
+  or clip's progress, and loading. At most one halo per screen. A counting number is a whole number that is not money:
+  money never animates; amounts and prices are plain text. Reduced motion shows the settled state at once.
+- **MUST** Calm screens. Safeguarding, medical, incident, concern, document signing, account deletion and security
+  screens take no poster, no tone pool, no `Rise` and no `CountUp`; their only motion is loading and the success tick.
+  Typed and shown codes there use the calm variants. `apps/mobile/components/ui/calm-screens.test.ts` fails if a listed
+  calm route imports a banned piece.
+- **MUST** Always dark. Story, highlights, live video, camera and scanner screens are dark whatever the device theme.
+- **MUST** Children and pictures. A child is shown as the drawn character or initials, never a bundled photo. Staff show
+  the approved official photo with the verified mark. A picture of a person that is personal or special category (a
+  receipt, a pickup photo, a private message picture, an incident photo, a story) is never written to the disk image
+  cache.
+- **MUST** Product lockups (Pay, Studio, Shop, Showcase by Academorix) come from the brand artwork only; until those
+  files exist `ProductLockup` draws the wordmark alone with the lockup's name as its accessible name.
 
 ## 6. Copy
 

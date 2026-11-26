@@ -1,8 +1,10 @@
 import type { MessageView, ThreadDetail, ThreadMemberView } from "@academorix/api";
 import {
+  useEditMessage,
   useHideMessage,
   useMessageThread,
   useMuteThread,
+  useReactToMessage,
   useReplyPrivately,
   useReportMessage,
   useSendMessage,
@@ -18,42 +20,49 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import {
   Bell,
   BellOff,
-  Check,
-  CheckCheck,
-  CircleAlert,
-  CircleDot,
-  Clock,
-  Flag,
+  CornerUpLeft,
+  Ellipsis,
   Mic,
   Paperclip,
+  Pencil,
   Send,
-  ShieldCheck,
+  X,
 } from "lucide-react-native";
 import { useRef, useState } from "react";
 
 import { useToast } from "@/lib/toast";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { activeMention, applyMention, collectMentions } from "@/lib/mentions";
-import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from "react-native";
+
+import { useMessageMenu, type MessageMenuOption } from "@/components/messages/message-menu";
+import { QUICK_REACTIONS } from "@/components/messages/reactions";
+import { useThreadFlags } from "@/components/messages/thread-flags";
+import { memberText } from "@/lib/member-text";
 import { KeyboardStickyView, useKeyboardState } from "react-native-keyboard-controller";
 
 import { pickFile } from "@/components/care/pick-file";
 import { headerAction } from "@/components/header-toolbar";
 import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
-import { LinkCard, MessageAttachments } from "@/components/messages/attachments";
+import { Bubble, DayDivider, isNewDay, QueuedBubble } from "@/components/messages/bubble";
+import { ReportPanel } from "@/components/messages/report-panel";
+import { ThreadHeader } from "@/components/messages/thread-header";
 import { VoiceRecorder } from "@/components/messages/voice";
+import { toastFailure } from "@/components/commerce/feedback";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
-import { time } from "@/lib/format";
+import { useSignedIn } from "@/lib/session";
 import { useQueue, useQueuedMessages } from "@/lib/queue-runtime";
 import { verticalScrollProps } from "@/lib/scroll";
-import { discardRecording, useAudio, type AudioModule } from "@/lib/voice";
+import { discardRecording, useAudio } from "@/lib/voice";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * A conversation. Bubbles (mine on the end side) with sent / delivered / read on my messages,
@@ -68,12 +77,6 @@ import { discardRecording, useAudio, type AudioModule } from "@/lib/voice";
  * private replies need a connection.
  */
 
-const DELIVERY_LABEL = {
-  sent: "mobile.messages.delivery.sent",
-  delivered: "mobile.messages.delivery.delivered",
-  read: "mobile.messages.delivery.read",
-} as const;
-
 /** The server's own bound on mentions per message. */
 const MAX_MENTIONS = 20;
 export default function ThreadScreen() {
@@ -81,10 +84,55 @@ export default function ThreadScreen() {
   const { t: tr } = useI18n();
   const thread = useMessageThread(id);
   const muteMenu = useMuteMenu(thread.data);
+  const flags = useThreadFlags();
+  const menu = useMessageMenu();
+  const th = thread.data;
+  // Pinned / archived are this person's own list; the server says which thread is which, and a
+  // thread read through oversight has neither.
+  const flagOptions = th
+    ? flags.options(th, {
+        archived: () => (router.canGoBack() ? router.back() : router.replace("/messages")),
+      })
+    : [];
+  const flagIcon = (key: string) =>
+    key === "pin"
+      ? th?.pinned
+        ? "pin.slash"
+        : "pin"
+      : th?.archived
+        ? "tray.and.arrow.up"
+        : "archivebox";
   return (
     <>
       <Stack.Screen options={{ title: thread.data?.subject ?? "" }} />
+      {menu.element}
       <Stack.Toolbar placement="right">
+        {flagOptions.length === 0 ? null : Platform.OS === "ios" ? (
+          <Stack.Toolbar.Menu
+            key="thread-menu"
+            icon="ellipsis.circle"
+            title={tr("mobile.messages.threadMenuTitle")}
+            accessibilityLabel={tr("mobile.messages.more")}
+          >
+            {flagOptions.map((o) => (
+              <Stack.Toolbar.MenuAction
+                key={o.key}
+                icon={flagIcon(o.key)}
+                disabled={o.disabled === true}
+                onPress={o.run}
+              >
+                {o.label}
+              </Stack.Toolbar.MenuAction>
+            ))}
+          </Stack.Toolbar.Menu>
+        ) : (
+          headerAction({
+            sf: "ellipsis.circle",
+            icon: Ellipsis,
+            label: tr("mobile.messages.more"),
+            onPress: () => menu.open(tr("mobile.messages.threadMenuTitle"), flagOptions),
+          })
+        )}
         {headerAction({
           sf: thread.data?.muted ? "bell.slash" : "bell",
           icon: thread.data?.muted ? BellOff : Bell,
@@ -93,7 +141,9 @@ export default function ThreadScreen() {
           onPress: muteMenu,
         })}
       </Stack.Toolbar>
-      <QueryState query={thread}>{(t) => <Conversation t={t} />}</QueryState>
+      <QueryState query={thread} title={tr("mobile.queryState.title.thread")}>
+        {(t) => <Conversation t={t} />}
+      </QueryState>
     </>
   );
 }
@@ -120,11 +170,8 @@ function useMuteMenu(t: ThreadDetail | undefined) {
           );
         })
         .catch((e: unknown) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: tr("mobile.messages.muteFailed"),
-            description: errorText(tr, e),
+          toastFailure(toast, tr("mobile.messages.muteFailed"), e, {
+            fallback: tr("mobile.labels.error.generic"),
           });
         });
     if (t.muted) return run("off");
@@ -152,13 +199,23 @@ function useMuteMenu(t: ThreadDetail | undefined) {
 
 function Conversation({ t }: { t: ThreadDetail }) {
   const { t: tr } = useI18n();
+  const { me } = useSignedIn();
   const { toast } = useToast();
+  const online = useIsOnline();
   const send = useSendMessage();
   const reply = useReplyPrivately();
   const hide = useHideMessage();
   const report = useReportMessage();
+  const react = useReactToMessage();
+  const edit = useEditMessage();
+  const menu = useMessageMenu();
   const [body, setBody] = useState("");
+  // The message being rewritten (own, inside the edit window the server allowed) or answered.
+  const [editing, setEditing] = useState<MessageView | null>(null);
+  const [replyTo, setReplyTo] = useState<MessageView | null>(null);
   const [files, setFiles] = useState<FileDraft[]>([]);
+  // What was being typed before an edit began: given back when the edit ends, never silently lost.
+  const draftBeforeEdit = useRef<{ body: string; files: FileDraft[] } | null>(null);
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const [note, setNote] = useState("");
   const [cursor, setCursor] = useState(0);
@@ -172,7 +229,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const presence = useThreadPresence(t.id);
   const privateReply = t.canReplyPrivately;
   const canWrite = t.postBlocked === null || privateReply;
-  const pending = send.isPending || reply.isPending || queueing;
+  const pending = send.isPending || reply.isPending || edit.isPending || queueing;
+  // Only a plain text message is queued: a private reply or a message with files needs a connection.
+  const needsConnection = !online && (privateReply || files.length > 0);
+  // An edit and a reply to one message are sent live too (the offline queue holds plain text only).
+  const needsConnectionNow = needsConnection || (!online && (editing !== null || replyTo !== null));
   const onlineNames = t.members
     .filter((m) => presence.online.includes(m.userId))
     .map((m) => m.name);
@@ -203,7 +264,50 @@ function Conversation({ t }: { t: ThreadDetail }) {
     } else void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
+  const clearContext = () => {
+    setEditing(null);
+    setReplyTo(null);
+  };
+
+  /** An edit ended (saved, cancelled or unchanged): the half-typed message comes back. */
+  const endEdit = () => {
+    const draft = draftBeforeEdit.current;
+    draftBeforeEdit.current = null;
+    setEditing(null);
+    setBody(draft?.body ?? "");
+    setFiles(draft?.files ?? []);
+  };
+
+  /** The sender rewrites their message; the academy keeps the original for safeguarding. */
+  const saveEdit = async (m: MessageView) => {
+    const text = body.trim();
+    if (!text) return;
+    if (text.length > MAX_MESSAGE_LENGTH) {
+      toast.show({
+        variant: "warning",
+        label: tr("mobile.messages.editFailed"),
+        description: tr("mobile.messages.tooLong", { max: MAX_MESSAGE_LENGTH }),
+      });
+      return;
+    }
+    if (text === m.body.trim()) {
+      endEdit();
+      return;
+    }
+    try {
+      await edit.mutateAsync({ messageId: m.id, body: text });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ label: tr("mobile.messages.edited") });
+      endEdit();
+    } catch (e) {
+      toastFailure(toast, tr("mobile.messages.editFailed"), e, {
+        fallback: tr("mobile.labels.error.generic"),
+      });
+    }
+  };
+
   const submit = async () => {
+    if (editing) return saveEdit(editing);
     const text = body.trim();
     if (!text && files.length === 0) return;
     if (text.length > MAX_MESSAGE_LENGTH) {
@@ -221,8 +325,14 @@ function Conversation({ t }: { t: ThreadDetail }) {
         const r = await reply.mutateAsync({ threadId: t.id, body });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         router.replace(`/messages/${r.id}`);
-      } else if (files.length > 0) {
-        await send.mutateAsync({ threadId: t.id, body, attachments: files, mentions });
+      } else if (files.length > 0 || replyTo) {
+        await send.mutateAsync({
+          threadId: t.id,
+          body,
+          mentions,
+          ...(files.length > 0 ? { attachments: files } : {}),
+          ...(replyTo ? { replyToMessageId: replyTo.id } : {}),
+        });
         // A sent voice message leaves this phone; the academy's copy is the record.
         for (const f of files) if (isVoiceNote(f)) discardRecording(f.url);
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -233,13 +343,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
       }
       setBody("");
       setFiles([]);
+      setReplyTo(null);
       setTyping(false);
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: tr("mobile.messages.notSent"),
-        description: errorText(tr, e),
+      toastFailure(toast, tr("mobile.messages.notSent"), e, {
+        fallback: tr("mobile.labels.error.generic"),
       });
     } finally {
       setQueueing(false);
@@ -255,11 +363,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       setFiles((xs) => [...xs, draft]);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: tr("mobile.messages.notSent"),
-        description: errorText(tr, e),
+      toastFailure(toast, tr("mobile.messages.notSent"), e, {
+        fallback: tr("mobile.labels.error.generic"),
       });
     }
   };
@@ -332,50 +437,128 @@ function Conversation({ t }: { t: ThreadDetail }) {
     : [];
   const showMentions = mentionMembers.length > 0 && canWrite && !privateReply;
 
-  const menu = (m: MessageView) => {
-    const options: { kind: "hide" | "report"; label: string }[] = [
-      ...(m.canHide ? [{ kind: "hide" as const, label: tr("mobile.messages.hideForMe") }] : []),
-      ...(m.canReport && !m.reportedByMe
-        ? [{ kind: "report" as const, label: tr("mobile.messages.reportToLead") }]
-        : []),
-    ];
-    if (!options.length) return;
-    const pick = (kind: "hide" | "report") => {
-      if (kind === "hide")
-        void hide
-          .mutateAsync({ messageId: m.id })
-          .then(() => {
-            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            toast.show({
-              label: tr("mobile.messages.hidden"),
-              description: tr("mobile.messages.hiddenDescription"),
-            });
-          })
-          .catch((e: unknown) => {
-            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            toast.show({
-              variant: "danger",
-              label: tr("mobile.messages.hideFailed"),
-              description: errorText(tr, e),
-            });
-          });
-      else setReporting(m);
-    };
-    if (Platform.OS === "ios")
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          options: [...options.map((o) => o.label), tr("mobile.messages.cancel")],
-          cancelButtonIndex: options.length,
-          destructiveButtonIndex: options.findIndex((o) => o.kind === "report"),
-        },
-        (i) => (i < options.length ? pick(options[i]!.kind) : undefined),
-      );
-    else
-      Alert.alert(tr("mobile.messages.message"), undefined, [
-        ...options.map((o) => ({ text: o.label, onPress: () => pick(o.kind) })),
-        { text: tr("mobile.messages.cancel"), style: "cancel" as const },
-      ]);
+  /** Flip the caller's own reaction; the server answers with the message's new summary. */
+  const toggleReaction = (m: MessageView, emoji: string, on: boolean) =>
+    void react
+      .mutateAsync({ messageId: m.id, emoji, on })
+      .then(() => {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      })
+      .catch((e: unknown) => {
+        toastFailure(toast, tr("mobile.messages.reactFailed"), e, {
+          fallback: tr("mobile.labels.error.generic"),
+        });
+      });
+
+  const startReply = (m: MessageView) => {
+    setEditing(null);
+    setReplyTo(m);
+    setTimeout(() => inputRef.current?.focus(), 50);
   };
+
+  const startEdit = (m: MessageView) => {
+    setReplyTo(null);
+    // Switching from one edit to another keeps the ORIGINAL draft, not the first message's text.
+    if (!editing) draftBeforeEdit.current = { body, files };
+    setFiles([]);
+    setEditing(m);
+    setBody(m.body);
+    setTimeout(() => inputRef.current?.focus(), 50);
+  };
+
+  // Everything below asks the server's own flags: `canEdit`, `canHide`, `canReport`, the thread's
+  // `oversight` (a reader through oversight only reads) and `postBlocked` (no composer, no reply).
+  const canReact = !t.oversight;
+  const canReplyTo = !t.oversight && t.postBlocked === null && !privateReply;
+  // Edit also needs the composer to be on screen (a blocked or read-only thread has no editor).
+  const canEditHere = (m: MessageView) => m.canEdit && canWrite && !t.oversight && !reporting;
+  const hasActions = (m: MessageView) =>
+    canReact || canReplyTo || canEditHere(m) || m.canHide || (m.canReport && !m.reportedByMe);
+  const optionsFor = (m: MessageView): MessageMenuOption[] => [
+    ...(canReact
+      ? [
+          {
+            key: "react",
+            label: tr("mobile.messages.react"),
+            disabled: !online,
+            run: () =>
+              // The picker is a second sheet, opened once the first has closed.
+              setTimeout(
+                () =>
+                  menu.open(
+                    tr("mobile.messages.reactTitle"),
+                    QUICK_REACTIONS.map((emoji, i) => ({
+                      key: `react-${i}`,
+                      label: emoji,
+                      accessibilityLabel: emoji,
+                      run: () =>
+                        toggleReaction(
+                          m,
+                          emoji,
+                          !m.reactions.some((r) => r.emoji === emoji && r.mine),
+                        ),
+                    })),
+                  ),
+                0,
+              ),
+          },
+        ]
+      : []),
+    ...(canReplyTo
+      ? [
+          {
+            key: "reply",
+            label: tr("mobile.messages.reply"),
+            disabled: !online,
+            run: () => startReply(m),
+          },
+        ]
+      : []),
+    ...(canEditHere(m)
+      ? [
+          {
+            key: "edit",
+            label: tr("mobile.messages.edit"),
+            disabled: !online,
+            run: () => startEdit(m),
+          },
+        ]
+      : []),
+    ...(m.canHide
+      ? [
+          {
+            key: "hide",
+            label: tr("mobile.messages.hideForMe"),
+            run: () =>
+              void hide
+                .mutateAsync({ messageId: m.id })
+                .then(() => {
+                  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                  toast.show({
+                    label: tr("mobile.messages.hidden"),
+                    description: tr("mobile.messages.hiddenDescription"),
+                  });
+                })
+                .catch((e: unknown) => {
+                  toastFailure(toast, tr("mobile.messages.hideFailed"), e, {
+                    fallback: tr("mobile.labels.error.generic"),
+                  });
+                }),
+          },
+        ]
+      : []),
+    ...(m.canReport && !m.reportedByMe
+      ? [
+          {
+            key: "report",
+            label: tr("mobile.messages.reportToLead"),
+            destructive: true,
+            run: () => setReporting(m),
+          },
+        ]
+      : []),
+  ];
+  const openMenu = (m: MessageView) => menu.open(tr("mobile.messages.menu.title"), optionsFor(m));
 
   const submitReport = async () => {
     if (!reporting) return;
@@ -386,50 +569,58 @@ function Conversation({ t }: { t: ThreadDetail }) {
       setReporting(null);
       setNote("");
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: tr("mobile.messages.notReported"),
-        description: errorText(tr, e),
+      toastFailure(toast, tr("mobile.messages.notReported"), e, {
+        fallback: tr("mobile.labels.error.generic"),
       });
     }
   };
 
   return (
     <View className="flex-1 bg-background">
+      {menu.element}
       <ScrollView
         {...verticalScrollProps()}
         automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-3 px-4 pb-6 pt-2"
       >
-        <Text className="px-1 font-body text-sm text-muted">
-          {t.members.map((m) => m.name).join(" · ")}
-        </Text>
-        {/* Who has the conversation open right now (the thread's presence room): in words. */}
-        {onlineNames.length ? (
-          <View className="flex-row items-center gap-1.5 px-1" accessibilityLiveRegion="polite">
-            <Icon as={CircleDot} size={12} color="success" />
-            <Text className="flex-1 font-body text-xs text-muted">
-              {tr("mobile.messages.onlineNow", { names: onlineNames.join(", ") })}
-            </Text>
-          </View>
-        ) : null}
-        {t.notice ? (
-          <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
-            <Icon as={ShieldCheck} size={16} color="muted" />
-            <Text className="flex-1 font-body text-sm text-foreground">{t.notice}</Text>
-          </View>
+        <ThreadHeader t={t} meId={me.user.id} onlineNames={onlineNames} />
+        {t.messages.length === 0 && queued.length === 0 ? (
+          <Text
+            testID="messagesThread.empty"
+            className="px-4 py-6 text-center font-body text-sm text-muted"
+          >
+            {tr("mobile.messages.state.emptyThread")}
+          </Text>
         ) : null}
         {/* No Academorix AI on a conversation: message text is never sent to it (AI phase 0). */}
-        {t.messages.map((m) => (
-          <Bubble key={m.id} m={m} audio={audio} onLongPress={() => menu(m)} />
-        ))}
+        {t.messages.map((m, i) => {
+          const prev = t.messages[i - 1];
+          return (
+            <View key={m.id} className="gap-3">
+              {isNewDay(prev?.sentAt, m.sentAt) ? <DayDivider sentAt={m.sentAt} /> : null}
+              <Bubble
+                m={m}
+                member={t.members.find((x) => x.userId === m.sender.userId)}
+                showFace={!prev || prev.sender.userId !== m.sender.userId}
+                audio={audio}
+                onLongPress={() => openMenu(m)}
+                actionable={hasActions(m)}
+                onToggleReaction={
+                  canReact ? (emoji, on) => toggleReaction(m, emoji, on) : undefined
+                }
+                reactionsDisabled={!online}
+                reactionsDisabledReason={tr("mobile.offline.needsConnection")}
+              />
+            </View>
+          );
+        })}
         {/* Typed here and not on the server yet: waiting to send, or refused. */}
         {queued.map((e) =>
           e.payload.kind === "message.send" ? (
             <QueuedBubble
               key={e.key}
+              id={e.key}
               body={e.payload.body}
               failed={e.state === "conflict"}
               reason={e.conflict?.message ?? null}
@@ -441,38 +632,13 @@ function Conversation({ t }: { t: ThreadDetail }) {
       </ScrollView>
 
       {reporting ? (
-        <View className="gap-3 border-t border-border bg-surface px-4 pb-8 pt-4">
-          <Text className="font-body-semibold text-base text-foreground">
-            {tr("mobile.messages.reportTitle")}
-          </Text>
-          <Text className="font-body text-sm text-muted">{tr("mobile.messages.reportBody")}</Text>
-          <TextField>
-            <TextArea
-              value={note}
-              onChangeText={setNote}
-              placeholder={tr("mobile.messages.reportNotePlaceholder")}
-              accessibilityLabel={tr("mobile.messages.reportNoteLabel")}
-              numberOfLines={3}
-              className="font-body"
-            />
-          </TextField>
-          <View className="flex-row gap-3">
-            <Button variant="secondary" className="flex-1" onPress={() => setReporting(null)}>
-              <Button.Label>{tr("mobile.messages.cancel")}</Button.Label>
-            </Button>
-            <Button
-              variant="danger"
-              className="flex-1"
-              isDisabled={report.isPending}
-              onPress={() => void submitReport()}
-            >
-              {report.isPending ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">
-                {tr("mobile.messages.report")}
-              </Button.Label>
-            </Button>
-          </View>
-        </View>
+        <ReportPanel
+          note={note}
+          onNoteChange={setNote}
+          pending={report.isPending}
+          onCancel={() => setReporting(null)}
+          onSubmit={() => void submitReport()}
+        />
       ) : canWrite ? (
         <KeyboardStickyView>
           <View className="gap-2 border-t border-border bg-background px-4 pb-8 pt-3">
@@ -494,17 +660,76 @@ function Conversation({ t }: { t: ThreadDetail }) {
                 contentContainerClassName="gap-2 pb-2"
               >
                 {mentionMembers.map((m) => (
-                  <Pressable
+                  <Button
                     key={m.userId}
-                    accessibilityRole="button"
+                    size="sm"
+                    variant="secondary"
+                    className="min-h-11"
+                    testID={`messagesThread.mention.${m.userId}`}
                     accessibilityLabel={tr("mobile.messages.mentionSuggestion", { name: m.name })}
                     onPress={() => handleMention(m)}
-                    className="rounded-full bg-surface-secondary px-3 py-1.5"
                   >
-                    <Text className="font-body text-xs text-foreground">@{m.name}</Text>
-                  </Pressable>
+                    <Button.Label className="font-body-semibold text-xs">@{m.name}</Button.Label>
+                  </Button>
                 ))}
               </ScrollView>
+            ) : null}
+            {editing || replyTo ? (
+              <View
+                testID="messagesThread.context"
+                accessibilityLiveRegion="polite"
+                className="flex-row items-center gap-2 rounded-lg bg-surface-secondary py-1.5 pe-1.5 ps-3"
+              >
+                <Icon
+                  as={editing ? Pencil : CornerUpLeft}
+                  mirror={!editing}
+                  size={16}
+                  color="muted"
+                />
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text numberOfLines={1} className="font-body-semibold text-xs text-foreground">
+                    {editing
+                      ? tr("mobile.messages.editing")
+                      : tr("mobile.messages.replyingTo", {
+                          name: replyTo?.mine
+                            ? tr("mobile.messages.you")
+                            : (replyTo?.sender.name ?? ""),
+                        })}
+                  </Text>
+                  <Text numberOfLines={1} className="font-body text-xs text-muted">
+                    {editing
+                      ? tr("mobile.messages.editingNote")
+                      : memberText(
+                          replyTo?.body.trim() ||
+                            tr("mobile.messages.attachments", {
+                              count: replyTo?.attachments.length ?? 0,
+                            }),
+                        )}
+                  </Text>
+                </View>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="ghost"
+                  className="min-h-11 min-w-11"
+                  testID="messagesThread.context.cancel"
+                  accessibilityLabel={tr(
+                    editing ? "mobile.messages.cancelEdit" : "mobile.messages.cancelReply",
+                  )}
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    if (editing) endEdit();
+                    else clearContext();
+                  }}
+                >
+                  <Icon as={X} size={16} color="muted" />
+                </Button>
+              </View>
+            ) : null}
+            {needsConnectionNow ? (
+              <Text className="font-body text-xs text-muted" testID="messagesThread.offline">
+                {tr("mobile.offline.needsConnection")}
+              </Text>
             ) : null}
             {privateReply ? (
               <Text className="font-body text-xs text-muted">
@@ -522,15 +747,17 @@ function Conversation({ t }: { t: ThreadDetail }) {
                     ? `${tr("mobile.messages.voice.label")} · ${formatDuration(f.durationSeconds ?? 0)}`
                     : f.name;
                   return (
-                    <Pressable
+                    <Button
                       key={`${f.name}-${i}`}
-                      accessibilityRole="button"
+                      size="sm"
+                      variant="secondary"
+                      className="min-h-11"
+                      testID={`messagesThread.file.remove.${i}`}
                       accessibilityLabel={tr("mobile.messages.removeFile", { name })}
                       onPress={() => removeFile(i)}
-                      className="rounded-full bg-surface-secondary px-3 py-1.5"
                     >
-                      <Text className="font-body text-xs text-foreground">{name} ×</Text>
-                    </Pressable>
+                      <Button.Label className="font-body-semibold text-xs">{name} ×</Button.Label>
+                    </Button>
                   );
                 })}
               </View>
@@ -551,50 +778,57 @@ function Conversation({ t }: { t: ThreadDetail }) {
               />
             ) : (
               <View className="flex-row items-end gap-2">
-                {!privateReply ? (
+                {!privateReply && !editing ? (
                   <>
-                    <Pressable
-                      accessibilityRole="button"
+                    <Button
+                      isIconOnly
+                      variant="ghost"
+                      testID="messagesThread.attach"
                       accessibilityLabel={tr("mobile.messages.attach")}
-                      hitSlop={8}
+                      accessibilityHint={!online ? tr("mobile.offline.needsConnection") : undefined}
+                      isDisabled={!online}
                       onPress={() => void attach()}
-                      className="pb-3"
                     >
                       <Icon as={Paperclip} size={22} color="muted" />
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
+                    </Button>
+                    <Button
+                      isIconOnly
+                      variant="ghost"
+                      testID="messagesThread.record"
                       accessibilityLabel={tr("mobile.messages.voice.record")}
-                      hitSlop={8}
-                      disabled={pending}
+                      // Recording works offline: the note waits in the composer, and Send says it needs a connection.
+                      isDisabled={pending}
                       onPress={startRecording}
-                      className="pb-3"
                     >
                       <Icon as={Mic} size={22} color="muted" />
-                    </Pressable>
+                    </Button>
                   </>
                 ) : null}
-                <TextField className="flex-1">
-                  <TextArea
-                    ref={inputRef}
-                    value={body}
-                    onChangeText={handleBodyChange}
-                    onBlur={handleBlur}
-                    {...inputProps}
-                    placeholder={
-                      privateReply
-                        ? tr("mobile.messages.replyPlaceholder")
-                        : tr("mobile.messages.message")
-                    }
-                    accessibilityLabel={tr("mobile.messages.message")}
-                    numberOfLines={3}
-                    className="font-body"
-                  />
-                </TextField>
+                <FormField
+                  label={tr("mobile.messages.message")}
+                  hideLabel
+                  multiline
+                  rows={3}
+                  className="flex-1"
+                  inputRef={inputRef}
+                  value={body}
+                  onChangeText={handleBodyChange}
+                  testID="messagesThread.body"
+                  placeholder={
+                    privateReply
+                      ? tr("mobile.messages.replyPlaceholder")
+                      : tr("mobile.messages.message")
+                  }
+                  inputClassName="font-body"
+                  inputProps={{ onBlur: handleBlur, ...inputProps }}
+                />
                 <Button
                   isIconOnly
-                  accessibilityLabel={tr("mobile.messages.send")}
-                  isDisabled={pending || (!body.trim() && !files.length)}
+                  testID="messagesThread.send"
+                  accessibilityLabel={tr(
+                    editing ? "mobile.messages.saveEdit" : "mobile.messages.send",
+                  )}
+                  isDisabled={pending || needsConnectionNow || (!body.trim() && !files.length)}
                   onPress={() => void submit()}
                 >
                   {pending ? (
@@ -612,140 +846,6 @@ function Conversation({ t }: { t: ThreadDetail }) {
           {t.postBlocked}
         </Text>
       )}
-    </View>
-  );
-}
-
-function Bubble({
-  m,
-  audio,
-  onLongPress,
-}: {
-  m: MessageView;
-  audio: AudioModule | null | undefined;
-  onLongPress: () => void;
-}) {
-  const { t: tr } = useI18n();
-  const delivery = m.delivery ?? "sent";
-  const receipt = m.receiptSummary ?? tr(DELIVERY_LABEL[delivery]);
-  const hint = m.canHide || m.canReport ? tr("mobile.messages.longPressHint") : undefined;
-  return (
-    // Not one accessible element: the picture, voice and link controls inside stay reachable.
-    <Pressable
-      onLongPress={onLongPress}
-      delayLongPress={350}
-      accessible={false}
-      accessibilityRole="none"
-      accessibilityLabel={hint}
-      className={`max-w-[85%] gap-1.5 rounded-lg px-3.5 py-2.5 ${m.mine ? "self-end bg-surface-secondary" : "self-start border border-border bg-surface"}`}
-    >
-      <View
-        accessible
-        accessibilityRole="text"
-        accessibilityHint={hint}
-        accessibilityLabel={`${tr("mobile.messages.bubbleLabel", { sender: m.mine ? tr("mobile.messages.you") : m.sender.name, time: time(m.sentAt), body: m.body })}${m.attachments.length ? `. ${tr("mobile.messages.attachments", { count: m.attachments.length })}` : ""}${m.mine ? `. ${receipt}` : ""}`}
-        accessibilityActions={hint ? [{ name: "longpress", label: hint }] : undefined}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === "longpress") onLongPress();
-        }}
-        className="gap-1"
-      >
-        {!m.mine ? (
-          <Text className="font-body-semibold text-xs text-muted">{m.sender.name}</Text>
-        ) : null}
-        {m.body ? <Text className="font-body text-base text-foreground">{m.body}</Text> : null}
-      </View>
-      <MessageAttachments files={m.attachments} audio={audio} />
-      {m.links.map((l) => (
-        <LinkCard key={l.url} link={l} />
-      ))}
-      {/* Spoken with the text above; hidden here so it isn't read twice. */}
-      <View
-        className="flex-row items-center justify-end gap-1"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        {m.reportedByMe ? <Icon as={Flag} size={12} color="muted" /> : null}
-        <Text className="font-body text-[11px] text-muted">{time(m.sentAt)}</Text>
-        {m.mine ? (
-          <>
-            {/* Sent: one tick. Delivered: two. Read: two, in the link colour, and the word. */}
-            <Icon
-              as={delivery === "sent" ? Check : CheckCheck}
-              size={13}
-              color={delivery === "read" ? "link" : "muted"}
-            />
-            <Text className="font-body text-[11px] text-muted">{receipt}</Text>
-          </>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
-/** A message typed on this phone that the server doesn't have yet. */
-function QueuedBubble({
-  body,
-  failed,
-  reason,
-  onRetry,
-  onDiscard,
-}: {
-  body: string;
-  failed: boolean;
-  reason: string | null;
-  onRetry: () => void;
-  onDiscard: () => void;
-}) {
-  const { t: tr } = useI18n();
-  const state = failed ? tr("mobile.messages.notSent") : tr("mobile.messages.waitingToSend");
-  return (
-    <View className="max-w-[85%] gap-1.5 self-end rounded-lg bg-surface-secondary px-3.5 py-2.5">
-      <View
-        accessible
-        accessibilityRole="text"
-        accessibilityLabel={`${tr("mobile.messages.you")}: ${body}. ${state}${failed && reason ? `. ${reason}` : ""}`}
-        className="gap-1"
-      >
-        <Text className="font-body text-base text-foreground">{body}</Text>
-        <View className="flex-row items-center justify-end gap-1">
-          <Icon as={failed ? CircleAlert : Clock} size={13} color={failed ? "danger" : "muted"} />
-          <Text className={`font-body text-[11px] ${failed ? "text-danger" : "text-muted"}`}>
-            {state}
-          </Text>
-        </View>
-        {failed && reason ? <Text className="font-body text-xs text-muted">{reason}</Text> : null}
-      </View>
-      {failed ? (
-        <View className="flex-row justify-end gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              void Haptics.selectionAsync();
-              onDiscard();
-            }}
-            accessibilityLabel={tr("mobile.messages.discardUnsent")}
-          >
-            <Button.Label className="font-body-semibold">
-              {tr("mobile.messages.discard")}
-            </Button.Label>
-          </Button>
-          <Button
-            size="sm"
-            variant="secondary"
-            onPress={() => {
-              void Haptics.selectionAsync();
-              onRetry();
-            }}
-            accessibilityLabel={tr("mobile.messages.tryAgainUnsent")}
-          >
-            <Button.Label className="font-body-semibold">
-              {tr("mobile.messages.tryAgain")}
-            </Button.Label>
-          </Button>
-        </View>
-      ) : null}
     </View>
   );
 }

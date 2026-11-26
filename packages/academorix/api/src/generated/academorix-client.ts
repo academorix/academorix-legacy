@@ -42,6 +42,7 @@ import type { PlayerCardApi } from "../player-card";
 import type { PoliciesApi } from "../policies";
 import type { ReportsApi } from "../reports";
 import type { SafetyApi } from "../safety";
+import type { SavedClipsApi } from "../saved-clips";
 import type { SearchApi } from "../search";
 import type { SecurityApi } from "../security";
 import type { SessionUnitsApi } from "../session-units";
@@ -115,6 +116,7 @@ export interface AcademorixClient
     PoliciesApi,
     ReportsApi,
     SafetyApi,
+    SavedClipsApi,
     SearchApi,
     SecurityApi,
     SessionUnitsApi,
@@ -159,7 +161,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteContentApi", "WorkflowsApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteContentApi", "WorkflowsApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const satisfies readonly ContractMethodName[];
@@ -682,6 +684,7 @@ export const CONTRACT_METHODS = {
   ladders: { part: "LadderApi", service: "competition", endpoint: "GET /competition/ladders", encore: ["competition.ladders"], idempotent: false, resource: null, sensitive: false },
   leaveSessionWaitlist: { part: "CommerceApi", service: "commerce", endpoint: "PUT /session-waitlist/:id/leave", encore: ["scheduling.leaveSessionWaitlist"], idempotent: true, resource: null, sensitive: false },
   linkBusinessVerificationParty: { part: "VerificationApi", service: "verification", endpoint: "POST /verification/business/parties/:partyId/link", encore: ["verification.linkBusinessParty"], idempotent: true, resource: null, sensitive: false },
+  listSavedClips: { part: "SavedClipsApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   livePreflight: { part: "CommunityApi", service: "community", endpoint: "POST /community/live/preflight", encore: ["community.livePreflight"], idempotent: false, resource: null, sensitive: false },
   liveSession: { part: "CommunityApi", service: "community", endpoint: "GET /community/live/:liveId", encore: ["community.liveSession"], idempotent: false, resource: null, sensitive: false },
   liveSessions: { part: "CommunityApi", service: "community", endpoint: "GET /community/live", encore: ["community.liveSessions"], idempotent: false, resource: null, sensitive: false },
@@ -920,6 +923,7 @@ export const CONTRACT_METHODS = {
   removeOperatorRoster: { part: "SupportApi", service: "support", endpoint: "PUT /support/operator/roster/:userId/remove", encore: ["support.removeOperatorRoster"], idempotent: true, resource: "opsRoster", sensitive: false },
   removePayAdjustment: { part: "FinanceApi", service: "finance", endpoint: "POST /finance/pay-runs/:id/adjustments (remove)", encore: ["finance.adjustPayRun"], idempotent: true, resource: null, sensitive: false },
   removePaymentMethod: { part: "CommerceApi", service: "commerce", endpoint: "PUT /commerce/payment-methods/:id/remove", encore: ["commerce.removePaymentMethod"], idempotent: true, resource: null, sensitive: false },
+  removeSavedClip: { part: "SavedClipsApi", service: null, endpoint: null, encore: [], idempotent: true, resource: null, sensitive: false },
   removeSavedReport: { part: "ReportsApi", service: "reports", endpoint: "DELETE /reports/saved/:id", encore: ["reports.removeSavedReport"], idempotent: true, resource: null, sensitive: false },
   renameAccount: { part: "SettingsApi", service: "tenancy", endpoint: "PATCH /account", encore: ["tenancy.renameAccount"], idempotent: true, resource: null, sensitive: false },
   renameAssistantThread: { part: "AssistantApi", service: "assistant", endpoint: "PATCH /assistant/threads/:id", encore: ["assistant.renameAssistantThread"], idempotent: true, resource: null, sensitive: false },
@@ -1018,6 +1022,7 @@ export const CONTRACT_METHODS = {
   saveBillingRegion: { part: "RegionsApi", service: "tenancy", endpoint: "POST /tenancy/billing-regions", encore: ["tenancy.saveBillingRegion"], idempotent: true, resource: "regions", sensitive: false },
   saveBranchNotes: { part: "StaffApi", service: "tenancy", endpoint: "PUT /tenancy/branches/:branchId/notes", encore: ["tenancy.saveBranchNotes"], idempotent: true, resource: null, sensitive: false },
   saveBudget: { part: "FinanceApi", service: "finance", endpoint: "POST /finance/budgets", encore: ["finance.saveBudget"], idempotent: true, resource: null, sensitive: false },
+  saveClip: { part: "SavedClipsApi", service: null, endpoint: null, encore: [], idempotent: true, resource: null, sensitive: false },
   saveCredential: { part: "SafetyApi", service: "safety", endpoint: "POST /safety/credentials", encore: ["safety.saveCredential"], idempotent: true, resource: null, sensitive: false },
   savedGuides: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/guides", encore: ["assistant.savedGuides"], idempotent: false, resource: null, sensitive: false },
   saveDocumentTemplate: { part: "DocumentsApi", service: "documents", endpoint: "POST /documents/templates", encore: ["documents.saveDocumentTemplate"], idempotent: true, resource: null, sensitive: false },

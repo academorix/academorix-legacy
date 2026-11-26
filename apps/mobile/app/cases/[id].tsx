@@ -3,20 +3,22 @@ import { useFileUpload, useReplyToCase, useResolutionCase } from "@academorix/ap
 import { formatMoney, type CaseId } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, TextArea } from "heroui-native";
-import { CircleCheck, Clock, ShoppingBag } from "lucide-react-native";
+import { ChevronRight, CircleCheck, Clock, ShoppingBag } from "lucide-react-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { CASE_STATUS } from "@/components/commerce/labels";
-import { NavRow } from "@/components/commerce/rows";
 import { Callout } from "@/components/safety/callout";
-import { FileChips } from "@/components/shared/file-chips";
+import { CaseMessage } from "@/components/safety/case-message";
 import { PhotoField } from "@/components/shared/photo-field";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
+import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
+import { PressableScale } from "@/components/ui/press";
+import { QueryState } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
 import { shortDate, time } from "@/lib/format";
@@ -48,7 +50,9 @@ export default function CaseDetail() {
   return (
     <>
       <Stack.Screen options={{ title: q.data ? q.data.number : t("mobile.header.request") }} />
-      <QueryState query={q}>{(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}</QueryState>
+      <QueryState query={q} title={t("mobile.queryState.title.case")}>
+        {(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}
+      </QueryState>
     </>
   );
 }
@@ -112,7 +116,9 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
     {
       key: "opening",
       mine: c.payer.userId === me.user.id,
+      fromFamily: true,
       byName: c.payer.name,
+      byUserId: c.payer.userId as string | null,
       at: c.openedAt,
       body: c.description,
       fileIds: [] as readonly string[],
@@ -120,7 +126,9 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
     ...c.notes.map((n, i) => ({
       key: `${n.at}-${i}`,
       mine: n.byUserId === me.user.id,
+      fromFamily: n.byUserId === c.payer.userId,
       byName: n.byName,
+      byUserId: n.byUserId as string | null,
       at: n.at,
       body: n.body,
       fileIds: n.fileIds,
@@ -128,139 +136,135 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
   ];
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 100 : 0}
-      className="flex-1 bg-background"
+    <FormScreen
+      body="screen"
+      background
+      keyboardOffset={100}
+      testID="case.root"
+      onRefresh={onRefresh}
     >
-      <Screen onRefresh={onRefresh} keyboardShouldPersistTaps="handled">
-        <Card className="gap-3">
-          <View className="flex-row items-start justify-between gap-3">
-            <Heading className="flex-1 text-lg">{c.subject}</Heading>
-            <Pill label={t(st.labelKey)} tone={st.tone} />
-          </View>
+      <Card className="gap-3">
+        <View className="flex-row items-start justify-between gap-3">
+          <Heading className="flex-1 text-lg">{c.subject}</Heading>
+          <Pill label={t(st.labelKey)} tone={st.tone} />
+        </View>
+        <Text className="font-body text-xs text-muted">
+          {[
+            t(CASE_CATEGORY_KEY[c.category]),
+            c.athleteName,
+            t("mobile.cases.detail.opened", { date: shortDate(c.openedAt) }),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </Text>
+        {c.assigneeName ? (
           <Text className="font-body text-xs text-muted">
-            {[
-              t(CASE_CATEGORY_KEY[c.category]),
-              c.athleteName,
-              t("mobile.cases.detail.opened", { date: shortDate(c.openedAt) }),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            {t("mobile.cases.detail.with", { name: c.assigneeName })}
           </Text>
-          {c.assigneeName ? (
-            <Text className="font-body text-xs text-muted">
-              {t("mobile.cases.detail.with", { name: c.assigneeName })}
-            </Text>
-          ) : null}
-        </Card>
+        ) : null}
+      </Card>
 
-        {!finished ? (
-          <Callout
-            tone={c.sla.breached ? "warning" : c.status === "awaiting_family" ? "warning" : "info"}
-            title={
-              c.status === "awaiting_family"
-                ? t("mobile.cases.detail.waitingTitle")
-                : c.sla.breached
-                  ? t("mobile.cases.detail.lateTitle")
-                  : t("mobile.cases.detail.aimTitle", { when: when(c.sla.dueAt) })
-            }
-            icon={Clock}
-          >
-            {c.status === "awaiting_family"
-              ? t("mobile.cases.detail.waitingBody")
+      {!finished ? (
+        <Callout
+          tone={c.sla.breached ? "warning" : c.status === "awaiting_family" ? "warning" : "info"}
+          title={
+            c.status === "awaiting_family"
+              ? t("mobile.cases.detail.waitingTitle")
               : c.sla.breached
-                ? t("mobile.cases.detail.lateBody", { when: when(c.sla.dueAt) })
-                : t("mobile.cases.detail.notifyBody")}
-          </Callout>
-        ) : null}
+                ? t("mobile.cases.detail.lateTitle")
+                : t("mobile.cases.detail.aimTitle", { when: when(c.sla.dueAt) })
+          }
+          icon={Clock}
+        >
+          {c.status === "awaiting_family"
+            ? t("mobile.cases.detail.waitingBody")
+            : c.sla.breached
+              ? t("mobile.cases.detail.lateBody", { when: when(c.sla.dueAt) })
+              : t("mobile.cases.detail.notifyBody")}
+        </Callout>
+      ) : null}
 
-        {c.outcome ? (
-          <Callout tone="success" title={t(OUTCOME[c.outcome.kind])} icon={CircleCheck}>
-            {`${c.outcome.amount ? `${formatMoney(c.outcome.amount)} · ` : ""}${c.outcome.summary}`}
-          </Callout>
-        ) : null}
+      {c.outcome ? (
+        <Callout tone="success" title={t(OUTCOME[c.outcome.kind])} icon={CircleCheck}>
+          {`${c.outcome.amount ? `${formatMoney(c.outcome.amount)} · ` : ""}${c.outcome.summary}`}
+        </Callout>
+      ) : null}
 
-        {c.orderId ? (
-          <Card className="p-0">
-            <NavRow
-              icon={ShoppingBag}
-              title={
-                c.orderNumber
-                  ? t("mobile.cases.detail.order", { number: c.orderNumber })
-                  : t("mobile.cases.detail.relatedOrder")
-              }
-              onPress={() => router.push({ pathname: "/orders/[id]", params: { id: c.orderId! } })}
-            />
-          </Card>
-        ) : null}
-
-        <Section title={t("mobile.cases.detail.conversation")}>
-          <View className="gap-3" accessibilityRole="list">
-            {thread.map((m) => (
-              <View
-                key={m.key}
-                accessible
-                accessibilityLabel={t("mobile.cases.detail.messageA11y", {
-                  who: m.mine ? t("mobile.cases.detail.you") : m.byName,
-                  when: when(m.at),
-                  body: m.body,
-                })}
-                className={`max-w-[85%] gap-1 rounded-md border p-3 ${
-                  m.mine
-                    ? "self-end border-border bg-surface-secondary"
-                    : "self-start border-border bg-surface"
-                }`}
-              >
-                <Text className="font-body-semibold text-xs text-muted">
-                  {t("mobile.cases.detail.messageMeta", {
-                    who: m.mine ? t("mobile.cases.detail.you") : m.byName,
-                    when: when(m.at),
-                  })}
-                </Text>
-                <Text className="font-body text-sm text-foreground">{m.body}</Text>
-                <FileChips fileIds={m.fileIds} />
-              </View>
-            ))}
-          </View>
-        </Section>
-
-        {canReply ? (
-          <View className="gap-2">
-            <TextArea
-              value={body}
-              onChangeText={setBody}
-              placeholder={
-                finished ? t("mobile.cases.detail.replyFinished") : t("mobile.cases.detail.reply")
-              }
-              accessibilityLabel={t("mobile.cases.detail.replyA11y")}
-              numberOfLines={3}
-              maxLength={2000}
-            />
-            <PhotoField
-              purpose="document"
-              label={t("mobile.cases.detail.photo")}
-              value={photo}
-              onChange={setPhoto}
-              hint={t("mobile.cases.detail.photoHint")}
-            />
-            <Button
-              isDisabled={!body.trim() || pending}
-              onPress={() => void send()}
-              accessibilityLabel={t("mobile.cases.detail.sendA11y")}
-            >
-              {pending ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">
-                {pending ? t("mobile.cases.detail.sending") : t("mobile.cases.detail.send")}
-              </Button.Label>
-            </Button>
-          </View>
-        ) : (
-          <Text className="px-1 font-body text-sm text-muted">
-            {t("mobile.cases.detail.closed")}
+      {c.orderId ? (
+        <PressableScale
+          testID="case.order"
+          accessibilityRole="button"
+          accessibilityLabel={
+            c.orderNumber
+              ? t("mobile.cases.detail.order", { number: c.orderNumber })
+              : t("mobile.cases.detail.relatedOrder")
+          }
+          onPress={() => router.push({ pathname: "/orders/[id]", params: { id: c.orderId! } })}
+          className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+        >
+          <Icon as={ShoppingBag} size={18} color="muted" />
+          <Text className="flex-1 font-body-semibold text-base text-foreground">
+            {c.orderNumber
+              ? t("mobile.cases.detail.order", { number: c.orderNumber })
+              : t("mobile.cases.detail.relatedOrder")}
           </Text>
-        )}
-      </Screen>
-    </KeyboardAvoidingView>
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
+        </PressableScale>
+      ) : null}
+
+      <Section title={t("mobile.cases.detail.conversation")}>
+        <View className="gap-3" accessibilityRole="list">
+          {thread.map((m) => (
+            <CaseMessage
+              key={m.key}
+              testID={`case.message.${m.key}`}
+              mine={m.mine}
+              fromFamily={m.fromFamily}
+              byName={m.byName}
+              byUserId={m.byUserId}
+              when={when(m.at)}
+              body={m.body}
+              fileIds={m.fileIds}
+            />
+          ))}
+        </View>
+      </Section>
+
+      {canReply ? (
+        <View className="gap-2">
+          <TextArea
+            testID="case.reply"
+            value={body}
+            onChangeText={setBody}
+            placeholder={
+              finished ? t("mobile.cases.detail.replyFinished") : t("mobile.cases.detail.reply")
+            }
+            accessibilityLabel={t("mobile.cases.detail.replyA11y")}
+            numberOfLines={3}
+            maxLength={2000}
+          />
+          <PhotoField
+            purpose="document"
+            label={t("mobile.cases.detail.photo")}
+            value={photo}
+            onChange={setPhoto}
+            hint={t("mobile.cases.detail.photoHint")}
+          />
+          <Button
+            testID="case.send"
+            isDisabled={!body.trim() || pending}
+            onPress={() => void send()}
+            accessibilityLabel={t("mobile.cases.detail.sendA11y")}
+          >
+            {pending ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">
+              {pending ? t("mobile.cases.detail.sending") : t("mobile.cases.detail.send")}
+            </Button.Label>
+          </Button>
+        </View>
+      ) : (
+        <Text className="px-1 font-body text-sm text-muted">{t("mobile.cases.detail.closed")}</Text>
+      )}
+    </FormScreen>
   );
 }

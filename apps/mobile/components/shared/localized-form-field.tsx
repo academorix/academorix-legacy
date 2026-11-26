@@ -151,7 +151,8 @@ export function LocalizedFormField<
               ? (validationMessage(t, errorAt(formState.errors, f.name)) ?? undefined)
               : undefined
           }
-          field={field}
+          // The control only renders the field; its value-typed callbacks stay with the form.
+          field={field as FieldDef}
           slots={slots}
           value={(rhf.value ?? null) as NativeFieldValue}
           onBlur={rhf.onBlur}

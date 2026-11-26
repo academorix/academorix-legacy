@@ -11,21 +11,26 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, CloseButton, Input, Label, TextArea, TextField } from "heroui-native";
-import { NumberField, NumberStepper, Segment, Stepper } from "heroui-native-pro";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { Button, CloseButton, Label, Radio } from "heroui-native";
+import { NumberField, NumberStepper, RadioButtonGroup, Stepper } from "heroui-native-pro";
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useMemo, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { ViewSegment } from "@/components/ui/view-segment";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 import { GoalDateField } from "./goal-date-field";
-import { todayIso, TYPE_HINT_KEY, TYPE_ICON, TYPE_KEY } from "./labels";
+import { TeamGoalSheetHead } from "./team-goal-sheet-head";
+import { useNow } from "@/components/coach/use-now";
+import { dueBounds } from "./due-bounds-model";
+import { TYPE_HINT_KEY, TYPE_ICON, TYPE_KEY } from "./labels";
 
 type Toast = ReturnType<typeof useToast>["toast"];
 type CreateGoal = ReturnType<typeof useCreateGoal>;
@@ -63,17 +68,16 @@ export function GoalForm({
 
   return (
     <View className="flex-1 bg-background px-6 pt-6">
-      <View className="flex-row items-center justify-between gap-3 border-b border-border pb-3">
-        <Text
-          accessibilityRole="header"
-          className="flex-1 font-heading-semibold text-xl text-foreground"
-        >
-          {title}
-        </Text>
-        <CloseButton
-          testID="goalForm.close"
-          onPress={onClose}
-          accessibilityLabel={t("mobile.goals.form.close")}
+      <View className="border-b border-border">
+        <TeamGoalSheetHead
+          title={title}
+          trailing={
+            <CloseButton
+              testID="goalForm.close"
+              onPress={onClose}
+              accessibilityLabel={t("mobile.goals.form.close")}
+            />
+          }
         />
       </View>
       {q.data ? (
@@ -152,9 +156,7 @@ function Steps({
   const set = (patch: Partial<Draft>) => setD((x) => ({ ...x, ...patch }));
   const attribute = options.attributes.find((a) => a.key === d.attribute) ?? null;
   const metric = options.metrics.find((m) => m.key === d.metricKey) ?? null;
-  const today = todayIso();
-  const tomorrow = todayIso(new Date(Date.now() + 86_400_000));
-  const maxDue = todayIso(new Date(Date.now() + 400 * 86_400_000));
+  const { today, tomorrow, maxDue } = dueBounds(useNow(60_000));
 
   const suggestedTitle = useMemo(() => {
     switch (d.type) {
@@ -275,12 +277,21 @@ function Steps({
         keyboardShouldPersistTaps="handled"
       >
         {step === 0 ? (
-          <View accessibilityRole="radiogroup" className="gap-2.5">
+          <RadioButtonGroup
+            className="gap-2.5"
+            value={d.type ?? undefined}
+            onValueChange={(v: string) => {
+              const type = types.find((x) => x === v);
+              if (!type) return;
+              void Haptics.selectionAsync();
+              set({ type });
+            }}
+          >
             {types.map((type) => (
               <Choice
                 key={type}
-                selected={d.type === type}
-                onPress={() => set({ type })}
+                testID={`goalForm.type.${type}`}
+                value={type}
                 title={t(TYPE_KEY[type])}
                 hint={t(TYPE_HINT_KEY[type])}
                 icon={<Icon as={TYPE_ICON[type]} size={22} />}
@@ -291,18 +302,27 @@ function Steps({
                 {t("mobile.goals.form.hiddenTypes")}
               </Text>
             ) : null}
-          </View>
+          </RadioButtonGroup>
         ) : null}
 
         {step === 1 && d.type === "skill" ? (
           <View className="gap-4">
             <Eyebrow>{t("mobile.goals.form.skill")}</Eyebrow>
-            <View accessibilityRole="radiogroup" className="gap-2">
+            <RadioButtonGroup
+              className="gap-2"
+              value={d.attribute ?? undefined}
+              onValueChange={(v: string) => {
+                const a = options.attributes.find((x) => x.key === v);
+                if (!a) return;
+                void Haptics.selectionAsync();
+                set({ attribute: a.key, skillTarget: nextLevel(a) });
+              }}
+            >
               {options.attributes.map((a) => (
                 <Choice
                   key={a.key}
-                  selected={d.attribute === a.key}
-                  onPress={() => set({ attribute: a.key, skillTarget: nextLevel(a) })}
+                  testID={`goalForm.skill.${a.key}`}
+                  value={a.key}
                   title={a.label}
                   hint={
                     a.current === null
@@ -312,7 +332,7 @@ function Steps({
                   compact
                 />
               ))}
-            </View>
+            </RadioButtonGroup>
             {attribute ? (
               <NumberRow label={t("mobile.goals.form.level")}>
                 <NumberStepper
@@ -338,12 +358,21 @@ function Steps({
                 {t("mobile.goals.form.noMetrics")}
               </Text>
             ) : (
-              <View accessibilityRole="radiogroup" className="gap-2">
+              <RadioButtonGroup
+                className="gap-2"
+                value={d.metricKey ?? undefined}
+                onValueChange={(v: string) => {
+                  const m = options.metrics.find((x) => x.key === v);
+                  if (!m) return;
+                  void Haptics.selectionAsync();
+                  set({ metricKey: m.key, metricTarget: "" });
+                }}
+              >
                 {options.metrics.map((m) => (
                   <Choice
                     key={m.key}
-                    selected={d.metricKey === m.key}
-                    onPress={() => set({ metricKey: m.key, metricTarget: "" })}
+                    testID={`goalForm.metric.${m.key}`}
+                    value={m.key}
                     title={m.label}
                     hint={[
                       m.latest === null
@@ -360,7 +389,7 @@ function Steps({
                     compact
                   />
                 ))}
-              </View>
+              </RadioButtonGroup>
             )}
             {metric ? (
               <NumberField
@@ -388,25 +417,18 @@ function Steps({
 
         {step === 1 && d.type === "commitment" ? (
           <View className="gap-4">
-            <Segment
+            <ViewSegment<CommitmentKind>
               value={d.commitment}
-              onValueChange={(v: string) => set({ commitment: v as CommitmentKind })}
-            >
-              <Segment.Group>
-                <Segment.Indicator />
-                {options.commitments.map((c) => (
-                  <Segment.Item key={c} value={c}>
-                    <Segment.Label className="font-body-semibold">
-                      {t(
-                        c === "attendance"
-                          ? "mobile.goals.form.attendance"
-                          : "mobile.goals.form.checkins",
-                      )}
-                    </Segment.Label>
-                  </Segment.Item>
-                ))}
-              </Segment.Group>
-            </Segment>
+              onChange={(v) => set({ commitment: v })}
+              options={options.commitments.map((c) => ({
+                value: c,
+                label: t(
+                  c === "attendance"
+                    ? "mobile.goals.form.attendance"
+                    : "mobile.goals.form.checkins",
+                ),
+              }))}
+            />
             {d.commitment === "attendance" ? (
               <NumberRow label={t("mobile.goals.form.attendanceTarget")}>
                 <NumberStepper
@@ -446,26 +468,26 @@ function Steps({
 
         {step === 2 ? (
           <View className="gap-4">
-            <TextField isRequired>
-              <Label className="font-body-semibold">{t("mobile.goals.form.title")}</Label>
-              <Input
-                value={d.title}
-                onChangeText={(v) => set({ title: v })}
-                placeholder={suggestedTitle || t("mobile.goals.form.titlePlaceholder")}
-                maxLength={GOAL_TITLE_MAX}
-                className="font-body"
-              />
-            </TextField>
-            <TextField>
-              <Label className="font-body-semibold">{t("mobile.goals.form.description")}</Label>
-              <TextArea
-                value={d.description}
-                onChangeText={(v) => set({ description: v })}
-                numberOfLines={3}
-                maxLength={500}
-                className="font-body"
-              />
-            </TextField>
+            <FormField
+              label={t("mobile.goals.form.title")}
+              labelClassName="font-body-semibold"
+              required
+              value={d.title}
+              onChangeText={(v) => set({ title: v })}
+              placeholder={suggestedTitle || t("mobile.goals.form.titlePlaceholder")}
+              inputClassName="font-body"
+              inputProps={{ maxLength: GOAL_TITLE_MAX }}
+            />
+            <FormField
+              label={t("mobile.goals.form.description")}
+              labelClassName="font-body-semibold"
+              multiline
+              rows={3}
+              value={d.description}
+              onChangeText={(v) => set({ description: v })}
+              inputClassName="font-body"
+              inputProps={{ maxLength: 500 }}
+            />
             <GoalDateField
               label={t("mobile.goals.form.dueDate")}
               value={d.dueDate}
@@ -490,7 +512,12 @@ function Steps({
 
       <View className="flex-row gap-3 border-t border-border pb-8 pt-3">
         {step > 0 ? (
-          <Button variant="secondary" onPress={() => setStep(step - 1)} className="flex-1">
+          <Button
+            testID="goalForm.back"
+            variant="secondary"
+            onPress={() => setStep(step - 1)}
+            className="flex-1"
+          >
             <Icon as={ChevronLeft} mirror size={16} />
             <Button.Label className="font-body-semibold">
               {t("mobile.goals.form.back")}
@@ -498,14 +525,24 @@ function Steps({
           </Button>
         ) : null}
         {step < STEPS - 1 ? (
-          <Button isDisabled={!canNext} onPress={() => setStep(step + 1)} className="flex-1">
+          <Button
+            testID="goalForm.next"
+            isDisabled={!canNext}
+            onPress={() => setStep(step + 1)}
+            className="flex-1"
+          >
             <Button.Label className="font-body-semibold">
               {t("mobile.goals.form.next")}
             </Button.Label>
             <Icon as={ChevronRight} mirror size={16} color="accent-foreground" />
           </Button>
         ) : (
-          <Button isDisabled={create.isPending} onPress={submit} className="flex-1">
+          <Button
+            testID="goalForm.submit"
+            isDisabled={create.isPending}
+            onPress={submit}
+            className="flex-1"
+          >
             {create.isPending ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {options.startsAs === "active"
@@ -534,45 +571,41 @@ function NumberRow({ label, children }: { label: string; children: ReactNode }) 
   );
 }
 
-/** A selectable option card (radio semantics): icon, title, one-line hint, check when chosen. */
+/** A selectable option card (library radio card): icon, title, one-line hint, radio mark. */
 function Choice({
-  selected,
-  onPress,
+  value,
   title,
   hint,
   icon,
   compact = false,
+  testID,
 }: {
-  selected: boolean;
-  onPress: () => void;
+  value: string;
   title: string;
   hint?: string;
   icon?: ReactNode;
   compact?: boolean;
+  testID: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
+    <RadioButtonGroup.Item
+      testID={testID}
+      value={value}
       accessibilityLabel={hint ? `${title}, ${hint}` : title}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        onPress();
-      }}
-      className={`flex-row items-center gap-3 rounded-md border bg-surface ${compact ? "p-3" : "p-4"} ${
-        selected ? "border-foreground" : "border-border"
-      }`}
+      className={`min-h-11 ${compact ? "p-3" : "p-4"}`}
     >
-      {icon ? (
-        <View className="size-11 items-center justify-center rounded-md bg-surface-secondary">
-          {icon}
+      <RadioButtonGroup.ItemContent className="flex-1 flex-row items-center gap-3">
+        {icon ? (
+          <View className="size-11 items-center justify-center rounded-md bg-surface-secondary">
+            {icon}
+          </View>
+        ) : null}
+        <View className="flex-1 gap-0.5">
+          <Text className="font-body-semibold text-base text-foreground">{title}</Text>
+          {hint ? <Text className="font-body text-xs text-muted">{hint}</Text> : null}
         </View>
-      ) : null}
-      <View className="flex-1 gap-0.5">
-        <Text className="font-body-semibold text-base text-foreground">{title}</Text>
-        {hint ? <Text className="font-body text-xs text-muted">{hint}</Text> : null}
-      </View>
-      {selected ? <Icon as={Check} size={18} strokeWidth={2.5} /> : null}
-    </Pressable>
+      </RadioButtonGroup.ItemContent>
+      <Radio />
+    </RadioButtonGroup.Item>
   );
 }

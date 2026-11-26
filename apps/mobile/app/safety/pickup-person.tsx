@@ -12,22 +12,33 @@ import { discardLocal, isLocalUri } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { optionalUpload } from "@/lib/uploads-unavailable";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, TextField } from "heroui-native";
-import { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Button } from "heroui-native";
+import { useMemo, useState } from "react";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { NativeDateField } from "@/components/shared/native-date-field";
 import { PhotoField } from "@/components/shared/photo-field";
+import {
+  pickupDefaultValues,
+  pickupFormReady,
+  pickupLookup,
+  pickupPhotoRef,
+  pickupRecordToKeep,
+  pickupValuesFrom,
+  type PickupPersonRecord,
+} from "@/components/safety/pickup-form-model";
 import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { MessageScreen } from "@/components/ui/message-screen";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
-import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError } from "@/components/ui/form-field";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
@@ -42,6 +53,63 @@ const SLOTS: NativeFieldSlots = {
  */
 export default function PickupPersonSheet() {
   const { t } = useI18n();
+  const { athleteId, id } = useLocalSearchParams<{ athleteId: Id<"athlete">; id?: string }>();
+  const q = usePickupOverview(athleteId);
+  const existing = id ? q.data?.people.find((p) => p.id === id) : undefined;
+  // The record the form is filled from: the first one seen for this person, kept for the life of
+  // the sheet so a refetch never refills the form (guarded "adjust state during render").
+  const [filledFrom, setFilledFrom] = useState<typeof existing | null>(null);
+  const keep = pickupRecordToKeep(id, filledFrom, existing);
+  if (keep) setFilledFrom(keep);
+  // A kept record from another person (the sheet reused for a different id) is never used.
+  const kept = filledFrom && filledFrom.id === id ? filledFrom : null;
+
+  const lookup = pickupLookup(id, q.data?.people, kept);
+  if (lookup === "missing")
+    return (
+      <MessageScreen
+        shell="plain"
+        calm
+        testID="pickupPerson.notFound"
+        title={t("mobile.safety.pickupPerson.notFoundTitle")}
+        description={t("mobile.safety.pickupPerson.notFoundBody")}
+        action={{
+          label: t("mobile.queryState.retry"),
+          onPress: () => void q.refetch(),
+          testID: "pickupPerson.notFound.retry",
+        }}
+      />
+    );
+  if (!q.data || !pickupFormReady(id, kept))
+    return <QueryPending query={q} rows={4} title={t("mobile.queryState.title.pickupPeople")} />;
+
+  return (
+    <PickupPersonForm
+      key={id ?? "new"}
+      athleteId={athleteId}
+      id={id}
+      athleteName={q.data.athleteName}
+      existing={existing}
+      filledFrom={kept}
+    />
+  );
+}
+
+/** The form itself: mounted once the record (when editing) is here, so it starts filled. */
+function PickupPersonForm({
+  athleteId,
+  id,
+  athleteName,
+  existing,
+  filledFrom,
+}: {
+  athleteId: Id<"athlete">;
+  id: string | undefined;
+  athleteName: string;
+  existing: (PickupPersonRecord & { photoRef?: string | null }) | undefined;
+  filledFrom: (PickupPersonRecord & { photoRef?: string | null }) | null;
+}) {
+  const { t } = useI18n();
   const ctx = useMemo<PickupPersonContext>(
     () => ({
       relationshipLabel: (r) => t(RELATIONSHIP_LABEL_KEYS[r]),
@@ -54,60 +122,34 @@ export default function PickupPersonSheet() {
     [ctx],
   );
   const field = (name: keyof PickupPersonValues) => fields.get(name)!;
-  const { athleteId, id } = useLocalSearchParams<{ athleteId: Id<"athlete">; id?: string }>();
-  const q = usePickupOverview(athleteId);
   const save = useSavePickupPerson();
   const upload = useFileUpload({ purpose: "pickup_photo" });
   const [uploading, setUploading] = useState(false);
   const pending = save.isPending || uploading;
   const { toast } = useToast();
-  const existing = id ? q.data?.people.find((p) => p.id === id) : undefined;
 
-  const [loaded, setLoaded] = useState(!id);
   const [serverError, setServerError] = useState<string | null>(null);
   // A picked local file URI until saved (then uploaded); `undefined` = unchanged from what's on file.
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  // Fixed when the sheet opens: a new person is valid from that day.
+  const [startValues] = useState(() =>
+    filledFrom ? pickupValuesFrom(filledFrom) : pickupDefaultValues(toIsoDate(new Date())),
+  );
   const form = useZodForm(pickupPersonForm, ctx, {
     mode: "onSubmit",
-    defaultValues: {
-      name: "",
-      relationship: "grandparent",
-      phone: "",
-      validFrom: toIsoDate(new Date()),
-      validUntil: "",
-      anyDay: true,
-      days: [],
-    },
+    defaultValues: startValues,
   });
   const values = useWatch({ control: form.control }) as PickupPersonValues;
-
-  useEffect(() => {
-    if (!existing || loaded) return;
-    form.reset({
-      name: existing.name,
-      relationship: existing.relationship,
-      phone: existing.phone ?? "",
-      validFrom: existing.validFrom,
-      validUntil: existing.validUntil ?? "",
-      anyDay: existing.days === null,
-      days: existing.days
-        ? existing.days.map((d) => String(d) as PickupPersonValues["days"][number])
-        : [],
-    });
-    setLoaded(true);
-  }, [existing, loaded, form]);
-
-  if (!q.data || !loaded) return <QueryPending query={q} rows={4} />;
 
   // Live after the first save attempt, exactly as before the port.
   const problem = pickupPersonForm.validate(values, ctx)[FORM_ERROR] ?? null;
   const shown = form.formState.isSubmitted ? (validationMessage(t, problem) ?? serverError) : null;
-  const first = q.data.athleteName.split(" ")[0];
+  const first = athleteName.split(" ")[0];
 
   const submit = form.handleSubmit(
     async (draft) => {
       try {
-        let photoRef = photo === undefined ? (existing?.photoRef ?? null) : photo;
+        let photoRef = pickupPhotoRef(id, existing, photo);
         if (photo !== undefined && isLocalUri(photoRef)) {
           // The face photo is uploaded privately; the server attaches it for the gate.
           setUploading(true);
@@ -148,121 +190,109 @@ export default function PickupPersonSheet() {
   );
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>
-            {id
-              ? t("mobile.safety.pickupPerson.editTitle")
-              : t("mobile.safety.pickupPerson.addTitle")}
-          </Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.safety.pickupPerson.whoMayCollect", { first: first ?? "" })}
-          </Text>
-        </View>
+    <FormScreen>
+      <View className="gap-1">
+        <Title>
+          {id
+            ? t("mobile.safety.pickupPerson.editTitle")
+            : t("mobile.safety.pickupPerson.addTitle")}
+        </Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.safety.pickupPerson.whoMayCollect", { first: first ?? "" })}
+        </Text>
+      </View>
 
+      <LocalizedFormField
+        form="pickup"
+        control={form.control}
+        field={field("name")}
+        showError={false}
+      />
+      <LocalizedFormField
+        form="pickup"
+        control={form.control}
+        field={field("relationship")}
+        slots={SLOTS}
+        showError={false}
+      />
+      <LocalizedFormField
+        form="pickup"
+        control={form.control}
+        field={field("phone")}
+        showError={false}
+      />
+
+      <View className="flex-row gap-3">
         <LocalizedFormField
           form="pickup"
+          className="flex-1"
           control={form.control}
-          field={field("name")}
-          showError={false}
-        />
-        <LocalizedFormField
-          form="pickup"
-          control={form.control}
-          field={field("relationship")}
+          field={field("validFrom")}
           slots={SLOTS}
           showError={false}
         />
         <LocalizedFormField
           form="pickup"
+          className="flex-1"
           control={form.control}
-          field={field("phone")}
+          field={field("validUntil")}
+          slots={SLOTS}
           showError={false}
         />
+      </View>
 
-        <View className="flex-row gap-3">
-          <LocalizedFormField
-            form="pickup"
-            className="flex-1"
-            control={form.control}
-            field={field("validFrom")}
-            slots={SLOTS}
-            showError={false}
-          />
-          <LocalizedFormField
-            form="pickup"
-            className="flex-1"
-            control={form.control}
-            field={field("validUntil")}
-            slots={SLOTS}
-            showError={false}
-          />
-        </View>
-
-        <View className="gap-3">
-          <LocalizedFormField
-            form="pickup"
-            control={form.control}
-            field={field("anyDay")}
-            slots={SLOTS}
-            showError={false}
-          />
-          {!values.anyDay ? (
-            <LocalizedFormField
-              form="pickup"
-              control={form.control}
-              field={field("days")}
-              slots={SLOTS}
-              showError={false}
-            />
-          ) : null}
-        </View>
-
-        <PhotoField
-          purpose="pickup-photo"
-          label={t("mobile.safety.pickupPerson.photo")}
-          value={photo === undefined ? (existing?.photoRef ?? null) : photo}
-          onChange={setPhoto}
-          hint={t("mobile.safety.pickupPerson.photoHint")}
+      <View className="gap-3">
+        <LocalizedFormField
+          form="pickup"
+          control={form.control}
+          field={field("anyDay")}
+          slots={SLOTS}
+          showError={false}
         />
-
-        {shown ? (
-          <TextField isInvalid>
-            <FieldError>{shown}</FieldError>
-          </TextField>
+        {!values.anyDay ? (
+          <LocalizedFormField
+            form="pickup"
+            control={form.control}
+            field={field("days")}
+            slots={SLOTS}
+            showError={false}
+          />
         ) : null}
+      </View>
 
-        <Button
-          size="lg"
-          isDisabled={pending}
-          onPress={() => {
-            setServerError(null);
-            void submit();
-          }}
-          accessibilityLabel={
-            id
+      <PhotoField
+        purpose="pickup-photo"
+        label={t("mobile.safety.pickupPerson.photo")}
+        value={pickupPhotoRef(id, existing, photo)}
+        onChange={setPhoto}
+        hint={t("mobile.safety.pickupPerson.photoHint")}
+      />
+
+      {shown ? <FormError>{shown}</FormError> : null}
+
+      <Button
+        testID="pickupPerson.save"
+        size="lg"
+        isDisabled={pending}
+        onPress={() => {
+          setServerError(null);
+          void submit();
+        }}
+        accessibilityLabel={
+          id
+            ? t("mobile.safety.pickupPerson.saveChanges")
+            : t("mobile.safety.pickupPerson.addPerson")
+        }
+      >
+        {pending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {pending
+            ? t("mobile.safety.common.saving")
+            : id
               ? t("mobile.safety.pickupPerson.saveChanges")
-              : t("mobile.safety.pickupPerson.addPerson")
-          }
-        >
-          {pending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {pending
-              ? t("mobile.safety.common.saving")
-              : id
-                ? t("mobile.safety.pickupPerson.saveChanges")
-                : t("mobile.safety.pickupPerson.addPerson")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+              : t("mobile.safety.pickupPerson.addPerson")}
+        </Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

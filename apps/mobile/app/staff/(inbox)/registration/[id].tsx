@@ -8,6 +8,8 @@ import { RowGroup } from "@/components/safety/link-row";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { localizedSport } from "@/lib/domain-labels";
 import { shortDate } from "@/lib/format";
@@ -53,17 +55,29 @@ export default function StaffRegistrationSheet() {
           {({ registration: r }) => {
             const status = STATUS[r.status];
             return (
-              <>
-                <View className="gap-1">
-                  <Title>{`${r.child.firstName} ${r.child.lastName}`}</Title>
-                  <Text className="font-body text-sm text-muted">
-                    {t("mobile.staff.registration.meta", {
-                      age: r.age,
-                      date: shortDate(r.submittedAt),
-                    })}
-                  </Text>
-                  <View className="flex-row flex-wrap gap-2 pt-1">
-                    <Pill label={t(status.key)} tone={status.tone} />
+              <View className="-mx-4 gap-4 px-4">
+                <ToneGlow programme={r.sportKey} height={220} testID="staffRegistration.glow" />
+                <View className="flex-row items-center gap-3">
+                  {/* A child not yet placed has no character: initials on the programme tile. */}
+                  <Face
+                    kind="athlete"
+                    face="initials"
+                    size="lg"
+                    firstName={r.child.firstName}
+                    lastName={r.child.lastName}
+                    sportKey={r.sportKey}
+                  />
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Title>{`${r.child.firstName} ${r.child.lastName}`}</Title>
+                    <Text className="font-body text-sm text-muted">
+                      {t("mobile.staff.registration.meta", {
+                        age: r.age,
+                        date: shortDate(r.submittedAt),
+                      })}
+                    </Text>
+                    <View className="flex-row flex-wrap gap-2 pt-1">
+                      <Pill label={t(status.key)} tone={status.tone} />
+                    </View>
                   </View>
                 </View>
                 <Card className="gap-3">
@@ -86,7 +100,7 @@ export default function StaffRegistrationSheet() {
                 <RowGroup>
                   <OpenInConsoleRow first target={{ kind: "registration", id: r.id }} />
                 </RowGroup>
-              </>
+              </View>
             );
           }}
         </QueryState>

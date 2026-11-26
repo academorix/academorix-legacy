@@ -47,10 +47,14 @@ export function OpenInApp({
           try {
             // The credential leaves the address bar once it is used (a back press or a copy shows none).
             const { pathname, search } = window.location;
-            const clean = search.includes("token=")
+            const clean = new URLSearchParams(search).has("token")
               ? pathname
               : pathname.replace(/\/(join|documents\/sign|s)\/[^/]+\/?$/, "/");
-            window.history.replaceState(null, "", clean || "/");
+            // The router's own entry state is handed back as it is: Next.js then changes the address
+            // bar only. A fresh state (`null`) would make the router adopt the new address, so the page
+            // would count as the home page: the analytics provider, the consent banner and the help chat
+            // would mount on this token page and this button would start over (`isTokenPage`).
+            window.history.replaceState(window.history.state, "", clean || "/");
           } catch {
             /* an in-app browser without history access: the link still opens */
           }

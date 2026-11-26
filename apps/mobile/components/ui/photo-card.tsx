@@ -1,3 +1,4 @@
+import { stripBidiControls } from "@academorix/i18n";
 /*
  * PhotoCard: a picture-first card, one pressable target, equal heights in a row
  * (kit: `mk-shot`; docs/standards/ui.md 5g.2 "Pictures sit on a stage", 5e touch targets 44 pt).
@@ -7,8 +8,9 @@
  * side in a strip or a grid are as tall as each other. The whole card is the single target: slots on
  * the picture and the text are not controls.
  */
+import { PressableFeedback } from "heroui-native";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { MediaStage, type MediaRatio } from "@/components/ui/media-stage";
 import type { Programme } from "@/lib/programme";
@@ -70,11 +72,16 @@ export function PhotoCard({
       <View className="gap-1 px-3.5 pb-3.5 pt-3">
         <Text
           numberOfLines={2}
+          maxFontSizeMultiplier={1.4}
           className="min-h-10 font-body-semibold text-base leading-5 text-foreground"
         >
           {title}
         </Text>
-        <Text numberOfLines={1} className="min-h-[18px] font-body text-sm text-muted">
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.4}
+          className="min-h-[18px] font-body text-sm text-muted"
+        >
           {subtitle ?? ""}
         </Text>
       </View>
@@ -88,15 +95,18 @@ export function PhotoCard({
       </View>
     );
   return (
-    <Pressable
+    <PressableFeedback
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? (subtitle ? `${title}, ${subtitle}` : title)}
+      accessibilityLabel={
+        accessibilityLabel ?? stripBidiControls(subtitle ? `${title}, ${subtitle}` : title)
+      }
       onPress={onPress}
       className={shell}
-      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
     >
       {body}
-    </Pressable>
+      {/* Last, so the wash also lies over the picture. */}
+      <PressableFeedback.Highlight />
+    </PressableFeedback>
   );
 }

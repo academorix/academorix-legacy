@@ -47,6 +47,7 @@ function WalletRow() {
   const expiring = w?.grants.some((g) => g.expiringSoon && !g.expired && g.remainingMinor > 0);
   return (
     <NavRow
+      testID="payments.wallet"
       icon={Wallet}
       title={t("mobile.header.wallet")}
       detail={
@@ -75,6 +76,7 @@ function OrdersRow() {
   const toPay = (orders.data ?? []).filter((o) => o.status === "pending_payment").length;
   return (
     <NavRow
+      testID="payments.orders"
       icon={ShoppingBag}
       title={t("mobile.header.orders")}
       detail={t("mobile.commerce.shortcuts.ordersDetail")}
@@ -97,6 +99,7 @@ function CasesRow() {
   ).length;
   return (
     <NavRow
+      testID="payments.help"
       icon={LifeBuoy}
       title={t("mobile.header.getHelp")}
       detail={

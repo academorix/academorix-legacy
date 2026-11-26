@@ -11,10 +11,10 @@ import type {
 } from "@academorix/domain";
 import { eligibilityDimensions } from "@academorix/domain";
 
-import type { Tone } from "@/components/ui/pill";
+import type { StatusSpec } from "@/components/status";
 import type { AcademorixMessageKey, T } from "@/lib/message";
 
-type Labelled = { labelKey: AcademorixMessageKey; tone: Tone };
+type Labelled = StatusSpec;
 
 /** Status is always icon + word (Pill carries the icon); tone never the only signal. */
 export const DOCUMENT_STATUS: Record<DocumentStatus, Labelled> = {

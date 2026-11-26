@@ -1,14 +1,17 @@
 import { isIdentityError, passkeyErrorName, type PasskeySummary } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
-import { Button, FieldError, Input, Label, ListGroup, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Fingerprint, Trash2 } from "lucide-react-native";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
-import { toastSuccess } from "@/components/commerce/feedback";
+import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { CalmNotice } from "@/components/security/calm-notice";
 import { RequirementNotice } from "@/components/security/requirement-notice";
+import { SecurityRow } from "@/components/security/security-row";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -16,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { passkeysSupported } from "@/lib/passkey";
 import { useFactorsChanged, usePasskeys } from "@/lib/security";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Settings → Passkeys (spec 044, 6.1; L.37): the account's passkeys (every device, not only this
@@ -31,10 +35,14 @@ export default function PasskeysScreen() {
   const supported = passkeysSupported();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  const adding = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
   async function add() {
+    // The keyboard's "done" and the button can both fire: one registration at a time.
+    if (adding.current) return;
+    adding.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -53,6 +61,7 @@ export default function PasskeysScreen() {
             : t(`auth.passkey.error.${why}`),
       );
     } finally {
+      adding.current = false;
       setBusy(false);
     }
   }
@@ -72,10 +81,11 @@ export default function PasskeysScreen() {
               toastSuccess(toast, t("auth.security.passkeyRemoved"));
               await changed();
             })
-            .catch(() => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              toast.show({ variant: "danger", label: t("auth.security.error") });
-            })
+            .catch((e: unknown) =>
+              toastFailure(toast, t("auth.security.error"), e, {
+                fallback: t("mobile.feedback.wentWrong"),
+              }),
+            )
             .finally(() => setRemoving(null));
         },
       },
@@ -97,28 +107,27 @@ export default function PasskeysScreen() {
         <QueryState query={list}>
           {(rows) =>
             rows.length === 0 ? (
-              <Text className="px-1 font-body text-sm text-muted">
-                {t("auth.security.noPasskeys")}
-              </Text>
+              <Empty
+                compact
+                calm
+                illustration="security"
+                testID="passkeys.empty"
+                title={t("auth.security.noPasskeys")}
+              />
             ) : (
-              <ListGroup className="rounded-md">
+              <View className="gap-3" testID="passkeys.list">
                 {rows.map((p) => {
                   const label = p.name ?? t("auth.security.passkeyUnnamed");
                   return (
-                    <ListGroup.Item key={p.id} accessible={false}>
-                      <ListGroup.ItemPrefix>
-                        <Icon as={Fingerprint} size={22} color="accent" />
-                      </ListGroup.ItemPrefix>
-                      <ListGroup.ItemContent>
-                        <ListGroup.ItemTitle className="font-body-semibold">
-                          {label}
-                        </ListGroup.ItemTitle>
-                        <ListGroup.ItemDescription className="font-body">
-                          {t("auth.security.addedOn", { date: date(p.createdAt) })}
-                        </ListGroup.ItemDescription>
-                      </ListGroup.ItemContent>
-                      <ListGroup.ItemSuffix>
+                    <SecurityRow
+                      key={p.id}
+                      testID={`passkeys.row.${p.id}`}
+                      icon={Fingerprint}
+                      title={label}
+                      subtitle={t("auth.security.addedOn", { date: date(p.createdAt) })}
+                      trailing={
                         <Pressable
+                          testID={`passkeys.remove.${p.id}`}
                           accessibilityRole="button"
                           accessibilityLabel={t("auth.security.removeNamed", { name: label })}
                           accessibilityState={{ busy: removing === p.id }}
@@ -129,11 +138,11 @@ export default function PasskeysScreen() {
                         >
                           <Icon as={Trash2} size={20} color="danger" />
                         </Pressable>
-                      </ListGroup.ItemSuffix>
-                    </ListGroup.Item>
+                      }
+                    />
                   );
                 })}
-              </ListGroup>
+              </View>
             )
           }
         </QueryState>
@@ -142,23 +151,32 @@ export default function PasskeysScreen() {
       {supported ? (
         <View className="gap-3">
           <Eyebrow className="px-1">{t("auth.security.addPasskey")}</Eyebrow>
-          <TextField isInvalid={!!error}>
-            <Label className="font-body-semibold">{t("auth.security.passkeyName")}</Label>
-            <Input
-              value={name}
-              maxLength={60}
-              placeholder={t("mobile.security.passkeyNameHint")}
-              onChangeText={(v) => {
-                setName(v);
-                setError(null);
-              }}
-              returnKeyType="done"
-              onSubmitEditing={() => void add()}
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
-          <Button size="lg" isDisabled={busy} onPress={() => void add()}>
+          <FormField
+            label={t("auth.security.passkeyName")}
+            labelClassName="font-body-semibold"
+            error={error}
+            testID="passkeys.name"
+            accessibilityLabel={t("auth.security.passkeyName")}
+            value={name}
+            placeholder={t("mobile.security.passkeyNameHint")}
+            onChangeText={(v) => {
+              setName(v);
+              setError(null);
+            }}
+            inputClassName="font-body"
+            inputProps={{
+              maxLength: 60,
+              returnKeyType: "done",
+              onSubmitEditing: () => void add(),
+            }}
+          />
+          <Button
+            size="lg"
+            testID="passkeys.add"
+            accessibilityLabel={t("auth.security.addPasskey")}
+            isDisabled={busy}
+            onPress={() => void add()}
+          >
             {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.addPasskey")}
@@ -166,9 +184,7 @@ export default function PasskeysScreen() {
           </Button>
         </View>
       ) : (
-        <Text accessibilityRole="text" className="px-1 font-body text-sm text-muted">
-          {t("mobile.security.passkeysUnavailable")}
-        </Text>
+        <CalmNotice testID="passkeys.unavailable" text={t("mobile.security.passkeysUnavailable")} />
       )}
     </Screen>
   );

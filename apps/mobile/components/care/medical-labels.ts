@@ -1,5 +1,6 @@
 import type { InjuryStatus, MedicalClearance } from "@academorix/domain";
 
+import type { StatusSpec } from "@/components/status";
 import type { Tone } from "@/components/ui/pill";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -17,10 +18,7 @@ export const INJURY_WORD: Record<InjuryStatus, AcademorixMessageKey> = {
   cleared: "mobile.medical.injury.cleared",
 };
 
-export const CLEARANCE_WORD: Record<
-  MedicalClearance,
-  { labelKey: AcademorixMessageKey; tone: Tone }
-> = {
+export const CLEARANCE_WORD: Record<MedicalClearance, StatusSpec> = {
   valid: { labelKey: "mobile.labels.clearance.valid", tone: "success" },
   expired: { labelKey: "mobile.labels.clearance.expired", tone: "danger" },
   unknown: { labelKey: "mobile.labels.clearance.unknown", tone: "warning" },

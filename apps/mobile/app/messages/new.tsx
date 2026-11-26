@@ -1,4 +1,4 @@
-import type { MessageContact } from "@academorix/api";
+import type { MessageContact, ThreadMemberView } from "@academorix/api";
 import {
   useMessageContacts,
   useMessageInbox,
@@ -10,23 +10,32 @@ import {
 import type { Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { Button, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Megaphone, ShieldCheck, Users } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 
 import { FormatBar, useTextFormat } from "@/components/keyboard-format-bar";
+import { MemberFace } from "@/components/messages/faces";
+import { memberRoleLine } from "@/components/messages/member-role-line";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { SearchableMultiSelect } from "@/components/ui/searchable-multi-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
 import { Title } from "@/components/ui/typography";
 import { ViewSegment } from "@/components/ui/view-segment";
+import { useIsOnline } from "@/lib/connectivity";
 import { verticalScrollProps } from "@/lib/scroll";
+import { sendBlockFor } from "@/components/messages/send-gate";
 import { useI18n } from "@/lib/i18n";
+import { useSignedIn } from "@/lib/session";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /*
  * New message (a formSheet). Pick people from your contacts — the server decides who they
@@ -38,6 +47,8 @@ import { useI18n } from "@/lib/i18n";
  */
 export default function NewMessage() {
   const { t } = useI18n();
+  // New threads, groups and announcements are never queued: offline, Send waits for a connection.
+  const online = useIsOnline();
   const inbox = useMessageInbox();
   const [mode, setMode] = useState<"direct" | "group" | "team">("direct");
   // Whole team: an announcement, or a conversation every member can answer in.
@@ -50,6 +61,18 @@ export default function NewMessage() {
   const [bodyFocused, setBodyFocused] = useState(false);
   const { ref: bodyRef, apply: applyFormat, inputProps: bodyInput } = useTextFormat(body, setBody);
   const [error, setError] = useState<string | null>(null);
+  // The role line names a child or a team: staff read it, a family reads only their own (M5, the same
+  // rule as the thread header). The viewer's staff profile is the server's own session answer.
+  const { me } = useSignedIn();
+  const staffViewer = Boolean(me.staffId);
+  const roleOf = (m: ThreadMemberView) => {
+    const line = memberRoleLine(m, me.user.id, staffViewer);
+    return line.kind === "detail"
+      ? line.text
+      : line.kind === "guardian"
+        ? t("mobile.messages.guardian")
+        : "";
+  };
   const contacts = useMessageContacts(q, mode !== "team");
   const preview = useThreadPreview(
     picked.map((p) => p.userId as Id<"user">),
@@ -94,12 +117,12 @@ export default function NewMessage() {
     }
   };
 
+  // Sent only after the recipient preview (with the automatic guardian copy) was read and is fine.
+  const block = sendBlockFor({ mode, pickedCount: picked.length, preview });
   const ready =
     subject.trim().length >= 2 &&
     body.trim().length > 0 &&
-    (mode === "team"
-      ? !!teamId
-      : picked.length >= (mode === "group" ? 2 : 1) && preview.data?.ok !== false);
+    (mode === "team" ? !!teamId : block === null);
 
   return (
     <View className="flex-1">
@@ -109,9 +132,14 @@ export default function NewMessage() {
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <Title>{t("mobile.messages.new")}</Title>
+        <ToneGlow height={200} />
+        <Rise index={0}>
+          <Title>{t("mobile.messages.new")}</Title>
+        </Rise>
         {canGroup || canTeam ? (
           <ViewSegment
+            testID="messagesNew.mode"
+            accessibilityLabel={t("mobile.messages.new")}
             options={[
               { value: "direct", label: t("mobile.messages.people") },
               ...(canGroup ? [{ value: "group" as const, label: t("mobile.messages.group") }] : []),
@@ -138,6 +166,8 @@ export default function NewMessage() {
               isRequired
             />
             <ViewSegment
+              testID="messagesNew.teamKind"
+              accessibilityLabel={t("mobile.messages.teamFallback")}
               options={[
                 { value: "announcement" as const, label: t("mobile.messages.teamAnnouncement") },
                 { value: "conversation" as const, label: t("mobile.messages.teamConversation") },
@@ -189,12 +219,79 @@ export default function NewMessage() {
               }))}
             />
             {preview.data?.notice ? (
-              <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
+              <View
+                testID="messagesNew.notice"
+                className="flex-row items-start gap-2 rounded-lg border border-border bg-surface p-3"
+              >
                 <Icon as={ShieldCheck} size={16} color="muted" />
                 <Text className="flex-1 font-body text-sm text-foreground">
                   {preview.data.notice}
                 </Text>
               </View>
+            ) : null}
+            {/* Who will see it, with the automatic guardian copy named (the server's list). */}
+            {picked.length > 0 && preview.data?.members.length ? (
+              <View
+                testID="messagesNew.willSee"
+                className="gap-3 rounded-lg border border-border bg-surface p-3"
+              >
+                <Text
+                  accessibilityRole="header"
+                  className="font-body-semibold text-sm text-foreground"
+                >
+                  {t("mobile.messages.willSee")}
+                </Text>
+                {preview.data.members.map((m) => {
+                  const role = roleOf(m);
+                  return (
+                    <View
+                      key={m.userId}
+                      accessible
+                      accessibilityLabel={`${m.name}${role ? `, ${role}` : ""}${m.copied ? `, ${t("mobile.messages.guardianCopied")}` : ""}`}
+                      className="flex-row items-center gap-3"
+                    >
+                      <MemberFace m={m} size="sm" />
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <Text
+                          numberOfLines={1}
+                          className="font-body-semibold text-sm text-foreground"
+                        >
+                          {m.name}
+                        </Text>
+                        {role ? (
+                          <Text numberOfLines={2} className="font-body text-xs text-muted">
+                            {role}
+                          </Text>
+                        ) : null}
+                      </View>
+                      {m.copied ? (
+                        <Pill
+                          label={t("mobile.messages.guardianCopied")}
+                          tone="info"
+                          icon={ShieldCheck}
+                          rowHeight
+                        />
+                      ) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+            {block === "checking" ? (
+              <Text
+                testID="messagesNew.previewChecking"
+                className="px-1 font-body text-sm text-muted"
+              >
+                {t("mobile.messages.state.previewChecking")}
+              </Text>
+            ) : null}
+            {preview.isError ? (
+              <Text
+                testID="messagesNew.previewError"
+                className="px-1 font-body text-sm text-danger"
+              >
+                {t("mobile.messages.state.previewFailed")}
+              </Text>
             ) : null}
             {preview.data && !preview.data.ok ? (
               <Text className="px-1 font-body-semibold text-sm text-danger">
@@ -204,40 +301,42 @@ export default function NewMessage() {
           </View>
         )}
 
-        <TextField isRequired>
-          <Label>{t("mobile.messages.subject")}</Label>
-          <Input
-            value={subject}
-            onChangeText={setSubject}
-            testID="messagesNew.subject"
-            placeholder={t("mobile.messages.subjectPlaceholder")}
-            accessibilityLabel={t("mobile.messages.subject")}
-            className="font-body"
-          />
-        </TextField>
-        <TextField isRequired>
-          <Label>{t("mobile.messages.message")}</Label>
-          <TextArea
-            ref={bodyRef}
-            value={body}
-            onChangeText={setBody}
-            onFocus={() => setBodyFocused(true)}
-            onBlur={() => setBodyFocused(false)}
-            {...bodyInput}
-            numberOfLines={5}
-            testID="messagesNew.body"
-            accessibilityLabel={t("mobile.messages.message")}
-            className="font-body"
-          />
-        </TextField>
-        {error ? (
-          <TextField isInvalid>
-            <FieldError>{error}</FieldError>
-          </TextField>
+        <FormField
+          label={t("mobile.messages.subject")}
+          required
+          value={subject}
+          onChangeText={setSubject}
+          testID="messagesNew.subject"
+          placeholder={t("mobile.messages.subjectPlaceholder")}
+          accessibilityLabel={t("mobile.messages.subject")}
+          inputClassName="font-body"
+        />
+        <FormField
+          label={t("mobile.messages.message")}
+          required
+          multiline
+          rows={5}
+          inputRef={bodyRef}
+          value={body}
+          onChangeText={setBody}
+          testID="messagesNew.body"
+          accessibilityLabel={t("mobile.messages.message")}
+          inputClassName="font-body"
+          inputProps={{
+            onFocus: () => setBodyFocused(true),
+            onBlur: () => setBodyFocused(false),
+            ...bodyInput,
+          }}
+        />
+        {error ? <FormError>{error}</FormError> : null}
+        {!online ? (
+          <Text className="px-1 font-body text-sm text-muted" testID="messagesNew.offline">
+            {t("mobile.offline.needsConnection")}
+          </Text>
         ) : null}
         <Button
           size="lg"
-          isDisabled={!ready || pending}
+          isDisabled={!ready || pending || !online}
           onPress={() => void submit()}
           testID="messagesNew.send"
           accessibilityLabel={t("mobile.messages.sendMessage")}

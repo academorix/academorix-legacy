@@ -32,8 +32,8 @@
     "asUnknownAs": 0
    },
    "apps/mobile": {
-    "asAny": 1,
-    "asNever": 20,
+    "asAny": 2,
+    "asNever": 24,
     "asUnknownAs": 6
    },
    "apps/operator": {

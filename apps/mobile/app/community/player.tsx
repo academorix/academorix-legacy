@@ -1,10 +1,14 @@
+import { useEvent } from "expo";
 import { router } from "expo-router";
+import type * as ExpoVideo from "expo-video";
+
 import { expoVideo } from "@/lib/community-native";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Pressable, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, BackHandler, Text, View, useWindowDimensions } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { ChromeIconButton } from "@/components/story/chrome";
+import { AlwaysDark } from "@/components/story/dark";
 import { clearClipHandoff, peekClipHandoff } from "@/lib/clip-handoff";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -12,11 +16,11 @@ import { useReducedMotion } from "@/lib/motion";
 import { UpdateForVideo } from "@/components/community/clip-player";
 
 // Read only on a binary that has the native module (callers check `expoVideo` first).
-const VideoView = expoVideo?.VideoView as typeof import("expo-video").VideoView;
-const useVideoPlayer = expoVideo?.useVideoPlayer as typeof import("expo-video").useVideoPlayer;
+const VideoView = expoVideo?.VideoView as typeof ExpoVideo.VideoView;
+const useVideoPlayer = expoVideo?.useVideoPlayer as typeof ExpoVideo.useVideoPlayer;
 
 /*
- * Full-screen player for a landscape clip (spec 055). `expo-screen-orientation` is not a
+ * Full-screen player for a landscape clip (spec 055), always dark. `expo-screen-orientation` is not a
  * dependency, so the app stays in portrait and the video is turned a quarter turn inside a
  * full-screen modal; the controls turn with it. Play / pause, mute, a progress bar (adjustable
  * by screen-reader swipe: +/- 10 s) and a close button; Android back closes it too. The clip
@@ -40,6 +44,8 @@ function NativeClipFullScreen() {
     if (handoff && handoff.at > 0) p.currentTime = handoff.at;
     if (!reduce) p.play();
   });
+
+  const status = useEvent(player, "statusChange", { status: player.status });
 
   const close = () => {
     clearClipHandoff();
@@ -80,9 +86,9 @@ function NativeClipFullScreen() {
     player.currentTime = Math.max(0, Math.min(d > 0 ? d : Infinity, player.currentTime + by));
   };
 
-  if (!handoff) return <View className="flex-1 bg-black" />;
+  if (!handoff) return <View className="flex-1 bg-night" />;
   return (
-    <View className="flex-1 bg-black" testID="community.player">
+    <View className="flex-1 bg-night" testID="community.player">
       <View
         style={{
           position: "absolute",
@@ -101,45 +107,54 @@ function NativeClipFullScreen() {
           style={{ width: "100%", height: "100%" }}
           accessibilityLabel={t("mobile.community.media.clip")}
         />
-        <Pressable
-          testID="community.player.close"
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.community.clip.closeFullScreen")}
-          hitSlop={10}
-          onPress={() => {
-            void Haptics.selectionAsync();
-            close();
-          }}
-          className="absolute end-4 top-4 size-11 items-center justify-center rounded-full bg-black/60"
-        >
-          <Icon as={X} size={22} rawColor="white" />
-        </Pressable>
+        {status.status === "loading" ? (
+          <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+            <ActivityIndicator
+              testID="community.player.buffering"
+              color="white"
+              accessibilityLabel={t("mobile.community.state.clipBuffering")}
+            />
+          </View>
+        ) : null}
+        {status.status === "error" ? (
+          <View
+            pointerEvents="none"
+            testID="community.player.failed"
+            accessibilityRole="alert"
+            className="absolute inset-0 items-center justify-center px-6"
+          >
+            <Text className="rounded-md bg-black/60 px-3 py-2 text-center font-body text-sm text-white">
+              {t("mobile.community.state.clipFailed")}
+            </Text>
+          </View>
+        ) : null}
+        <View className="absolute end-4 top-4">
+          <ChromeIconButton
+            testID="community.player.close"
+            icon={X}
+            label={t("mobile.community.clip.closeFullScreen")}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              close();
+            }}
+          />
+        </View>
         <View className="absolute inset-x-4 bottom-4 gap-3">
           <View className="flex-row items-center gap-3">
-            <Pressable
+            <ChromeIconButton
               testID="community.player.play"
-              accessibilityRole="button"
-              accessibilityLabel={
-                playing ? t("mobile.community.clip.pause") : t("mobile.community.clip.play")
-              }
-              hitSlop={8}
+              icon={playing ? Pause : Play}
+              label={playing ? t("mobile.community.clip.pause") : t("mobile.community.clip.play")}
               onPress={() => setPlaying((p) => !p)}
-              className="size-11 items-center justify-center rounded-full bg-black/60"
-            >
-              <Icon as={playing ? Pause : Play} size={22} rawColor="white" />
-            </Pressable>
-            <Pressable
+            />
+            <ChromeIconButton
               testID="community.player.sound"
-              accessibilityRole="button"
-              accessibilityLabel={
+              icon={muted ? VolumeX : Volume2}
+              label={
                 muted ? t("mobile.community.clip.soundOn") : t("mobile.community.clip.soundOff")
               }
-              hitSlop={8}
               onPress={() => setMuted((m) => !m)}
-              className="size-11 items-center justify-center rounded-full bg-black/60"
-            >
-              <Icon as={muted ? VolumeX : Volume2} size={22} rawColor="white" />
-            </Pressable>
+            />
             <View
               testID="community.player.progress"
               accessible
@@ -150,8 +165,7 @@ function NativeClipFullScreen() {
               onAccessibilityAction={(e) =>
                 seek(e.nativeEvent.actionName === "increment" ? SKIP_SECONDS : -SKIP_SECONDS)
               }
-              className="h-1.5 flex-1 overflow-hidden rounded-full"
-              style={{ backgroundColor: "rgba(255,255,255,0.3)" }}
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-chalk/30"
             >
               <View className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
             </View>
@@ -163,6 +177,5 @@ function NativeClipFullScreen() {
 }
 
 export default function ClipFullScreen() {
-  if (!expoVideo) return <UpdateForVideo />;
-  return <NativeClipFullScreen />;
+  return <AlwaysDark>{expoVideo ? <NativeClipFullScreen /> : <UpdateForVideo />}</AlwaysDark>;
 }

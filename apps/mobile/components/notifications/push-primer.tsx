@@ -1,5 +1,4 @@
 import { useTrack } from "@academorix/analytics/native";
-import { isApiError } from "@academorix/api";
 import { useNotificationPreferences, useRegisterPushDevice } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
@@ -19,10 +18,14 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { toastFailure } from "@/components/commerce/feedback";
 import { Illustration } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { dismissPrimer, primerDismissedRecently, push, type PushPermission } from "@/lib/push";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -115,6 +118,7 @@ export function PushPrimer({
   const { persona } = useSession();
   const register = useRegisterPushDevice();
   const { toast } = useToast();
+  const online = useIsOnline();
   const track = useTrack();
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [busy, setBusy] = useState(false);
@@ -170,11 +174,7 @@ export function PushPrimer({
         close();
       }
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("mobile.notifications.push.failed"),
-      });
+      toastFailure(toast, t("mobile.notifications.push.failed"), e);
     } finally {
       setBusy(false);
     }
@@ -206,18 +206,29 @@ export function PushPrimer({
       </Button.Label>
     </Button>
   ) : (
-    <Button
-      size={sheet ? "lg" : "md"}
-      isDisabled={busy}
-      onPress={() => void turnOn()}
-      testID="push-primer.turn-on"
-      accessibilityLabel={t("mobile.notifications.push.turnOn")}
-    >
-      {busy ? <ButtonSpinner /> : null}
-      <Button.Label className="font-body-semibold">
-        {t("mobile.notifications.push.turnOn")}
-      </Button.Label>
-    </Button>
+    <View className="gap-2">
+      <Button
+        size={sheet ? "lg" : "md"}
+        isDisabled={busy || !online}
+        onPress={() => void turnOn()}
+        testID="push-primer.turn-on"
+        accessibilityLabel={t("mobile.notifications.push.turnOn")}
+      >
+        {busy ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {t("mobile.notifications.push.turnOn")}
+        </Button.Label>
+      </Button>
+      {!online ? (
+        <Text
+          testID="push-primer.offlineNote"
+          className="font-body text-xs text-muted"
+          accessibilityLiveRegion="polite"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+    </View>
   );
 
   if (!sheet) {
@@ -245,50 +256,64 @@ export function PushPrimer({
   }
 
   const reasons = REASONS_BY_PERSONA[persona ?? "family"] ?? REASONS_BY_PERSONA.family;
+  // The look (mobile revamp B3, `MobileArrivalInvite` frames 9 and 10): the tone pool, the reasons on
+  // tiles, blocks arriving in order once. The words and the one OS prompt (behind "Turn on") are as before.
   return (
-    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
-      <View className="items-center gap-3">
-        <Illustration name="notifications" width={160} />
-        <Title className="text-center">{t("mobile.notifications.push.title")}</Title>
-        <Text className="text-center font-body text-sm text-muted">
-          {t(denied ? "mobile.notifications.push.deniedBody" : "mobile.notifications.push.intro")}
-        </Text>
-      </View>
+    <View className="flex-1 bg-background">
+      <ToneGlow testID="push-primer.glow" height={260} />
+      <ScrollView
+        {...verticalScrollProps()}
+        contentContainerClassName="gap-6 px-5 pb-10 pt-8"
+        testID="push-primer.screen"
+      >
+        <Rise index={0} className="items-center gap-3">
+          <Illustration name="notifications" width={160} />
+          <Title className="text-center">{t("mobile.notifications.push.title")}</Title>
+          <Text className="text-center font-body text-sm text-muted">
+            {t(denied ? "mobile.notifications.push.deniedBody" : "mobile.notifications.push.intro")}
+          </Text>
+        </Rise>
 
-      <View className="gap-4">
-        {reasons.map((r) => (
-          <View
-            key={r.title}
-            className="flex-row gap-3"
-            accessible
-            accessibilityLabel={t("mobile.notifications.push.reasonA11y", {
-              title: t(r.title),
-              body: t(r.body),
-            })}
-          >
-            <Icon as={r.icon} size={22} color="muted" />
-            <View className="flex-1">
-              <Text className="font-body-semibold text-base text-foreground">{t(r.title)}</Text>
-              <Text className="font-body text-sm text-muted">{t(r.body)}</Text>
-            </View>
+        <Rise index={1}>
+          <View className="gap-4 rounded-lg border border-border bg-surface p-4">
+            {reasons.map((r) => (
+              <View
+                key={r.title}
+                testID={`push-primer.reason.${r.title}`}
+                className="flex-row items-start gap-3"
+                accessible
+                accessibilityLabel={t("mobile.notifications.push.reasonA11y", {
+                  title: t(r.title),
+                  body: t(r.body),
+                })}
+              >
+                <View className="size-10 items-center justify-center rounded-md bg-accent-soft">
+                  <Icon as={r.icon} size={20} color="foreground" />
+                </View>
+                <View className="min-w-0 flex-1 gap-0.5">
+                  <Text className="font-body-semibold text-base text-foreground">{t(r.title)}</Text>
+                  <Text className="font-body text-sm text-muted">{t(r.body)}</Text>
+                </View>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </Rise>
 
-      <View className="gap-2">
-        {granted ? null : action}
-        <Button
-          size="lg"
-          variant="ghost"
-          onPress={granted ? close : notNow}
-          testID="push-primer.not-now"
-          accessibilityLabel={t(granted ? "mobile.ui.close" : "mobile.notifications.push.notNow")}
-        >
-          <Button.Label className="font-body-semibold">
-            {t(granted ? "mobile.ui.close" : "mobile.notifications.push.notNow")}
-          </Button.Label>
-        </Button>
-      </View>
-    </ScrollView>
+        <Rise index={2} className="gap-2">
+          {granted ? null : action}
+          <Button
+            size="lg"
+            variant="ghost"
+            onPress={granted ? close : notNow}
+            testID="push-primer.not-now"
+            accessibilityLabel={t(granted ? "mobile.ui.close" : "mobile.notifications.push.notNow")}
+          >
+            <Button.Label className="font-body-semibold">
+              {t(granted ? "mobile.ui.close" : "mobile.notifications.push.notNow")}
+            </Button.Label>
+          </Button>
+        </Rise>
+      </ScrollView>
+    </View>
   );
 }

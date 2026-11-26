@@ -22,9 +22,9 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { DOCUMENT_TYPE_OPTIONS } from "@/components/athlete-profile/labels";
@@ -32,13 +32,15 @@ import { OcrRead } from "@/components/shared/ocr-read";
 import { PhotoField } from "@/components/shared/photo-field";
 import { discardLocal, rememberPendingUpload } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
-import { FilterChip } from "@/components/coach/filter-chip";
+import { replacementNotInDate } from "@/components/care/document-new-model";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Title } from "@/components/ui/typography";
-import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /**
  * Add a document record for a child (family) — type, number, issue and expiry dates. The
@@ -97,11 +99,12 @@ export default function NewDocument() {
     issuedOn: issuedOn.trim() || null,
     expiresOn: expiresOn.trim() || null,
   };
-  const todayIso = toIsoDate(new Date());
+  // The day the sheet opened: the bound for issue and expiry dates.
+  const [todayIso] = useState(() => toIsoDate(new Date()));
   const expires = DOCUMENT_TYPES[type].expires;
   const problem =
     validationMessage(t, validateDocumentDraft(draft, todayIso)) ??
-    (replaces && expires && (draft.expiresOn ?? "") <= todayIso
+    (replacementNotInDate(replaces, expires, draft.expiresOn, todayIso)
       ? t("mobile.documents.replace.inDate")
       : null);
   const showProblem = submitted ? (problem ?? serverError) : null;
@@ -172,98 +175,82 @@ export default function NewDocument() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>
-            {t(replaces ? "mobile.documents.replace.title" : "mobile.documents.new.title")}
-          </Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.documents.new.forChild", { name: firstName })}
-          </Text>
-        </View>
+    <FormScreen testID="documentNew.root">
+      <View className="gap-1">
+        <Title>
+          {t(replaces ? "mobile.documents.replace.title" : "mobile.documents.new.title")}
+        </Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.documents.new.forChild", { name: firstName })}
+        </Text>
+      </View>
 
-        <View className="gap-2">
-          <Text className="font-body-semibold text-sm text-foreground">
-            {t("mobile.documents.new.type")}
-          </Text>
-          <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-            {typeOptions.map((o) => (
-              <FilterChip
-                key={o.type}
-                label={t(o.labelKey)}
-                selected={type === o.type}
-                onPress={() => setType(o.type)}
-              />
-            ))}
-          </View>
-        </View>
-
-        {type === "other" ? (
-          <TextField isRequired>
-            <Label>{t("mobile.documents.new.name")}</Label>
-            <Input
-              value={label}
-              onChangeText={setLabel}
-              placeholder={t("mobile.documents.new.namePlaceholder")}
-              maxLength={60}
+      <View className="gap-2">
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.documents.new.type")}
+        </Text>
+        <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+          {typeOptions.map((o) => (
+            <ChoiceChip
+              key={o.type}
+              testID={`documentNew.type.${o.type}`}
+              label={t(o.labelKey)}
+              selected={type === o.type}
+              onPress={() => setType(o.type)}
             />
-          </TextField>
-        ) : null}
-
-        <TextField>
-          <Label>{t("mobile.documents.new.number")}</Label>
-          <Input
-            value={number}
-            onChangeText={setNumber}
-            placeholder={t("mobile.documents.new.optional")}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={40}
-          />
-          <Description>{t("mobile.documents.new.numberHint")}</Description>
-        </TextField>
-
-        <View className="flex-row gap-3">
-          <TextField className="flex-1">
-            <Label>{t("mobile.documents.new.issued")}</Label>
-            <Input
-              value={issuedOn}
-              onChangeText={setIssuedOn}
-              placeholder={t("mobile.documents.new.datePlaceholder")}
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          </TextField>
-          <TextField className="flex-1" isRequired={expires}>
-            <Label>{t("mobile.documents.new.expires")}</Label>
-            <Input
-              value={expiresOn}
-              onChangeText={setExpiresOn}
-              placeholder={
-                expires
-                  ? t("mobile.documents.new.datePlaceholder")
-                  : t("mobile.documents.new.optional")
-              }
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          </TextField>
+          ))}
         </View>
+      </View>
 
-        {showProblem ? (
-          <TextField isInvalid>
-            <FieldError>{showProblem}</FieldError>
-          </TextField>
-        ) : null}
+      {type === "other" ? (
+        <FormField
+          label={t("mobile.documents.new.name")}
+          required
+          testID="documentNew.name"
+          value={label}
+          onChangeText={setLabel}
+          placeholder={t("mobile.documents.new.namePlaceholder")}
+          inputProps={{ maxLength: 60 }}
+        />
+      ) : null}
 
+      <FormField
+        label={t("mobile.documents.new.number")}
+        description={t("mobile.documents.new.numberHint")}
+        testID="documentNew.number"
+        value={number}
+        onChangeText={setNumber}
+        placeholder={t("mobile.documents.new.optional")}
+        inputProps={{ autoCapitalize: "characters", autoCorrect: false, maxLength: 40 }}
+      />
+
+      <View className="flex-row gap-3">
+        <FormField
+          label={t("mobile.documents.new.issued")}
+          className="flex-1"
+          testID="documentNew.issued"
+          value={issuedOn}
+          onChangeText={setIssuedOn}
+          placeholder={t("mobile.documents.new.datePlaceholder")}
+          inputProps={{ keyboardType: "numbers-and-punctuation", maxLength: 10 }}
+        />
+        <FormField
+          label={t("mobile.documents.new.expires")}
+          className="flex-1"
+          required={expires}
+          testID="documentNew.expires"
+          value={expiresOn}
+          onChangeText={setExpiresOn}
+          placeholder={
+            expires ? t("mobile.documents.new.datePlaceholder") : t("mobile.documents.new.optional")
+          }
+          inputProps={{ keyboardType: "numbers-and-punctuation", maxLength: 10 }}
+        />
+      </View>
+
+      {showProblem ? <FormError>{showProblem}</FormError> : null}
+
+      <View testID="documentNew.photo">
         <PhotoField
           purpose="document"
           label={t("mobile.documents.new.photo")}
@@ -274,40 +261,41 @@ export default function NewDocument() {
           }}
           hint={t("mobile.documents.new.photoHint")}
         />
+      </View>
 
-        {scan && ocrKind ? (
-          <OcrRead
-            key={`${scan}:${ocrKind}`}
-            uri={scan}
-            kind={ocrKind}
-            baseName={type}
-            onUploaded={setUploaded}
-            onApply={(job) => {
-              // Only what was read; the person checks the fields above before saving.
-              const fill = ocrDocumentFill(job, todayIso);
-              if (fill.number) setNumber(fill.number);
-              if (fill.issuedOn) setIssuedOn(fill.issuedOn);
-              if (fill.expiresOn) setExpiresOn(fill.expiresOn);
-            }}
-          />
-        ) : null}
+      {scan && ocrKind ? (
+        <OcrRead
+          key={`${scan}:${ocrKind}`}
+          uri={scan}
+          kind={ocrKind}
+          baseName={type}
+          onUploaded={setUploaded}
+          onApply={(job) => {
+            // Only what was read; the person checks the fields above before saving.
+            const fill = ocrDocumentFill(job, todayIso);
+            if (fill.number) setNumber(fill.number);
+            if (fill.issuedOn) setIssuedOn(fill.issuedOn);
+            if (fill.expiresOn) setExpiresOn(fill.expiresOn);
+          }}
+        />
+      ) : null}
 
-        <Button
-          size="lg"
-          isDisabled={pending}
-          onPress={() => void save()}
-          accessibilityLabel={t("mobile.documents.new.save")}
-        >
-          {pending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {uploading
-              ? t("mobile.documents.new.uploading")
-              : pending
-                ? t("mobile.documents.new.saving")
-                : t("mobile.documents.new.save")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Button
+        testID="documentNew.save"
+        size="lg"
+        isDisabled={pending}
+        onPress={() => void save()}
+        accessibilityLabel={t("mobile.documents.new.save")}
+      >
+        {pending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {uploading
+            ? t("mobile.documents.new.uploading")
+            : pending
+              ? t("mobile.documents.new.saving")
+              : t("mobile.documents.new.save")}
+        </Button.Label>
+      </Button>
+    </FormScreen>
   );
 }

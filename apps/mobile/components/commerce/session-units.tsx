@@ -4,7 +4,8 @@ import { formatMoney } from "@academorix/domain";
 import { router } from "expo-router";
 import { CalendarClock, ChevronRight } from "lucide-react-native";
 import { Fragment } from "react";
-import { Pressable, Text, View } from "react-native";
+import { PressableFeedback } from "heroui-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -218,7 +219,7 @@ function ReservationRow({ r }: { r: EntitlementReservation }) {
     date: `${dayLabel(r.cancelDeadline)} ${time(r.cancelDeadline)}`,
   });
   return (
-    <Pressable
+    <PressableFeedback
       accessibilityRole="button"
       accessibilityLabel={t("mobile.wallet.units.reservationLabel", {
         title,
@@ -230,6 +231,7 @@ function ReservationRow({ r }: { r: EntitlementReservation }) {
       onPress={() => router.push({ pathname: "/events/[id]", params: { id: r.sessionId } })}
       className="flex-row items-center gap-3 px-4 py-3"
     >
+      <PressableFeedback.Highlight />
       <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
         <Icon as={CalendarClock} size={18} color="muted" />
       </View>
@@ -244,6 +246,6 @@ function ReservationRow({ r }: { r: EntitlementReservation }) {
         <Text className="font-body text-xs text-muted">{deadline}</Text>
       </View>
       <Icon as={ChevronRight} mirror size={16} color="muted" />
-    </Pressable>
+    </PressableFeedback>
   );
 }

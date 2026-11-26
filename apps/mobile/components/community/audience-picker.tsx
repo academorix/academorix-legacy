@@ -1,6 +1,8 @@
-import { Check, Users } from "lucide-react-native";
-import { Pressable, Text, View } from "react-native";
+import { Radio, RadioGroup } from "heroui-native";
+import { Users } from "lucide-react-native";
+import { Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -27,33 +29,47 @@ export function AudiencePicker({
       <Text className="px-1 font-body-semibold text-sm text-muted">
         {t("mobile.community.compose.audience")}
       </Text>
-      <View className="overflow-hidden rounded-md border border-border bg-surface">
-        {paths.map((p, i) => {
-          const a = info(p);
-          const on = value === p;
-          return (
-            <Pressable
-              key={p}
-              testID={`community.audience.${p}`}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              accessibilityLabel={a.level ? `${a.level}: ${a.name}` : a.name}
-              onPress={() => {
-                void Haptics.selectionAsync();
-                onChange(p);
-              }}
-              className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
-            >
-              <Icon as={Users} size={18} color="muted" />
-              <View className="flex-1">
-                <Text className="font-body-semibold text-base text-foreground">{a.name}</Text>
-                {a.level ? <Text className="font-body text-xs text-muted">{a.level}</Text> : null}
-              </View>
-              {on ? <Icon as={Check} size={20} /> : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      {paths.length === 0 ? (
+        <Empty
+          compact
+          icon={Users}
+          testID="community.audience.empty"
+          title={t("mobile.community.state.noAudienceTitle")}
+          description={t("mobile.community.state.noAudienceBody")}
+        />
+      ) : (
+        <RadioGroup
+          className="gap-0 overflow-hidden rounded-md border border-border bg-surface"
+          value={value ?? undefined}
+          onValueChange={(v) => {
+            const next = paths.find((p) => p === v);
+            if (next === undefined) return;
+            void Haptics.selectionAsync();
+            onChange(next);
+          }}
+        >
+          {paths.map((p, i) => {
+            const a = info(p);
+            return (
+              <RadioGroup.Item
+                key={p}
+                testID={`community.audience.${p}`}
+                value={p}
+                hitSlop={0}
+                accessibilityLabel={a.level ? `${a.level}: ${a.name}` : a.name}
+                className={`min-h-11 justify-start px-4 py-3 ${i ? "border-t border-border" : ""}`}
+              >
+                <Radio />
+                <Icon as={Users} size={18} color="muted" />
+                <View className="flex-1">
+                  <Text className="font-body-semibold text-base text-foreground">{a.name}</Text>
+                  {a.level ? <Text className="font-body text-xs text-muted">{a.level}</Text> : null}
+                </View>
+              </RadioGroup.Item>
+            );
+          })}
+        </RadioGroup>
+      )}
     </View>
   );
 }

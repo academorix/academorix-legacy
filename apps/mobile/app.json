@@ -199,15 +199,6 @@
       "usesAppleSignIn": true,
       "entitlements": {
         "com.apple.developer.nfc.readersession.formats": ["TAG"]
-      },
-      "infoPlist": {
-        "UISupportedInterfaceOrientations~ipad": [
-          "UIInterfaceOrientationPortrait",
-          "UIInterfaceOrientationPortraitUpsideDown",
-          "UIInterfaceOrientationLandscapeLeft",
-          "UIInterfaceOrientationLandscapeRight"
-        ],
-        "NFCReaderUsageDescription": "Academorix reads a member's wristband or card to check them in at the gate."
       }
     },
     "android": {

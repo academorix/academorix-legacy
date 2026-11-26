@@ -91,7 +91,7 @@ describe("routeParam", () => {
 
 describe("the walk-in hand-off names the same params the payment screen reads", () => {
   const root = resolve(__dirname, "..", "..");
-  const match = readFileSync(resolve(root, "app/staff/(desk)/walk-in.tsx"), "utf8");
+  const match = readFileSync(resolve(root, "components/front-desk/desk-walk-in-match.tsx"), "utf8");
   const payment = readFileSync(resolve(root, "app/staff/(desk)/payment.tsx"), "utf8");
 
   it("passes payerUserId and the name for the server's search", () => {

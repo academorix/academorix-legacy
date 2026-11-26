@@ -1,4 +1,3 @@
-import { isApiError } from "@academorix/api";
 import {
   useDeskBranch,
   useEffectiveSettings,
@@ -12,6 +11,8 @@ import * as Device from "expo-device";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useRef, useState } from "react";
 import { AppState } from "react-native";
+
+import { toastFailure } from "@/components/commerce/feedback";
 
 import {
   deskActivityRestored,
@@ -90,10 +91,10 @@ export function useSharedDeskRegistration() {
         expectedVersion: entry.rowVersion,
       },
       {
+        // A lost connection is not the engine's own English line: the label alone says it.
         onError: (e) =>
-          toast.show({
-            variant: "danger",
-            label: isApiError(e) ? e.message : t("settings.fw.loadError"),
+          toastFailure(toast, t("mobile.feedback.wentWrong"), e, {
+            fallback: t("mobile.offline.needsConnection"),
           }),
       },
     );

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Me, Persona } from "@academorix/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 
@@ -110,10 +112,18 @@ describe("planNotificationTap", () => {
       path: "/notifications",
     });
   });
-  it("opens the inbox when the member isn't staff in that academy", () => {
-    expect(planNotificationTap(target({ tenantId: "ten_c" }), me, "coach").path).toBe(
-      "/notifications",
-    );
+  it("a staff push for another academy switches first even when the stored personas do not list staff", () => {
+    // `staff` is derived for the active academy only, so the membership never lists it (R8 finding):
+    // the opener keeps the record only if the persona it lands in is staff (deep-link-runtime.tsx).
+    expect(planNotificationTap(target({ tenantId: "ten_c" }), me, "coach")).toEqual({
+      tenantId: "ten_c",
+      persona: "staff",
+      path: "/staff/expense/exp_1",
+    });
+    const rt = readFileSync(join(__dirname, "deep-link-runtime.tsx"), "utf8");
+    expect(rt).toContain("plan.persona && landed !== plan.persona");
+  });
+  it("opens the inbox when the member isn't staff in the current academy", () => {
     const familyOnly = { ...me, personas: ["family"] as Persona[] };
     expect(planNotificationTap(target(), familyOnly, "family").path).toBe("/notifications");
   });

@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { useTabHeaderOptions } from "@/components/tab-stack";
 import { useI18n, useTabTitle } from "@/lib/i18n";
+import { sheetScreens } from "@/lib/sheet-routes";
 
 /** Desk tab stack (spec 054 wave 2): the board, pickup, walk-in lookup, take payment, register. */
 export default function Layout() {
@@ -18,26 +19,10 @@ export default function Layout() {
         name="walk-in"
         options={{ title: t("mobile.desk.walkIn.title"), headerLargeTitle: false }}
       />
-      <Stack.Screen
-        name="payment"
-        options={{
-          title: t("mobile.desk.payment.title"),
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.7, 1],
-          sheetGrabberVisible: true,
-          headerLargeTitle: false,
-        }}
-      />
-      <Stack.Screen
-        name="register"
-        options={{
-          title: t("mobile.desk.register.title"),
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.8, 1],
-          sheetGrabberVisible: true,
-          headerLargeTitle: false,
-        }}
-      />
+      {sheetScreens(t, [
+        ["payment", "mobile.desk.payment.title", [0.7, 1], "small"],
+        ["register", "mobile.desk.register.title", [0.8, 1], "small"],
+      ])}
     </Stack>
   );
 }

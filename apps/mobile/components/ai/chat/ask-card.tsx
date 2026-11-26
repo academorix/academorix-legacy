@@ -1,23 +1,14 @@
 import type { AskView } from "@academorix/api";
-import {
-  Button,
-  Checkbox,
-  ControlField,
-  Description,
-  FieldError,
-  Label,
-  RadioGroup,
-  TextArea,
-  TextField,
-} from "heroui-native";
-import { MessageCircleQuestion } from "lucide-react-native";
+import { Button, Checkbox, ControlField, Label, RadioGroup } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AiPanel } from "@/components/ai/ai-panel";
+import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * The question picker on mobile (docs/standards/ui.md "Assistant answers"): the agent asks one
@@ -63,13 +54,10 @@ export function AskCard({
     setValues((vs) => (on ? [...vs.filter((v) => v !== id), id] : vs.filter((v) => v !== id)));
 
   return (
-    <View
-      accessibilityState={{ busy: sending }}
-      className="gap-3 rounded-md border border-border bg-surface p-4"
-    >
+    <AiPanel testID="ai-ask" accessibilityState={{ busy: sending }}>
       <View className="flex-row items-start gap-2">
         <View className="pt-0.5">
-          <Icon as={MessageCircleQuestion} size={18} color="muted" />
+          <AiMark size={16} />
         </View>
         <View className="flex-1 gap-0.5">
           <Text className="font-body-semibold text-xs text-muted">{t("mobile.ai.ask.label")}</Text>
@@ -90,7 +78,8 @@ export function AskCard({
                 variant={v === "yes" ? "primary" : "secondary"}
                 isDisabled={sending}
                 accessibilityLabel={label}
-                className="min-w-24"
+                testID={`ai-ask-${v}`}
+                className="min-h-11 min-w-24"
                 onPress={() => answer({ values: [v] }, label)}
               >
                 <Button.Label className="font-body-semibold">{label}</Button.Label>
@@ -146,23 +135,23 @@ export function AskCard({
           })}
         </View>
       ) : (
-        <TextField isDisabled={sending} isInvalid={!!ask.error}>
-          <Label>{t("mobile.ai.ask.textLabel")}</Label>
-          <TextArea
-            value={text}
-            onChangeText={setText}
-            maxLength={ask.maxLength ?? undefined}
-            numberOfLines={3}
-            accessibilityLabel={t("mobile.ai.ask.textLabel")}
-            accessibilityHint={t("mobile.ai.freeTextGuard")}
-            className="font-body"
-          />
-          {/* Free text goes to the model: say what must stay out (the server refuses it too). */}
-          <Description className="font-body-medium text-foreground">
-            {t("mobile.ai.freeTextGuard")}
-          </Description>
-          {ask.error ? <FieldError>{ask.error}</FieldError> : null}
-        </TextField>
+        <FormField
+          label={t("mobile.ai.ask.textLabel")}
+          disabled={sending}
+          multiline
+          rows={3}
+          error={ask.error}
+          description={t("mobile.ai.freeTextGuard")}
+          descriptionClassName="font-body-medium text-foreground"
+          value={text}
+          onChangeText={setText}
+          accessibilityLabel={t("mobile.ai.ask.textLabel")}
+          inputClassName="font-body"
+          inputProps={{
+            maxLength: ask.maxLength ?? undefined,
+            accessibilityHint: t("mobile.ai.freeTextGuard"),
+          }}
+        />
       )}
 
       {ask.error && ask.mode !== "text" ? (
@@ -175,8 +164,10 @@ export function AskCard({
         {ask.mode === "yes_no" ? null : (
           <Button
             size="sm"
+            className="min-h-11"
             isDisabled={!canSend}
             accessibilityLabel={t("mobile.ai.ask.send")}
+            testID="ai-ask-send"
             onPress={send}
           >
             {sending ? <ButtonSpinner /> : null}
@@ -186,13 +177,15 @@ export function AskCard({
         <Button
           size="sm"
           variant="ghost"
+          className="min-h-11"
           isDisabled={sending}
           accessibilityLabel={t("mobile.ai.ask.skip")}
+          testID="ai-ask-skip"
           onPress={() => answer({ skip: true }, "")}
         >
           <Button.Label className="font-body-semibold">{t("mobile.ai.ask.skip")}</Button.Label>
         </Button>
       </View>
-    </View>
+    </AiPanel>
   );
 }

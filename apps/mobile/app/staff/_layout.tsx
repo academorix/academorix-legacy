@@ -5,17 +5,20 @@ import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
 import { composeAccessory } from "@/components/compose-accessory";
+import { useNeedsAction } from "@/components/staff/needs-action-list";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
+import { needsActionBadge } from "@/lib/needs-action";
 import { useQueueStatus } from "@/lib/queue-runtime";
 import { useSignedIn } from "@/lib/session";
 import { staffTabs, workspaceProfiles } from "@/lib/staff";
 import { nativeTabsLabelStyle } from "@/lib/typography";
 
 /**
- * Staff mode tab set (spec 054 D3): Today · Athletes · Incidents · Inbox · Me, each shown when
+ * Staff mode tab set (spec 054 D3; Brand System board order): Today · Inbox · Athletes · Incidents · Me, each shown when
  * `staffTabs()` (lib/staff.ts) picks it for the caller's Workspace Profiles. Desk (spec 054 wave 2)
- * carries a badge with the desk check-ins the server refused. Presentation only: the server decides every action.
+ * carries a badge with the desk check-ins the server refused; Inbox carries the one badge to watch (D6): the requests
+ * waiting under Needs action. Presentation only: the server decides every action.
  */
 export default function StaffTabs() {
   const [tint, idle] = useThemeColor(["link", "muted"]);
@@ -25,6 +28,10 @@ export default function StaffTabs() {
   const canCompose = useMessageInbox().data?.canCompose ?? false;
   // Desk check-ins the server refused: the Desk tab's badge (spec 054 D8).
   const deskConflicts = useQueueStatus("desk.checkIn").conflicts;
+  // Requests waiting for a decision (approvals + submitted expenses the server lists for this
+  // member): the Inbox tab's badge (spec 054 D6). Same queries as the Inbox, so one cache entry.
+  const needs = useNeedsAction();
+  const waiting = needsActionBadge(needs.loading ? 0 : needs.items.length);
   // Hooks, not callbacks: `staffTabs` asks only these two, so both are read up front.
   const clearance = useCan("medical.clearance.manage");
   const modules = {
@@ -52,6 +59,13 @@ export default function StaffTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.today")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="(inbox)">
+        <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
+        <NativeTabs.Trigger.Label>{t("mobile.tab.inbox")}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Badge hidden={waiting === null}>
+          {waiting ?? ""}
+        </NativeTabs.Trigger.Badge>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger hidden={!tabs.includes("desk")} name="(desk)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.roster} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.desk")}</NativeTabs.Trigger.Label>
@@ -66,10 +80,6 @@ export default function StaffTabs() {
       <NativeTabs.Trigger hidden={!tabs.includes("incidents")} name="(incidents)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.incidents")}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(inbox)">
-        <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t("mobile.tab.inbox")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(me)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.person} renderingMode="template" />

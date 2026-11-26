@@ -3,7 +3,8 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "ex
 import * as Haptics from "@/lib/haptics";
 import { X } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Button } from "heroui-native";
+import { Modal, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { PermissionPrimer } from "@/components/onboarding/permission-primer";
@@ -84,22 +85,28 @@ export function QrScanner({
         {permission?.granted ? (
           <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
             <View className="size-64 rounded-md border-4 border-white/90" />
-            <Text className="mt-6 px-8 text-center font-body-semibold text-base text-white">
+            <Text
+              accessibilityLiveRegion="polite"
+              className="mt-6 px-8 text-center font-body-semibold text-base text-white"
+            >
               {hint ?? pointText ?? t("mobile.safety.qr.point")}
             </Text>
           </View>
         ) : null}
 
-        <Pressable
+        <Button
+          isIconOnly
+          variant="ghost"
+          testID="safety.qr.close"
           onPress={onClose}
-          accessibilityRole="button"
           accessibilityLabel={t("mobile.safety.qr.close")}
           hitSlop={12}
           style={{ top: insets.top + 12 }}
-          className="absolute end-5 size-11 items-center justify-center rounded-full bg-black/60"
+          className="absolute end-5 size-11 min-h-11 min-w-11 rounded-full"
+          background={<Button.Background className="rounded-full bg-black/50" />}
         >
           <Icon as={X} size={22} rawColor="#FFFFFF" />
-        </Pressable>
+        </Button>
       </View>
     </Modal>
   );

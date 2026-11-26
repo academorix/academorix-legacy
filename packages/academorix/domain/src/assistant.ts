@@ -22,6 +22,20 @@ export function isDeniedAssistantKind(kind: string | null | undefined): boolean 
   return DENIED.has(k) || k.startsWith("safeguarding") || k.startsWith("medical");
 }
 
+/**
+ * The medical and safeguarding vocabulary, one list for every client and the backend (FS-5: the phone
+ * and the API had their own). `ASSISTANT_SENSITIVE_KEY_PATTERN` is for record keys and field names
+ * (substring match, deliberately broad: a false positive costs a missing field, a false negative
+ * leaks a child's health or welfare data). `ASSISTANT_SENSITIVE_TEXT_PATTERN` is the same
+ * vocabulary for free text (labels, topics), on word boundaries so a name such as "Casey" survives
+ * while "Omar – injury update" does not.
+ */
+export const ASSISTANT_SENSITIVE_KEY_PATTERN =
+  /medic|allerg|injur|concern|safeguard|case|incident|disclos|diagnos|health|condition|welfare|safety|wellbeing/i;
+
+export const ASSISTANT_SENSITIVE_TEXT_PATTERN =
+  /\b(medic\w*|allerg\w*|injur\w*|concerns?|safeguard\w*|cases?|incidents?|disclos\w*|diagnos\w*|health\w*|conditions?|welfare|safety|wellbeing)\b/i;
+
 /** The longest request the assistant keeps (characters). */
 export const ASSISTANT_MAX_PROMPT = 2000;
 

@@ -1,4 +1,4 @@
-import { isApiError, ocrReading, type FileRef, type OcrJob, type OcrKind } from "@academorix/api";
+import { ocrReading, type FileRef, type OcrJob, type OcrKind } from "@academorix/api";
 import {
   useConfirmOcrJob,
   useDiscardOcrJob,
@@ -16,6 +16,7 @@ import { ActivityIndicator, Text, View } from "react-native";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { useI18n } from "@/lib/i18n";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { uploadsUnavailableText } from "@/lib/uploads-unavailable";
@@ -67,11 +68,7 @@ export function OcrRead({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return void toast.show({ variant: "warning", label: unavailable });
     }
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    toast.show({
-      variant: "danger",
-      label: isApiError(e) ? e.message : t("console.ocr.failed.engine_error"),
-    });
+    toastFailure(toast, t("console.ocr.failed.engine_error"), e);
   };
 
   const start = async () => {
@@ -184,7 +181,12 @@ export function OcrRead({
         </Text>
       ) : null}
       <View className="flex-row gap-2">
-        <Button size="sm" onPress={apply} accessibilityLabel={t("console.ocr.apply")}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onPress={apply}
+          accessibilityLabel={t("console.ocr.apply")}
+        >
           <Button.Label>{t("console.ocr.apply")}</Button.Label>
         </Button>
         <Button

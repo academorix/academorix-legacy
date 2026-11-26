@@ -10,10 +10,10 @@ import {
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { router, Stack } from "expo-router";
-import { Segment } from "heroui-native-pro";
-import { Archive, BellOff, Inbox, SearchX, Settings2 } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { Archive, SearchX, Settings2 } from "lucide-react-native";
+import { useMemo, useState, type ReactNode } from "react";
 import { Platform, ScrollView, Text, View } from "react-native";
 
 import { AiHint, useScreenHint } from "@/components/ai/ai-hint";
@@ -23,8 +23,12 @@ import { NotificationRow } from "@/components/notifications/notification-row";
 import { PushPrimerCard } from "@/components/notifications/push-primer-card";
 import { headerAction, headerTextAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { ViewSegment } from "@/components/ui/view-segment";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { useNotificationCategoryOffered } from "@/lib/modules";
+import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 
 const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
@@ -35,6 +39,11 @@ const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
 ];
 
 /** The inbox: folders, category filters, inline safe actions, deep links. */
+/** Only the first screenful arrives in order: a row that mounts later, while scrolling, must not fade in. */
+function ArrivesFirst({ i, children }: { i: number; children: ReactNode }) {
+  return i < 8 ? <Rise index={Math.min(i, 6)}>{children}</Rise> : <>{children}</>;
+}
+
 export default function NotificationsInbox() {
   const { t } = useI18n();
   const offered = useNotificationCategoryOffered();
@@ -45,6 +54,7 @@ export default function NotificationsInbox() {
   const q = useNotifications({ folder, ...(category ? { category } : {}), limit: 100 });
   const prefs = useNotificationPreferences();
   const mark = useMarkNotifications();
+  const { toast } = useToast();
   const counts = q.data?.counts;
   const folderLabel = (f: (typeof FOLDERS)[number]) =>
     f.value === "unread" && counts?.unread
@@ -97,7 +107,15 @@ export default function NotificationsInbox() {
           hidden: !counts || counts.unread === 0,
           onPress: () => {
             void Haptics.selectionAsync();
-            mark.mutate({ ids: "all", action: "read" });
+            const label = t("mobile.notifications.state.markAllFailed");
+            // A failure says what did not happen (the request itself is unchanged).
+            mark.mutate(
+              { ids: "all", action: "read" },
+              {
+                onError: (e) =>
+                  toastFailure(toast, label, e, { fallback: t("mobile.feedback.wentWrong") }),
+              },
+            );
           },
         })}
         {headerAction({
@@ -152,8 +170,9 @@ export default function NotificationsInbox() {
       <ListScreen
         data={items}
         keyExtractor={(n) => n.id}
-        renderItem={(n) => (
-          <>
+        renderItem={(n, i) => (
+          // Rows arrive in order once; a recycled row is already settled (Rise plays on mount only).
+          <ArrivesFirst i={i}>
             <NotificationRow
               n={n}
               childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
@@ -163,16 +182,26 @@ export default function NotificationsInbox() {
                 <AiHint hint={n.ai} place="inbox" />
               </View>
             ) : null}
-          </>
+          </ArrivesFirst>
         )}
         onRefresh={() => q.refetch()}
-        pending={<QueryState query={q}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={q} title={t("mobile.queryState.title.notifications")}>
+            {() => null}
+          </QueryState>
+        }
         empty={
           needle ? (
-            <Empty compact icon={SearchX} title={t("mobile.notifications.inbox.noMatch")} />
+            <Empty
+              compact
+              icon={SearchX}
+              title={t("mobile.notifications.inbox.noMatch")}
+              description={t("mobile.notifications.state.noMatchBody")}
+            />
           ) : (
             <Empty
-              icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
+              {...(folder === "archived" ? { icon: Archive } : { illustration: "empty-inbox" })}
+              testID="notifications.empty"
               title={
                 folder === "unread"
                   ? t("mobile.notifications.inbox.emptyUnread")
@@ -185,7 +214,11 @@ export default function NotificationsInbox() {
                   ? t("mobile.notifications.inbox.emptyCategory", {
                       category: t(CATEGORY_SHORT[category]),
                     })
-                  : t("mobile.notifications.inbox.emptyDefault")
+                  : folder === "unread"
+                    ? t("mobile.notifications.state.emptyUnreadBody")
+                    : folder === "archived"
+                      ? t("mobile.notifications.state.emptyArchivedBody")
+                      : t("mobile.notifications.inbox.emptyDefault")
               }
             />
           )
@@ -199,23 +232,18 @@ export default function NotificationsInbox() {
         }
         header={
           <View className="gap-4">
+            {/* The tone pool behind the top of the body (academy-wide, so the accent). */}
+            <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
+              <ToneGlow testID="notifications.glow" height={240} />
+            </View>
             <PushPrimerCard />
             {bottomToolbar ? null : (
               <>
-                <Segment value={folder} onValueChange={(v: string) => setFolder(v as InboxFolder)}>
-                  <Segment.Group>
-                    <Segment.ScrollView>
-                      <Segment.Indicator />
-                      {FOLDERS.map((f) => (
-                        <Segment.Item key={f.value} value={f.value}>
-                          <Segment.Label className="font-body-semibold">
-                            {folderLabel(f)}
-                          </Segment.Label>
-                        </Segment.Item>
-                      ))}
-                    </Segment.ScrollView>
-                  </Segment.Group>
-                </Segment>
+                <ViewSegment<InboxFolder>
+                  value={folder}
+                  onChange={setFolder}
+                  options={FOLDERS.map((f) => ({ value: f.value, label: folderLabel(f) }))}
+                />
 
                 <ScrollView
                   horizontal

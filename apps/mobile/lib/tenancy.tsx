@@ -5,6 +5,8 @@ import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import { useMemo, type ReactNode } from "react";
 
+import { dropPendingAppIcon } from "./app-icon";
+import { secureKV } from "./appearance";
 import { AvatarPageProvider } from "./avatar-page";
 import { useSession } from "./session";
 
@@ -48,7 +50,13 @@ export function AppTenancy({ children }: { children: ReactNode }) {
       scopeTypes={ACADEMORIX_SCOPE_TYPES}
       snapshot={status === "signedIn" ? tenancy.data : undefined}
       storage={storage}
-      onSwitchTenant={(tenantId) => switcher.mutateAsync({ tenantId })}
+      onSwitchTenant={(tenantId) =>
+        switcher.mutateAsync({ tenantId }).then((r) => {
+          // A waiting Android icon choice is the previous academy's: not applied in the next one.
+          dropPendingAppIcon(secureKV);
+          return r;
+        })
+      }
     >
       <LiveQueries tenantId={status === "signedIn" ? (tenancy.data?.tenant.id ?? null) : null} />
       <AvatarPageProvider active={status === "signedIn" && !!tenancy.data}>

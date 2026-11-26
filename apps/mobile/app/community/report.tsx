@@ -2,21 +2,22 @@ import { useTrack } from "@academorix/analytics/native";
 import { useReportContent } from "@academorix/api/react";
 import { COMMUNITY_REPORT_REASONS, type CommunityReportReason } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, TextArea, TextField } from "heroui-native";
-import { Check } from "lucide-react-native";
+import { Button, Radio, RadioGroup } from "heroui-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { ModerationContact } from "@/components/community/contact";
 import { REASON_HELP, REASON_TEXT } from "@/components/community/labels";
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
+import { SuccessTick } from "@/components/ui/success-tick";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Report a post, story, comment or live session. The reporter is never named to anyone, the item
@@ -33,6 +34,7 @@ export default function ReportSheet() {
     kind?: "post" | "story" | "comment" | "live";
   }>();
   const report = useReportContent();
+  const online = useIsOnline();
   const [reason, setReason] = useState<CommunityReportReason | null>(null);
   const [note, setNote] = useState("");
   const [done, setDone] = useState<string | null>(null);
@@ -61,12 +63,7 @@ export default function ReportSheet() {
         );
       })
       .catch((e: unknown) => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        toast.show({
-          variant: "danger",
-          label: t("mobile.community.report.failed"),
-          description: errorText(t, e),
-        });
+        toastFailure(toast, t("mobile.community.report.failed"), e);
       });
   };
 
@@ -81,9 +78,10 @@ export default function ReportSheet() {
         <>
           <View
             testID="community.report.done"
-            className="gap-2 rounded-md bg-surface-secondary p-4"
+            className="items-start gap-3 rounded-lg border border-border bg-surface p-4"
             accessibilityRole="alert"
           >
+            <SuccessTick size={48} label={t("mobile.community.report.sent")} />
             <Text className="font-body-semibold text-base text-foreground">
               {t("mobile.community.report.sent")}
             </Text>
@@ -97,54 +95,56 @@ export default function ReportSheet() {
       ) : (
         <>
           <Text className="font-body text-sm text-muted">{t("mobile.community.report.intro")}</Text>
-          <View className="overflow-hidden rounded-md border border-border bg-surface">
-            {COMMUNITY_REPORT_REASONS.map((r, i) => {
-              const on = reason === r;
-              return (
-                <Pressable
-                  key={r}
-                  testID={`community.report.reason.${r}`}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${t(REASON_TEXT[r])}. ${t(REASON_HELP[r])}`}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    setReason(r);
-                  }}
-                  className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
-                >
-                  <View className="flex-1 gap-0.5">
-                    <Text className="font-body-semibold text-base text-foreground">
-                      {t(REASON_TEXT[r])}
-                    </Text>
-                    <Text className="font-body text-sm text-muted">{t(REASON_HELP[r])}</Text>
-                  </View>
-                  {on ? <Icon as={Check} size={20} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-          <TextField isRequired={needsNote}>
-            <TextArea
-              value={note}
-              onChangeText={setNote}
-              maxLength={500}
-              numberOfLines={3}
-              testID="community.report.note"
-              placeholder={
-                needsNote
-                  ? t("mobile.community.report.noteRequired")
-                  : t("mobile.community.report.noteOptional")
-              }
-              accessibilityLabel={t("mobile.community.report.noteLabel")}
-              className="font-body"
-            />
-          </TextField>
+          <RadioGroup
+            className="gap-0 overflow-hidden rounded-lg border border-border bg-surface"
+            value={reason ?? undefined}
+            onValueChange={(v) => {
+              const next = COMMUNITY_REPORT_REASONS.find((r) => r === v);
+              if (!next) return;
+              void Haptics.selectionAsync();
+              setReason(next);
+            }}
+          >
+            {COMMUNITY_REPORT_REASONS.map((r, i) => (
+              <RadioGroup.Item
+                key={r}
+                testID={`community.report.reason.${r}`}
+                value={r}
+                hitSlop={0}
+                accessibilityLabel={`${t(REASON_TEXT[r])}. ${t(REASON_HELP[r])}`}
+                className={`min-h-14 justify-start px-4 py-3 ${i ? "border-t border-border" : ""}`}
+              >
+                <Radio />
+                <View className="flex-1 gap-0.5">
+                  <Text className="font-body-semibold text-base text-foreground">
+                    {t(REASON_TEXT[r])}
+                  </Text>
+                  <Text className="font-body text-sm text-muted">{t(REASON_HELP[r])}</Text>
+                </View>
+              </RadioGroup.Item>
+            ))}
+          </RadioGroup>
+          <FormField
+            label={t("mobile.community.report.noteLabel")}
+            hideLabel
+            required={needsNote}
+            multiline
+            rows={3}
+            testID="community.report.note"
+            value={note}
+            onChangeText={setNote}
+            placeholder={
+              needsNote
+                ? t("mobile.community.report.noteRequired")
+                : t("mobile.community.report.noteOptional")
+            }
+            inputClassName="font-body"
+            inputProps={{ maxLength: 500 }}
+          />
           <ModerationContact />
           <Button
             size="lg"
-            variant="danger"
-            isDisabled={!ready || report.isPending}
+            isDisabled={!ready || report.isPending || !online}
             testID="community.report.submit"
             accessibilityLabel={t("mobile.community.report.submit")}
             onPress={submit}
@@ -154,6 +154,11 @@ export default function ReportSheet() {
               {t("mobile.community.report.submit")}
             </Button.Label>
           </Button>
+          {!online ? (
+            <Text testID="community.report.offline" className="px-1 font-body text-sm text-muted">
+              {t("mobile.community.state.reportNeedsConnection")}
+            </Text>
+          ) : null}
         </>
       )}
     </ScrollView>

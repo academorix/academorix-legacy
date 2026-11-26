@@ -5,20 +5,23 @@
  * and a plus: add yours). Colour is never the only signal: thickness, dash, tag and plus differ too,
  * and `stateLabel` tells assistive tech which one it is.
  *
- * No pulse yet: the live pulse is built with the community screens. The face is the caller's
- * (staff photo, athlete tile, avatar), 64 wide.
+ * The live state carries the shared live pulse (`LivePulseRing`: one loop per screen, settled under
+ * reduced motion). The face is the caller's (staff photo, athlete tile, avatar), 64 wide.
  */
 import { Plus } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { LivePulseRing } from "@/components/ui/live-pulse";
 import {
   ringSpec,
   STORY_FACE,
   STORY_OUTER,
   type StoryRingState,
 } from "@/components/ui/story-ring-state";
+import { useReducedMotion } from "@/lib/motion";
+import { PRESS_SCALE } from "@/lib/motion-tokens";
 import type { Programme } from "@/lib/programme";
 
 export type { StoryRingState } from "@/components/ui/story-ring-state";
@@ -68,9 +71,19 @@ export function StoryRing({
   onPress,
   testID,
 }: StoryRingProps) {
+  const reduced = useReducedMotion();
   const spec = ringSpec(state);
   const ring = (
     <View className="items-center">
+      {state === "live" ? (
+        <View
+          pointerEvents="none"
+          className="absolute top-0 rounded-full"
+          style={{ width: STORY_OUTER, height: STORY_OUTER }}
+        >
+          <LivePulseRing />
+        </View>
+      ) : null}
       <View
         className={`rounded-full ${ringColour(state, programme)}`}
         style={{
@@ -90,7 +103,7 @@ export function StoryRing({
       </View>
       {spec.mark === "live" && liveTag ? (
         <View className="absolute -bottom-2 rounded-sm border-2 border-background bg-danger px-1.5">
-          <Text className="font-body-bold text-xs uppercase text-white">{liveTag}</Text>
+          <Text className="font-body-bold text-xs uppercase text-danger-foreground">{liveTag}</Text>
         </View>
       ) : null}
       {spec.mark === "add" ? (
@@ -103,6 +116,7 @@ export function StoryRing({
   const captionNode = caption ? (
     <Text
       numberOfLines={1}
+      maxFontSizeMultiplier={1.4}
       className={`max-w-full text-sm text-foreground ${
         state === "unseen" || state === "live" ? "font-body-bold" : "font-body"
       }`}
@@ -129,6 +143,9 @@ export function StoryRing({
       accessibilityLabel={stateLabel}
       onPress={onPress}
       className="w-20 items-center gap-2"
+      style={({ pressed }) =>
+        pressed ? { opacity: 0.7, transform: reduced ? [] : [{ scale: PRESS_SCALE }] } : undefined
+      }
     >
       {ring}
       {captionNode}

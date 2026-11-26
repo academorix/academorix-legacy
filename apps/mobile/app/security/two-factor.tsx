@@ -1,19 +1,27 @@
+import type { MySecurity } from "@academorix/api";
 import { useMySecurity } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
 import * as Haptics from "@/lib/haptics";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button, FieldError } from "heroui-native";
+import { router } from "expo-router";
+import { Smartphone } from "lucide-react-native";
 import { useState } from "react";
-import { AccessibilityInfo, Linking, Share, Text, View } from "react-native";
+import { AccessibilityInfo, Linking, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import { useToast } from "@/lib/toast";
 import { toastSuccess } from "@/components/commerce/feedback";
+import { BackupCodes } from "@/components/security/backup-codes";
 import { RequirementNotice } from "@/components/security/requirement-notice";
+import { SecurityRow } from "@/components/security/security-row";
+import { CodeField } from "@/components/ui/code-field";
+import { ExternalMark } from "@/components/ui/external-mark";
+import { Notice } from "@/components/ui/notice";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { PasswordField } from "@/components/ui/password-field";
 import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
+import { Eyebrow } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { useFactorsChanged } from "@/lib/security";
@@ -29,6 +37,14 @@ import { useFactorsChanged } from "@/lib/security";
 /** Codes and keys read left to right in every language, digits tabular. */
 const CODE = { ...LTR_INPUT, fontVariant: ["tabular-nums" as const] };
 
+/**
+ * `GET /identity/me/security` will also say whether the account has a password (`hasPassword`: the
+ * identity change is on console-revamp's branch and not in this branch yet). Until it lands the field
+ * is absent, the check below is false and the screen shows its old buttons; it is typed here until the
+ * shared `MySecurity` type carries it.
+ */
+type SecurityStatus = MySecurity & { hasPassword?: boolean };
+
 type Flow =
   | { kind: "idle" }
   | { kind: "password"; action: "enable" | "disable" | "regenerate" }
@@ -41,6 +57,13 @@ export default function TwoFactorScreen() {
   const status = useMySecurity();
   const changed = useFactorsChanged();
   const on = status.data?.totp === true;
+  // A status that failed or is still loading is not 'Off': it is unknown (item 106).
+  const statusWord = status.data
+    ? t(on ? "auth.security.on" : "auth.security.off")
+    : t("mobile.security.status.unknown");
+  // Two-step set-up and every change asks for the password: an account without one is sent to a
+  // passkey or to setting a password first.
+  const noPassword = (status.data as SecurityStatus | undefined)?.hasPassword === false;
   const [flow, setFlow] = useState<Flow>({ kind: "idle" });
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -90,7 +113,8 @@ export default function TwoFactorScreen() {
 
   async function activate() {
     if (flow.kind !== "scan") return;
-    if (code.length !== 6) return fail(t("auth.twoFactor.empty"));
+    // The code field shows the error (icon, words, one haptic): no second haptic here.
+    if (code.length !== 6) return setError(t("auth.twoFactor.empty"));
     setBusy(true);
     setError(null);
     try {
@@ -101,7 +125,7 @@ export default function TwoFactorScreen() {
       setCode("");
       await changed();
     } catch {
-      fail(t("auth.twoFactor.invalid"));
+      setError(t("auth.twoFactor.invalid"));
     } finally {
       setBusy(false);
     }
@@ -111,29 +135,59 @@ export default function TwoFactorScreen() {
 
   return (
     <Screen contentClassName="gap-6" onRefresh={flow.kind === "idle" ? () => changed() : undefined}>
-      <Text className="px-1 font-body text-base leading-6 text-muted">
-        {t("auth.security.twoFactorBody")}
-      </Text>
-      <RequirementNotice />
+      {flow.kind !== "codes" ? (
+        <Text className="px-1 font-body text-base leading-6 text-muted">
+          {t("auth.security.twoFactorBody")}
+        </Text>
+      ) : null}
+      {flow.kind === "idle" ? <RequirementNotice /> : null}
 
       {flow.kind === "idle" ? (
         <View className="gap-4">
-          <View className="flex-row flex-wrap items-center gap-2 px-1">
-            <Pill
-              label={t(on ? "auth.security.on" : "auth.security.off")}
-              tone={on ? "success" : "neutral"}
-            />
-            {on && left != null ? (
-              <Text className="font-body text-sm text-muted">
-                {t("auth.security.backupLeft", { count: left })}
-              </Text>
-            ) : null}
-          </View>
-          {on ? (
+          <SecurityRow
+            testID="twoFactor.status"
+            icon={Smartphone}
+            title={t("auth.security.twoFactor")}
+            subtitle={
+              on && left != null ? t("auth.security.backupLeft", { count: left }) : undefined
+            }
+            accessibilityLabel={`${t("auth.security.twoFactor")}, ${statusWord}`}
+            trailing={<Pill label={statusWord} tone={on ? "success" : "neutral"} />}
+          />
+          {noPassword ? (
+            <View className="gap-4" testID="twoFactor.noPassword">
+              <Notice tone="warning" role="alert" liveRegion="polite">
+                {t("mobile.security.noPassword.body")}
+              </Notice>
+              <Button
+                size="lg"
+                testID="twoFactor.addPasskey"
+                accessibilityLabel={t("auth.security.addPasskey")}
+                onPress={() => router.push("/security/add-passkey")}
+              >
+                <Button.Label className="font-body-semibold">
+                  {t("auth.security.addPasskey")}
+                </Button.Label>
+              </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                testID="twoFactor.setPassword"
+                accessibilityLabel={t("mobile.security.noPassword.setPassword")}
+                onPress={() => router.push("/forgot-password")}
+              >
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.security.noPassword.setPassword")}
+                </Button.Label>
+              </Button>
+            </View>
+          ) : on ? (
             <>
               <Button
                 size="lg"
                 variant="secondary"
+                testID="twoFactor.regenerate"
+                accessibilityLabel={t("auth.security.regenerate")}
                 onPress={() => setFlow({ kind: "password", action: "regenerate" })}
               >
                 <Button.Label className="font-body-semibold">
@@ -143,6 +197,8 @@ export default function TwoFactorScreen() {
               <Button
                 size="lg"
                 variant="ghost"
+                testID="twoFactor.turnOff"
+                accessibilityLabel={t("auth.security.turnOff")}
                 onPress={() => setFlow({ kind: "password", action: "disable" })}
               >
                 <Button.Label className="font-body-semibold">
@@ -153,6 +209,8 @@ export default function TwoFactorScreen() {
           ) : (
             <Button
               size="lg"
+              testID="twoFactor.turnOn"
+              accessibilityLabel={t("auth.security.turnOn")}
               isDisabled={!status.data}
               onPress={() => setFlow({ kind: "password", action: "enable" })}
             >
@@ -168,6 +226,7 @@ export default function TwoFactorScreen() {
             {t("auth.security.confirmPasswordBody")}
           </Text>
           <PasswordField
+            testID="twoFactor.password"
             label={t("auth.security.confirmPassword")}
             value={password}
             autoComplete="current-password"
@@ -181,13 +240,25 @@ export default function TwoFactorScreen() {
           >
             {error ? <FieldError>{error}</FieldError> : null}
           </PasswordField>
-          <Button size="lg" isDisabled={busy || !password} onPress={() => void withPassword()}>
+          <Button
+            size="lg"
+            testID="twoFactor.continue"
+            accessibilityLabel={t("auth.security.continue")}
+            isDisabled={busy || !password}
+            onPress={() => void withPassword()}
+          >
             {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.continue")}
             </Button.Label>
           </Button>
-          <Button size="lg" variant="ghost" onPress={reset}>
+          <Button
+            size="lg"
+            variant="ghost"
+            testID="twoFactor.cancel"
+            accessibilityLabel={t("auth.security.cancel")}
+            onPress={reset}
+          >
             <Button.Label className="font-body-semibold">{t("auth.security.cancel")}</Button.Label>
           </Button>
         </View>
@@ -196,17 +267,24 @@ export default function TwoFactorScreen() {
           <Text className="px-1 font-body text-sm leading-5 text-foreground">
             {t("mobile.security.setUpApp")}
           </Text>
-          <Button size="lg" variant="secondary" onPress={() => void Linking.openURL(flow.uri)}>
+          <Button
+            size="lg"
+            variant="secondary"
+            testID="twoFactor.openAuthenticator"
+            accessibilityLabel={t("auth.security.openAuthenticator")}
+            onPress={() => void Linking.openURL(flow.uri)}
+          >
             <Button.Label className="font-body-semibold">
               {t("auth.security.openAuthenticator")}
             </Button.Label>
+            <ExternalMark />
           </Button>
           <View className="items-center gap-3">
             <View
               accessible
               accessibilityRole="image"
               accessibilityLabel={t("auth.security.qrAlt")}
-              className="rounded-md bg-white p-3"
+              className="rounded-lg bg-white p-3"
             >
               <QRCode value={flow.uri} size={176} color="#000000" backgroundColor="#FFFFFF" />
             </View>
@@ -214,77 +292,57 @@ export default function TwoFactorScreen() {
               <Eyebrow>{t("auth.security.setupKey")}</Eyebrow>
               <Text
                 selectable
+                testID="twoFactor.setupKey"
                 style={CODE}
-                className="text-center font-body-semibold text-base tracking-widest text-foreground"
+                className="text-center font-mono text-base tracking-widest text-foreground"
               >
                 {flow.secret.replace(/(.{4})/g, "$1 ").trim()}
               </Text>
             </View>
           </View>
-          <TextField isInvalid={!!error}>
-            <Label className="font-body-semibold">{t("auth.security.enterCode")}</Label>
-            <Input
+          <View className="gap-2">
+            <Text className="font-body-semibold text-sm text-foreground">
+              {t("auth.security.enterCode")}
+            </Text>
+            <CodeField
+              calm
+              testID="twoFactor.code"
+              length={6}
               value={code}
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              keyboardType="number-pad"
-              maxLength={6}
-              style={LTR_INPUT}
-              className="font-body text-lg tracking-widest"
-              returnKeyType="go"
-              onSubmitEditing={() => void activate()}
-              onChangeText={(v) => {
-                setCode(v.replace(/\D/g, "").slice(0, 6));
+              label={t("auth.security.enterCode")}
+              status={error ? "error" : "idle"}
+              errorMessage={error ?? undefined}
+              disabled={busy}
+              onChange={(v) => {
+                setCode(v);
                 setError(null);
               }}
             />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
-          <Button size="lg" isDisabled={busy} onPress={() => void activate()}>
+          </View>
+          <Button
+            size="lg"
+            testID="twoFactor.activate"
+            accessibilityLabel={t("auth.security.activate")}
+            isDisabled={busy}
+            onPress={() => void activate()}
+          >
             {busy ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("auth.security.activate")}
             </Button.Label>
           </Button>
-          <Button size="lg" variant="ghost" onPress={reset}>
+          <Button
+            size="lg"
+            variant="ghost"
+            testID="twoFactor.cancel"
+            accessibilityLabel={t("auth.security.cancel")}
+            onPress={reset}
+          >
             <Button.Label className="font-body-semibold">{t("auth.security.cancel")}</Button.Label>
           </Button>
         </View>
       ) : (
-        <View className="gap-4">
-          <Title>{t("auth.security.backupTitle")}</Title>
-          <Text className="font-body text-sm leading-5 text-muted">
-            {t("auth.security.backupBody")}
-          </Text>
-          <View
-            accessible
-            accessibilityLabel={flow.codes.join(", ")}
-            className="flex-row flex-wrap gap-2 rounded-md bg-surface-secondary p-4"
-          >
-            {flow.codes.map((c) => (
-              <Text
-                key={c}
-                selectable
-                style={CODE}
-                className="w-[46%] font-body-semibold text-base tracking-widest text-foreground"
-              >
-                {c}
-              </Text>
-            ))}
-          </View>
-          <Button
-            size="lg"
-            variant="secondary"
-            onPress={() => void Share.share({ message: flow.codes.join("\n") })}
-          >
-            <Button.Label className="font-body-semibold">
-              {t("mobile.security.shareCodes")}
-            </Button.Label>
-          </Button>
-          <Button size="lg" onPress={reset}>
-            <Button.Label className="font-body-semibold">{t("auth.security.saved")}</Button.Label>
-          </Button>
-        </View>
+        <BackupCodes codes={flow.codes} onSaved={reset} />
       )}
     </Screen>
   );

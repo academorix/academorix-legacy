@@ -9,6 +9,7 @@ import { Illustration } from "@/components/brand/illustration";
 import { toastSuccess } from "@/components/commerce/feedback";
 import { dismissPasskeyNudge } from "@/components/auth/passkey-nudge";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CalmNotice } from "@/components/security/calm-notice";
 import { Title } from "@/components/ui/typography";
 import { authErrorKey } from "@/lib/auth-errors";
 import { useI18n } from "@/lib/i18n";
@@ -53,20 +54,24 @@ export default function AddPasskey() {
 
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-8 pt-6">
-      <Illustration name="primer-biometric" width={120} />
+      <View className="items-center">
+        <Illustration name="primer-biometric" width={120} />
+      </View>
       <View accessible accessibilityRole="header">
         <Title>{t("mobile.passkeyNudge.title")}</Title>
       </View>
       <Text className="font-body text-base leading-6 text-muted">
         {t("mobile.passkeyNudge.body")}
       </Text>
-      {error ? (
-        <Text className="font-body text-sm text-danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <CalmNotice kind="danger" testID="passkeyNudge.error" text={error} /> : null}
       <View className="gap-2">
-        <Button size="lg" testID="passkeyNudge.add" isDisabled={busy} onPress={() => void add()}>
+        <Button
+          size="lg"
+          testID="passkeyNudge.add"
+          accessibilityLabel={t("mobile.passkeyNudge.add")}
+          isDisabled={busy}
+          onPress={() => void add()}
+        >
           {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{t("mobile.passkeyNudge.add")}</Button.Label>
         </Button>
@@ -74,6 +79,7 @@ export default function AddPasskey() {
           size="lg"
           variant="ghost"
           testID="passkeyNudge.later"
+          accessibilityLabel={t("mobile.passkeyNudge.later")}
           isDisabled={busy}
           onPress={() => router.back()}
         >
@@ -85,6 +91,7 @@ export default function AddPasskey() {
           size="lg"
           variant="ghost"
           testID="passkeyNudge.never"
+          accessibilityLabel={t("mobile.passkeyNudge.never")}
           isDisabled={busy}
           onPress={() => {
             if (me) void dismissPasskeyNudge(me.user.id);

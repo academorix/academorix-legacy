@@ -8,16 +8,25 @@ const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8");
 
 describe("Needs action previews (F44, source contract)", () => {
-  it("the row has a preview mode that reads its text from previewText, not the raw title and summary", () => {
-    const src = read("components/staff/needs-action-list.tsx");
-    expect(src).toMatch(/preview = false/);
-    expect(src).toMatch(/previewText\(item, kind\)/);
-    expect(src).toMatch(/\{shown\.title\}/);
-    expect(src).toMatch(/\{shown\.subtitle\}/);
+  it("the compact list (Today and Inbox previews) renders its rows as previews", () => {
+    expect(read("components/staff/needs-action-list.tsx")).toMatch(/preview=\{compact\}/);
   });
 
-  it("the full Needs action screen is a deliberate screen and shows everything", () => {
-    expect(read("app/staff/(inbox)/needs-action.tsx")).not.toMatch(/preview/);
+  it("the preview row reads its text from previewText, not the raw title and summary", () => {
+    const src = read("components/staff/needs-action-list.tsx");
+    expect(src).toMatch(/previewText\(item, kind\)/);
+    expect(src).toMatch(/title=\{shown\.title\}/);
+    expect(src).toMatch(/subtitle=\{shown\.subtitle\}/);
+  });
+
+  it("Today and Inbox use the compact list; the full screen does not", () => {
+    expect(read("app/staff/(today)/index.tsx")).toMatch(
+      /<NeedsActionList data=\{needs\} limit=\{3\} compact/,
+    );
+    expect(read("app/staff/(inbox)/inbox.tsx")).toMatch(
+      /<NeedsActionList data=\{needs\} limit=\{3\} compact/,
+    );
+    expect(read("app/staff/(inbox)/needs-action.tsx")).not.toMatch(/compact/);
   });
 
   it("the inbox row passes the child's name through the safeguarding guard", () => {

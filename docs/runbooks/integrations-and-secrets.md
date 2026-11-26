@@ -85,6 +85,11 @@ only with `email.provider = ses`.
    `{API}/notifications/webhooks/sms/twilio/<tenantId>` (the console shows the exact URL per academy).
 5. `encore secret set` all four names for staging and prod.
 6. Verify: console → Settings → Messaging → "Send test SMS" to your phone; check the delivery log.
+7. Phone sign-in on the mobile app uses a Twilio **Verify service** (`TwilioVerifyServiceSid`, in the identity
+   service). The Verify service's code length must be 6: the app's code step (`apps/mobile/app/phone-sign-in.tsx`)
+   is six fixed cells and its button stays off below six digits, so any other length would make sign-in impossible.
+   Check it in console.twilio.com → Verify → Services → your service → General settings → Code length, on the
+   service that staging and production use.
 
 ### Unifonic (SMS, KSA/GCC) — `UnifonicAppSid`, `UnifonicWebhookSecret`
 1. unifonic.com account → Sender ID registration (CITC approval in KSA, a few days).

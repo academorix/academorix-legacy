@@ -8,23 +8,30 @@ import {
   type ReturnResolution,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, Radio } from "heroui-native";
 import { useToast } from "@/lib/toast";
 import { RETURN_REASON_KEY } from "@/components/commerce/labels";
-import { CalendarClock, Minus, Plus } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { NumberStepper, RadioButtonGroup } from "heroui-native-pro";
+import { CalendarClock } from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { defaultReturnLineId } from "@/components/commerce/refund-return-model";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
+import { FormScreen } from "@/components/ui/form-screen";
+import { MediaStage } from "@/components/ui/media-stage";
+import { heroPressAnimation } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { QueryPending } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { useReducedMotion } from "@/lib/motion";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const SIZES = ["XS", "S", "M", "L", "XL"] as const;
 
@@ -39,6 +46,7 @@ export default function RequestReturn() {
   const q = useOrder((orderId ?? null) as OrderId | null);
   const request = useRequestReturn();
   const { toast } = useToast();
+  const reduced = useReducedMotion();
   const [lineId, setLineId] = useState<OrderLineId | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [reason, setReason] = useState<ReturnReason | null>(null);
@@ -50,11 +58,11 @@ export default function RequestReturn() {
   const o = q.data;
   const kit = (o?.lines ?? []).filter((l) => l.kind === "kit");
   const returnable = kit.filter((l) => l.returnBlocker === null);
-  useEffect(() => {
-    if (!lineId && returnable[0]) setLineId(returnable[0].id);
-  }, [lineId, returnable]);
+  // The first returnable line, chosen while rendering and only while none is chosen (guarded).
+  const firstLine = defaultReturnLineId(lineId, returnable);
+  if (firstLine) setLineId(firstLine);
 
-  if (!o) return <QueryPending query={q} rows={3} />;
+  if (!o) return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.return")} />;
   const line = returnable.find((l) => l.id === lineId) ?? null;
 
   const problem = !line
@@ -92,129 +100,135 @@ export default function RequestReturn() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
+    <FormScreen testID="return.sheet" glow={{ height: 220, testID: "return.glow" }}>
+      <Rise index={0}>
         <View className="gap-1">
           <Title>{t("mobile.return.title")}</Title>
           <Text className="font-body text-sm text-muted">
             {t("mobile.return.subtitle", { number: o.number })}
           </Text>
         </View>
+      </Rise>
 
-        <View className="gap-2">
-          <Text className="font-body-semibold text-sm text-foreground">
-            {t("mobile.return.item")}
-          </Text>
-          {kit.length === 0 ? (
-            <Text className="font-body text-sm text-muted">{t("mobile.return.noKit")}</Text>
-          ) : (
-            <View
-              className="gap-2"
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t("mobile.return.itemA11yGroup")}
-            >
-              {kit.map((l) => {
-                const selected = l.id === lineId;
-                const disabled = l.returnBlocker !== null;
-                return (
-                  <Pressable
-                    key={l.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected, checked: selected, disabled }}
-                    accessibilityLabel={t("mobile.return.itemA11y", {
-                      description: l.description,
-                      hasVariant: l.variant ? "yes" : "no",
-                      variant: l.variant ?? "",
-                      hasBlocker: disabled ? "yes" : "no",
-                      blocker: l.returnBlocker ?? "",
-                    })}
-                    disabled={disabled}
-                    onPress={() => {
-                      setLineId(l.id);
-                      setQuantity(1);
-                    }}
-                    className={`gap-1 rounded-md border p-3 ${
-                      selected
-                        ? "border-foreground bg-surface-secondary"
-                        : "border-border bg-surface"
-                    } ${disabled ? "opacity-50" : ""}`}
-                  >
-                    <View className="flex-row items-center justify-between gap-2">
-                      <Text className="flex-1 font-body-semibold text-sm text-foreground">
-                        {selected ? "● " : ""}
-                        {l.description}
+      <Rise index={1} className="gap-2">
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.return.item")}
+        </Text>
+        {kit.length === 0 ? (
+          <Text className="font-body text-sm text-muted">{t("mobile.return.noKit")}</Text>
+        ) : (
+          <RadioButtonGroup
+            className="gap-2"
+            accessibilityLabel={t("mobile.return.itemA11yGroup")}
+            value={lineId ?? undefined}
+            onValueChange={(v: string) => {
+              const next = kit.find((k) => k.id === v);
+              if (!next) return;
+              void Haptics.selectionAsync();
+              setLineId(next.id);
+              setQuantity(1);
+            }}
+          >
+            {kit.map((l) => {
+              const disabled = l.returnBlocker !== null;
+              return (
+                <RadioButtonGroup.Item
+                  key={l.id}
+                  testID={`return.item.${l.id}`}
+                  value={l.id}
+                  isDisabled={disabled}
+                  accessibilityLabel={t("mobile.return.itemA11y", {
+                    description: l.description,
+                    hasVariant: l.variant ? "yes" : "no",
+                    variant: l.variant ?? "",
+                    hasBlocker: disabled ? "yes" : "no",
+                    blocker: l.returnBlocker ?? "",
+                  })}
+                  className="p-3"
+                >
+                  <RadioButtonGroup.ItemContent className="flex-1 flex-row gap-3">
+                    <View className="w-14">
+                      <MediaStage
+                        ratio="1:1"
+                        rounded
+                        label={t("mobile.shop.pictureOf", { name: l.description })}
+                      />
+                    </View>
+                    <View className="min-w-0 flex-1 gap-1">
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text className="flex-1 font-body-semibold text-sm text-foreground">
+                          {l.description}
+                        </Text>
+                        <Text
+                          className="font-body-medium text-sm text-foreground"
+                          style={{ fontVariant: ["tabular-nums"] }}
+                        >
+                          {formatMoney(l.total)}
+                        </Text>
+                      </View>
+                      <Text className="font-body text-xs text-muted">
+                        {[
+                          l.athleteName,
+                          l.variant,
+                          l.quantity > 1 ? t("mobile.return.bought", { count: l.quantity }) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </Text>
-                      <Text className="font-body-medium text-sm text-foreground">
-                        {formatMoney(l.total)}
+                      <Text className="font-body text-xs text-muted">
+                        {l.returnBlocker ??
+                          (l.returnWindowEndsOn
+                            ? t("mobile.return.returnBy", {
+                                date: shortDate(l.returnWindowEndsOn),
+                              })
+                            : "")}
                       </Text>
                     </View>
-                    <Text className="font-body text-xs text-muted">
-                      {[
-                        l.athleteName,
-                        l.variant,
-                        l.quantity > 1 ? t("mobile.return.bought", { count: l.quantity }) : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                    <Text className="font-body text-xs text-muted">
-                      {l.returnBlocker ??
-                        (l.returnWindowEndsOn
-                          ? t("mobile.return.returnBy", { date: shortDate(l.returnWindowEndsOn) })
-                          : "")}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          )}
-        </View>
+                  </RadioButtonGroup.ItemContent>
+                  <Radio />
+                </RadioButtonGroup.Item>
+              );
+            })}
+          </RadioButtonGroup>
+        )}
+      </Rise>
 
-        {line && line.quantity > 1 ? (
-          <View className="flex-row items-center justify-between">
+      {line && line.quantity > 1 ? (
+        <Rise index={2}>
+          <View className="flex-row items-center justify-between gap-3">
             <Text className="font-body-semibold text-sm text-foreground">
               {t("mobile.return.quantity")}
             </Text>
-            <View className="flex-row items-center gap-3">
-              <Pressable
-                accessibilityRole="button"
+            <NumberStepper
+              testID="return.quantity"
+              value={quantity}
+              onValueChange={setQuantity}
+              minValue={1}
+              maxValue={line.quantity}
+            >
+              <NumberStepper.DecrementButton
+                testID="return.quantity.less"
                 accessibilityLabel={t("mobile.return.oneFewer")}
-                disabled={quantity <= 1}
-                onPress={() => setQuantity((n) => Math.max(1, n - 1))}
-                className={`size-9 items-center justify-center rounded-full border border-border ${quantity <= 1 ? "opacity-40" : ""}`}
-              >
-                <Icon as={Minus} size={16} />
-              </Pressable>
-              <Text
-                className="min-w-6 text-center font-heading-semibold text-lg text-foreground"
+              />
+              <NumberStepper.Value
+                className="font-body-semibold"
                 accessibilityLabel={t("mobile.return.quantityA11y", { count: quantity })}
-              >
-                {quantity}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
+              />
+              <NumberStepper.IncrementButton
+                testID="return.quantity.more"
                 accessibilityLabel={t("mobile.return.oneMore")}
-                disabled={quantity >= line.quantity}
-                onPress={() => setQuantity((n) => Math.min(line.quantity, n + 1))}
-                className={`size-9 items-center justify-center rounded-full border border-border ${quantity >= line.quantity ? "opacity-40" : ""}`}
-              >
-                <Icon as={Plus} size={16} />
-              </Pressable>
-            </View>
+              />
+            </NumberStepper>
           </View>
-        ) : null}
+        </Rise>
+      ) : null}
 
+      <Rise index={3} className="gap-5">
         <ChoiceGroup label={t("mobile.ui.reason.label")}>
           {RETURN_REASONS.map((r) => (
             <ChoiceChip
               key={r.code}
+              testID={`return.reason.${r.code}`}
               label={t(RETURN_REASON_KEY[r.code])}
               selected={reason === r.code}
               onPress={() => setReason(r.code)}
@@ -224,60 +238,66 @@ export default function RequestReturn() {
 
         <ChoiceGroup label={t("mobile.return.whatWouldYouLike")}>
           <ChoiceChip
+            testID="return.resolution.refund"
             label={t("mobile.labels.returnResolution.refund")}
             selected={resolution === "refund"}
             onPress={() => setResolution("refund")}
           />
           <ChoiceChip
+            testID="return.resolution.exchange"
             label={t("mobile.return.exchangeForSize")}
             selected={resolution === "exchange"}
             onPress={() => setResolution("exchange")}
           />
         </ChoiceGroup>
+      </Rise>
 
-        {resolution === "exchange" ? (
-          <View className="gap-2">
-            <View
-              className="flex-row flex-wrap gap-2"
-              accessibilityRole="radiogroup"
-              accessibilityLabel={t("mobile.return.size")}
-            >
-              {SIZES.map((s) => (
-                <ChoiceChip
-                  key={s}
-                  label={s}
-                  selected={variant === s}
-                  onPress={() => setVariant(s)}
-                />
-              ))}
-            </View>
-            <TextField isRequired isInvalid={submitted && !variant.trim()}>
-              <Label>{t("mobile.return.sizeLabel")}</Label>
-              <Input
-                value={variant}
-                onChangeText={setVariant}
-                placeholder={
-                  line?.variant
-                    ? t("mobile.return.currently", { variant: line.variant })
-                    : t("mobile.return.sizePlaceholder")
-                }
-                maxLength={30}
+      {resolution === "exchange" ? (
+        <View className="gap-2">
+          <View
+            className="flex-row flex-wrap gap-2"
+            accessibilityRole="radiogroup"
+            accessibilityLabel={t("mobile.return.size")}
+          >
+            {SIZES.map((s) => (
+              <ChoiceChip
+                key={s}
+                testID={`return.size.${s}`}
+                label={s}
+                selected={variant === s}
+                onPress={() => setVariant(s)}
               />
-              <Description>{t("mobile.return.pickSize")}</Description>
-            </TextField>
+            ))}
           </View>
-        ) : null}
-
-        <TextField>
-          <Label>{t("mobile.return.noteOptional")}</Label>
-          <TextArea
-            value={note}
-            onChangeText={setNote}
-            placeholder={t("mobile.return.notePlaceholder")}
-            numberOfLines={3}
-            maxLength={500}
+          <FormField
+            label={t("mobile.return.sizeLabel")}
+            required
+            invalid={submitted && !variant.trim()}
+            description={t("mobile.return.pickSize")}
+            testID="return.size.input"
+            value={variant}
+            onChangeText={setVariant}
+            placeholder={
+              line?.variant
+                ? t("mobile.return.currently", { variant: line.variant })
+                : t("mobile.return.sizePlaceholder")
+            }
+            inputProps={{ maxLength: 30 }}
           />
-        </TextField>
+        </View>
+      ) : null}
+
+      <Rise index={4} className="gap-5">
+        <FormField
+          label={t("mobile.return.noteOptional")}
+          multiline
+          rows={3}
+          testID="return.note"
+          value={note}
+          onChangeText={setNote}
+          placeholder={t("mobile.return.notePlaceholder")}
+          inputProps={{ maxLength: 500 }}
+        />
 
         {line?.returnWindowEndsOn ? (
           <Callout
@@ -289,14 +309,12 @@ export default function RequestReturn() {
           </Callout>
         ) : null}
 
-        {submitted && problem ? (
-          <TextField isInvalid>
-            <FieldError>{problem}</FieldError>
-          </TextField>
-        ) : null}
+        {submitted && problem ? <FormError>{problem}</FormError> : null}
 
         <Button
+          testID="return.submit"
           size="lg"
+          animation={heroPressAnimation(reduced)}
           isDisabled={request.isPending || returnable.length === 0}
           onPress={() => void submit()}
           accessibilityLabel={
@@ -314,7 +332,7 @@ export default function RequestReturn() {
                 : t("mobile.return.requestReturn")}
           </Button.Label>
         </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </Rise>
+    </FormScreen>
   );
 }

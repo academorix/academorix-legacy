@@ -14,8 +14,9 @@ import { Text, View } from "react-native";
 
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
-import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import * as Haptics from "@/lib/haptics";
 import { dayLabel, time } from "@/lib/format";
@@ -23,6 +24,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 import { toggleSlot, MAX_PREFERRED_SLOTS } from "@/lib/private-sessions";
 import { useToast } from "@/lib/toast";
+import { MessageScreen } from "@/components/ui/message-screen";
 
 /**
  * Request a private session (formSheet, row 4.36): who it is for (the family's own athletes,
@@ -36,14 +38,12 @@ export default function RequestPrivateSession() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.header.privateSessionRequest") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.privateSessions")}>
         {(board) =>
           board.can.request && board.coaches.length && board.athletes.length ? (
             <RequestForm board={board} />
           ) : (
-            <Screen>
-              <Empty icon={CalendarClock} title={t("mobile.privateSessions.cantRequest")} />
-            </Screen>
+            <MessageScreen icon={CalendarClock} title={t("mobile.privateSessions.cantRequest")} />
           )
         }
       </QueryState>
@@ -93,84 +93,93 @@ function RequestForm({ board }: { board: PrivateSessionsBoard }) {
 
   return (
     <Screen>
-      {board.athletes.length > 1 ? (
-        <SearchableSelect
-          multiple
-          isRequired
-          label={t("mobile.privateSessions.who")}
-          options={board.athletes.map((a) => ({ value: a.id, label: a.name }))}
-          value={athleteIds}
-          onChange={(ids) => setAthleteIds(ids as Id<"athlete">[])}
-        />
-      ) : null}
-      <SearchableSelect
-        isRequired
-        label={t("mobile.privateSessions.coach")}
-        options={board.coaches.map((c) => ({
-          value: c.staffId,
-          label: `${c.name} · ${t("mobile.privateSessions.rate", { price: priceText(c.hourlyRate) })}`,
-        }))}
-        value={staffId}
-        onChange={(id) => {
-          if (!id) return;
-          setStaffId(id as typeof staffId);
-          setSlots([]);
-        }}
-      />
-      <ChoiceGroup label={t("mobile.privateSessions.duration")}>
-        {PRIVATE_SESSION_DURATIONS.map((m) => (
-          <ChoiceChip
-            key={m}
-            label={t("mobile.privateSessions.minutes", { n: m })}
-            selected={m === minutes}
-            onPress={() => {
-              setMinutes(m);
-              setSlots([]);
-            }}
+      <ToneGlow programme={coach.sports[0]} testID="private-request.glow" />
+      <Rise index={0} className="gap-6">
+        {board.athletes.length > 1 ? (
+          <SearchableSelect
+            multiple
+            isRequired
+            label={t("mobile.privateSessions.who")}
+            options={board.athletes.map((a) => ({ value: a.id, label: a.name }))}
+            value={athleteIds}
+            onChange={(ids) => setAthleteIds(ids as Id<"athlete">[])}
           />
-        ))}
-      </ChoiceGroup>
-      <View className="gap-2">
-        <ChoiceGroup label={t("mobile.privateSessions.preferredTimes")} multiple>
-          {candidates.map((iso, i) => (
+        ) : null}
+        <SearchableSelect
+          isRequired
+          label={t("mobile.privateSessions.coach")}
+          options={board.coaches.map((c) => ({
+            value: c.staffId,
+            label: `${c.name} · ${t("mobile.privateSessions.rate", { price: priceText(c.hourlyRate) })}`,
+          }))}
+          value={staffId}
+          onChange={(id) => {
+            if (!id) return;
+            setStaffId(id as typeof staffId);
+            setSlots([]);
+          }}
+        />
+      </Rise>
+      <Rise index={1}>
+        <ChoiceGroup label={t("mobile.privateSessions.duration")}>
+          {PRIVATE_SESSION_DURATIONS.map((m) => (
             <ChoiceChip
-              key={iso}
-              multiple
-              testID={`private-request-slot-${i}`}
-              label={`${dayLabel(iso)} ${time(iso)}`}
-              selected={slots.includes(iso)}
-              disabled={!slots.includes(iso) && slots.length >= MAX_PREFERRED_SLOTS}
-              onPress={() => setSlots((xs) => toggleSlot(xs, iso))}
+              key={m}
+              label={t("mobile.privateSessions.minutes", { n: m })}
+              selected={m === minutes}
+              onPress={() => {
+                setMinutes(m);
+                setSlots([]);
+              }}
             />
           ))}
         </ChoiceGroup>
-        <Text className="font-body text-xs text-muted">
-          {candidates.length
-            ? t("mobile.privateSessions.preferredHint", { n: MAX_PREFERRED_SLOTS })
-            : t("mobile.privateSessions.noTimes")}
-        </Text>
-      </View>
-      <TextArea
-        value={note}
-        onChangeText={setNote}
-        maxLength={500}
-        placeholder={t("mobile.privateSessions.notePlaceholder")}
-        accessibilityLabel={t("mobile.privateSessions.note")}
-        testID="private-request-note"
-        numberOfLines={3}
-        className="font-body"
-      />
-      <Button
-        variant="primary"
-        isDisabled={!valid || send.isPending}
-        onPress={submit}
-        testID="private-request-submit"
-        accessibilityLabel={t("mobile.privateSessions.send")}
-      >
-        <Button.Label className="font-body-semibold">
-          {t("mobile.privateSessions.send")}
-        </Button.Label>
-      </Button>
+      </Rise>
+      <Rise index={2} className="gap-6">
+        <View className="gap-2">
+          <ChoiceGroup label={t("mobile.privateSessions.preferredTimes")} multiple>
+            {candidates.map((iso, i) => (
+              <ChoiceChip
+                key={iso}
+                multiple
+                testID={`private-request-slot-${i}`}
+                label={`${dayLabel(iso)} ${time(iso)}`}
+                selected={slots.includes(iso)}
+                disabled={!slots.includes(iso) && slots.length >= MAX_PREFERRED_SLOTS}
+                onPress={() => setSlots((xs) => toggleSlot(xs, iso))}
+              />
+            ))}
+          </ChoiceGroup>
+          <Text className="font-body text-xs text-muted">
+            {candidates.length
+              ? t("mobile.privateSessions.preferredHint", { n: MAX_PREFERRED_SLOTS })
+              : t("mobile.privateSessions.noTimes")}
+          </Text>
+        </View>
+        <TextArea
+          value={note}
+          onChangeText={setNote}
+          maxLength={500}
+          placeholder={t("mobile.privateSessions.notePlaceholder")}
+          accessibilityLabel={t("mobile.privateSessions.note")}
+          testID="private-request-note"
+          numberOfLines={3}
+          className="font-body"
+        />
+      </Rise>
+      <Rise index={3}>
+        <Button
+          variant="primary"
+          isDisabled={!valid || send.isPending}
+          onPress={submit}
+          testID="private-request-submit"
+          accessibilityLabel={t("mobile.privateSessions.send")}
+        >
+          <Button.Label className="font-body-semibold">
+            {t("mobile.privateSessions.send")}
+          </Button.Label>
+        </Button>
+      </Rise>
     </Screen>
   );
 }

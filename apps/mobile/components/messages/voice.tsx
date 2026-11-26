@@ -9,8 +9,13 @@ import {
 import { Button } from "heroui-native";
 import { Mic, Pause, Play, Send, X } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
+import {
+  rememberAudio,
+  useRememberedAudioPlayer,
+  useRememberedAudioPlayerStatus,
+} from "@/components/messages/audio-player-hooks";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import * as Haptics from "@/lib/haptics";
@@ -123,6 +128,7 @@ export function VoiceRecorder({
       <Button
         isIconOnly
         variant="secondary"
+        testID="messagesThread.voice.cancel"
         accessibilityLabel={tr("mobile.messages.voice.cancel")}
         isDisabled={phase === "finishing"}
         onPress={() => void cancel()}
@@ -148,6 +154,7 @@ export function VoiceRecorder({
       </View>
       <Button
         isIconOnly
+        testID="messagesThread.voice.send"
         accessibilityLabel={tr("mobile.messages.voice.send")}
         isDisabled={phase !== "recording" || state.durationMillis < 1000}
         onPress={() => void finish()}
@@ -181,9 +188,7 @@ export function VoiceNote({
 
   // Keep the first signed URL for the whole playback: a refreshed one would restart the audio.
   const fresh = signed.data?.url ?? null;
-  useEffect(() => {
-    if (open && !url && fresh) setUrl(fresh);
-  }, [open, url, fresh]);
+  if (open && !url && fresh) setUrl(fresh);
 
   const stop = () => {
     setOpen(false);
@@ -205,23 +210,34 @@ export function VoiceNote({
   return (
     <View className="gap-1 rounded-md bg-background px-2 py-1.5">
       {open && url && audio ? (
-        <VoicePlayback audio={audio} url={url} length={file.durationSeconds ?? 0} onEnded={stop} />
+        <VoicePlayback
+          audio={audio}
+          url={url}
+          fileId={file.id}
+          length={file.durationSeconds ?? 0}
+          onEnded={stop}
+        />
       ) : (
         <View className="flex-row items-center gap-2">
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            isIconOnly
+            size="sm"
+            variant="secondary"
+            testID={`messages.voice.play.${file.id}`}
             accessibilityLabel={
               open && !problem
                 ? tr("mobile.messages.voice.loading")
                 : tr("mobile.messages.voice.play", { duration: length })
             }
             accessibilityState={{ busy: open && !problem }}
-            hitSlop={8}
-            onPress={() => (problem ? stop() : setOpen(true))}
-            className="size-8 items-center justify-center rounded-full bg-surface-secondary"
+            onPress={() => {
+              if (problem) return stop();
+              setOpen(true);
+            }}
+            className="size-11"
           >
             {open && !problem ? <ButtonSpinner /> : <Icon as={Play} size={16} color="foreground" />}
-          </Pressable>
+          </Button>
           <Icon as={Mic} size={14} color="muted" />
           <Text className="flex-1 font-body text-sm text-foreground">
             {tr("mobile.messages.voice.label")}
@@ -243,15 +259,20 @@ function VoicePlayback({
   url,
   length,
   onEnded,
+  fileId,
 }: {
   audio: AudioModule;
   url: string;
+  fileId: string;
   length: number;
   onEnded: () => void;
 }) {
   const { t: tr } = useI18n();
-  const player = audio.useAudioPlayer(url);
-  const status = audio.useAudioPlayerStatus(player);
+  // The player hooks come from the loaded module: remember it before the first of them runs. Doing
+  // it here (not on the Play press) covers a Play pressed before the lazy import resolved. Idempotent.
+  rememberAudio(audio);
+  const player = useRememberedAudioPlayer(url);
+  const status = useRememberedAudioPlayerStatus(player);
   const ended = useRef(onEnded);
   useEffect(() => {
     ended.current = onEnded;
@@ -280,19 +301,21 @@ function VoicePlayback({
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center gap-2">
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          isIconOnly
+          size="sm"
+          variant="secondary"
+          testID={`messages.voice.toggle.${fileId}`}
           accessibilityLabel={
             status.playing
               ? tr("mobile.messages.voice.pause")
               : tr("mobile.messages.voice.play", { duration: formatDuration(total) })
           }
-          hitSlop={8}
           onPress={() => (status.playing ? player.pause() : player.play())}
-          className="size-8 items-center justify-center rounded-full bg-surface-secondary"
+          className="size-11"
         >
           <Icon as={status.playing ? Pause : Play} size={16} color="foreground" />
-        </Pressable>
+        </Button>
         <Text className="flex-1 font-body text-sm text-foreground">
           {tr("mobile.messages.voice.label")}
         </Text>

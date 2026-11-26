@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /**
  * Ladders (row 2.34): staff see every ladder; a player or their guardian the ladders they are
@@ -19,7 +20,7 @@ export default function LaddersScreen() {
   const { t } = useI18n();
   const q = useLadders({ status: "active" });
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.ladders")}>
       {(rows) => (
         <Screen onRefresh={() => q.refetch()}>
           <Stack.Screen options={{ title: t("mobile.ladders.title") }} />
@@ -48,7 +49,9 @@ export default function LaddersScreen() {
                 >
                   <Card className="flex-row items-center gap-3">
                     <View className="flex-1 gap-0.5">
-                      <Text className="font-body-semibold text-base text-foreground">{l.name}</Text>
+                      <Text className="font-body-semibold text-base text-foreground">
+                        {memberText(l.name)}
+                      </Text>
                       <Text className="font-body text-xs text-muted">
                         {t("mobile.ladders.rowSub", {
                           sport: sport(l.sportKey).name,
@@ -58,7 +61,7 @@ export default function LaddersScreen() {
                       </Text>
                       {l.leader ? (
                         <Text className="font-body text-xs text-muted">
-                          {t("mobile.ladders.leader", { name: l.leader })}
+                          {memberText(t("mobile.ladders.leader", { name: l.leader }))}
                         </Text>
                       ) : null}
                     </View>

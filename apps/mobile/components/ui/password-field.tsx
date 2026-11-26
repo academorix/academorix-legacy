@@ -61,6 +61,7 @@ export function PasswordField({
         />
         <InputGroup.Suffix>
           <Pressable
+            testID={testID ? `${testID}.toggle` : undefined}
             accessibilityRole="button"
             accessibilityLabel={toggleLabel}
             accessibilityState={{ selected: visible }}

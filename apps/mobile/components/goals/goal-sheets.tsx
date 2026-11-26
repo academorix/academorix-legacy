@@ -17,7 +17,7 @@ import {
 import * as Haptics from "@/lib/haptics";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Button, Input, Label, TextArea, TextField } from "heroui-native";
+import { Button, Label } from "heroui-native";
 import { NumberField } from "heroui-native-pro";
 import { Camera, ImagePlus, Trash2 } from "lucide-react-native";
 import { useRef, useState, type ReactNode } from "react";
@@ -27,14 +27,19 @@ import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/per
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { discardLocal, pickImage, type ImageSource } from "@/lib/media";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormField } from "@/components/ui/form-field";
 
 import type { GoalAction } from "./goal-actions";
 import { GoalDateField } from "./goal-date-field";
+import { TeamGoalSheetHead } from "./team-goal-sheet-head";
 import { todayIso } from "./labels";
+import { dueBounds } from "./due-bounds-model";
+import { useNow } from "@/components/coach/use-now";
 
 /*
  * The goal actions — check in, cheer, decline / drop with a reason, extend — as the body of the
@@ -56,10 +61,13 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function Frame({
   title,
   description,
+  programme,
   children,
 }: {
   title: string;
   description?: string;
+  /** The goal's sport: the tone pool behind the head. */
+  programme?: string | undefined;
   children: ReactNode;
 }) {
   return (
@@ -68,10 +76,7 @@ function Frame({
       contentContainerClassName="gap-4 p-6 pb-8"
       className="bg-background"
     >
-      <Text accessibilityRole="header" className="font-heading-semibold text-xl text-foreground">
-        {title}
-      </Text>
-      {description ? <Text className="font-body text-sm text-muted">{description}</Text> : null}
+      <TeamGoalSheetHead title={title} subtitle={description} programme={programme} />
       {children}
     </ScrollView>
   );
@@ -99,16 +104,32 @@ function Submit({
   onPress: () => void;
   variant?: "primary" | "danger";
 }) {
+  const { t } = useI18n();
+  const online = useIsOnline();
+  // Check in, cheer, decline, extend and drop all send straight to the server (nothing is queued).
   return (
-    <Button
-      variant={variant}
-      isDisabled={disabled || pending}
-      onPress={onPress}
-      accessibilityLabel={label}
-    >
-      {pending ? <ButtonSpinner /> : null}
-      <Button.Label className="font-body-semibold">{label}</Button.Label>
-    </Button>
+    <View className="gap-2">
+      <Button
+        testID="goals.sheet.submit"
+        size="lg"
+        variant={variant}
+        isDisabled={disabled || pending || !online}
+        onPress={onPress}
+        accessibilityLabel={label}
+      >
+        {pending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">{label}</Button.Label>
+      </Button>
+      {!online ? (
+        <Text
+          testID="goals.sheet.offline"
+          accessibilityLiveRegion="polite"
+          className="px-1 text-center font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
@@ -193,8 +214,10 @@ function CheckInPhotoPicker({
                 })}
               />
               <Button
+                testID="goals.photo.remove"
                 variant="ghost"
                 size="sm"
+                className="min-h-11 min-w-11"
                 isIconOnly
                 isDisabled={disabled}
                 onPress={() => {
@@ -211,7 +234,8 @@ function CheckInPhotoPicker({
       ) : null}
       <View className="flex-row gap-2">
         <Button
-          className="flex-1"
+          testID="goals.photo.take"
+          className="min-h-11 flex-1"
           variant="secondary"
           size="sm"
           isDisabled={busy || disabled || full}
@@ -222,7 +246,8 @@ function CheckInPhotoPicker({
           <Button.Label className="font-body-semibold">{t("mobile.photoField.take")}</Button.Label>
         </Button>
         <Button
-          className="flex-1"
+          testID="goals.photo.choose"
+          className="min-h-11 flex-1"
           variant="secondary"
           size="sm"
           isDisabled={busy || disabled || full}
@@ -251,7 +276,10 @@ export function CheckInForm({
   goal,
   onDone,
 }: DoneProps & {
-  goal: Pick<GoalView, "id" | "type" | "title" | "numbersHidden" | "startedOn" | "target" | "can">;
+  goal: Pick<
+    GoalView,
+    "id" | "type" | "title" | "sport" | "numbersHidden" | "startedOn" | "target" | "can"
+  >;
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
@@ -319,7 +347,7 @@ export function CheckInForm({
   };
 
   return (
-    <Frame title={t("mobile.goals.checkIn.title")} description={goal.title}>
+    <Frame title={t("mobile.goals.checkIn.title")} description={goal.title} programme={goal.sport}>
       {askValue ? (
         <NumberField
           value={value.trim() === "" ? Number.NaN : Number(value.replace(",", "."))}
@@ -341,17 +369,17 @@ export function CheckInForm({
           </NumberField.Group>
         </NumberField>
       ) : null}
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.goals.checkIn.note")}</Label>
-        <TextArea
-          value={note}
-          onChangeText={setNote}
-          placeholder={t("mobile.goals.checkIn.notePlaceholder")}
-          numberOfLines={3}
-          maxLength={500}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.goals.checkIn.note")}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={3}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t("mobile.goals.checkIn.notePlaceholder")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 500 }}
+      />
       <GoalDateField
         label={t("mobile.goals.checkIn.date")}
         value={date}
@@ -380,7 +408,7 @@ export function CheckInForm({
 export function CheerForm({
   goal,
   onDone,
-}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "athleteName"> }) {
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "sport" | "athleteName"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useCheerGoal();
@@ -408,19 +436,19 @@ export function CheerForm({
     <Frame
       title={t("mobile.goals.cheer.title", { name: first })}
       description={t("mobile.goals.cheer.hint", { name: first })}
+      programme={goal.sport}
     >
-      <TextField>
-        <Label className="font-body-semibold">{goal.title}</Label>
-        <TextArea
-          value={message}
-          onChangeText={setMessage}
-          placeholder={t("mobile.goals.cheer.placeholder")}
-          numberOfLines={2}
-          maxLength={GOAL_CHEER_MAX}
-          autoFocus
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={goal.title}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={2}
+        value={message}
+        onChangeText={setMessage}
+        placeholder={t("mobile.goals.cheer.placeholder")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: GOAL_CHEER_MAX, autoFocus: true }}
+      />
       <Text className="self-end font-body text-xs text-muted">
         {t("mobile.goals.cheer.counter", { used: message.length, max: GOAL_CHEER_MAX })}
       </Text>
@@ -440,7 +468,7 @@ export function ReasonForm({
   goal,
   action,
   onDone,
-}: DoneProps & { goal: Pick<GoalView, "id" | "title">; action: "decline" | "drop" }) {
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "sport">; action: "decline" | "drop" }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const decide = useDecideGoal();
@@ -472,19 +500,20 @@ export function ReasonForm({
     <Frame
       title={t(action === "decline" ? "mobile.goals.decline.title" : "mobile.goals.drop.title")}
       description={goal.title}
+      programme={goal.sport}
     >
-      <TextField isRequired>
-        <Label className="font-body-semibold">{t("mobile.goals.reason.label")}</Label>
-        <TextArea
-          value={reason}
-          onChangeText={setReason}
-          placeholder={t("mobile.goals.reason.placeholder")}
-          numberOfLines={3}
-          maxLength={300}
-          autoFocus
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.goals.reason.label")}
+        labelClassName="font-body-semibold"
+        required
+        multiline
+        rows={3}
+        value={reason}
+        onChangeText={setReason}
+        placeholder={t("mobile.goals.reason.placeholder")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 300, autoFocus: true }}
+      />
       <Problem text={problem} />
       <Submit
         variant="danger"
@@ -503,12 +532,11 @@ export function ReasonForm({
 export function ExtendForm({
   goal,
   onDone,
-}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "dueDate"> }) {
+}: DoneProps & { goal: Pick<GoalView, "id" | "title" | "sport" | "dueDate"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const m = useExtendGoal();
-  const today = todayIso();
-  const tomorrow = todayIso(new Date(Date.now() + 86_400_000));
+  const { today, tomorrow } = dueBounds(useNow(60_000));
   const start = goal.dueDate > today ? goal.dueDate : tomorrow;
   const [date, setDate] = useState(start);
   const [reason, setReason] = useState("");
@@ -528,23 +556,23 @@ export function ExtendForm({
     );
 
   return (
-    <Frame title={t("mobile.goals.extend.title")} description={goal.title}>
+    <Frame title={t("mobile.goals.extend.title")} description={goal.title} programme={goal.sport}>
       <GoalDateField
         label={t("mobile.goals.form.dueDate")}
         value={date}
         onChange={setDate}
         minimumDate={tomorrow}
       />
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.goals.extend.reason")}</Label>
-        <TextArea
-          value={reason}
-          onChangeText={setReason}
-          numberOfLines={2}
-          maxLength={300}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.goals.extend.reason")}
+        labelClassName="font-body-semibold"
+        multiline
+        rows={2}
+        value={reason}
+        onChangeText={setReason}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 300 }}
+      />
       <Problem text={problem} />
       <Submit
         label={t("mobile.goals.extend.confirm")}

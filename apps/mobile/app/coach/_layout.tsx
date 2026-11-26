@@ -10,7 +10,7 @@ import { useModuleOn } from "@/lib/modules";
 import { usePersonaTabStory } from "@/walkthroughs/use-tab-story";
 
 /**
- * Coach tab set (Brand System mock c): Today · Roster · Plans · Notes · Me. Plans is Coach
+ * Coach tab set (Brand System mock c): Today · Roster · Notes · Plans · Me. Plans is Coach
  * Studio (module flag). Notes has no read model or endpoint yet (REMAINING-TASKS.md), so the tab
  * stays hidden in every environment until a feature backs it — never an empty placeholder.
  */
@@ -45,14 +45,14 @@ export default function CoachTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.roster} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.roster")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger hidden name="(notes)">
+        <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
+        <NativeTabs.Trigger.Label>{t("mobile.tab.notes")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       {/* Coach Studio is off in staging / production until it is wired (module flags). */}
       <NativeTabs.Trigger hidden={!studioOn} name="(plans)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.plans} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.plans")}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger hidden name="(notes)">
-        <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t("mobile.tab.notes")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(me)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.person} renderingMode="template" />

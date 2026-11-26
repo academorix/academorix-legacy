@@ -38,10 +38,12 @@ tags: [journey, family, stories]
           id: "story.skip"
 - tapOn: "Family"
 - scrollUntilVisible:
-    element: "Settings"
+    element:
+      id: "me.settings"
     direction: DOWN
     timeout: 20000
-- tapOn: "Settings"
+- tapOn:
+    id: "me.settings"
 - scrollUntilVisible:
     element:
       id: "settings.tours.reset"
@@ -107,10 +109,12 @@ tags: [journey, family, stories]
 # Settings -> Replay tours plays it on demand.
 - tapOn: "Family"
 - scrollUntilVisible:
-    element: "Settings"
+    element:
+      id: "me.settings"
     direction: DOWN
     timeout: 20000
-- tapOn: "Settings"
+- tapOn:
+    id: "me.settings"
 - scrollUntilVisible:
     element:
       id: "settings.tours.replay"

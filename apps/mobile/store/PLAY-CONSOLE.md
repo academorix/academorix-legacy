@@ -9,9 +9,11 @@ Target audience: recorded owner decision (2026-10-04) is **include under-13**, s
 **Families policy** applies (§5). Row 19.12 recommends **13 and over** instead unless children under 13
 sign in themselves; the owner confirms which before submitting (§5).
 
-Updated 2026-10-18 (row 19.12): `messages`, `medicalRecords` and Footbar wearables are on (owner decision
-054 OD-3), so §4 interaction is **Yes** and §6 declares messages and fitness data. §12 lists the
-declared Android permissions.
+Updated 2026-10-18 (row 19.12): `messages` and `medicalRecords` are on (owner decision
+054 OD-3), so §4 interaction is **Yes** and §6 declares messages and health data. Footbar wearables
+are **off** in production (`wearables: pilot false` in `packages/academorix/api/src/flags.ts`), so §6
+declares no fitness data until an operator turns the module on. §12 lists the declared Android
+permissions.
 
 ## 1. Privacy policy
 
@@ -29,7 +31,8 @@ declared Android permissions.
 - Username: `review@academorix.com` (guardian in the dedicated review academy)
 - Password: prod `DemoAccountPassword` (Infisical prod `/services/backend`) — **entered by the owner**.
 - Other information: the review notes from `store.config.json` (`apple.review.notes`), shortened:
-  no public sign-up; accounts are created by the academy; email + password only; the account is a
+  no public sign-up; accounts are created by the academy; use the demo email and password (Apple and Google
+  sign-in are offered but an uninvited account has no academy); the account is a
   guardian in a test academy with fictional children.
   From 1.1.0 add the community paragraph (report, block, who moderates, response time) from the
   same notes, unchanged.
@@ -124,7 +127,7 @@ in the form.
 | Personal info → User IDs | Yes | Required | App functionality, Account management |
 | Personal info → Other info (child DOB, gender in "Request a place") | Yes | Optional | App functionality |
 | Health and fitness → Health info (medical card, medical profile, incident reports, clearances) | Yes | Optional | App functionality |
-| Health and fitness → Fitness info (Footbar wearable sessions, after guardian consent) | Yes | Optional | App functionality |
+| Health and fitness → Fitness info (Footbar wearable sessions; module off in v1.0, declare it the day `wearables` is turned on) | No (v1.0) | — | — |
 | Photos and videos → Photos (pickup-person photos, athlete photos) | Yes | Optional | App functionality |
 | Messages → Other in-app messages (staff ↔ family threads) | Yes | Optional | App functionality |
 | Audio → Voice or sound recordings (voice messages in a conversation, recorded only on request) | Yes | Optional | App functionality |

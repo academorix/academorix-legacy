@@ -115,7 +115,11 @@ export function planNotificationTap(
     personas = membership.personas;
   }
   if (!target.persona) return { tenantId, persona: null, path: target.path };
-  if (!personas.includes(target.persona)) return INBOX;
+  // "staff" is derived from grants for the ACADEMY ONE IS IN (the identity answer never stores it per
+  // membership), so another academy's push for the staff persona cannot be checked here: switch first,
+  // and the opener keeps the record only if the persona it lands in really is staff (else the inbox).
+  const crossAcademyStaff = tenantId !== null && target.persona === "staff";
+  if (!crossAcademyStaff && !personas.includes(target.persona)) return INBOX;
   const persona = tenantId !== null || target.persona !== current ? target.persona : null;
   return { tenantId, persona, path: target.path };
 }

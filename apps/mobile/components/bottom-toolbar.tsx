@@ -1,6 +1,6 @@
 import * as Haptics from "@/lib/haptics";
 import { Stack } from "expo-router";
-import { Segment } from "heroui-native-pro";
+import { ViewSegment } from "@/components/ui/view-segment";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { Platform } from "react-native";
 
@@ -74,17 +74,10 @@ export function FilterSegment<T extends string>({
 }) {
   if (bottomToolbarOn) return null;
   return (
-    <Segment value={value} onValueChange={(v: string) => onChange(v as T)}>
-      <Segment.Group>
-        <Segment.ScrollView>
-          <Segment.Indicator />
-          {options.map((o) => (
-            <Segment.Item key={o.value} value={o.value}>
-              <Segment.Label className="font-body-semibold">{o.label}</Segment.Label>
-            </Segment.Item>
-          ))}
-        </Segment.ScrollView>
-      </Segment.Group>
-    </Segment>
+    <ViewSegment<T>
+      value={value}
+      onChange={onChange}
+      options={options.map((o) => ({ value: o.value, label: o.label }))}
+    />
   );
 }

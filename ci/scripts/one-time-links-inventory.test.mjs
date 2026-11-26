@@ -28,6 +28,10 @@ const PUBLIC_GET = {
     "GUARDED",
     "Better Auth: magic link, email verification, delete-account (one-time-links.ts)",
   ],
+  "* /marketing/confirm/:token": [
+    "POST_ONLY",
+    "double opt-in confirm link of a contact import (marketing/imports.ts)",
+  ],
   "* /marketing/unsubscribe/:token": [
     "POST_ONLY",
     "marketing email unsubscribe (marketing.test.ts)",
@@ -142,7 +146,7 @@ test("the inventory lists nothing that is gone", () => {
   assert.deepEqual(stale, [], `remove from the inventory: ${stale.join(", ")}`);
 });
 
-test("the two POST_ONLY links answer GET with a page and consume only on POST", () => {
+test("the POST_ONLY links answer GET with a page and consume only on POST", () => {
   for (const [key, [kind]] of Object.entries(PUBLIC_GET)) {
     if (kind !== "POST_ONLY") continue;
     const src = readFileSync(join(repo, found.get(key)), "utf8");

@@ -18,7 +18,7 @@
  *   pages). The documents themselves (`../../library`) are unchanged.
  * - `/resources/<hub>` (the seven `resource` documents of `docs/resources.ts`) stay in the content
  *   model with their closing band. Those not served as a page carry `noIndex`. The changelog has
- *   its own index (seven entries): the board's top (subscribe, RSS, the latest release) over the
+ *   its own index (every release since development began): the board's top (subscribe, RSS, the latest release) over the
  *   filtered timeline.
  * - `/legal` (`page.legal`) is unchanged.
  *
@@ -718,14 +718,37 @@ const KIT: LibraryKitSection = {
     filters: "Show releases",
     rss: { label: "RSS feed", href: "/resources/changelog/rss" },
   },
+  // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "console-new-look", area: "Console", art: "appearance" },
+    { slug: "website-fifteen-languages", area: "Website", art: "language" },
+    { slug: "staff-official-photos", area: "People", shot: REL_PHOTOS },
+    { slug: "help-centre", area: "Help", art: "onboarding" },
+    { slug: "match-day", area: "Match day", art: "perf-match" },
+    { slug: "console-imports-reply-to", area: "Console", art: "preferences" },
+    { slug: "android-blank-screen-fix", area: "The app", art: "primer-profile" },
+    { slug: "app-private-sessions-messages", area: "The app", art: "primer-calendar" },
+    { slug: "academorix-1-0", area: "Product", art: "pennant-win" },
+    { slug: "websites-campaigns-sharing", area: "Marketing", art: "branding" },
+    { slug: "billing-session-units-late-fees", area: "Finance", art: "fees" },
+    { slug: "console-dashboards-webhooks-hosts", area: "Console", art: "plan" },
+    { slug: "front-desk-scanning-passes", area: "Front desk", art: "primer-kiosk" },
+    { slug: "sign-in-uae-pass", area: "Accounts and roles", art: "primer-biometric" },
+    { slug: "coach-studio-live-messages", area: "Messages", art: "notifications" },
+    { slug: "payroll-pos-family-invites", area: "Finance", art: "staff" },
+    { slug: "pay-delivery-safer-sign-in", area: "Academorix Pay", art: "payment" },
+    { slug: "console-tables-drawers-help", area: "Console", art: "sample-data" },
+    { slug: "clear-errors-retry", area: "Console", art: "error" },
+    { slug: "languages-russian", area: "Languages", art: "language" },
+    { slug: "real-data-trial-sign-in", area: "Accounts and roles", art: "academy" },
+    { slug: "start-free-and-share", area: "Console", art: "team-pennant" },
     { slug: "mobile-app-store-builds", area: "The app", shot: CL_PICKUP },
     { slug: "console-pickers-families-responsive", area: "Console", shot: REL_FAMILY },
     { slug: "website-in-english-and-arabic", area: "Website", art: "language" },
     { slug: "modules-connected-demo-academy", area: "Schedule", shot: REL_CLASH },
-    { slug: "services-for-every-module", area: "Platform", art: "structure" },
+    { slug: "academy-data-kept-separate", area: "Accounts and roles", art: "security" },
     { slug: "product-modules", area: "Product", shot: CL_FEES },
-    { slug: "foundations", area: "Accounts and roles", shot: REL_PHOTOS },
+    { slug: "foundations", area: "Accounts and roles", art: "access-log" },
   ],
 };
 

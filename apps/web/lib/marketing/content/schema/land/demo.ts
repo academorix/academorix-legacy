@@ -95,6 +95,21 @@ export interface DemoPickerCopy {
   clearSearch: string;
 }
 
+/** The optional preferred-time picker (ACA-2153). Ids are `DEMO_TIMES` ids. */
+export interface DemoTimeCopy {
+  /** "Best time for a call, your time (optional)". */
+  label: string;
+  options: { id: string; label: string }[];
+}
+
+/** The marketing opt-in under the consent box (ACA-2153): unticked by default, never required. */
+export interface DemoMarketingCopy {
+  /** "Email me Academorix news and tips now and then (optional)". */
+  label: string;
+  /** The line under it: "You can unsubscribe at any time." */
+  hint: string;
+}
+
 /** The words of `demoBooking` in the 2026-11 design, beside the form copy of `siteSettings.forms`. */
 export interface DemoBookingCopy {
   /** The pickers' small words (country, sports). */
@@ -102,6 +117,12 @@ export interface DemoBookingCopy {
   /** "What happens next" and its three steps (the same steps as the acknowledgement email). */
   nextTitle: string;
   next: string[];
+  /**
+   * The preferred-time picker and the marketing opt-in (ACA-2153). Optional: a dataset copy made
+   * before them draws the form without them.
+   */
+  time?: DemoTimeCopy;
+  marketing?: DemoMarketingCopy;
   /** "Rather try it yourself first?" before the trial link. */
   trialPrompt: string;
   /** "Start 15-day free trial" → `console:/sign-up`. */

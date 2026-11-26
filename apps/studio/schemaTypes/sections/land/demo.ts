@@ -62,6 +62,48 @@ export const demoBookingCopy = obj(
       title: "What happens next",
       description: "The same three steps as the acknowledgement email.",
     }),
+    obj(
+      "time",
+      [
+        str("label", {
+          required: true,
+          description: '"Best time for a call, your time (optional)".',
+        }),
+        {
+          name: "options",
+          type: "array",
+          title: "Options",
+          description:
+            "Ids must stay morning, afternoon, evening (what the form endpoint accepts).",
+          of: [
+            {
+              type: "object",
+              name: "demoTimeOption",
+              fields: [str("id", { required: true }), str("label", { required: true })],
+            },
+          ],
+        },
+      ],
+      {
+        title: "Preferred time",
+        description: "The optional preferred-time picker. Left empty, the form draws no picker.",
+      },
+    ),
+    obj(
+      "marketing",
+      [
+        str("label", {
+          required: true,
+          description: '"Email me Academorix news and tips now and then (optional)".',
+        }),
+        str("hint", { required: true, description: '"You can unsubscribe at any time."' }),
+      ],
+      {
+        title: "Marketing opt-in",
+        description:
+          "The optional box under the consent, unticked by default. Left empty, it is not drawn.",
+      },
+    ),
     str("trialPrompt", { required: true, description: '"Rather try it yourself first?"' }),
     typed("trial", "linkRef", {
       required: true,

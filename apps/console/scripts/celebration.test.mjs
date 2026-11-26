@@ -5,6 +5,7 @@ import {
   burstSeenKey,
   confettiPieces,
   shouldBurst,
+  SPEED_BAR_BOX,
   SPEED_BAR_CLIP,
 } from "../src/components/onboarding/celebration-model.ts";
 
@@ -52,4 +53,18 @@ test("ACA-2333: the pieces are accent-led brand speed bars", () => {
   assert.equal(br[1], 100);
   assert.equal(bl[1], 100);
   assert.ok(tl[0] > bl[0] && tr[0] > br[0], "the bar leans like the brand slash");
+  // The lean is the brand's 12 degrees (ui.md "The lean"), within half a degree.
+  const lean =
+    (Math.atan((((tl[0] - bl[0]) / 100) * SPEED_BAR_BOX.width) / SPEED_BAR_BOX.height) * 180) /
+    Math.PI;
+  assert.ok(Math.abs(lean - 12) < 0.5, `the lean is ${lean.toFixed(1)} degrees`);
+});
+
+test("ACA-2333: each side of the burst is accent-led, not one side lime and the other none", () => {
+  const a = confettiPieces(28);
+  for (const side of [1, -1]) {
+    const half = a.filter((p) => Math.sign(p.dx) === side);
+    const accent = half.filter((p) => p.tone === "accent").length;
+    assert.ok(accent / half.length >= 0.4, `side ${side}: ${accent} accent of ${half.length}`);
+  }
 });

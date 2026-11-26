@@ -389,7 +389,9 @@ surface with an icon, never a colour of its own (owner decision 14 Nov, on recom
 HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
 decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
-inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
+inherited/override badge); an on / off setting (Your settings, the settings framework, "Override the
+default") → `SettingSwitch` (`components/platform/setting-switch`: the label and description at the start, one
+switch size at the end of the row; never a switch under its label or a small one beside it); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
 Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
 `GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
@@ -1157,8 +1159,8 @@ already loading, so it never blocks. Under reduced motion there is no scale or m
 
 The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
 confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
-only, never hex; half of them `accent`), each piece the brand's slanted speed bar (the mark's bars and the
-slash pattern, `SPEED_BAR_CLIP`), never a generic dot or square (ACA-2333), thrown from the top centre, falling and fading within about 1.8 s (transform and
+only, never hex; half of them `accent` on each side of the burst), each piece the brand's slanted speed bar (the mark's bars and the
+slash pattern, leaning the brand's 12 degrees, `SPEED_BAR_CLIP`), never a generic dot or square (ACA-2333), thrown from the top centre, falling and fading within about 1.8 s (transform and
 opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
 and removes itself. It plays only when the run completed in this session (the person pressed the last
 step's Continue or Skip), never when the finish page is opened again, and never twice for one run.
@@ -1167,7 +1169,9 @@ page leads with the academy's logo and name in the academy's colour and the smal
 lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
 steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
 the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
-(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
+(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`. The mobile finish
+page (`apps/mobile/app/onboarding.tsx`, the family arrival and the personal journey) has no burst yet: owed to the
+mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 
 ## 5d. Full-screen editors with a live preview (the Website editor)
 

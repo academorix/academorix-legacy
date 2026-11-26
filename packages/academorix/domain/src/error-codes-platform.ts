@@ -379,6 +379,8 @@ export const PLATFORM_ERROR_CODES = [
   "support_access_is_not_active",
   "support_ai_triage_academy_ai_off",
   "support_ai_triage_special_category",
+  "support_ai_assistant_question_length",
+  "support_ai_assistant_special_category",
   "support_at_most_attachments",
   "support_attachments_must_be_uploaded_files",
   "support_capabilities_must_be_support_roster_verification",

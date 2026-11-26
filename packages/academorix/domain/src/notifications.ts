@@ -602,8 +602,16 @@ export interface NotificationPayloads {
     subscription_unpaid: { stage: "read_only" | "suspended"; unpaidSince: Iso };
     /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
     provider_paused: { channel: string; provider: string };
-    /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
-    file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
+    /**
+     * An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62).
+     * `reason: "no_scanner"`: it waited where no scanner is configured and was refused (ACA-2222).
+     */
+    file_quarantined: {
+      fileId: string;
+      purpose: string;
+      verdict: "infected" | "unscannable";
+      reason?: "no_scanner";
+    };
     /** An Academorix operator replied to the member's support request (row 2.50); no body. */
     support_ticket_replied: { ticketId: string };
     /** The 15-day trial ended without a plan: the academy is read-only until one is chosen. */

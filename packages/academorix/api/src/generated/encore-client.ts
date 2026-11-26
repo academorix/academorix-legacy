@@ -11831,6 +11831,19 @@ export namespace safety {
         handoffCompletedAt: string | null
 
         /**
+         * When the send (or Send again) asked for the hand-off. With `notifiedAt` null and no give-up the
+         * alert reads "Sending to N" (the job delivers in the background; coaches and families see it from
+         * the moment their own chunk is confirmed).
+         */
+        handoffRequestedAt: string | null
+
+        /**
+         * The sweeper gave up on the hand-off after repeated attempts and on-call was paged: the alert
+         * reads "not sent to everyone" and the console offers Send again.
+         */
+        handoffGaveUpAt: string | null
+
+        /**
          * Staff discarded the alert before anyone was told (it is closed and never went out).
          */
         discardedAt: string | null

@@ -113,6 +113,10 @@ const SAMPLES = [
     "a sample family invoice and its postings in the accounting tool",
   ],
   [
+    /^page:integration-stripe\.sections\[1\]\.gallery\.items/,
+    "Stripe's sample screens (ACA-2280): an invented academy's pay page, its balance and payouts, and a refund over the approval default (a domain default, not a price)",
+  ],
+  [
     /^page:enterprise\.sections\[0\]\.rollup/,
     "a sample group roll-up (an invented organisation, two currencies)",
   ],

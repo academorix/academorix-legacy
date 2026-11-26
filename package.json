@@ -129,6 +129,7 @@
         "infra": "infrastructure outside Encore: AWS CDK (infra/platform, infra/video-analysis) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
         "policy": "platform policy files read by the Figentra gate",
         "policy.yaml": "platform policy entry read by the Figentra gate",
+        "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (tools/runway reads it)",
         "tests": "cross-app Playwright journeys and API e2e (tests/e2e); unit tests sit beside their code",
         "tools": "repository scripts and tooling (tools/scripts, tools/ci)",
         "tsconfig.base.json": "shared compiler options until the members move to the @stackra/typescript-config role presets"

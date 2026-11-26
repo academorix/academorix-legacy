@@ -34260,6 +34260,62 @@ export namespace ai {
         resetsAt: string
     }
 
+    /**
+     * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
+     * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
+     * * the last recorded model outcome with its time). Never calls a provider and never carries a key
+     * * or the provider's text. Pure, tested on its own.
+     */
+    export type ProviderHealth = "engine_off" | "not_allowed" | "not_configured" | "unchecked" | "healthy" | "stale" | "failing"
+
+    export interface ProviderHealthLine {
+        provider: string
+        /**
+         * The model id calls use now (operator flag, else the default).
+         */
+        model: string
+
+        /**
+         * Bedrock: the Region calls run in; null for the Claude API or a refused Region.
+         */
+        region: string | null
+
+        configured: boolean
+        /**
+         * Whether the operator flag lets calls use it (always true for the Claude API).
+         */
+        allowed: boolean
+
+        /**
+         * One word for the Ops screen (provider-health.ts).
+         */
+        health: ProviderHealth
+
+        /**
+         * The last recorded outcome for this provider + model ("unknown" before any).
+         */
+        status: ModelStatus
+
+        /**
+         * The provider's HTTP status at that outcome (0: never called); null before any.
+         */
+        httpStatus: number | null
+
+        /**
+         * When that outcome was recorded (ISO); null before any.
+         */
+        checkedAt: string | null
+    }
+
+    export interface ProviderHealthWire {
+        /**
+         * The platform kill switch `ai.engine`.
+         */
+        engineOn: boolean
+
+        providers: ProviderHealthLine[]
+    }
+
     export interface SetMemberCapRequest {
         idempotencyKey: string
         /**
@@ -34363,6 +34419,7 @@ export namespace ai {
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
+            this.providerHealthLines = this.providerHealthLines.bind(this)
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
@@ -34423,6 +34480,18 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/me`)
             return await resp.json() as MyAiCreditsWire
+        }
+
+        /**
+         * Platform Operators only: the health line per provider for Ops > System health (AI-D10,
+         * ACA-1389). Reads what is recorded (the last real call or model check, kept 30 days) and the
+         * flags; never calls a provider, so it is safe to read every minute and in tests. Carries
+         * provider / model / status / time only — never a key, a secret's value or the provider's text.
+         */
+        public async providerHealthLines(): Promise<ProviderHealthWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/operator/providers`)
+            return await resp.json() as ProviderHealthWire
         }
 
         public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {

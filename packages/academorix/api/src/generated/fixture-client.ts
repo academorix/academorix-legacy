@@ -149,6 +149,7 @@ export function createFixtureClient(
     aiHintUsed: (...args) => run("aiHintUsed", args),
     aiOperatorSpend: (...args) => run("aiOperatorSpend", args),
     aiPermissions: (...args) => run("aiPermissions", args),
+    aiProviderHealth: (...args) => run("aiProviderHealth", args),
     aiSettings: (...args) => run("aiSettings", args),
     analyticsOverview: (...args) => run("analyticsOverview", args),
     announcements: (...args) => run("announcements", args),

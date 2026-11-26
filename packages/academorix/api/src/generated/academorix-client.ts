@@ -273,6 +273,7 @@ export const CONTRACT_METHODS = {
   aiHintUsed: { part: "AssistantApi", service: "assistant", endpoint: "POST /assistant/hints/:kind/used", encore: ["assistant.aiHintUsed"], idempotent: true, resource: null, sensitive: false },
   aiOperatorSpend: { part: "AiCreditsApi", service: "support", endpoint: "GET /support/operator/ai/spend", encore: ["support.operatorAiSpend"], idempotent: false, resource: null, sensitive: false },
   aiPermissions: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/permissions", encore: ["assistant.aiPermissions"], idempotent: false, resource: null, sensitive: false },
+  aiProviderHealth: { part: "AssistantApi", service: "ai", endpoint: "GET /ai/operator/providers", encore: ["ai.providerHealthLines"], idempotent: false, resource: null, sensitive: false },
   aiSettings: { part: "AssistantApi", service: "ai", endpoint: "GET /ai/settings", encore: ["ai.aiSettings"], idempotent: false, resource: "assistant", sensitive: false },
   analyticsOverview: { part: "AnalyticsApi", service: "reports", endpoint: "GET /reports/analytics/overview", encore: ["reports.analyticsOverview"], idempotent: false, resource: null, sensitive: false },
   announcements: { part: "CoreApi", service: "notifications", endpoint: "GET /notifications/announcements", encore: ["notifications.announcements"], idempotent: false, resource: null, sensitive: false },

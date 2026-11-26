@@ -235,6 +235,8 @@ Column key: fit = exact / partial / none. Effort S (under half a day), M (1-2 da
 - **Table**: exact fit for standings (#15) only. The register, load rows and speed bands are not tabular enough.
   Note the Table is horizontal-scroll and can virtualise; the app has zero virtualised lists (#19).
 - **EmptyState**: already adopted (`ui/empty.tsx`); remaining work is ~20 inline text empties (#27) and a compact variant.
+  Update (ACA-314, 2026-11-26): the compact variant exists; seven more inline empties moved to `<Empty compact>` (tours, skills,
+  AI usage, emoji search, wallet credit, medical immunisations, kit return), guarded in `components/ui/kit-adoption.test.ts`.
 - **Area/bar/line/radial/pie charts**: rings map to `ProgressCircle` (already installed in effect), splits to stacked
   `BarChart`, sparklines to `LineChart`. All charts need `victory-native` and Skia canvases; RTL axes are physical
   (existing code already documents "rtl-physical" for time series), and we must keep the spoken summaries.

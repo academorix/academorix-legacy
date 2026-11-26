@@ -89,3 +89,32 @@ describe("desk registration next steps (spec 054 8.5)", () => {
     expect(s.slice(s.indexOf("onSuccess:"), s.indexOf("onError:"))).not.toContain("router.back()");
   });
 });
+
+// Row 4.24 / audit #27: an empty list or section is the kit's `Empty` (compact in a card or a
+// section), with a brand pictogram, never a bare line of muted text.
+describe("designed empties, not bare text (4.24, audit #27)", () => {
+  const EMPTIES: Record<string, string> = {
+    "../../app/tours.tsx": "mobile.tours.empty",
+    "../../app/development/skills/index.tsx": "mobile.skills.noChallenges",
+    "../../app/ai/usage.tsx": "mobile.ai.usage.noMembers",
+    "../../app/community/emoji.tsx": "mobile.community.emoji.none",
+    "../../app/wallet.tsx": "mobile.wallet.emptyCredit",
+    "../../app/medical/[athleteId].tsx": "mobile.medical.noneRecorded",
+    "../../app/return/[orderId].tsx": "mobile.return.noKit",
+  };
+  it("each listed empty message is drawn by <Empty compact>", () => {
+    for (const [f, key] of Object.entries(EMPTIES)) {
+      const s = read(f);
+      expect(s, f).toMatch(
+        new RegExp(`<Empty compact[^>]*title=\\{t\\("${key.replace(/\./g, "\\.")}"\\)\\}`),
+      );
+      expect(s, f).not.toMatch(
+        new RegExp(`<Text[^>]*>\\{t\\("${key.replace(/\./g, "\\.")}"\\)\\}`),
+      );
+    }
+  });
+
+  it("the guides screen refreshes on a pull", () => {
+    expect(read("../../app/tours.tsx")).toContain("onRefresh=");
+  });
+});

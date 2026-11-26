@@ -79,6 +79,9 @@ tools_tests() {
   run "guides:test" pnpm guides:test
   run "ai-deps:test" pnpm ai-deps:test
   run "hooks:test" pnpm hooks:test
+  # The merge tools' own tests, among them the drift test that every generated-file check above has
+  # a regen-after-merge step (platform-foundations, the lead's train 6 finding).
+  run "merge:tools:test" pnpm merge:tools:test
 }
 
 secret_scan() {

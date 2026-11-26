@@ -10369,8 +10369,12 @@
     "invoices.refund"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
-   "guards": [],
+   "permissionChecks": [
+    "refunds.request"
+   ],
+   "guards": [
+    "requireRefundScope"
+   ],
    "risk": "L3",
    "idempotency": "required",
    "audit": [],
@@ -11960,9 +11964,12 @@
     "invoices.refund"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "refunds.request"
+   ],
    "guards": [
-    "assertBalanced"
+    "assertBalanced",
+    "requireRefundScope"
    ],
    "risk": "L3",
    "idempotency": "required",

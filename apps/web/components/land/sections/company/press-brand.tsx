@@ -71,6 +71,7 @@ export function PressColours({ section }: SectionProps<PressColoursSection>) {
           return (
             <li key={s.colour} className="co-sw">
               <span aria-hidden="true" className="co-sw-chip" style={paint(s.colour)}>
+                {/* words-ok: a type sample in the aria-hidden swatch, the same in every language */}
                 Aa
               </span>
               <div className="co-sw-body">
@@ -80,10 +81,13 @@ export function PressColours({ section }: SectionProps<PressColoursSection>) {
                 </h3>
                 <p className="ld-small text-muted">{s.role}</p>
                 <dl className="co-sw-vals" dir="ltr">
+                  {/* words-ok: a colour format's name, the same in every language */}
                   <dt>HEX</dt>
                   <dd>{e.hex}</dd>
+                  {/* words-ok: a colour format's name, the same in every language */}
                   <dt>RGB</dt>
                   <dd>{e.rgb.join(" ")}</dd>
+                  {/* words-ok: a colour format's name, the same in every language */}
                   <dt>OKLCH</dt>
                   <dd>{e.oklchText}</dd>
                 </dl>
@@ -113,6 +117,7 @@ export function PressColours({ section }: SectionProps<PressColoursSection>) {
           return (
             <li key={`${p.fg}-${p.bg}`} className="co-pair">
               <span aria-hidden="true" className="co-pair-demo" style={paint(p.bg, p.fg)}>
+                {/* words-ok: a type sample in the aria-hidden pair, the same in every language */}
                 Aa
               </span>
               <span className="flex min-w-0 flex-col gap-0.5">
@@ -266,6 +271,7 @@ export function PressSlash({ section }: SectionProps<PressSlashSection>) {
           <span className="co-slash-angle" dir="ltr">
             {String(LEAN_DEG).replace("-", "\u2212")}°
             <br />
+            {/* words-ok: the design token's name, code */}
             --lean
           </span>
         </Wipe>

@@ -3058,7 +3058,10 @@ html[data-head="hide"] {
       max-width: 46%;
       border-inline-end: 1px solid var(--separator);
     }
-    .lk-pbar-st {
+    /* the status chip (Beta, by invitation) has no room in the phone row. `.ld-st.lk-pbar-st`: the kit's
+       chip rule (`.ld-st { display: inline-flex }`, kit-rules.css) is imported after this file in the
+       same layer, so a lone `.lk-pbar-st` lost and the chip spilled over the topics (ACA-2367). */
+    .ld-st.lk-pbar-st {
       display: none;
     }
     .lk-pbar-name {

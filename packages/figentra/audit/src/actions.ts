@@ -54,6 +54,9 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // Self-service requirements (ACA-2165, services/platform/tenancy)
+  | "agreement"
+  | "requirement"
   // OCR / document processing (services/platform/ocr)
   | "ocr_job"
   // wallet passes (services/platform/wallet)
@@ -139,6 +142,8 @@ export type AuditTargetType =
   | "facility_hire_series"
   // Venue in 3D: a venue's shape (ADR 0058)
   | "venue"
+  // Planner by Academorix: a plan for a new venue or a change (services/academy/planner)
+  | "venue_plan"
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
   | "hire_quote"
@@ -245,6 +250,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  agreement: "Agreement",
+  requirement: "Requirement",
   ocr_job: "Document scan",
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
@@ -313,6 +320,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
   venue: "Venue",
+  venue_plan: "Venue plan",
   hire_extra: "Hire extra",
   hire_quote: "Hire quote",
   lineup: "Lineup",
@@ -566,6 +574,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
+  "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
+  "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -1166,6 +1177,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
+  // Self-service requirements (ACA-2165): ids, keys, versions and status words only; never a
+  // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
+  // contractual record, kept like the financial ones.
+  "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  "requirement.submitted": a(
+    "Requirement submitted for review",
+    "settings",
+    "requirement",
+    "update",
+  ),
+  "requirement.decided": a("Requirement reviewed", "settings", "requirement", "transition"),
+  "requirement.document_viewed": a(
+    "Requirement document opened",
+    "settings",
+    "requirement",
+    "view",
+  ),
+  "requirement.review_viewed": a("Requirement review opened", "settings", "requirement", "view"),
+  "requirement_member.erased": a(
+    "Member's requirement details erased",
+    "settings",
+    "user",
+    "delete",
+  ),
   // AI top-up pack paid (row 20.32): pack, credits and amount only
   "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
   // Video Analytics allowance (owner decision 2026-11-12): a pack paid; a job's videos reserved,
@@ -1378,6 +1413,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "venue",
     "view",
   ),
+  // Planner by Academorix: plans for a new venue or a change; records carry ids, versions and counts only
+  "venue_plan.created": a("Venue plan created", "facilities", "venue_plan", "create"),
+  "venue_plan.updated": a("Venue plan changed", "facilities", "venue_plan", "update"),
+  "venue_plan.archived": a("Venue plan archived", "facilities", "venue_plan", "transition"),
   // Academorix ID links (cross-academy)
   "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
   "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
@@ -1692,6 +1731,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   ),
   "emergency.closed": a(
     "Emergency broadcast closed",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
+  // A recipient's own answer to an alert ("safe" / "need help"), per child, status words only.
+  "emergency.acknowledged": a(
+    "Emergency alert answered",
     "safety",
     "emergency",
     "transition",
@@ -2142,6 +2189,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "desktop_session",
     "delete",
+    "security",
+  ),
+  // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
+  // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
+  // Ids, the environment and the salted hash of the Cloudflare Access identity only.
+  "auth.dev_sign_in": a(
+    "Seed account signed in from Dev tools",
+    "access",
+    "user",
+    "create",
     "security",
   ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,

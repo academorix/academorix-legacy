@@ -97,6 +97,11 @@ export const issuePass = api(
       const rootPath = rootPathOf(a.grantedPaths);
       if (!rootPath)
         throw coded.failedPrecondition("wallet_no_root_scope", "the academy has no root scope");
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      // Only the athlete or their guardian holds the pass; anyone else gets not_found (no leak).
+      const rel = await people.relationships();
+      if (rel.athleteId !== req.athleteId && !rel.childIds.includes(req.athleteId))
+        throw coded.notFound("wallet_athlete_not_found", "athlete not found");
       return idempotent(
         idempotencyStore,
         {
@@ -106,10 +111,8 @@ export const issuePass = api(
           key: req.idempotencyKey,
         },
         async () => {
-          // Only the athlete or their guardian holds the pass; anyone else gets not_found (no leak).
-          const rel = await people.relationships();
-          if (rel.athleteId !== req.athleteId && !rel.childIds.includes(req.athleteId))
-            throw coded.notFound("wallet_athlete_not_found", "athlete not found");
+          // idem-sweep: checked. The relationship is checked above; the not-found is the
+          // athlete's existence.
           const [{ athletes }, { tenants }] = await Promise.all([
             people.athleteSummaries({ ids: [req.athleteId] }),
             tenancy.tenantSummaries({ ids: [a.tenantID] }),
@@ -323,6 +326,13 @@ export const revokePass = api(
       } catch {
         throw coded.invalidArgument("wallet_pass_id_invalid", "not a wallet pass id");
       }
+      // Authorise before the helper (C-37): a replay never runs the callback. The holder, or an
+      // owner / admin; anyone else reads not_found (no leak). The holder of a pass never changes.
+      const held = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(WalletPassRow, { id: req.id as never }),
+      );
+      if (!held || (!seesAll(a) && (held.holderUserId as string) !== a.userID))
+        throw coded.notFound("wallet_pass_not_found", "wallet pass not found");
       return idempotent(
         idempotencyStore,
         {
@@ -333,9 +343,9 @@ export const revokePass = api(
         },
         async () => {
           const { row, changed } = await withTenant(await getOrm(), a, async (em) => {
+            // idem-sweep: checked. Authorised above; the not-found is the pass's own existence.
             const r = await em.findOne(WalletPassRow, { id: req.id as never });
-            if (!r || (!seesAll(a) && (r.holderUserId as string) !== a.userID))
-              throw coded.notFound("wallet_pass_not_found", "wallet pass not found");
+            if (!r) throw coded.notFound("wallet_pass_not_found", "wallet pass not found");
             if (r.status === "revoked") return { row: r, changed: false };
             r.status = "revoked";
             r.revokedAt = new Date();

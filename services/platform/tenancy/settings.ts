@@ -427,6 +427,73 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // ACA-2165: the founding agreement (the order form) is signed in the app against these three
+  // values, which the owner sets when the signed-off text is published: its version, the SHA-256 of
+  // the approved file, and the page that shows it. None set = it cannot be accepted
+  // (`tenancy_requirements_agreement_unavailable`); the Terms, DPA and privacy notice live in code.
+  "legal.foundingAgreement.version": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || (String(v).trim().length <= 40 && !/\s/.test(String(v).trim()))
+        ? null
+        : "Enter a version such as 1.5 (no spaces, at most 40 characters), or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.version",
+      description: "setting.legal.foundingAgreement.version.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "version"],
+    page: "platform",
+    group: "legal",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "legal.foundingAgreement.sha256": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || /^[0-9a-f]{64}$/.test(String(v).trim())
+        ? null
+        : "Enter the SHA-256 of the approved file: 64 lowercase hexadecimal characters, or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.sha256",
+      description: "setting.legal.foundingAgreement.sha256.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "hash", "sha256"],
+    page: "platform",
+    group: "legal",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "legal.foundingAgreement.path": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || /^(\/[A-Za-z0-9._~\-/]*|https:\/\/[^\s]+)$/.test(String(v).trim())
+        ? null
+        : "Enter a path on the site such as /legal/founding-agreement, or an https address, or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.path",
+      description: "setting.legal.foundingAgreement.path.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "link", "path"],
+    page: "platform",
+    group: "legal",
+    order: 3,
+    surfaces: ["console"],
+  },
   // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
   // radius, typeface, default mode), formerly the `tenants.theme` column. Edited only through
   // `PATCH /tenancy/theme` (plan gate, @academorix/theming validation, logo attach, audit); this

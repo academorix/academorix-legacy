@@ -666,6 +666,7 @@ export function createFixtureClient(
     operatorHealthHistory: (...args) => run("operatorHealthHistory", args),
     operatorJobs: (...args) => run("operatorJobs", args),
     operatorLeads: (...args) => run("operatorLeads", args),
+    operatorLiveReleases: (...args) => run("operatorLiveReleases", args),
     operatorPayments: (...args) => run("operatorPayments", args),
     operatorReleases: (...args) => run("operatorReleases", args),
     operatorReplyTicket: (...args) => run("operatorReplyTicket", args),

@@ -1153,7 +1153,15 @@
       }
     },
     "ops-console": {
-      "resources": ["opsTickets", "opsReleases", "opsRoster", "opsTrail", "opsJobs", "opsRequests"],
+      "resources": [
+        "opsTickets",
+        "opsReleases",
+        "opsReleasesLive",
+        "opsRoster",
+        "opsTrail",
+        "opsJobs",
+        "opsRequests"
+      ],
       "endpoints": {
         "support.operatorTicket": { "hooks": [{ "nullable": true }] },
         "support.operatorReply": {
@@ -1171,6 +1179,7 @@
           "hooks": [{ "legacyInvalidates": ["support"] }]
         },
         "support.operatorReleases": { "hooks": [{}] },
+        "support.operatorLiveReleases": { "hooks": [{ "staleTime": 60000 }] },
         "support.setOperatorRoster": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["support"] }]

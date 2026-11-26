@@ -47,6 +47,24 @@ export const setTeamsSeason = api(
         );
       for (const id of req.teamIds) fromPublicId("team", id);
       if (req.seasonId) fromPublicId("season", req.seasonId);
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const orm = await getOrm();
+      const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));
+      const season = req.seasonId ? x.seasons.find((s) => s.id === req.seasonId) : null;
+      if (req.seasonId && !season)
+        throw coded.notFound("tenancy_season_not_found", "season not found");
+      if (season && (season.status === "closed" || season.status === "archived"))
+        throw coded.failedPrecondition(
+          "tenancy_is_pick_upcoming_or_active_season",
+          `"${season.name}" is ${season.status}; pick an upcoming or active season`,
+        );
+      const teams = [...new Set(req.teamIds)].map((id) => {
+        const t = x.teams.find((z) => z.id === id);
+        // Same answer for "not there" and "not yours": no existence leak.
+        if (!t || !can(a, "structure.edit", t.scopePath))
+          throw coded.notFound("tenancy_team_not_found", "team not found");
+        return t;
+      });
       return idempotent(
         idempotencyStore,
         {
@@ -56,23 +74,6 @@ export const setTeamsSeason = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
-          const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));
-          const season = req.seasonId ? x.seasons.find((s) => s.id === req.seasonId) : null;
-          if (req.seasonId && !season)
-            throw coded.notFound("tenancy_season_not_found", "season not found");
-          if (season && (season.status === "closed" || season.status === "archived"))
-            throw coded.failedPrecondition(
-              "tenancy_is_pick_upcoming_or_active_season",
-              `"${season.name}" is ${season.status}; pick an upcoming or active season`,
-            );
-          const teams = [...new Set(req.teamIds)].map((id) => {
-            const t = x.teams.find((z) => z.id === id);
-            // Same answer for "not there" and "not yours": no existence leak.
-            if (!t || !can(a, "structure.edit", t.scopePath))
-              throw coded.notFound("tenancy_team_not_found", "team not found");
-            return t;
-          });
           const updated: string[] = [];
           const unchanged: string[] = [];
           for (const t of teams) {

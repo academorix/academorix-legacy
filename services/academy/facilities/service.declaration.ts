@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the facilities service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 5 of 45 endpoints are generated, 40 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 5 of 50 endpoints are generated, 45 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -138,6 +138,16 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "updateHireExtra", file: "./hire-extras" },
       // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)
       { export: "setHireExtraActive", file: "./hire-extras" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "createHireQuote", file: "./hire-quotes" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "hireQuotes", file: "./hire-quotes" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "hireQuote", file: "./hire-quotes" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "setHireQuoteStatus", file: "./hire-quotes" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "replaceHireQuote", file: "./hire-quotes" },
     ],
   },
 });

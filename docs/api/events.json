@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 266,
-  "cronJobs": 94,
-  "services": 46
+  "subscriptions": 268,
+  "cronJobs": 95,
+  "services": 47
  },
  "topics": [
   {
@@ -120,6 +120,11 @@
      "name": "safety-account-erased",
      "service": "safety",
      "source": "services/care/safety/member-erasure.ts"
+    },
+    {
+     "name": "tenancy-requirements-account-erased",
+     "service": "tenancy",
+     "source": "services/platform/tenancy/requirements.ts"
     },
     {
      "name": "tenancy-staff-photo-account-erased",
@@ -2706,6 +2711,11 @@
      "source": "services/platform/person-registry/erasure.ts"
     },
     {
+     "name": "planner-tenant-erasure",
+     "service": "planner",
+     "source": "services/academy/planner/erasure.ts"
+    },
+    {
      "name": "reports-tenant-erasure",
      "service": "reports",
      "source": "services/insights/reports/erasure.ts"
@@ -3350,6 +3360,13 @@
    "schedule": null,
    "every": "24h",
    "source": "services/platform/identity/sso.ts"
+  },
+  {
+   "name": "identity-verify-code-length",
+   "service": "identity",
+   "schedule": "11 * * * *",
+   "every": null,
+   "source": "services/platform/identity/jobs.ts"
   },
   {
    "name": "marketing-crm-leads-sync",

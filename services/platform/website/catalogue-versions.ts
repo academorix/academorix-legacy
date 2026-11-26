@@ -349,6 +349,8 @@ export const createWebsiteCatalogueVersion = api(
         },
         async () =>
           withGlobal(await getOrm(), async (em) => {
+            // idem-sweep: checked. The operator is authorised above; the not-found is the version's
+            // own existence.
             const all = await em.find(CatalogueVersionRow, {});
             if (all.length === 0)
               throw coded.failedPrecondition(
@@ -704,6 +706,20 @@ async function transition(
   const o = await operatorToWrite({ stepUp: opts.stepUp });
   const n = asVersion(req.version);
   const reason = opts.reason ? reasonOf(req.reason) : null;
+  // Authorise before the helper (C-37): a replay never runs the callback. The two-operator rule:
+  // the one who submitted a version never approves it.
+  const submitter =
+    action === "approve"
+      ? await withGlobal(
+          await getOrm(),
+          async (em) => (await find(em, n)).submittedBy as string | null,
+        )
+      : null;
+  if (action === "approve" && submitter === o.userId)
+    throw coded.permissionDenied(
+      "website_second_operator_needed",
+      "A different operator must approve this: you submitted it. Ask a colleague with the website capability.",
+    );
   return idempotent(
     idempotencyStore,
     {
@@ -730,11 +746,9 @@ async function transition(
           r.submittedAt = now;
         }
         if (action === "approve") {
-          if ((r.submittedBy as string | null) === o.userId)
-            throw coded.permissionDenied(
-              "website_second_operator_needed",
-              "A different operator must approve this: you submitted it. Ask a colleague with the website capability.",
-            );
+          // Checked above; a version submitted again since then is judged again.
+          if ((r.submittedBy as string | null) !== submitter)
+            throw stateError(`Version ${n} was submitted again. Reload it before you approve.`);
           r.approvedBy = o.userId as never;
           r.approvedAt = now;
         }

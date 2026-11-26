@@ -38,6 +38,7 @@ export default class Client {
     public readonly facilities: facilities.ServiceClient
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly people: people.ServiceClient
+    public readonly planner: planner.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
     public readonly structure: structure.ServiceClient
     public readonly workforce: workforce.ServiceClient
@@ -98,6 +99,7 @@ export default class Client {
         this.facilities = new facilities.ServiceClient(base)
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.people = new people.ServiceClient(base)
+        this.planner = new planner.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
         this.structure = new structure.ServiceClient(base)
         this.workforce = new workforce.ServiceClient(base)
@@ -2537,6 +2539,54 @@ export namespace facilities {
         spaceIds?: string[]
     }
 
+    export interface CreateHireQuoteRequest {
+        idempotencyKey: string
+        /**
+         * hire | sponsorship | group_deal | other
+         */
+        kind: string
+
+        /**
+         * A hire: the space (required). Other kinds: the space it concerns, if any.
+         */
+        spaceId?: string
+
+        /**
+         * A hire: the window (ISO date-times).
+         */
+        start?: string
+
+        end?: string
+        /**
+         * A hire: the extras chosen (active, offered on the space).
+         */
+        extras?: HireQuoteExtraInput[]
+
+        /**
+         * Other kinds: the lines (the server computes each amount).
+         */
+        lines?: HireQuoteFreeLineInput[]
+
+        /**
+         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
+         */
+        payToConfirmBps?: number
+
+        /**
+         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         */
+        validUntil: string
+
+        hirerName: string
+        hirerOrganisation?: string
+        hirerEmail: string
+        hirerPhone?: string
+        /**
+         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
+         */
+        minorsTakePart: boolean
+    }
+
     export interface CustomerInput {
         kind: string
         label?: string
@@ -2632,6 +2682,84 @@ export namespace facilities {
         version: number
         updatedAt: string
         canManage: boolean
+    }
+
+    export interface HireQuoteExtraInput {
+        extraId: string
+        /**
+         * How many (default 1): an hourly extra is priced hours x count.
+         */
+        count?: number
+    }
+
+    export interface HireQuoteFreeLineInput {
+        /**
+         * 1 to 80 characters, shown on the quote. Never put a person's details here.
+         */
+        name: string
+
+        /**
+         * More than 0, at most two decimals.
+         */
+        quantity: number
+
+        /**
+         * Integer minor units per unit.
+         */
+        unitMinor: number
+    }
+
+    export interface HireQuoteWire {
+        id: string
+        /**
+         * QT-2026-0047
+         */
+        number: string
+
+        kind: string
+        /**
+         * draft | sent | viewed | accepted | declined | expired | replaced
+         */
+        status: string
+
+        spaceId: string | null
+        start: string | null
+        end: string | null
+        lines: QuoteLineWire[]
+        /**
+         * included (a hire) | added (a sponsorship, a group deal, other)
+         */
+        vatMode: string
+
+        vatRateBps: number
+        depositMinor: number
+        payToConfirmBps: number
+        totals: QuoteTotalsWire
+        currency: string
+        validUntil: string
+        hirerName: string
+        hirerOrganisation: string | null
+        hirerEmail: string
+        hirerPhone: string | null
+        minorsTakePart: boolean
+        /**
+         * True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged.
+         */
+        needsApproval: boolean
+
+        /**
+         * The quote that replaced this one, when it was.
+         */
+        replacedBy: string | null
+
+        /**
+         * Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval).
+         */
+        route?: string
+
+        version: number
+        createdAt: string
+        updatedAt: string
     }
 
     export interface HireSeriesDraftWire {
@@ -2796,6 +2924,18 @@ export namespace facilities {
         close: string
     }
 
+    export interface ListHireQuotesRequest {
+        /**
+         * One status: draft | sent | viewed | accepted | declined | expired | replaced.
+         */
+        status?: string
+
+        /**
+         * One kind: hire | sponsorship | group_deal | other.
+         */
+        kind?: string
+    }
+
     export interface PeakWindowWire {
         weekdays: number[]
         from: string
@@ -2835,6 +2975,31 @@ export namespace facilities {
         note?: string
     }
 
+    export interface QuoteLineWire {
+        /**
+         * "space.peak", "space.off_peak", "extra:<id>", or "line:<n>" with a name on the line.
+         */
+        key: string
+
+        quantity: number
+        unitMinor: number
+        amountMinor: number
+        /**
+         * Other kinds only.
+         */
+        name?: string
+    }
+
+    export interface QuoteTotalsWire {
+        subtotalMinor: number
+        netMinor: number
+        vatMinor: number
+        totalMinor: number
+        depositMinor: number
+        payToConfirmMinor: number
+        dueNowMinor: number
+    }
+
     export interface QuoteWire {
         currency: string
         lines: {
@@ -2845,6 +3010,59 @@ export namespace facilities {
         }[]
         minutes: number
         totalMinor: number
+    }
+
+    export interface ReplaceHireQuoteRequest {
+        idempotencyKey: string
+        /**
+         * The version of the quote being replaced, as the person saw it.
+         */
+        version: number
+
+        /**
+         * hire | sponsorship | group_deal | other
+         */
+        kind: string
+
+        /**
+         * A hire: the space (required). Other kinds: the space it concerns, if any.
+         */
+        spaceId?: string
+
+        /**
+         * A hire: the window (ISO date-times).
+         */
+        start?: string
+
+        end?: string
+        /**
+         * A hire: the extras chosen (active, offered on the space).
+         */
+        extras?: HireQuoteExtraInput[]
+
+        /**
+         * Other kinds: the lines (the server computes each amount).
+         */
+        lines?: HireQuoteFreeLineInput[]
+
+        /**
+         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
+         */
+        payToConfirmBps?: number
+
+        /**
+         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         */
+        validUntil: string
+
+        hirerName: string
+        hirerOrganisation?: string
+        hirerEmail: string
+        hirerPhone?: string
+        /**
+         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
+         */
+        minorsTakePart: boolean
     }
 
     export interface ResourceWire {
@@ -2910,6 +3128,19 @@ export namespace facilities {
          * The occurrence's price (VAT excluded), integer minor units; null = the space has no price.
          */
         quoteMinor: number | null
+    }
+
+    export interface SetHireQuoteStatusRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * sent | declined | expired (viewed and accepted belong to the hirer's side; replaced to `replaceHireQuote`).
+         */
+        to: string
     }
 
     export interface SetHireTermsRequest {
@@ -3208,6 +3439,7 @@ export namespace facilities {
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
+            this.createHireQuote = this.createHireQuote.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
@@ -3216,16 +3448,20 @@ export namespace facilities {
             this.facilityHireSeries = this.facilityHireSeries.bind(this)
             this.facilityUtilisation = this.facilityUtilisation.bind(this)
             this.hireExtras = this.hireExtras.bind(this)
+            this.hireQuote = this.hireQuote.bind(this)
+            this.hireQuotes = this.hireQuotes.bind(this)
             this.hireTerms = this.hireTerms.bind(this)
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
             this.publishVenue = this.publishVenue.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
+            this.replaceHireQuote = this.replaceHireQuote.bind(this)
             this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
             this.saveVenueDraft = this.saveVenueDraft.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.setHireExtraActive = this.setHireExtraActive.bind(this)
+            this.setHireQuoteStatus = this.setHireQuoteStatus.bind(this)
             this.setHireTerms = this.setHireTerms.bind(this)
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
@@ -3482,6 +3718,17 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/extras`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * Make a DRAFT quote. A hire needs the space, the window and the extras; the lines come from the space's prices and
+         * the extras on offer, the window is checked against the space's hire terms (a space with no terms is refused).
+         * `route` in the answer is where the request goes (`approval` when anyone under 18 takes part: no deposit, nothing charged).
+         */
+        public async createHireQuote(params: CreateHireQuoteRequest): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes`, JSON.stringify(params))
+            return await resp.json() as HireQuoteWire
         }
 
         public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
@@ -3762,6 +4009,34 @@ export namespace facilities {
         }
 
         /**
+         * One quote the caller manages; anything else (another academy, another scope, an id that never was) is `not_found`.
+         */
+        public async hireQuote(quoteId: string): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}`)
+            return await resp.json() as HireQuoteWire
+        }
+
+        /**
+         * The newest quotes first (at most 100) the caller manages, with the hirer's contact (managers only).
+         */
+        public async hireQuotes(params: ListHireQuotesRequest): Promise<{
+    quotes: HireQuoteWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind:   params.kind,
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/hire/quotes`, undefined, {query})
+            return await resp.json() as {
+    quotes: HireQuoteWire[]
+}
+        }
+
+        /**
          * The terms of every space for hire the caller may see.
          */
         public async hireTerms(): Promise<{
@@ -3847,6 +4122,16 @@ export namespace facilities {
 }
         }
 
+        /**
+         * Replace a sent or viewed quote with a new DRAFT version (same inputs as create, same kind). One transaction: the new
+         * quote gets a NEW number, the old one becomes `replaced` and points at it (`replacedBy`), so the old link can lead on.
+         */
+        public async replaceHireQuote(quoteId: string, params: ReplaceHireQuoteRequest): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/replace`, JSON.stringify(params))
+            return await resp.json() as HireQuoteWire
+        }
+
         public async restoreVenueVersion(venueId: string, version: number, params: RestoreVenueVersionRequest): Promise<VenueModelWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/versions/${encodeURIComponent(version)}/restore`, JSON.stringify(params))
@@ -3896,6 +4181,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/extras/${encodeURIComponent(extraId)}/active`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * Move a quote along the status flow. A draft goes out only while its validity is still ahead.
+         */
+        public async setHireQuoteStatus(quoteId: string, params: SetHireQuoteStatusRequest): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/status`, JSON.stringify(params))
+            return await resp.json() as HireQuoteWire
         }
 
         /**
@@ -8527,6 +8821,267 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/people/offers/${encodeURIComponent(offerId)}/withdraw`, JSON.stringify(body), {headers})
             return await resp.json() as OfferViewWire
+        }
+    }
+}
+
+/**
+ * planner — Planner by Academorix: a plan for a new venue or a change to one, kept as a draft
+ * with its plot, up to three layout options (A, B, C), the academy's own assumptions and its own
+ * evidence of demand. A plan holds places, sizes, assumptions and totals; never a child's name or
+ * a family's data. The pure planning engine lives in `@academorix/venue` (planner/); this service
+ * stores and guards the plans and answers, on the server only, who may plan (`canPlan`).
+ */
+export namespace planner {
+    export interface ArchivePlanRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+    }
+
+    export interface CanPlanWire {
+        canPlan: boolean
+        canView: boolean
+    }
+
+    export interface CreatePlanRequest {
+        idempotencyKey: string
+        /**
+         * The academy's words for the plan; holds no person.
+         */
+        name: string
+
+        /**
+         * The live venue this plan changes; omit or null for a new venue.
+         */
+        venueId?: string | null
+
+        /**
+         * `{ w, d, bearingDeg? }` in metres and degrees.
+         */
+        plot: any
+
+        /**
+         * Any subset of the engine's `Assumptions`; money in integer minor units.
+         */
+        assumptions?: any
+
+        /**
+         * `{ waitingList, enquiries, hireRequests, groups?, period? }`: the academy's own counts.
+         */
+        evidence?: any
+
+        /**
+         * Up to three options: `[{ key: "A" | "B" | "C", label, spaces: [{ kind, name, w, d, parts? }] }]`.
+         */
+        options?: any
+    }
+
+    export interface DemandEvidenceWire {
+        waitingList: number
+        enquiries: number
+        hireRequests: number
+        groups?: {
+            label: string
+            count: number
+        }[]
+        period?: string
+    }
+
+    export interface PlanFindingWire {
+        level: "ok" | "warn" | "refuse"
+        message: string
+        /**
+         * The rule set it comes from, or null for a guidance line.
+         */
+        source: string | null
+
+        about: string
+    }
+
+    export interface PlanOptionWire {
+        /**
+         * "A", "B" or "C".
+         */
+        key: string
+
+        label: string
+        spaces: PlannedSpaceWire[]
+        /**
+         * The fit checks for this option on the plot, from the engine; the words never say approved, certified or safe.
+         */
+        findings: PlanFindingWire[]
+    }
+
+    export interface PlanPlotWire {
+        /**
+         * Metres.
+         */
+        w: number
+
+        d: number
+        /**
+         * Degrees clockwise from north of the plot's long side; null = not set.
+         */
+        bearingDeg: number | null
+    }
+
+    export interface PlanSummaryWire {
+        id: string
+        name: string
+        status: string
+        venueId: string | null
+        plot: PlanPlotWire
+        optionKeys: string[]
+        version: number
+        updatedAt: string
+        canPlan: boolean
+        conceptLine: string
+    }
+
+    export interface PlanWire {
+        id: string
+        name: string
+        /**
+         * draft, opened (it became a live venue) or archived.
+         */
+        status: string
+
+        /**
+         * The live venue this plan changes, or null for a new venue.
+         */
+        venueId: string | null
+
+        plot: PlanPlotWire
+        /**
+         * The academy's own figures (the engine's `Assumptions`, any subset); money in integer minor units. Typed by the client package.
+         */
+        assumptions: any
+
+        evidence: DemandEvidenceWire
+        options: PlanOptionWire[]
+        /**
+         * The version a change must be made on.
+         */
+        version: number
+
+        createdByUserId: string
+        updatedByUserId: string
+        createdAt: string
+        updatedAt: string
+        /**
+         * Whether the caller may change this plan (the server's answer; a screen only hides).
+         */
+        canPlan: boolean
+
+        conceptLine: string
+    }
+
+    export interface PlannedSpaceWire {
+        /**
+         * A kind of space the Planner knows (`football`, `padel`, ...).
+         */
+        kind: string
+
+        name: string
+        /**
+         * Metres along the plot's long side, and across.
+         */
+        w: number
+
+        d: number
+        /**
+         * How many equal parts it splits into for sessions; absent = not split.
+         */
+        parts?: number
+    }
+
+    export interface UpdatePlanRequest {
+        idempotencyKey: string
+        /**
+         * The version the change was made on; another one answers `aborted` (reload and try again).
+         */
+        version: number
+
+        name?: string
+        /**
+         * The live venue this plan changes; null to make it a new venue again.
+         */
+        venueId?: string | null
+
+        plot?: any
+        assumptions?: any
+        evidence?: any
+        /**
+         * When given, replaces every option (a plan has at most A, B and C).
+         */
+        options?: any
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.archivePlan = this.archivePlan.bind(this)
+            this.canPlanNow = this.canPlanNow.bind(this)
+            this.createPlan = this.createPlan.bind(this)
+            this.plan = this.plan.bind(this)
+            this.plans = this.plans.bind(this)
+            this.updatePlan = this.updatePlan.bind(this)
+        }
+
+        public async archivePlan(id: string, params: ArchivePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans/${encodeURIComponent(id)}/archive`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+
+        /**
+         * What the caller may do with plans, from the server only (`canPlan` in access.ts). A caller with no right answers false and
+         * false (a probe tells nothing about any plan); every other endpoint answers `not_found` to them.
+         */
+        public async canPlanNow(): Promise<CanPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/can-plan`)
+            return await resp.json() as CanPlanWire
+        }
+
+        public async createPlan(params: CreatePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/planner/plans`, JSON.stringify(params))
+            return await resp.json() as PlanWire
+        }
+
+        public async plan(id: string): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans/${encodeURIComponent(id)}`)
+            return await resp.json() as PlanWire
+        }
+
+        public async plans(params: {
+    includeArchived?: boolean
+}): Promise<{
+    plans: PlanSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/planner/plans`, undefined, {query})
+            return await resp.json() as {
+    plans: PlanSummaryWire[]
+}
+        }
+
+        public async updatePlan(id: string, params: UpdatePlanRequest): Promise<PlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/planner/plans/${encodeURIComponent(id)}`, JSON.stringify(params))
+            return await resp.json() as PlanWire
         }
     }
 }
@@ -19191,9 +19746,12 @@ export namespace video_analysis {
         outcome: string
 
         /**
-         * valid: the footage may be used; missing: blurred, no clips or stats.
+         * Where the trialist's video consent stands (ACA-2158): valid, the footage may be used;
+         * ask_again, a yes to an older consent text (blurred, nothing deleted); refused, a no or a
+         * withdrawal (blurred, clips and stats deleted); missing, never asked (blurred). Only valid
+         * gets a track, clips or stats.
          */
-        consent: "valid" | "missing"
+        consent: "valid" | "ask_again" | "refused" | "missing"
 
         trackId: string | null
         bibNumber: number | null
@@ -29667,6 +30225,51 @@ export namespace commerce {
      */
     export type PayoutFailureCode = "account_closed" | "account_frozen" | "bank_account_restricted" | "bank_ownership_changed" | "could_not_process" | "debit_not_authorized" | "declined" | "incorrect_account_holder_address" | "incorrect_account_holder_name" | "incorrect_account_holder_tax_id" | "insufficient_funds" | "invalid_account_number" | "invalid_currency" | "no_account" | "unsupported_card" | "other"
 
+    /**
+     * One money movement inside a payout (M4, R1-35), matched to its invoice where we hold one.
+     */
+    export interface PayoutPaymentWire {
+        /**
+         * Stripe's balance transaction id.
+         */
+        id: string
+
+        kind: PayoutTransactionKind
+        /**
+         * Signed, minor units: a payment positive, a refund or dispute negative.
+         */
+        gross: {
+            amountMinor: number
+            currency: string
+        }
+
+        /**
+         * Stripe's fees on it, minor units (positive: taken from the academy).
+         */
+        fee: {
+            amountMinor: number
+            currency: string
+        }
+
+        /**
+         * What the payout carried for it: gross − fee.
+         */
+        net: {
+            amountMinor: number
+            currency: string
+        }
+
+        createdAt: string
+        /**
+         * The invoice this payment or refund was for, when it was paid in Academorix and the caller's
+         * grants reach it; null otherwise (a payment taken in the Stripe Dashboard, a fee line).
+         */
+        invoice: {
+            id: string
+            number: string
+        } | null
+    }
+
     export type PayoutRead = "read" | "failed" | "withheld" | "not_read"
 
     export interface PayoutSchedule {
@@ -29686,6 +30289,11 @@ export namespace commerce {
          */
         monthlyAnchor: number | null
     }
+
+    /**
+     * What one balance transaction inside a payout was, as a fixed set the console words.
+     */
+    export type PayoutTransactionKind = "payment" | "refund" | "dispute" | "fee" | "other"
 
     export interface PeriodStatement {
         /**
@@ -30033,6 +30641,56 @@ export namespace commerce {
         tenants: number
         skipped: number
         errors: string[]
+    }
+
+    /**
+     * One product in the family's Shop: no stock, cost or internal flag.
+     */
+    export interface ShopCatalogueProductWire {
+        id: string
+        kind: string
+        name: string
+        description: string | null
+        /**
+         * The catalogue price as entered.
+         */
+        price: Money
+
+        /**
+         * The same price as the family sees it (VAT included or not), from the offers' pricer.
+         */
+        familyPrice: FamilyPriceWire
+
+        variants: string[]
+    }
+
+    /**
+     * `GET /commerce/shop/catalogue`: published collections with their active products, in order.
+     */
+    export interface ShopCatalogueWire {
+        collections: {
+            id: string
+            name: string
+            slug: string
+            description: string | null
+            products: ShopCatalogueProductWire[]
+        }[]
+    }
+
+    /**
+     * A Shop collection as staff see it (ACA-774): its products by id, in the order they show.
+     */
+    export interface ShopCollectionWire {
+        id: string
+        name: string
+        slug: string
+        description: string | null
+        sortOrder: number
+        published: boolean
+        version: number
+        productIds: string[]
+        createdAt: string
+        updatedAt: string
     }
 
     export interface StartAthleteMembershipRequest {
@@ -30427,6 +31085,7 @@ export namespace commerce {
             this.adminProducts = this.adminProducts.bind(this)
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
+            this.adminShopCollections = this.adminShopCollections.bind(this)
             this.adminUpdateMembership = this.adminUpdateMembership.bind(this)
             this.adminWallet = this.adminWallet.bind(this)
             this.adminWalletActivity = this.adminWalletActivity.bind(this)
@@ -30445,6 +31104,7 @@ export namespace commerce {
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
             this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
+            this.connectPayoutPayments = this.connectPayoutPayments.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
@@ -30510,6 +31170,7 @@ export namespace commerce {
             this.publishCreditRule = this.publishCreditRule.bind(this)
             this.publishPolicyVersion = this.publishPolicyVersion.bind(this)
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
+            this.publishShopCollection = this.publishShopCollection.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
             this.refundAsPaid = this.refundAsPaid.bind(this)
@@ -30525,6 +31186,7 @@ export namespace commerce {
             this.resolveFinanceAlert = this.resolveFinanceAlert.bind(this)
             this.reverseInvoicePayment = this.reverseInvoicePayment.bind(this)
             this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
+            this.saveShopCollection = this.saveShopCollection.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
@@ -30533,6 +31195,7 @@ export namespace commerce {
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
+            this.shopCatalogue = this.shopCatalogue.bind(this)
             this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
@@ -30982,6 +31645,19 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/shop/collections` — every collection with its ordered product ids.
+         */
+        public async adminShopCollections(): Promise<{
+    collections: ShopCollectionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/collections`)
+            return await resp.json() as {
+    collections: ShopCollectionWire[]
+}
+        }
+
+        /**
          * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
          * change plan. A plan change is from the next period, except an upgrade (spec 058 E.38), which
          * applies now: the rest of the cycle's price difference is invoiced and the extra sessions
@@ -31194,6 +31870,7 @@ export namespace commerce {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId: params.athleteId,
+                promoCode: params.promoCode,
             }
 
             // Now make the actual call to the API
@@ -31321,6 +31998,36 @@ export namespace commerce {
          */
         public async connectOAuthReturn(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/commerce/connect/oauth-return`, body, options)
+        }
+
+        /**
+         * `GET /commerce/admin/connect/payouts/:payoutId/payments` — the payments, refunds, disputes and
+         * fees one payout carried (M4, R1-35), read from Stripe per request (a second call per payout,
+         * so only when a payout is opened) and matched to invoices through our PaymentIntents. Never
+         * stored or cached; amounts and ids only, no payer name or card detail.
+         */
+        public async connectPayoutPayments(payoutId: string): Promise<{
+    payments: PayoutPaymentWire[]
+    count: number
+    paymentCount: number
+    netMinor: number
+    /**
+     * True when the payout carried more than this read answers.
+     */
+    hasMore: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/payouts/${encodeURIComponent(payoutId)}/payments`)
+            return await resp.json() as {
+    payments: PayoutPaymentWire[]
+    count: number
+    paymentCount: number
+    netMinor: number
+    /**
+     * True when the payout carried more than this read answers.
+     */
+    hasMore: boolean
+}
         }
 
         /**
@@ -32611,6 +33318,25 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/collections/:id/publish` — publish or unpublish (idempotent).
+         */
+        public async publishShopCollection(id: string, params: shop.PublishShopCollectionRequest): Promise<ShopCollectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                published: params.published,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/collections/${encodeURIComponent(id)}/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopCollectionWire
+        }
+
+        /**
          * `POST /commerce/admin/orders/quote` — price a draft without saving (VAT by the scope's entity).
          */
         public async quoteOrder(params: DraftRequest): Promise<{
@@ -33036,6 +33762,31 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/collections` — create or update one collection with its products.
+         */
+        public async saveShopCollection(params: shop.SaveShopCollectionRequest): Promise<ShopCollectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                id:          params.id,
+                name:        params.name,
+                productIds:  params.productIds,
+                slug:        params.slug,
+                sortOrder:   params.sortOrder,
+                version:     params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/collections`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopCollectionWire
+        }
+
+        /**
          * `GET /commerce/payment-methods` — brand, last 4, expiry and the provider ref only.
          */
         public async savedPaymentMethods(): Promise<{
@@ -33209,6 +33960,18 @@ export namespace commerce {
 
     converted: number
 }
+        }
+
+        /**
+         * `GET /commerce/shop/catalogue` — what the academy's Shop shows a family: published collections
+         * in order, each with its active products in order (a collection with none is left out). Prices
+         * go through the same family pricer as offers and quotes (VAT shown the way the academy's entity
+         * shows prices, `price` as entered beside it). No stock, no cost, no internal flags.
+         */
+        public async shopCatalogue(): Promise<ShopCatalogueWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/shop/catalogue`)
+            return await resp.json() as ShopCatalogueWire
         }
 
         public async startAthleteMembership(params: StartAthleteMembershipRequest): Promise<MembershipContractWire> {
@@ -42790,6 +43553,69 @@ export namespace support {
     }
 
     /**
+     * One live line (ACA-2433), as the provider says it: the App Store's version on sale or in review,
+     * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+     */
+    export interface OperatorLiveReleaseEntryWire {
+        kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel"
+        /**
+         * The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store.
+         */
+        name: string | null
+
+        /**
+         * Marketing version / version name / Worker tag / EAS runtime version.
+         */
+        version: string | null
+
+        /**
+         * Build number / version codes / Worker version id / EAS update group (short).
+         */
+        build: string | null
+
+        /**
+         * The provider's own state word (WAITING_FOR_REVIEW, completed, deployment, the EAS branch).
+         */
+        status: string | null
+
+        /**
+         * Provider free text cut to one line (a release message), or a Play staged-rollout share.
+         */
+        detail: string | null
+
+        platforms: string[]
+        /**
+         * When it was created or deployed (ISO), when the provider says.
+         */
+        at: string | null
+    }
+
+    /**
+     * Where a "Live now" block on Ops → Releases reads from (ACA-2433).
+     */
+    export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas"
+
+    /**
+     * One source of the "Live now" blocks (ACA-2433); credentials stay on the server.
+     */
+    export interface OperatorLiveReleaseSourceWire {
+        source: OperatorLiveReleaseSource
+        platform: "ios" | "android" | "web" | null
+        /**
+         * `not_connected`: its credential isn't set; `unavailable`: the provider didn't answer.
+         */
+        state: "ok" | "not_connected" | "unavailable"
+
+        /**
+         * The dotted version on sale (iOS, Android production) for "Set minimum to the live version".
+         */
+        liveVersion: string | null
+
+        entries: OperatorLiveReleaseEntryWire[]
+        checkedAt: string
+    }
+
+    /**
      * One entry of an academy's operator trail: a note, or an operator action with its reason.
      */
     export interface OperatorLogEntryWire {
@@ -43676,6 +44502,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -43684,9 +44511,12 @@ export namespace support {
             this.operatorHealthHistory = this.operatorHealthHistory.bind(this)
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
+            this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
+            this.operatorRequirement = this.operatorRequirement.bind(this)
+            this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
@@ -44206,6 +45036,34 @@ export namespace support {
 }
         }
 
+        public async operatorDecideRequirement(itemId: string, params: {
+    idempotencyKey: string
+    /**
+     * approve | ask_again | reject
+     */
+    decision: string
+
+    /**
+     * Required to ask again or reject (3 to 500 characters); the academy reads it.
+     */
+    reason?: string
+}): Promise<tenancy.OpsRequirementDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/requirements/${encodeURIComponent(itemId)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as tenancy.OpsRequirementDetailWire
+        }
+
         public async operatorErasure(id: string): Promise<OperatorErasureStatusWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/erasure`)
@@ -44286,6 +45144,16 @@ export namespace support {
 }
         }
 
+        public async operatorLiveReleases(): Promise<{
+    sources: OperatorLiveReleaseSourceWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/releases/live`)
+            return await resp.json() as {
+    sources: OperatorLiveReleaseSourceWire[]
+}
+        }
+
         /**
          * * The ops console's Payments module (ADR-0015 module 4): each customer academy's Stripe Connect
          * * state, Academorix's application fees over 30 days and open disputes — read-only; Academorix
@@ -44330,6 +45198,47 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tickets/${encodeURIComponent(id)}/messages`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketMessageWire
+        }
+
+        public async operatorRequirement(itemId: string): Promise<tenancy.OpsRequirementDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements/${encodeURIComponent(itemId)}`)
+            return await resp.json() as tenancy.OpsRequirementDetailWire
+        }
+
+        public async operatorRequirementsQueue(params: {
+    /**
+     * Default `in_review`; any status lists what was decided.
+     */
+    status?: string
+
+    key?: string
+    /**
+     * Part of the academy's name.
+     */
+    search?: string
+
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: tenancy.OpsRequirementRowWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                key:    params.key,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                search: params.search,
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements`, undefined, {query})
+            return await resp.json() as {
+    items: tenancy.OpsRequirementRowWire[]
+    nextCursor: string | null
+}
         }
 
         public async operatorResolveTicket(id: string, params: {
@@ -45264,6 +46173,34 @@ export namespace tenancy {
         }[]
     }
 
+    export interface AcceptAgreementRequest {
+        idempotencyKey: string
+        /**
+         * terms | dpa | founding_agreement | privacy_notice
+         */
+        kind: string
+
+        /**
+         * The version the signer was shown.
+         */
+        version: string
+
+        /**
+         * The language of the text the signer was shown (en | ar).
+         */
+        locale: string
+
+        /**
+         * The SHA-256 of that text, as the page displayed it.
+         */
+        documentSha256: string
+
+        /**
+         * The signer's full name, typed.
+         */
+        signerName: string
+    }
+
     export interface AddMemberRequest {
         email: string
         name: string
@@ -45348,6 +46285,57 @@ export namespace tenancy {
         cutoff: string
         minAge: number | null
         maxAge: number
+    }
+
+    export interface AgreementAcceptanceWire {
+        kind: src.AgreementKind
+        version: string
+        locale: src.LegalLocale
+        documentSha256: string
+        signerName: string
+        signerRole: string
+        acceptedAt: string
+        /**
+         * The founding agreement is signed as an order form.
+         */
+        orderForm: boolean
+    }
+
+    /**
+     * One displayed document: the hash covers exactly the text the signer saw in this locale.
+     */
+    export interface AgreementDocumentWire {
+        locale: src.LegalLocale
+        sha256: string
+        /**
+         * The public page that shows the text.
+         */
+        path: string
+    }
+
+    export interface AgreementWire {
+        kind: src.AgreementKind
+        status: src.RequirementStatus
+        /**
+         * The version accepted now; null while it cannot be (the founding agreement before it is published).
+         */
+        version: string | null
+
+        available: boolean
+        /**
+         * The documents of that version, one per language.
+         */
+        documents: AgreementDocumentWire[]
+
+        /**
+         * The acceptance of the current version; null = to do (an older version's acceptance does not count).
+         */
+        acceptance: AgreementAcceptanceWire | null
+
+        /**
+         * Signed as an order form (the founding agreement).
+         */
+        orderForm: boolean
     }
 
     export interface AiTopUpPackOffer {
@@ -45575,6 +46563,19 @@ export namespace tenancy {
         status: string
         closingAt: string | null
         eraseAfter: string | null
+    }
+
+    export type CoachVerificationReason = "background_check_missing" | "background_check_expired" | "academy_not_verified"
+
+    export interface CoachVerificationWire {
+        staffId: string
+        name: string
+        /**
+         * Background check in date AND the academy's own verification approved.
+         */
+        verified: boolean
+
+        reason: CoachVerificationReason | null
     }
 
     export interface CopyToLiveWire {
@@ -46004,6 +47005,88 @@ export namespace tenancy {
         teamsSkipped: number
     }
 
+    export interface OpsRequirementDetailWire {
+        item: {
+            itemId: string
+            tenantId: string
+            academyName: string
+            kind: src.RequirementsKind
+            key: src.ReviewKey
+            status: src.RequirementStatus
+            /**
+             * Submissions so far.
+             */
+            attempt: number
+
+            submittedAt: string | null
+            decidedAt: string | null
+            /**
+             * An identity number as the reviewer sees it: dots and the last four.
+             */
+            maskedNumber: string | null
+
+            /**
+             * The SMS sender name or the signatory's name, as typed.
+             */
+            text: string | null
+
+            /**
+             * The reason given at the last decision.
+             */
+            reason: string | null
+        }
+        academy: {
+            id: string
+            name: string
+            kind: src.RequirementsKind
+            verified: boolean
+        }
+        documents: OpsRequirementDocumentWire[]
+        trail: OpsRequirementTrailWire[]
+    }
+
+    export interface OpsRequirementDocumentWire {
+        fileId: string
+        /**
+         * A signed link, 5 minutes; null while the file is not ready (still being checked) and in a decision's answer.
+         */
+        url: string | null
+
+        expiresAt: string | null
+    }
+
+    export interface OpsRequirementRowWire {
+        itemId: string
+        tenantId: string
+        academyName: string
+        kind: src.RequirementsKind
+        key: src.ReviewKey
+        status: src.RequirementStatus
+        /**
+         * Submissions so far.
+         */
+        attempt: number
+
+        submittedAt: string | null
+        decidedAt: string | null
+    }
+
+    export interface OpsRequirementTrailWire {
+        action: "submitted" | src.ReviewDecision
+        attempt: number
+        /**
+         * The academy member who submitted, or the reviewer.
+         */
+        actorUserId: string
+
+        /**
+         * The reviewer's words, shown to the academy.
+         */
+        reason: string | null
+
+        at: string
+    }
+
     export interface OpsResetRequest {
         /**
          * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
@@ -46315,6 +47398,83 @@ export namespace tenancy {
         codeTtlMinutes: number
 
         canManage: boolean
+    }
+
+    export type RequirementDetailWire = {
+        kind: "payout"
+        state: "not_started" | "onboarding" | "restricted" | "active"
+        dueCount: number
+    } | {
+        kind: "background_checks"
+        total: number
+        valid: number
+        expired: number
+        missing: number
+    } | {
+        kind: "safeguarding_lead"
+        leadCount: number | null
+    }
+
+    export interface RequirementItemWire {
+        key: src.RequirementKey
+        source: src.RequirementSource
+        /**
+         * Counts toward the go-live gate.
+         */
+        gates: boolean
+
+        status: src.RequirementStatus
+        /**
+         * The reviewer's reason on an asked-again or rejected item, as written; null otherwise.
+         */
+        reason: string | null
+
+        submittedAt: string | null
+        decidedAt: string | null
+        /**
+         * Submissions so far (review items).
+         */
+        attempt: number
+
+        /**
+         * The submitted documents' ids (`fil_…`), to open each through the document link; never names or bytes.
+         */
+        fileIds: string[]
+
+        fileCount: number
+        /**
+         * An identity number as the academy and the reviewer see it: dots and the last four.
+         */
+        maskedNumber: string | null
+
+        /**
+         * The SMS sender name or the signatory's name, as typed.
+         */
+        text: string | null
+
+        /**
+         * Derived items: the facts behind the status, counts and words only.
+         */
+        detail: RequirementDetailWire | null
+    }
+
+    export interface RequirementsWire {
+        kind: src.RequirementsKind
+        /**
+         * "Verified academy": every verification item its kind needs is approved.
+         */
+        verified: boolean
+
+        verifiedAt: string | null
+        /**
+         * A founding offer applies: the founding agreement is on the list, signed as an order form.
+         */
+        foundingOffer: boolean
+
+        gate: src.GoLiveGate
+        items: RequirementItemWire[]
+        agreements: AgreementWire[]
+        coaches: CoachVerificationWire[]
     }
 
     /**
@@ -46834,7 +47994,7 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
-    export type StepId = "companyInfo" | "profile" | "plan" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
+    export type StepId = "companyInfo" | "profile" | "plan" | "verification" | "agreements" | "safeguardingLead" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
 
     export type StepState = "not_started" | "in_progress" | "done" | "blocked"
 
@@ -46848,6 +48008,24 @@ export namespace tenancy {
         athletes: string
         coach: string
         season: string
+    }
+
+    export interface SubmitRequirementRequest {
+        idempotencyKey: string
+        /**
+         * The documents: the caller's own clean `requirement_document` uploads (`fil_…`), at most five.
+         */
+        fileIds?: string[]
+
+        /**
+         * Identity items: the last four characters of the document's number; never the whole number.
+         */
+        numberLast4?: string
+
+        /**
+         * The SMS sender name, or the authorised signatory's name.
+         */
+        text?: string
     }
 
     export interface SubscribeRequest {
@@ -47129,6 +48307,7 @@ export namespace tenancy {
             this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
+            this.acceptAgreement = this.acceptAgreement.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
@@ -47180,6 +48359,7 @@ export namespace tenancy {
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
+            this.getRequirements = this.getRequirements.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
@@ -47201,6 +48381,7 @@ export namespace tenancy {
             this.replyToVerification = this.replyToVerification.bind(this)
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
+            this.requirementDocumentUrl = this.requirementDocumentUrl.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
             this.reviewStaffPhoto = this.reviewStaffPhoto.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
@@ -47239,6 +48420,7 @@ export namespace tenancy {
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
+            this.submitRequirement = this.submitRequirement.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
@@ -47290,6 +48472,33 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
             return await resp.json() as AcademyPlanForCaller
+        }
+
+        /**
+         * `POST /tenancy/agreements/accept` — record an in-app acceptance. The server looks the document up
+         * itself (`checkAcceptance`): a version that is no longer current, or a hash that differs from the
+         * text the signer saw, is `tenancy_requirements_document_changed` (reload and read it again), and a
+         * founding agreement nobody published is `tenancy_requirements_agreement_unavailable`. Accepting the
+         * version already accepted is a replay and records nothing. Owners and admins only.
+         */
+        public async acceptAgreement(params: AcceptAgreementRequest): Promise<RequirementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                documentSha256: params.documentSha256,
+                kind:           params.kind,
+                locale:         params.locale,
+                signerName:     params.signerName,
+                version:        params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/agreements/accept`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementsWire
         }
 
         /**
@@ -48502,6 +49711,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/requirements` — the list, the agreements, the go-live gate and the coach verification.
+         */
+        public async getRequirements(): Promise<RequirementsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/requirements`)
+            return await resp.json() as RequirementsWire
+        }
+
+        /**
          * `POST /tenancy/go-live` — leave setup mode: families and athletes start receiving things.
          */
         public async goLive(params: {
@@ -48846,6 +50064,23 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/staff/${encodeURIComponent(staffId)}/transfers`, JSON.stringify(body), {headers})
             return await resp.json() as StaffAssignmentsWire
+        }
+
+        /**
+         * `GET /tenancy/requirements/:key/documents/:fileId` — a signed link (5 minutes) to a document the
+         * academy submitted, for its owners and admins. The item must list the file; platform/files signs only
+         * a file this item owns under the `requirement_document` purpose. Each open is audited (ids only).
+         */
+        public async requirementDocumentUrl(key: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/requirements/${encodeURIComponent(key)}/documents/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         public async resetDemo(params: OpsResetRequest): Promise<DemoRunQueued> {
@@ -49590,6 +50825,30 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/me/photo`, JSON.stringify(body), {headers})
             return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
+         * `POST /tenancy/requirements/:key/submit` — send an item for review (or send it again after Academorix
+         * asked for changes or rejected it). The documents must be the caller's own clean `requirement_document`
+         * uploads: they are attached to the item (one item for good) and the ones a resubmission drops are
+         * deleted. The item moves to `in_review` and the trail records the submission. Owners and admins only.
+         */
+        public async submitRequirement(key: string, params: SubmitRequirementRequest): Promise<RequirementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileIds:     params.fileIds,
+                numberLast4: params.numberLast4,
+                text:        params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/requirements/${encodeURIComponent(key)}/submit`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementsWire
         }
 
         /**
@@ -54526,6 +55785,12 @@ export namespace entitlements {
          */
         athleteId: string
 
+        /**
+         * A promotion code (spec 058 E.35): applied when it targets session packs, else the purchase is
+         * refused with the reason (unknown, expired, used up, other items). Redeemed once, on the order.
+         */
+        promoCode?: string | null
+
         idempotencyKey: string
     }
 
@@ -54534,6 +55799,10 @@ export namespace entitlements {
         invoiceId: string | null
         amountMinor: number
         currency: string
+        /**
+         * What the promotion code took off (0 when none was given).
+         */
+        promotionMinor: number
     }
 
     export interface ChildEntitlementsWire {
@@ -55970,6 +57239,48 @@ export namespace pricing {
     }
 }
 
+export namespace shop {
+    export interface PublishShopCollectionRequest {
+        /**
+         * `true` shows the collection to families, `false` hides it again.
+         */
+        published: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface SaveShopCollectionRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        name: string
+        /**
+         * Lower-case words and hyphens, unique in the academy; absent: made from the name.
+         */
+        slug?: string | null
+
+        description?: string | null
+        /**
+         * Absent: a new collection goes last, an existing one keeps its place.
+         */
+        sortOrder?: number
+
+        /**
+         * The products in the order they show; an unknown or archived product is refused.
+         */
+        productIds: string[]
+
+        /**
+         * An update's expected version (a stale screen answers `commerce_shop_collection_version_conflict`).
+         */
+        version?: number
+
+        idempotencyKey: string
+    }
+}
+
 export namespace src {
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
@@ -56022,6 +57333,11 @@ export namespace src {
     export type AccountModel = "managed" | "byo"
 
     export type AddOnId = "basic_look" | "e_signatures" | "own_domain" | "white_label" | "email_sender" | "whatsapp_number" | "payroll" | "live_streaming" | "developer_api" | "branded_app" | "ads_connector" | "extra_academy" | "extra_branch" | "extra_staff_login" | "premium_support" | "guided_onboarding" | "identity_checks" | "background_checks" | "wearables" | "sms_sender_ae" | "sms_sender_sa"
+
+    /**
+     * The agreement an item records (the item's key is the agreement's kind).
+     */
+    export type AgreementKind = "terms" | "dpa" | "founding_agreement" | "privacy_notice"
 
     /**
      * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
@@ -56261,6 +57577,28 @@ export namespace src {
     }
 
     /**
+     * The three groups the go-live gate names.
+     */
+    export type GateGroup = "verification" | "agreements" | "safeguardingLead"
+
+    export interface GoLiveGate {
+        /**
+         * Every gating item is done.
+         */
+        open: boolean
+
+        /**
+         * The groups still open, in the order they are shown.
+         */
+        blocked: GateGroup[]
+
+        /**
+         * The first gating item that is not done, for the deep link.
+         */
+        firstOpen: RequirementKey | null
+    }
+
+    /**
      * ISO-8601 timestamp (UTC).
      */
     export type Iso = string
@@ -56271,6 +57609,8 @@ export namespace src {
     export type IsoDate = string
 
     export type JourneyId = "personal" | "academy" | "arrival"
+
+    export type LegalLocale = "en" | "ar"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
@@ -56505,6 +57845,30 @@ export namespace src {
      * Which of an authority's addresses a host is (the Oversight contract's `HostSurface`).
      */
     export type RealmSurface = "console" | "officials" | "register" | "portal"
+
+    export type RequirementKey = "terms" | "dpa" | "founding_agreement" | "privacy_notice" | "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "payout_details" | "sms_sender_name" | "staff_background_checks" | "safeguarding_lead"
+
+    export type RequirementSource = "agreement" | "review" | "derived"
+
+    /**
+     * Status of one item. `todo` until the academy acts; `in_review` while it waits for a person;
+     * `changes_requested` (ask again) and `rejected` both carry the reviewer's reason and let the
+     * academy submit again; `done` is final until something is withdrawn.
+     */
+    export type RequirementStatus = "todo" | "in_review" | "changes_requested" | "rejected" | "done"
+
+    /**
+     * * The key unions are written out (not `(typeof LIST)[number]`): Encore's parser reads these types
+     * * when a service's API signature names them and does not resolve an indexed access on a const.
+     */
+    export type RequirementsKind = "academy" | "single_coach" | "school"
+
+    export type ReviewDecision = "approve" | "ask_again" | "reject"
+
+    /**
+     * The items a person at Academorix reviews: what the academy uploads or types.
+     */
+    export type ReviewKey = "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "sms_sender_name"
 
     export type RunStatus = "not_started" | "in_progress" | "complete"
 

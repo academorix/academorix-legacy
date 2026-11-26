@@ -25,7 +25,8 @@ export function noticeKind(doc: {
   translationFinal?: readonly string[] | null;
 }): NoticeKind {
   if (doc._type !== "legal") return "pending";
-  return doc.translationFinal ? "legalTranslation" : "legalDraft";
+  // An empty list names no final translation: the document is still a draft (ACA-2158).
+  return doc.translationFinal?.length ? "legalTranslation" : "legalDraft";
 }
 
 /** The notice's words: a bold title and, for the two settings notices, a body. */

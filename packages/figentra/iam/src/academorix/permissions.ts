@@ -396,6 +396,14 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
   "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
 
+  // --- Planner by Academorix: plans for a new venue or a change (services/academy/planner) ----
+  // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).
+  "planning.plan": {
+    group: "Planner",
+    label: "Plan a new venue or a change: plot, options, assumptions and evidence",
+  },
+  "planning.view": { group: "Planner", label: "Read venue plans and their options" },
+
   // --- Academorix ID links (cross-academy) -----------------------------------------------------
   "person_links.view": { group: "Academorix ID", label: "See Academorix ID link requests" },
   "person_links.request": {

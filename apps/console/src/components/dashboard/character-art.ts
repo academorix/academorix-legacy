@@ -27,3 +27,6 @@ const PACK_URLS = characterPack(HEADS, MANIFESTS[`${PACK}manifest.json`]);
 export function characterArt(id: CharacterId, px: number): CharacterArt | null {
   return artFrom(id, px, PACK_URLS);
 }
+
+/** Whether the whole, checked pack is there, so the picker grid can offer every character (AC-6). */
+export const characterPackReady = PACK_URLS !== null;

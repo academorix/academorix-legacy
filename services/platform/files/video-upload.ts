@@ -122,6 +122,40 @@ export async function removePending(
   return rows.length;
 }
 
+/**
+ * Insert an owner's new pending upload row so at most one upload per owner and purpose is in
+ * flight (VD-4, ACA-880). `removePending` runs first, but two requests for one key can both pass
+ * it before either inserts. So the insert takes a transaction-scoped advisory lock on (academy,
+ * purpose, owner) and, under it, reads any pending row a concurrent request inserted meanwhile:
+ * the later request wins (asking again replaces), the earlier one's row is superseded. Its parts
+ * and row go after the commit, never inside the transaction (F34); its part links are already
+ * refused once the row is gone (`storeUpload` checks the row). If that storage step fails, the
+ * row stays for the abandoned-upload purge.
+ */
+export async function insertPendingUpload(
+  a: { tenantID: string },
+  ownerId: string,
+  purpose: string,
+  build: (em: EntityManager) => Promise<FileEntity>,
+): Promise<FileEntity> {
+  const { f, superseded } = await withTenant(await getOrm(), a as never, async (em) => {
+    await em.execute("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", [
+      `files:pending-upload:${a.tenantID}:${purpose}:${ownerId}`,
+    ]);
+    const others = await findPending(em, ownerId, purpose);
+    return { f: await build(em), superseded: others };
+  });
+  if (superseded.length) {
+    try {
+      await removeVideoObjects(superseded);
+      await withTenant(await getOrm(), a as never, (em) => dropVideoRows(em, superseded));
+    } catch {
+      // The superseded row stays pending (its links already fail); the pending purge retries.
+    }
+  }
+  return f;
+}
+
 /** The words of the two refusals of a completed upload (a match video and a skills clip differ). */
 export interface CompleteUploadWords {
   notYet: { code: ErrorCode; message: string };
@@ -218,7 +252,7 @@ export const requestVideoUpload = api(
       // they would stay in the bucket with no row any purge could find (children on video). Done
       // before the new row's transaction, so no storage call runs inside it (F34).
       await removePending(a, req.ownerId, MATCH_VIDEO_PURPOSE);
-      const f = await withTenant(await getOrm(), a, async (em) => {
+      const f = await insertPendingUpload(a, req.ownerId, MATCH_VIDEO_PURPOSE, async (em) => {
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
         return em.create(FileRow, {
           id: id as never,

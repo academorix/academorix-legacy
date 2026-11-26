@@ -27,6 +27,31 @@ export const operatorJobsFixture: Res<support.ServiceClient, "operatorJobs"> = {
   canRetry: false,
 };
 
+/** `GET /support/operator/releases/live` (support.operatorLiveReleases) */
+export const operatorLiveReleasesFixture: Res<support.ServiceClient, "operatorLiveReleases"> = {
+  sources: [
+    {
+      source: "app_store",
+      platform: null,
+      state: "ok",
+      liveVersion: null,
+      entries: [
+        {
+          kind: "store_live",
+          name: null,
+          version: null,
+          build: null,
+          status: null,
+          detail: null,
+          platforms: ["platforms"],
+          at: null,
+        },
+      ],
+      checkedAt: "checkedAt",
+    },
+  ],
+};
+
 /** `GET /support/operator/releases` (support.operatorReleases) */
 export const operatorReleasesFixture: Res<support.ServiceClient, "operatorReleases"> = {
   releases: [
@@ -210,6 +235,7 @@ export const setOperatorRosterFixture: Res<support.ServiceClient, "setOperatorRo
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const opsConsoleFixtures = {
   "support.operatorJobs": { method: "GET", path: "/support/operator/jobs", response: operatorJobsFixture },
+  "support.operatorLiveReleases": { method: "GET", path: "/support/operator/releases/live", response: operatorLiveReleasesFixture },
   "support.operatorReleases": { method: "GET", path: "/support/operator/releases", response: operatorReleasesFixture },
   "support.operatorReply": { method: "POST", path: "/support/operator/tickets/:id/messages", response: operatorReplyFixture },
   "support.operatorResolveTicket": { method: "PUT", path: "/support/operator/tickets/:id/resolve", response: operatorResolveTicketFixture },

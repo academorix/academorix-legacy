@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "c6dsk4";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -47,6 +47,7 @@ export type SettingKey =
   | "avatars.seasonal.anniversary"
   | "avatars.seasonal.enabled"
   | "avatars.seasonal.themes"
+  | "billing.addOns.trialDays"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
   | "billing.credits.video.academyCap"
@@ -374,6 +375,7 @@ export interface SettingValues {
   "avatars.seasonal.anniversary": string;
   "avatars.seasonal.enabled": boolean;
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
+  "billing.addOns.trialDays": number;
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
   "billing.credits.video.academyCap": number;
@@ -2246,6 +2248,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "billing.addOns.trialDays": {
+    "key": "billing.addOns.trialDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.addOns.trialDays",
+    "description": "setting.billing.addOns.trialDays.description",
+    "keywords": [
+      "add-on",
+      "trial",
+      "days",
+      "apps"
+    ],
+    "page": "platform",
+    "group": "billing",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "billing.credits.ai.academyCap": {
     "key": "billing.credits.ai.academyCap",
@@ -13761,7 +13798,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "billing",
         "keys": [
           "billing.dunning.readOnlyDays",
-          "billing.dunning.suspendDays"
+          "billing.dunning.suspendDays",
+          "billing.addOns.trialDays"
         ]
       },
       {
@@ -14143,6 +14181,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.avatars.seasonal.enabled.description",
   "setting.avatars.seasonal.themes",
   "setting.avatars.seasonal.themes.description",
+  "setting.billing.addOns.trialDays",
+  "setting.billing.addOns.trialDays.description",
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",

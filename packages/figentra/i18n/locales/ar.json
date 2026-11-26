@@ -29164,5 +29164,7 @@
   "console.ops.reports.view.saveHint": "يحفظ مرشحات التقرير باسم تختاره لتتمكن من فتحه مجددًا أو مشاركته أو جدولته.",
   "console.ops.reports.view.shareHint": "عند الإيقاف: أنت وحدك ترى التقرير. عند التفعيل: يراه كل من يستطيع فتح هذا التقرير ضمن «المحفوظة».",
   "console.ops.reports.view.update": "تحديث",
-  "console.ops.reports.view.updateReport": "تحديث التقرير المحفوظ"
+  "console.ops.reports.view.updateReport": "تحديث التقرير المحفوظ",
+  "setting.billing.addOns.trialDays": "مدة تجربة الإضافة",
+  "setting.billing.addOns.trialDays.description": "عدد أيام تجربة الأكاديمية لإضافة بنفسها. يمكن لكل أكاديمية تجربة كل إضافة مرة واحدة، وبعدها تُشترى. المعتاد 14 يومًا."
 }

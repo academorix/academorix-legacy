@@ -2,6 +2,12 @@ import { DEFAULT_TRADEMARKS, validateTrademarks } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 import {
+  ADD_ON_TRIAL_DAYS_DEFAULT,
+  ADD_ON_TRIAL_DAYS_MAX,
+  trialDaysError,
+} from "./add-on-trial-rule";
+
+import {
   MAX_SOCIAL_LINKS,
   plainLine,
   sanitiseFromName,
@@ -353,6 +359,27 @@ export default defineSettings("tenancy", {
     page: "platform",
     group: "billing",
     order: 1,
+    surfaces: ["console"],
+  },
+  // P21 (ACA-764): how many days an academy's own trial of an add-on runs (add-on-trials.ts). Platform
+  // value an operator may set; the code's 14 days are the seed and the fallback.
+  "billing.addOns.trialDays": {
+    type: "integer",
+    default: ADD_ON_TRIAL_DAYS_DEFAULT,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: trialDaysError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.addOns.trialDays",
+      description: "setting.billing.addOns.trialDays.description",
+    },
+    keywords: ["add-on", "trial", "days", "apps"],
+    page: "platform",
+    group: "billing",
+    order: 3,
+    ui: { min: 1, max: ADD_ON_TRIAL_DAYS_MAX, unit: "setting.unit.days" },
     surfaces: ["console"],
   },
   "billing.dunning.suspendDays": {

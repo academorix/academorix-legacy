@@ -29164,5 +29164,7 @@
   "console.ops.reports.view.saveHint": "Saves the report's filters under a name so you can open it again, share it or schedule it.",
   "console.ops.reports.view.shareHint": "Off: only you see it. On: everyone who can open this report sees it under Saved.",
   "console.ops.reports.view.update": "Update",
-  "console.ops.reports.view.updateReport": "Update saved report"
+  "console.ops.reports.view.updateReport": "Update saved report",
+  "setting.billing.addOns.trialDays.description": "How many days an academy's own trial of an add-on runs. Each academy can try each add-on once; after that it is bought. The standard is 14 days.",
+  "setting.billing.addOns.trialDays": "Add-on trial length"
 }

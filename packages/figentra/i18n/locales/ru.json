@@ -29164,5 +29164,7 @@
   "console.ops.reports.view.saveHint": "Сохраняет фильтры отчёта под названием, чтобы вы могли открыть его снова, открыть доступ другим или настроить рассылку.",
   "console.ops.reports.view.shareHint": "Выключено: видите только вы. Включено: его видят все, кто может открыть этот отчёт, в разделе «Сохранённые».",
   "console.ops.reports.view.update": "Обновить",
-  "console.ops.reports.view.updateReport": "Обновить сохранённый отчёт"
+  "console.ops.reports.view.updateReport": "Обновить сохранённый отчёт",
+  "setting.billing.addOns.trialDays": "Срок пробного периода дополнения",
+  "setting.billing.addOns.trialDays.description": "Сколько дней длится собственный пробный период академии для дополнения. Каждое дополнение можно попробовать один раз, дальше оно покупается. Стандарт — 14 дней."
 }

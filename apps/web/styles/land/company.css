@@ -345,6 +345,133 @@
     color: var(--background);
   }
 
+  /* the desk: the route beside the form (5 : 7 from 960 px) */
+  .co-desk-grid {
+    display: grid;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .co-desk-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 32px;
+    }
+  }
+  .co-route-area {
+    min-width: 0;
+  }
+  .co-route {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+  }
+  .co-route-for {
+    margin: 0;
+    font: 500 12px / 1.3 var(--font-mono, var(--font-sans));
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  [lang="ar"] .co-route-for {
+    font: 600 14px / 1.4 var(--font-sans);
+    letter-spacing: 0;
+  }
+  .co-route-lead {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.5;
+  }
+  .co-route-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--separator);
+  }
+  .co-route-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 16px;
+    margin-top: 4px;
+  }
+  .co-route-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-route-list > li,
+  .co-route-also {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .co-route-list > li {
+    padding: 16px 0;
+    border-top: 1px solid var(--separator);
+  }
+  .co-route-list > li:first-child {
+    padding-top: 4px;
+    border-top: 0;
+  }
+  .co-route-also {
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .co-route-list .ld-picto,
+  .co-route-also .ld-picto {
+    width: 32px;
+    height: 32px;
+  }
+  .co-route-warn {
+    border-radius: var(--radius-lg);
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+    box-shadow: inset 0 0 0 1px var(--warning);
+  }
+  .co-route-warn .co-route-for {
+    color: inherit;
+  }
+  .co-route-warn .co-route-foot {
+    border-top-color: color-mix(in oklch, var(--warning) 40%, transparent);
+  }
+  .co-route-warn .ld-more {
+    color: inherit;
+  }
+  .co-route-warn-ico {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .co-route-warn-ico svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* the safeguarding notice, large: the icon and bold words */
+  .co-big-notice {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .co-big-notice svg {
+    width: 26px;
+    height: 26px;
+  }
+
   /* the form's card: the title in display type, fields and the button one height (48 px) */
   .co-form-card {
     padding: 28px;
@@ -467,6 +594,81 @@
     width: 18px;
     height: 18px;
     margin-top: 2px;
+  }
+
+  /* the always-on band: safeguarding first (7 : 5 from 900 px), then data and privacy */
+  .co-always-grid {
+    display: grid;
+    gap: 20px;
+    margin-top: 24px;
+  }
+  @media (min-width: 900px) {
+    .co-always-grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    }
+  }
+  .co-sg-card,
+  .co-pv-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    min-width: 0;
+    padding: 28px;
+  }
+  .co-sg-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warning) 55%, transparent);
+  }
+  /* the brand's lean as the card's one ornament */
+  .co-sg-card::after {
+    content: "";
+    position: absolute;
+    inset-block: -20px;
+    inset-inline-end: 28px;
+    width: 46px;
+    background: color-mix(in oklch, var(--warning) 22%, transparent);
+    transform: skewX(var(--lean));
+    pointer-events: none;
+  }
+  .co-sg-card > * {
+    position: relative;
+    z-index: 1;
+    max-width: 58ch;
+  }
+  .co-sg-card .ld-picto {
+    background: color-mix(in oklch, var(--warning) 25%, transparent);
+    color: inherit;
+  }
+  .co-sg-card .ld-more {
+    color: inherit;
+  }
+  @media (max-width: 479px) {
+    .co-sg-card,
+    .co-pv-card {
+      padding: 20px;
+    }
+    .co-sg-card::after {
+      inset-inline-end: 12px;
+      width: 28px;
+    }
+  }
+  .co-addr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    width: 100%;
+    padding: 8px 8px 8px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .co-addr > .button {
+    margin-inline-start: auto;
   }
 
   /* ── the press kit's pictures: a part of a screen on a pale tile, cut by its bottom edge ──── */

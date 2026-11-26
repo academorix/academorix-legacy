@@ -326,10 +326,12 @@ export function OverlaySheet({
             // The layer behind steps back (Stackra's layer model): 1.5rem toward the page and a
             // little smaller from the page-facing edge. It replaces the Sheet's own nested push.
             // Reduced motion keeps the offset and drops only the movement.
-            back &&
-              "[transform:none]! translate-x-[calc(-1.5rem*var(--drawer-dir))] scale-[.97] " +
-                "motion-safe:[transition:translate_500ms_cubic-bezier(.32,.72,0,1),scale_500ms_cubic-bezier(.32,.72,0,1)]! " +
-                "motion-reduce:[transition:none]!",
+            // The transition stays on every side layer (not only while covered), so the layer
+            // behind also eases forward again while the top layer slides out.
+            side &&
+              "motion-safe:[transition-property:transform,translate,scale]! motion-safe:duration-500 " +
+                "motion-safe:ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:[transition:none]!",
+            back && "[transform:none]! translate-x-[calc(-1.5rem*var(--drawer-dir))] scale-[.97]",
           )}
           data-overlay-floating={bottom || page ? undefined : ""}
           style={
@@ -351,12 +353,13 @@ export function OverlaySheet({
             className={clsx(
               "flex h-full flex-row shadow-overlay transition-[filter] duration-500 motion-reduce:transition-none",
               page && "shadow-none",
-              // The stacked layer on top: a floating shadow on its page-facing edge (theme tokens),
-              // so it never meets the drawer behind at a hard seam.
+              // The stacked layer on top: a floating shadow on its page-facing edge (black mix, dark
+              // in light and dark themes alike; never --foreground, which is chalk in dark), so it
+              // never meets the drawer behind at a hard seam.
               nested &&
                 side &&
                 !stackedOpen &&
-                "[box-shadow:var(--overlay-shadow),calc(-1rem*var(--drawer-dir))_0_2.5rem_-0.75rem_color-mix(in_oklab,var(--foreground)_22%,transparent)]",
+                "[box-shadow:var(--overlay-shadow),calc(-1rem*var(--drawer-dir))_0_2.5rem_-0.75rem_color-mix(in_oklab,black_35%,transparent)]",
               // A layer below the active one: dimmed (never see-through, so the scrim behind does
               // not wash it white), not interactive (spec 056 §10).
               stackedOpen && "pointer-events-none brightness-[.9]",

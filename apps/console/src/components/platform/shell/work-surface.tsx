@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "@heroui/react";
 import {
   createContext,
   useCallback,
@@ -8,12 +9,20 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { useT } from "@/lib/i18n";
 
+import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { PHONE_HALF } from "@/components/dashboard/drawer/drawer-model";
+
+import { PhoneSheet } from "./phone-sheet";
 import {
+  WORK_SHEET_QUERY,
+  crumbsKey,
   currentView,
+  declaredCrumbs,
   parsePin,
   pressRail,
   railState,
@@ -29,7 +38,10 @@ import {
  *      own rail back),
  *   W2 hides the page header (the place is said once, in the top bar breadcrumb),
  *   W3 shows the views as one segmented control in the top bar, after the breadcrumb.
- * Desktop only: phones keep the bottom bar and the normal page.
+ * The top bar has two more slots for it: a declared breadcrumb (`crumbs`, said once in place of
+ * the one derived from the path) and a tools slot after the views (`WorkSurfaceTools`, a portal,
+ * so the page keeps its own state). Its panels rise as one bottom sheet below 1000 px
+ * (`WorkSurfaceSheet`, W10). Desktop only: phones keep the bottom bar and the normal page.
  */
 
 export interface WorkSurfaceOptions {
@@ -37,8 +49,10 @@ export interface WorkSurfaceOptions {
   views?: readonly WorkView[];
   view?: string;
   onView?: (id: string) => void;
-  /** Hide the page header (W2). Default: when `views` are given, so no switch is lost. */
+  /** Hide the page header (W2). Default: when `views` or `crumbs` are given, so no switch is lost. */
   hideHeader?: boolean;
+  /** The place in the top bar, in place of the derived breadcrumb (W2): "Website", "Home". */
+  crumbs?: readonly string[];
 }
 
 interface Registration {
@@ -46,18 +60,26 @@ interface Registration {
   view: string | null;
   onView: (id: string) => void;
   hideHeader: boolean;
+  crumbs: readonly string[] | null;
 }
 
 interface WorkSurfaceState {
   registration: Registration | null;
   register(next: Registration | null): void;
+  /** The top bar's tools slot, once it is drawn. */
+  toolsEl: HTMLElement | null;
+  setToolsEl(el: HTMLElement | null): void;
 }
 
 const Ctx = createContext<WorkSurfaceState | null>(null);
 
 export function WorkSurfaceProvider({ children }: { children: ReactNode }) {
   const [registration, register] = useState<Registration | null>(null);
-  const value = useMemo(() => ({ registration, register }), [registration]);
+  const [toolsEl, setToolsEl] = useState<HTMLElement | null>(null);
+  const value = useMemo(
+    () => ({ registration, register, toolsEl, setToolsEl }),
+    [registration, toolsEl],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -69,7 +91,7 @@ export function useWorkSurfaceRegistration(): Registration | null {
 /** A page declares itself a work surface for as long as it is mounted. */
 export function useWorkSurface(options: WorkSurfaceOptions = {}): void {
   const register = useContext(Ctx)?.register;
-  const { views, view, hideHeader, onView } = options;
+  const { views, view, hideHeader, onView, crumbs } = options;
   const onViewRef = useRef(onView);
   useEffect(() => {
     onViewRef.current = onView;
@@ -79,8 +101,13 @@ export function useWorkSurface(options: WorkSurfaceOptions = {}): void {
   useEffect(() => {
     viewsRef.current = views ?? [];
   });
+  const crumbKey = crumbsKey(crumbs);
+  const crumbsRef = useRef<readonly string[] | null>(null);
+  useEffect(() => {
+    crumbsRef.current = declaredCrumbs(crumbs);
+  });
   const current = currentView(views ?? [], view);
-  const hide = hideHeader ?? (views?.length ?? 0) > 0;
+  const hide = hideHeader ?? ((views?.length ?? 0) > 0 || declaredCrumbs(crumbs) !== null);
   useEffect(() => {
     if (!register) return;
     register({
@@ -88,10 +115,81 @@ export function useWorkSurface(options: WorkSurfaceOptions = {}): void {
       view: current,
       hideHeader: hide,
       onView: (id) => onViewRef.current?.(id),
+      crumbs: crumbsRef.current,
     });
     return () => register(null);
-    // `key` stands for the view list: a new array with the same views does not re-register.
-  }, [register, key, current, hide]); // oxlint-disable-line react/exhaustive-effect-dependencies -- `key` stands for the list
+    // `key` and `crumbKey` stand for the lists: new arrays with the same parts do not re-register.
+  }, [register, key, crumbKey, current, hide]); // oxlint-disable-line react/exhaustive-effect-dependencies -- the keys stand for the lists
+}
+
+/** The declared breadcrumb (W2), drawn by the top bar in place of the derived one; else null. */
+export function WorkSurfaceCrumbs({ label }: { label: string }) {
+  const crumbs = useWorkSurfaceRegistration()?.crumbs;
+  if (!crumbs) return null;
+  return (
+    <Breadcrumbs aria-label={label} className="min-w-0 shrink" data-testid="header-breadcrumb">
+      {crumbs.map((part, i) => (
+        <Breadcrumbs.Item key={`${i}:${part}`}>{part}</Breadcrumbs.Item>
+      ))}
+    </Breadcrumbs>
+  );
+}
+
+/** The top bar's tools slot: an empty place the surface's tools are portalled into. */
+export function WorkSurfaceToolsSlot() {
+  const setToolsEl = useContext(Ctx)?.setToolsEl;
+  return (
+    <div
+      ref={setToolsEl}
+      className="flex shrink-0 items-center gap-1 empty:hidden"
+      data-testid="work-surface-tools"
+    />
+  );
+}
+
+/**
+ * A work surface's tools in the top bar, after its views (a zoom, a device switch). Rendered
+ * through a portal, so they keep the page's state and context; outside the console shell, or
+ * before the top bar is drawn, they render nothing.
+ */
+export function WorkSurfaceTools({ children }: { children: ReactNode }) {
+  const el = useContext(Ctx)?.toolsEl ?? null;
+  return el ? createPortal(children, el) : null;
+}
+
+/** True below 1000 px, where a work surface's panels rise as a bottom sheet (W10). */
+export function useWorkSurfaceSheet(): boolean {
+  return useMediaQuery(WORK_SHEET_QUERY);
+}
+
+/**
+ * A work surface's panel as one bottom sheet (W10): peek, half and full, opening at half so the
+ * surface stays in sight while its settings change.
+ */
+export function WorkSurfaceSheet({
+  isOpen,
+  onOpenChange,
+  ariaLabel,
+  testId,
+  children,
+}: {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  ariaLabel: string;
+  testId?: string;
+  children: ReactNode;
+}) {
+  return (
+    <PhoneSheet
+      ariaLabel={ariaLabel}
+      initial={PHONE_HALF}
+      isOpen={isOpen}
+      testId={testId}
+      onOpenChange={onOpenChange}
+    >
+      {children}
+    </PhoneSheet>
+  );
 }
 
 /** The views as one segmented control (W3); nothing without views. */

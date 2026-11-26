@@ -36,6 +36,7 @@ export const COMMUNITY_ROUTE_SERVES = {
   communityHome: fits<Serves<Wire<"communityHome">, Out<"communityHome">>>(true),
   communityReadiness: fits<Serves<Wire<"communityReadiness">, Out<"communityReadiness">>>(true),
   communityFeed: fits<Serves<Wire<"communityFeed">, Out<"communityFeed">>>(true),
+  communityAlbum: fits<Serves<Wire<"communityAlbum">, Out<"communityAlbum">>>(true),
   communityPost: fits<Serves<Wire<"communityPost">, Out<"communityPost">>>(true),
   communityStories: fits<Serves<Wire<"communityStories">["groups"], Out<"communityStories">>>(true),
   communityTaggable:

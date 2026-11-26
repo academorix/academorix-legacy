@@ -6,7 +6,8 @@
  *
  * Words: the website endpoint's `pricing_callout` promotion for `/pricing` (`./announcement.ts`);
  * none returned, nothing drawn. Only when the endpoint does not answer: the founding page
- * document's `foundingHero.callout` while the offer is open (the fallback is recorded). The card
+ * document's `foundingHero.callout` while the offer is open (places remain; the fallback is
+ * recorded). `OfferGate` hides a promotion past its own end instant, when it has one. The card
  * under it may square its top corners (`rounded-t-none`) so the two read as one.
  */
 import { cn } from "@heroui/styles";

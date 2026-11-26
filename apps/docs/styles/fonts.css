@@ -29,13 +29,4 @@
 @import "@fontsource/roboto/cyrillic-700.css";
 @import "@fontsource/roboto-condensed/cyrillic-800.css";
 
-/* The family variables the brand stacks in globals.css read. */
-:root {
-  --font-barlow: "Barlow";
-  --font-barlow-condensed: "Barlow Condensed";
-  --font-geist-mono: "Geist Mono";
-  --font-tajawal: "Tajawal";
-  --font-changa: "Changa";
-  --font-roboto: "Roboto";
-  --font-roboto-condensed: "Roboto Condensed";
-}
+/* The theme layer's stacks (@academorix/theming/roles.css) name these families directly. */

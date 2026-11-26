@@ -31,7 +31,8 @@ test("the plan page offers the four paid plans (no Free) and choosing one ends t
   context,
 }) => {
   test.setTimeout(180_000);
-  await signUpAcademy(page);
+  // ACA-2135: the standard 15-day trial (as once founding places are used up), per this address.
+  await signUpAcademy(page, "Falcon Swim", "trial");
   const api = LiveApi.over(context.request);
 
   const billing = billingLoaded(page);
@@ -56,7 +57,8 @@ test("trial expiry → read-only with the upgrade message → choose a plan → 
   context,
 }) => {
   test.setTimeout(240_000);
-  await signUpAcademy(page);
+  // ACA-2135: the standard 15-day trial (as once founding places are used up), per this address.
+  await signUpAcademy(page, "Falcon Swim", "trial");
   const api = LiveApi.over(context.request);
 
   await test.step("expire the trial through the backend hook", async () => {

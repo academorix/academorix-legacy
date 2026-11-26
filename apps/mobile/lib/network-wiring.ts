@@ -5,7 +5,7 @@ import { onlineManager } from "@tanstack/react-query";
  * lead's YES): until it is wired the manager says "online" always, so every offline gate in the app
  * (`useIsOnline`) never fires. This file is the pure half: it takes a small source (a way to ask
  * "are we online now" and a way to hear changes) so it runs under vitest in node. The native source
- * is `expo-network`: `lib/network-source.ts` (added with the dependency, see the state page) adapts
+ * is `expo-network`: `lib/network-source.ts` adapts
  * `getNetworkStateAsync` and `addNetworkStateListener` to this shape and `app/_layout.tsx` calls
  * `connectOnlineManager` once.
  *

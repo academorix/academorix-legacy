@@ -388,6 +388,8 @@ export const linkBusinessParty = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. ownerOrAdmin and requireVerifiableMember authorise above; the not-
+          // found is the party's existence.
           const orm = await getOrm();
           const found = await withTenant(orm, a, async (em) => {
             const c = await em.findOne(VerificationCaseRow, {

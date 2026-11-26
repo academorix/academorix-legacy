@@ -417,3 +417,8 @@ customer". It is internal only (front-desk).
 6. The pilot academy's branch structure and finance grants (F-03 exposure).
 7. `BetterAuthApiKey` unset in the UAE environments (F-14), and which environment hosts the pilot tenant (F-12).
 8. `X-Tenant-Hint` with an academy the caller is not a member of: expect the session's academy, and no change in answers.
+
+## External penetration test
+
+The outside test of these surfaces (scope, rules of engagement, reporting, retest and vendor shortlist) is drafted in
+`docs/security/pen-test-pack-pilot.md`.

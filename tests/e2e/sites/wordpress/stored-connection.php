@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $mode = isset( $args[0] ) ? $args[0] : 'write';
 $KEY  = 'pk_test_ae1_' . str_repeat( 'a', 32 );
-$KEY2 = 'pk_live_ae1_' . str_repeat( 'b', 32 );
+$KEY2 = 'pk_test_ae1_' . str_repeat( 'b', 32 );
 $HOST = 'elitesports.sites.academorix.com';
 
 $GLOBALS['amx_failed'] = 0;

@@ -5,6 +5,7 @@ import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
+import { appMeta } from "encore.dev";
 import { info, warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
@@ -50,6 +51,7 @@ import {
 import { uaePassOAuth, uaePassRequestPlugin } from "./uae-pass";
 import { recordUaePassProfile } from "./uae-pass-verification";
 import { checkPhoneCode, isE164, startPhoneCode } from "./phone-verify";
+import { phoneCodeLengthPlugin } from "./phone-code-length-plugin";
 import { isOperatorCached } from "./impersonation";
 import { passwordPolicyPlugin } from "./password-policy";
 import { asSecondFactor, secondFactorForPath } from "./second-factor";
@@ -66,6 +68,8 @@ import {
   trustedOriginsFor,
 } from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
+import { devSeedSignInPlugin } from "./dev-seed-sign-in";
+import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
@@ -379,10 +383,10 @@ function create(
       user: {
         create: {
           before: async (user) => {
-            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only: staging
-            // and production) no new account from any route (email sign-up,
+            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only: the Ops
+            // setting `signup.inviteOnly`, ACA-2135) no new account from any route (email sign-up,
             // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
-            if (!signupAllowed())
+            if (!(await signupAllowed()))
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
@@ -509,6 +513,9 @@ function create(
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
+      // Dev tools "Sign in now" (seed accounts only, behind Cloudflare Access): registered only on a
+      // test environment, so production has no such route at all (dev-seed-sign-in.ts).
+      ...(testEnvAllowed(appMeta().environment) ? [devSeedSignInPlugin()] : []),
       // Passwordless Ops: email link + code, the enrolment guard (operators), and the factor-bound
       // guard (operators and passwordless accounts). It writes no session's second factor.
       operatorSignInPlugin({
@@ -568,10 +575,10 @@ function create(
             ctx?.request && ctx.headers?.get("origin") ? markLinkBrowser(ctx) : null;
           // One lookup for both rules below, whatever the answer.
           const exists = await accountExists(email);
-          // Only while sign-up is closed (invite-only: staging and production):
+          // Only while sign-up is closed (invite-only: the Ops setting `signup.inviteOnly`):
           // an unknown address gets no link (and no account); the caller still sees the neutral
           // "sent" answer, so nothing says whether the address has an account.
-          if (!signupAllowed() && !exists) return;
+          if (!(await signupAllowed()) && !exists) return;
           // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
           // enforcement is on, a link to an address with no VERIFIED account counts against the
           // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
@@ -656,6 +663,8 @@ function create(
               verifyOTP: async ({ phoneNumber: to, code }) =>
                 (opts.phoneCodes ?? TWILIO_PHONE_CODES).check(to, code),
             }),
+            // ACA-721: send-otp answers `codeLength`, the Verify service's own length (else six).
+            phoneCodeLengthPlugin(),
           ]
         : []),
       // UAE PASS sign-in (backlog 16.3): on only where both UaePass secrets are set. Row 16.4:

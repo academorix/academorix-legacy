@@ -2,14 +2,16 @@
 # (`pnpm verify` minus the Encore suite, which backend.yml runs), including apps/mobile's spec-050
 # checks (route inventory, no hard-coded strings) through its `lint` script.
 #
-#   pull_request into integrate/** → verify the AFFECTED workspaces (turbo --affected against the base
-#                               the merge commit sits on, HEAD^1) when every non-note change sits in
-#                               apps/, packages/, services/ or tests/; anything else (tools/**,
-#                               .github/**, ci/**, root manifests, docs data) verifies everything,
-#                               because turbo maps those paths to no package.
+#   pull_request into development, staging or integrate/** → verify the AFFECTED workspaces (turbo
+#                               --affected against the base the merge commit sits on, HEAD^1) when every
+#                               non-note change sits in apps/, packages/, services/ or tests/; anything
+#                               else (tools/**, .github/**, ci/**, root manifests, docs data) verifies
+#                               everything, because turbo maps those paths to no package.
 #   pull_request into main     → verify EVERYTHING.
-#   push to main or integrate/** → verify EVERYTHING, on a GitHub-hosted runner (ubuntu-latest, or the
-#                               larger runner named in the repository variable CI_RUNNER).
+#   push to main, development or integrate/** → verify EVERYTHING, on the runner named in the repository
+#                               variable CI_RUNNER (ubuntu-latest when it is unset). development (ACA-2356
+#                               step 3): every merge into it is verified in full after the narrowed pull
+#                               request run; nothing deploys from this file, and no merge waits on this run.
 # "verify" is the gate check (listed as required in main's ruleset, which GitHub Free does NOT enforce
 # on this private repo: never merge on red); backend.yml's staging deploy waits for it on the commit
 # it rolls out.
@@ -34,7 +36,9 @@ on:
   push:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
-    branches: [main, "integrate/**", "!integrate/train-*"]
+    # development (ACA-2356 step 3, CI speed): pull requests verify only the affected workspaces, so the full verify runs
+    # on every merge into it. ci/scripts/ci-speed.test.mjs pins it. This file deploys nothing.
+    branches: [main, development, "integrate/**", "!integrate/train-*"]
   # The merge queue (not available on our plan yet: it needs Enterprise Cloud for a private repository): a merge group is the
   # exact tree that would land on main, so it verifies everything (the scope step narrows only for a pull request), never
   # cancels (concurrency below: cancel only for pull_request, one group per queue ref) and never reads the remote Turbo cache.
@@ -46,9 +50,9 @@ permissions:
 
 concurrency:
   # A newer push to a pull request cancels the older run. Pushes are never cancelled: each push to
-  # integrate/** gets a group of its own (the sha), so every commit that lands there is verified;
-  # on main a newer push supersedes a queued older one.
-  group: ci-${{ github.ref }}${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integrate/') && format('-{0}', github.sha) || '' }}
+  # integrate/** or development gets a group of its own (the sha), so every commit that lands there is
+  # verified in full; on main a newer push supersedes a queued older one.
+  group: ci-${{ github.ref }}${{ github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/integrate/') || github.ref == 'refs/heads/development') && format('-{0}', github.sha) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -71,7 +75,7 @@ jobs:
         with:
           heroui-token: ${{ secrets.HEROUI_AUTH_TOKEN }}
           uniwind-token: ${{ secrets.UNIWIND_AUTH_TOKEN }}
-      # turbo --affected only on a pull request into integrate/** whose every non-note change sits in
+      # turbo --affected only on a pull request (into development, staging or integrate/**) whose every non-note change sits in
       # a workspace tree (apps, packages, services, tests): turbo maps tools/**, .github/**, ci/**, root
       # manifests and docs data to no package, and would verify nothing. Into main, or for paths git
       # would quote, everything (ci/scripts/changed-files.mjs verifyScope).
@@ -180,6 +184,13 @@ jobs:
         # illustration check in their own lint, the shared packages here. tailwind-variants:check
         # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
         run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
+      - name: Repository layout (report only, never fails the job; docs/standards/repo-layout.md)
+        # Stage 0 of the reorganising plan: prints the findings and exits 0; --strict is the lead's call.
+        run: pnpm layout:check
+      - name: Exposed writes declare a permission (report only, never fails the job; ACA-2006)
+        # tools/scripts/data/write-permissions.json: every exposed write names a permission or a written reason; pending
+        # only shrinks. --check (exit 1 on a new write that declares neither) becomes the gate on the lead's call.
+        run: node tools/scripts/write-permissions.mjs --check || echo "::warning::a new exposed write declares no permission (node tools/scripts/write-permissions.mjs --check)"
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}

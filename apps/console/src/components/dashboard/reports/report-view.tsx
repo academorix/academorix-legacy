@@ -1,29 +1,25 @@
-import { PageState } from "@/components/platform/page-states";
-import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { EmptyState } from "@/components/platform/empty-state";
-import { useReport, useReportCatalog, useSaveReport, useSavedReports } from "@academorix/api/react";
+import { PageState } from "@/components/platform/page-states";
+import type { ReportRun } from "@academorix/api";
+import { useReport, useReportCatalog, useSavedReports } from "@academorix/api/react";
 import {
   isReportKey,
   reportDefinition,
+  type ReportColumn,
   type ReportFilters,
   type ReportKey,
+  type ReportTable,
   type SavedReportId,
 } from "@academorix/domain";
-import { Bookmark, Clock } from "@gravity-ui/icons";
-import { Button, Checkbox, Input, Label, Popover, TextField } from "@heroui/react";
 import { useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
-import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import { ModuleChip, runWithToast } from "../crud";
 import { PageShell } from "../layout";
-import { Panel } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
-  ExportButtons,
-  PeriodSelect,
   PrintHeader,
   PrintStyles,
   ReportDataTable,
@@ -33,12 +29,39 @@ import {
   useReportText,
 } from "./kit";
 import { ArrearsPayers, ReportChart } from "./report-charts";
+import { bucketIdByLabel, bucketKey, columnKey, mapColumn } from "./report-columns-model";
+import { ReportPeriodFields } from "./report-filters";
+import { defaultPeriod, isRangeReady } from "./report-filters-model";
+import { ReportViewActions } from "./report-view-actions";
 
 /*
- * /reports/:key — one report: filters (scope, period, sport, team), headline figures, the
- * chart with its table, CSV export (audited), print-to-PDF, save, and schedule by email.
- * `?saved=srp_…` opens a saved report's filters.
+ * /reports/:key — one report: filters (scope, period or a custom range, sport, team), headline
+ * figures, the chart with its text equivalent and table, save, schedule, print and CSV (both under
+ * `reports.export`, the CSV audited). `?saved=srp_…` opens a saved report's filters. What the
+ * person may do comes from the server's answer for this academy (the catalogue's `can`).
  */
+
+type Translate = ReturnType<typeof useT>;
+
+/** The table with the words the screen owns (funnel steps, ageing buckets) in the UI language. */
+function localisedTable(r: ReportRun, t: Translate): ReportTable {
+  const d = r.data;
+  if (d.key === "enrollment_funnel") {
+    const steps = d.funnel.steps;
+    return mapColumn(r.table, "step", (cell, i) => {
+      const s = steps[i];
+      return s ? t.dynamic(`console.enrollment.domain.leadStage.${s.id}`, s.label) : cell;
+    });
+  }
+  if (d.key === "arrears") {
+    const idOf = bucketIdByLabel(d.ageing.buckets);
+    return mapColumn(r.table, "bucket", (cell) => {
+      const id = typeof cell === "string" ? idOf(cell) : null;
+      return id ? t.dynamic(bucketKey(id), String(cell)) : cell;
+    });
+  }
+  return r.table;
+}
 
 export function ReportView() {
   const t = useT();
@@ -46,7 +69,6 @@ export function ReportView() {
   const { key: raw } = useParams();
   const key = (raw && isReportKey(raw) ? raw : null) as ReportKey | null;
   const can = useReportsCan();
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const savedId = params.get("saved") as SavedReportId | null;
   const saved = useSavedReports(can.view && !!savedId);
@@ -54,14 +76,19 @@ export function ReportView() {
   // Local edits win; until then a saved report's filters, else the report's default period.
   const [edited, setFilters] = useState<ReportFilters | null>(null);
   const filters: ReportFilters = edited ??
-    savedReport?.filters ?? { period: key === "revenue" || key === "retention" ? "6m" : "4w" };
+    savedReport?.filters ?? { period: defaultPeriod(key ?? "attendance") };
   const groupBy = savedReport?.groupBy;
 
   const def = key ? reportDefinition(key) : null;
-  const allowed = !!def && can.view && (!def.financeSensitive || can.finance);
   const catalog = useReportCatalog(can.view);
-  const academy = useAcademyDefaults();
-  const q = useReport({ key: key ?? "attendance", filters, groupBy: groupBy as never }, allowed);
+  const allowed = !!def && can.view && can.loaded && (!def.financeSensitive || can.finance);
+  // A custom range runs only with both days, in order; a saved report waits for its own filters.
+  const ready = isRangeReady(filters);
+  const waitingForSaved = !!savedId && saved.isPending && !edited;
+  const q = useReport(
+    { key: key ?? "attendance", filters, groupBy: groupBy as never },
+    allowed && ready && !waitingForSaved,
+  );
 
   if (!def)
     return (
@@ -77,9 +104,20 @@ export function ReportView() {
         />
       </PageShell>
     );
+  const title = text.title(def.key, def.title);
+  if (can.view && !can.loaded)
+    return (
+      <PageShell title={title} variant="list">
+        {catalog.isError ? (
+          <ErrorNote error={catalog.error} onRetry={() => void catalog.refetch()} />
+        ) : (
+          <RowsSkeleton label={t("console.ops.reports.view.running")} rows={6} />
+        )}
+      </PageShell>
+    );
   if (!allowed)
     return (
-      <PageShell title={text.title(def.key, def.title)} variant="list">
+      <PageShell title={title} variant="list">
         <EmptyState
           title={t("console.ops.reports.view.noAccess")}
           why={
@@ -91,36 +129,22 @@ export function ReportView() {
       </PageShell>
     );
 
-  const r = q.data;
-  const currency = catalog.data?.currency ?? academy.currency;
+  const r = ready ? q.data : undefined;
+  const headerOf = (c: ReportColumn) => {
+    const k = columnKey(def.key, c.key);
+    return k ? t.dynamic(k, c.label) : c.label;
+  };
   return (
     <PageShell
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          <ModuleChip module={key === "attendance" ? "M5" : "M11"} status="live" />
-          <SaveButton
-            filters={filters}
-            groupBy={groupBy}
-            reportKey={key!}
-            savedName={savedReport?.name}
-          />
-          {can.export ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onPress={() =>
-                void navigate(`/reports/schedules/new${savedId ? `?saved=${savedId}` : ""}`)
-              }
-            >
-              <Clock aria-hidden className="size-4" />
-              {t("console.ops.reports.view.schedule")}
-            </Button>
-          ) : null}
-          <ExportButtons
-            canExport={can.export}
-            input={{ key: key!, filters, groupBy: groupBy as never }}
-          />
-        </div>
+        <ReportViewActions
+          can={can}
+          filters={filters}
+          groupBy={groupBy}
+          ready={ready}
+          reportKey={def.key}
+          savedReport={savedReport}
+        />
       }
       description={text.description(def.key, def.description)}
       eyebrow={
@@ -137,7 +161,7 @@ export function ReportView() {
           onChange={setFilters}
         />
       }
-      title={savedReport ? savedReport.name : text.title(def.key, def.title)}
+      title={savedReport ? savedReport.name : title}
       variant="list"
     >
       <PrintStyles />
@@ -146,170 +170,108 @@ export function ReportView() {
           <PrintHeader
             generatedAt={r.generatedAt}
             scope={r.scopeLabel}
-            title={savedReport?.name ?? r.title}
+            title={savedReport?.name ?? title}
           />
         ) : null}
         <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
-          {key !== "arrears" ? (
-            <PeriodSelect
-              value={filters.period}
-              onChange={(period) => setFilters({ ...filters, period })}
-            />
+          {def.key !== "arrears" ? (
+            <ReportPeriodFields filters={filters} onChange={setFilters} />
           ) : (
             <p className="type-small text-muted">{t("console.ops.reports.view.arrearsToday")}</p>
           )}
           {r ? <p className="type-small text-muted">{r.scopeLabel}</p> : null}
         </div>
 
-        <PageState
-          error={q.error}
-          isPending={!r}
-          label={t("console.ops.reports.view.running")}
-          onRetry={() => void q.refetch()}
-          rows={8}
-        >
-          {r ? (
-            <>
-              <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
-                {r.highlights.map((h) => (
-                  <MetricKpi
-                    key={h.label}
-                    display={h.value}
-                    label={h.label}
-                    tone={h.tone}
-                    value={null}
-                  />
-                ))}
-              </KpiStrip>
-              <Panel title={r.title}>
-                <ReportChart currency={currency} data={r.data} />
-                <InlineDisclosure
-                  className="mt-4 type-small"
-                  defaultExpanded={r.data.key === "enrollment_funnel"}
-                  label={t("console.ops.reports.showAsTable")}
-                  triggerClassName="text-muted print:hidden"
-                >
-                  <div className="mt-2">
-                    <ReportDataTable caption={r.title} table={r.table} />
-                  </div>
-                </InlineDisclosure>
-              </Panel>
-              {r.data.key === "arrears" ? (
-                <Panel
-                  action={
-                    <Link
-                      className="type-small text-link underline-offset-4 hover:underline print:hidden"
-                      to="/finance/invoices"
-                    >
-                      {t("console.ops.reports.view.chase")}
-                    </Link>
-                  }
-                  title={t("console.ops.reports.view.whoOwes")}
-                >
-                  {r.data.payers.length ? (
-                    <ArrearsPayers data={r.data} />
-                  ) : (
-                    <EmptyState
-                      illustration="pennant-win"
-                      title={t("console.ops.reports.view.nothingOverdue")}
-                      why={t("console.ops.reports.view.nothingOverdueWhy")}
+        {!ready ? (
+          <EmptyState
+            title={t("console.ops.reports.view.chooseDates")}
+            why={t("console.ops.reports.view.chooseDatesWhy")}
+          />
+        ) : (
+          <PageState
+            error={q.error}
+            isPending={!r}
+            label={t("console.ops.reports.view.running")}
+            onRetry={() => void q.refetch()}
+            rows={8}
+          >
+            {r ? (
+              <>
+                <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
+                  {r.highlights.map((h) => (
+                    <MetricKpi
+                      key={h.label}
+                      display={h.value}
+                      label={h.label}
+                      tone={h.tone}
+                      value={null}
                     />
-                  )}
-                </Panel>
-              ) : null}
-              {r.data.key === "enrollment_funnel" && r.data.bySource.length ? (
-                <Panel title={t("console.ops.reports.view.bySource")}>
-                  <ReportDataTable
-                    caption={t("console.ops.reports.view.leadsBySource")}
-                    table={{
-                      currency: null,
-                      columns: [
-                        { key: "s", label: t("console.ops.reports.view.source"), kind: "text" },
-                        { key: "l", label: t("console.ops.reports.view.leads"), kind: "number" },
-                        { key: "w", label: t("console.ops.reports.view.enrolled"), kind: "number" },
-                        {
-                          key: "c",
-                          label: t("console.ops.reports.view.conversion"),
-                          kind: "percent",
-                        },
-                      ],
-                      rows: r.data.bySource.map((s) => [
-                        s.source.replace(/_/g, " "),
-                        s.leads,
-                        s.won,
-                        s.leads ? s.won / s.leads : null,
-                      ]),
-                    }}
-                  />
-                </Panel>
-              ) : null}
-            </>
-          ) : null}
-        </PageState>
+                  ))}
+                </KpiStrip>
+                <ReportChart
+                  data={r.data}
+                  headerOf={headerOf}
+                  table={localisedTable(r, t)}
+                  title={title}
+                />
+                {r.data.key === "arrears" ? (
+                  <Panel
+                    action={
+                      <Link
+                        className="type-small text-link underline-offset-4 hover:underline print:hidden"
+                        to="/finance/invoices"
+                      >
+                        {t("console.ops.reports.view.chase")}
+                      </Link>
+                    }
+                    title={t("console.ops.reports.view.whoOwes")}
+                  >
+                    {r.data.payers.length ? (
+                      <ArrearsPayers data={r.data} />
+                    ) : (
+                      <EmptyState
+                        illustration="pennant-win"
+                        title={t("console.ops.reports.view.nothingOverdue")}
+                        why={t("console.ops.reports.view.nothingOverdueWhy")}
+                      />
+                    )}
+                  </Panel>
+                ) : null}
+                {r.data.key === "enrollment_funnel" && r.data.bySource.length ? (
+                  <Panel title={t("console.ops.reports.view.bySource")}>
+                    <ReportDataTable
+                      caption={t("console.ops.reports.view.leadsBySource")}
+                      table={{
+                        currency: null,
+                        columns: [
+                          { key: "s", label: t("console.ops.reports.view.source"), kind: "text" },
+                          { key: "l", label: t("console.ops.reports.view.leads"), kind: "number" },
+                          {
+                            key: "w",
+                            label: t("console.ops.reports.view.enrolled"),
+                            kind: "number",
+                          },
+                          {
+                            key: "c",
+                            label: t("console.ops.reports.view.conversion"),
+                            kind: "percent",
+                          },
+                        ],
+                        rows: r.data.bySource.map((s) => [
+                          t.dynamic(`console.enrollment.domain.leadSource.${s.source}`, s.source),
+                          s.leads,
+                          s.won,
+                          s.leads ? s.won / s.leads : null,
+                        ]),
+                      }}
+                    />
+                  </Panel>
+                ) : null}
+              </>
+            ) : null}
+          </PageState>
+        )}
       </div>
     </PageShell>
-  );
-}
-
-function SaveButton({
-  reportKey,
-  filters,
-  groupBy,
-  savedName,
-}: {
-  reportKey: ReportKey;
-  filters: ReportFilters;
-  groupBy?: string;
-  savedName?: string;
-}) {
-  const t = useT();
-  const save = useSaveReport();
-  const [name, setName] = useState(savedName ?? "");
-  const [shared, setShared] = useState(true);
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover isOpen={open} onOpenChange={setOpen}>
-      <Button size="sm" variant="secondary">
-        <Bookmark aria-hidden className="size-4" />
-        {t("console.ops.reports.view.save")}
-      </Button>
-      <Popover.Content className="w-80" placement="bottom end">
-        <Popover.Dialog aria-label={t("console.ops.reports.view.saveReport")}>
-          <form
-            className="grid gap-3 p-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void runWithToast(
-                () =>
-                  save.mutateAsync({
-                    name,
-                    key: reportKey,
-                    filters,
-                    groupBy: groupBy as never,
-                    shared,
-                  }),
-                t("console.ops.reports.view.saved"),
-              ).then((ok) => ok && setOpen(false));
-            }}
-          >
-            <TextField isRequired value={name} onChange={setName}>
-              <Label>{t("console.ops.reports.view.name")}</Label>
-              <Input placeholder={t("console.ops.reports.view.namePlaceholder")} />
-            </TextField>
-            <Checkbox isSelected={shared} onChange={setShared}>
-              <Checkbox.Content>
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <span className="type-small">{t("console.ops.reports.view.share")}</span>
-              </Checkbox.Content>
-            </Checkbox>
-            <Button isDisabled={!name.trim()} isPending={save.isPending} type="submit">
-              {t("console.ops.reports.view.saveReport")}
-            </Button>
-          </form>
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
   );
 }

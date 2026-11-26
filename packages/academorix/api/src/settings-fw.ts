@@ -80,6 +80,8 @@ export interface SettingHistoryEntry {
   version: number;
   actor: string;
   at: string;
+  /** The operator's reason (platform scope only; absent on rows older than the rule). */
+  reason?: string | null;
 }
 
 export interface SettingsFrameworkApi {
@@ -93,13 +95,20 @@ export interface SettingsFrameworkApi {
     value: unknown;
     enforced?: boolean;
     expectedVersion?: number;
+    /** Why — 10 to 500 characters, required for an operator write (platform scope). */
+    reason?: string;
   }): Promise<EffectiveSettingEntry>;
-  /** `DELETE /settings/values` — reset to inherited (a secret: clear it). */
+  /**
+   * `DELETE /settings/values` — reset to inherited (a secret: clear it). With a `reason` (an
+   * operator write at the platform scope) it is `POST /settings/values/reset`: a reason never
+   * travels in a query string.
+   */
   resetSetting(input: {
     idempotencyKey: string;
     scope: SettingsScopeSelector;
     key: SettingKey;
     expectedVersion?: number;
+    reason?: string;
   }): Promise<EffectiveSettingEntry>;
   /** `GET /settings/scopes` — the scope switcher's entries. */
   settingsScopes(): Promise<readonly SettingsScopeOption[]>;

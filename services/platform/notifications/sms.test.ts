@@ -863,5 +863,11 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     const v = await notifications.smsProviderConfig({ authData: W.owner });
     expect(v.status).toBe("paused");
     expect(v.pausedReason).toBe("twilio:20003");
+    // ACA-2272: the admin's notice is made once the send's transaction is over, not inside it.
+    const notices = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.find(NotificationRow, { kind: "provider_paused" }),
+    );
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.category).toBe("account");
   });
 });

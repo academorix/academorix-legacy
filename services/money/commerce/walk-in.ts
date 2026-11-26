@@ -1,6 +1,8 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
+import { identity } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
@@ -41,9 +43,32 @@ export async function isWalkInPayer(em: EntityManager, payerUserId: string): Pro
 }
 
 /**
+ * Whether a proposed id is safe to adopt as the walk-in payer: it must not be an identity user
+ * and must not hold a membership of this academy (F-17, ACA-2220). Otherwise walk-in sales would
+ * be booked against a real person. A membership elsewhere implies an identity user, so the two
+ * checks cover every academy. Fails closed: an identity error rejects the proposal.
+ */
+async function adoptable(proposedUserId: string, tenantId: string): Promise<boolean> {
+  try {
+    const [{ contacts }, { member }] = await Promise.all([
+      identity.supportContacts({ userIds: [proposedUserId] }),
+      identity.memberCheck({ userId: proposedUserId, tenantId }),
+    ]);
+    // Only existence is used; the contact's name and address are dropped here.
+    return contacts.length === 0 && !member;
+  } catch (err) {
+    warn("walk-in payer: proposal check failed, minting a fresh id", {
+      code: (err as { code?: string }).code ?? "unknown",
+    });
+    return false;
+  }
+}
+
+/**
  * Internal: the academy's walk-in payer, created on first use. `proposedUserId` adopts the id a
  * caller already stored (front-desk's existing `walk_in_payer_user_id`) so history keeps one
- * payer; it is ignored once the academy has one.
+ * payer; it is ignored once the academy has one, and refused (a fresh id is minted instead)
+ * when it is an identity user or a member of this academy (F-17). Callers store the id answered.
  */
 export const walkInPayer = api(
   {
@@ -57,8 +82,15 @@ export const walkInPayer = api(
     guard(async () => {
       const a = tenantCaller();
       if (req.proposedUserId) fromPublicId("user", req.proposedUserId);
-      return withTenant(await getOrm(), a, async (em) => {
-        const proposed = req.proposedUserId ?? newPublicId("user");
+      const orm = await getOrm();
+      const existing = await withTenant(orm, a, (em) => walkInPayerOf(em));
+      if (existing) return { userId: existing, label: WALK_IN_LABEL };
+      // Identity is asked outside the write's transaction.
+      const proposed =
+        req.proposedUserId && (await adoptable(req.proposedUserId, a.tenantID))
+          ? req.proposedUserId
+          : newPublicId("user");
+      return withTenant(orm, a, async (em) => {
         await em.execute(
           `INSERT INTO walk_in_payers (tenant_id, user_id, label, created_at)
            VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())

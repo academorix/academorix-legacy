@@ -1,0 +1,64 @@
+{
+  "service": "platform/presence",
+  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "modules": [
+    {
+      "name": "presence",
+      "summary": "Who is viewing or editing a record: one authenticated presence stream, Rooms admitted by each record's owner, Participant state in the shared cache with a 30 second TTL, and cross-instance fan-out through the presence-fanout topic.",
+      "pii": [
+        "User id, display name, colour, state",
+        "AI participant (the Member's id + name",
+        "Display name of the last editor"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "admission.ts",
+      "to": "src/modules/presence/functions/admission.function.ts",
+      "purpose": "Builds the admitter that maps a Room type to its owner's internal read check and refuses any type with no check."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/presence/events/presence-fanout.event.ts",
+      "purpose": "Declares the internal presence-fanout topic that carries content-free Presence Events between instances."
+    },
+    {
+      "from": "fanout.ts",
+      "to": "src/modules/presence/listeners/fanout.listener.ts",
+      "purpose": "Creates this instance's hub and relay and runs the presence-fanout and studio record-changed subscriptions."
+    },
+    {
+      "from": "hub.ts",
+      "to": "src/modules/presence/services/presence-hub.service.ts",
+      "purpose": "Transport-free hub that keeps connections, Rooms, Participants, re-admission and the Member's AI state, and delivers content-free Presence Events."
+    },
+    {
+      "from": "stream.ts",
+      "to": "src/modules/presence/actions/presence-stream.action.ts",
+      "purpose": "Declares the one authenticated /presence stream endpoint that joins, leaves and heartbeats Rooms for the session's tenant."
+    },
+    {
+      "from": "admission.test.ts",
+      "to": "src/modules/presence/functions/__tests__/admission.function.test.ts",
+      "purpose": "Tests that the admitter follows the owner's answer and refuses a type with no owner check."
+    },
+    {
+      "from": "agent.test.ts",
+      "to": "src/modules/presence/services/__tests__/presence-hub-agent.service.test.ts",
+      "purpose": "Tests that the Member's AI joins only a joined board Room, only while the flag is on, and leaves with the Member."
+    },
+    {
+      "from": "presence.test.ts",
+      "to": "src/modules/presence/services/__tests__/presence-hub.service.test.ts",
+      "purpose": "Tests the hub against the real cache with two instances standing in for fan-out across instances."
+    },
+    {
+      "from": "readmit.test.ts",
+      "to": "src/modules/presence/services/__tests__/presence-hub-readmit.service.test.ts",
+      "purpose": "Tests that a joined Room is re-admitted on the heartbeat once a minute and a lapsed permission drops the Member."
+    }
+  ],
+  "keep": ["cache.ts", "encore.service.ts"],
+  "stubs": []
+}

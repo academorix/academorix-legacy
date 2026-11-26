@@ -70,12 +70,18 @@ export interface BookFoundingPrice {
   monthlyPriceMinor: number;
 }
 
+/**
+ * The founding offer in a catalogue version. ACA-2135: its terms are Ops-global settings and a
+ * version holds their defaults (`monthlyPriceMinor`, `noticeDays`); a version from before then holds
+ * a price list (`prices`) and a closing date instead.
+ */
 export interface BookFounding {
   plan: string;
-  prices: BookFoundingPrice[];
+  monthlyPriceMinor?: number;
+  prices?: BookFoundingPrice[];
   lockMonths: number;
   maxGrants: number;
-  grantableUntil: string;
+  noticeDays?: number;
 }
 
 export interface PriceBook {
@@ -130,7 +136,10 @@ export const isMinor = (v: unknown): v is number =>
 export const foundingPriceMinor = (
   offer: BookFounding,
   currency: WebsiteCurrency,
-): number | undefined => offer.prices?.find((p) => p.currency === currency)?.monthlyPriceMinor;
+): number | undefined =>
+  typeof offer.monthlyPriceMinor === "number"
+    ? offer.monthlyPriceMinor
+    : offer.prices?.find((p) => p.currency === currency)?.monthlyPriceMinor;
 
 /* ------------------------------------------------------------------------------------------ */
 /* Which version the screen shows, and what its state allows                                  */

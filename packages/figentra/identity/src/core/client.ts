@@ -168,9 +168,13 @@ export interface IdentityClient {
    * authenticator (spec 044, 6.2). Until then two-step verification is not on.
    */
   confirmTwoFactor(input: { code: string }): Promise<void>;
-  /** Ten new backup codes; the old ones stop working. The password re-proves identity. */
-  regenerateBackupCodes(input: { password: string }): Promise<readonly string[]>;
-  disableTwoFactor(input: { password: string }): Promise<void>;
+  /**
+   * Ten new backup codes; the old ones stop working. The password re-proves identity; an account
+   * with no password omits it (identity then wants a session that proved a factor).
+   */
+  regenerateBackupCodes(input: { password?: string }): Promise<readonly string[]>;
+  /** Turns two-step off. As above: the password, or none for an account that has none. */
+  disableTwoFactor(input: { password?: string }): Promise<void>;
 
   /**
    * The password rule a new password must meet (spec 044, 5.2): the Platform Minimum, or — with

@@ -103,8 +103,8 @@ export interface BetterAuthClientLike {
     verifyOtp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     verifyBackupCode(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     enable(input: { password?: string }): Result<{ totpURI: string; backupCodes: string[] }>;
-    disable(input: { password: string }): Result<Loose>;
-    generateBackupCodes(input: { password: string }): Result<{ backupCodes: string[] }>;
+    disable(input: { password?: string }): Result<Loose>;
+    generateBackupCodes(input: { password?: string }): Result<{ backupCodes: string[] }>;
   };
   passkey: {
     addPasskey(input?: { name?: string }): Result<Loose>;
@@ -515,12 +515,12 @@ export function fromBetterAuthClient(
     },
 
     async regenerateBackupCodes({ password }) {
-      const r = await unwrap(ba.twoFactor.generateBackupCodes({ password }));
+      const r = await unwrap(ba.twoFactor.generateBackupCodes(password ? { password } : {}));
       return r?.backupCodes ?? [];
     },
 
     async disableTwoFactor({ password }) {
-      await unwrap(ba.twoFactor.disable({ password }));
+      await unwrap(ba.twoFactor.disable(password ? { password } : {}));
     },
 
     async passwordPolicy(input) {

@@ -4,6 +4,8 @@
 //   - every internal link lands on an article (and a named heading, when it has an anchor)
 //   - every in-app help id (services/platform/support/help-articles.ts) lands on an article
 //   - TRANSLATIONS.md lists every article with its real Arabic / Russian state
+//   - every <Screenshot id> / <Video still> names a shot in lib/shots.catalogue.json, and every
+//     capture the manifest lists has its file in public/shots (en and ar, light and dark)
 //   - the assistant's help corpus is current with these articles (single source, see README)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -194,8 +196,13 @@ test("help home has a section heading and the language button names itself with 
   assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
   const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
   assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
+  const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
+  assert.match(
+    prefs,
+    /aria-label=\{languageButtonLabel\(current, COPY\[lang\]\.chooseLanguage\)\}/,
+  );
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
-  assert.match(layout, /languageSelect: \{ root: HelpLanguageSelect/);
+  assert.match(layout, /languageSelect: false/, "the spec's language list, not Fumadocs' select");
 });
 
 // ACA-2350: the sidebar switchers are quiet field controls of one height (40 px, 44 px on touch), and
@@ -219,17 +226,20 @@ test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumado
   assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
   assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
-  assert.match(layout, /sidebar=\{\{ footer: <HelpThemeSwitch lang=\{lang\} \/> \}\}/);
+  assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot lang=\{lang\} \/> \}\}/);
+  const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
+  assert.match(prefs, /<LanguageSwitch lang=\{lang\} \/>\n\s+<HelpThemeSwitch lang=\{lang\} \/>/);
   const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
   assert.match(style, /CONTROL_HEIGHT = "h-11 md:h-10"/, "44 px touch, 40 px from md");
   assert.match(style, /SEGMENT_GROUP = `\$\{CONTROL_HEIGHT\}/);
   assert.match(style, /LANGUAGE_BUTTON = \[\n\s+CONTROL_HEIGHT,/);
-  assert.match(style, /shadow-\[inset_0_0_0_1px_var\(--help-segment-edge\)\]/, "chosen has its edge");
-  assert.match(style, /SEGMENT_ON =\s+"[^"]*font-semibold/, "chosen is bold, not colour alone");
   assert.match(
-    readFileSync(join(app, "components", "language-select.tsx"), "utf8"),
-    /LANGUAGE_BUTTON/,
+    style,
+    /shadow-\[inset_0_0_0_1px_var\(--help-segment-edge\)\]/,
+    "chosen has its edge",
   );
+  assert.match(style, /SEGMENT_ON =\s+"[^"]*font-semibold/, "chosen is bold, not colour alone");
+  assert.match(prefs, /LANGUAGE_BUTTON/, "the language trigger is the same quiet field");
   const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
   assert.doesNotMatch(css, /\[data-theme-toggle\]/, "no unlayered rule outranks the utilities");
   assert.match(css, /--help-segment-edge: var\(--segment-edge, oklch\(/);
@@ -245,4 +255,29 @@ test("help home cards each carry a guide frame, with one video placeholder", () 
   assert.match(frame, /aspect-video/);
   assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
   assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame,/);
+});
+
+test("screenshots and stills name catalogue shots, and the manifest matches the files", () => {
+  const catalogue = JSON.parse(readFileSync(join(app, "lib", "shots.catalogue.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(app, "lib", "shots.generated.json"), "utf8"));
+  for (const file of all.filter((f) => f.endsWith(".mdx"))) {
+    const src = readFileSync(join(content, file), "utf8");
+    for (const [, id] of src.matchAll(/<Screenshot[^>]*\bid="([^"]+)"/g)) {
+      assert.ok(
+        catalogue[id],
+        `${file}: <Screenshot id="${id}"> is not in lib/shots.catalogue.json`,
+      );
+    }
+    for (const [, id] of src.matchAll(/<Video[^>]*\bstill="([^"]+)"/g)) {
+      assert.ok(catalogue[id], `${file}: <Video still="${id}"> is not in lib/shots.catalogue.json`);
+    }
+  }
+  for (const key of Object.keys(manifest)) {
+    const [lang, mode, id] = key.split("/");
+    assert.ok(catalogue[id], `shots.generated.json lists ${key}, which is not in the catalogue`);
+    assert.ok(
+      existsSync(join(app, "public", "shots", lang, mode, `${id}.png`)),
+      `shots.generated.json lists ${key}, but its file is missing`,
+    );
+  }
 });

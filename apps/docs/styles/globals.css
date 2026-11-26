@@ -167,6 +167,24 @@ h1,
   border-radius: 0.375rem;
 }
 
+/*
+ * The sidebar is 288 px wide (Fumadocs' 268 px is too tight for the wordmark, the label and the
+ * toggle). The id outranks the layout variant that sets the width at md and up.
+ */
+@media (min-width: 48rem) {
+  #nd-docs-layout {
+    --fd-sidebar-width: 288px;
+  }
+}
+
+/*
+ * The collapse toggle has its own slot at the end of the title row: it never shrinks and keeps a
+ * gap from the wordmark, so the hover fill can't cover "HELP CENTRE".
+ */
+#nd-sidebar [aria-controls="nd-sidebar"] {
+  flex: none;
+  margin-inline-start: 0.5rem;
+}
 
 /*
  * The chosen page in the sidebar is lit and flat (docs/standards/ui.md, C2): no one-sided line beside
@@ -176,4 +194,88 @@ h1,
  */
 [data-active="true"][data-active="true"]::before {
   content: none;
+}
+
+/*
+ * The surface ladder (SURFACE-LADDER.md): a table sits on the white surface with one fine edge and no
+ * shadow; its header is muted, small and on the same surface with a hairline below (no grey band);
+ * rows are divided by hairlines and the hovered row takes a tint of the surface, never grey.
+ */
+.help-table {
+  position: relative;
+  overflow: auto;
+  margin-block: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+}
+.help-table table {
+  margin: 0;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.help-table th {
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: start;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.help-table :is(th, td) {
+  border-inline: 0;
+  padding: 0.625rem 1rem;
+}
+.help-table td {
+  border-top: 1px solid var(--border);
+}
+.help-table tbody tr:first-child td {
+  border-top: 0;
+}
+.help-table tbody tr:hover td {
+  background: color-mix(in oklab, var(--accent) 8%, var(--surface));
+}
+:root:lang(ar) .help-table th {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Numbered steps (components/parts.tsx): a counter on a surface disc, a hairline between steps. */
+.help-steps {
+  counter-reset: help-step;
+}
+.help-step {
+  position: relative;
+  counter-increment: help-step;
+  padding-inline-start: 2.75rem;
+  padding-block-end: 1.5rem;
+}
+.help-step::before {
+  content: counter(help-step);
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0;
+  display: flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.help-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.875rem;
+  top: 2rem;
+  bottom: 0.25rem;
+  width: 1px;
+  background: var(--border);
 }

@@ -56,6 +56,55 @@
  * Brand scale colours as utilities. The theme's own colours (mark, surface-selected, certificate-*)
  * and the font families are mapped once, in @academorix/theming/roles.css.
  */
+
+/* The other scripts of LANGUAGES-15.md: the Noto family of the script first, then the system's own face for it,
+   so a language with no self-hosted font yet still reads in a real face and never falls to a boxed glyph. */
+:root:lang(ur) {
+  --font-sans:
+    "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+:root:lang(fa) {
+  --font-sans:
+    "Vazirmatn", "Noto Sans Arabic", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Vazirmatn", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui,
+    sans-serif;
+}
+:root:lang(hi) {
+  --font-sans:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(bn) {
+  --font-sans:
+    "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(ml) {
+  --font-sans:
+    "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(zh) {
+  --font-sans:
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed", ui-sans-serif, system-ui,
+    sans-serif;
+}
+
 @theme inline {
   --color-volt: var(--volt);
   --color-volt-100: var(--volt-100);
@@ -101,8 +150,8 @@ body {
   font: var(--display);
   letter-spacing: var(--display-letter-spacing);
   text-transform: uppercase;
-  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
-  &:lang(ar) {
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
     text-transform: none;
@@ -113,8 +162,8 @@ body {
   font: var(--title);
   letter-spacing: var(--title-letter-spacing);
   text-transform: uppercase;
-  /* Arabic: the display face (Changa via --font-display) upright — no case, no tracking, a taller line. */
-  &:lang(ar) {
+  /* Arabic and every other non-Latin script (LANGUAGES-15.md): the display face upright — no case, no tracking, a taller line. */
+  &:is(:lang(ar), :lang(ur), :lang(fa), :lang(hi), :lang(bn), :lang(ml), :lang(zh)) {
     font-style: normal;
     line-height: 1.3;
     text-transform: none;

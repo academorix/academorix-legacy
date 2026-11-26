@@ -3,9 +3,10 @@
 # environments (Encore → app → Settings → Git: no auto-deploy), so this is the only path. Which URL
 # shows what: docs/runbooks/review-loop.md.
 #
-#   pull_request into integrate/** or launch/** → the AFFECTED tests → "encore tests"  (early answer; the
-#                          `changes` job picks them with ci/scripts/encore-affected.mjs and spreads
-#                          them over as few shards as they need, one per ~5 minutes of measured time;
+#   pull_request into development, staging, integrate/** or launch/** → the AFFECTED tests → "encore tests"
+#                          (early answer; the `changes` job picks them with ci/scripts/encore-affected.mjs
+#                          and runs one parallel job per service they belong to (ACA-2356), or, past 9
+#                          such jobs, spreads them over as few shards as they need, one per ~5 minutes;
 #                          shared foundations — services/lib, a backend package, the lockfile, the
 #                          app's config, the test runner, this file — run the full suite)
 #   pull_request into main → the FULL suite, 9 shards → "encore tests"  (the gate for merging; listed
@@ -298,6 +299,12 @@ jobs:
   # measured minutes need. Either way each shard packs the same file list by measured duration
   # (services/scripts/test-shards.ts, weights in services/scripts/test-weights.json) and takes its own share,
   # so the shards never overlap and never miss a file. Both counts live in ci/scripts/encore-affected.mjs.
+  # Affected mode, one job per service (ACA-2356 step 3, CI speed): the planner groups the selected files by the service
+  # they belong to (the nearest encore.service.ts in the services tree, so a new service gets its own job with no list
+  # to edit) and writes each row's own file list (`files`) and its Vitest shard within the service (`part`, more than
+  # 1/1 only for a service past ~5 minutes of measured tests); services under a minute of tests (the code-base scans
+  # every backend change runs) share one "small services" row. Every such row runs on vars.CI_TEST_RUNNER. A change that
+  # reaches more than MAX_SERVICE_JOBS (9) rows falls back to the duration shards above. Full mode is unchanged.
   # Runners (ACA-2112, measured on train 20i): 24 shards queued for 7 online self-hosted runners (box 2: 3, the
   # runner box: 4; box 1's are offline), so the suite took about four waves. Now the first SELF_HOSTED_SHARDS = 7
   # shards (one per online runner, one wave) run on vars.CI_TEST_RUNNER and the other 2 on GitHub-hosted
@@ -307,7 +314,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.shards != '0' && needs.changes.outputs.shards != ''
     # Full-mode shards are named "encore test (n/24)": the push-to-main proof above counts them.
-    name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})
+    # Per-service rows add their service after the shard count ("encore test affected (2/4) money/commerce"); full-mode
+    # rows carry no label, so their names stay "encore test (n/9)".
+    name: encore test ${{ needs.changes.outputs.mode == 'affected' && 'affected ' || '' }}(${{ matrix.shard }}/${{ strategy.job-total }})${{ matrix.label && format(' {0}', matrix.label) || '' }}
     # Written by encore-affected.mjs: vars.CI_TEST_RUNNER's label for the first 7 shards, `ubuntu-latest` for the rest.
     runs-on: ${{ matrix.runner }}
     # The worst case on a shared machine, written out (follow-ups 10 and 17, ACA-1819): setup and install about 5 minutes,
@@ -319,7 +328,8 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      # {"include": [{"shard": 1, "runner": "<label>"}, ...]} (encore-affected.mjs).
+      # {"include": [{"shard": 1, "runner": "<label>"}, ...]}, per-service rows also {"service", "label", "part", "files"}
+      # (encore-affected.mjs testMatrix).
       matrix: ${{ fromJSON(needs.changes.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v7
@@ -400,11 +410,14 @@ jobs:
           # Encore runs its own `pnpm install` in every shard (24 registry hits per run); the store is warm from the setup
           # step, so prefer it.
           npm_config_prefer_offline: "true"
-          # Read by services/scripts/test.mjs, which hands it to Vitest as --shard.
-          VITEST_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          # Read by services/scripts/test.mjs, which hands it to Vitest as --shard. A per-service row: its part of its
+          # own service's files (`part`, usually 1/1); a duration shard: its share of the whole list.
+          VITEST_SHARD: ${{ matrix.part || format('{0}/{1}', matrix.shard, strategy.job-total) }}
           MODE: ${{ needs.changes.outputs.mode }}
-          # Affected mode: the test files (relative to services/, space-separated); empty = all.
-          ENCORE_TEST_FILES: ${{ needs.changes.outputs.files }}
+          SERVICE: ${{ matrix.service }}
+          # Affected mode: the test files (relative to services/, space-separated); empty = all. A per-service row runs
+          # its own service's files only.
+          ENCORE_TEST_FILES: ${{ matrix.files || needs.changes.outputs.files }}
         # Unlink the app for the run: a linked app makes `encore test` fetch its secrets from
         # Encore Cloud (CI is not logged in). Tests need zero secrets.
         # The seed-coverage suite runs on its own, in seed-coverage.yml: it wipes every app table
@@ -438,7 +451,7 @@ jobs:
           case "$MODE" in
             full) [ "${#files[@]}" -eq 0 ] || { echo "::error::full mode with a file list"; exit 1; } ;;
             affected) [ "${#files[@]}" -gt 0 ] || { echo "::error::affected mode without test files"; exit 1; }
-              echo "Shard $VITEST_SHARD of ${#files[@]} affected test files (each shard runs its share)" ;;
+              echo "Shard $VITEST_SHARD of ${#files[@]} affected test files${SERVICE:+ of $SERVICE} (each shard runs its share)" ;;
             *) echo "::error::unexpected mode '$MODE'"; exit 1 ;;
           esac
           # The Encore daemon sometimes fails to start on a fresh runner ("dialing daemon: context

@@ -63,6 +63,10 @@ on:
     # development and staging too (CTO, 25 Nov): a pull request into either runs the same affected tests.
     # ci/scripts/pr-trigger-branches.test.mjs pins the list.
     branches: [main, development, staging, "integrate/**", "launch/**"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet). A merge group is the exact tree that
+  # would land on main: the full suite, like a pull request into main. No path filter exists for this event, which is right: the
+  # gate must always report.
+  merge_group:
   push:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
@@ -271,6 +275,9 @@ jobs:
               elif [ "$BASE_REF" = main ]; then plan --full-unless-notes "pull request into main"
               else plan
               fi ;;
+            merge_group)
+              # The tree that would land on main: the whole suite, whatever the notes (no comparison base to narrow by).
+              plan --full "merge group" ;;
             push)
               # PROOF is only ever set by the step above, which needs ENCORE_REUSE_PROOF=true.
               if [ -n "$PROOF" ]; then skip reused "this tree already passed the full suite ($PROOF)"

@@ -53,7 +53,7 @@ export function GuideFrame({
     >
       {kind === "console" ? (
         <span aria-hidden className="help-frame-browser">
-          <span className="help-frame-bar">
+          <span className="help-frame-bar" dir="ltr">
             <span />
             <span />
             <span />
@@ -74,7 +74,7 @@ export function GuideFrame({
       )}
       {playable ? (
         <span aria-hidden className="help-frame-play">
-          <PlayIcon className="ms-[6%] size-[45%] rtl:-scale-x-100" />
+          <PlayIcon className="ms-[6%] size-[45%]" />
         </span>
       ) : null}
       {playable && videoLabel ? <span className="sr-only">{videoLabel}</span> : null}

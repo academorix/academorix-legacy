@@ -289,3 +289,13 @@ test("the guide visual list names real guides and drawings, and every page type 
   assert.equal((copy.match(/popular: "/g) ?? []).length, 3, "Popular in en, ar and ru");
   assert.equal((copy.match(/videoSoon: "/g) ?? []).length, 3, "video label in en, ar and ru");
 });
+
+test("the guide frame's play icon and browser bar never mirror in right to left", () => {
+  const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
+  const play = frame.match(/<PlayIcon[^>]*>/)?.[0] ?? "";
+  assert.ok(play, "guide-frame.tsx renders a PlayIcon");
+  assert.doesNotMatch(play, /rtl:|scale-x/, "play is non-directional (ui.md 5g.1)");
+  assert.match(frame, /className="help-frame-bar" dir="ltr"/, "the frame bar stays left to right");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(css, /\.help-frame-bar \{[^}]*direction: ltr;/, "the frame bar CSS keeps ltr");
+});

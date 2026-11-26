@@ -231,6 +231,8 @@ h1,
   box-shadow: 0 0 0 1px var(--border);
 }
 .help-frame-bar {
+  /* The frame hardware never mirrors (ui.md Frames); only .help-frame-screen does. */
+  direction: ltr;
   display: flex;
   height: 12%;
   min-height: 0.375rem;

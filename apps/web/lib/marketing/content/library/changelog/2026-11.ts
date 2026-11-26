@@ -128,7 +128,6 @@ export const RELEASES_2026_11 = [
         points: [
           "A Help Centre with starter guides for the console and the app, with search on every page.",
           "In English, Arabic (right to left) and Russian, in light and dark.",
-          "Where Academorix AI is on, the assistant answers help questions from the same guides.",
         ],
       },
       ar: {
@@ -138,7 +137,6 @@ export const RELEASES_2026_11 = [
         points: [
           "مركز مساعدة بأدلة أولى للوحة التحكم والتطبيق، مع البحث في كل صفحة.",
           "بالإنجليزية والعربية (من اليمين إلى اليسار) والروسية، في الوضعين الفاتح والداكن.",
-          "حيث يكون Academorix AI مفعّلاً، يجيب المساعد عن أسئلة المساعدة من الأدلة نفسها.",
         ],
       },
       ru: {
@@ -148,7 +146,6 @@ export const RELEASES_2026_11 = [
         points: [
           "Справочный центр с вводными руководствами по панели управления и приложению, с поиском на каждой странице.",
           "На английском, арабском (справа налево) и русском, в светлой и тёмной теме.",
-          "Там, где включён Academorix AI, помощник отвечает на вопросы по тем же руководствам.",
         ],
       },
     },
@@ -157,39 +154,34 @@ export const RELEASES_2026_11 = [
     { slug: "match-day", date: "2026-11-13", version: "2026.11.13", type: "new" },
     {
       en: {
-        title: "Match Day: live matches, fair minutes and reports",
-        summary:
-          "A match centre for the team's staff, live alerts for families who opt in, and match reports the coach approves.",
+        title: "Match Day: live matches and fair minutes",
+        summary: "A match centre for the team's staff and live alerts for families who opt in.",
         points: [
           "A match centre shows today's matches, and one match as it happens: the score, the minute and the event log.",
           "A fair-minutes table for each match, and a full-time card with the result and whether the fair-minutes rules were met.",
           "An injury flag shows a flag and a minute only, never a diagnosis. It reaches the team's staff, the medical staff covering the team and the child's guardians, and nobody else.",
           "Families who opt in get alerts for goals and full time. An alert never names a child.",
-          "Where Academorix AI is on, match reports are drafted for the coach, marked as drafts, and shared with families only after the coach approves them.",
         ],
       },
       ar: {
-        title: "يوم المباراة: مباريات مباشرة ودقائق عادلة وتقارير",
-        summary:
-          "مركز مباريات لطاقم الفريق، وتنبيهات مباشرة للعائلات التي تشترك فيها، وتقارير مباريات يعتمدها المدرّب.",
+        title: "يوم المباراة: مباريات مباشرة ودقائق عادلة",
+        summary: "مركز مباريات لطاقم الفريق، وتنبيهات مباشرة للعائلات التي تشترك فيها.",
         points: [
           "يعرض مركز المباريات مباريات اليوم، ومباراة واحدة أثناء سيرها: النتيجة والدقيقة وسجل الأحداث.",
           "جدول للدقائق العادلة في كل مباراة، وبطاقة نهاية المباراة بالنتيجة وما إذا تحققت قواعد الدقائق العادلة.",
           "تُظهر علامة الإصابة علامة ودقيقة فقط، ولا تُظهر تشخيصاً أبداً. وتصل إلى طاقم الفريق والطاقم الطبي المسؤول عن الفريق وأولياء أمر الطفل، ولا أحد غيرهم.",
           "تتلقى العائلات المشتركة تنبيهات للأهداف ونهاية المباراة. ولا يذكر التنبيه اسم أي طفل.",
-          "حيث يكون Academorix AI مفعّلاً، تُكتب مسودات تقارير المباريات للمدرّب، وتُعلَّم كمسودات، ولا تُشارك مع العائلات إلا بعد اعتماد المدرّب لها.",
         ],
       },
       ru: {
-        title: "День матча: матчи в прямом эфире, честные минуты и отчёты",
+        title: "День матча: матчи в прямом эфире и честные минуты",
         summary:
-          "Матч-центр для штаба команды, оповещения в реальном времени для подписавшихся семей и отчёты о матчах, которые утверждает тренер.",
+          "Матч-центр для штаба команды и оповещения в реальном времени для подписавшихся семей.",
         points: [
           "Матч-центр показывает сегодняшние матчи и один матч по ходу игры: счёт, минуту и журнал событий.",
           "Таблица честных минут для каждого матча и итоговая карточка с результатом и отметкой, соблюдены ли правила честных минут.",
           "Отметка о травме показывает только отметку и минуту, никогда не диагноз. Её видят штаб команды, медики, работающие с командой, и опекуны ребёнка, и больше никто.",
           "Подписавшиеся семьи получают оповещения о голах и окончании матча. Оповещение никогда не называет ребёнка.",
-          "Там, где включён Academorix AI, черновики отчётов о матчах готовятся для тренера, помечаются как черновики и попадают к семьям только после его утверждения.",
         ],
       },
     },
@@ -206,7 +198,6 @@ export const RELEASES_2026_11 = [
           "It reads only what the signed-in person is allowed to see, and anything it writes for you is sent only after you confirm it.",
           "A child's records are used only with the child's AI consent: a guardian decides for a child, and from 18 the athlete decides.",
           "Each academy turns AI on and accepts the AI notice first. Each person has presets and switches for what the assistant may do.",
-          "Optional weekly summaries for coaches and families, sent only to people who opt in.",
           "A monthly AI credit allowance on every plan. Owners see the use by feature.",
           "Nothing you ask or share is used to train models.",
         ],
@@ -219,7 +210,6 @@ export const RELEASES_2026_11 = [
           "لا يقرأ إلا ما يحق للشخص الذي سجّل الدخول رؤيته، ولا يُرسل أي شيء يكتبه لك إلا بعد تأكيدك.",
           "لا تُستخدم سجلات الطفل إلا بموافقته على الذكاء الاصطناعي: يقرر ولي الأمر عن الطفل، ومن سن 18 يقرر الرياضي بنفسه.",
           "تفعّل كل أكاديمية الذكاء الاصطناعي وتقبل إشعاره أولاً. ولكل شخص إعدادات مسبقة ومفاتيح لما يحق للمساعد فعله.",
-          "ملخصات أسبوعية اختيارية للمدرّبين والعائلات، لا تُرسل إلا لمن يشترك فيها.",
           "رصيد شهري من أرصدة الذكاء الاصطناعي في كل باقة. ويرى المالكون الاستخدام بحسب الميزة.",
           "لا يُستخدم أي شيء تسأله أو تشاركه لتدريب النماذج.",
         ],
@@ -233,7 +223,6 @@ export const RELEASES_2026_11 = [
           "Он читает только то, что может видеть вошедший человек, а всё, что он пишет за вас, отправляется только после вашего подтверждения.",
           "Данные ребёнка используются только с согласием на ИИ: за ребёнка решает опекун, а с 18 лет спортсмен решает сам.",
           "Сначала академия включает ИИ и принимает уведомление об ИИ. У каждого человека есть готовые наборы и переключатели того, что может делать помощник.",
-          "Необязательные еженедельные сводки для тренеров и семей — только тем, кто на них подписался.",
           "Ежемесячный лимит кредитов ИИ на каждом тарифе. Владельцы видят расход по функциям.",
           "Ничто из того, что вы спрашиваете или передаёте, не используется для обучения моделей.",
         ],

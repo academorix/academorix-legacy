@@ -4,15 +4,15 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1548,
-  "sourceLines": 321767,
+  "sourceLines": 321811,
   "testFiles": 850,
-  "testLines": 170439,
+  "testLines": 170520,
   "endpoints": 1983
  },
  "casts": {
   "services": {
    "asAny": 2,
-   "asNever": 3297,
+   "asNever": 3298,
    "asUnknownAs": 83
   },
   "workspaces": {
@@ -178,7 +178,7 @@
   "can": 361,
   "coded": 3307,
   "defineEndpoint": 0,
-  "fromPublicId": 1402,
+  "fromPublicId": 1403,
   "guard": 1684,
   "idempotent": 485,
   "recordAudit": 457,
@@ -948,11 +948,11 @@
    }
   },
   "messaging": {
-   "sourceLines": 4331,
-   "testLines": 2133,
+   "sourceLines": 4375,
+   "testLines": 2214,
    "casts": {
     "asAny": 0,
-    "asNever": 107,
+    "asNever": 108,
     "asUnknownAs": 1
    },
    "ceremony": {
@@ -960,7 +960,7 @@
     "can": 6,
     "coded": 47,
     "defineEndpoint": 0,
-    "fromPublicId": 28,
+    "fromPublicId": 29,
     "guard": 22,
     "idempotent": 8,
     "recordAudit": 6,

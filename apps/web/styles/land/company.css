@@ -152,38 +152,6 @@
     font: 400 13px / 1 var(--font-mono, var(--font-sans));
     color: var(--muted);
   }
-  /* where we are: a small drawn map with the pin */
-  .co-hx-map {
-    position: relative;
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 132px;
-    height: 92px;
-    border-radius: 12px;
-    overflow: hidden;
-    background:
-      linear-gradient(97deg, transparent 47%, var(--separator) 47.5% 49%, transparent 49.5%),
-      linear-gradient(-84deg, transparent 63%, var(--separator) 63.5% 65%, transparent 65.5%),
-      linear-gradient(-14deg, transparent 52%, var(--separator) 52.5% 54.5%, transparent 55%),
-      var(--surface-secondary);
-    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
-  }
-  .co-hx-map::before {
-    content: "";
-    position: absolute;
-    inset: auto 0 0;
-    height: 42%;
-    background: var(--accent-soft);
-    clip-path: polygon(0 30%, 18% 12%, 45% 34%, 70% 8%, 100% 20%, 100% 100%, 0 100%);
-  }
-  .co-hx-pin {
-    position: relative;
-    width: 30px;
-    height: 30px;
-    margin-block-end: 18px;
-    color: var(--foreground);
-  }
   .co-form :where(textarea) {
     min-height: 120px;
   }

@@ -103,8 +103,8 @@ export interface ContactFormStates {
 /**
  * `companyHero` — the hero of a company page (boards LandAboutP1, LandContact, LandCareers,
  * LandPressKitP1): the words on the start side and the page's own card on the end side. One of:
- * `mission` (About: the line and the team by role), `values` (Careers: what we value), `contact`
- * (Contact: the form and where we are), `kit` (Press: the kit's preview).
+ * `mission` (About: the line and the team by role), `values` (Careers: what we value), `kit`
+ * (Press: the kit's preview). The contact page has its own hero since ACA-2339 (`contactHero`).
  */
 export interface CompanyHeroSection extends SectionBase {
   _type: "companyHero";
@@ -131,10 +131,6 @@ export interface CompanyHeroSection extends SectionBase {
     label: string;
     eyebrow: string;
     items: { title: string; body: string; icon?: CompanyIconKey }[];
-  };
-  contact?: {
-    form: ContactFormCopy;
-    place: { title: string; body: string };
   };
   kit?: {
     label: string;

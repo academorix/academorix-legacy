@@ -11,8 +11,11 @@
  *   are" strip, the team and the careers card. The hero card draws the team by role: the board's
  *   portraits are the sample academy's cast, so a portrait shows only once a real official photo
  *   of that person exists and they agreed (`photo`).
- * - `/contact` (board LandContact): replaces the contact page of `docs/pages.ts`. The four routes
- *   become six route cards; the boards add the help chat band and the three company facts.
+ * - `/contact` (board LandContact, revamped by ACA-2339, design
+ *   ui-landing-pages-designs/contact.html): the hero's "I am…" picker leads to the route that fits
+ *   (the choice in the URL hash), beside the "Write to us" form; safeguarding and data and privacy
+ *   stay in an always-on band; where we are (a drawn plate beside the facts and the working week)
+ *   now comes before the help chat band, as in the design.
  * - `/careers` (boards LandCareers, LandCareersEmpty): replaces the careers page of
  *   `docs/pages.ts`. Hidden while `siteSettings.careersVisible` is false (the route redirects to
  *   /about), like before. No role is open, so the empty card shows; hiring steps and benefits
@@ -269,6 +272,9 @@ const ABOUT: PageDoc = {
   ],
 };
 
+/** The contact page's ways to reach us (ACA-2339: the desk's routes; the words kept from the cards). */
+const SAFEGUARDING_NOTICE = "If a child is in danger now, call your local emergency number first.";
+
 const CONTACT: PageDoc = {
   _type: "page",
   _id: "page.contact",
@@ -281,68 +287,86 @@ const CONTACT: PageDoc = {
   },
   sections: [
     {
-      _type: "companyHero",
+      _type: "contactHero",
       _key: "hero",
       eyebrow: "Contact",
       title: "Talk to us",
       titleMark: "us",
-      body: "Choose the route that fits. We'll get you to the right person, and a person replies.",
-      bottom: "tight",
-      contact: {
-        form: {
-          title: "Write to us",
-          reply: "We reply within one working day",
-          name: "Name",
-          namePlaceholder: "Khalid Al Mansoori",
-          email: "Work email",
-          emailPlaceholder: "khalid@elitesports.example",
-          topic: "I am asking about",
-          topics: [
-            { id: "sales", label: "Sales and demos" },
-            { id: "academy-help", label: "Help for academies" },
-            { id: "family-help", label: "Help for families" },
-            { id: "privacy", label: "Data and privacy" },
-            { id: "press", label: "Press and partners" },
-            { id: "other", label: "Something else" },
-          ],
-          message: "Message",
-          messagePlaceholder:
-            "We run football and swimming across two branches. Can we see the family billing?",
-          submit: "Send message",
-          alternative: "Or write to {email}",
-          alternativeEmail: HELLO,
-          successTitle: "Thanks, {name}. Your message is with us.",
-          successBody: "A person on our team replies within one working day, to {email}.",
-          errors: {
-            topic: "Choose what you are asking about.",
-            message: "Write a few words so we know how to help.",
+      body: "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.",
+      reply: "We reply within one working day, Sunday to Thursday",
+      notice: {
+        text: SAFEGUARDING_NOTICE,
+        link: { label: "How concerns are handled", href: "/safety#safeguarding" },
+      },
+      picker: {
+        label: "I am…",
+        hint: "Choose one",
+        foot: "Your choice sets the topic of the form below. You can change it any time.",
+        audiences: [
+          {
+            id: "owner",
+            label: "Running an academy",
+            icon: "briefcase",
+            route: "sales",
+            also: ["academy-help"],
+            topic: "sales",
+            lead: "See it with your own sports, then talk plans with a person, not a script.",
           },
-          states: {
-            reference: "Reference {ref}",
-            next: { label: "Explore the product", href: "/product" },
-            errorTitle: "We couldn't send that just now.",
-            errorBody: "Your message is still here. Try again in a moment.",
-            retry: "Try again",
-            stuck: "Still stuck? Write to {email}.",
-            limitTitle: "Too many tries.",
-            limitBody: "Please wait a minute, then try again. Your message is kept.",
-            retryIn: "Try again in {time}",
-            sending: "Sending your message",
+          {
+            id: "staff",
+            label: "A coach or staff at an academy",
+            icon: "stopwatch",
+            route: "academy-help",
+            also: ["sales"],
+            topic: "academy-help",
+            lead: "Most answers are in the help centre. Ask from the console and the reply comes back there.",
           },
-        },
-        place: {
-          title: "Ras Al Khaimah, United Arab Emirates",
-          body: "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.",
-        },
+          {
+            id: "family",
+            label: "A parent or guardian",
+            icon: "persons",
+            route: "family-help",
+            topic: "family-help",
+            lead: "Your academy answers questions about sessions, payments and pickups. For help with the app, we're here.",
+          },
+          {
+            id: "press",
+            label: "Press or a partner",
+            icon: "file",
+            route: "press",
+            topic: "press",
+            lead: "Pictures, logos and facts are ready in the press kit. Write for interviews and partnerships.",
+          },
+          {
+            id: "privacy",
+            label: "Asking about data or privacy",
+            icon: "lock",
+            route: "privacy",
+            topic: "privacy",
+            lead: "Write to legal@ for anything about data. The Trust centre answers most questions first.",
+          },
+          {
+            id: "child",
+            label: "Worried about a child",
+            icon: "shield",
+            route: "safeguarding",
+            tone: "warning",
+          },
+        ],
       },
     },
     {
-      _type: "contactRoutes",
-      _key: "routes",
+      _type: "contactDesk",
+      _key: "desk",
       anchor: "routes",
-      label: "Ways to reach us",
-      items: [
+      label: "Your route and the contact form",
+      yourRoute: "Your route",
+      everyRoute: "Every route",
+      everyHint: "Choose who you are above and we'll show the route that fits. Or pick from here:",
+      pinnedHint: "Safeguarding and Data and privacy are always below.",
+      routes: [
         {
+          id: "sales",
           title: "Sales and demos",
           body: "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.",
           icon: "briefcase",
@@ -350,37 +374,152 @@ const CONTACT: PageDoc = {
           email: HELLO,
         },
         {
+          id: "academy-help",
           title: "Help for academies",
           body: "Already on Academorix? Search the help centre, or ask from the console's Help menu and we reply there.",
           icon: "question",
           links: [{ label: "Help centre", href: HELP }],
         },
         {
+          id: "family-help",
           title: "Help for families",
           body: "Your academy is your first stop for sessions, payments and pickups. The help centre covers the app itself.",
           icon: "persons",
           links: [{ label: "Help for families", href: HELP }],
         },
         {
-          title: "Data and privacy",
-          body: "DPA requests, sub-processors, data residency and requests about your own data.",
-          icon: "lock",
-          links: [{ label: "Trust centre", href: "/trust" }],
-          email: LEGAL,
-        },
-        {
-          title: "Safeguarding",
-          body: "A concern about a child goes to their academy's designated safeguarding lead. We explain how it reaches them.",
-          icon: "shield",
-          notice: "If a child is in danger now, call your local emergency number first.",
-          links: [{ label: "How concerns are handled", href: "/safety#safeguarding" }],
-        },
-        {
+          id: "press",
           title: "Press and partners",
           body: "Interviews, partnerships and pictures of the product for articles.",
           icon: "file",
           email: HELLO,
           links: [{ label: "Press kit", href: "/press" }],
+        },
+        {
+          id: "safeguarding",
+          title: "Safeguarding",
+          body: "A concern about a child goes to their academy's designated safeguarding lead. We explain how it reaches them.",
+          icon: "shield",
+          notice: SAFEGUARDING_NOTICE,
+          links: [{ label: "How concerns are handled", href: "/safety#safeguarding" }],
+          pinned: true,
+        },
+        {
+          id: "privacy",
+          title: "Data and privacy",
+          body: "DPA requests, sub-processors, data residency and requests about your own data.",
+          icon: "lock",
+          links: [
+            { label: "Trust centre", href: "/trust" },
+            { label: "Request a DPA", href: "/trust#dpa" },
+          ],
+          email: LEGAL,
+          pinned: true,
+        },
+      ],
+      form: {
+        title: "Write to us",
+        reply: "We reply within one working day",
+        name: "Name",
+        namePlaceholder: "Your full name",
+        email: "Email",
+        emailPlaceholder: "name@example.com",
+        topic: "I am asking about",
+        topics: [
+          { id: "sales", label: "Sales and demos" },
+          { id: "academy-help", label: "Help for academies" },
+          { id: "family-help", label: "Help for families" },
+          { id: "privacy", label: "Data and privacy" },
+          { id: "press", label: "Press and partners" },
+          { id: "other", label: "Something else" },
+        ],
+        message: "Message",
+        messagePlaceholder: "What would you like to ask?",
+        submit: "Send message",
+        alternative: "Or write to {email}",
+        alternativeEmail: HELLO,
+        successTitle: "Thanks, {name}. Your message is with us.",
+        successBody: "A person on our team replies within one working day, to {email}.",
+        errors: {
+          topic: "Choose what you are asking about.",
+          message: "Write a few words so we know how to help.",
+          email: "Enter an email address, like name@example.com.",
+        },
+        states: {
+          reference: "Reference {ref}",
+          next: { label: "Explore the product", href: "/product" },
+          errorTitle: "We couldn't send that just now.",
+          errorBody: "Your message is still here. Try again in a moment.",
+          retry: "Try again",
+          stuck: "Still stuck? Write to {email}.",
+          limitTitle: "Too many tries.",
+          limitBody: "Please wait a minute, then try again. Your message is kept.",
+          retryIn: "Try again in {time}",
+          sending: "Sending your message",
+        },
+        presetNote: "Set from your choice above.",
+        // Owner question (ACA-2339): new wording for this line ("This form is not the way to report
+        // a child at risk…") waits for approval; until then it is the page's existing notice.
+        childNote: SAFEGUARDING_NOTICE,
+      },
+      always: {
+        anchor: "always",
+        eyebrow: "Always here",
+        title: "Safety and privacy, whatever you asked",
+        titleMark: "whatever",
+        copy: "Copy",
+        copied: "Copied",
+      },
+    },
+    {
+      _type: "companyFacts",
+      _key: "facts",
+      anchor: "where",
+      layout: "place",
+      eyebrow: "Where we are",
+      title: "From Ras Al Khaimah to the Gulf's academies",
+      titleMark: "Khaimah",
+      place: {
+        title: "Ras Al Khaimah, United Arab Emirates",
+        body: "Figentra Technologies FZ-LLC. Visits by appointment.",
+        zone: "GMT+4",
+      },
+      items: [
+        {
+          title: "When we reply",
+          body: "Within one working day. Our working week is Sunday to Thursday.",
+          icon: "clock",
+          week: {
+            label: "Working days: Sunday to Thursday",
+            days: [
+              { name: "Sun", on: true },
+              { name: "Mon", on: true },
+              { name: "Tue", on: true },
+              { name: "Wed", on: true },
+              { name: "Thu", on: true },
+              { name: "Fri" },
+              { name: "Sat" },
+            ],
+          },
+        },
+        {
+          title: "Where we work",
+          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.",
+          flags: ["AE", "SA"],
+          icon: "globe",
+        },
+        {
+          title: "Where your data lives",
+          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
+          flags: ["QA"],
+          icon: "database",
+          link: { label: "Data residency", href: "/trust#data-residency" },
+        },
+        {
+          title: "Who we are",
+          body: "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.",
+          icon: "pin",
+          link: { label: "About us", href: "/about" },
         },
       ],
     },
@@ -402,33 +541,6 @@ const CONTACT: PageDoc = {
         height: 987,
         alt: 'The help chat, "Questions about Academorix", answering "Do families pay for the app?": no, academies subscribe and guardians and athletes use the app free of charge, in English, Arabic or Russian. The answer is marked as written by Academorix AI from our public pages.',
       },
-    },
-    {
-      _type: "companyFacts",
-      _key: "facts",
-      anchor: "where",
-      layout: "columns",
-      items: [
-        {
-          title: "Where we work",
-          body: "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.",
-          flags: ["AE", "SA"],
-          icon: "globe",
-        },
-        {
-          title: "Where your data lives",
-          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
-          flags: ["AE"],
-          icon: "database",
-          link: { label: "Data residency", href: "/trust#data-residency" },
-        },
-        {
-          title: "Who we are",
-          body: "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.",
-          icon: "pin",
-          link: { label: "About us", href: "/about" },
-        },
-      ],
     },
   ],
 };

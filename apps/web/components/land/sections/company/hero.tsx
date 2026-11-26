@@ -5,12 +5,11 @@
  *
  * - `mission` (About): the line in display type and the team by role, with two tags;
  * - `values` (Careers): what we value, four rows;
- * - `contact` (Contact): the form (a client island) and where we are, with a small map;
  * - `kit` (Press): the kit's preview, the wordmark on its grounds and the files inside.
  *
  * Server component; every word is content.
  */
-import { ArrowDownToLine, Envelope, MapPin } from "@gravity-ui/icons";
+import { ArrowDownToLine, Envelope } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
@@ -22,7 +21,6 @@ import { Eyebrow, More, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Photo } from "../../kit/photo";
 import type { SectionProps } from "../types";
-import { ContactForm } from "./contact-form";
 import { CompanyIcon, CompanyPicto } from "./parts";
 
 const ACTION_ICON: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -168,21 +166,6 @@ export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>)
     <MissionCard locale={site.locale} mission={section.mission} />
   ) : section.values ? (
     <ValuesCard values={section.values} />
-  ) : section.contact ? (
-    <>
-      <div className="co-hx-card co-hx-pad">
-        <ContactForm common={site.settings.forms.common} copy={section.contact.form} />
-      </div>
-      <div className="co-hx-card flex items-center gap-4 p-4">
-        <span aria-hidden="true" className="co-hx-map">
-          <MapPin className="co-hx-pin" />
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <b className="text-base leading-snug font-semibold">{section.contact.place.title}</b>
-          <span className="ld-small text-muted">{section.contact.place.body}</span>
-        </span>
-      </div>
-    </>
   ) : section.kit ? (
     <KitCard coming={coming} kit={section.kit} locale={site.locale} />
   ) : null;

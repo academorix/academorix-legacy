@@ -20157,6 +20157,8 @@
   "setting.notifications.smsCredentials.unifonic": "Учётные данные Unifonic",
   "setting.notifications.smsCredentials.twilio": "Учётные данные Twilio",
   "setting.notifications.smsCredentials.description": "Собственный SMS-аккаунт вашей академии. Хранится в зашифрованном виде и больше не показывается.",
+  "setting.notifications.sending.stuckMinutes": "Время до признания отправки прерванной",
+  "setting.notifications.sending.stuckMinutes.description": "Если за это число минут нет результата, отправка закрывается. Оповещение о безопасности, которое провайдер не получил, возвращается в очередь и отправляется; остальное помечается как неудачное, чтобы человек проверил и повторил. От 5 до 30 минут.",
   "setting.dashboard.layouts": "Макеты панелей",
   "setting.frontDesk.defaultBranch": "Место по умолчанию",
   "setting.frontDesk.defaultBranch.description": "Место, с которого открывается ресепшен. По умолчанию — первое доступное вам.",

@@ -52,6 +52,7 @@ import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
+import { DEFAULT_SENDING_STUCK_MINUTES, SENDING_STUCK_MINUTES_RANGE } from "./settings-definitions";
 import { fixedTextWording, managedQuotaReached, unmetered } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
@@ -1848,6 +1849,10 @@ interface Claimed {
  * take them, and returns what it took. A row another dispatcher holds is skipped, never waited
  * for. `deliveryId` names one row to retry whatever its schedule; otherwise a row is due when it
  * is queued (not a digest) and its time has come, or failed and its retry is due.
+ *
+ * The claim time is the database's clock (`now()`), the same clock the reaper's cutoff is taken
+ * on, so a dispatcher whose clock runs behind never makes a fresh claim look interrupted
+ * (ACA-1157). `now` only decides what is due.
  */
 async function claimDue(
   tenantId: string,
@@ -1875,14 +1880,14 @@ async function claimDue(
     due += " AND notification_id = ?::uuid";
     params.push(fromPublicId("notification", opts.notificationId));
   }
-  params.push(limit, at);
+  params.push(limit);
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<{ id: string; prior: string; send_at: Date }[]>(
       `WITH due AS (
          SELECT id, status, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
           ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
-       UPDATE deliveries d SET status = 'sending', updated_at = ?::timestamptz, provider_call_at = NULL
+       UPDATE deliveries d SET status = 'sending', updated_at = now(), provider_call_at = NULL
          FROM due WHERE d.id = due.id
        RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
       params,
@@ -1923,6 +1928,9 @@ export async function dispatchDue(
     if (!claimed.length) break;
     for (const { id, prior } of claimed) {
       seen.push(id);
+      // Set right before the send is attempted: until then a failure of this row's transaction
+      // means nothing could have reached a provider, so the claim is handed back (ACA-1157).
+      let reached = false;
       try {
         const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           const dl = await em.findOne(DeliveryRow, { id: id as never });
@@ -1940,6 +1948,7 @@ export async function dispatchDue(
           // provider could have seen it (ACA-2185).
           if (note.category === "safeguarding") await markProviderCall(tenantId, id, now);
           let out: SendOutcome; // `sending` → the outcome is the domain's transition
+          reached = true;
           try {
             out = await attempt(em, tenantId, dl, note, now);
           } catch (e) {
@@ -1966,9 +1975,20 @@ export async function dispatchDue(
         });
         if (sent) n++;
       } catch (e) {
-        // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
-        // hands it to a person. Never the message text (it can echo SQL).
-        warn("delivery outcome not recorded; left sending", { deliveryId: id, error: errName(e) });
+        if (!reached) {
+          // Nothing was attempted (the row or its notice could not be read, or the safeguarding
+          // mark failed): hand the claim back to the status it was claimed from, so the next
+          // cycle sends it instead of the reaper failing it.
+          await releaseClaim(tenantId, id, prior);
+          warn("delivery claim released before the send", { deliveryId: id, error: errName(e) });
+        } else {
+          // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
+          // hands it to a person. Never the message text (it can echo SQL).
+          warn("delivery outcome not recorded; left sending", {
+            deliveryId: id,
+            error: errName(e),
+          });
+        }
       }
     }
   }
@@ -1977,8 +1997,71 @@ export async function dispatchDue(
   return n;
 }
 
-/** A delivery left `sending` this long (a crash after the claim) is given back or to a person. */
-const INTERRUPTED_AFTER_MS = 15 * 60_000;
+/**
+ * Give one claimed delivery back to the status it was claimed from, when nothing was attempted.
+ * Conditional on `sending`, so it never undoes an outcome; a failure here leaves the row to the
+ * reaper.
+ */
+async function releaseClaim(
+  tenantId: string,
+  deliveryId: string,
+  prior: Claimed["prior"],
+): Promise<void> {
+  try {
+    await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+      em.execute(
+        `UPDATE deliveries SET status = ?, updated_at = now()
+          WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
+            AND provider_call_at IS NULL`,
+        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
+      ),
+    );
+  } catch (e) {
+    warn("delivery claim not released; left to the reaper", {
+      deliveryId,
+      error: errName(e),
+    });
+  }
+}
+
+export const SENDING_STUCK_MINUTES_KEY = "notifications.sending.stuckMinutes";
+const STUCK_MINUTES_TTL_MS = 60_000;
+let stuckMinutesCache: { at: number; minutes: number } | null = null;
+
+/**
+ * How long a delivery may stay `sending` (a crash after the claim) before the reaper gives it back
+ * or to a person: the platform's `notifications.sending.stuckMinutes` (Ops only, 5 to 30, default
+ * 15), read through the tenant-free platform read with the exact key and kept for a minute, as the
+ * cron asks once per academy. The default when Settings can't answer or holds a value out of
+ * range, so the reaper never stops for a settings outage.
+ */
+export async function sendingStuckMinutes(): Promise<number> {
+  const now = Date.now();
+  if (stuckMinutesCache && now - stuckMinutesCache.at < STUCK_MINUTES_TTL_MS)
+    return stuckMinutesCache.minutes;
+  let minutes = DEFAULT_SENDING_STUCK_MINUTES;
+  try {
+    const { values } = await settings.platformValues({ keys: [SENDING_STUCK_MINUTES_KEY] });
+    const v = values[SENDING_STUCK_MINUTES_KEY];
+    if (
+      typeof v === "number" &&
+      Number.isInteger(v) &&
+      v >= SENDING_STUCK_MINUTES_RANGE.min &&
+      v <= SENDING_STUCK_MINUTES_RANGE.max
+    )
+      minutes = v;
+  } catch (e) {
+    warn("sending stuck time not read; using the default", { error: errName(e) });
+    return minutes; // not cached: the next academy's turn asks again
+  }
+  stuckMinutesCache = { at: now, minutes };
+  return minutes;
+}
+
+/** Forget the cached stuck time (tests that change the platform value). */
+export function resetSendingStuckMinutesCache(): void {
+  stuckMinutesCache = null;
+}
 
 /** Commit "the provider is about to be called" for one delivery, outside the send's transaction. */
 async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<void> {
@@ -1992,7 +2075,8 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
 }
 
 /**
- * `sending` rows older than 15 minutes (the process died between the claim and the outcome):
+ * `sending` rows older than the platform's stuck time (`notifications.sending.stuckMinutes`,
+ * default 15 minutes; the process died between the claim and the outcome):
  *
  *   - a safeguarding notice the provider was never called for (`provider_call_at` is null) goes
  *     back to `queued` and is sent by the next cycle: an emergency alert must not wait for a
@@ -2004,12 +2088,11 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
  * the academy, the delivery ids and the counts only (never a recipient, a child or any text), so
  * whoever is on call is paged by the log alert. Returns how many rows were touched.
  */
-export async function reapInterruptedDeliveries(
-  tenantId: string,
-  now = new Date(),
-): Promise<number> {
-  const cutoff = new Date(now.getTime() - INTERRUPTED_AFTER_MS).toISOString();
+export async function reapInterruptedDeliveries(tenantId: string): Promise<number> {
+  // Both the claim time and this cutoff are the database's clock (ACA-1157).
+  const minutes = await sendingStuckMinutes();
   const tenant = fromPublicId("tenant", tenantId);
+  const stale = `updated_at < now() - make_interval(mins => ?::int)`;
   const safeguarding = `notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')`;
   const { requeued, failed } = await withTenant(
     await getOrm(),
@@ -2017,19 +2100,19 @@ export async function reapInterruptedDeliveries(
     async (em) => ({
       requeued: await em.execute<{ id: string }[]>(
         `UPDATE deliveries
-          SET status = 'queued', next_retry_at = NULL, updated_at = ?::timestamptz
-        WHERE tenant_id = ?::uuid AND status = 'sending' AND updated_at < ?::timestamptz
+          SET status = 'queued', next_retry_at = NULL, updated_at = now()
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND ${stale}
           AND provider_call_at IS NULL AND ${safeguarding}
         RETURNING id::text AS id`,
-        [now.toISOString(), tenant, cutoff],
+        [tenant, minutes],
       ),
       failed: await em.execute<{ id: string; safeguarding: boolean }[]>(
         `UPDATE deliveries
-          SET status = 'failed', next_retry_at = NULL, updated_at = ?::timestamptz,
+          SET status = 'failed', next_retry_at = NULL, updated_at = now(),
               last_error = 'interrupted: not retried automatically; check the provider, then retry'
-        WHERE tenant_id = ?::uuid AND status = 'sending' AND updated_at < ?::timestamptz
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND ${stale}
         RETURNING id::text AS id, (${safeguarding}) AS safeguarding`,
-        [now.toISOString(), tenant, cutoff],
+        [tenant, minutes],
       ),
     }),
   );

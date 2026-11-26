@@ -20157,6 +20157,8 @@
   "setting.notifications.smsCredentials.unifonic": "بيانات اعتماد Unifonic",
   "setting.notifications.smsCredentials.twilio": "بيانات اعتماد Twilio",
   "setting.notifications.smsCredentials.description": "حساب الرسائل النصية الخاص بأكاديميتك. تُحفظ مشفّرة ولا تُعرض مرة أخرى.",
+  "setting.notifications.sending.stuckMinutes": "المدة قبل اعتبار الإرسال متوقفًا",
+  "setting.notifications.sending.stuckMinutes.description": "بعد هذا العدد من الدقائق دون نتيجة، تتم تسوية الإرسال. يعود تنبيه السلامة الذي لم يستلمه المزوّد إلى قائمة الانتظار ويُرسَل؛ وما عدا ذلك يُعلَّم بأنه فشل ليتحقق منه شخص ويعيد المحاولة. من 5 إلى 30 دقيقة.",
   "setting.dashboard.layouts": "تخطيطات لوحات المعلومات",
   "setting.frontDesk.defaultBranch": "الموقع الافتراضي",
   "setting.frontDesk.defaultBranch.description": "الموقع الذي يفتح عليه الاستقبال. افتراضيًا، أول موقع يمكنك الوصول إليه.",

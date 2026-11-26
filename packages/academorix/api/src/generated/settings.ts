@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "157v6rz";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1c282tj";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -226,6 +226,7 @@ export type SettingKey =
   | "notifications.providers.sms.twilio.credentials"
   | "notifications.providers.sms.unifonic.credentials"
   | "notifications.quietHours"
+  | "notifications.sending.stuckMinutes"
   | "notifications.urgentAccountIgnoresQuietHours"
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
@@ -549,6 +550,7 @@ export interface SettingValues {
   "notifications.providers.sms.twilio.credentials": string | null;
   "notifications.providers.sms.unifonic.credentials": string | null;
   "notifications.quietHours": unknown;
+  "notifications.sending.stuckMinutes": number;
   "notifications.urgentAccountIgnoresQuietHours": boolean;
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
@@ -8957,6 +8959,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.sending.stuckMinutes": {
+    "key": "notifications.sending.stuckMinutes",
+    "module": "notifications",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.sending.stuckMinutes",
+    "description": "setting.notifications.sending.stuckMinutes.description",
+    "keywords": [
+      "sending",
+      "stuck",
+      "interrupted",
+      "delivery",
+      "retry",
+      "alert"
+    ],
+    "page": "platform",
+    "group": "delivery",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 30,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "notifications.urgentAccountIgnoresQuietHours": {
     "key": "notifications.urgentAccountIgnoresQuietHours",
     "module": "notifications",
@@ -13611,6 +13650,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "delivery",
+        "keys": [
+          "notifications.sending.stuckMinutes"
+        ]
+      },
+      {
         "id": "domains",
         "keys": [
           "domains.connect.providers"
@@ -14246,6 +14291,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.preferences.description",
   "setting.notifications.quietHours",
   "setting.notifications.quietHours.description",
+  "setting.notifications.sending.stuckMinutes",
+  "setting.notifications.sending.stuckMinutes.description",
   "setting.notifications.smsCredentials.description",
   "setting.notifications.smsCredentials.twilio",
   "setting.notifications.smsCredentials.unifonic",

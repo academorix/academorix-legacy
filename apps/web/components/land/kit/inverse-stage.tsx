@@ -14,10 +14,17 @@ import { useSyncExternalStore, type ComponentPropsWithoutRef } from "react";
  */
 function subscribe(onChange: () => void) {
   const mo = new MutationObserver(onChange);
-  mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  mo.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme"],
+  });
   return () => mo.disconnect();
 }
-const pageIsDark = () => document.documentElement.classList.contains("dark");
+// `data-theme="dark"` carries the dark tokens too (land.css 0b), so it counts as a dark page
+const pageIsDark = () => {
+  const root = document.documentElement;
+  return root.classList.contains("dark") || root.dataset.theme === "dark";
+};
 const serverSnapshot = () => false;
 
 export function InverseStage({

@@ -1,11 +1,23 @@
 /* Styles of the "orgs" area: the Enterprise page (`/enterprise`, boards LandEnterprise v2 P1–P3 and
-   PhoneP1–P4, canvas v43). A dark page (every band carries `.dark`) built from full-width bands,
-   one raised band colour and cards with a real edge and fill; no column guides, no decorative
-   hairlines. Tokens only; logical properties; everything inside @layer components.
-   Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
+   PhoneP1–P4, canvas v43). The page follows the visitor's theme (Light / Dark / System, ACA-2328;
+   it was a dark page until then) and is built from full-width bands, one raised band colour and
+   cards with a real edge and fill; no column guides, no decorative hairlines. One band is the
+   page's inverse stage (`en-stage`, the kit's InverseStage: Night on a light page, Paper on a dark
+   one, PAGE-TYPES 18), drawn as a panel by land.css 0d. Tokens only; logical properties;
+   everything inside @layer components. Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
 @layer components {
   /* ── the page: bands, the raised colour, cards ─────────────────────────────────────────────── */
+  /* the drop under a lifted card or a cut screen: soft ink on Paper, deep on Night (per scope, so a
+     captured dark screen on a light page keeps its own) */
+  :root,
+  .light {
+    --en-drop: color-mix(in oklch, var(--ink) 14%, transparent);
+  }
+  .dark {
+    --en-drop: oklch(0 0 0 / 0.5);
+  }
   .en-band,
+  .en-stage,
   .en-next {
     --en-raised: color-mix(in oklch, var(--surface) 62%, var(--background));
     --en-edge: color-mix(in oklch, var(--border) 78%, transparent);
@@ -13,11 +25,13 @@
     background: var(--background);
     color: var(--foreground);
   }
-  .en-band {
+  .en-band,
+  .en-stage {
     padding: 64px var(--ld-gutter);
   }
   @media (min-width: 768px) {
-    .en-band {
+    .en-band,
+    .en-stage {
       padding-block: clamp(80px, 7.8vw, 112px);
     }
   }
@@ -28,6 +42,10 @@
   .en-band.flush-b {
     padding-block-end: 0;
     overflow: hidden;
+  }
+  /* the stage is a panel (land.css 0d clips it): only its bottom space goes */
+  .en-stage.flush-b {
+    padding-block-end: 0;
   }
   .en-band.no-top {
     padding-block-start: 0;
@@ -315,7 +333,7 @@
     background: var(--surface);
     box-shadow:
       inset 0 0 0 1px color-mix(in oklch, var(--mark) 55%, transparent),
-      0 24px 48px -16px oklch(0 0 0 / 0.55);
+      0 24px 48px -16px var(--en-drop);
   }
   .en-grp::before {
     content: "";
@@ -718,7 +736,7 @@
     }
   }
 
-  /* ── the raised band: three statements, then screens cut by the band's bottom edge ────────── */
+  /* ── the inverse stage: three statements, then screens cut by the stage's bottom edge ─────── */
   .en-says {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1341,7 +1359,7 @@
     background: var(--background);
     box-shadow:
       0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
-      0 16px 32px -8px oklch(0 0 0 / 0.5);
+      0 16px 32px -8px var(--en-drop);
   }
   @media (min-width: 768px) {
     .en-crop {
@@ -1703,7 +1721,7 @@
     font-family: var(--font-arabic);
   }
 
-  /* ── the end: previous / next on the page's dark ground ──────────────────────────────────────── */
+  /* ── the end: previous / next on the page's ground ─────────────────────────────────────────── */
   .en-next {
     border-top: 1px solid var(--separator);
   }

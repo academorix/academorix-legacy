@@ -1,9 +1,11 @@
 /* Styles of the "oversight" area: the Academorix Oversight page (`/oversight`, boards
-   LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43). A dark page (every section carries `.dark`) with
-   hairline column guides, in the Enterprise page's language. Tokens only; logical properties;
-   everything inside @layer components. Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
+   LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43), in the Enterprise page's language.
+   The page follows the visitor's theme (Light / Dark / System, ACA-2328; it was a dark page until
+   then), with one inverse stage ("Know", `.ov-stage`: Night on a light page, Paper on a dark
+   one). Tokens only; logical properties; everything inside @layer components.
+   Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
 @layer components {
-  /* ── the page frame: dark sections, no guides, no rule between sections ──────────────── */
+  /* ── the page frame: sections on the page's ground, no guides, no rule between sections ─ */
   .ov-sec {
     /* the space between the column's edge and the window's edge: what a stage, a shelf or a picture
        that bleeds off the column adds to its margin (PAGE-TYPES 20) */
@@ -1061,7 +1063,7 @@
     font-size: 15px;
   }
 
-  /* the one inverse stage: a Paper panel on the dark page (the panel itself is land.css 0d) */
+  /* the one inverse stage, in the opposite tone of the page (the panel itself is land.css 0d) */
   .ov-stage {
     padding: 48px var(--ld-gutter);
     overflow: clip;
@@ -1215,11 +1217,6 @@
     box-shadow: 0 24px 48px -24px color-mix(in oklch, var(--ink) 40%, transparent);
   }
 
-  /* the page is dark by rule: the ground between a panel and the window (the Paper stage, the slab)
-     is Night too, not the visitor's theme */
-  #main:has(> .ov-hero) {
-    background: var(--night);
-  }
   .ov-slab .ov-form [type="submit"] {
     background: var(--ink);
     color: var(--chalk);

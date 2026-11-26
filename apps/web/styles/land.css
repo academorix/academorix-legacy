@@ -146,8 +146,8 @@
    band is the exception in dark: it is drawn as a lifted `surface` panel with a `border` hairline (the
    card studio's gradient stays inside it).
    Not panels: a hero (the header and the hero are one surface, PAGE-TYPES 11), the first section
-   of a page, and the Oversight / Enterprise bands: those are dark pages by rule, every band is
-   the ground itself, so there is nothing to float on.
+   of a page, and the Oversight / Enterprise bands (`.ov-sec`, `.en-band`): each is the page's
+   ground itself, in the visitor's theme (ACA-2328); their one inverse stage is a panel.
    The header (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
    context (overflow: clip does not make one), so panels scroll under them. The stuck header reads
    the tone of the panel under it (shell/stage-tone.ts); between two panels it reads the page ground.

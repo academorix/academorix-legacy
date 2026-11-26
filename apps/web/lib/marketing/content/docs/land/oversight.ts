@@ -1,7 +1,8 @@
 /**
  * Documents of the "oversight" area in the 2026-11 redesign (part of the local snapshot, the seed
  * of the Sanity dataset): the Academorix Oversight page `/oversight` (boards LandOversightP1–P3,
- * phone LandOversightPhoneP1–P4), a dark page for sports authorities and federations, in beta by
+ * phone LandOversightPhoneP1–P4), for sports authorities and federations in the visitor's theme
+ * (ACA-2328), in beta by
  * invitation. It replaces `/solutions/sports-authorities` (the redirect is the foundation's); no
  * earlier document had this slug.
  *

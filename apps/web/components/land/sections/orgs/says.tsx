@@ -1,7 +1,8 @@
 /**
- * The raised band under the hero (`entSays`, LandEnterprise v2 P1 / PhoneP1–P2): three statements
+ * The page's one inverse stage, under the hero (`entSays`, LandEnterprise v2 P1 / PhoneP1–P2;
+ * Night on a light page, Paper on a dark page, ACA-2328): three statements
  * in place of figures, a sample-data caption, then the organization home and the command centre,
- * each with its caption above and its frame cut by the band's bottom edge (light frame, tray, no
+ * each with its caption above and its frame cut by the stage's bottom edge (light frame, tray, no
  * bar). Tablets keep the organization home alone; phones its narrower screen, cut on two edges.
  */
 import { Shot } from "../../kit/shot";
@@ -36,7 +37,7 @@ export function EntSays({ section, site }: SectionProps<EntSaysSection>) {
   const words = site.settings.land.status;
   const [home, centre] = section.screens;
   return (
-    <EntSec flushBottom label={section.label} raised>
+    <EntSec flushBottom inverse label={section.label} raised>
       <div className="en-says">
         {section.says.map((s) => (
           <div key={s.title} className="en-say">

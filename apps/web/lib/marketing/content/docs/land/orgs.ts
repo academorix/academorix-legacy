@@ -1,7 +1,8 @@
 /**
  * Documents of the "orgs" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset): the Enterprise page `/enterprise` (boards LandEnterprise v2 P1–P3, phone
- * PhoneP1–P4, canvas v43), a dark page for academy groups, federations and authorities. It replaces
+ * PhoneP1–P4, canvas v43), for academy groups, federations and authorities, in the visitor's theme
+ * (ACA-2328). It replaces
  * `/solutions/academy-groups` (a permanent redirect in next.config.mjs); no earlier document had
  * this slug.
  *

@@ -4,7 +4,8 @@
  * (`../registry.tsx` via `../areas.ts`) spreads this map.
  *
  * The page's shared trust types (`trustQa`, `trustClosing`) stay in `../trust`; the verification
- * mark (`./mark.tsx`) is drawn here and used by both.
+ * mark (`./mark.tsx`) and the closing band's certificate (`./seal.tsx`) are drawn here and used by
+ * both.
  */
 import type { ComponentType } from "react";
 
@@ -13,6 +14,7 @@ import { VerifyChecks } from "./checks";
 import { VerifyHero } from "./hero";
 import { VerifyLifecycle } from "./lifecycle";
 import { VerifyMarks } from "./marks";
+import { VerifyMeaning } from "./meaning";
 import { VerifyPlaces } from "./places";
 import { VerifyPromises } from "./promises";
 
@@ -25,4 +27,5 @@ export const SECTIONS: Record<string, Any> = {
   verifyLifecycle: VerifyLifecycle as Any,
   verifyPromises: VerifyPromises as Any,
   verifyPlaces: VerifyPlaces as Any,
+  verifyMeaning: VerifyMeaning as Any,
 };

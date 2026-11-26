@@ -274,7 +274,7 @@ export const STRINGS: Record<string, string> = {
     "انقر على أي علامة أو انتقل إليها. فهي تقول ما الذي فُحص، ومن أكّده ومتى، وماذا يعني لك. ولا تُظهر مستندًا أو رقمًا أبدًا.",
   "Example: the Verified academy popover": "مثال: النافذة المنبثقة لعلامة «أكاديمية موثّقة»",
   "Academorix has checked Elite Sports Academy and checks it again every year.":
-    "فحصت Academorix Elite Sports Academy وتعيد فحصها كل عام.",
+    "فحصت Academorix أكاديمية Elite Sports Academy وتعيد فحصها كل عام.",
   "What was checked": "ما الذي فُحص",
   "A valid business licence": "رخصة تجارية سارية",
   "A named safeguarding lead and deputy": "مسؤول حماية ونائبه مُسمّيان",

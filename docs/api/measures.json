@@ -783,7 +783,7 @@
    },
    "ceremony": {
     "apiError": 1,
-    "can": 29,
+    "can": 32,
     "coded": 70,
     "defineEndpoint": 0,
     "fromPublicId": 5,

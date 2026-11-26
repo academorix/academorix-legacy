@@ -82,6 +82,12 @@ export interface RefundChangedV1 {
   creditNoteNumber?: string | null;
   /** card | wallet | cash | bank_transfer | card_terminal (see RefundDestination in the domain). */
   destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
+  /**
+   * Additive (F-03): the refund's scope path, its invoice's else its order's, so a consumer that
+   * lists refunds (the front desk's approvals inbox) shows each one only to staff of that scope.
+   * Absent on events published before it existed.
+   */
+  scopePath?: string | null;
   /** `amount` in the reporting currency at the refund's frozen rate. */
   reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
   occurredAt: string;

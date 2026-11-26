@@ -532,6 +532,12 @@ export async function refundEvent(
   const creditNote = r.creditNoteId
     ? await tx.em.findOne(CreditNoteRow, { id: r.creditNoteId as never })
     : null;
+  // F-03: the refund's scope (its invoice's, else its order's) travels with the event.
+  const scopeOf = r.invoiceId
+    ? await tx.em.findOne(InvoiceRow, { id: r.invoiceId as never })
+    : r.orderId
+      ? await tx.em.findOne(OrderRow, { id: r.orderId as never })
+      : null;
   return {
     version: 1 as const,
     dedupeKey: `refund-${kind}:${r.id}`,
@@ -544,6 +550,7 @@ export async function refundEvent(
     payerUserId: r.payerUserId,
     amount: money(r.amountMinor, r.currency),
     destination: r.destination as RefundDestination,
+    scopePath: scopeOf?.scopePath ?? null,
     reporting: fx
       ? {
           currency: fx.currency,

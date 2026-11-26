@@ -16,7 +16,7 @@ Branch `fix/aca-2132-ai-provider-default-2026-11-26`, restacked on 26 Nov onto `
 | | Piece | Where | State |
 |---|---|---|---|
 | P2 | the platform provider default follows the Encore environment while `ai.provider.default` is unset; an explicit value is Ops' choice; a typo is the Claude API | `services/platform/ai/provider-policy.ts` (`environmentDefaultProvider`, `defaultProviderFrom`), `api.ts` `providerFlags()`, `provider-policy.test.ts` | commit `343efcc7ab` |
-| P4 | runbook: provider per environment, Ops flag steps, owner steps for the `AnthropicApiKey` sync (`env=production-gcp`) and Anthropic credit before production `ai.engine` goes on | `docs/runbooks/ai-launch-switch-on.md` | commit `b6f25163bc` |
+| P4 | runbook: provider per environment, Ops flag steps, owner steps for the `AnthropicApiKey` sync (`env=production-gcp`) and Anthropic credit before production `ai.engine` goes on | `docs/runbooks/ai-provider-per-environment.md` (renamed 26 Nov from `ai-launch-switch-on.md`: that name is the 797-line switch-on runbook already on `feat/ai-day1-2026-11-18`, so the same name would clash when that branch boards) | commit `b6f25163bc`, renamed in the next commit |
 | P1 | the US$ 200 cap counts both providers (one ledger, `ai_usage.cost_micros`) | test `platform-spend.test.ts` on `feat/ai-day1-2026-11-18` (commit `7c124be9fa`): the cap code is only on that branch, not on main | test written, not run |
 | P5 | staging unchanged (Bedrock default) | none | covered by P2's test |
 

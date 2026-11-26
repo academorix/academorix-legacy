@@ -593,8 +593,11 @@ export interface NotificationPayloads {
     new_sign_in: { device: string; at: Iso };
     password_changed: { at: Iso };
     access_changed: { summary: string };
-    /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
-    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
+    /**
+     * The academy's trial (`trialDays` long, 15 by default) reached day 10 or 14 (to
+     * `settings.billing.manage` holders).
+     */
+    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso; trialDays: number };
     /**
      * The Academorix subscription stayed unpaid: the academy turned read-only for staff, or was
      * suspended (row 2.71, D-10; to `settings.billing.manage` holders). Paying restores it.

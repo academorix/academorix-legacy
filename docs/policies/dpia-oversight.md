@@ -100,6 +100,9 @@ European region** (open question 6).
   never written to the device. Storage holds ciphertext plus the entry's id, key id, official id and sealing
   time. Another official's sealed entries on a shared device are deleted 14 days after sealing. The app
   stays on sample data until its own outbox uses this vault and `services/oversight` issues the key.
+  On a shared phone (IN-6) the signed-in official is told how many sealed items of another official wait and
+  the day they are deleted, never whose they are or what they hold; they can discard them sooner, unread, only
+  after a step-up (`security_setting`), and their own items stay.
 - **The authority as a cross-tenant way in** (ADR 0030). An authority principal has no tenant. It reads only
   what academies report as aggregates and what an academy shares for an approved request; it never reads an
   academy's own database, and an academy never sees another academy's data.

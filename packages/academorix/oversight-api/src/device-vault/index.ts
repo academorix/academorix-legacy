@@ -1,3 +1,4 @@
+import type { AuthLevel, StepUpPurpose } from "../contracts/auth";
 import type { InspectorDeviceKey } from "../contracts/field";
 
 /*
@@ -13,6 +14,12 @@ import type { InspectorDeviceKey } from "../contracts/field";
  * A shared tablet may hold entries another official sealed. They stay sealed (this official's key
  * cannot open them) and wait for their owner to sign in and send them, but never longer than
  * `OTHER_OFFICIAL_MAX_AGE_DAYS`: past it a sweep deletes them.
+ *
+ * On a shared phone the signed-in official is told (IN-6): how many items of another official wait,
+ * that only their owner can send them by signing in on this phone, and the day they are deleted
+ * (`othersOnDevice`). The official may discard them sooner, never read or send them, and only
+ * within a step-up window (`discardOthers`, purpose `DISCARD_OTHERS_STEP_UP`): the server's own
+ * answer (`authLevel`, `stepUpUntil` of the session) decides, never a flag of the screen.
  *
  * Plain WebCrypto (`crypto.subtle`): the browser, the native webview and Node 20+.
  */
@@ -55,7 +62,9 @@ export type DeviceVaultErrorCode =
   /** The entry was changed, cut short or is not an entry at all. */
   | "unreadable"
   /** The platform has no WebCrypto. Nothing is kept unencrypted instead. */
-  | "no_crypto";
+  | "no_crypto"
+  /** Discarding another official's items needs a step-up first (`DISCARD_OTHERS_STEP_UP`). */
+  | "step_up_required";
 
 export class DeviceVaultError extends Error {
   readonly code: DeviceVaultErrorCode;
@@ -199,6 +208,57 @@ export function sweepEntries(
   return { kept, dropped };
 }
 
+/** What the signed-in official is told about another official's items on this device (IN-6). */
+export interface OthersOnDevice {
+  /** How many entries of another official wait sealed. */
+  count: number;
+  /** How many officials they belong to. Never who: the device does not say. */
+  officials: number;
+  /** ISO time the oldest was sealed, or `null` when none wait. */
+  oldestSealedAt: string | null;
+  /** ISO time the oldest is deleted by the sweep, or `null` when none wait. */
+  deletesAt: string | null;
+}
+
+/** Why the discard asks for a step-up: removing another official's records from a device. */
+export const DISCARD_OTHERS_STEP_UP: StepUpPurpose = "security_setting";
+
+/** The session's own step-up state, as the server answered it (`session.auth`). */
+export interface StepUpProof {
+  authLevel: AuthLevel;
+  stepUpUntil: string | null;
+  /** The server's clock of that answer; the window is read in it, not the device's clock. */
+  serverNow: string;
+}
+
+/** Whether a session's answer allows the discard now: elevated, and the window not over. */
+export function stepUpCounts(proof: StepUpProof | null | undefined): boolean {
+  if (!proof || proof.authLevel !== "elevated" || !proof.stepUpUntil) return false;
+  const until = Date.parse(proof.stepUpUntil);
+  const now = Date.parse(proof.serverNow);
+  return !Number.isNaN(until) && !Number.isNaN(now) && until > now;
+}
+
+/** Sums up the entries of another official among stored entries (already swept). */
+export function othersOnDevice(
+  entries: readonly SealedEntry[],
+  officialId: string,
+): OthersOnDevice {
+  const others = entries.filter((e) => e.officialId !== officialId);
+  if (!others.length) return { count: 0, officials: 0, oldestSealedAt: null, deletesAt: null };
+  const oldest = others.reduce((a, b) =>
+    Date.parse(a.sealedAt) <= Date.parse(b.sealedAt) ? a : b,
+  );
+  return {
+    count: others.length,
+    officials: new Set(others.map((e) => e.officialId)).size,
+    oldestSealedAt: oldest.sealedAt,
+    deletesAt: new Date(
+      Date.parse(oldest.sealedAt) + OTHER_OFFICIAL_MAX_AGE_DAYS * DAY_MS,
+    ).toISOString(),
+  };
+}
+
 /** The outbox on this device for the signed-in official. */
 export interface DeviceOutbox {
   /** Seals and keeps an entry; an entry with the same id is replaced. */
@@ -209,6 +269,14 @@ export interface DeviceOutbox {
   remove(id: string): void;
   /** How many entries of another official wait sealed on this device. */
   othersWaiting(): number;
+  /** What the official is told about them: count, how many officials, when they are deleted. */
+  others(): OthersOnDevice;
+  /**
+   * Deletes every entry of another official from this device, unread. Throws
+   * `step_up_required` unless the session's answer shows a step-up that still counts. Answers how
+   * many were deleted. The official's own entries stay.
+   */
+  discardOthers(proof: StepUpProof | null | undefined): number;
   /** Whether the entries reach storage (false: blocked storage, they last for this page). */
   readonly persisted: boolean;
   /** Deletes the whole outbox from the device (the account's erase, a reset of the device). */
@@ -279,6 +347,20 @@ export function openDeviceOutbox(
     },
     othersWaiting() {
       return read().filter((e) => !isOwnEntry(key, e)).length;
+    },
+    others() {
+      return othersOnDevice(read(), key.officialId);
+    },
+    discardOthers(proof) {
+      if (!stepUpCounts(proof))
+        throw new DeviceVaultError(
+          "step_up_required",
+          "Confirm it is you before discarding another official's items.",
+        );
+      const all = read();
+      const kept = all.filter((e) => e.officialId === key.officialId);
+      write(kept);
+      return all.length - kept.length;
     },
     get persisted() {
       return persisted;

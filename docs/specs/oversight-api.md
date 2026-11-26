@@ -536,6 +536,17 @@ Details the server must honour:
   those four fields only. Entries another official sealed on a shared device stay sealed and are
   deleted 14 days after they were sealed (`OTHER_OFFICIAL_MAX_AGE_DAYS`); the official's own
   entries are kept until sent.
+- **Another official's items on a shared phone (IN-6, the lead's yes of 19 Nov 2026).** The
+  outbox tells the signed-in inspector how many sealed items of another official wait on the
+  device, how many officials they belong to (never who), that only their owner can send them by
+  signing in on that device, and the day the oldest is deleted (`others()`, `othersOnDevice`).
+  The inspector may discard them sooner, unread and unsent, with `discardOthers(proof)`: it
+  deletes every entry of another official and keeps the inspector's own, and refuses with
+  `step_up_required` unless the session's own answer (`auth.authLevel` `elevated` and
+  `auth.stepUpUntil` after `auth.serverNow`) shows a step-up that still counts. The step-up's
+  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). Nothing reaches the
+  server: the discard is a device action, and the step-up sheet asks the person to press again
+  rather than discarding behind their back.
 - **Photos are of places.** A photo is kept only when the device's check finds no person in it;
   otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
   attachment names children is `blocked`: not opened, not kept, and the academy is told to send a

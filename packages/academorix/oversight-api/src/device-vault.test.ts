@@ -7,6 +7,8 @@ import {
   openDeviceOutbox,
   openEntry,
   sealEntry,
+  othersOnDevice,
+  stepUpCounts,
   sweepEntries,
   type SealedEntry,
   type VaultStorage,
@@ -188,6 +190,71 @@ describe("the device outbox", () => {
     await memoryOnly.put("answers", ANSWER);
     expect(memoryOnly.persisted).toBe(false);
     expect((await memoryOnly.list()).map((e) => e.id)).toEqual(["answers"]);
+  });
+
+  it("tells the signed-in official about another official's items and when they go", async () => {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    const third = await given("off_3", 5);
+    await openDeviceOutbox(storage, first, { now: () => NOW }).put("report", { s: 1 });
+    await openDeviceOutbox(storage, third, {
+      now: () => new Date(NOW.getTime() + DAY),
+    }).put("note", { s: 2 });
+
+    const second = await given("off_2", 9);
+    const outbox = openDeviceOutbox(storage, second, {
+      now: () => new Date(NOW.getTime() + 2 * DAY),
+    });
+    await outbox.put("mine", ANSWER);
+    expect(outbox.others()).toEqual({
+      count: 2,
+      officials: 2,
+      oldestSealedAt: NOW.toISOString(),
+      deletesAt: new Date(NOW.getTime() + 14 * DAY).toISOString(),
+    });
+    expect(JSON.stringify(outbox.others())).not.toContain("off_");
+    expect(othersOnDevice([], "off_2")).toEqual({
+      count: 0,
+      officials: 0,
+      oldestSealedAt: null,
+      deletesAt: null,
+    });
+  });
+
+  it("discards another official's items only inside a step-up window, keeping the official's own", async () => {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    await openDeviceOutbox(storage, first, { now: () => NOW }).put("report", { s: 1 });
+    const second = await given("off_2", 9);
+    const outbox = openDeviceOutbox(storage, second, { now: () => NOW });
+    await outbox.put("mine", ANSWER);
+
+    const standard = {
+      authLevel: "standard" as const,
+      stepUpUntil: null,
+      serverNow: NOW.toISOString(),
+    };
+    const lapsed = {
+      authLevel: "elevated" as const,
+      stepUpUntil: new Date(NOW.getTime() - 1000).toISOString(),
+      serverNow: NOW.toISOString(),
+    };
+    for (const proof of [null, undefined, standard, lapsed]) {
+      expect(stepUpCounts(proof)).toBe(false);
+      const refused = await failure(async () => outbox.discardOthers(proof));
+      expect((refused as DeviceVaultError).code).toBe("step_up_required");
+    }
+    expect(outbox.othersWaiting()).toBe(1);
+
+    const elevated = {
+      authLevel: "elevated" as const,
+      stepUpUntil: new Date(NOW.getTime() + 600_000).toISOString(),
+      serverNow: NOW.toISOString(),
+    };
+    expect(outbox.discardOthers(elevated)).toBe(1);
+    expect(outbox.others().count).toBe(0);
+    expect((await outbox.list()).map((e) => e.id)).toEqual(["mine"]);
+    expect(outbox.discardOthers(elevated)).toBe(0);
   });
 
   it("forgets the whole outbox", async () => {

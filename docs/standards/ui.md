@@ -2304,7 +2304,9 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
   person just did, never for something to read later (5e notice table). Read by screen readers through a polite
-  live region without moving focus.
+  live region without moving focus. On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  it fills in each toast's duration from its variant and action (`lib/toast-rules.ts`: danger `'persistent'`, a
+  toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");

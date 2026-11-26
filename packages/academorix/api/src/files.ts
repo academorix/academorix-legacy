@@ -145,6 +145,8 @@ export interface FilesApi {
       sizeBytes: number;
       /** Hex SHA-256 of the bytes, when the client could compute it. */
       sha256?: string | null;
+      /** A voice note's length in whole seconds (message attachments only, 1 to 300). */
+      durationSeconds?: number | null;
     },
   ): Promise<{
     file: StoredFileView;
@@ -365,6 +367,11 @@ export interface UploadOptions {
   signal?: AbortSignal;
   /** One key per intent; a retry of a failed upload is a new intent. */
   idempotencyKey?: string;
+  /**
+   * A voice note's length in whole seconds (MSG-6: recorded in the console). Only a message
+   * upload may carry audio; the files service checks type, size (5 MB) and length (5 min) again.
+   */
+  durationSeconds?: number;
   /** Test seams. */
   put?: PutBytes;
   hash?: (blob: Blob) => Promise<string | null>;
@@ -392,8 +399,11 @@ export async function uploadFileVia(
   const name = file.name.trim();
   const sha256 = await (opts.hash ?? sha256Hex)(file);
   const why = validateFile(
-    { name, mime, sizeBytes: file.size, sha256 },
-    { allowSvg: opts.allowSvg === true && opts.purpose === "brand_logo" },
+    { name, mime, sizeBytes: file.size, sha256, durationSeconds: opts.durationSeconds ?? null },
+    {
+      voice: opts.purpose === "message",
+      allowSvg: opts.allowSvg === true && opts.purpose === "brand_logo",
+    },
   );
   if (why) throw new ApiError("invalid_argument", why);
   aborted();
@@ -405,6 +415,7 @@ export async function uploadFileVia(
     mime,
     sizeBytes: file.size,
     sha256,
+    ...(opts.durationSeconds != null ? { durationSeconds: opts.durationSeconds } : {}),
   });
   aborted();
   // M11: the same file was uploaded and checked moments ago: nothing to send or scan again.

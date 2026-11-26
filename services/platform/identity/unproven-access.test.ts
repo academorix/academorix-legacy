@@ -479,6 +479,40 @@ describe("after the purge the person sets a password themselves", () => {
   });
 });
 
+describe("an invitee who resets their password before their first sign-in link keeps it", () => {
+  it("invite, reset, then the sign-in link: verified by the reset, the chosen password still signs in", async () => {
+    const address = email("invite-reset");
+    await identity.createUser({
+      email: address,
+      name: "Omar Saleh",
+      password: null,
+      givenName: "Omar",
+      familyName: "Saleh",
+      verified: false,
+    });
+    expect((await userOf(address))?.emailVerified).toBe(false);
+
+    expect(await identity.forgotPassword({ email: address })).toEqual({ status: "reset_sent" });
+    const token = new URL(devOutboxEntry(address)!.url).searchParams.get("token")!;
+    const chosen = throwaway("invitee");
+    expect(await identity.resetPassword({ token, newPassword: chosen })).toEqual({
+      status: "password_reset",
+    });
+    // The reset link was mailed to the address: completing it proves the mailbox.
+    expect((await userOf(address))?.emailVerified).toBe(true);
+    expect(await marksFor(address)).toBe(0);
+    expect(await signsIn(address, chosen)).toBe(true);
+
+    await getAuth().api.signInMagicLink({
+      body: { email: address, callbackURL: CALLBACK },
+      headers: new Headers(),
+    });
+    await openLastLink(address);
+    expect(await credentialCount(address)).toBe(1);
+    expect(await signsIn(address, chosen)).toBe(true);
+  });
+});
+
 describe("an invite purges an unverified account even when it already has a person", () => {
   it("createUser's early return for an existing person does not skip the purge", async () => {
     const address = email("person-purge");

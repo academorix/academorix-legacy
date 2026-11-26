@@ -340,7 +340,7 @@ export const createUser = api(
         emailVerified: boolean;
       }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
       // An account that exists but was never verified may have been made by someone else with a
-      // password of their own (open sign-up, ACA-2430). An invite proves nothing about who made it,
+      // password of their own (wherever sign-up is open, ACA-2430). An invite proves nothing about who made it,
       // and the invitee confirms the address next (their own link, or by us), so nothing from before
       // may survive: purged here, BEFORE the early return below, so an unverified account that
       // already has a person is purged too.

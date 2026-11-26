@@ -56,7 +56,7 @@
 - **The sign-up nonce cookie has limits, and they are intended** (ACA-2430, `unproven-access.ts`): a
   password survives verification only when the click comes from the browser that signed up. Everything
   else purges, and the person (still signed in by the link) sets a password with a sign-in link or
-  "Forgot password?". Where that bites: (1) **dev and preview**, where the console (workers.dev) calls
+  "Forgot password?". Where that bites: (1) **cross-site hosts** (dev and preview, should sign-up ever be opened there; today it is open only in local and test), where the console (workers.dev) calls
   the API (encr.app) cross-site, the `SameSite=Lax` cookie is dropped by the browser, so testers there
   always lose their password at verification (staging and production are same-site: the API and console
   share `academorix.com` / `academorix.online`, and the production cookie is `Domain=academorix.com`; the

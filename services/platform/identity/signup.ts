@@ -229,7 +229,7 @@ export interface SignupAvailabilityResponse {
 }
 
 export const signupAvailability = api(
-  // Public on purpose: the sign-up screens show the invite-only message when closed (never, today).
+  // Public on purpose: the sign-up screens show the invite-only message when closed (staging and production).
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
   async (): Promise<SignupAvailabilityResponse> => ({
     open: signupAllowed(),

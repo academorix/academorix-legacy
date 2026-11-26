@@ -63,6 +63,7 @@ import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./tur
 import {
   claimOwnVerification,
   clearOwnVerification,
+  markOwnVerification,
   ownVerificationPlugin,
 } from "./unproven-access";
 
@@ -336,6 +337,17 @@ function create(
       // Security alert: the reset link was used. The mailer swallows delivery failures, so the
       // reset itself never fails on email.
       onPasswordReset: async ({ user }) => {
+        // A completed reset proves the mailbox (the link was mailed there), so it verifies an
+        // unverified address with its own mark: the password just chosen survives the
+        // unproven-access trigger. Without this an invitee who reset before their first sign-in
+        // link lost that password when the link verified the address (review B, ACA-2430).
+        // Every earlier session is already revoked (`revokeSessionsOnPasswordReset`).
+        if (!user.emailVerified) {
+          await markOwnVerification(user.id);
+          await db.exec`
+            UPDATE "user" SET "emailVerified" = true, "updatedAt" = now()
+             WHERE id = ${user.id} AND "emailVerified" = false`;
+        }
         const at = new Date();
         await sendAuthEmail({
           to: user.email,

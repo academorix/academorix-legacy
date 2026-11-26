@@ -52,7 +52,7 @@ const copy = bilingual({
     invitedYou: "Invited you",
     steps: (p: StaffInviteEmailProps) => [
       `Accept the invite within ${p.expiresInDays} days.`,
-      "Sign in, or create your account, with this email address. If you started signing up before, use a sign-in link or “Forgot password?” — an earlier unconfirmed password is not kept.",
+      "Sign in, or create your account, with this email address.",
       `You join ${p.academy.name} as ${word("en", p)}.`,
     ],
     cta: "Accept the invite",
@@ -73,7 +73,7 @@ const copy = bilingual({
     invitedYou: "صاحب الدعوة",
     steps: (p: StaffInviteEmailProps) => [
       `اقبل الدعوة خلال ${p.expiresInDays} أيام.`,
-      "سجّل الدخول، أو أنشئ حسابك، بعنوان البريد الإلكتروني هذا. إن كنت بدأت التسجيل من قبل فاستخدم رابط تسجيل الدخول أو «نسيت كلمة المرور؟» — لا تُحفظ كلمة مرور سابقة لم يتم تأكيدها.",
+      "سجّل الدخول، أو أنشئ حسابك، بعنوان البريد الإلكتروني هذا.",
       `تنضم إلى ${p.academy.name} بصفة ${word("ar", p)}.`,
     ],
     cta: "قبول الدعوة",
@@ -94,7 +94,7 @@ const copy = bilingual({
     invitedYou: "Приглашает вас",
     steps: (p: StaffInviteEmailProps) => [
       `Примите приглашение в течение ${p.expiresInDays} дней.`,
-      "Войдите или создайте учётную запись с этим адресом электронной почты. Если вы уже начинали регистрацию, воспользуйтесь ссылкой для входа или «Забыли пароль?» — прежний неподтверждённый пароль не сохраняется.",
+      "Войдите или создайте учётную запись с этим адресом электронной почты.",
       `Вы присоединитесь к ${p.academy.name} как ${word("ru", p)}.`,
     ],
     cta: "Принять приглашение",

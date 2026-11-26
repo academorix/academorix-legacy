@@ -29,6 +29,7 @@ import {
   renderEmail,
   type Academy,
   type AcademyContact,
+  type EmailCopy,
   type EmailLocale,
   type EventNoticeKind,
   type RenderedEmail,
@@ -58,7 +59,13 @@ import { DEFAULT_SENDING_STUCK_MINUTES, SENDING_STUCK_MINUTES_RANGE } from "./se
 import { fixedTextWording, managedQuotaReached, unmetered } from "./quota";
 import { MESSAGE_LINK_DAYS, shorten } from "./short-links";
 import { renderCopy } from "./copy";
-import { DEFAULT_TIME_ZONE, familyCopy, hasFamilyCopy, type FamilyContext } from "./family-copy";
+import {
+  DEFAULT_TIME_ZONE,
+  familyCopy,
+  hasFamilyCopy,
+  inLocale,
+  type FamilyContext,
+} from "./family-copy";
 import { staffCopy } from "./templates";
 import { smsText, textNotice } from "./text-copy";
 import { financeEmailPolicyFrom } from "./finance-email";
@@ -715,8 +722,9 @@ function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   );
 }
 
-const FAMILY = { en: "your family", ar: "عائلتك", ru: "ваша семья" } as const;
-const CHILD = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" } as const;
+// English is what a language without its own words reads (ACA-2072).
+const FAMILY: EmailCopy<string> = { en: "your family", ar: "عائلتك", ru: "ваша семья" };
+const CHILD: EmailCopy<string> = { en: "your child", ar: "طفلك", ru: "ваш ребёнок" };
 
 /**
  * The email for a notification: a purpose-built template where one fits, else the announcement
@@ -967,7 +975,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        athleteName: str(d.athleteName) ?? inLocale(FAMILY, locale),
         amount: money(d, digits),
         // Billing day 1 (item 10, review L3): the due date before it is overdue ("due soon",
         // "due today"); the "Pay by" day (due + grace) only once it is overdue — as the push says.
@@ -985,7 +993,7 @@ export async function emailFor(
         ...frame,
         payerFirstName: first,
         invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        athleteName: str(d.athleteName) ?? inLocale(FAMILY, locale),
         amount: money(d, digits),
         reason:
           str(d.reason) ??
@@ -1039,7 +1047,7 @@ export async function emailFor(
       return renderEmail("session-change", {
         ...frame,
         change: n.kind === "session_cancelled" ? "cancelled" : "moved",
-        athleteName: str(d.athleteName) ?? CHILD[locale],
+        athleteName: str(d.athleteName) ?? inLocale(CHILD, locale),
         sessionTitle: String(d.title ?? n.title),
         when: String(d.startsAt ?? ""),
         previousWhen: str(d.previousStartsAt),
@@ -1060,7 +1068,7 @@ export async function emailFor(
             : n.kind === "document_rejected"
               ? "rejected"
               : "signature",
-        athleteFirstName: str(d.athleteFirstName) ?? CHILD[locale],
+        athleteFirstName: str(d.athleteFirstName) ?? inLocale(CHILD, locale),
         documentLabel: str(d.documentLabel) ?? n.title,
         dateLabel:
           n.kind === "document_expiring"
@@ -1075,7 +1083,7 @@ export async function emailFor(
     case "safeguarding.pickup_notice":
       return renderEmail("pickup-notice", {
         ...frame,
-        athleteName: str(d.athleteFirstName) ?? CHILD[locale],
+        athleteName: str(d.athleteFirstName) ?? inLocale(CHILD, locale),
         collectedBy: String(d.pickupBy ?? ""),
         at: str(d.localTime) ?? String(d.at ?? "").slice(11, 16),
         url,

@@ -1882,7 +1882,7 @@ async function claimDue(
          SELECT id, status, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
           ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
-       UPDATE deliveries d SET status = 'sending', updated_at = ?::timestamptz
+       UPDATE deliveries d SET status = 'sending', updated_at = ?::timestamptz, provider_call_at = NULL
          FROM due WHERE d.id = due.id
        RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
       params,
@@ -1935,6 +1935,10 @@ export async function dispatchDue(
             await em.flush();
             return false;
           }
+          // A safeguarding notice marks "the provider is about to be called" in its own committed
+          // transaction first: if this process dies from here on, the reaper knows whether the
+          // provider could have seen it (ACA-2185).
+          if (note.category === "safeguarding") await markProviderCall(tenantId, id, now);
           let out: SendOutcome; // `sending` → the outcome is the domain's transition
           try {
             out = await attempt(em, tenantId, dl, note, now);
@@ -1973,33 +1977,72 @@ export async function dispatchDue(
   return n;
 }
 
-/** A delivery left `sending` this long (a crash after the claim) is given to a person to retry. */
+/** A delivery left `sending` this long (a crash after the claim) is given back or to a person. */
 const INTERRUPTED_AFTER_MS = 15 * 60_000;
 
+/** Commit "the provider is about to be called" for one delivery, outside the send's transaction. */
+async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<void> {
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE deliveries SET provider_call_at = ?::timestamptz
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+      [now.toISOString(), fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
+    ),
+  );
+}
+
 /**
- * `sending` rows older than 15 minutes (the process died between the claim and the outcome) become
- * `failed`, without an automatic retry: the provider may have sent it, so a person checks the
- * delivery log and retries. Returns how many.
+ * `sending` rows older than 15 minutes (the process died between the claim and the outcome):
+ *
+ *   - a safeguarding notice the provider was never called for (`provider_call_at` is null) goes
+ *     back to `queued` and is sent by the next cycle: an emergency alert must not wait for a
+ *     person when nothing was ever attempted (ACA-2185);
+ *   - every other row becomes `failed`, without an automatic retry: the provider may have sent it,
+ *     so a person checks the delivery log and retries (one retry, through the claim, is one send).
+ *
+ * A safeguarding row touched here (put back or failed) is reported once, as an error-level log of
+ * the academy, the delivery ids and the counts only (never a recipient, a child or any text), so
+ * whoever is on call is paged by the log alert. Returns how many rows were touched.
  */
 export async function reapInterruptedDeliveries(
   tenantId: string,
   now = new Date(),
 ): Promise<number> {
-  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string }[]>(
-      `UPDATE deliveries
+  const cutoff = new Date(now.getTime() - INTERRUPTED_AFTER_MS).toISOString();
+  const tenant = fromPublicId("tenant", tenantId);
+  const safeguarding = `notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')`;
+  const { requeued, failed } = await withTenant(
+    await getOrm(),
+    { tenantID: tenantId },
+    async (em) => ({
+      requeued: await em.execute<{ id: string }[]>(
+        `UPDATE deliveries
+          SET status = 'queued', next_retry_at = NULL, updated_at = ?::timestamptz
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND updated_at < ?::timestamptz
+          AND provider_call_at IS NULL AND ${safeguarding}
+        RETURNING id::text AS id`,
+        [now.toISOString(), tenant, cutoff],
+      ),
+      failed: await em.execute<{ id: string; safeguarding: boolean }[]>(
+        `UPDATE deliveries
           SET status = 'failed', next_retry_at = NULL, updated_at = ?::timestamptz,
               last_error = 'interrupted: not retried automatically; check the provider, then retry'
         WHERE tenant_id = ?::uuid AND status = 'sending' AND updated_at < ?::timestamptz
-        RETURNING id::text AS id`,
-      [
-        now.toISOString(),
-        fromPublicId("tenant", tenantId),
-        new Date(now.getTime() - INTERRUPTED_AFTER_MS).toISOString(),
-      ],
-    ),
+        RETURNING id::text AS id, (${safeguarding}) AS safeguarding`,
+        [now.toISOString(), tenant, cutoff],
+      ),
+    }),
   );
-  return rows.length;
+  const heldBack = failed.filter((r) => r.safeguarding).map((r) => toPublicId("delivery", r.id));
+  const putBack = requeued.map((r) => toPublicId("delivery", r.id));
+  if (heldBack.length || putBack.length)
+    error("safeguarding delivery interrupted", {
+      tenant: tenantId,
+      requeued: putBack.length,
+      failed: heldBack.length,
+      deliveryIds: [...putBack, ...heldBack].slice(0, 50),
+    });
+  return requeued.length + failed.length;
 }
 
 /**

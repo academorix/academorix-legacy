@@ -35,6 +35,7 @@ import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
+import { signedOutTarget } from "@/lib/session-status";
 import { reportError } from "@/lib/error-reporting";
 import {
   clearDeviceStationSignOutNote,
@@ -177,11 +178,8 @@ function useSignedOutRedirect() {
   const { status, me, ended } = useConsoleSession();
   useEffect(() => {
     if (status !== "signed_out") return;
-    const next = encodeURIComponent(pathname + search);
     // An expired / revoked session keeps the way back; a sign-out ends on the signed-out screen.
-    if (ended === "expired") void navigate(`/session-expired?next=${next}`, { replace: true });
-    else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
-    else void navigate(`/sign-in?next=${next}`, { replace: true });
+    void navigate(signedOutTarget(ended, pathname, search), { replace: true });
   }, [status, ended, pathname, search, navigate]);
   return { status, me };
 }

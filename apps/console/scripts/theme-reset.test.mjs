@@ -138,7 +138,10 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
-  assert.match(code, /if \(!v\) \{\s*clearAcademyBrand\(\{ keepLive: false \}\)/);
+  assert.match(
+    code,
+    /if \(state === "signed_out"\) \{\s*clearAcademyBrand\(\{ keepLive: false \}\)/,
+  );
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
 });
 
@@ -158,7 +161,7 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   // expiry (the gate's effect): the tracing picture goes (the sensitive item), the unsaved drafts stay: the only copy
   const expiry = code.slice(
     code.indexOf("rememberExpiredEmail(lastEmail)"),
-    code.indexOf("clear();", code.indexOf('setEnded("expired")')),
+    code.indexOf("clear(end.serverSignOut)", code.indexOf('setEnded("expired")')),
   );
   assert.match(expiry, /forgetVenueUnderlays\(\);\s*setEnded\("expired"\)/);
   assert.doesNotMatch(expiry, /forgetVenueLocalData|forgetOthersVenueLocalData/);
@@ -167,7 +170,10 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   const underlays = core.slice(core.indexOf("export async function clearVenueUnderlays"));
   assert.match(underlays.slice(0, underlays.indexOf("}")), /clearAllUnderlays\(\)/);
   assert.doesNotMatch(underlays.slice(0, underlays.indexOf("}")), /mirrorPurge/); // the drafts stay
-  const cold = code.slice(code.indexOf("if (!v) {"), code.indexOf("setSignedIn(v)"));
+  const cold = code.slice(
+    code.indexOf('if (state === "signed_out") {'),
+    code.indexOf("setSignedIn(state"),
+  );
   assert.match(cold, /clearAcademyBrand\(\{ keepLive: false \}\)/);
   assert.doesNotMatch(cold, /forgetVenueLocalData|forgetOthersVenueLocalData/);
   // the full clear is called once: at the explicit sign-out

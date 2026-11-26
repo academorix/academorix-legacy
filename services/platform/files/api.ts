@@ -980,16 +980,16 @@ export const storeGenerated = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
+      // generated file takes the scan queue too, so refuse first (before the kind check), before any object or row exists. It
+      // would sit in `scanning` forever, never served; the owning service shows its own failure.
+      if (!scanAvailable())
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       if (!GENERATED[req.purpose]?.includes(req.mime))
         throw coded.invalidArgument(
           "files_unknown_generated_file_kind",
           "unknown generated file kind",
         );
-      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
-      // generated file takes the scan queue too, so refuse before any object or row exists. It
-      // would sit in `scanning` forever, never served; the owning service shows its own failure.
-      if (!scanAvailable())
-        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       const bytes = Buffer.from(req.base64, "base64");
       const isExport = req.purpose === EXPORT_PURPOSE;
       const unattached = req.purpose === "brand_logo";

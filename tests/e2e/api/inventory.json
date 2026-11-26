@@ -107475,7 +107475,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1057"
+   "source": "services/platform/files/api.ts:1062"
   },
   {
    "service": "files",
@@ -107565,7 +107565,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1113"
+   "source": "services/platform/files/api.ts:1118"
   },
   {
    "service": "files",

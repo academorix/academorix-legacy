@@ -1,9 +1,11 @@
 import { toPublicId, withTenant } from "@academorix/db";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
 import { AssistantMessageRow, AssistantThreadRow } from "./entities";
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 import { refreshQuestionTitle } from "./threads";
 
 /*
@@ -14,7 +16,7 @@ import { refreshQuestionTitle } from "./threads";
  * one the owner typed) is replaced by the oldest question left, or the neutral title. Free text
  * can name a child; nothing needs it longer.
  */
-export const THREAD_RETENTION_DAYS = 90;
+export const THREAD_RETENTION_DAYS = RETENTION_WINDOWS["retention.ai.workingCopyDays"].default;
 
 /**
  * Internal: in every tenant, delete threads whose last message is older than 90 days, and
@@ -24,7 +26,9 @@ export const purgeOldThreads = api(
   { expose: false, method: "POST", path: "/internal/assistant/threads/purge" },
   async (req: { at?: string }): Promise<{ tenants: number; threads: number; messages: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
-    const cutoff = new Date(now.getTime() - THREAD_RETENTION_DAYS * 86_400_000);
+    const cutoff = new Date(
+      now.getTime() - (await retentionWindowDays("retention.ai.workingCopyDays")) * 86_400_000,
+    );
     const orm = await getOrm();
     const rows = await orm.em
       .fork()

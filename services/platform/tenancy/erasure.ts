@@ -1,4 +1,5 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
+import { RETENTION_WINDOWS } from "@academorix/domain";
 import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
 import { info } from "encore.dev/log";
@@ -17,6 +18,7 @@ import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
 import { ERASURE_SERVICES } from "./erasure-services";
 import { anonymiseErasedTenantGrant } from "./founding-grants";
+import { retentionWindowDays } from "./retention-window";
 import {
   tenantErasureHandled,
   tenantErasureRequested,
@@ -48,7 +50,8 @@ import { getOrm } from "./orm";
  * POST /identity/me/step-up in the last ten minutes. The operator path is checked by support.
  */
 
-export const GRACE_DAYS = 30;
+/** The default grace period; the platform setting `retention.academy.erasureGraceDays` decides. */
+export const GRACE_DAYS = RETENTION_WINDOWS["retention.academy.erasureGraceDays"].default;
 
 /** The statutory floors (docs/policies/tenant-erasure.md): an academy may lengthen, never shorten. */
 export const RETENTION_FLOORS = { financial: 5, safeguarding: 7, audit: 7 } as const;
@@ -79,6 +82,8 @@ export async function beginClosing(
   reason: string | null,
 ): Promise<{ closure: ClosureWire; changed: boolean }> {
   const orm = await getOrm();
+  // Stored on the academy (`erase_after`) when it starts closing, so a later change never moves it.
+  const graceDays = await retentionWindowDays("retention.academy.erasureGraceDays");
   const out = await withGlobal(orm, async (em) => {
     const t = await em.findOne(TenantRow, { id: tenantId as never });
     if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
@@ -91,7 +96,7 @@ export async function beginClosing(
     const now = new Date();
     t.status = "closing";
     t.closingAt = now;
-    t.eraseAfter = new Date(now.getTime() + GRACE_DAYS * DAY_MS);
+    t.eraseAfter = new Date(now.getTime() + graceDays * DAY_MS);
     t.closureSource = source;
     t.closureReason = reason;
     await em.flush();

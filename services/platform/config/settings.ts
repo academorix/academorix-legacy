@@ -59,6 +59,48 @@ export default defineSettings("config", {
     ui: { control: "textarea" },
     surfaces: ["console"],
   },
+  // The typed reason every operator write carries (the operator trail). Platform scope only, no
+  // academy override. The shortest reason can only be raised from 10 (a shorter one would weaken
+  // the trail); the longest is 100 to 2000. `services/lib/operator-authority.ts` re-applies the
+  // same bounds on read and falls back to 10 / 500, so an unreadable value never blocks a write.
+  "ops.reason.minLength": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 10 && Number(v) <= 100 ? null : "Choose 10 to 100",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ops.reason.minLength",
+      description: "setting.ops.reason.minLength.description",
+    },
+    keywords: ["reason", "operator", "trail", "audit"],
+    page: "platform",
+    group: "operators",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "ops.reason.maxLength": {
+    type: "integer",
+    default: 500,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 100 && Number(v) <= 2000 ? null : "Choose 100 to 2000",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ops.reason.maxLength",
+      description: "setting.ops.reason.maxLength.description",
+    },
+    keywords: ["reason", "operator", "trail", "audit"],
+    page: "platform",
+    group: "operators",
+    order: 2,
+    surfaces: ["console"],
+  },
   // Integration decision (launch batch G, row 2.8): a module that moved its settings into the
   // Settings Service deletes the academy's former row once it is copied. That delete is OFF
   // everywhere until the owner turns this on (`services/lib/legacy-settings.ts`): the values are

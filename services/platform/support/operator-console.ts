@@ -18,6 +18,7 @@ import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operato
 import { getOrm } from "./orm";
 import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
+import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 import type {
@@ -105,8 +106,8 @@ async function recordAction(
   info("support: operator action", { operator: a.userID, tenant: tenantId, action });
 }
 
-/** A reason of 10–500 characters, as for a Support Grant. */
-const reasonOf = (r: string | undefined) => validReason(r);
+/** The operator's reason under the live platform rule (`ops.reason.*`; 10–500 by default). */
+const reasonOf = (r: string | undefined) => operatorReason(r);
 
 async function ownersOf(tenantId: string): Promise<OperatorOwnerWire[]> {
   const { userIds } = await iam.rootOwners({
@@ -341,7 +342,7 @@ export const extendTrial = api(
   async (req: TenantAction & { days: number }): Promise<{ trialEndsAt: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -375,7 +376,7 @@ export const markAcademyLive = api(
   async (req: TenantAction): Promise<{ liveAt: string; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -404,7 +405,7 @@ export const changeTenantPlan = api(
   async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -430,7 +431,7 @@ export const changeTenantPlan = api(
 /**
  * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
  * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
- * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+ * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
  * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
  * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
  * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
@@ -447,7 +448,7 @@ export const setTenantFoundingOffer = api(
   ): Promise<{ offer: OperatorFoundingOfferWire | null; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       if (req.offer !== null && typeof req.offer !== "string")
         throw coded.invalidArgument(
           "support_offer_is_founding_offer_key_or_null",
@@ -508,7 +509,7 @@ export const applyTenantCredit = api(
   ): Promise<{ amountMinor: number; currency: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -542,7 +543,7 @@ export const resendOwnerEmail = api(
   async (req: TenantAction & { userId: string }): Promise<{ sent: boolean }> =>
     guard(async () => {
       const a = await operatorFor(true);
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       const owners = await ownersOf(req.id);
       if (!owners.some((o) => o.userId === req.userId))
@@ -601,7 +602,7 @@ export const requestSupportAccess = api(
   async (req: TenantAction): Promise<{ notified: number }> =>
     guard(async () => {
       const a = await operatorFor(true);
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -768,9 +769,9 @@ type FlagWritten = { key: string; value: boolean | number | string | null };
 
 /**
  * One flag override (global, one academy, or one user). `platform_config` + a fresh second
- * factor (the callers' `operatorWith`), a reason of 10–500 characters; config validates the key,
- * the layer and the value's shape, keeps `override_history` and audits an academy override in
- * the academy's log; the operator trail keeps the operator's side with before / after.
+ * factor (the callers' `operatorWith`), a reason of the `ops.reason.*` length; config validates
+ * the key, the layer and the value's shape, keeps `override_history` and audits an academy
+ * override in the academy's log; the operator trail keeps the operator's side with before / after.
  */
 async function writeFlag(
   a: AuthData,
@@ -778,7 +779,7 @@ async function writeFlag(
   req: FlagWrite,
   subject: { tenantId?: string; userId?: string } = {},
 ): Promise<FlagWritten> {
-  const reason = reasonOf(req.reason);
+  const reason = await reasonOf(req.reason);
   const r = await config.setFlagOverride({
     idempotencyKey: req.idempotencyKey,
     layer,
@@ -882,7 +883,7 @@ export const operatorAnnouncement = api(
 /**
  * Set the platform banner (state `operational` + a message: an in-app banner for every academy
  * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
- * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+ * `ops.reason.*` length; config keeps the history (before, after, who, why, when) and the change is
  * in the operator trail.
  */
 export const setAnnouncement = api(
@@ -890,7 +891,8 @@ export const setAnnouncement = api(
   async (req: Idem & AnnouncementWire & { reason: string }): Promise<AnnouncementWire> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const rule = await operatorReasonRule();
+      const reason = validReason(req.reason, rule);
       const message = req.message?.trim() || null;
       if (message && message.length > 280)
         throw coded.invalidArgument(
@@ -903,6 +905,7 @@ export const setAnnouncement = api(
         message,
         until: req.until ?? null,
         reason,
+        reasonRule: rule,
       });
       await logOperatorAction(
         a,

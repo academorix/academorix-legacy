@@ -1,5 +1,6 @@
 import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
 import { OpsGrid } from "@/components/ops-grid";
+import { useReasonRule } from "@/components/reason-rule";
 import {
   useMarkAcademyLive,
   useOperatorAcademyAiHealth,
@@ -670,7 +671,8 @@ function ActionDialog({
     onClose();
   };
 
-  const reasonOk = reasonValid(reason);
+  const rule = useReasonRule();
+  const reasonOk = reasonValid(reason, rule);
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
   const amountMinor = creditAmountMinor(amount, currency);
@@ -786,9 +788,9 @@ function ActionDialog({
               onChange={setReason}
             >
               <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
+              <TextArea className="w-full" maxLength={rule.max} rows={3} />
               <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
             </TextField>
             <ActionError error={act.error ?? suspend.error ?? markLive.error} />
           </AlertDialog.Body>

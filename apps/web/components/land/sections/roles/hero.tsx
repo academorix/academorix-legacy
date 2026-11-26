@@ -81,7 +81,7 @@ export async function RoleHero({ section, doc, site }: SectionProps<RoleHeroSect
                     key={c.href + c.label}
                     href={c.href}
                     size="lg"
-                    variant={c.variant === "primary" ? "primary" : "outline"}
+                    variant={c.variant === "primary" ? "primary" : "secondary"}
                   >
                     {c.label}
                   </Cta>

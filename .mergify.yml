@@ -1,0 +1,38 @@
+# Mergify merge queue (owner 20 Nov "go with Mergify", free plan; owner 25 Nov "Yes, development").
+# One queue, into `development` only. Nothing here merges into staging, main or launch/**: those move
+# by hand (a train PR, the CTO's head check, the owner's production run).
+#
+# Entry gate: label `queue` + the `verify` check (ci.yml) + the `box-green` commit status, which the
+# build box posts on the exact head SHA after every suite passed on box 1 within the known-red bars
+# (owner 24 Nov: green on our machines merges, no hosted rerun). The guard stays the entry gate:
+# Mergify never approves, labels or retries on its own.
+queue_rules:
+  - name: development
+    merge_method: merge
+    batch_size: 10
+    batch_max_wait_time: 10 min
+    queue_conditions:
+      - base = development
+      - label = queue
+      - -draft
+      - check-success = verify
+      - check-success = box-green
+    merge_conditions:
+      - base = development
+      - check-success = verify
+      - check-success = box-green
+
+pull_request_rules:
+  - name: queue a labelled, box-green pull request into development
+    conditions:
+      - base = development
+      - label = queue
+    actions:
+      queue:
+        name: development
+
+priority_rules:
+  - name: pilot-critical first
+    conditions:
+      - label = pilot-critical
+    priority: high

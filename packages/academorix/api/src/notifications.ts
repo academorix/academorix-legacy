@@ -113,6 +113,8 @@ export interface NotificationTemplate {
   mandatory: boolean;
   /** Sent in the last 30 days. */
   sent30d: number;
+  /** The academy's own wording, if any (ACA-379): live, saved as a draft, or the standard text. */
+  copy: "standard" | "draft" | "published";
 }
 
 /** The hops a failed WhatsApp send falls back to (transactional only), in the academy's order. */
@@ -265,6 +267,8 @@ export interface DeliveryLogQuery {
   status?: DeliveryStatus;
   channel?: NotificationChannel;
   category?: NotificationCategory;
+  /** One announcement's sends only; the totals then count that announcement's sends (ACA-2134). */
+  announcementId?: string;
   /** Recipient name or title contains. */
   q?: string;
   cursor?: string;

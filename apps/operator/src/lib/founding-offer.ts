@@ -6,6 +6,7 @@
  */
 
 import { reasonOk } from "./go-live.ts";
+import { DEFAULT_REASON_RULE, type ReasonRule } from "./reason-rule.ts";
 
 /** The operator wire's offer (`OperatorFoundingOffer` in `@academorix/api`), as this reads it. */
 export interface OfferStatusInput {
@@ -102,15 +103,18 @@ export function offerChoices(keys: readonly string[], current: string | null): s
 
 export type OfferFormProblem = "choice" | "unchanged" | "reason";
 
-/** Nothing picked, the same as today, or a reason outside 10 to 500 characters. */
-export function offerFormProblem(form: {
-  choice: string | null;
-  current: string | null;
-  reason: string;
-}): OfferFormProblem | null {
+/** Nothing picked, the same as today, or a reason outside the platform's length rule (10 to 500 unless set). */
+export function offerFormProblem(
+  form: {
+    choice: string | null;
+    current: string | null;
+    reason: string;
+  },
+  rule: ReasonRule = DEFAULT_REASON_RULE,
+): OfferFormProblem | null {
   if (form.choice === null || form.choice === "") return "choice";
   if (offerValue(form.choice) === form.current) return "unchanged";
-  if (!reasonOk(form.reason)) return "reason";
+  if (!reasonOk(form.reason, rule)) return "reason";
   return null;
 }
 

@@ -1,9 +1,11 @@
 import { ERROR_CODE_FIELD, errorCodeOf, JOB_CONFLICT_FIELD } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
+import { coded } from "./errors";
 import { authAs } from "./testing";
 import {
   contentKey,
+  EXPORT_SCANNING_UNAVAILABLE,
   failOnRunProblems,
   jobConflictError,
   JobFailure,
@@ -36,18 +38,24 @@ function fakeJobs() {
   >();
   let n = 0;
   const keys = new Map<string, string>();
+  const idemKeys = new Map<string, string>();
   const port: JobsPort = {
     async startBackgroundJob(req) {
+      const first = req.idempotencyKey ? idemKeys.get(req.idempotencyKey) : undefined;
+      if (first) return { jobId: first, replayed: true };
       const held = req.dedupeKey ? keys.get(req.dedupeKey) : undefined;
       if (held && rows.get(held)?.status === "running")
         return { jobId: held, conflict: { reason: "duplicate", jobId: held, own: true } };
       const jobId = `bgj_${++n}`;
       rows.set(jobId, { status: "running", done: 0, attempts: 1, fileId: null, error: null });
       if (req.dedupeKey) keys.set(req.dedupeKey, jobId);
+      if (req.idempotencyKey) idemKeys.set(req.idempotencyKey, jobId);
       return { jobId };
     },
     async updateBackgroundJob(req) {
       const r = rows.get(req.jobId)!;
+      if (req.releaseIdempotencyKey)
+        for (const [k, v] of idemKeys) if (v === req.jobId) idemKeys.delete(k);
       if (req.attempt !== undefined && req.attempt !== r.attempts) return { attempts: r.attempts };
       if (r.status === "running") {
         if (req.done !== undefined) r.done = Math.max(r.done, req.done);
@@ -286,6 +294,60 @@ describe("V2: a lost worker resumes from its checkpoint", () => {
     expect(rows.get(jobId)).toMatchObject({ status: "done", fileId: "fil_1" });
   });
 
+  it("an export where no virus scanner is configured fails in its own words, with no file and no retry (ACA-2223)", async () => {
+    const { port, rows } = fakeJobs();
+    const { store } = fakeStore();
+    let calls = 0;
+    const files: ExportFilesPort = {
+      async storeGenerated() {
+        calls++;
+        throw coded.failedPrecondition(
+          "files_scanning_unavailable",
+          "Uploads aren't available yet. You can carry on without one.",
+        );
+      },
+      async fileInfo() {
+        throw new Error("never asked: nothing was stored");
+      },
+    };
+    const jobId = await queueJob({
+      jobs: port,
+      store,
+      actor,
+      kind: "export",
+      label: "Report export",
+      total: null,
+      link: null,
+      service: "reports",
+      op: "exportReport",
+      input: {},
+      publish: async () => undefined,
+    });
+    await runQueuedJob({
+      jobs: port,
+      store,
+      actor,
+      jobId,
+      handlers: {
+        exportReport: async (_b: string, progress: JobProgress) => ({
+          fileId: await storeExportFile(
+            files,
+            jobId,
+            { filename: "r.csv", contentType: "text/csv", content: "a,b\n" },
+            progress,
+          ),
+        }),
+      },
+    });
+    expect(calls).toBe(1);
+    expect(rows.get(jobId)).toMatchObject({
+      status: "failed",
+      fileId: null,
+      error: EXPORT_SCANNING_UNAVAILABLE,
+    });
+    expect(EXPORT_SCANNING_UNAVAILABLE).not.toMatch(/upload/i);
+  });
+
   it("an input that is gone fails the resume without a retry", async () => {
     const { port, rows } = fakeJobs();
     const { store } = fakeStore();
@@ -331,6 +393,42 @@ describe("V3: a refused start", () => {
       field: JOB_CONFLICT_FIELD,
       message: first,
     });
+  });
+
+  it("a failed queueing lets go of the idempotency key: the retry opens a new job", async () => {
+    const { port, rows } = fakeJobs();
+    const { store } = fakeStore();
+    const input = {
+      jobs: port,
+      store,
+      actor,
+      kind: "import" as const,
+      label: "Athlete import",
+      total: 40,
+      link: "/athletes",
+      service: "people",
+      op: "importAthletes",
+      input: {},
+      idempotencyKey: "client-key-1",
+    };
+    // The publish fails: nothing will ever run the job, which is closed failed.
+    const failed = await queueJob({
+      ...input,
+      publish: async () => {
+        throw new Error("publish down");
+      },
+    }).then(
+      () => null,
+      (e: unknown) => e as Error,
+    );
+    expect(failed?.message).toBe("publish down");
+    const dead = [...rows.keys()][0]!;
+    expect(rows.get(dead)).toMatchObject({ status: "failed" });
+    // The client's retry with the same key opens a NEW job, not the dead one.
+    const retry = await queueJob({ ...input, publish: async () => undefined });
+    expect(retry).not.toBe(dead);
+    // And once queued, the same key is the same job again.
+    expect(await queueJob({ ...input, publish: async () => undefined })).toBe(retry);
   });
 
   it("a lock held by someone else names no job", () => {

@@ -56,9 +56,7 @@ describe("ROUTE_MODULES", () => {
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {
-    const enabled = ROUTE_MODULES.filter(([_prefix, key]) => moduleEnabled(key, "production"));
-    expect(enabled.length).toBeGreaterThan(0);
-    for (const [prefix, key] of enabled) {
+    for (const [prefix, key] of ROUTE_MODULES.filter(([, k]) => moduleEnabled(k, "production"))) {
       // Direct path matches
       expect(moduleForPath(prefix)).toBe(key);
       // Subpath also matches

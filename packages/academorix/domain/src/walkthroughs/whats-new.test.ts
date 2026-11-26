@@ -29,14 +29,57 @@ describe("what's new", () => {
 
   it("is due once per release", () => {
     const notes = [note(1), note(2)];
-    expect(whatsNewDue("console", {}, notes)?.release).toBe(2);
+    expect(whatsNewDue("console", {}, null, notes)?.release).toBe(2);
     expect(
-      whatsNewDue("console", { [WHATS_NEW_ID]: { version: 1, outcome: "completed", at } }, notes)
-        ?.release,
+      whatsNewDue(
+        "console",
+        { [WHATS_NEW_ID]: { version: 1, outcome: "completed", at } },
+        null,
+        notes,
+      )?.release,
     ).toBe(2);
     expect(
-      whatsNewDue("console", { [WHATS_NEW_ID]: { version: 2, outcome: "skipped", at } }, notes),
+      whatsNewDue(
+        "console",
+        { [WHATS_NEW_ID]: { version: 2, outcome: "skipped", at } },
+        null,
+        notes,
+      ),
     ).toBeNull();
+  });
+
+  describe("an account made after the latest release (ACA-2229)", () => {
+    const dated = (release: number, date: string): ReleaseNote => ({ ...note(release), date });
+    const notes = [dated(1, "2026-10-19"), dated(2, "2026-11-20")];
+
+    it("is not shown the release to a brand-new account", () => {
+      expect(whatsNewDue("console", {}, "2026-11-26T09:30:00.000Z", notes)).toBeNull();
+      expect(whatsNewDue("mobile", {}, "2026-11-26T09:30:00.000Z", notes)).toBeNull();
+      // Made on the release day itself: the release was already live.
+      expect(whatsNewDue("console", {}, "2026-11-20T00:00:00.000Z", notes)).toBeNull();
+    });
+
+    it("still shows it to an older account with no Seen Record", () => {
+      expect(whatsNewDue("console", {}, "2026-11-01T08:00:00.000Z", notes)?.release).toBe(2);
+      expect(whatsNewDue("console", {}, "2026-11-19T23:59:59.000Z", notes)?.release).toBe(2);
+    });
+
+    it("shows the next release, shipped after the account was made", () => {
+      const later = [...notes, dated(3, "2026-12-10")];
+      expect(whatsNewDue("console", {}, "2026-11-26T09:30:00.000Z", later)?.release).toBe(3);
+    });
+
+    it("lets a Seen Record decide when there is one", () => {
+      const seenOld = { [WHATS_NEW_ID]: { version: 1, outcome: "completed" as const, at } };
+      const seenNew = { [WHATS_NEW_ID]: { version: 2, outcome: "completed" as const, at } };
+      expect(whatsNewDue("console", seenOld, "2026-10-01T00:00:00.000Z", notes)?.release).toBe(2);
+      expect(whatsNewDue("console", seenNew, "2026-10-01T00:00:00.000Z", notes)).toBeNull();
+    });
+
+    it("keeps the old rule when the creation time is absent or unreadable", () => {
+      expect(whatsNewDue("console", {}, null, notes)?.release).toBe(2);
+      expect(whatsNewDue("console", {}, "not a date", notes)?.release).toBe(2);
+    });
   });
 
   it("has unique, increasing releases", () => {

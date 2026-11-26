@@ -103,7 +103,12 @@ export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
           className="mt-10 flex flex-wrap items-center justify-center gap-3"
           also={["stagger"]}
         >
-          <Cta href={section.link.href} size="lg" track="cta.home.apps.download" variant="outline">
+          <Cta
+            href={section.link.href}
+            size="lg"
+            track="cta.home.apps.download"
+            variant="secondary"
+          >
             <ArrowDownToLine aria-hidden="true" className="size-4" />
             {section.link.label}
           </Cta>

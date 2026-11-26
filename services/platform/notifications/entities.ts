@@ -141,6 +141,8 @@ export const BackgroundJobRow = defineEntity({
     dedupeKey: p.text().nullable(),
     /** V3: the scope a job of this kind holds exclusively while running. */
     lockKey: p.text().nullable(),
+    /** A hash of the caller and the client's idempotency key: the same key is the same job. */
+    idempotencyKey: p.text().nullable(),
   },
 });
 

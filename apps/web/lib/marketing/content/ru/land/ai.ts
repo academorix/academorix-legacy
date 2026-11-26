@@ -13,7 +13,7 @@ import {
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
@@ -132,10 +132,8 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "Запросы обрабатывает API Claude от Anthropic; они не используются для обучения моделей",
   Processed: "Обработка",
-  "Amazon Bedrock in Sweden, if Academorix switches to it":
-    "Amazon Bedrock в Швеции, если Academorix перейдёт на него",
-  "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "Обработка за пределами региона размещения — единственное заявленное исключение. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
+  "Processing by Anthropic in the United States is the one stated exception to storage in the UAE. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "Обработка компанией Anthropic в США — единственное заявленное исключение из хранения в ОАЭ. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
   "What it never reads": "Чего он никогда не читает",
   "Medical records and the medical card": "Медицинские записи и медицинская карта",
   "Safeguarding cases and concerns": "Случаи и обращения по защите детей",
@@ -148,8 +146,8 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — балансы и счета. Тексты сообщений, данные по защите детей и медицинские записи он не читает никогда.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только тот, кто спросил. Действуют те же права доступа, что и во всём Academorix, поэтому сводка тренера охватывает только его команды.",
-  "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
-    "Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). Запросы обрабатываются за пределами региона размещения через API Claude от Anthropic в США или через Amazon Bedrock в ЕС, если Academorix перейдёт на него. Контактные данные и номера документов предварительно удаляются.",
+  "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.":
+    "Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). Если ваша академия включает функции ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Контактные данные и номера документов предварительно удаляются.",
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "Английский, арабский и русский. Каждый получает черновики на том языке, на котором пользуется Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -500,8 +498,8 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "Где хранятся данные",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "Данные размещены в Дохе (Катар), с одним исключением для обработки ИИ",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ запланирован. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
+    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ {{opensOn:uae}}. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
   "AI requests processed by Anthropic in the United States, the one exception":
     "Запросы к ИИ обрабатывает Anthropic в США: это единственное исключение",
   "Match video analysed on our own servers": "Видео матчей анализируется на наших серверах",

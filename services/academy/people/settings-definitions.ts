@@ -6,6 +6,8 @@ import {
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import { OWN_LOGIN_MIN_AGE_FLOOR } from "./self-access";
+
 /*
  * Profile privacy and the minor own-login age (spec 057 V.26) as spec 049 keys: data only (the
  * Settings Service's registry and `pnpm settings:gen` import it).
@@ -79,7 +81,9 @@ export default defineSettings("people", {
     page: "privacy",
     group: "minors",
     order: 1,
-    ui: { min: 8, max: 18, unit: "setting.unit.years" },
+    // Never below 13 (owner, G-1: the store listing is 13+). A value stored when the floor was 8 reads as 13
+    // (the settings resolver clamps it into this range) and people's own check holds the same floor.
+    ui: { min: OWN_LOGIN_MIN_AGE_FLOOR, max: 18, unit: "setting.unit.years" },
     surfaces: ["console"],
   },
   "avatars.seasonal.enabled": {

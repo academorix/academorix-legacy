@@ -8,6 +8,7 @@ import {
   clampTimeout,
   commandOf,
   decide,
+  expiryText,
   isOwnComment,
   issueTitle,
   marker,
@@ -184,6 +185,14 @@ test("clampTimeout: default and maximum 55 minutes (ACA-2115)", () => {
   assert.equal(clampTimeout(90), MAX_TIMEOUT_MINUTES);
   assert.equal(clampTimeout(1440), MAX_TIMEOUT_MINUTES);
   assert.equal(clampTimeout(99999), MAX_TIMEOUT_MINUTES);
+});
+
+test("expiryText: the window comes from clampTimeout, never a literal (ACA-2148)", () => {
+  assert.match(expiryText(30), /^Expired after 30 minutes without \/approve;/);
+  assert.match(expiryText(undefined), new RegExp(`^Expired after ${MAX_TIMEOUT_MINUTES} minutes `));
+  assert.match(expiryText(1440), new RegExp(`^Expired after ${MAX_TIMEOUT_MINUTES} minutes `));
+  assert.match(expiryText("abc"), /Nothing was deployed\.$/);
+  assert.doesNotMatch(expiryText(undefined), /60 minutes/);
 });
 
 test("markers round-trip and are read only from the gate's own unedited comments", () => {

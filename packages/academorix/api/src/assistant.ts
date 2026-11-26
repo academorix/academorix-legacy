@@ -788,6 +788,10 @@ export {
   BLOCK_UNITS,
   BLOCK_WIRE_KINDS,
   BlockInput,
+  DRAFT_AUDIENCES,
+  DRAFT_BODY_MAX,
+  DRAFT_CHANNELS,
+  DRAFT_TITLE_MAX,
   MAX_BLOCKS,
   MAX_BLOCK_ITEMS,
   ShowBlocksInput,
@@ -795,6 +799,8 @@ export {
   type AskRecordKind,
   type BlockAction,
   type BlockKind,
+  type DraftAudience,
+  type DraftChannel,
 } from "@academorix/domain";
 
 /** One record in an answer block; clients build the link from `{ kind, id }` through their routes. */
@@ -827,7 +833,15 @@ export type AssistantBlockAction =
  * carries an arrow and a sign, never colour alone.
  */
 export interface AssistantBlock {
-  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source" | "guide";
+  kind:
+    | "kpi"
+    | "trend"
+    | "record_list"
+    | "timeline"
+    | "action"
+    | "source"
+    | "guide"
+    | "message_draft";
   label?: string;
   title?: string;
   value?: number;
@@ -840,6 +854,20 @@ export interface AssistantBlock {
   action?: AssistantBlockAction;
   /** guide: an AI guide for the app's guide player (`ai.guides`; already filtered for the person). */
   guide?: AssistantGuide;
+  /**
+   * message_draft (ACA-2434): a message the AI wrote for staff, with the audience and channels it
+   * suggests. Show it labelled as an AI draft, editable; Use opens the announcement composer
+   * prefilled. Nothing is sent from the assistant.
+   */
+  draft?: AssistantMessageDraft;
+}
+
+/** An AI-written message draft for an announcement (title, body, suggested audience and channels). */
+export interface AssistantMessageDraft {
+  title: string;
+  body: string;
+  audience: readonly ("guardian" | "athlete" | "coach" | "staff")[];
+  channels: readonly ("push" | "email")[];
 }
 
 /** The checked arguments of a `ui` frame; `record` is the resolved record (never a handle). */

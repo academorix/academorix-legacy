@@ -18,6 +18,7 @@ describe("GET /identity/me", () => {
       flags: {},
       scopeConfig: { enabled: ["academy", "team"] },
     });
+    const before = Date.now();
     const u = await identity.createUser({
       email: `${testSlug("me")}@example.test`,
       name: "Hessa Desk",
@@ -39,6 +40,13 @@ describe("GET /identity/me", () => {
     const me = await identity.me({ authData: a });
     expect(me.user).toMatchObject({ id: u.userId, firstName: "Hessa", lastName: "Desk" });
     expect(me.user.email).toMatch(/@example\.test$/);
+    // ACA-2229: when the account was made, so the apps keep a brand-new account's first
+    // screens quiet (no "What's new" for an older release, no dashboard story on day one).
+    expect(me.user.createdAt).toEqual(expect.any(String));
+    const created = Date.parse(me.user.createdAt ?? "");
+    expect(new Date(created).toISOString()).toBe(me.user.createdAt);
+    // The database clock and the test clock may differ by a little; the row is from this test.
+    expect(Math.abs(created - before)).toBeLessThan(5 * 60_000);
     expect(me.activeTenantId).toBe(t.tenantId);
     expect(me.memberships).toEqual([
       {

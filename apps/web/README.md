@@ -1,7 +1,14 @@
 # @academorix/web (the landing)
 
 The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers through OpenNext
-(`wrangler.jsonc`, not deployed yet).
+(`wrangler.jsonc`).
+
+**Status.** The Worker is `academorix-web` (`academorix.com`, `www.academorix.com`); `wrangler.jsonc` also declares
+`staging` (`staging.academorix.com`), `staging-aws` (`academorix.online`) and `dev` (`academorix-web-dev` on
+workers.dev). Deploys run from CI: `.github/workflows/frontends.yml` calls `tools/scripts/deploy-frontends.sh`
+(staging on a push to `main`, dev on a green push to `integrate/launch`, production through the `production` GitHub
+environment after the owner's approval; `previews.yml` per pull request). Deploy is the build lane's: nobody else
+runs it or starts the workflow. Which URL shows what: `docs/staging.md`, `docs/runbooks/review-loop.md`.
 
 **Agents and contributors: read [`AGENTS.md`](AGENTS.md) first** (the rules, the tests and gates, how to regenerate
 frames, dictionaries and add-on pages). How a page is built and the owner's page rules are in
@@ -10,12 +17,13 @@ behind the architecture are ADRs 0067 (architecture and delivery), 0068 (fifteen
 frames) and 0070 (website control from Ops).
 
 ```bash
-pnpm --filter @academorix/web dev          # http://localhost:3100
+pnpm --filter @academorix/web dev          # the Next dev server (on the build box use the lane's port range, `lane ports`)
 pnpm --filter @academorix/web build
 pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
 pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
-pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs
-pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations
+pnpm --filter @academorix/web typecheck    # tsc --noEmit
+pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs (two chains; the second runs through scripts/run-node-tests.mjs)
+pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations, check-states, check-words, check-pickers
 ```
 
 ## Layout

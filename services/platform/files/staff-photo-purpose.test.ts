@@ -22,7 +22,11 @@ let uploader: AuthData;
 let colleague: AuthData;
 let owner: AuthData;
 
-async function photo(variants: string[], purpose = "staff_official_photo", ownerInner = STAFF_ID) {
+async function photo(
+  variants: string[],
+  purpose = "staff_official_photo",
+  ownerId: string = STAFF_ID,
+) {
   const r = await files.requestUpload(
     {
       idempotencyKey: idem(),
@@ -38,7 +42,7 @@ async function photo(variants: string[], purpose = "staff_official_photo", owner
     row.status = "clean";
     row.variants = variants;
   });
-  await files.attachFiles({ fileIds: [r.file.id], ownerId: ownerInner, readers: [] }, as(uploader));
+  await files.attachFiles({ fileIds: [r.file.id], ownerId, readers: [] }, as(uploader));
   return r.file.id;
 }
 
@@ -145,6 +149,33 @@ describe("staff_official_photo", () => {
     expect(
       await files.removeOwnedFiles({ ownerId: owner2, purpose: "profile_photo" }, as(owner)),
     ).toEqual({ removed: 1 });
+  });
+});
+
+describe("pickup_photo removal is strict too (0.17, ACA-826)", () => {
+  it("a failed object deletion is reported and the photo stays for a retry", async () => {
+    const pickupId = newPublicId("pickupAuthorisation");
+    const id = await photo(["256"], "pickup_photo", pickupId);
+    const remove = vi.spyOn(careFiles, "remove");
+    remove.mockImplementation(async (key: string) => {
+      if (key.endsWith("/v/256")) throw new Error("bucket unavailable");
+    });
+    await expect(
+      files.removeOwnedFiles(
+        { ownerId: pickupId, purpose: "pickup_photo", fileIds: [id] },
+        as(owner),
+      ),
+    ).rejects.toBeTruthy();
+    expect((await files.fileInfo({ fileIds: [id] }, as(owner))).files).toHaveLength(1);
+    // The retry finds the original already gone (not found counts as done) and finishes.
+    remove.mockRestore();
+    expect(
+      await files.removeOwnedFiles(
+        { ownerId: pickupId, purpose: "pickup_photo", fileIds: [id] },
+        as(owner),
+      ),
+    ).toEqual({ removed: 1 });
+    expect((await files.fileInfo({ fileIds: [id] }, as(owner))).files).toHaveLength(0);
   });
 });
 

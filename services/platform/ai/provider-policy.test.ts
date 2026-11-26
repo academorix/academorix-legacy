@@ -20,6 +20,7 @@ import {
   capabilityExceptions,
   choiceOf,
   defaultProviderFrom,
+  environmentDefaultProvider,
   flagOnFromStore,
   noticeNamesBedrock,
   noticeVersionAtLeast,
@@ -109,6 +110,21 @@ describe("provider resolution (one pure function)", () => {
     expect(defaultProviderFrom(" bedrock ")).toBe("bedrock");
     for (const v of ["", "anthropic", "Bedrock", "aws", null, undefined])
       expect(defaultProviderFrom(v)).toBe("anthropic");
+  });
+
+  it("follows the environment while the platform default is unset: production Claude, staging Bedrock", () => {
+    for (const env of ["production-gcp", "prod-aws", "production", "local", "test", "", "other"])
+      expect(environmentDefaultProvider(env)).toBe("anthropic");
+    for (const env of ["staging-gcp", "staging-aws", "staging", "dev", "pr123"])
+      expect(environmentDefaultProvider(env)).toBe("bedrock");
+    // Production is matched first: a name holding "prod" never defaults to Bedrock.
+    expect(environmentDefaultProvider("staging-prod-copy")).toBe("anthropic");
+    // Unset follows the environment; an explicit value is Ops' choice; a typo is the Claude API.
+    expect(defaultProviderFrom("", "bedrock")).toBe("bedrock");
+    expect(defaultProviderFrom(undefined, "bedrock")).toBe("bedrock");
+    expect(defaultProviderFrom("anthropic", "bedrock")).toBe("anthropic");
+    expect(defaultProviderFrom("bedrock", "anthropic")).toBe("bedrock");
+    expect(defaultProviderFrom("aws", "bedrock")).toBe("anthropic");
   });
 
   it("reads per-capability overrides entry by entry; anything malformed is ignored", () => {

@@ -18,6 +18,13 @@ export const STRINGS: Record<string, string> = {
   "On the call, we show Academorix with your own questions in mind.":
     "في المكالمة نعرض لك Academorix انطلاقاً من أسئلتك أنت.",
   "Rather try it yourself first?": "تفضّل أن تجرّبه بنفسك أولاً؟",
+  "Best time for a call, your time (optional)": "أفضل وقت للمكالمة، بتوقيتك (اختياري)",
+  "Morning, 9:00 – 12:00": "صباحاً، 9:00 – 12:00",
+  "Afternoon, 12:00 – 16:00": "بعد الظهر، 12:00 – 16:00",
+  "Evening, 16:00 – 19:00": "مساءً، 16:00 – 19:00",
+  "Email me Academorix news and tips now and then (optional)":
+    "راسلني بأخبار Academorix ونصائحه من حين لآخر (اختياري)",
+  "You can unsubscribe at any time.": "يمكنك إلغاء الاشتراك في أي وقت.",
   "Tell us about your academy": "حدّثنا عن أكاديميتك",
   "Permission to contact you": "الإذن بالتواصل معك",
   "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":
@@ -65,9 +72,59 @@ export const STRINGS: Record<string, string> = {
   "Email {address}": "راسل {address}",
   "Mention your academy, its size and the sports you run, and we reply from there.":
     "اذكر أكاديميتك وحجمها والرياضات التي تديرها، ونردّ عليك من هناك.",
+  // ACA-2344: the sections under the booking band (how the call is spent, who is on it, questions,
+  // what stays true after it).
+  "Thirty minutes, planned around you": "ثلاثون دقيقة، نخطّطها حولك",
+  "We read your answers before the call, so the time goes on your academy, not on a slide deck.":
+    "نقرأ إجاباتك قبل المكالمة، فيذهب الوقت إلى أكاديميتك لا إلى عرض شرائح.",
+  "{minutes} min": "{minutes} من {total} دقيقة",
+  "{minutes} minutes: {title}": "{title}: {minutes} من {total} دقيقة",
+  "Your sports, branches and how families pay today.": "رياضاتك وفروعك وطريقة دفع العائلات اليوم.",
+  "Academorix with your structure": "Academorix بهيكل أكاديميتك",
+  "The owner console, then the coach, family and athlete app.":
+    "لوحة تحكم المالك، ثم تطبيق المدرّب والعائلة والرياضي.",
+  "Questions and a price": "أسئلتك والسعر",
+  "What it would cost for your size, and how you would move over.":
+    "كم يكلّف لأكاديمية بحجمك، وكيف تنتقل إليه.",
+  "Who is on the call": "من يحضر المكالمة",
+  "One person from our team": "شخص واحد من فريقنا",
+  "They have read your answers and set up the walkthrough with your sports before the call.":
+    "يقرأ إجاباتك ويُعدّ الجولة برياضاتك قبل المكالمة.",
+  "Anyone from your academy": "أيّ شخص من أكاديميتك",
+  "Bring the people who run it with you: an owner, an admin or a head coach. One link works for everyone.":
+    "اصطحب من يديرونها معك: المالك أو مسؤول الإدارة أو المدرّب الرئيسي. رابط واحد يكفي للجميع.",
+  "Before you book": "قبل أن تحجز",
+  "Can I try it without a call?": "هل يمكنني تجربته من دون مكالمة؟",
+  "Yes. Start a 15-day free trial and set it up yourself. You can still book a demo later.":
+    "نعم. ابدأ تجربة مجانية لمدة 15 يومًا وأعِدّه بنفسك. ويبقى بإمكانك حجز عرض توضيحي لاحقاً.",
+  "Do I need to prepare anything?": "هل أحتاج إلى تحضير شيء؟",
+  "No. If you have one, a timetable or a fee list helps us show your own week.":
+    "لا. إن كان لديك جدول حصص أو قائمة رسوم، فهي تساعدنا على أن نعرض أسبوعك أنت.",
+  "Can I change or cancel the time?": "هل يمكنني تغيير الموعد أو إلغاؤه؟",
+  "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
+    "نعم. رُدّ على رسالتنا وننقل المكالمة أو نلغيها، بحسب ما تحتاج.",
+  "Where are my details kept?": "أين تُحفظ بياناتي؟",
+  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar, as the privacy notice explains.":
+    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر، كما يوضّح إشعار الخصوصية.",
+  "We run more than one academy.": "نحن ندير أكثر من أكاديمية.",
+  "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
+    "اذكر ذلك في النموذج. وتشرح صفحة المؤسسات كيف تعمل المجموعات والاتحادات ضمن مؤسسة واحدة.",
+  "What stays true after the call": "ما يبقى ثابتاً بعد المكالمة",
+  "Stored in Doha, Qatar": "مخزّنة في الدوحة، قطر",
+  "Your demo details, on Google Cloud. Read the privacy notice.":
+    "بيانات عرضك التوضيحي، على Google Cloud. اقرأ إشعار الخصوصية.",
+  "A DPA when you need one": "اتفاقية معالجة البيانات عند حاجتك",
+  "Request our data processing agreement on the Trust page.":
+    "اطلب اتفاقية معالجة البيانات من مركز الثقة.",
+  "Guardian safety built in": "سلامة الأطفال مدمجة",
+  "Pickup, medical cards and access logs, in every plan.":
+    "الاستلام والبطاقات الطبية وسجلات الوصول، في كل خطة.",
+  "15-day free trial": "تجربة مجانية لمدة 15 يومًا",
+  "Try it yourself, before or after the call.": "جرّبه بنفسك، قبل المكالمة أو بعدها.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "See it with your academy": "أكاديميتك",
+  "Thirty minutes, planned around you": "حولك",
 };

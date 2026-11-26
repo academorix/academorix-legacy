@@ -4,6 +4,8 @@
  */
 import { money, type Money } from "@academorix/domain";
 
+import { formatFeeBps } from "../../../../lib/marketing/prices/percent";
+
 import type {
   AnyDoc,
   PriceTable,
@@ -46,11 +48,7 @@ export function billed(plan: PricingPlan, billing: Billing, currency: PricingCur
 
 /** A basis-point fee as a percentage with at least one decimal: 75 → "0.75%", 100 → "1.0%". */
 export function formatFee(bps: number, locale = "en") {
-  return new Intl.NumberFormat(locale, {
-    style: "percent",
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 2,
-  }).format(bps / 10_000);
+  return formatFeeBps(bps, { atLeastOneDecimal: true, locale });
 }
 
 export interface Quote {

@@ -9,48 +9,51 @@ import type { AuthData } from "../../lib/auth-data";
 import { coded, withCode } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
-import {
-  emitIntentsOrThrow,
-  INTENTS_FIRST_CHUNK,
-  INTENTS_PER_HANDOFF,
-  iso,
-  publishAlert,
-} from "./core";
+import { emitIntentsOrThrow, INTENTS_PER_HANDOFF, iso, publishAlert } from "./core";
 import { BroadcastRow, RecipientRow } from "./entities";
 import { runJobCancel } from "./emergency-cancel";
 import { emergencyHandoff, type EmergencyHandoffV1 } from "./events";
 import { getOrm } from "./orm";
 
 /*
- * The emergency alert hand-off (reviews of 731d34208 and de33507fa). A stored broadcast's
- * recipients go to notifications in recipient order, in chunks of 500 (the chunk the request hands off,
- * for a new alert or a resend, is 50: INTENTS_FIRST_CHUNK), each chunk keyed per
- * broadcast and recipient (so a repeat sends nobody anything twice):
+ * The emergency alert hand-off (reviews of 731d34208 and de33507fa, ACA-2190). A stored
+ * broadcast's recipients go to notifications in recipient order, in chunks of HANDOFF_CHUNK, each
+ * keyed per broadcast and recipient (so a repeat sends nobody anything twice). The request never
+ * does it: send and Send again store `handoff_requested_at`, stage the `emergency-handoff` job and
+ * answer at once ("Sending to N"); the job (and the sweeper, `emergency-sweeper.ts`, when a job was
+ * lost or gave out) does the work:
  *
- *   - the request (send, Send again) hands off the FIRST chunk itself, so the alert is live at
- *     once and the caller's own authority runs the "cancel sessions" step; the rest goes to the
- *     `emergency-handoff` job, which carries on from `handed_off` and throws while recipients are
- *     left, so Pub/Sub retries it until done; closing the alert stops it;
- *   - `notified_at` (live for coaches and families, no longer discardable) is set by the first
- *     confirmed chunk, or after a failed attempt when notifications holds any alert of the chunk
- *     that was being handed off; if that can't be checked the alert is live for visibility only;
+ *   - one attempt at a time holds the alert (`handoff_lease`, its `handoff_started_at` a heartbeat
+ *     every confirmed chunk moves on); a second attempt while the first is alive answers `busy` and
+ *     sends nothing, one whose heartbeat is older than STALE_ATTEMPT_MS is a crashed attempt and the
+ *     next one takes over. It carries on with the recipients that have no `notified_at`, so a crash
+ *     or restart resends only the chunk that was not confirmed (the dedupe keys keep that harmless);
+ *   - `emergency_recipients.notified_at` is set per recipient when its chunk is confirmed: a
+ *     recipient sees the alert from then on. `emergency_broadcasts.notified_at` (live for console
+ *     staff, no longer discardable) is set by the first confirmed chunk, or after a failed attempt
+ *     when notifications holds any alert of the chunk that was being handed off; if that can't be
+ *     checked the alert is live for visibility only;
  *   - `sent_recorded_at` is claimed once, by a confirmed delivery: it records `emergency.sent` and
- *     makes the caller run the cancel step — never on an assumed delivery;
- *   - every attempt claims the row under lock (refusing a discarded alert) and counts itself in
- *     `handoff_running` until it ends; Discard takes the same lock and waits for 0 (a marker older
- *     than 2 minutes is a crashed attempt: Discard asks notifications first). If a chunk still
- *     went out after a discard, the alert shows as sent (families got it).
+ *     makes the job run the cancel step - never on an assumed delivery;
+ *   - every attempt claims the row under lock (refusing a discarded alert); Discard takes the same
+ *     lock and refuses while an attempt's heartbeat is fresh (a stale one: Discard asks
+ *     notifications first). If a chunk still went out after a discard, the alert shows as sent.
  *
  * A failed attempt with nothing delivered records `emergency.send_failed` (ids and counts only).
  */
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 
+/** Recipients per chunk: about five seconds of delivery, and one heartbeat and one visibility step each. */
+export const HANDOFF_CHUNK = 25;
+
 export interface HandOffResult {
   /** This call made the alert live with a confirmed delivery (recorded `emergency.sent`). */
   first: boolean;
   /** Nothing is left to hand off: every recipient was, or the alert was closed. */
   complete: boolean;
+  /** Another attempt holds the alert (or took it over): this call sent nothing more. */
+  busy?: boolean;
 }
 
 /**
@@ -62,7 +65,7 @@ export const handoffHooks: { afterClaim: () => Promise<void>; afterEmit: () => P
   afterEmit: async () => {},
 };
 
-/** A running-attempt marker older than this is a crashed attempt (Discard checks first). */
+/** An attempt whose heartbeat is older than this is a crashed attempt (Discard checks first). */
 export const STALE_ATTEMPT_MS = 2 * 60_000;
 
 const notSent = () =>
@@ -71,26 +74,31 @@ const notSent = () =>
 type A = AuthData & { tenantID: string };
 
 /**
- * Hand off at most `maxChunks` chunks, from where the last confirmed one ended. Throws
+ * Hand off at most `maxChunks` chunks to the recipients nobody confirmed yet. Throws
  * `safety_alert_was_discarded` for a discarded alert, and `safety_alert_not_sent` when an attempt
  * failed before anyone was told; a failure after the alert is live answers `complete: false`
- * (the job throws on that, so Pub/Sub retries). A closed alert is complete: nothing more goes out.
+ * (the job throws on that, so Pub/Sub retries). A closed alert, or one the sweeper gave up on, is
+ * complete: nothing more goes out. `afterFirst` runs once the first confirmed delivery was
+ * recorded (the job's cancel step), never failing the hand-off.
  */
 export async function runHandOff(
   a: A,
   broadcastId: string,
   maxChunks: number,
+  opts: { afterFirst?: () => Promise<unknown> } = {},
 ): Promise<HandOffResult> {
   const orm = await getOrm();
   const uuid = fromPublicId("emergencyBroadcast", broadcastId);
   // Claim the attempt under the row lock: a discarded alert is never handed off, a closed or
-  // finished one has nothing left, and each running attempt counts itself (Discard waits).
+  // finished one has nothing left, and one attempt at a time holds the alert (the lease).
   const claim = await withTenant(orm, a, async (em) => {
-    const [row] = await em.execute<{ discarded: boolean; done: boolean; handed_off: number }[]>(
+    const [row] = await em.execute<{ discarded: boolean; done: boolean; busy: boolean }[]>(
       `SELECT discarded_at IS NOT NULL AS discarded,
-              (handoff_completed_at IS NOT NULL OR closed_at IS NOT NULL) AS done, handed_off
+              (handoff_completed_at IS NOT NULL OR closed_at IS NOT NULL
+                 OR handoff_gave_up_at IS NOT NULL) AS done,
+              (handoff_running > 0 AND handoff_started_at > now() - make_interval(secs => ?)) AS busy
          FROM emergency_broadcasts WHERE id = ? AND tenant_id = ${T} FOR UPDATE`,
-      [uuid],
+      [STALE_ATTEMPT_MS / 1000, uuid],
     );
     if (!row) throw coded.notFound("safety_alert_not_found", "alert not found");
     if (row.discarded)
@@ -98,23 +106,37 @@ export async function runHandOff(
         "safety_alert_was_discarded",
         "This alert was discarded. Send a new alert instead.",
       );
-    if (!row.done)
-      await em.execute(
-        `UPDATE emergency_broadcasts
-            SET handoff_running = handoff_running + 1, handoff_started_at = now()
-          WHERE id = ? AND tenant_id = ${T}`,
-        [uuid],
-      );
-    return row;
+    if (row.done || row.busy) return { ...row, lease: null as string | null };
+    const [held] = await em.execute<{ lease: string }[]>(
+      `UPDATE emergency_broadcasts
+          SET handoff_running = 1, handoff_started_at = now(), handoff_lease = gen_random_uuid()
+        WHERE id = ? AND tenant_id = ${T} RETURNING handoff_lease::text AS lease`,
+      [uuid],
+    );
+    return { ...row, lease: held!.lease };
   });
   if (claim.done) return { first: false, complete: true };
+  if (!claim.lease) return { first: false, complete: false, busy: true };
+  const lease = claim.lease;
 
-  // From here every exit takes the attempt off the running count (a crash leaves it to go stale).
+  // From here every exit takes the lease off (a crash leaves it to go stale).
   let first = false;
-  let from = claim.handed_off;
+  let announced = false;
   let attempted: readonly { dedupeKey: string }[] | null = null;
   let b: { id: string; title: string; kind: string } | null = null;
   let recipientIds: string[] = [];
+  const announce = async () => {
+    if (announced || !b) return;
+    announced = true;
+    await announceSent(a, b, recipientIds);
+    try {
+      await opts.afterFirst?.();
+    } catch (e) {
+      warn("safety: the cancel step after an emergency alert failed", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  };
   try {
     await handoffHooks.afterClaim();
     const loaded = await withTenant(orm, a, async (em) => {
@@ -124,35 +146,38 @@ export async function runHandOff(
         { broadcastId: row.id as never },
         { orderBy: { userId: "asc" } },
       );
-      return { row, recipientIds: rs.map((r) => r.userId as string) };
+      return { row, rs };
     });
     b = loaded.row;
-    recipientIds = loaded.recipientIds;
+    recipientIds = loaded.rs.map((r) => r.userId as string);
+    const pending = loaded.rs.filter((r) => !r.notifiedAt).map((r) => r.userId as string);
     const intents = emergencyAlertIntents({
       broadcastId: loaded.row.id,
       title: loaded.row.title,
       message: loaded.row.message,
-      recipientUserIds: recipientIds,
+      recipientUserIds: pending,
       at: iso(loaded.row.sentAt)!,
     });
+    let from = 0;
     for (let n = 0; n < maxChunks && from < intents.length; n++) {
-      // Closing the alert stops the rest of the hand-off.
-      if (n > 0 && (await isClosed(a, uuid))) return { first, complete: true };
+      // Closing the alert stops the rest of the hand-off; so does losing the lease (an attempt
+      // that was taken over after a stall must not keep sending next to the new one).
+      if (n > 0) {
+        const state = await leaseState(a, uuid, lease);
+        if (state.closed) return { first, complete: true };
+        if (!state.mine) return { first, complete: false, busy: true };
+      }
       const start = from;
-      // The request (a bounded number of chunks), for a new alert or a resend, answers after a small
-      // chunk so the coach is not kept waiting; the job (no bound) uses the full size.
-      const size = Number.isFinite(maxChunks) ? INTENTS_FIRST_CHUNK : INTENTS_PER_HANDOFF;
-      const chunk = intents.slice(start, start + size);
+      const chunk = intents.slice(start, start + HANDOFF_CHUNK);
       attempted = chunk;
       await emitIntentsOrThrow(chunk, a);
       await handoffHooks.afterEmit();
       // Advance only once the chunk is confirmed: a failed confirm is checked on THIS chunk.
-      first =
-        (await confirm(a, uuid, start + chunk.length, start + chunk.length >= intents.length)) ||
-        first;
+      const recorded = await confirm(a, uuid, lease, pending.slice(start, start + chunk.length));
+      first = recorded || first;
       from = start + chunk.length;
+      if (recorded) await announce();
     }
-    if (first) await announceSent(a, b, recipientIds);
     return { first, complete: from >= intents.length };
   } catch (e) {
     warn("safety: emergency alert hand-off failed", {
@@ -169,27 +194,32 @@ export async function runHandOff(
       });
       throw notSent();
     }
-    if (first && b) await announceSent(a, b, recipientIds);
+    if (live.first) await announce();
     return { first, complete: false };
   } finally {
     await withTenant(orm, a, (em) =>
       em.execute(
-        `UPDATE emergency_broadcasts SET handoff_running = GREATEST(handoff_running - 1, 0)
-          WHERE id = ? AND tenant_id = ${T}`,
-        [uuid],
+        `UPDATE emergency_broadcasts SET handoff_running = 0
+          WHERE id = ? AND tenant_id = ${T} AND handoff_lease = ?::uuid`,
+        [uuid, lease],
       ),
     );
   }
 }
 
-async function isClosed(a: A, uuid: string): Promise<boolean> {
+async function leaseState(
+  a: A,
+  uuid: string,
+  lease: string,
+): Promise<{ closed: boolean; mine: boolean }> {
   const [row] = await withTenant(await getOrm(), a, (em) =>
-    em.execute<{ closed: boolean }[]>(
-      `SELECT closed_at IS NOT NULL AS closed FROM emergency_broadcasts WHERE id = ? AND tenant_id = ${T}`,
-      [uuid],
+    em.execute<{ closed: boolean; mine: boolean }[]>(
+      `SELECT closed_at IS NOT NULL AS closed, handoff_lease = ?::uuid AS mine
+         FROM emergency_broadcasts WHERE id = ? AND tenant_id = ${T}`,
+      [lease, uuid],
     ),
   );
-  return !!row?.closed;
+  return { closed: !!row?.closed, mine: !!row?.mine };
 }
 
 async function stateOf(a: A, uuid: string): Promise<{ notified: boolean; first: boolean }> {
@@ -205,12 +235,15 @@ async function stateOf(a: A, uuid: string): Promise<{ notified: boolean; first: 
 /**
  * Mark the alert live (inside a transaction holding its row). Families got it, so a discard that
  * slipped in meanwhile is undone: the alert shows as sent. `confirmed` claims the one
- * `sent_recorded_at` (emergency.sent, the cancel step); an assumed delivery doesn't.
+ * `sent_recorded_at` (emergency.sent, the cancel step); an assumed delivery doesn't. `userIds` are
+ * the recipients of a confirmed chunk: each gets its own `notified_at` (it sees the alert from
+ * then on), `handed_off` is recounted from them, the lease's heartbeat moves on and the sweeper's
+ * no-progress count restarts.
  */
 async function markLive(
   a: A,
   uuid: string,
-  opts: { confirmed: boolean; handedOff?: number; complete?: boolean },
+  opts: { confirmed: boolean; userIds?: readonly string[]; lease?: string },
 ): Promise<boolean> {
   return withTenant(await getOrm(), a, async (em) => {
     const [row] = await em.execute<{ discarded: boolean }[]>(
@@ -228,14 +261,27 @@ async function markLive(
         [uuid],
       );
     }
+    const ids = opts.userIds ?? [];
+    if (ids.length)
+      await em.execute(
+        `UPDATE emergency_recipients SET notified_at = COALESCE(notified_at, now())
+          WHERE broadcast_id = ? AND tenant_id = ${T} AND user_id = ANY(?::uuid[])`,
+        [uuid, `{${ids.map((u) => fromPublicId("user", u)).join(",")}}`],
+      );
     await em.execute(
       `UPDATE emergency_broadcasts
           SET notified_at = COALESCE(notified_at, now()),
-              handed_off = GREATEST(handed_off, ?),
-              handoff_completed_at = CASE WHEN ? THEN COALESCE(handoff_completed_at, now())
-                                          ELSE handoff_completed_at END
+              handed_off = (SELECT count(*) FROM emergency_recipients r
+                             WHERE r.broadcast_id = emergency_broadcasts.id AND r.notified_at IS NOT NULL),
+              handoff_completed_at = CASE
+                WHEN NOT EXISTS (SELECT 1 FROM emergency_recipients r
+                                  WHERE r.broadcast_id = emergency_broadcasts.id AND r.notified_at IS NULL)
+                  THEN COALESCE(handoff_completed_at, now()) ELSE handoff_completed_at END,
+              handoff_started_at = CASE WHEN ?::uuid IS NOT NULL AND handoff_lease = ?::uuid
+                                        THEN now() ELSE handoff_started_at END,
+              handoff_sweeps = CASE WHEN ? THEN 0 ELSE handoff_sweeps END
         WHERE id = ? AND tenant_id = ${T}`,
-      [opts.handedOff ?? 0, opts.complete === true, uuid],
+      [opts.lease ?? null, opts.lease ?? null, ids.length > 0, uuid],
     );
     if (!opts.confirmed) return false;
     const claimed = await em.execute<{ id: string }[]>(
@@ -247,9 +293,9 @@ async function markLive(
   });
 }
 
-/** A chunk went out: move `handed_off` on and make it live; true when this call recorded it sent. */
-const confirm = (a: A, uuid: string, handedOff: number, complete: boolean) =>
-  markLive(a, uuid, { confirmed: true, handedOff, complete });
+/** A chunk went out: make its recipients live and the alert too; true when this call recorded it sent. */
+const confirm = (a: A, uuid: string, lease: string, userIds: readonly string[]) =>
+  markLive(a, uuid, { confirmed: true, userIds, lease });
 
 /**
  * After a failed attempt: does notifications hold any alert of the chunk that was being handed
@@ -366,33 +412,78 @@ export async function stageHandOff(tenantId: string, broadcastId: string): Promi
   return false;
 }
 
-/** The job: every remaining chunk; a failure is thrown so Pub/Sub retries it. */
+/**
+ * Ask for the hand-off (send, Send again): stored under the alert's row lock, so the sweeper finds
+ * it even if this process dies before the job is staged, and stage the job. Send again also clears
+ * a give-up, so a hand-off the sweeper stopped on starts afresh. Throws `safety_alert_was_discarded`
+ * for a discarded alert. Answers `queued: false` when the job couldn't be staged after a few tries
+ * (the sweeper still carries on) and `nothing: true` when every recipient was handed off already.
+ */
+export async function requestHandOff(
+  a: A,
+  broadcastId: string,
+): Promise<{ queued: boolean; nothing: boolean }> {
+  const uuid = fromPublicId("emergencyBroadcast", broadcastId);
+  const state = await withTenant(await getOrm(), a, async (em) => {
+    const [row] = await em.execute<{ discarded: boolean; done: boolean }[]>(
+      `SELECT discarded_at IS NOT NULL AS discarded,
+              (handoff_completed_at IS NOT NULL OR closed_at IS NOT NULL) AS done
+         FROM emergency_broadcasts WHERE id = ? AND tenant_id = ${T} FOR UPDATE`,
+      [uuid],
+    );
+    if (!row) throw coded.notFound("safety_alert_not_found", "alert not found");
+    if (row.discarded)
+      throw coded.failedPrecondition(
+        "safety_alert_was_discarded",
+        "This alert was discarded. Send a new alert instead.",
+      );
+    if (!row.done)
+      await em.execute(
+        `UPDATE emergency_broadcasts
+            SET handoff_requested_at = now(), handoff_sweeps = 0, handoff_gave_up_at = NULL
+          WHERE id = ? AND tenant_id = ${T}`,
+        [uuid],
+      );
+    return row;
+  });
+  if (state.done) return { queued: true, nothing: true };
+  return { queued: await stageHandOff(a.tenantID, broadcastId), nothing: false };
+}
+
+/**
+ * The job: every remaining chunk; a failure is thrown so Pub/Sub retries it. An attempt that finds
+ * another one alive on the alert ends quietly (the live one carries on; if it dies the sweeper
+ * stages the job again).
+ */
 export async function onEmergencyHandoff(m: EmergencyHandoffV1): Promise<void> {
   const a = authAs({ tenantID: m.tenantId, name: "Emergency alert" }) as AuthData & {
     tenantID: string;
   };
+  const cancel = () => runJobCancel(m.tenantId, m.broadcastId);
   let r: HandOffResult;
   try {
-    r = await runHandOff(a, m.broadcastId, Number.POSITIVE_INFINITY);
+    // The cancel step runs with the sender's own authority as soon as the first delivery is
+    // confirmed (left pending for "Cancel the sessions" if that can't be read).
+    r = await runHandOff(a, m.broadcastId, Number.POSITIVE_INFINITY, { afterFirst: cancel });
   } catch (e) {
     // A discarded or deleted alert is done; anything else is retried.
     const code = (e as { code?: string }).code;
     if (code === "failed_precondition" || code === "not_found") return;
     throw e;
   }
-  // A delivery the job confirmed still gets its cancel step when it is due, with the sender's
-  // own authority (left pending for "Cancel the sessions" if that can't be read).
-  await runJobCancel(m.tenantId, m.broadcastId);
+  if (r.busy) return;
+  // A delivery an earlier attempt confirmed still gets its cancel step when it is due.
+  await cancel();
   // Recipients left (a chunk failed after the alert went live): throw, so Pub/Sub retries.
   if (!r.complete) throw new Error("emergency hand-off incomplete; retrying");
 }
 
 export const _emergencyHandoff = new Subscription(emergencyHandoff, "safety-emergency-handoff", {
   handler: onEmergencyHandoff,
-  // The job hands off 500 recipients per run and a large academy takes minutes: with the default ack
-  // deadline Pub/Sub redelivers the message while the first run is still going (the alert dedupe keeps
-  // that from sending twice, but it repeats the work). A failed run still retries at once (the throw
-  // above); only a run that dies without answering waits the deadline.
+  // A large academy takes minutes: with the default ack deadline Pub/Sub redelivers the message while
+  // the first run is still going (the lease makes the second run end at once). A failed run still
+  // retries at once (the throw above); a run that dies without answering waits the deadline, and the
+  // sweeper (emergency-sweeper.ts) stages the job again after a few minutes of silence.
   ackDeadline: "10m",
   retryPolicy: { minBackoff: "5s", maxBackoff: "5m", maxRetries: 50 },
 });

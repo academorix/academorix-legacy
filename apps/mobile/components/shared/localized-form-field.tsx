@@ -117,9 +117,10 @@ function errorAt(errors: unknown, path: string): string | undefined {
 
 /** `NativeFormField`, with the field copy and the error sentence in the user's language. */
 export function LocalizedFormField<
-  F extends FormValuesShape,
   V extends FormValuesShape,
-  O extends FormValuesShape,
+  F extends FormValuesShape,
+  TContext,
+  TOutput extends FormValuesShape,
 >({
   control,
   field: f,
@@ -128,7 +129,7 @@ export function LocalizedFormField<
   className,
   showError = true,
 }: {
-  control: Control<V, unknown, O>;
+  control: Control<V, TContext, TOutput>;
   field: FieldDef<F>;
   /** Omitted for an academy-authored form, whose copy is already in the document's languages. */
   form?: LocalizedForm;

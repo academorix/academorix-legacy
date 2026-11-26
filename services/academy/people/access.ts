@@ -8,7 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, toIamGrants } from "../../lib/authz";
 import { staffReadScope, type StaffReadScope } from "../../lib/coach-scope";
 import { AthleteRow, GuardianLinkRow, type Athlete } from "./entities";
-import { NO_SELF_ACCESS } from "./self-access";
+import { NO_SELF_ACCESS, ownLoginAgeReached } from "./self-access";
 
 /*
  * Who the caller is to an athlete. Staff hold a permission unconditionally at the athlete's
@@ -39,11 +39,13 @@ export async function loadViewer(em: EntityManager, a: Caller): Promise<Viewer> 
     "SELECT id FROM team_refs WHERE tenant_id = ?::uuid AND ? = ANY (coach_user_ids)",
     [tenantUuid, a.userID],
   );
-  // A leaver (archived) keeps their login for the rest of the app, but not their athlete record.
-  const self = await em.findOne(AthleteRow, {
+  // A leaver (archived) keeps their login for the rest of the app, but not their athlete record;
+  // an athlete under 13 never reaches it as themself (G-1), even through a login linked earlier.
+  const linked = await em.findOne(AthleteRow, {
     userId: a.userID as never,
     status: { $nin: [...NO_SELF_ACCESS] },
   });
+  const self = linked && ownLoginAgeReached(linked.dateOfBirth) ? linked : null;
   return {
     a,
     childIds: new Set(links.map((l) => l.athleteId as string)),

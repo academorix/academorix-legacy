@@ -1,6 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+
+import { isTokenPage } from "@/lib/recognition/token-pages";
 
 import { AiMark } from "../brand/ai-mark";
 import { useSiteCopy } from "../util/site-copy";
@@ -25,7 +28,12 @@ type IdleWindow = Window & {
   cancelIdleCallback?: (id: number) => void;
 };
 
+/** Not on a token page (a plain page: no help chat, no request made from it). */
 export function HelpChat() {
+  return isTokenPage(usePathname()) ? null : <HelpChatDock />;
+}
+
+function HelpChatDock() {
   const { locale, settings } = useSiteCopy();
   const copy = settings.helpChat;
   const [enabled, setEnabled] = useState(false);

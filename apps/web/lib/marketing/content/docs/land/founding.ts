@@ -11,7 +11,7 @@
  * (`components/land/sections/founding/offer.ts`). Places left are never shown until the server
  * can return them.
  */
-import { FOUNDING_OFFERS, TRIAL_DAYS } from "@academorix/domain";
+import { FOUNDING_OFFERS, TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc } from "../../schema";

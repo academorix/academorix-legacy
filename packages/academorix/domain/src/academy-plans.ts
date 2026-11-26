@@ -60,9 +60,9 @@ export function isAcademyPlanStatus(v: unknown): v is AcademyPlanStatus {
 
 const DAY_MS = 86_400_000;
 
-/** When a trial started at `startedAt` ends. */
-export function trialEndsAt(startedAt: Date): Date {
-  return new Date(startedAt.getTime() + TRIAL_DAYS * DAY_MS);
+/** When a trial started at `startedAt` ends; `days` is the code's unless billing's catalogue says otherwise. */
+export function trialEndsAt(startedAt: Date, days: number = TRIAL_DAYS): Date {
+  return new Date(startedAt.getTime() + days * DAY_MS);
 }
 
 /**

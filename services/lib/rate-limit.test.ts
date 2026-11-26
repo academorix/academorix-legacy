@@ -44,6 +44,12 @@ function memoryCounter(opts: { broken?: boolean } = {}) {
       if (opts.broken) throw new Error("cache down");
       return store.get(id(k));
     },
+    async decrement(k: RateLimitKey, by: number) {
+      if (opts.broken) throw new Error("cache down");
+      const n = (store.get(id(k)) ?? 0) - by;
+      store.set(id(k), n);
+      return n;
+    },
   };
   return { store, counter: counter as unknown as IntKeyspace<RateLimitKey> };
 }
@@ -189,6 +195,58 @@ describe("consume / hit", () => {
     const { counter } = memoryCounter({ broken: true });
     for (let i = 0; i < RULE.max + 2; i++) await hit(counter, RULE, "x", T0);
     expect(await spent(counter, RULE, "x", T0)).toBe(false);
+  });
+});
+
+describe("sliding rules (two-window check, ACA-2136)", () => {
+  const SLIDING: RateLimitRule = { ...RULE, sliding: true };
+  /** The start of the window after T0's (T0 is 40 s into a minute window). */
+  const BOUNDARY = T0 + 20_000;
+
+  it("a fixed rule admits max again just after the boundary: the burst a sliding rule refuses", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < RULE.max; i++) await hit(counter, RULE, "f", BOUNDARY - 1_000);
+    for (let i = 0; i < RULE.max; i++)
+      expect((await consume(counter, RULE, "f", BOUNDARY + 1_000)).allowed).toBe(true);
+  });
+
+  it("refuses the hit after max across the boundary, with the seconds until one fits", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < SLIDING.max; i++)
+      expect((await consume(counter, SLIDING, "s", BOUNDARY - 1_000)).allowed).toBe(true);
+    // 3 × (1 − e / 60 s) + 1 ≤ 3 from e = 20 s: 19 s after this hit.
+    expect(await consume(counter, SLIDING, "s", BOUNDARY + 1_000)).toEqual({
+      allowed: false,
+      retryAfter: 19,
+    });
+    await expect(hit(counter, SLIDING, "s", BOUNDARY + 19_999)).rejects.toMatchObject({
+      code: "resource_exhausted",
+    });
+    expect((await consume(counter, SLIDING, "s", BOUNDARY + 20_000)).allowed).toBe(true);
+  });
+
+  it("counts admitted hits only: a refused hit is taken back off the counter", async () => {
+    const { store, counter } = memoryCounter();
+    for (let i = 0; i < SLIDING.max + 5; i++) await consume(counter, SLIDING, "r", T0);
+    expect(store.get(Object.values(rateLimitKey(SLIDING, "r", T0)).join("/"))).toBe(SLIDING.max);
+  });
+
+  it("behaves like a fixed rule inside one window when the previous window was quiet", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < SLIDING.max; i++)
+      expect((await consume(counter, SLIDING, "q", T0)).allowed).toBe(true);
+    // The 20 s left in this window, then 60 s / 3 = 20 s into the next.
+    expect(await consume(counter, SLIDING, "q", T0)).toEqual({ allowed: false, retryAfter: 40 });
+  });
+
+  it("spent() weighs the previous window in too; a broken cache still fails open", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < SLIDING.max; i++) await countMiss(counter, SLIDING, "m", BOUNDARY - 1_000);
+    expect(await spent(counter, SLIDING, "m", BOUNDARY + 1_000)).toBe(true);
+    expect(await spent(counter, RULE, "m", BOUNDARY + 1_000)).toBe(false);
+    const broken = memoryCounter({ broken: true }).counter;
+    for (let i = 0; i < SLIDING.max + 2; i++) await hit(broken, SLIDING, "m", T0);
+    expect(await spent(broken, SLIDING, "m", T0)).toBe(false);
   });
 });
 

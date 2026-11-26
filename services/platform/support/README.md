@@ -31,7 +31,8 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider; Chatwoot identity for staff / consenting guardians, outside sessions |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
 | `begin/endImpersonatedRequest`               | POST   | `/internal/support/requests/*`     | the Impersonation Middleware in every tenant service     |
-| `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster`; the first one by a human      |
+| `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster` (a request with no caller is refused) |
+| `opsBootstrap`                               | POST   | `/internal/support/ops-bootstrap`  | cron `ops-bootstrap` (10 min): the first operators from the `OpsBootstrapOperators` secret, once |
 | `resetOperatorFactor`                        | PUT    | `/support/operator/roster/:userId/reset-factor` | `roster`: clears another roster member's two-step + passkeys (never self, never a non-operator), reason required, operator trail |
 | `operatorAiSpend` / `operatorAiFeedback`     | GET    | `/support/operator/ai/spend`, `/support/operator/ai/feedback` | Operator Flag + second factor (else `not_found` / `permission_denied`): AI credits + provider cost per academy per month (`ai.aiOperatorSpend`), AI feedback counts per capability / model / price version (`assistant.operatorFeedback`); counts and money only (`ai-operator.ts`, ADR 0038) |
 | `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
@@ -90,9 +91,11 @@ Things to know when operating it:
   the website inbox › Configuration › Identity validation › HMAC token). Unset = no Chatwoot widget.
 - `encore secret set --type <env> IntercomIdentitySecret` (Intercom › Settings › Authentication ›
   Messenger API Secret for JWT signing).
-- The first operator: call `addOperator` with no caller through Encore's internal tooling
-  (`encore` dev dashboard / CLI) while the roster is empty; later changes need an operator holding
-  `roster`.
+- The first operators (ACA-2142): `encore secret set --type <env> OpsBootstrapOperators` with one to five email
+  addresses (comma separated). They must already have a VERIFIED account (sign up and confirm the address first).
+  The cron `ops-bootstrap` (`ops-bootstrap.ts`) then adds them once, while the roster is empty and has never been
+  used, with `roster` + `support` and a 7-day enrolment window for their first second factor. A request with no
+  caller can no longer add an operator. Later changes need an operator holding `roster`.
 
 Tests: `policy.test.ts`, `migrations.test.ts`, `isolation.test.ts`, `grants.test.ts`, plus
 `identity/impersonation.test.ts` (end to end) and `lib/support-access.test.ts`.

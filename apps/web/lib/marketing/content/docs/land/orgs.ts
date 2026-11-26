@@ -1,7 +1,8 @@
 /**
  * Documents of the "orgs" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset): the Enterprise page `/enterprise` (boards LandEnterprise v2 P1–P3, phone
- * PhoneP1–P4, canvas v43), a dark page for academy groups, federations and authorities. It replaces
+ * PhoneP1–P4, canvas v43), for academy groups, federations and authorities, in the visitor's theme
+ * (ACA-2328). It replaces
  * `/solutions/academy-groups` (a permanent redirect in next.config.mjs); no earlier document had
  * this slug.
  *
@@ -13,7 +14,7 @@
  * The trust wording (the security section) is being rewritten by the design lane: it carries the
  * board's current words, in one place, so it is easy to replace.
  */
-import { ACADEMY_PLAN_CURRENCY, ACADEMY_PLANS, ADD_ONS, PLAN_CATALOGUE } from "@academorix/domain";
+import { ACADEMY_PLAN_CURRENCY, ACADEMY_PLANS, ADD_ONS, PLAN_CATALOGUE } from "../../../plan-facts";
 
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
@@ -58,7 +59,7 @@ const BILLING = `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}`;
 
 /**
  * Where academy data is hosted today: Google Cloud in Doha, Qatar (DPA v1.0 §8, ACA-2108). The
- * registry's default region (AWS UAE, me-central-1) is the planned move, not the host.
+ * registry's default region (AWS UAE, me-central-1) is the planned move, not the host (ACA-2342).
  */
 const STORED = "Hosted in Doha, Qatar";
 
@@ -384,7 +385,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.",
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),
@@ -396,9 +397,10 @@ const ENTERPRISE_PAGE: PageDoc = {
           shot: part(
             "level-audit",
             "An audit line, pay profile updated by Mariam Saleh: the bank account shows its last four digits before and after, salary and routing code stay hidden",
-            1323,
-            627,
+            1032,
+            639,
           ),
+          crop: { width: 300, start: 24 },
         },
         {
           title: "Single sign-on, where offered",
@@ -407,14 +409,14 @@ const ENTERPRISE_PAGE: PageDoc = {
           shot: part(
             "level-sso",
             "Sign in to Oversight for an invented authority: continue with its own sign-in, or use a passkey; roles come from the authority, one per office",
-            963,
-            627,
+            897,
+            639,
           ),
-          crop: { width: 320, start: 50 },
+          crop: { width: 290, start: 30 },
         },
       ],
       caption:
-        "Audit lines are recorded today; the reveal screen is coming. Single sign-on is offered to authorities in beta.",
+        "Audit lines are recorded, and a reveal needs a reason and is logged too. Single sign-on is offered to authorities in beta.",
     },
     {
       // The trust wording below is the board's current text; the design lane is rewriting it.

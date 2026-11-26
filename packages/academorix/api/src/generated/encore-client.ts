@@ -4421,11 +4421,23 @@ export namespace frontdesk {
          * Take a desk payment on the caller's open till: commerce settles the order's whole amount due
          * (cash drawer or card terminal → ledger, invoice + order paid, audited), then the till records
          * it with the next receipt number (returned). Refused without an open till.
+         * `card_on_file` (ACA-2442): commerce charges the payer's saved card (`paymentMethodId`) with the
+         * payer's consent (`payerConsented`); the invoice settles when the provider confirms, and the
+         * till keeps it as a card line (never the drawer's cash).
          */
         public async takeTillPayment(orderId: string, params: {
     idempotencyKey: string
     method: string
     reference: string
+    /**
+     * `card_on_file`: the payer's saved card to charge.
+     */
+    paymentMethodId?: string | null
+
+    /**
+     * `card_on_file`: staff confirm the payer agreed to the charge.
+     */
+    payerConsented?: boolean
 }): Promise<front_desk.TillMovementWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4434,8 +4446,10 @@ export namespace frontdesk {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                method:    params.method,
-                reference: params.reference,
+                method:          params.method,
+                payerConsented:  params.payerConsented,
+                paymentMethodId: params.paymentMethodId,
+                reference:       params.reference,
             }
 
             // Now make the actual call to the API
@@ -11837,6 +11851,19 @@ export namespace safety {
          * Every recipient was handed off ("Sent"); null while sending or not sent.
          */
         handoffCompletedAt: string | null
+
+        /**
+         * When the send (or Send again) asked for the hand-off. With `notifiedAt` null and no give-up the
+         * alert reads "Sending to N" (the job delivers in the background; coaches and families see it from
+         * the moment their own chunk is confirmed).
+         */
+        handoffRequestedAt: string | null
+
+        /**
+         * The sweeper gave up on the hand-off after repeated attempts and on-call was paged: the alert
+         * reads "not sent to everyone" and the console offers Send again.
+         */
+        handoffGaveUpAt: string | null
 
         /**
          * Staff discarded the alert before anyone was told (it is closed and never went out).
@@ -23956,7 +23983,7 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source | guide
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft
          */
         kind: string
 
@@ -23981,6 +24008,11 @@ export namespace assistant {
          * guide: the steps (manifest anchors and routes only, already filtered for this person).
          */
         guide?: GuideWire
+
+        /**
+         * message_draft: the draft (staff in the console only; nothing is sent from the assistant).
+         */
+        draft?: MessageDraftWire
     }
 
     export interface AssistantFeaturesWire {
@@ -24544,6 +24576,23 @@ export namespace assistant {
          * Drafts still to generate (a second generate call continues).
          */
         remaining: number
+    }
+
+    /**
+     * A message draft the person edits and sends from the app's own composer (ACA-2434).
+     */
+    export interface MessageDraftWire {
+        title: string
+        body: string
+        /**
+         * guardian | athlete | coach | staff
+         */
+        audience: string[]
+
+        /**
+         * push | email (in-app always goes)
+         */
+        channels: string[]
     }
 
     export interface OperatorFeedbackWire {
@@ -26675,6 +26724,20 @@ export namespace commerce {
          */
         walkIn: boolean
 
+        /**
+         * The caller may decide on this invoice: void it, credit its balance or remind its payer
+         * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
+         * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
+         */
+        canDecide: boolean
+
+        /**
+         * New billing is paused at this academy now (read-only or suspended): no reminder, void or
+         * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
+         * Payments are still taken (CN-21, ACA-673).
+         */
+        billingPaused: boolean
+
         id: string
         number: string
         membershipId: string | null
@@ -26753,9 +26816,11 @@ export namespace commerce {
         excusedMakeUp: boolean
 
         /**
-         * On an academy cancellation units always come back; `make_up` also grants a make-up lot.
+         * On an academy cancellation units always come back and PAYG money is always given back
+         * (`paygMoneyOnCancel`); `make_up` also grants a make-up lot. There is no refund option: money
+         * is not a policy choice here.
          */
-        academyCancel: "release" | "make_up" | "refund"
+        academyCancel: "release" | "make_up"
 
         /**
          * `booking.holdMinutes`: a reserve not confirmed by then is released by the sweeper.
@@ -27086,12 +27151,71 @@ export namespace commerce {
         qr: string | null
     }
 
+    /**
+     * A card-on-file charge started at the desk: the invoice settles when the provider confirms.
+     */
+    export interface DeskCardChargeWire {
+        amount: Money
+        /**
+         * The provider's answer: `succeeded` or `processing` (settles on the webhook).
+         */
+        status: string
+
+        brand: string
+        last4: string | null
+    }
+
+    /**
+     * The order after a card-on-file charge, and the charge itself.
+     */
+    export interface DeskCardOnFileResultWire {
+        order: OrderViewOutWire
+        cardCharge: DeskCardChargeWire
+    }
+
+    export interface DeskCardRequest {
+        paymentMethodId: string
+        /**
+         * Staff confirm the payer agreed, at the desk, to this card being charged this amount.
+         */
+        payerConsented: boolean
+
+        idempotencyKey: string
+    }
+
     export interface DeskChangeRequest {
         kind: "pause" | "resume" | "cancel" | "change_plan"
         reason?: string | null
         atPeriodEnd?: boolean | null
         planId?: string | null
         idempotencyKey: string
+    }
+
+    /**
+     * One of the payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry only,
+     * never the provider ref. `blocked` says why it can't be charged now (null: it can).
+     */
+    export interface DeskSavedCardWire {
+        id: string
+        brand: string
+        last4: string | null
+        expMonth: number | null
+        expYear: number | null
+        isDefault: boolean
+        blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null
+    }
+
+    /**
+     * The saved cards of an order's payer and what a card-on-file charge would take.
+     */
+    export interface DeskSavedCardsWire {
+        orderId: string
+        amountDue: Money
+        cards: DeskSavedCardWire[]
+        /**
+         * Why no card can be charged for this order at all (card payments off, amount refused); null: fine.
+         */
+        blocker: string | null
     }
 
     /**
@@ -28202,6 +28326,19 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    export interface RefundAsPaidRequest {
+        orderId?: string | null
+        invoiceId?: string | null
+        /**
+         * Integer minor units; omitted = everything still refundable (a full refund).
+         */
+        amountMinor?: number | null
+
+        reason: string
+        note: string
+        idempotencyKey: string
+    }
+
     /**
      * Where a refund goes. `card` returns money to the card (only up to what was captured by card on the
      * invoice); `wallet` is credit; `cash`, `bank_transfer` and `card_terminal` are paid out BY THE
@@ -28274,6 +28411,39 @@ export namespace commerce {
             paidOutAt: string | null
             reference: string | null
         } | null
+    }
+
+    /**
+     * N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`).
+     */
+    export interface RefundRouteWire {
+        /**
+         * Paid on the invoice, less what a card dispute took back.
+         */
+        paid: Money
+
+        /**
+         * Paid less every refund that is not rejected or failed.
+         */
+        refundable: Money
+
+        ways: RefundWayWire[]
+        /**
+         * Where a full refund the way it was paid goes, or why it can't and what is allowed instead.
+         */
+        fullRefund: {
+            destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal" | null
+            problem: string | null
+            alternatives: RefundWayWire[]
+        }
+    }
+
+    /**
+     * N6-7: one way an invoice was paid and what it can still give back.
+     */
+    export interface RefundWayWire {
+        destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal"
+        left: Money
     }
 
     export interface RegionPriceJson {
@@ -28756,6 +28926,7 @@ export namespace commerce {
             this.assignCases = this.assignCases.bind(this)
             this.buyPack = this.buyPack.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
+            this.chargeDeskCardOnFile = this.chargeDeskCardOnFile.bind(this)
             this.childOffers = this.childOffers.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
@@ -28777,6 +28948,7 @@ export namespace commerce {
             this.decideExtraSessions = this.decideExtraSessions.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
             this.deferredRevenueSummary = this.deferredRevenueSummary.bind(this)
+            this.deskSavedCards = this.deskSavedCards.bind(this)
             this.exportTaxDocuments = this.exportTaxDocuments.bind(this)
             this.familyBilling = this.familyBilling.bind(this)
             this.familyInvoice = this.familyInvoice.bind(this)
@@ -28827,6 +28999,8 @@ export namespace commerce {
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
+            this.refundAsPaid = this.refundAsPaid.bind(this)
+            this.refundRouteAsPaidEndpoint = this.refundRouteAsPaidEndpoint.bind(this)
             this.remindInvoices = this.remindInvoices.bind(this)
             this.removePaymentMethod = this.removePaymentMethod.bind(this)
             this.replyToCase = this.replyToCase.bind(this)
@@ -29081,7 +29255,11 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
          * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
-         * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
+         * walk-in payment (spec 054 B4), never the academy's walk-in payer's (other customers' sales).
+         * Every row is checked at its OWN scope: `finance.manage` there, or the desk there for a payer that
+         * is not the walk-in payer. A grant elsewhere never opens a row (finance at one branch plus a coach
+         * or desk grant at another lists nothing of the other branch's beyond what that grant allows).
+         * Each row carries `walkIn`, `canDecide` and `billingPaused` (CN-21).
          */
         public async adminInvoices(params: {
     status?: string
@@ -29143,7 +29321,10 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first.
+         * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. Walk-in
+         * sales (the academy's one synthetic walk-in payer) stay on this list for `orders.manage`, which
+         * the desk holds to sell and settle them: the orders list is the desk's own sales book. The invoice
+         * list (`adminInvoices`) is the one that hides them from the desk (CN-21, ACA-673).
          */
         public async adminOrders(params: AdminOrdersRequest): Promise<{
     orders: AdminOrderRowOutWire[]
@@ -29195,17 +29376,21 @@ export namespace commerce {
          * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
          * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
          * `q` narrows by payer name, email or child name (case-insensitive); `limit` caps the list (≤ 500).
+         * `ids` (comma-separated user ids, at most 100) narrows to those payers only, so a screen that already holds a few
+         * payer ids asks for exactly them instead of paging the whole list; an id that is not a payer here is left out.
          * shortcut: no cursor and no phone match (commerce holds no phones; the desk finds a payer by
          * phone through `/front-desk/walk-in`) — page with a cursor if an academy outgrows 500 payers.
          */
         public async adminPayers(params: {
     q?: string
     limit?: number
+    ids?: string
 }): Promise<{
     payers: PayerOptionWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
+                ids:   params.ids,
                 limit: params.limit === undefined ? undefined : String(params.limit),
                 q:     params.q,
             })
@@ -29523,6 +29708,29 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/payment-plans/cancel`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/orders/:id/card-on-file` — charge the payer's saved card for the order's
+         * whole amount due (`payments.record_desk`, the payer's recorded consent). Answers the order and
+         * the charge; the invoice is marked paid when the provider confirms (webhook). A decline is a
+         * `failed_precondition` naming the provider's code; nothing is taken.
+         */
+        public async chargeDeskCardOnFile(id: string, params: DeskCardRequest): Promise<DeskCardOnFileResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                payerConsented:  params.payerConsented,
+                paymentMethodId: params.paymentMethodId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/${encodeURIComponent(id)}/card-on-file`, JSON.stringify(body), {headers})
+            return await resp.json() as DeskCardOnFileResultWire
         }
 
         public async childOffers(params: {
@@ -29968,6 +30176,16 @@ export namespace commerce {
         minor: number
     }[]
 }
+        }
+
+        /**
+         * `GET /commerce/admin/orders/:id/saved-cards` — the order's payer's saved cards for "Card on
+         * file" at the desk: brand, last 4, expiry and whether each can be charged now.
+         */
+        public async deskSavedCards(id: string): Promise<DeskSavedCardsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/orders/${encodeURIComponent(id)}/saved-cards`)
+            return await resp.json() as DeskSavedCardsWire
         }
 
         /**
@@ -31008,6 +31226,49 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments`, JSON.stringify(body), {headers})
             return await resp.json() as AdminInvoiceRowWire
+        }
+
+        /**
+         * `POST /commerce/admin/refunds/as-paid` — a staff refund back the way it was paid (N6-7). Refused,
+         * with the ways that are allowed instead, when no single way it was paid can take the amount; over
+         * the threshold it waits for a second person, as every staff refund does.
+         */
+        public async refundAsPaid(params: RefundAsPaidRequest): Promise<RefundOutWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                invoiceId:   params.invoiceId,
+                note:        params.note,
+                orderId:     params.orderId,
+                reason:      params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds/as-paid`, JSON.stringify(body), {headers})
+            return await resp.json() as RefundOutWire
+        }
+
+        /**
+         * `GET /commerce/admin/refunds/as-paid` — what can go back the way it was paid, by way (N6-7).
+         */
+        public async refundRouteAsPaidEndpoint(params: {
+    orderId?: string
+    invoiceId?: string
+}): Promise<RefundRouteWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                invoiceId: params.invoiceId,
+                orderId:   params.orderId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/refunds/as-paid`, undefined, {query})
+            return await resp.json() as RefundRouteWire
         }
 
         /**
@@ -34474,10 +34735,12 @@ export namespace config {
 
         /**
          * Public by design, for the status page: a deeper signal than `/health`. Proves the config
-         * database answers and the cron-driven background work ran in the last 15 minutes (the
-         * notifications delivery run, every minute). `jobs: "unknown"` (nothing ever ran) does not fail.
-         * 200 when ok, 503 otherwise. The body is three fields, with no tenant, person, secret, version
-         * or host, and is held in memory for 15 s so a monitor cannot hammer the database.
+         * database answers, the cron-driven background work ran in the last 15 minutes (the
+         * notifications delivery run, every minute), and that sign-in (identity), payments (commerce)
+         * and notifications answer and read their databases (row 0.15; read-only probes, never a provider
+         * call, 3 s each). `jobs: "unknown"` (nothing ever ran) does not fail. 200 when ok, 503
+         * otherwise. The body is ok, the component words and the time, with no tenant, person, secret,
+         * version or host, and is held in memory for 15 s so a monitor cannot hammer the databases.
          */
         public async healthDeep(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/health/deep`, body, options)
@@ -34979,6 +35242,15 @@ export namespace iam {
         dryRun: boolean
     }
 
+    /**
+     * The public part of the invite's academy, for the invite page's brand panel and heading.
+     */
+    export interface InviteAcademyWire {
+        id: string
+        slug: string
+        name: string
+    }
+
     export interface ListGrantsRequest {
         subjectUserId?: string
         /**
@@ -35074,10 +35346,12 @@ export namespace iam {
             this.createGrant = this.createGrant.bind(this)
             this.createStaffInvite = this.createStaffInvite.bind(this)
             this.deleteCustomRole = this.deleteCustomRole.bind(this)
+            this.exchangeStaffInvite = this.exchangeStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.importStaffInvites = this.importStaffInvites.bind(this)
             this.listCustomRoles = this.listCustomRoles.bind(this)
             this.listGrants = this.listGrants.bind(this)
+            this.pendingStaffInvite = this.pendingStaffInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
             this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
             this.staffInvites = this.staffInvites.bind(this)
@@ -35086,12 +35360,13 @@ export namespace iam {
         }
 
         /**
-         * `POST /iam/invites/accept` — the signed-in invitee accepts. Their account email must be the
-         * invited one. Any mismatch, spent or unknown token answers not_found (no existence leak).
+         * `POST /iam/invites/accept` — the signed-in invitee accepts the invite this browser opened (the
+         * httpOnly cookie from `exchange`; no token in the body). Their account email must be the
+         * invited one. Any mismatch, spent, expired or missing invite answers not_found (no existence leak).
          */
         public async acceptStaffInvite(params: {
     idempotencyKey: string
-    token: string
+    cookie?: string
 }): Promise<{
     tenantId: string
     role: string
@@ -35099,16 +35374,12 @@ export namespace iam {
 }> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
+                cookie:            params.cookie,
                 "idempotency-key": params.idempotencyKey,
             })
 
-            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
-            const body: Record<string, any> = {
-                token: params.token,
-            }
-
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/accept`, JSON.stringify(body), {headers})
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/accept`, undefined, {headers})
             return await resp.json() as {
     tenantId: string
     role: string
@@ -35223,6 +35494,35 @@ export namespace iam {
         }
 
         /**
+         * `POST /iam/invites/exchange` — the invite link, read once. No sign-in: the invitee may not have
+         * a session yet. Takes the emailed code (`/i/<code>`) or, for a link sent before ACA-2144, the
+         * long token; spends it (single-use) and answers an httpOnly, Secure, SameSite=Lax cookie that
+         * holds the pending invite for an hour (never past the invite's own expiry). The body carries the
+         * academy's public name only: never the code, token or marker. An unknown, spent, expired or
+         * revoked code answers the same `not_found`; attempts are limited per address and per code.
+         */
+        public async exchangeStaffInvite(params: {
+    code?: string
+    token?: string
+}): Promise<{
+    setCookie?: string
+    academy: InviteAcademyWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/exchange`, JSON.stringify(params))
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as {
+    setCookie?: string
+    academy: InviteAcademyWire | null
+}
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
+        }
+
+        /**
          * One grant. notFound outside the caller's tenant or granted paths.
          */
         public async getGrant(id: string): Promise<GrantWire> {
@@ -35282,6 +35582,29 @@ export namespace iam {
             return await resp.json() as {
     items: GrantWire[]
     nextCursor: string | null
+}
+        }
+
+        /**
+         * `GET /iam/invites/pending` — whether this browser holds an opened invite (the httpOnly cookie
+         * from `exchange`), and its academy's public name. No sign-in; nothing about the invitee leaves.
+         */
+        public async pendingStaffInvite(params: {
+    cookie?: string
+}): Promise<{
+    pending: boolean
+    academy: InviteAcademyWire | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                cookie: params.cookie,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/invites/pending`, undefined, {headers})
+            return await resp.json() as {
+    pending: boolean
+    academy: InviteAcademyWire | null
 }
         }
 
@@ -35802,6 +36125,12 @@ export namespace identity {
                 nameEn: string | null
                 nameAr: string | null
             } | null
+
+            /**
+             * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
+             * before it and the dashboard's first-visit story on its first day (ACA-2229).
+             */
+            createdAt: string | null
         }
         memberships: {
             tenant: {
@@ -35912,8 +36241,13 @@ export namespace identity {
 
         /**
          * The account has a password (a credential account with one set). False for passkey-only, SSO
-         * and magic-link accounts. Display only: the console offers to set a password first; the
-         * server (Better Auth two-factor) decides.
+         * and magic-link accounts. Display only; the server decides. Two-factor runs with
+         * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
+         * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
+         * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
+         * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
+         * "set a password first" to a member, never to an operator: it reacts to the server's refusal
+         * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
          */
         hasPassword: boolean
     }
@@ -37746,6 +38080,12 @@ export namespace notifications {
          * Deliveries of this kind in the last 30 days.
          */
         sent30d: number
+
+        /**
+         * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+         * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+         */
+        copy: TemplateCopyState
     }
 
     export interface NotificationWire {
@@ -37909,6 +38249,8 @@ export namespace notifications {
         idempotencyKey: string
     }
 
+    export type TemplateCopyState = "standard" | "draft" | "published"
+
     export interface TemplateCopyWire {
         key: string
         locale: string
@@ -38049,6 +38391,12 @@ export namespace notifications {
     channel?: string
     category?: string
     /**
+     * One announcement's sends only (ACA-2134): the announcements list's "N couldn't be sent"
+     * link opens the log filtered to it. The totals then count that announcement's sends.
+     */
+    announcementId?: string
+
+    /**
      * Recipient name or title contains (case-insensitive).
      */
     q?: string
@@ -38062,12 +38410,13 @@ export namespace notifications {
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                category: params.category,
-                channel:  params.channel,
-                cursor:   params.cursor,
-                limit:    params.limit === undefined ? undefined : String(params.limit),
-                q:        params.q,
-                status:   params.status,
+                announcementId: params.announcementId,
+                category:       params.category,
+                channel:        params.channel,
+                cursor:         params.cursor,
+                limit:          params.limit === undefined ? undefined : String(params.limit),
+                q:              params.q,
+                status:         params.status,
             })
 
             // Now make the actual call to the API
@@ -39886,7 +40235,7 @@ export namespace settings {
         expectedVersion?: number
 
         /**
-         * Why — required (10–500 characters) for an operator write: the platform scope, or an
+         * Why — required (`ops.reason.*` length) for an operator write: the platform scope, or an
          * operator-only key. Kept with the history and the operator trail; ignored otherwise.
          */
         reason?: string
@@ -39905,7 +40254,7 @@ export namespace settings {
         key: string
         expectedVersion?: number
         /**
-         * As for PUT: required for an operator write (10–500 characters), kept in the history.
+         * As for PUT: required for an operator write (`ops.reason.*` length), kept in the history.
          */
         reason?: string
     }
@@ -40187,6 +40536,11 @@ export namespace support {
     }
 
     /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
+
+    /**
      * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
      * * country's own price book, or correct the pinned billing country. A reason is required and the
      * * action is audited in the academy's log.
@@ -40393,9 +40747,13 @@ export namespace support {
     export interface HelpWire {
         route: string
         articles: HelpArticleWire[]
-        helpCentreUrl: string
         /**
-         * Help Centre search, shown when `articles` is empty (criterion 6.6).
+         * The Help Centre; "" while `support.helpCentre.url` is unset (ACA-2124): show no link.
+         */
+        helpCentreUrl: string
+
+        /**
+         * Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above.
          */
         searchUrl: string
     }
@@ -41176,6 +41534,55 @@ export namespace support {
         at: string
     }
 
+    export interface OpsAssistSuggestionWire {
+        kind: AssistActionKind
+        academyId: string
+        /**
+         * `trial`: days to add (1–90).
+         */
+        days: number | null
+
+        /**
+         * `plan`: a listed plan id.
+         */
+        plan: string | null
+
+        /**
+         * `note`: the note text.
+         */
+        note: string | null
+
+        /**
+         * A draft reason the operator edits; the endpoint checks 10–500 characters on confirm.
+         */
+        reason: string
+    }
+
+    export interface OpsAssistantWire {
+        reply: string
+        suggestions: OpsAssistSuggestionWire[]
+        /**
+         * Suggestions dropped as not allowed for this operator, not valid or not sensible now.
+         */
+        dropped: number
+
+        /**
+         * False when the model's answer was unusable (the words are still shown, with no action).
+         */
+        parsed: boolean
+
+        /**
+         * The academy the suggestions apply to (the one chosen on the page), or null.
+         */
+        academy: {
+            id: string
+            name: string
+        } | null
+
+        model: string
+        aiGenerated: boolean
+    }
+
     export interface PersonRefWire {
         userId: string
         name: string
@@ -41558,6 +41965,7 @@ export namespace support {
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
+            this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -42043,6 +42451,15 @@ export namespace support {
             return await resp.json() as AnnouncementWire
         }
 
+        public async operatorAssistant(params: {
+    question: string
+    academyId?: string
+}): Promise<OpsAssistantWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/assistant`, JSON.stringify(params))
+            return await resp.json() as OpsAssistantWire
+        }
+
         /**
          * "Change history": what was changed, by whom, why and when, filterable by key, academy and
          * actor. One reader over the four records that exist:
@@ -42504,7 +42921,7 @@ export namespace support {
 
         /**
          * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
-         * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+         * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
          * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
          * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
          * Identity deletes the factors and ends the target's sessions and tells them by email; the
@@ -42583,7 +43000,7 @@ export namespace support {
         /**
          * Set the platform banner (state `operational` + a message: an in-app banner for every academy
          * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
-         * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+         * `ops.reason.*` length; config keeps the history (before, after, who, why, when) and the change is
          * in the operator trail.
          */
         public async setAnnouncement(params: {
@@ -42705,7 +43122,7 @@ export namespace support {
         /**
          * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
          * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
-         * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+         * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
          * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
          * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
          * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
@@ -52875,7 +53292,16 @@ export namespace front_desk {
     export interface ArrivalRowWire {
         athleteId: string
         name: string
+        /**
+         * Sent only while the child's Photos consent stands (`photoConsent`); null otherwise.
+         */
         photoUrl: string | null
+
+        /**
+         * The child's Photos consent stands (safety's consent record); false when safety did not answer.
+         */
+        photoConsent: boolean
+
         state: string
         /**
          * "station" when the only arrival recorded was a name search at the check-in station (no member of staff saw the child).
@@ -53478,7 +53904,7 @@ export namespace pricing {
         noShow?: commerce.UnitOutcome
         excused?: commerce.UnitOutcome
         excusedMakeUp?: boolean
-        academyCancel?: "release" | "make_up" | "refund"
+        academyCancel?: "release" | "make_up"
         holdMinutes?: number
         creditExpiryDays?: number
         parentOverride?: boolean

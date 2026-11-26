@@ -611,6 +611,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  // ACA-2442: reception charged the payer's saved card (consent recorded on the entry)
+  "invoice.card_on_file_charged": a(
+    "Card on file charged at the desk",
+    "billing",
+    "invoice",
+    "create",
+    "financial",
+  ),
   "invoice.payment_link_created": a(
     "Payment link sent",
     "billing",
@@ -908,6 +916,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2144: the invite link exchanged for the pending-invite cookie (single-use), or refused.
+  "staff_invite.opened": a(
+    "Staff invite opened",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
+  "staff_invite.open_refused": a(
+    "Staff invite link refused",
     "access",
     "staff_invite",
     "transition",
@@ -1451,6 +1474,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
   "report.saved": a("Saved report changed", "reports", "report", "update"),
   "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
+  // A member's account erased: reports' directory row, saved-report owner name and an adult
+  // athlete's own row masked (services/insights/reports/member-erasure.ts, ACA-2104); counts only.
+  "reports_member.erased": a("Member's name in reports erased", "reports", "user", "delete"),
   // messaging (M10) — safeguarding evidence: kept with the thread's retention
   "message_thread.created": a(
     "Message thread started",
@@ -1504,6 +1530,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
+  // The upcoming-sessions import of a migrating academy (ACA-686): one record per run, counts and ids only.
+  "scheduling_session.upcoming_imported": a(
+    "Upcoming sessions imported",
+    "scheduling",
+    "session",
+    "create",
+  ),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
   "session.coach_assigned": a("Coach added to a session", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),

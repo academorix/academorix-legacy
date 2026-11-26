@@ -2,7 +2,43 @@ import { describe, expect, it } from "vitest";
 
 import { defineStories, StoryCatalogueError } from "./define";
 import type { SeenMap, Story, Viewer } from "./model";
-import { isStoryAvailable, isStoryDue, mergeSeen, pickStory, validateToursValue } from "./select";
+import {
+  firstVisitHeld,
+  isStoryAvailable,
+  isStoryDue,
+  mergeSeen,
+  NEW_ACCOUNT_QUIET_MS,
+  pickStory,
+  validateToursValue,
+} from "./select";
+
+describe("firstVisitHeld (ACA-2229)", () => {
+  const made = "2026-11-26T09:00:00.000Z";
+  const t0 = Date.parse(made);
+  const held = (surface: string, accountCreatedAt: string | null | undefined, now: number) =>
+    firstVisitHeld({ surface, home: "overview", accountCreatedAt, now });
+
+  it("holds the home story on a brand-new account's first dashboard", () => {
+    expect(held("overview", made, t0 + 5_000)).toBe(true);
+    expect(held("overview", made, t0 + NEW_ACCOUNT_QUIET_MS - 1)).toBe(true);
+  });
+
+  it("lets it play once the account is past its first day", () => {
+    expect(held("overview", made, t0 + NEW_ACCOUNT_QUIET_MS)).toBe(false);
+    expect(held("overview", "2026-10-01T00:00:00.000Z", t0)).toBe(false);
+  });
+
+  it("never holds another section's story", () => {
+    expect(held("people", made, t0 + 5_000)).toBe(false);
+    expect(held("schedule", made, t0 + 5_000)).toBe(false);
+  });
+
+  it("does not hold when the creation time is absent or unreadable", () => {
+    expect(held("overview", null, t0)).toBe(false);
+    expect(held("overview", undefined, t0)).toBe(false);
+    expect(held("overview", "soon", t0)).toBe(false);
+  });
+});
 
 type S = "home" | "health";
 type R = "owner" | "coach" | "medical";

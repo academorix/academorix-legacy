@@ -18,6 +18,12 @@ export function Chip({ count }: { count: RailCount | null }) {
   );
 }
 
+/** Folded: a section with a count shows an 8 px dot on its icon (the number stays in the row's name). */
+export function RailPip({ count }: { count: RailCount | null }) {
+  if (!count) return null;
+  return <span aria-hidden className="rail-pip" data-pip={count.look} />;
+}
+
 /** Pin or unpin from a page's row menu. A full list (twelve) leaves "Pin" off with the reason. */
 export function PinAction({
   id,

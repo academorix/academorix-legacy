@@ -100,6 +100,8 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `searchCommerce`                                                                    | GET                | `/commerce/search?q=`                                    | finance.manage (invoices) / orders.manage (orders), by number; empty without either; withScope           |
 | `transitionOrders`                                                                  | POST               | `/commerce/admin/orders/transition`                      | orders.manage (bulk)                                                                                      |
 | `recordDeskPayment` (internal: via frontdesk `takeTillPayment`, open till required)   | POST               | `/commerce/admin/orders/:id/desk-payment`                | payments.record_desk                                                                                      |
+| `deskSavedCards` (the payer's saved cards: brand, last 4, expiry)                     | GET                | `/commerce/admin/orders/:id/saved-cards`                 | payments.record_desk                                                                                      |
+| `chargeDeskCardOnFile` (card on file, payer consent recorded; ACA-2442)               | POST               | `/commerce/admin/orders/:id/card-on-file`                | payments.record_desk                                                                                      |
 | `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
 | `adminInvoice`                                                                      | GET                | `/commerce/admin/invoices/:id`                           | finance.manage, or the desk under a scope where it may take a payment; withScope; one list row           |
 | `adminRefunds` / `issueRefund` / `decideRefunds`                                    | GET / POST         | `/commerce/admin/refunds[/decide]`                       | refunds.request / invoices.refund                                                                         |
@@ -186,7 +188,8 @@ Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance
 `attendance-corrected` (consume, or the locked no-show / excused rule; a correction reverses the
 applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
 cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
-cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
+cancelled (academy cancel: release and any PAYG money back whatever the policy, plus a make-up
+lot under a `make_up` policy; there is no refund option).
 `attendance-conflict-detected` (spec 058 E.31, `entitlements/exceptions.ts`): an offline mark that
 lost to the register raises ONE `attendance_conflict` per athlete and session (a second device or a
 replay only counts an occurrence); the register kept one mark, so units move once (AC-09).

@@ -7,11 +7,18 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { brandAssets, careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
-import { onFileUploaded } from "./scan";
+import { applyVerdict, enqueueScan, onFileUploaded } from "./scan";
 
 /*
  * `publicBrandAsset`: the public address of an academy's uploaded logo / favicon for the academy
  * website (no signed-in caller). Only a clean `brand_logo` attached to that academy answers.
+ *
+ * ACA-2180: `encore test` delivers Pub/Sub asynchronously, so `completeUpload`'s `file-uploaded`
+ * event reaches the real `files-virus-scan` subscription, which scans the logo clean on its own.
+ * A "still scanning" logo built through `completeUpload` was clean by the time it was read on a
+ * runner where that delivery won the race (box 2), and the test saw a URL for a file that was, by
+ * then, rightly clean and attached. The scanning logo is now built exactly as `completeUpload`
+ * leaves it (row + queue + object) without the publish, and each case asserts the state it reads.
  */
 
 let A: OpsWorld;
@@ -24,7 +31,7 @@ beforeAll(async () => {
 async function upload(
   w: OpsWorld,
   purpose: "brand_logo" | "document",
-  opts: { scan?: boolean; attach?: boolean } = {},
+  opts: { attach?: boolean } = {},
 ) {
   const bytes = purpose === "brand_logo" ? Buffer.from("\x89PNG icon") : Buffer.from("%PDF-1.4");
   const mime = purpose === "brand_logo" ? "image/png" : "application/pdf";
@@ -42,20 +49,53 @@ async function upload(
       { fileIds: [r.file.id], ownerId: w.tenantId, readers: [] },
       { authData: w.owner },
     );
-  if (opts.scan !== false)
-    await onFileUploaded({
-      version: 1,
-      dedupeKey: `pba-${r.file.id}`,
-      tenantId: w.tenantId,
-      fileId: r.file.id,
-      purpose,
-      ownerId: opts.attach === false ? null : w.tenantId,
-      mime,
-      sizeBytes: bytes.length,
-      occurredAt: new Date().toISOString(),
-    });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: `pba-${r.file.id}`,
+    tenantId: w.tenantId,
+    fileId: r.file.id,
+    purpose,
+    ownerId: opts.attach === false ? null : w.tenantId,
+    mime,
+    sizeBytes: bytes.length,
+    occurredAt: new Date().toISOString(),
+  });
   return { id: r.file.id, objectKey: row.objectKey };
 }
+
+/**
+ * An academy logo attached to its academy and still `scanning`: the row, queue entry and object
+ * `completeUpload` leaves, without the `file-uploaded` publish, so no subscription can decide it.
+ */
+async function scanningLogo(w: OpsWorld) {
+  const bytes = Buffer.from("\x89PNG icon");
+  const r = await files.requestUpload(
+    {
+      idempotencyKey: idem(),
+      purpose: "brand_logo",
+      name: "f",
+      mime: "image/png",
+      sizeBytes: bytes.length,
+    },
+    { authData: w.owner },
+  );
+  const objectKey = await withTenant(await getOrm(), w.owner, async (em) => {
+    const f = await em.findOneOrFail(FileRow, { id: r.file.id as never });
+    f.status = "scanning";
+    f.uploadedAt = new Date();
+    return f.objectKey;
+  });
+  await careFiles.upload(objectKey, bytes, { contentType: "image/png" });
+  await enqueueScan(w.tenantId, r.file.id, objectKey);
+  await files.attachFiles(
+    { fileIds: [r.file.id], ownerId: w.tenantId, readers: [] },
+    { authData: w.owner },
+  );
+  return { id: r.file.id, objectKey };
+}
+
+const rowOf = async (w: OpsWorld, id: string) =>
+  withTenant(await getOrm(), w.owner, (em) => em.findOneOrFail(FileRow, { id: id as never }));
 
 describe("public brand asset", () => {
   it("a clean logo attached to the academy answers its public brand-assets address", async () => {
@@ -70,11 +110,24 @@ describe("public brand asset", () => {
   });
 
   it("a logo still being scanned, or never attached, has no public address", async () => {
-    const scanning = await upload(A, "brand_logo", { scan: false });
+    const scanning = await scanningLogo(A);
+    const before = await rowOf(A, scanning.id);
+    expect(before.status).toBe("scanning");
+    expect(before.ownerId).toBe(A.tenantId);
     expect(
       (await files.publicBrandAsset({ tenantId: A.tenantId, fileId: scanning.id })).url,
     ).toBeNull();
+    expect(await brandAssets.exists(scanning.objectKey)).toBe(false);
+    // The scan is the only gate: the same attached logo answers once its verdict is clean.
+    await applyVerdict(A.tenantId, scanning.id, "clean", "local");
+    expect((await files.publicBrandAsset({ tenantId: A.tenantId, fileId: scanning.id })).url).toBe(
+      brandAssets.publicUrl(scanning.objectKey),
+    );
+
     const loose = await upload(A, "brand_logo", { attach: false });
+    const looseRow = await rowOf(A, loose.id);
+    expect(looseRow.status).toBe("clean");
+    expect(looseRow.ownerId).toBeNull();
     expect(
       (await files.publicBrandAsset({ tenantId: A.tenantId, fileId: loose.id })).url,
     ).toBeNull();

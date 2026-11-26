@@ -56,7 +56,7 @@ export function CareersBand({ section, site }: SectionProps<CareersBandSection>)
             ) : null}
           </div>
           <div className="flex flex-none flex-col items-start gap-3">
-            <Cta href={section.cta.href} size="lg" variant="outline">
+            <Cta href={section.cta.href} size="lg" variant="secondary">
               {section.cta.label}
             </Cta>
             {section.note ? <p className="ld-fine">{section.note}</p> : null}

@@ -15,6 +15,7 @@ import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -134,9 +135,10 @@ export async function childIdsOf(em: Em, userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.athleteId as string));
 }
 
+/** The caller's own athlete record; none under 13 (G-1), even for a login stored earlier. */
 export async function selfAthleteOf(em: Em, userId: string): Promise<string | null> {
   const x = await em.findOne(AthleteRow, { athleteUserId: userId as never });
-  return x ? x.id : null;
+  return x && ownLoginOf(x.athleteUserId, x.dateOfBirth) ? x.id : null;
 }
 
 export async function isGuardianOf(em: Em, userId: string, athleteId: string): Promise<boolean> {
@@ -461,15 +463,6 @@ export const intentsPort: {
 
 /** At most this many intents per hand-off (notifications' own batch size). */
 export const INTENTS_PER_HANDOFF = 500;
-
-/**
- * The first chunk of a NEW alert, handed off by the send request itself before it answers (the
- * rest goes by the hand-off job in chunks of INTENTS_PER_HANDOFF). Notifications delivers one
- * recipient at a time, so a request that waited for 500 answered the coach after about a minute
- * and a quarter on a busy box; 50 answers in seconds and still makes the alert live at once. It
- * changes the chunk boundary only: the recipients, their order and their dedupe keys are the same.
- */
-export const INTENTS_FIRST_CHUNK = 50;
 
 /**
  * Hand intents to notifications in chunks of INTENTS_PER_HANDOFF and let a failure reach the

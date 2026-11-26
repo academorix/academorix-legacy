@@ -13,6 +13,7 @@ import {
   hashToken,
   isLocale,
   newPassToken,
+  passMemberName,
   TOKEN_SHAPE,
   type PassKind,
   type PassStatus,
@@ -160,7 +161,7 @@ export const issuePass = api(
           const face = {
             passId: row.id as string,
             token,
-            memberName: `${athlete.firstName} ${athlete.lastName}`.trim(),
+            memberName: passMemberName(athlete),
             academyName: tenants[0]?.name ?? "",
             locale,
           };

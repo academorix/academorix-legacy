@@ -1,6 +1,6 @@
 import type { TenancySnapshot } from "@academorix/api";
 import { levelLabel, type ScopeNode, type ScopeTypeSet } from "@academorix/domain";
-import { useI18n } from "@academorix/i18n/react";
+import { useI18n, useOptionalI18n } from "@academorix/i18n/react";
 import {
   createContext,
   useCallback,
@@ -245,13 +245,24 @@ export function useScopeLevels() {
   };
 }
 
-/** `label("branch")` → the tenant's word ("Campus"); `label("team", { plural: true })` → "Squads". */
+/**
+ * `label("branch")` → the tenant's word ("Campus"); `label("team", { plural: true })` → "Squads".
+ * In the reader's language (catalogue `scope.<level>.one|other`, the tenant's renames winning), so
+ * an Arabic reader never sees the English default (ACA-2154). Outside an `<I18nProvider>` it falls
+ * back to the level's own label.
+ */
 export function useScopeLabel() {
   const { model } = useTenancyContext();
+  const i18n = useOptionalI18n();
+  const t = i18n?.t;
+  const language = i18n?.definition.catalog;
   return useCallback(
-    (key: string, opts?: { plural?: boolean }) =>
-      model ? levelLabel(model.levels, key, opts) : key,
-    [model],
+    (key: string, opts?: { plural?: boolean }) => {
+      if (!model) return key;
+      if (!t || !language) return levelLabel(model.levels, key, opts);
+      return scopeLevelWord(model.levels, key, { t, language }, opts);
+    },
+    [model, t, language],
   );
 }
 

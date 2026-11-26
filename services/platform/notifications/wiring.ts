@@ -43,7 +43,8 @@ import { guardiansOf } from "./subscriptions";
  *   reports.report-digest-requested        the `report-digest` e-mail to the recipient
  *                                          (permissions were re-checked by reports at send)
  *   files.file-quarantined                 account.file_quarantined → the uploader and the
- *                                          academy's `audit.view` holders (ids only, no file name)
+ *                                          academy's `audit.view` holders (ids only, no file name);
+ *                                          `reason: "no_scanner"` → one in-app notice per record
  *
  * `safety.safety-alert` is NOT subscribed: every kind (pickup blocked / released, concern,
  * incident, emergency, assignment blocked) already reaches people through safety's
@@ -72,6 +73,24 @@ export async function onWearableConnection(m: WearableConnectionChangedV1): Prom
 
 export async function onFileQuarantined(m: FileQuarantinedV1): Promise<void> {
   if (m.version !== 1) return;
+  if (m.reason === "no_scanner") {
+    // ACA-2222: a file stuck where no scanner exists was refused. One in-app notice per record;
+    // no file name, no child name.
+    for (const userId of new Set(m.recipientUserIds))
+      await deliverIntent(
+        m.tenantId,
+        notificationIntent("account", "file_quarantined", {
+          recipientUserId: userId,
+          createdAt: m.occurredAt,
+          dedupeKey: `file_quarantined:${m.fileId}`,
+          channels: ["in_app"],
+          title: "A file couldn't be checked",
+          body: "A file couldn't be checked and was removed. Please add it again when uploads are available.",
+          data: { fileId: m.fileId, purpose: m.purpose, verdict: m.verdict, reason: m.reason },
+        }),
+      );
+    return;
+  }
   const infected = m.verdict === "infected";
   for (const userId of new Set(m.recipientUserIds))
     await deliverIntent(

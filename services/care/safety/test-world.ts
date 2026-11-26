@@ -1,4 +1,5 @@
 import { newPublicId } from "@academorix/db";
+import { expect, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -154,4 +155,19 @@ export async function dutyCoach(
   );
   await clearStaff([staffId], o);
   return { auth, staffId };
+}
+
+/**
+ * An emergency alert's hand-off runs in a job after the request answers (ACA-2190): wait until every
+ * recipient was handed off and answer the alert as it then stands. Tests only.
+ */
+export async function settled(w: CareWorld, id: string, timeoutMs = 120_000) {
+  await vi.waitFor(
+    async () =>
+      expect(
+        (await safety.emergencyBroadcast({ id }, { authData: w.owner })).handoffCompletedAt,
+      ).not.toBeNull(),
+    { timeout: timeoutMs, interval: 250 },
+  );
+  return safety.emergencyBroadcast({ id }, { authData: w.owner });
 }

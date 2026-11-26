@@ -22,6 +22,23 @@ export interface ShapeDoc {
   sections?: readonly { _type: string }[] | null;
 }
 
+/**
+ * Section fields the redesign added that the landing needs to draw the section in full. An older
+ * dataset copy of such a section without them would render half a page (ACA-2344: a `demoBooking`
+ * with no `booking` drew the intro only, with no request form), so it is not drawable.
+ */
+const REQUIRED_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  demoBooking: ["booking"],
+};
+
+/** True when a section lacks a field the redesign needs (see `REQUIRED_FIELDS`). */
+function missesRequiredField(section: { _type: string }): boolean {
+  const need = REQUIRED_FIELDS[section._type];
+  if (!need) return false;
+  const rec = section as unknown as Record<string, unknown>;
+  return need.some((k) => rec[k] == null);
+}
+
 /** The section `_type`s of `doc` the landing cannot draw (empty when it can draw them all). */
 export function unknownSectionTypes(doc: ShapeDoc): string[] {
   const unknown = new Set<string>();
@@ -37,11 +54,13 @@ export function unknownSectionTypes(doc: ShapeDoc): string[] {
  *   2. when `redesign` (the snapshot's own redesign document for the same type and slug) is given,
  *      the page opens with the same section type as it. Every redesign page opens with its own hero;
  *      an old page built only from shared types (`hero`, `linkGrid`, `pricingPlans` …) passes rule 1
- *      but is not the redesign's structure.
+ *      but is not the redesign's structure; and
+ *   3. no section lacks a field the redesign needs to draw it (`REQUIRED_FIELDS`).
  */
 export function isRenderableDoc(doc: ShapeDoc, type: string, redesign?: ShapeDoc | null): boolean {
   void type;
   if (unknownSectionTypes(doc).length > 0) return false;
+  if ((doc.sections ?? []).some(missesRequiredField)) return false;
   const first = redesign?.sections?.[0]?._type;
   return !first || doc.sections?.[0]?._type === first;
 }

@@ -31,6 +31,8 @@
     "policy/cast-baseline.json",
     "tests/e2e/api/report/**",
     "apps/pitch/public/**",
+    // the sites v3 stylesheet is committed minified (a bundled asset, like apps/pitch/public)
+    "apps/sites/public/v3/site.css",
     "apps/console/index.html",
     "apps/operator/index.html",
     // byte-for-byte snapshots the sites Worker smoke compares with (scripts/classic-snapshot.mjs)
@@ -39,6 +41,7 @@
     "packages/figentra/theming/css/roles.css",
     "**/*.generated.json",
     "docs/specs/oversight-api.openapi.json",
+    "apps/web/scripts/fixtures/land-form-behaviour/**",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

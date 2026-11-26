@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   CODE_LENGTH,
   RESEND_AFTER_S,
+  afterCodeSignIn,
   afterLookup,
   codeComplete,
   codeFailure,
@@ -69,4 +70,42 @@ test("no account enumeration: a mobile-only or unknown address moves on exactly 
   assert.equal(afterLookup({ next: "app_only" }), "method");
   assert.equal(afterLookup({ next: "not_found" }), "method");
   assert.equal(afterLookup({ next: "workspace" }), "workspace");
+});
+
+test("a code accepted but no session kept is reported, never counted as a sign-in", () => {
+  assert.equal(
+    afterCodeSignIn({ meError: "unauthenticated", holdsConsole: false, pendingInvite: false }),
+    "session_missing",
+  );
+  assert.equal(
+    afterCodeSignIn({ meError: "unauthenticated", holdsConsole: false, pendingInvite: true }),
+    "session_missing",
+  );
+});
+
+test("a code sign-in of an account without a console role is signed out (no invite open)", () => {
+  assert.equal(
+    afterCodeSignIn({ meError: null, holdsConsole: false, pendingInvite: false }),
+    "app_only",
+  );
+  // An invitee has no console role until they accept: the invite flow keeps the session.
+  assert.equal(
+    afterCodeSignIn({ meError: null, holdsConsole: false, pendingInvite: true }),
+    "enter",
+  );
+  assert.equal(
+    afterCodeSignIn({ meError: null, holdsConsole: true, pendingInvite: false }),
+    "enter",
+  );
+});
+
+test("a code sign-in with no academy yet finishes sign-up; other read failures go in", () => {
+  assert.equal(
+    afterCodeSignIn({ meError: "permission_denied", holdsConsole: false, pendingInvite: false }),
+    "finish_sign_up",
+  );
+  assert.equal(
+    afterCodeSignIn({ meError: "other", holdsConsole: false, pendingInvite: false }),
+    "enter",
+  );
 });

@@ -11,6 +11,7 @@ import {
   appHostRedirect,
   assetCachePolicy,
   hostRedirect,
+  referrerPolicyFor,
   SECURITY_HEADERS,
   slugMoveRedirect,
   slugMoveUrl,
@@ -68,9 +69,10 @@ export function metaFor(pathname: string): PublicMeta | undefined {
   return PUBLIC_META[pathname.replace(/\/+$/, "") || "/"];
 }
 
-function secured(res: Response): Response {
+function secured(res: Response, pathname = "/"): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  out.headers.set("Referrer-Policy", referrerPolicyFor(pathname));
   // Marks every answer of this Worker, so the deploy's host check (tools/scripts/cf-host-routes.mjs)
   // can tell when another app's host is caught by the console's catch-all routes (ACA-2032).
   out.headers.set("X-Academorix-App", "console");
@@ -122,7 +124,7 @@ export default {
     );
     // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
     if (own) return own.status === 101 ? own : secured(own);
-    return secured(await page(req, env, url));
+    return secured(await page(req, env, url), url.pathname);
   },
 };
 

@@ -12,10 +12,11 @@ import {
  * means the kind never emails (or falls back to `announcement` if a preference sends one).
  * `account.new_sign_in` is sent by identity directly (sign-in-alert.ts), not through intents.
  * `marketing.promotion` is sent by marketing campaigns (campaigns.ts → `deliverMarketing`).
+ * `mandatory`, `sent30d` and `copy` (the academy's own wording, ACA-379) are filled per request.
  */
 export const NOTIFICATION_TEMPLATES: readonly (Omit<
   NotificationTemplate,
-  "mandatory" | "sent30d" | "emailTemplate"
+  "mandatory" | "sent30d" | "emailTemplate" | "copy"
 > & { emailTemplate: EmailTemplateName | null })[] = [
   {
     key: "schedule.session_changed",

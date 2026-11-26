@@ -162,7 +162,10 @@ function recordWhatsAppStop(em: TenantEm, hash: string, now: Date) {
   );
 }
 
-/** Hand a plain reply to messaging, as the person we last messaged on that number. */
+/**
+ * Hand a plain reply to messaging, as the person we last messaged on that number: a delivery a
+ * STOP skipped carries the hash but reached no one, so it never names the sender (ACA-2211).
+ */
 async function relayInbound(
   tenantId: string,
   hash: string,
@@ -173,7 +176,8 @@ async function relayInbound(
   const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
     em.execute<{ recipient_user_id: string }[]>(
       `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
-        WHERE channel = 'whatsapp' AND to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        WHERE channel = 'whatsapp' AND to_hash = ? AND status <> 'skipped'
+          AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
         ORDER BY created_at DESC LIMIT 1`,
       [hash],
     ),

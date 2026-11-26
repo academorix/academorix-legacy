@@ -386,8 +386,8 @@ function PinnedList(): JSX.Element {
 
 function WhatsNewCard(): JSX.Element | null {
   const { t, locale } = useI18n();
-  const { ready, seen, markSeen } = useConsoleTours();
-  const due = ready ? whatsNewDue("console", seen) : null;
+  const { ready, seen, markSeen, accountCreatedAt } = useConsoleTours();
+  const due = ready ? whatsNewDue("console", seen, accountCreatedAt) : null;
   if (!due) return null;
   const first = due.items.console[0];
   const key = (k: string) => k as AcademorixMessageKey;

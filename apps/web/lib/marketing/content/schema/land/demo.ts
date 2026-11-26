@@ -1,8 +1,9 @@
 /**
- * The "demo" area of the 2026-11 redesign (`/demo`, boards LandDemo and LandDemoDone). It adds no
- * section type: the page is still one `demoBooking` section (`../core.ts`), which gains the
+ * The "demo" area of the 2026-11 redesign (`/demo`, boards LandDemo and LandDemoDone, and the
+ * ACA-2344 design). The page opens with the `demoBooking` section (`../core.ts`), which gains the
  * optional `booking` words below (mirrored in `apps/studio/schemaTypes/sections/land/demo.ts`
- * as `demoBookingCopy` and drawn by `apps/web/components/land/sections/demo/`).
+ * as `demoBookingCopy` and drawn by `apps/web/components/land/sections/demo/`). It adds one
+ * section type, `demoCall` (how the 30 minutes are spent); the rest of the page is core sections.
  *
  * The form's field labels, options and messages stay in `siteSettings.forms` (shared with the
  * founding application); these are the words around the form: what happens next, the done state
@@ -13,7 +14,7 @@
  * `{reference}` (the short reference of the request, shown only when the server returns it),
  * `{date}` (when the request was sent), `{query}` (what was typed in a picker's search).
  */
-import type { LinkRef } from "../core";
+import type { LinkRef, SectionBase } from "../core";
 
 /** The acknowledgement email as it lands (`@academorix/emails` `lead-acknowledged`, kind demo). */
 export interface DemoAckEmailCopy {
@@ -95,6 +96,21 @@ export interface DemoPickerCopy {
   clearSearch: string;
 }
 
+/** The optional preferred-time picker (ACA-2153). Ids are `DEMO_TIMES` ids. */
+export interface DemoTimeCopy {
+  /** "Best time for a call, your time (optional)". */
+  label: string;
+  options: { id: string; label: string }[];
+}
+
+/** The marketing opt-in under the consent box (ACA-2153): unticked by default, never required. */
+export interface DemoMarketingCopy {
+  /** "Email me Academorix news and tips now and then (optional)". */
+  label: string;
+  /** The line under it: "You can unsubscribe at any time." */
+  hint: string;
+}
+
 /** The words of `demoBooking` in the 2026-11 design, beside the form copy of `siteSettings.forms`. */
 export interface DemoBookingCopy {
   /** The pickers' small words (country, sports). */
@@ -102,6 +118,12 @@ export interface DemoBookingCopy {
   /** "What happens next" and its three steps (the same steps as the acknowledgement email). */
   nextTitle: string;
   next: string[];
+  /**
+   * The preferred-time picker and the marketing opt-in (ACA-2153). Optional: a dataset copy made
+   * before them draws the form without them.
+   */
+  time?: DemoTimeCopy;
+  marketing?: DemoMarketingCopy;
   /** "Rather try it yourself first?" before the trial link. */
   trialPrompt: string;
   /** "Start 15-day free trial" → `console:/sign-up`. */
@@ -138,5 +160,34 @@ export interface DemoBookingCopy {
   };
 }
 
-/** The demo area adds no section type of its own. */
-export type LandDemoSection = never;
+/** One part of the call: how long it takes, what it covers. */
+export interface DemoCallPart {
+  /** Whole minutes; the parts' sum is the call's length and sets each part's share of the bar. */
+  minutes: number;
+  title: string;
+  body: string;
+}
+
+/**
+ * `demoCall` (design ACA-2344 §2, "On the call"): the title and lede on the reading-start side; on
+ * the other a bar split by minutes (a picture, named in words by `barPart`) and one column per part.
+ * The minutes are the information, so the parts are never numbered 01, 02, 03.
+ */
+export interface DemoCallSection extends SectionBase {
+  _type: "demoCall";
+  title: string;
+  /**
+   * The minutes above a part: "{minutes} min". `{total}` is the whole call's minutes, for a language
+   * whose count words agree with the number ("5 of 30").
+   */
+  unit: string;
+  /**
+   * One part as the bar's accessible name says it: "{minutes} minutes: {title}" (`{total}` too).
+   * The parts are joined as a list in the page's language.
+   */
+  barPart: string;
+  parts: DemoCallPart[];
+}
+
+/** The section types the demo area adds. */
+export type LandDemoSection = DemoCallSection;

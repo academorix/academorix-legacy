@@ -16,7 +16,7 @@
  *
  * Children appear by first name only; staff are the sample cast.
  */
-import { TRIAL_DAYS } from "@academorix/domain";
+import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
@@ -89,12 +89,20 @@ const SHOTS = {
     frame: "browser",
     theme: "light",
     tray: true,
-    flush: ["r", "b"],
     src: "/shots/safety/credentials.webp",
     width: 1600,
-    height: 622,
+    height: 970,
     alt: "Staff credentials in the console: Omar Haddad is a verified coach with first aid expiring on 2 December; Sara Nasser can't be assigned because her first aid expired on 9 November.",
     caption: "An expired check blocks the coach before the session, not after.",
+  },
+  credentialsPhone: {
+    frame: "browser",
+    theme: "light",
+    tray: true,
+    src: "/shots/safety/credentials-phone.webp",
+    width: 1260,
+    height: 1365,
+    alt: "Staff credentials in the console: Omar Haddad is a verified coach with first aid expiring on 2 December; Sara Nasser can't be assigned because her first aid expired on 9 November.",
   },
   medicalLocked: {
     frame: "phone",
@@ -146,12 +154,20 @@ const SHOTS = {
     frame: "browser",
     theme: "dark",
     tray: true,
-    flush: ["r", "b"],
     src: "/shots/safety/roll-call.webp",
     width: 1600,
-    height: 748,
+    height: 771,
     alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
     caption: "Every family answers; the roll-call fills in as they do.",
+  },
+  rollCallPhone: {
+    frame: "browser",
+    theme: "dark",
+    tray: true,
+    src: "/shots/safety/roll-call-phone.webp",
+    width: 1140,
+    height: 2394,
+    alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
   },
 } satisfies Record<string, ProductShot>;
 
@@ -292,6 +308,7 @@ const SAFETY: PageDoc = {
       titleMark: "no",
       lede: "Background checks, coaching licences and first aid are tracked with their expiry dates. A coach is verified while all three are valid, and can't be assigned once one lapses.",
       shot: SHOTS.credentials,
+      phoneShot: SHOTS.credentialsPhone,
       shotWidth: 708,
       points: [
         {
@@ -464,6 +481,7 @@ const SAFETY: PageDoc = {
       titleMark: "accounted",
       lede: "Lightning, heat or a closed venue: one alert reaches every family on the affected sessions. Each family answers, and staff watch the roll-call fill in.",
       shot: SHOTS.rollCall,
+      phoneShot: SHOTS.rollCallPhone,
       shotWidth: 708,
       points: [
         {
@@ -538,7 +556,7 @@ const SAFETY: PageDoc = {
         {
           icon: "pin",
           title: "Hosted in Doha, Qatar",
-          body: "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
+          body: "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE {{opensOn:uae}} and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
         },
         {
           icon: "eyeOff",
@@ -591,7 +609,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
+          a: "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE {{opensOn:uae}} and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",

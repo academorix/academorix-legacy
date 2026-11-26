@@ -18,6 +18,10 @@ import { Picker } from "./picker";
  * equal parts at phone width while every label fits uncut; when one would be cut (or the switch is
  * wider than its row) the same options, label and onChange become Ops' searchable Picker. Never a
  * sideways scroll, never a cut label. A hidden probe measures the labels' natural widths.
+ *
+ * Two to four options only (ui.md "One Picker, chosen by case"): five or more are always the Picker.
+ * Medium by default (L16, one control height): the group is 36 px, the height of a search box, a
+ * Picker trigger and a default button beside it, and of the Picker it falls back to.
  */
 
 export interface FitSegmentOption<T extends string> {
@@ -30,6 +34,12 @@ export interface FitSegmentOption<T extends string> {
 }
 
 const PHONE = "(max-width: 639px)";
+
+/** ui.md: segments are two to four options; more is a Picker. */
+export const MAX_SEGMENTS = 4;
+
+/** The probe measures a label as the item draws it at that size (segment.css item padding and type). */
+const PROBE = { sm: "px-2.5 text-xs", md: "px-4 text-sm", lg: "px-5 text-sm" } as const;
 
 export interface FitSegmentProps<T extends string> {
   options: readonly FitSegmentOption<T>[];
@@ -49,7 +59,7 @@ export function FitSegment<T extends string>({
   value,
   defaultValue,
   onChange,
-  size = "sm",
+  size = "md",
   className,
   fullWidth,
 }: FitSegmentProps<T>) {
@@ -84,25 +94,36 @@ export function FitSegment<T extends string>({
   }, [fullWidth]);
 
   const stretch = fullWidth || phone;
+  const asSegment = fits && options.length <= MAX_SEGMENTS;
   const selected = value === undefined ? undefined : value;
   const textOf = (o: FitSegmentOption<T>) =>
     o.textValue ?? (typeof o.label === "string" ? o.label : o.id);
 
   return (
-    <div className={clsx("relative max-w-full min-w-0", stretch && "w-full")} ref={wrap}>
+    <div
+      className={clsx(
+        "relative max-w-full min-w-0",
+        stretch && "w-full",
+        !asSegment && "w-full sm:w-56",
+      )}
+      ref={wrap}
+    >
       <div
         aria-hidden
         className="pointer-events-none invisible absolute start-0 top-0 flex h-0 overflow-hidden whitespace-nowrap"
         ref={probe}
       >
         {options.map((o) => (
-          <span key={o.id} className="inline-flex shrink-0 items-center gap-1.5 px-3 text-sm">
+          <span
+            key={o.id}
+            className={clsx("inline-flex shrink-0 items-center gap-1.5", PROBE[size])}
+          >
             {o.icon ? <span className="size-3.5" /> : null}
             {o.label}
           </span>
         ))}
       </div>
-      {fits ? (
+      {asSegment ? (
         <Segment
           aria-label={ariaLabel}
           className={clsx("max-w-full", stretch && "w-full", className)}

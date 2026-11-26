@@ -88,11 +88,33 @@ export async function fillDate(group: Locator, date: Date): Promise<void> {
 
 /**
  * The commit button of a CreateFlow review step: the one definition in `../ui` (the label is read from "Nothing is
- * saved until you press “<label>”"). It used to be copied here with an EXACT name match; the button's accessible name
- * ends in its shortcut hint ("Issue invoice Ctrl+Enter"), which the shared helper allows and the copy did not
- * (train 11, journey 02: button "Issue invoice" (exact) not found).
+ * saved until you press “<label>”"). This file used to keep its own copy with an exact name match; the shared helper
+ * also takes a name that ends in a shortcut hint, so a key hint drawn as text can't break the money journey again
+ * (CM-5b, ACA-802).
  */
 export { commitFlow } from "../ui";
+
+/**
+ * A KPI tile's figure. The tile's link is an overlay with no text of its own (Kpi: a stretched `<Link aria-label>`;
+ * the visible value sits under it, outside the link), so `innerText` is always "" and the figure is read from the
+ * link's accessible name, "{label}: {value}, {change}, {comparison} — open the details": the part after the label up
+ * to the first ", " (a grouped number such as "AED 18,202" has no space after its comma). A dash or a skeleton has
+ * no digit there (CM-5b, CM-5d).
+ */
+export function figureOf(name: string, label: string): string {
+  const at = name.indexOf(`${label}:`);
+  if (at < 0) return "";
+  return (name.slice(at + label.length + 1).split(/, | — open/)[0] ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The figure of the KPI tile `label` in `scope` (see `figureOf`). */
+export async function kpiFigure(scope: Page | Locator, label: string): Promise<string> {
+  const tile = scope.getByRole("link", { name: new RegExp(`^${label}:`) });
+  await expect(tile).toBeVisible();
+  return figureOf((await tile.getAttribute("aria-label")) ?? "", label);
+}
 
 /**
  * Press "Choose <plan>" on Settings → Plan and say what happened. Where the local backend runs

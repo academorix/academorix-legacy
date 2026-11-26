@@ -11,7 +11,7 @@ export type PlatformBucket = (typeof PLATFORM_BUCKETS)[number];
 
 /** The capabilities each bucket may meter (a closed list). */
 export const PLATFORM_CAPABILITIES: Record<PlatformBucket, readonly string[]> = {
-  operator: ["operator.ticket-triage", "operator.academy-health"],
+  operator: ["operator.ticket-triage", "operator.academy-health", "operator.assistant"],
   public: ["public.help"],
 };
 

@@ -114,9 +114,11 @@ const sentryPlugin: NonNullable<ExpoConfig["plugins"]> = process.env.SENTRY_AUTH
  * off. At runtime the Messenger only boots behind flag + guardian + consent (lib/support-chat-runtime).
  */
 const intercomPlugin = (): NonNullable<ExpoConfig["plugins"]> => {
-  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID;
-  const iosApiKey = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY;
-  const androidApiKey = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY;
+  // The same rule as react-native.config.js (scripts/intercom-linking.cjs, ACA-2375): all three
+  // keys non-empty, so the plugin never edits native files for an SDK that is not linked.
+  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID?.trim();
+  const iosApiKey = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY?.trim();
+  const androidApiKey = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY?.trim();
   return appId && iosApiKey && androidApiKey
     ? [["@intercom/intercom-react-native", { appId, iosApiKey, androidApiKey }]]
     : [];

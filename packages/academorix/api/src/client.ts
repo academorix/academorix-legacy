@@ -901,6 +901,10 @@ export interface AdminInvoiceRow extends Invoice {
   teamName: string | null;
   /** The academy's walk-in payer's invoice (a front-desk sale): shown as a walk-in sale, not as a customer's. */
   walkIn: boolean;
+  /** The server's answer: this caller may void, credit or remind this invoice (hide the actions when false). */
+  canDecide: boolean;
+  /** New billing is paused at this academy (read-only or suspended): no reminder, void or credit goes out. */
+  billingPaused: boolean;
 }
 
 export interface AdminStaffRow {

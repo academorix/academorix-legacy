@@ -19,7 +19,7 @@ import { defineSettings } from "@academorix/settings";
  *   support.chatwoot.baseUrl the self-hosted Chatwoot (UAE), e.g. https://support.academorix.com
  *   support.chatwoot.websiteToken  the Chatwoot website inbox's public token (like Intercom's app id;
  *                            the inbox's identity HMAC token is the secret ChatwootIdentityValidationToken)
- *   support.helpCentre.url   where help articles live
+ *   support.helpCentre.url   where help articles live (empty = no Help Centre links)
  *   support.mailbox          where support tickets are e-mailed
  *   support.operator.sessionMaxAgeHours   how long an operator session keeps operator authority
  *   support.operator.idleMinutes          how long it may sit idle before a second factor is asked again
@@ -202,13 +202,16 @@ export default defineSettings("support", {
     order: 7,
     surfaces: ["console"],
   },
+  // Empty by default (ACA-2124): help.academorix.com serves the console until the docs deploy
+  // lands, so the apps hide the Help Centre link and article list until ops set an address.
   "support.helpCentre.url": {
     type: "string",
-    default: "https://help.academorix.com",
+    default: "",
     scopes: ["platform"],
     permission: {},
     operatorOnly: true,
-    validate: (v) => (URL_RE.test(String(v)) ? null : "must be an https:// address"),
+    validate: (v) =>
+      v === "" || URL_RE.test(String(v)) ? null : "must be empty or an https:// address",
     sensitivity: "public",
     i18n: { label: "setting.support.helpCentre.url" },
     keywords: ["help", "articles", "help centre"],

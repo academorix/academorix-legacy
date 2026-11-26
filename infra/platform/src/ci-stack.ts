@@ -17,7 +17,10 @@ import { tagAll } from "./constructs/common.ts";
  * also runs `cdk bootstrap` in the three regions); afterwards CI keeps it up to date like any other
  * stack.
  *
- * - `academorix-infra-plan`: pull requests of this repository and runs on `main` (nightly drift).
+ * - `academorix-infra-plan`: jobs of THIS workflow file only (`job_workflow_ref` infra-platform.yml), on a
+ *   pull request of this repository or on `main` (nightly drift). Pinned (ACA-2148): ci.yml `verify` holds
+ *   `id-token: write` on our own runners, so an unpinned plan subject would let that job, or anyone with
+ *   root on the box while it runs, assume this role.
  *   Read-only and narrow: CloudFormation reads + drift detection, the describe calls drift needs,
  *   bucket discovery (names, tags, regions; never object reads) and secret METADATA (never a value).
  *   It cannot assume the CDK bootstrap roles, so a pull request can never deploy.
@@ -136,10 +139,9 @@ export class CiStack extends Stack {
       roleName: roleNames.plan,
       maxSessionDuration: Duration.hours(1),
       description: `GitHub Actions (${c.githubRepo}): pull-request diffs and nightly drift; read-only`,
-      // Read-only, so it also accepts the subject before the customisation (diffs work from day one).
+      // Only this workflow file (ACA-2148): never the subject without job_workflow_ref, which any
+      // workflow of the repository could present. Diffs and drift need the sub customisation (runbook §3).
       assumedBy: principal([
-        `${P}:pull_request`,
-        `${P}:ref:refs/heads/main`,
         `${P}:pull_request:${wf("refs/pull/*/merge")}`,
         `${P}:ref:refs/heads/main:${wf("refs/heads/main")}`,
       ]),

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown } from "@gravity-ui/icons";
+import { Navbar } from "@heroui-pro/react/navbar";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import {
@@ -10,6 +11,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
   type RefObject,
   type ReactNode,
 } from "react";
@@ -26,37 +28,22 @@ import { isActiveHref } from "../util/nav-utils";
 import { usePagePath } from "../util/page-path";
 import { useSignedInHint } from "../util/signed-in-hint";
 import { useSiteCopy } from "../util/site-copy";
-import { LanguageMenu } from "./language-menu";
+import { LanguageSwitch } from "../util/preferences";
+import { useAfterChange } from "../util/use-after-change";
 import { MobileMenu } from "./mobile-menu";
+import { HEAD_TOP_ZONE, NAV_SCROLL_END, navScrolling } from "./section-scroll";
 import { useStageTone } from "./stage-tone";
-import { useOtherVolt } from "./volt";
 
 const OPEN_DELAY = 80;
 const CLOSE_DELAY = 180;
+/** The AI menu item keeps its brand tint (never the grey box) while pointed at or current. */
+const ITEM_AI =
+  "hover:bg-accent-soft hover:text-accent-soft-foreground data-[current=true]:bg-accent-soft data-[current=true]:text-accent-soft-foreground";
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function menuActive(pathname: string, menu: NavMenu) {
   if (menu.href) return isActiveHref(pathname, menu.href);
   return menu.groups?.some((g) => g.items.some((i) => isActiveHref(pathname, i.href))) ?? false;
-}
-
-/**
- * The header's one lime action (LandNavMega: it stays lime while a menu is open) steps down to an
- * outline button while the page body's own lime action is on screen.
- */
-function useHeaderVolt(pathname: string) {
-  const others = useOtherVolt(pathname);
-  // a pinned product bar (html[data-pbar-stuck]) carries the page's lime action beside the header
-  const [barPinned, setBarPinned] = useState(false);
-  useEffect(() => {
-    const html = document.documentElement;
-    const read = () => setBarPinned(html.hasAttribute("data-pbar-stuck"));
-    read();
-    const mo = new MutationObserver(read);
-    mo.observe(html, { attributes: true, attributeFilter: ["data-pbar-stuck"] });
-    return () => mo.disconnect();
-  }, [pathname]);
-  return !others && !barPinned;
 }
 
 /**
@@ -86,11 +73,16 @@ function useScrolled() {
 }
 
 /** Scroll further than this before the header may hide (px): it never hides at the top of a page. */
-const HIDE_AFTER = 96;
+const HIDE_AFTER = HEAD_TOP_ZONE;
 
 /**
  * The headroom header (owner review 16 Nov, W3): the bar hides when the page scrolls down and
- * comes back on ANY upward scroll; at the top of the page it stays. It only sets `data-head` on
+ * comes back on an upward scroll; at the top of the page it stays. While a page's own bar is
+ * pinned (the product bar or an add-on page's navigation: `html[data-pbar-stuck]`) it comes back
+ * only once the visitor has scrolled up past that bar's start, never in the middle of the page,
+ * so the two bars never cover the content together (owner, 25 Nov, ACA-2380 and ACA-2352). A
+ * sub-nav press scrolls the page itself (`data-nav-scroll`, section-scroll.ts): the header holds
+ * still through it, even when it goes up to an earlier section. It only sets `data-head` on
  * `<html>` ("hide" / "show"); the CSS (land.css, section 4) slides the header with `translate` and
  * moves the pinned product bar with it (`.lk-pbar.is-stuck` sits under the header while it shows and
  * at the top while it is hidden). The header keeps its place in the flow, so nothing jumps.
@@ -98,6 +90,7 @@ const HIDE_AFTER = 96;
  * (above the top, past the end) is not a direction.
  */
 function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
+  const restart = useRef<(() => void) | null>(null);
   useEffect(() => {
     const html = document.documentElement;
     let last = window.scrollY;
@@ -122,8 +115,10 @@ function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
       if (y < 0 || y > max + 1) return;
       const dy = y - last;
       last = y;
+      // the page's own scroll to a section (a sub-nav press) is not the visitor's direction
+      if (navScrolling()) return;
       if (y <= HIDE_AFTER) set("show");
-      else if (dy < 0) set("show");
+      else if (dy < 0 && !html.hasAttribute("data-pbar-stuck")) set("show");
       else if (dy > 0 && !held()) set("hide");
     };
     const onScroll = () => {
@@ -132,17 +127,33 @@ function useHeadroom(headRef: RefObject<HTMLElement | null>, pathname: string) {
     // a route change starts at the top; focus or a key into the header brings it back
     last = window.scrollY;
     set("show");
+    restart.current = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      delete html.dataset.head;
+      last = window.scrollY;
+      set("show");
+    };
     const onFocus = () => set("show");
+    // after a sub-nav scroll the next direction is read from where it arrived
+    const onNavEnd = () => {
+      last = window.scrollY;
+    };
     const head = headRef.current;
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener(NAV_SCROLL_END, onNavEnd);
     head?.addEventListener("focusin", onFocus);
     return () => {
+      restart.current = null;
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(NAV_SCROLL_END, onNavEnd);
       head?.removeEventListener("focusin", onFocus);
       delete html.dataset.head;
     };
-  }, [headRef, pathname]);
+  }, [headRef]);
+  // a route change starts the read again from the top, as a new page does
+  useAfterChange(pathname, () => restart.current?.());
 }
 
 /** What the header needs of a page's product-bar entry: the lit menu, night, its own action. */
@@ -191,7 +202,6 @@ export function LandHeader({
   const panelRef = useRef<HTMLDivElement>(null);
   const base = useId();
   const { chrome, land } = useSiteCopy().settings;
-  const volt = useHeaderVolt(pathname);
   const href = (path: string) => localePath(path, locale);
   const page = pageAt(pages, pathname);
   const headRef = useRef<HTMLElement>(null);
@@ -203,6 +213,24 @@ export function LandHeader({
   const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
   const demo = signedIn ? nav.ctas.dashboard : (page?.cta ?? nav.ctas.demo);
 
+  const close = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    pinned.current = false;
+    setOpen(null);
+  }, [timer, pinned]);
+
+  // A route change closes the menu while rendering (the menu never shows a frame on the new page);
+  // what the refs hold (a waiting hover, a pinned press) is dropped once that page is committed.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setOpen(null);
+  }
+  useAfterChange(pathname, () => {
+    if (timer.current) clearTimeout(timer.current);
+    pinned.current = false;
+  });
+
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -211,18 +239,11 @@ export function LandHeader({
     clear();
     timer.current = setTimeout(fn, ms);
   };
-  const close = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    pinned.current = false;
-    setOpen(null);
-  }, []);
-
-  useEffect(() => close(), [pathname, close]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
     },
-    [],
+    [timer],
   );
   useEffect(() => {
     if (!open) return;
@@ -312,48 +333,51 @@ export function LandHeader({
           <Wordmark className="h-6 w-auto" locale={locale} />
         </Link>
 
-        <nav
+        <Navbar
           ref={navRef}
           aria-label={chrome.mainNavLabel}
-          className="hidden min-[1100px]:block"
+          className="hidden w-auto bg-transparent min-[1100px]:block"
+          position="static"
           onPointerLeave={() => {
             if (open && !pinned.current) schedule(close, CLOSE_DELAY);
           }}
         >
-          <div className="ld-menu">
+          <Navbar.Content className="ms-2">
             {nav.menus.map((menu) => {
               const active = page ? page.menu === menu.key : menuActive(pathname, menu);
               if (!menu.groups) {
                 return (
-                  // states: styled by `.ld-menu > *` in land.css
-                  <Link
+                  // A link: next/link draws it and handles the click (prefetch, modifier keys), so
+                  // the item leaves the click alone (`forceReload`).
+                  <Navbar.Item
                     key={menu.key}
-                    aria-current={active ? "page" : undefined}
+                    forceReload
                     // AI is a branded item: the Academorix AI mark before the word, brand tint on hover.
-                    className={menu.key === "ai" ? "ai" : undefined}
+                    className={menu.key === "ai" ? ITEM_AI : undefined}
                     data-top=""
                     href={menu.href ?? href("/")}
-                    onKeyDown={(e) => onTriggerKey(e, menu)}
+                    isCurrent={active}
+                    render={(props) => <Link {...props} href={menu.href ?? href("/")} />}
+                    onKeyDown={(e: KeyboardEvent<HTMLElement>) => onTriggerKey(e, menu)}
                     onPointerEnter={() => {
                       if (open && !pinned.current) schedule(close, OPEN_DELAY);
                     }}
                   >
                     {menu.key === "ai" ? <AiMark className="size-4! text-(--ai-ink)!" /> : null}
                     {menu.title}
-                  </Link>
+                  </Navbar.Item>
                 );
               }
               const expanded = open === menu.key;
               return (
-                // states: styled by `.ld-menu > *` in land.css
-                <button
+                <Navbar.Item
                   key={menu.key}
                   aria-controls={`${base}-panel`}
                   aria-expanded={expanded}
-                  className={cn(active && "on")}
+                  className="aria-expanded:text-foreground aria-expanded:[&_svg]:rotate-180"
+                  data-current={active ? "true" : undefined}
                   data-menu={menu.key}
                   data-top=""
-                  type="button"
                   onClick={() => {
                     clear();
                     if (expanded && pinned.current) close();
@@ -362,19 +386,22 @@ export function LandHeader({
                       setOpen(menu.key);
                     }
                   }}
-                  onKeyDown={(e) => onTriggerKey(e, menu)}
-                  onPointerEnter={(e) => {
+                  onKeyDown={(e: KeyboardEvent<HTMLElement>) => onTriggerKey(e, menu)}
+                  onPointerEnter={(e: ReactPointerEvent<HTMLElement>) => {
                     if (e.pointerType !== "mouse") return;
                     if (expanded) clear();
                     else if (!pinned.current || open) schedule(() => setOpen(menu.key), OPEN_DELAY);
                   }}
                 >
                   {menu.title}
-                  <ChevronDown aria-hidden="true" />
-                </button>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="size-3.5 text-muted transition-transform motion-reduce:transition-none"
+                  />
+                </Navbar.Item>
               );
             })}
-          </div>
+          </Navbar.Content>
           <div
             ref={panelRef}
             aria-label={openMenu ? land.menu.panel.replace("{menu}", openMenu.title) : undefined}
@@ -386,26 +413,31 @@ export function LandHeader({
           >
             <div className="ld-mega-in">{openMenu ? panels[openMenu.key] : null}</div>
           </div>
-        </nav>
+        </Navbar>
 
         <div className="ms-auto flex items-center gap-1 md:gap-2">
-          <LanguageMenu className="hidden min-[1100px]:block" />
+          <div className="hidden min-[1100px]:block" data-shell-lang="">
+            <LanguageSwitch variant="header" />
+          </div>
           {CONSOLE_AVAILABLE && !signedIn ? (
-            <Link
-              className="inline-flex h-10 items-center rounded-(--radius) px-2.5 text-[15px] font-medium whitespace-nowrap hover:bg-default focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-              data-cta="cta.header.signIn"
+            <Cta
               href={nav.ctas.signIn.href}
+              size="sm"
+              track="cta.header.signIn"
+              variant="ghost"
+              volt={false}
             >
               {nav.ctas.signIn.label}
-            </Link>
+            </Cta>
           ) : null}
-          {/* Same size in both steps: only the colour changes (no layout shift). */}
+          {/* The brand's primary action, always (owner, 25 Nov, ACA-2380): never the outline step.
+              A pinned product bar's own action shows only while this header is hidden. */}
           <Cta
             className="lk-head-cta max-md:hidden"
             href={demo.href}
             size="sm"
             track={signedIn ? "cta.header.dashboard" : "cta.header.demo"}
-            variant={volt ? "primary" : "outline"}
+            variant="primary"
             volt={false}
           >
             {demo.label}

@@ -31,7 +31,7 @@ export interface PolicyTermsInput {
   noShow?: UnitOutcome;
   excused?: UnitOutcome;
   excusedMakeUp?: boolean;
-  academyCancel?: "release" | "make_up" | "refund";
+  academyCancel?: "release" | "make_up";
   holdMinutes?: number;
   creditExpiryDays?: number;
   parentOverride?: boolean;

@@ -14,7 +14,7 @@ import { VerifyStep } from "@/components/signup/verify-step";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
-import { invitePath, pendingInvite, rememberInvite } from "@/lib/invite-flow";
+import { INVITE_PATH, pendingInvite, rememberInvite } from "@/lib/invite-flow";
 import { landingUrl } from "@/lib/landing";
 
 /*
@@ -46,15 +46,17 @@ export default function SignUpPage() {
   const verified = params.get("verified") === "1";
   const navigate = useNavigate();
   const { t } = useI18n();
-  // A staff invitee (`?invite=` from the invite page or their verification link): after the
-  // account is verified they go back to the invite, never on to creating an academy.
+  // A staff invitee (`?invite=1` from the invite page or their verification link; a flag, the
+  // invite itself is the browser's httpOnly cookie, ACA-2144): after the account is verified they
+  // go back to the invite, never on to creating an academy.
   const inviteParam = params.get("invite");
-  useEffect(() => rememberInvite(inviteParam), [inviteParam]);
+  useEffect(() => {
+    if (inviteParam) rememberInvite();
+  }, [inviteParam]);
   // The plan picked on the pricing page pre-selects onboarding's plan step.
   useEffect(() => rememberPlanIntent(planParam), [planParam]);
   const afterAccount = () => {
-    const invite = inviteParam ?? pendingInvite();
-    if (invite) void navigate(invitePath(invite), { replace: true });
+    if (inviteParam || pendingInvite()) void navigate(INVITE_PATH, { replace: true });
     else setStep("academy");
   };
 

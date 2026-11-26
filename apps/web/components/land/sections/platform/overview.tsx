@@ -6,7 +6,8 @@
  * - `platformGroup`: one group of capabilities: numbered label, the pain as the title, a lede on
  *   the far side, then a grid of cards, each a link to the capability's home page, and an
  *   optional capability across the whole row (the Shop).
- * - `platformChecklist`: rows of short points (what follows launch, what is built in everywhere).
+ * - `platformChecklist`: rows of short points (what follows launch, what is built in everywhere), or
+ *   with `layout: "proof"` the redesign's proof strip: three ruled columns, no cards.
  *
  * Every band is a `pf-sec`: a hairline above it and the page's two guide lines down the sides of
  * the content column (styles/land/platform.css). Server components.
@@ -23,40 +24,14 @@ import type {
   PlatformWideCard,
 } from "@/lib/marketing/content";
 
-import { MoreLabel } from "../../kit/base";
+import { MoreLabel, Section } from "../../kit/base";
 import { motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { Chip, ShopStrip, Tile } from "./parts";
 
-/** The band every overview section sits in. */
-function Band({
-  id,
-  label,
-  tight,
-  className,
-  children,
-}: {
-  id: string;
-  label?: string;
-  tight?: boolean;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={label}
-      aria-labelledby={label ? undefined : `${id}-heading`}
-      className={cn("ld-sec pf-sec", tight && "tight", className)}
-      id={id}
-    >
-      <div className="ld-wrap">{children}</div>
-    </section>
-  );
-}
-
 /** The numbered label over a group's title ("01 · Run the academy"), behind the lime slash. */
-function Label({ children }: { children: ReactNode }) {
+export function Label({ children }: { children: ReactNode }) {
   return (
     <p className="pf-label">
       <b>{children}</b>
@@ -65,7 +40,7 @@ function Label({ children }: { children: ReactNode }) {
 }
 
 /** The head of a band: label and title on the reading-start side, the lede on the far side. */
-function SplitHead({
+export function SplitHead({
   id,
   eyebrow,
   title,
@@ -94,9 +69,12 @@ function SplitHead({
 export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band
+    <Section
+      bare
       className="pf-says-sec"
+      head={false}
       id={id}
+      kind="pf-sec"
       label={section.title ?? section.items.map((i) => i.title).join(", ")}
       tight
     >
@@ -109,7 +87,7 @@ export function PlatformSays({ section }: SectionProps<PlatformSaysSection>) {
           </li>
         ))}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
@@ -163,7 +141,7 @@ function Wide({ card, more }: { card: PlatformWideCard; more: string }) {
 export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band id={id}>
+    <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
       <SplitHead eyebrow={section.eyebrow} id={id} lede={section.lede} title={section.title} />
       <ul className="pf-grid" {...motion("stagger")}>
         {section.cards.map((c) => (
@@ -171,17 +149,50 @@ export function PlatformGroup({ section }: SectionProps<PlatformGroupSection>) {
         ))}
         {section.wide ? <Wide card={section.wide} more={section.moreLabel} /> : null}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
 /* -------------------------------------------------------------------------------- checklist */
 
+/**
+ * The proof strip (`layout: "proof"`, ACA-2306): three columns between hairlines, each row's name in
+ * display type over its points, no cards. The columns rise 60 ms apart once in view.
+ */
+function Proof({ section, id }: { section: PlatformChecklistSection; id: string }) {
+  return (
+    <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
+      <header className="ld-head">
+        {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
+        <h2 className="ld-h2" id={`${id}-heading`}>
+          {section.title}
+        </h2>
+      </header>
+      <div className="pf-proof" {...motion("stagger")}>
+        {section.groups.map((g) => (
+          <div key={g._key ?? g.title} className="pf-proof-col">
+            <h3>{g.title}</h3>
+            <ul>
+              {g.items.map((item) => (
+                <li key={item}>
+                  <Check aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 export function PlatformChecklist({ section }: SectionProps<PlatformChecklistSection>) {
   const id = section.anchor ?? section._key;
+  if (section.layout === "proof") return <Proof id={id} section={section} />;
   const Mark = section.mark === "coming" ? Clock : Check;
   return (
-    <Band id={id}>
+    <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
       {section.lede ? (
         <SplitHead eyebrow={section.eyebrow} id={id} lede={section.lede} title={section.title} />
       ) : (
@@ -210,6 +221,6 @@ export function PlatformChecklist({ section }: SectionProps<PlatformChecklistSec
           </div>
         ))}
       </div>
-    </Band>
+    </Section>
   );
 }

@@ -71,6 +71,7 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.funnel", span: 1 },
   { id: "academy.revenue", span: 2 },
   { id: "academy.today", span: 1 },
+  { id: "academy.retention", span: 1 },
   { id: "academy.branches", span: 3 },
   { id: "academy.sessionFill", span: 3 },
   { id: "academy.engagement", span: 3 },
@@ -83,6 +84,7 @@ const OWNER_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.funnel", span: 1 },
   { id: "academy.attendance", span: 2 },
   { id: "academy.today", span: 1 },
+  { id: "academy.retention", span: 1 },
   { id: "academy.branches", span: 3 },
   { id: "academy.engagement", span: 3 },
   { id: "academy.sessionFill", span: 3 },
@@ -95,6 +97,7 @@ const BRANCH_MANAGER_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.attendance", span: 2 },
   { id: "academy.sessionFill", span: 3 },
   { id: "academy.funnel", span: 1 },
+  { id: "academy.retention", span: 1 },
   { id: "academy.branches", span: 2 },
   { id: "academy.engagement", span: 3 },
 ];
@@ -123,6 +126,11 @@ export function AcademyDashboard() {
   const widgets = useMemo<DashboardWidget[]>(
     () => [
       { id: "academy.kpis", label: t("console.analytics.overview.kpis"), render: () => <Kpis /> },
+      {
+        id: "academy.retention",
+        label: t("console.analytics.kpi.retention"),
+        render: () => <Retention />,
+      },
       {
         id: "academy.attendance",
         label: t("console.analytics.series.attendance"),
@@ -227,7 +235,7 @@ function Kpis() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!o || !k) return <KpiStripSkeleton count={6} label={t("console.analytics.overview.kpis")} />;
+  if (!o || !k) return <KpiStripSkeleton count={5} label={t("console.analytics.overview.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.overview.kpis")}>
       <MetricKpi
@@ -277,6 +285,24 @@ function Kpis() {
         previous={k.newRegistrations.previous}
         value={k.newRegistrations.value}
       />
+    </KpiStrip>
+  );
+}
+
+/** Retention · 6 months: its own widget (the KPI group keeps to five figures, the board's cap). */
+function Retention() {
+  const { t } = useI18n();
+  const { q, o } = useOverviewData();
+  const k = o?.kpis;
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.kpi.retention")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!o || !k) return <KpiStripSkeleton count={1} label={t("console.analytics.kpi.retention")} />;
+  return (
+    <KpiStrip label={t("console.analytics.kpi.retention")}>
       <MetricKpi
         comparison={t("console.analytics.vsPrev6m")}
         href="/reports/retention"

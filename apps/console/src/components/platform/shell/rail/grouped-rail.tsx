@@ -1,4 +1,5 @@
 import { Sidebar } from "@heroui-pro/react/sidebar";
+import { clsx } from "clsx";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
@@ -24,14 +25,15 @@ import {
   type RailSection,
   type RailStyle,
 } from "./rail-model";
-import { Chip, PinAction } from "./rail-parts";
+import { Chip, PinAction, RailPip } from "./rail-parts";
 import { SectionFlyout } from "./section-flyout";
 import { fromKeys, listing, loadOpen, openHolder, saveOpen, toggleOpen } from "./rail-open-model";
 
 /*
  * The Grouped rail (ui.md 5e, Navigation style): three labels (Today, People and teams, Business),
- * under them the sections, and under a section its pages on a hairline guide. A section only opens
- * and closes (closed by default; the one holding the current page opens with the route; the person's choice is remembered, L15); only a page
+ * under them the sections, and under a section its pages on a hairline guide; the Pinned pages come
+ * last. A section only opens and closes (accordion: one open at a time; closed by default; the one
+ * holding the current page opens with the route; the person's choice is remembered, L15); only a page
  * navigates. A section with one page is that page's link. Folded, a section opens a flyout of its
  * pages beside its icon. The model (`rail-model.ts`) decides what shows; this file draws it.
  */
@@ -80,19 +82,36 @@ export function GroupedRail({
 
   // L15: closed by default; the section holding the current page opens (also when the route changes);
   // what the person opens or closes is remembered on this device. Nothing here navigates.
+  // Accordion (ui.md 4): one section open at a time. What was just opened wins; a single page, or a
+  // section that links to its index, has nothing to open and leaves the open one alone.
   const holder = position ? key.section(position.sectionId) : null;
-  const [expanded, setExpanded] = useState<Set<string>>(() =>
-    openHolder(loadOpen(deviceStore()), holder),
-  );
+  const holderOpens = (id: string | undefined) => {
+    const section = groups.flatMap((g) => g.sections).find((s) => s.id === id);
+    return !!section && !section.single && listing(section.pages.length) === "list";
+  };
+  const [expanded, setExpanded] = useState<Set<string>>(() => {
+    const open = openHolder(
+      loadOpen(deviceStore()),
+      holderOpens(position?.sectionId) ? holder : null,
+    );
+    const first = holder && open.has(holder) ? holder : [...open][0];
+    return first ? new Set([first]) : new Set<string>();
+  });
   const routeKey = `${holder}|${position?.itemId}`;
   const [seen, setSeen] = useState(routeKey);
   if (seen !== routeKey) {
     setSeen(routeKey);
-    setExpanded((s) => openHolder(s, holder));
+    setExpanded((s) =>
+      holder && holderOpens(position?.sectionId) && !s.has(holder) ? new Set([holder]) : s,
+    );
   }
   const remember = (next: Set<string>) => {
     saveOpen(deviceStore(), next);
     return next;
+  };
+  const onlyNewest = (before: ReadonlySet<string>, next: Set<string>) => {
+    const opened = [...next].find((k) => !before.has(k));
+    return opened ? new Set([opened]) : next;
   };
 
   // Folded: one flyout for the whole rail, anchored to the pressed section's icon.
@@ -144,7 +163,7 @@ export function GroupedRail({
     const text = sectionName(s);
     const marked = sectionHolds(s.id, position);
     const icon = (
-      <Sidebar.MenuIcon className={marked ? "text-foreground" : undefined}>
+      <Sidebar.MenuIcon className={clsx("relative", marked && "text-foreground")}>
         <span
           ref={(el) => {
             if (el) anchors.current.set(s.id, el);
@@ -154,6 +173,7 @@ export function GroupedRail({
         >
           <Pictogram name={s.pictogram} size={ICON} />
         </span>
+        {folded ? <RailPip count={s.count} /> : null}
         {foldedName(text)}
       </Sidebar.MenuIcon>
     );
@@ -185,6 +205,7 @@ export function GroupedRail({
         <Sidebar.MenuItem
           key={key.section(s.id)}
           aria-label={countName(text, s.count)}
+          data-holds-current={marked ? "true" : undefined}
           id={key.section(s.id)}
           textValue={text}
           tooltip={text}
@@ -204,7 +225,9 @@ export function GroupedRail({
         aria-label={countName(text, s.count)}
         id={key.section(s.id)}
         textValue={text}
-        onAction={() => setExpanded((e) => remember(toggleOpen(e, key.section(s.id))))}
+        onAction={() =>
+          setExpanded((e) => remember(onlyNewest(e, toggleOpen(e, key.section(s.id)))))
+        }
       >
         {icon}
         <Sidebar.MenuLabel className={marked ? "font-semibold" : undefined}>
@@ -233,10 +256,14 @@ export function GroupedRail({
         tooltip={name}
         onAction={go(p.id, p.href)}
       >
-        <Sidebar.MenuIcon>
-          <Pictogram name={item.pictogram} size={ICON} />
-          {foldedName(name)}
-        </Sidebar.MenuIcon>
+        {folded ? (
+          <Sidebar.MenuIcon>
+            <Pictogram name={item.pictogram} size={ICON} />
+            {foldedName(name)}
+          </Sidebar.MenuIcon>
+        ) : (
+          <span aria-hidden className="rail-pin-dot" />
+        )}
         <Sidebar.MenuLabel>
           <span title={name}>{name}</span>
         </Sidebar.MenuLabel>
@@ -251,16 +278,16 @@ export function GroupedRail({
       <Sidebar.Menu
         showGuideLines
         aria-label={t("console.shell.consoleSections")}
-        className="gap-1 [--sidebar-menu-row-gap:0.25rem]"
+        className={clsx(
+          "rail-grouped gap-1 [--sidebar-menu-row-gap:0.25rem]",
+          // 12 px of inset with the content's 6 px; folded, the 56 px rail keeps its own.
+          !folded && "px-1.5",
+        )}
         expandedKeys={expanded}
-        onExpandedChange={(keys) => setExpanded(remember(fromKeys([...keys].map(String))))}
+        onExpandedChange={(keys) =>
+          setExpanded((e) => remember(onlyNewest(e, fromKeys([...keys].map(String)))))
+        }
       >
-        {(variant === "grouped" || folded) && pinnedItems.length ? (
-          <Sidebar.MenuSection key="pinned" id="pinned">
-            <Sidebar.MenuHeader>{t("console.rail.pinned")}</Sidebar.MenuHeader>
-            {pinnedItems}
-          </Sidebar.MenuSection>
-        ) : null}
         {groups.map((g) => (
           <Sidebar.MenuSection key={g.id} id={`label:${g.id}`}>
             {g.label === null ? null : (
@@ -271,6 +298,12 @@ export function GroupedRail({
             {g.sections.map(sectionRow)}
           </Sidebar.MenuSection>
         ))}
+        {(variant === "grouped" || folded) && pinnedItems.length ? (
+          <Sidebar.MenuSection key="pinned" className="rail-pinned" id="pinned">
+            <Sidebar.MenuHeader>{t("console.rail.pinned")}</Sidebar.MenuHeader>
+            {pinnedItems}
+          </Sidebar.MenuSection>
+        ) : null}
       </Sidebar.Menu>
       {folded ? (
         <SectionFlyout

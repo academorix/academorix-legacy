@@ -36,7 +36,7 @@ import type {
 
 import { AiMark } from "../../brand/ai-mark";
 import { Cta } from "../../kit/cta";
-import { Head, More, Picto, Title } from "../../kit/base";
+import { Head, More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { CapabilityStrip } from "./capability-strip";
 
@@ -169,68 +169,68 @@ export function HomeCapabilities({ section, site }: SectionProps<HomeCapabilitie
 
   return (
     <>
-      <section aria-labelledby={`${id}-heading`} className="ld-sec" id={id}>
-        <div className="ld-wrap">
-          <Head
-            as="h2"
-            eyebrow={section.eyebrow}
-            id={`${id}-heading`}
-            lede={section.lede}
-            mark={section.titleMark}
-            size="h1"
-            title={section.title}
-          />
-          <CapabilityStrip entries={entries} label={section.stripLabel} />
-          <div className="home-cap-groups">
-            {section.groups.map((group) => (
-              <div key={group.anchor} className="home-cap-group" id={group.anchor}>
-                <div className="home-cap-gh">
-                  <Picto size="lg">
-                    <Glyph icon={group.icon} />
-                  </Picto>
-                  <div className="flex flex-col gap-1">
-                    <h3 className="home-cap-gt">{group.title}</h3>
-                    <p className="ld-body text-muted">{group.line}</p>
-                  </div>
-                </div>
-                <div className="home-cap-grid">
-                  {group.cards.map((card) => (
-                    <Card key={card.title} card={card} labels={labels} locale={site.locale} />
-                  ))}
+      <Section bare head={false} id={id} labelledBy={`${id}-heading`}>
+        <Head
+          as="h2"
+          eyebrow={section.eyebrow}
+          id={`${id}-heading`}
+          lede={section.lede}
+          mark={section.titleMark}
+          size="h1"
+          title={section.title}
+        />
+        <CapabilityStrip entries={entries} label={section.stripLabel} />
+        <div className="home-cap-groups">
+          {section.groups.map((group) => (
+            <div key={group.anchor} className="home-cap-group" id={group.anchor}>
+              <div className="home-cap-gh">
+                <Picto size="lg">
+                  <Glyph icon={group.icon} />
+                </Picto>
+                <div className="flex flex-col gap-1">
+                  <h3 className="home-cap-gt">{group.title}</h3>
+                  <p className="ld-body text-muted">{group.line}</p>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-      {second ? (
-        <section
-          aria-labelledby={`${second.anchor}-heading`}
-          className="ld-sec tight dark ld-band"
-          id={second.anchor}
-        >
-          <div className="ld-wrap home-cap-os">
-            <div className="flex flex-col gap-4">
-              <p className="ld-eyebrow">
-                {second.eyebrow}
-                {second.status ? <Chip labels={labels} status={second.status} /> : null}
-              </p>
-              <Title as="h2" id={`${second.anchor}-heading`} mark={second.titleMark} size="h2">
-                {second.title}
-              </Title>
-              <p className="ld-lead text-muted">{second.lede}</p>
-              <span className="ld-actions">
-                <Cta href={localePath(second.cta.href, site.locale)} size="lg">
-                  {second.cta.label}
-                </Cta>
-                {second.link ? (
-                  <More href={localePath(second.link.href, site.locale)}>{second.link.label}</More>
-                ) : null}
-              </span>
+              <div className="home-cap-grid">
+                {group.cards.map((card) => (
+                  <Card key={card.title} card={card} labels={labels} locale={site.locale} />
+                ))}
+              </div>
             </div>
-            <Items items={second.items} labels={labels} />
+          ))}
+        </div>
+      </Section>
+      {second ? (
+        <Section
+          bare
+          head={false}
+          id={second.anchor}
+          labelledBy={`${second.anchor}-heading`}
+          tight
+          tone="night"
+          wrapClassName="home-cap-os"
+        >
+          <div className="flex flex-col gap-4">
+            <p className="ld-eyebrow">
+              {second.eyebrow}
+              {second.status ? <Chip labels={labels} status={second.status} /> : null}
+            </p>
+            <Title as="h2" id={`${second.anchor}-heading`} mark={second.titleMark} size="h2">
+              {second.title}
+            </Title>
+            <p className="ld-lead text-muted">{second.lede}</p>
+            <span className="ld-actions">
+              <Cta href={localePath(second.cta.href, site.locale)} size="lg">
+                {second.cta.label}
+              </Cta>
+              {second.link ? (
+                <More href={localePath(second.link.href, site.locale)}>{second.link.label}</More>
+              ) : null}
+            </span>
           </div>
-        </section>
+          <Items items={second.items} labels={labels} />
+        </Section>
       ) : null}
     </>
   );

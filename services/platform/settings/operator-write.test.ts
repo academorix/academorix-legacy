@@ -99,6 +99,24 @@ describe("platform-scope setting writes (operators)", () => {
     expect(after).toBe(before);
   });
 
+  it("the reason length is the platform setting ops.reason.minLength: raised, a shorter reason is refused; it cannot be set below 10 (CN-33a)", async () => {
+    const MIN = "ops.reason.minLength";
+    // Below today's rule is refused by the key's own validation.
+    expect(await outcome(put(op, 5, { key: MIN }))).toMatch(/^invalid_argument/);
+    expect(await outcome(put(op, 20, { key: MIN }))).toBe("ok");
+    try {
+      // Fifteen characters were enough before; with the minimum at 20 they are not.
+      expect(await outcome(put(op, "ops@example.test", { reason: "fifteen chars.." }))).toBe(
+        "invalid_argument/operator_reason_must_be_characters",
+      );
+      expect(await outcome(put(op, "ops@example.test", { reason: "x".repeat(25) }))).toBe("ok");
+    } finally {
+      await reset(op, MIN, "putting the shortest reason back to its default");
+    }
+    // Back at the default of 10, twelve characters are accepted again.
+    expect(await outcome(put(op, "ops2@example.test", { reason: "twelve chars" }))).toBe("ok");
+  });
+
   it("a reason of 10–500 characters is required, asked only of someone who may make the change", async () => {
     expect(await outcome(put(op, "ops@example.test", { reason: undefined }))).toBe(
       "invalid_argument/operator_reason_must_be_characters",

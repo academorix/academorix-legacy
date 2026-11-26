@@ -147,6 +147,7 @@ export function ResourceDrawer({
   primary,
   secondary,
   footerStart,
+  footerEnd,
   hideCancel,
   cancelLabel,
   bodyClassName,
@@ -203,7 +204,8 @@ export function ResourceDrawer({
         >
           {hero}
           <div className="absolute inset-x-2 top-[max(0.5rem,env(safe-area-inset-top))] flex items-center justify-between">
-            {page ? (
+            {page || !(stacked || onBack) ? (
+              // A first-level drawer has nothing to go back to: Close (beside it) only.
               <span />
             ) : (
               <Button

@@ -119,9 +119,22 @@ export function cardForScope<
   return { ...card, conditions: [], medications: [], bloodType: null };
 }
 
-/** The line a coach sees when the rest of the card is held back (D6). */
-export const MEDICAL_SHARING_HELD =
-  "Emergency information only: the rest of the card is shared with coaches only with the guardian's Medical sharing consent";
+/**
+ * The roster's "Medical alert" flag (ACA-2151, D6). It is shown to coaches and reception whatever
+ * the guardian's Medical sharing consent, so it reflects the emergency information only: a severe
+ * or anaphylaxis allergy, or an emergency plan in the medical profile. Conditions and medication
+ * never set it (without consent they are held back, and the flag would reveal that one exists).
+ * Computed by medical on the server; the flag carries no detail.
+ */
+export function hasEmergencyAlert(
+  card: { allergies: readonly { severity: string }[] } | null,
+  emergencyPlan: unknown,
+): boolean {
+  if (emergencyPlan != null) return true;
+  return (
+    !!card && card.allergies.some((x) => x.severity === "severe" || x.severity === "anaphylaxis")
+  );
+}
 
 export function medicalWindow(s: Pick<DutySession, "startsAt" | "endsAt">): {
   opensAt: Iso;

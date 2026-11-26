@@ -14,6 +14,7 @@ import type {
   IntegrationsNextSection,
   IntegrationsWordsSection,
 } from "@/lib/marketing/content";
+import { stripLocale } from "@/lib/i18n/locale";
 import { DEMO_HREF } from "@/lib/marketing/site";
 
 import { Bars, Eyebrow, Status, Title } from "../../kit/base";
@@ -42,12 +43,13 @@ export const entryWords = (words: IntegrationsWordsSection | null, slug: string)
 
 /**
  * "Book a demo" is the page body's one lime action; every other action, the free trial
- * included, is the outline button (PAGE-TYPES section 10). The free trial points at the same
+ * included, is the flat secondary button (PAGE-TYPES section 10). The free trial points at the same
  * address as the demo, so the address alone cannot tell them apart: only the section's first
- * action (`index` 0) can be the lime one.
+ * action (`index` 0) can be the lime one. The Arabic and Russian pages' addresses carry their
+ * locale (`/ar/demo`), so the prefix is dropped before the comparison.
  */
 export const variantFor = (href: string, index = 0): CtaVariant =>
-  href === DEMO_HREF && index === 0 ? "primary" : "outline";
+  stripLocale(href) === DEMO_HREF && index === 0 ? "primary" : "secondary";
 
 /** A display heading whose marked words are painted in the mark colour (the board's `em`). */
 export function MarkedHeading({
@@ -191,7 +193,7 @@ export function IntegrationsClose({ section }: SectionProps<IntegrationsCloseSec
               block
               href={a.href}
               size="lg"
-              variant={section.quiet ? "outline" : variantFor(a.href, i)}
+              variant={section.quiet ? "secondary" : variantFor(a.href, i)}
             >
               {a.label}
             </Cta>

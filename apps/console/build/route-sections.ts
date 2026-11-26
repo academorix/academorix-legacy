@@ -204,7 +204,7 @@ export function sectionsReaching(
  */
 export function routeSectionChunks(entry: string, router: string) {
   let reaching: Map<string, Set<string | null>> | null = null;
-  return (id: string, graph: ModuleGraph): string | null => {
+  const name = (id: string, graph: ModuleGraph): string | null => {
     if (id.includes("/node_modules/") || id.startsWith("\0") || !id.includes(SRC)) return null;
     if (!reaching) {
       const firstLoad = staticClosure(graph, [entry]);
@@ -215,4 +215,9 @@ export function routeSectionChunks(entry: string, router: string) {
     const [only] = sections;
     return only ? `route-${only}` : null;
   };
+  /** Forget the map: the next build reads the module graph again (Vite watch mode). */
+  const reset = () => {
+    reaching = null;
+  };
+  return Object.assign(name, { reset });
 }

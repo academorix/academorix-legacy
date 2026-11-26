@@ -26,6 +26,8 @@ export const CardRow = defineEntity({
     bloodType: p.text().nullable(),
     /** Optimistic lock: bumped on every save; a save names the version its form loaded. */
     version: p.integer().default(0),
+    /** The alert-flag rule this record's flag was last published under (`alert-flag.ts`). */
+    alertRule: p.integer().default(2),
     updatedAt: ts(),
     updatedBy: publicIdRef("user"),
   },
@@ -42,6 +44,8 @@ export const ProfileRow = defineEntity({
     emergencyPlan: p.json<EmergencyPlan | null>().nullable(),
     /** Optimistic lock over immunisations, plan and clinical notes (one save writes all three). */
     version: p.integer().default(0),
+    /** The alert-flag rule this record's flag was last published under (`alert-flag.ts`). */
+    alertRule: p.integer().default(2),
     updatedAt: ts(),
     updatedBy: publicIdRef("user"),
   },

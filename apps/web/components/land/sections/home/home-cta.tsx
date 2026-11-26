@@ -12,7 +12,7 @@ import type { SectionProps } from "../types";
  * `homeCta` — the home's closing band: the kit's closing band (the generic `cta` section of
  * `../core.tsx`, board LandCtaBand) with its one motion (PAGE-TYPES 13, "Closing band"): the speed
  * bars sweep behind the headline when the band comes into view, once. Same words, same actions:
- * the page's one lime action leads ("Book a demo") and "Start free trial" is the outline button,
+ * the page's one lime action leads ("Book a demo") and "Start free trial" is the flat secondary button,
  * never lime.
  */
 export function HomeCta({ section }: SectionProps<HomeCtaSection>) {
@@ -47,7 +47,7 @@ export function HomeCta({ section }: SectionProps<HomeCtaSection>) {
           {section.secondary?.variant === "tertiary" ? (
             <More href={section.secondary.href}>{section.secondary.label}</More>
           ) : section.secondary ? (
-            <Cta block href={section.secondary.href} size="lg" variant="outline">
+            <Cta block href={section.secondary.href} size="lg" variant="secondary">
               {section.secondary.label}
             </Cta>
           ) : null}

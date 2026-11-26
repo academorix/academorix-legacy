@@ -788,7 +788,14 @@ export interface NotificationTemplateWire {
   mandatory: boolean;
   /** Deliveries of this kind in the last 30 days. */
   sent30d: number;
+  /**
+   * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+   * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+   */
+  copy: TemplateCopyState;
 }
+
+export type TemplateCopyState = "standard" | "draft" | "published";
 
 export interface AdminSettingsWire {
   templates: NotificationTemplateWire[];
@@ -804,6 +811,23 @@ export interface AdminSettingsWire {
   /** The WhatsApp template notifications send and Meta's approval status per language. */
   whatsappTemplate: { name: string; languages: TemplateReadiness[] };
   canEdit: boolean;
+}
+
+/** The academy's own copy per catalogue key: published wins over a draft (ACA-379). */
+async function copyByTemplate(
+  em: EntityManager,
+  tenantUuid: string,
+): Promise<Map<string, TemplateCopyState>> {
+  const rows = await em.execute<{ key: string; published: boolean; draft: boolean }[]>(
+    `SELECT key, bool_or(status = 'published') AS published, bool_or(status = 'draft') AS draft
+       FROM notification_template_overrides
+      WHERE tenant_id = ?::uuid
+      GROUP BY key`,
+    [tenantUuid],
+  );
+  return new Map(
+    rows.map((r) => [r.key, r.published ? "published" : r.draft ? "draft" : "standard"]),
+  );
 }
 
 /** Deliveries per `category.kind` in the last 30 days (the template list's "sent" column). */
@@ -822,6 +846,7 @@ const adminView = (
   d: AcademyDefaults,
   canEdit: boolean,
   sent: Map<string, number>,
+  copies: Map<string, TemplateCopyState>,
   avail: Partial<Record<string, boolean>>,
   whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
   moduleOn: ModuleOn,
@@ -833,6 +858,7 @@ const adminView = (
       t.key === "payments.payment_failed" ||
       CATEGORY_INFO[t.category as NotificationCategory].mandatory,
     sent30d: sent.get(t.key) ?? 0,
+    copy: copies.get(t.key) ?? "standard",
   })),
   defaults: d.matrix as never,
   modes: d.mode as never,
@@ -860,6 +886,7 @@ export const adminNotificationSettings = api(
           await loadDefaults(em),
           can(a, "notifications.settings.edit", null),
           await sentByTemplate(em, tenantUuid),
+          await copyByTemplate(em, tenantUuid),
           await channelAvailability(em),
           await templateStatus(em),
           moduleOn,
@@ -911,6 +938,7 @@ export const updateNotificationDefaults = api(
             return {
               d,
               sent: await sentByTemplate(em, tenantUuid),
+              copies: await copyByTemplate(em, tenantUuid),
               avail: await channelAvailability(em),
               wa: await templateStatus(em),
             };
@@ -928,7 +956,15 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail, next.wa, await categoryModulesOn());
+          return adminView(
+            next.d,
+            true,
+            next.sent,
+            next.copies,
+            next.avail,
+            next.wa,
+            await categoryModulesOn(),
+          );
         },
       );
     }),
@@ -1375,6 +1411,11 @@ export const adminDeliveryLog = api(
     status?: Query<"status">;
     channel?: Query<"channel">;
     category?: Query<"category">;
+    /**
+     * One announcement's sends only (ACA-2134): the announcements list's "N couldn't be sent"
+     * link opens the log filtered to it. The totals then count that announcement's sends.
+     */
+    announcementId?: Query<"announcementId">;
     /** Recipient name or title contains (case-insensitive). */
     q?: Query<"q">;
     cursor?: Query<"cursor">;
@@ -1389,17 +1430,35 @@ export const adminDeliveryLog = api(
       requirePermission(a, "notifications.deliveries.retry", null);
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
       const q = req.q?.trim().toLowerCase() || null;
+      const announcementId = req.announcementId?.trim() || null;
+      if (announcementId) fromPublicId("announcement", announcementId);
       const out = await read(a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.channel) where.channel = req.channel;
         if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
+        // An announcement's sends hang off its inbox rows (one per recipient, a lost recipient's
+        // placeholder included), each tagged with the announcement's id.
+        const announcementNotes = announcementId
+          ? (
+              await em.execute<{ id: string }[]>(
+                `SELECT id::text AS id FROM notifications
+                  WHERE tenant_id = ?::uuid AND category = 'announcements'
+                    AND data->>'announcementId' = ?`,
+                [tenantUuid, announcementId],
+              )
+            ).map((x) => toPublicId("notification", x.id))
+          : null;
+        if (announcementNotes) where.notificationId = { $in: announcementNotes };
         // A text search scans a bounded window (the latest 500) and filters it here.
-        let rows = await em.find(DeliveryRow, where, {
-          orderBy: { createdAt: "desc" },
-          limit: q || req.category ? 500 : limit + 1,
-        });
+        let rows =
+          announcementNotes && !announcementNotes.length
+            ? []
+            : await em.find(DeliveryRow, where, {
+                orderBy: { createdAt: "desc" },
+                limit: q || req.category ? 500 : limit + 1,
+              });
         const notes = new Map(
           (rows.length
             ? await em.find(NotificationRow, {
@@ -1410,9 +1469,18 @@ export const adminDeliveryLog = api(
         );
         if (req.category)
           rows = rows.filter((r) => notes.get(r.notificationId)?.category === req.category);
+        // Academy-wide counts, or the one announcement's when the log is filtered to it.
         const t = await em.execute<{ status: string; n: string }[]>(
-          `SELECT status, COUNT(*)::text AS n FROM deliveries WHERE tenant_id = ?::uuid GROUP BY status`,
-          [tenantUuid],
+          announcementId
+            ? `SELECT d.status, COUNT(*)::text AS n FROM deliveries d
+                WHERE d.tenant_id = ?::uuid
+                  AND d.notification_id IN (
+                    SELECT n.id FROM notifications n
+                     WHERE n.tenant_id = ?::uuid AND n.category = 'announcements'
+                       AND n.data->>'announcementId' = ?)
+                GROUP BY d.status`
+            : `SELECT status, COUNT(*)::text AS n FROM deliveries WHERE tenant_id = ?::uuid GROUP BY status`,
+          announcementId ? [tenantUuid, tenantUuid, announcementId] : [tenantUuid],
         );
         const totals: Record<string, number> = {
           queued: 0,

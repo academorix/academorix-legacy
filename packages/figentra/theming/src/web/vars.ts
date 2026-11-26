@@ -61,14 +61,24 @@ export function fontIdOf(output: ThemeOutputWithFont): string | null {
 /** Root font size for a text scale ("" = the stylesheet's own 100%). */
 export const rootFontSize = (scale: number): string => (scale === 1 ? "" : `${scale * 100}%`);
 
+/**
+ * The Pre-paint Theme record's version. Readers (`createThemeStorage().read`, the Pre-paint
+ * Script inlined in apps/console/index.html) ignore any other version, so the page then paints
+ * with the stylesheet's default tokens and the real theme applies on load. Bump it whenever the
+ * variables a record carries change meaning.
+ *
+ * 4: a personal colour recolours accent surfaces only (ACA-2372): a record written before it has
+ * no `--chart-accent` and still carries the old tinted surfaces for a person with a preset
+ * colour, which would flash the old look on the first paint after the deploy.
+ * 3: no inline fonts, the academy font travels as `font` (an attribute). A version 2 record
+ * still carries inline fonts that would beat the Arabic rules, and a version 1 record paints the
+ * old corners.
+ */
+export const PREPAINT_VERSION = 4 as const;
+
 /** What the Pre-paint Theme stores (small, JSON-safe, enough to paint without computing). */
 export interface PrePaintRecord {
-  /**
-   * 3: no inline fonts, the academy font travels as `font` (an attribute). A version 2 record
-   * still carries inline fonts that would beat the Arabic rules, and a version 1 record paints the
-   * old corners, so both are ignored.
-   */
-  v: 3;
+  v: typeof PREPAINT_VERSION;
   hash: string;
   mode: ModePreference;
   vars: Record<ColorMode, CssVars>;
@@ -87,7 +97,7 @@ export interface PrePaintRecord {
 
 export function prePaintRecord(output: ThemeOutputWithFont): PrePaintRecord {
   return {
-    v: 3,
+    v: PREPAINT_VERSION,
     hash: output.hash,
     mode: output.mode,
     vars: { light: cssVariables(output, "light"), dark: cssVariables(output, "dark") },

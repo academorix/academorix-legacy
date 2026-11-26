@@ -482,6 +482,13 @@ export const seedCare: DemoAreaSeed = async (ctx) => {
       },
       owner,
     );
+    // The hand-off runs in a job after the send answers (ACA-2190): wait until the demo's few
+    // recipients were handed off, or the acknowledgement and the close would find an unsent alert.
+    for (let i = 0; i < 60; i++) {
+      const now = await safety.emergencyBroadcast({ id: b.id }, owner);
+      if (now.handoffCompletedAt) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
     await safety
       .acknowledgeEmergency(
         {

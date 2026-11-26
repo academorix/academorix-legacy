@@ -14,7 +14,9 @@ import {
   checkChunks,
   chunk,
   chunkName,
+  collectDisplayWords,
   findMissing,
+  loadDisplayWords,
   resolveLangs,
   stringId,
   translationProblem,
@@ -114,6 +116,19 @@ test("check: every requested id once, nothing else, each passing the rules", () 
   assert.equal(shape.problems[0].kind, "shape");
 });
 
+test("check: ids named like Object.prototype members are unknown, not requested", () => {
+  const master = { s1: "One" };
+  const todo = { s1: "One" };
+  const value = JSON.parse('{"s1":"Eins","constructor":"x","toString":"y","__proto__":"z"}');
+  const r = checkChunks(todo, [{ name: "chunk-01.json", value }], master);
+  assert.deepEqual(r.problems.map((p) => `${p.id}:${p.kind}`).sort(), [
+    "__proto__:unknown-id",
+    "constructor:unknown-id",
+    "toString:unknown-id",
+  ]);
+  assert.equal(r.ok, false);
+});
+
 test("what the check passes, the assembler keeps", () => {
   const master = { s1: "Pay {{price:a.b}} now", s2: "Call us" };
   const out = { s1: "Zahle {{price:a.b}} jetzt", s2: "Ruf uns an" };
@@ -132,4 +147,25 @@ test("--lang takes codes, run folders or all", () => {
   assert.equal(resolveLangs(undefined).length, 12);
   assert.deepEqual(resolveLangs("hi,zh-hans,pt-BR"), ["hi", "zh-Hans", "pt-BR"]);
   assert.throws(() => resolveLangs("xx"), /unknown language/);
+});
+
+test("display-word allow-list: a listed lowercase word is exported, an unlisted one is not", () => {
+  const allow = new Set(["net"]);
+  const technical = (key) => key === "status";
+  const doc = {
+    run: { netWord: "net", peopleWord: "people", status: "net", sport: "football" },
+    rows: [{ label: "net" }, { label: "Net" }],
+    titleMark: "net",
+  };
+  assert.deepEqual(collectDisplayWords(doc, allow, technical), [
+    { text: "net", path: "run.netWord" },
+    { text: "net", path: "rows[0].label" },
+  ]);
+  assert.deepEqual(collectDisplayWords(doc, new Set(), technical), []);
+});
+
+test("the committed allow-list is reviewed: every entry has a reason and the words are there", () => {
+  const allow = loadDisplayWords();
+  assert.ok(allow.has("net") && allow.has("people"));
+  assert.ok(!allow.has("football"));
 });

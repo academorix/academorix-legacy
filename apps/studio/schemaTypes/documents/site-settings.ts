@@ -189,9 +189,21 @@ export const siteSettings = defineType({
     obj(
       "preferences",
       [
-        ...strings(["languageLabel", "currencyLabel", "pricesIn", "changeCurrency"], {
-          pricesIn: "{currency}",
-        }),
+        ...strings(
+          [
+            "languageLabel",
+            "languageCurrent",
+            "languageSearch",
+            "languageNoMatches",
+            "languageSuggested",
+            "languageAll",
+            "languageSelected",
+            "currencyLabel",
+            "pricesIn",
+            "changeCurrency",
+          ],
+          { pricesIn: "{currency}", languageCurrent: "{language}" },
+        ),
         options(
           "currencies",
           "Currencies",

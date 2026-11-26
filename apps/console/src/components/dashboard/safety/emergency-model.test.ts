@@ -110,6 +110,34 @@ describe("alertState: sending and partial", () => {
   });
 });
 
+describe("alertState: asked for, nobody reached yet (ACA-2190)", () => {
+  it("'sending' while the job delivers; 'not sent' again once the sweeper gave up", () => {
+    const asked = "2026-11-14T10:00:00Z";
+    assert.equal(
+      alertState({ closedAt: null, notifiedAt: null, handoffRequestedAt: asked }),
+      "sending",
+    );
+    assert.equal(
+      alertState({
+        closedAt: null,
+        notifiedAt: null,
+        handoffRequestedAt: asked,
+        handoffGaveUpAt: "2026-11-14T11:00:00Z",
+      }),
+      "not_sent",
+    );
+    assert.equal(
+      alertState({
+        closedAt: "2026-11-14T10:30:00Z",
+        notifiedAt: null,
+        handoffRequestedAt: asked,
+        discardedAt: "2026-11-14T10:30:00Z",
+      }),
+      "discarded",
+    );
+  });
+});
+
 describe("sentToast: suspended", () => {
   it("a suspended academy's sessions say so, not 'scheduling refused'", () => {
     assert.deepEqual(sentToast({ notCancelled: left("academy_suspended", 2) }), {

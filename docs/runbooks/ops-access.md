@@ -194,6 +194,16 @@ the other settings, never in the repository.
    Worker; (4) deploy the API; (5) run step 5. Encore PR previews and the development environment do not need it.
    To rotate, set `OpsClaimSecret` to `new,old`, change the Worker's `OPS_CLAIM_SECRET` to `new`, then drop `old`.
 
+### First operators (ACA-2142)
+
+Cloudflare Access only lets people reach the Ops page; who may act as an **operator** is the Ops roster in the API. On a
+new environment it is empty. Before step 5, set the secret `OpsBootstrapOperators` (Infisical `/services/backend`,
+then the sync script, never `encore secret set` by hand) to the email addresses of the first one to five operators (the
+same people as the `Ops staff` group). Each must already have a **verified** Academorix account: sign up and confirm
+the address first. Within about 10 minutes the cron `ops-bootstrap` adds them (once; it never applies again, even if
+everyone is removed later) and each gets seven days to set up a second factor on first sign-in. Nobody can add an
+operator without being one: there is no other way in.
+
 ## Step 5. Verify
 
 Use a private (incognito) browser window for each check, and close it between checks.

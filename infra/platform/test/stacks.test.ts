@@ -781,7 +781,7 @@ describe("CI roles (bootstrap stack)", () => {
     resources(tpl, "AWS::IAM::Role").map(([, r]) => [r.Properties.RoleName, r.Properties]),
   );
 
-  it("trusts GitHub OIDC only: pull requests / main for the plan role, one Environment per deploy role", () => {
+  it("trusts GitHub OIDC only: infra-platform.yml on pull requests / main for the plan role, one Environment per deploy role", () => {
     const sub = (name: string) =>
       roles[name].AssumeRolePolicyDocument.Statement[0].Condition.StringLike[
         "token.actions.githubusercontent.com:sub"
@@ -790,12 +790,12 @@ describe("CI roles (bootstrap stack)", () => {
     expect(DEFAULT_GITHUB_SUB_PREFIX).toBe(P);
     const wf =
       "job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@";
+    // Plan: this workflow file only, never a bare subject another workflow could present (ACA-2148).
     expect(sub("academorix-infra-plan")).toEqual([
-      `${P}:pull_request`,
-      `${P}:ref:refs/heads/main`,
       `${P}:pull_request:${wf}refs/pull/*/merge`,
       `${P}:ref:refs/heads/main:${wf}refs/heads/main`,
     ]);
+    for (const subject of sub("academorix-infra-plan")) expect(subject).toContain(`:${wf}`);
     // Deploys: only this workflow file, from main, in the environment.
     expect(sub("academorix-infra-deploy-staging")).toEqual([
       `${P}:environment:staging:${wf}refs/heads/main`,

@@ -1442,7 +1442,7 @@ export function stripeCatalogueObjects(
  * Months a yearly flat add-on charges: the plan's "10 for 12" (D20), except an add-on billed
  * yearly by nature (the branded app), which is 12 × its monthly price.
  */
-const yearMonths = (a: AddOnDefinition): number =>
+export const yearMonths = (a: AddOnDefinition): number =>
   a.billing === "year" ? 12 : ANNUAL_MONTHS_CHARGED;
 
 /**

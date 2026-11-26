@@ -57,13 +57,18 @@ export function nativeIntercomDriver(): Promise<IntercomDriver> {
   return driverPromise;
 }
 
-/** The platform's Intercom API key, or null while a human has not set it. */
+/**
+ * The platform's Intercom API key, or null while a human has not set it. Null too unless the build
+ * carries all three keys: only then is the SDK linked (react-native.config.js, ACA-2375), so the
+ * lazy import above is never reached in a build without it. Each key is read by name because Expo
+ * inlines `process.env.EXPO_PUBLIC_*` only on direct access.
+ */
 export function intercomApiKey(): string | null {
-  const key =
-    Platform.OS === "ios"
-      ? process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY
-      : process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY;
-  return key && key.length > 0 ? key : null;
+  const ios = process.env.EXPO_PUBLIC_INTERCOM_IOS_API_KEY?.trim();
+  const android = process.env.EXPO_PUBLIC_INTERCOM_ANDROID_API_KEY?.trim();
+  const appId = process.env.EXPO_PUBLIC_INTERCOM_APP_ID?.trim();
+  if (!ios || !android || !appId) return null;
+  return Platform.OS === "ios" ? ios : android;
 }
 
 /**

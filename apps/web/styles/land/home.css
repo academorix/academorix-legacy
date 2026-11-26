@@ -1,31 +1,7 @@
 /* Styles of the "home" area that Tailwind utilities and styles/land.css do not cover (keyframes, a
    bespoke drawing). Tokens only; logical properties; everything inside @layer components. */
 @layer components {
-  /* ── the sport switcher: chips, and the card on a night stage ─────────────────────────────────── */
-  .home-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 32px;
-    padding: 0 12px;
-    border-radius: 9999px;
-    border: 1px solid var(--field-border);
-    background: var(--field-background);
-    color: var(--foreground);
-    font: 500 13.5px/1 var(--font-sans);
-    white-space: nowrap;
-  }
-  .home-chip:hover {
-    background: var(--surface-secondary);
-  }
-  .home-chip[aria-selected="true"] {
-    border-color: var(--default);
-    background: var(--default);
-    color: var(--default-foreground);
-    font-weight: 600;
-  }
-  [lang="ar"] .home-chip {
-    font-family: var(--font-arabic);
-  }
+  /* ── the sport switcher: the card on a night stage ─────────────────────────────────── */
   .home-card {
     width: 100%;
     max-width: 460px;
@@ -144,18 +120,13 @@
     }
   }
 
-  .home-chip:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-
   /* ══ persona cards (board LandPersonasRich) ═════════════════════════════════════════════════════ */
   .hp-card {
     position: relative;
     display: flex;
     min-width: 0;
     overflow: hidden;
-    border-radius: calc(var(--radius) * 3);
+    border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--surface-shadow);
     color: var(--foreground);
@@ -596,6 +567,11 @@
   .hh-hero {
     padding-block: calc(var(--lk-pbar-h, 0px) + 80px) 0;
   }
+  /* no sideways scroll, but the foot lets a card's shadow out onto the next band (owner W2) */
+  .ld-hero.hh-hero {
+    overflow-x: clip;
+    overflow-y: visible;
+  }
   .hh-eb {
     margin-bottom: 24px;
   }
@@ -1010,7 +986,8 @@
     .hh-stage {
       height: 330px;
       margin-top: 40px;
-      clip-path: inset(-60px 0 0 0);
+      /* open at the sides too: the page clips the sideways overflow, a lifted card keeps its shadow */
+      clip-path: inset(-60px -60px 0 -60px);
     }
     .hh-fr {
       width: 1040px;
@@ -1112,78 +1089,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-.hd-rail {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hd-rail-b {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 10px;
-  min-height: 44px;
-  padding: 12px 18px;
-  overflow: hidden;
-  border: 1px solid var(--separator);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--foreground);
-}
-.hd-rail-b:hover {
-  background: var(--surface-secondary);
-}
-.hd-rail-b:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.hd-rail-b.on {
-  border-color: var(--mark);
-  background: color-mix(in oklch, var(--accent) 16%, var(--surface));
-}
-.hd-rail-b b {
-  font: italic 800 20px/1 var(--font-display);
-}
-.hd-rail-b span {
-  font: 500 14px/1 var(--font-sans);
-}
-.hd-rail-b i {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--mark);
-  transform-origin: 0 50%;
-}
-[dir="rtl"] .hd-rail-b i {
-  transform-origin: 100% 50%;
-}
-@media (max-width: 767px) {
-  .hd-rail {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-  .hd-rail-b {
-    flex: 1 1 0;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    padding: 10px 6px;
-  }
-}
-.hd-rail-b i[data-run] {
-  animation: home-run 3500ms linear forwards;
-}
-@keyframes home-run {
-  from {
-    transform: scaleX(0);
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* the step's card lifts out of the scene */
@@ -1701,7 +1606,7 @@
   background: transparent;
   color: var(--foreground);
   text-align: center;
-  transition: background-color 140ms ease;
+  transition: background-color var(--motion-quick) ease;
 }
 .h3t-b:hover {
   background: var(--surface-secondary);
@@ -1725,8 +1630,8 @@
   background: var(--surface);
   transform: skewX(calc(var(--lean, 12deg) * -1));
   transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
+    background-color var(--motion-snap) ease,
+    border-color var(--motion-snap) ease;
 }
 .h3t-stop.done .h3t-dot {
   border-color: color-mix(in oklch, var(--accent) 60%, var(--foreground));
@@ -1739,7 +1644,7 @@
   font: italic 900 24px/1 var(--font-display);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-  transition: color 160ms ease;
+  transition: color var(--motion-quick) ease;
 }
 .h3t-stop.open .h3t-t,
 .h3t-stop.done .h3t-t {
@@ -1784,13 +1689,13 @@
 .h3t-fill {
   background: var(--foreground);
   transform: scaleX(var(--p, 0));
-  transition: transform 600ms var(--ease-sweep, cubic-bezier(0.83, 0, 0.17, 1));
+  transition: transform calc(var(--motion-sweep) * 1.5) var(--ease-sweep);
 }
 .h3t-runner {
   position: absolute;
   inset: 0;
   transform: translateX(calc(var(--p, 0) * 100% * var(--d)));
-  transition: transform 600ms var(--ease-sweep, cubic-bezier(0.83, 0, 0.17, 1));
+  transition: transform calc(var(--motion-sweep) * 1.5) var(--ease-sweep);
 }
 /* the runner: a lime dot with two speed bars behind it */
 .h3t-rg {
@@ -1828,33 +1733,17 @@
 [dir="rtl"] .h3t-rg i {
   transform: skewX(var(--lean, 12deg));
 }
-/* the line draws once when the thread comes into view */
-:root[data-motion-ready] .h3t:not([data-seen]) .h3t-line {
-  clip-path: inset(0 100% 0 0);
+/* the line's track draws once when the thread comes into view (useDemoInView sets data-seen): a
+   scale from the start edge (transform only; the origin follows the reading direction above) */
+:root[data-motion-ready] .h3t:not([data-seen]) .h3t-track {
+  transform: scaleX(0);
 }
-:root[data-motion-ready][dir="rtl"] .h3t:not([data-seen]) .h3t-line {
-  clip-path: inset(0 0 0 100%);
-}
-:root[data-motion-ready] .h3t[data-seen] .h3t-line {
-  animation: h3t-draw 900ms var(--ease-sweep, cubic-bezier(0.83, 0, 0.17, 1)) both;
-}
-:root[data-motion-ready][dir="rtl"] .h3t[data-seen] .h3t-line {
-  animation-name: h3t-draw-rtl;
+:root[data-motion-ready] .h3t[data-seen] .h3t-track {
+  animation: h3t-draw calc(var(--motion-sweep) * 2) var(--ease-sweep) both;
 }
 @keyframes h3t-draw {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 -20px 0 0);
-  }
-}
-@keyframes h3t-draw-rtl {
-  from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0 0 0 -20px);
+    transform: scaleX(0);
   }
 }
 .h3t-note {
@@ -1874,7 +1763,7 @@
   align-items: center;
 }
 .h3t-say-in {
-  animation: h3t-say 280ms var(--ease-burst, cubic-bezier(0.2, 0.9, 0.2, 1)) both;
+  animation: h3t-say var(--motion-sprint) var(--ease-burst) both;
 }
 @keyframes h3t-say {
   from {
@@ -1905,6 +1794,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .h3t-track,
   .h3t-fill,
   .h3t-runner,
   .h3t-say-in {
@@ -1988,25 +1878,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.hsc-pause {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-  color: var(--foreground);
-  font: 500 13px/1 var(--font-sans);
-}
-.hsc-pause:hover {
-  background: var(--surface-secondary);
-}
-.hsc-pause:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
 .hsc-big {
   display: flex;
   flex-direction: column;
@@ -2027,7 +1898,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0;
+  /* clear the big card's drop shadow (it reaches about 34 px below the card at rest), so the
+     caption always reads on the page surface: 4.5:1 in both themes (ACA-2263) */
+  margin: 24px 0 0;
   font: 500 14px/1.3 var(--font-sans);
   color: var(--muted);
   animation: h3t-say 320ms var(--ease-burst, cubic-bezier(0.2, 0.9, 0.2, 1)) both;
@@ -2347,47 +2220,6 @@
 }
 .h3l-pl[lang="ar"] {
   font-family: var(--font-arabic);
-}
-/* the three-way switch: radios, each language in its own script */
-.h3l-sw {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-}
-.h3l-sw label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 20px;
-  border-radius: 9999px;
-  color: var(--muted);
-  font: 500 14px/1 var(--font-sans);
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
-}
-.h3l-sw label[lang="ar"] {
-  font-family: var(--font-arabic);
-}
-.h3l-sw label:hover {
-  background: var(--surface-secondary);
-  color: var(--foreground);
-}
-.h3l-sw label:active {
-  background: var(--surface-tertiary);
-}
-.h3l-sw label:has(input:checked) {
-  background: var(--foreground);
-  color: var(--background);
-  font-weight: 600;
-}
-.h3l-sw label:has(input:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
 }
 .h3l-proofs {
   display: grid;
@@ -2757,9 +2589,6 @@
   .h3l-proofs {
     grid-template-columns: minmax(0, 1fr);
   }
-  .h3l-sw label {
-    padding: 0 14px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .h3l-slide {
@@ -2795,28 +2624,29 @@
   position: relative;
   grid-area: 1 / 1;
   min-width: 0;
+  overflow: hidden;
   background: var(--surface);
 }
+/* the next academy is wiped in from the start edge: the page slides in while its site slides the
+   other way, so the site itself stays put (transform only, ACA-2384; was a clip-path) */
 .h3w-pg[data-enter] {
-  animation: h3w-reveal 500ms var(--ease-sweep, cubic-bezier(0.83, 0, 0.17, 1)) both;
+  --h3w-from: 100%;
+  animation: h3w-reveal var(--motion-sweep) var(--ease-sweep) both;
+}
+.h3w-pg[data-enter] > .h3w-site {
+  animation: h3w-reveal-in var(--motion-sweep) var(--ease-sweep) both;
 }
 [dir="rtl"] .h3w-pg[data-enter] {
-  animation-name: h3w-reveal-rtl;
+  --h3w-from: -100%;
 }
 @keyframes h3w-reveal {
   from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0);
+    translate: var(--h3w-from) 0;
   }
 }
-@keyframes h3w-reveal-rtl {
+@keyframes h3w-reveal-in {
   from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
+    translate: calc(var(--h3w-from) * -1) 0;
   }
 }
 .h3w-site {
@@ -3117,7 +2947,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .h3w-pg[data-enter] {
+  .h3w-pg[data-enter],
+  .h3w-pg[data-enter] > .h3w-site {
     animation: none;
   }
 }
@@ -3129,11 +2960,11 @@
 }
 
 /* ══ "One academy, every family's language": the notice is typed and answered (H2) ═══════════════════
-   useChat (languages-client.tsx) sets data-chat on .h3l-pic only while the picture is in view and the
-   tab is visible, and never under reduced motion: type (a caret writes the notice), send (the button
-   presses), dots (each phone shows typing), reply (the notes land). Without data-chat everything is
-   the settled end: the whole notice, every reply. Only opacity and transform move; the typed line
-   keeps its full text (hidden) so nothing reflows. */
+   useChat (languages-client.tsx) sets data-chat on .h3l-pic only while the picture is in view (the
+   kit's useDemoInView / useLoop), and never under reduced motion: type (a caret writes the notice; the
+   phones keep their last reply), send (the button presses), dots (each phone shows typing), reply (the
+   notes land). Without data-chat everything is the settled end: the whole notice, every reply. Only
+   opacity and transform move; the typed line keeps its full text (hidden) so nothing reflows. */
 .h3l-slot {
   display: grid;
 }
@@ -3178,24 +3009,35 @@
   }
   .h3l-pic[data-chat="send"] .h3l-send {
     scale: 0.94;
-    transition: scale 140ms var(--ease-press, ease-out);
+    transition: scale var(--motion-quick) var(--ease-press);
   }
-  .h3l-pic[data-chat]:not([data-chat="reply"]) .h3l-note {
+  /* the last reply stays while the next notice is typed and sent (ACA-2383: never a blank phone);
+     only under the typing dots does it give way to the new one */
+  .h3l-pic[data-chat="dots"] .h3l-note {
     opacity: 0;
     translate: 0 10px;
+    transition:
+      opacity var(--motion-quick) var(--ease-press),
+      translate var(--motion-quick) var(--ease-press);
   }
   .h3l-pic[data-chat="dots"] .h3l-typing {
     opacity: 1;
-    transition: opacity 160ms ease-out;
+    transition: opacity var(--motion-quick) var(--ease-press);
   }
   .h3l-pic[data-chat="dots"] .h3l-typing i {
     animation: h3l-dot 900ms ease-in-out infinite;
     animation-delay: calc(var(--k, 0) * 140ms);
   }
   .h3l-pic[data-chat="reply"] .h3l-note {
-    animation: h3l-reply 460ms var(--ease-burst, cubic-bezier(0.2, 0.9, 0.2, 1)) backwards;
+    animation: h3l-reply var(--motion-sweep) var(--ease-burst) backwards;
     animation-delay: calc(var(--i, 0) * 150ms);
   }
+}
+/* on a phone the three phones scroll sideways and the row is a keyboard stop (ACA-2264) */
+.h3l-phones:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 4px;
+  border-radius: 12px;
 }
 @keyframes h3l-caret {
   50% {

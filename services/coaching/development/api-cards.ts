@@ -13,6 +13,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coversPath } from "../../lib/relations";
@@ -228,7 +229,7 @@ export const saveAssessment = api(
               appliedSuggestions: applied,
               scopePath: team.scopePath,
               label: `${athlete.firstName} ${athlete.lastName}`,
-              athleteUserId: (athlete.selfUserId as string | null | undefined) ?? null,
+              athleteUserId: ownLoginOf(athlete.selfUserId, athlete.dateOfBirth),
             };
           });
           await cardUpdated.publish({

@@ -23,10 +23,11 @@ import { SessionReportsPanel } from "./session-reports";
 
 /*
  * Home for finance: collected vs due, what is overdue and for how long, how reliably families
- * pay on time, and refunds — one strip, two charts, each opening the report behind it.
+ * pay on time, and refunds — one strip of five figures, the charts and lists as widgets, each
+ * opening the report behind it.
  * Money a second-region branch bills in another currency is listed apart, never added (row
- * 2.48); money converted at a frozen rate shows as billed beside its converted amount. Five
- * widgets on Dashboard Studio (spec 051 §7).
+ * 2.48); money converted at a frozen rate shows as billed beside its converted amount. Every
+ * block is a widget on Dashboard Studio (spec 051 §7).
  */
 
 const link = "type-small text-link underline-offset-4 hover:underline";
@@ -37,6 +38,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.payout", span: 1 },
   { id: "finance.ageing", span: 1 },
   { id: "finance.worst", span: 1 },
+  { id: "finance.refunds", span: 1 },
+  { id: "finance.cardPayments", span: 1 },
   { id: "finance.billed", span: 3 },
   { id: "finance.otherCurrencies", span: 3 },
   { id: "finance.convertedCurrencies", span: 3 },
@@ -64,6 +67,18 @@ export function FinanceDashboard() {
         label: t("console.home.finance.payout.title"),
         permission: "reports.finance",
         render: () => <PayoutWidget />,
+      },
+      {
+        id: "finance.refunds",
+        label: t("console.analytics.finance.refunds"),
+        permission: "reports.finance",
+        render: () => <Refunds />,
+      },
+      {
+        id: "finance.cardPayments",
+        label: t("console.analytics.finance.cardSuccess"),
+        permission: "reports.finance",
+        render: () => <CardPayments />,
       },
       {
         id: "finance.worst",
@@ -140,7 +155,6 @@ function useStats() {
 
 function FinanceKpis() {
   const { t } = useI18n();
-  const f = useMetricFormat();
   const { q, s } = useStats();
   if (q.isError)
     return (
@@ -148,7 +162,7 @@ function FinanceKpis() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!s) return <KpiStripSkeleton count={7} label={t("console.analytics.finance.kpis")} />;
+  if (!s) return <KpiStripSkeleton count={5} label={t("console.analytics.finance.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.finance.kpis")}>
       {/* The server reports collections by month, not by day: said so, never filled in. */}
@@ -195,6 +209,23 @@ function FinanceKpis() {
         previous={s.onTimeRate.previous}
         value={s.onTimeRate.value}
       />
+    </KpiStrip>
+  );
+}
+
+/** Card payments and refunds sit in their own widgets: the KPI group keeps to five figures. */
+function CardPayments() {
+  const { t } = useI18n();
+  const { q, s } = useStats();
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.finance.cardSuccess")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!s) return <KpiStripSkeleton count={1} label={t("console.analytics.finance.cardSuccess")} />;
+  return (
+    <KpiStrip label={t("console.analytics.finance.cardSuccess")}>
       <MetricKpi
         comparison={t("console.analytics.vsPrev30d")}
         href="/finance/invoices"
@@ -203,6 +234,23 @@ function FinanceKpis() {
         previous={s.cardSuccessRate.previous}
         value={s.cardSuccessRate.value}
       />
+    </KpiStrip>
+  );
+}
+
+function Refunds() {
+  const { t } = useI18n();
+  const f = useMetricFormat();
+  const { q, s } = useStats();
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.finance.refunds")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!s) return <KpiStripSkeleton count={1} label={t("console.analytics.finance.refunds")} />;
+  return (
+    <KpiStrip label={t("console.analytics.finance.refunds")}>
       <MetricKpi
         comparison={t("console.analytics.vsPrev30d")}
         detail={f.value(s.refunds.amountMinor.value, "money", s.currency)}

@@ -179,7 +179,7 @@
 | `/staff/incidents` | — | — | — |
 | `/staff/me` | Family, MessageInbox, MyDocuments, MyStaffPhoto, MyTeams, OnboardingSummary, SampleData, TenantContext | — | MarketingOverview |
 | `/staff/needs-action` | Approvals, Expenses | — | — |
-| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, Flag, RecordDeskPayment | — | CreateOrder |
+| `/staff/payment` | AdminInvoices, AdminOrders, AdminPayers, AdminProducts, ChargeDeskCardOnFile, DeskSavedCards, Flag, OpenTill, Order, RecordDeskPayment, TakeTillPayment, TillState | — | CreateInvoicePaymentLink, CreateOrder |
 | `/staff/pickup` | DeskVerifyPickup, EffectiveSettings, ReceptionBoard | — | — |
 | `/staff/register` | QuickAddAthlete | — | — |
 | `/staff/registration/[id]` | AdminRegistration | enrollment | — |

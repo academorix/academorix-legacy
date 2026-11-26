@@ -1,12 +1,22 @@
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { newPublicId, tryFromPublicId } from "@academorix/db";
 import { error as logError } from "encore.dev/log";
-import { support } from "~encore/clients";
+import { settings, support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded } from "../../lib/errors";
-import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
+import {
+  reasonRule,
+  requireOperatorStepUp,
+  validOperatorReason,
+  type ReasonRule,
+} from "../../lib/operator-authority";
+import {
+  consumerRegistry,
+  createSettingsClient,
+  type SettingsClient,
+} from "../../lib/settings-client";
 import {
   OPERATOR_FACTOR_REQUIRED,
   OPERATOR_SESSION_EXPIRED,
@@ -48,6 +58,7 @@ export interface Operator {
 export async function operatorToRead(): Promise<Operator> {
   const a = caller();
   requireOperator(a);
+  await refreshReasonRule();
   const { capabilities } = await support.operatorCapabilities({ userId: a.userID });
   return { auth: a, userId: a.userID, canEdit: capabilities.includes("website") };
 }
@@ -59,7 +70,34 @@ export async function operatorToWrite(opts: { stepUp?: boolean } = {}): Promise<
   return o;
 }
 
-export const reasonOf = validOperatorReason;
+// The operator's typed reason follows the platform settings `ops.reason.minLength` / `.maxLength`
+// (the rule is platform-wide, not per request). `operatorToRead` (every website operator endpoint
+// goes through it first) refreshes it; the Settings client caches for a minute and an unreadable
+// answer keeps the last rule, or 10 / 500 before the first read.
+let ruleClient: Promise<SettingsClient> | null = null;
+const getRuleClient = () =>
+  (ruleClient ??= consumerRegistry().then((registry) =>
+    createSettingsClient({
+      registry,
+      fetch: () => settings.effectiveInternal({ scope: "platform" }),
+    }),
+  ));
+let liveRule: ReasonRule = reasonRule();
+
+async function refreshReasonRule(): Promise<void> {
+  try {
+    const c = await getRuleClient();
+    liveRule = reasonRule(
+      await c.value(null, "ops.reason.minLength"),
+      await c.value(null, "ops.reason.maxLength"),
+    );
+  } catch {
+    /* keep the last rule */
+  }
+}
+
+export const reasonOf = (reason: string | null | undefined): string =>
+  validOperatorReason(reason, liveRule);
 
 export interface ChangeRecord {
   subject: "promotion" | "status" | "provider" | "catalogue";

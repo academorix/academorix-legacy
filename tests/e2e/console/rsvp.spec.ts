@@ -15,10 +15,6 @@ test.describe("RSVP status (owner)", () => {
       .locator('[data-slot="agenda-day-column"] [data-session-id]')
       .filter({ hasText: "U10 Boys" })
       .first();
-    // The get-started tip card sits over the top of the calendar: put it away first.
-    const tips = page.getByTestId("get-started-card");
-    if (await tips.isVisible()) await tips.getByRole("button", { name: "Dismiss" }).click();
-    await expect(tips).toBeHidden();
     await session.scrollIntoViewIfNeeded();
     await session.click();
 

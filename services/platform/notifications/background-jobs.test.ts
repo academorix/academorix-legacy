@@ -255,3 +255,31 @@ describe("V2: the member's retry", () => {
     );
   });
 });
+
+describe("an idempotency key is one job, until its queueing fails", () => {
+  it("answers the first job for a repeated key, and a released key opens a new one", async () => {
+    const k = key();
+    const first = await start({ idempotencyKey: k });
+    expect(first.replayed).toBeUndefined();
+    const again = await start({ idempotencyKey: k });
+    expect(again).toMatchObject({ jobId: first.jobId, replayed: true });
+    // The same key from another academy is its own job.
+    const B = await makeWorld("bgj-idem-b");
+    expect((await start({ idempotencyKey: k }, B.owner)).jobId).not.toBe(first.jobId);
+    // Its queueing failed: the job closes and lets go of the key, so the retry opens a new job.
+    await notifications.updateBackgroundJob(
+      {
+        jobId: first.jobId,
+        status: "failed",
+        error: "x",
+        resumable: false,
+        releaseIdempotencyKey: true,
+      },
+      { authData: W.owner },
+    );
+    const retry = await start({ idempotencyKey: k });
+    expect(retry.jobId).not.toBe(first.jobId);
+    expect(retry.replayed).toBeUndefined();
+    expect((await row(W.tenantId, first.jobId)).idempotencyKey).toBeNull();
+  });
+});

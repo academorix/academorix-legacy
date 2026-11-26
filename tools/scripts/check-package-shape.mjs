@@ -7,8 +7,10 @@
 // complies. Checks: required files, package.json fields and scripts, exports pointing at files that exist,
 // src/index.ts as the public surface, no imports from services/ or apps/, no deep import into another
 // package's src/, and the domain direction (a domain-<group> package imports only domain-core).
-// Family rules (REPORT-ONLY until packages move into packages/figentra|academorix, structure-v2 Wave B; they
-// never fail --strict): the figentra family never imports the academorix family and holds no product literal.
+// Family rules: the figentra family never imports the academorix family and holds no product literal. They
+// BLOCK (exit 1, with or without --strict) for every figentra package × rule at zero findings (ACA-385); the
+// pairs in FAMILY_GRANDFATHERED still have findings and stay report-only until they clear. The list only
+// shrinks: delete a pair the moment its package reaches zero for that rule.
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +58,29 @@ function sources(dir) {
 }
 
 const REPORT_ONLY = new Set(["family-direction", "family-literal"]);
+const FAMILY_GRANDFATHERED = {
+  "family-direction": [
+    "packages/figentra/db",
+    "packages/figentra/forms",
+    "packages/figentra/i18n",
+    "packages/figentra/identity",
+    "packages/figentra/logic",
+    "packages/figentra/tenancy",
+  ],
+  "family-literal": [
+    "packages/figentra/analytics",
+    "packages/figentra/audit",
+    "packages/figentra/collaboration",
+    "packages/figentra/forms",
+    "packages/figentra/i18n",
+    "packages/figentra/identity",
+    "packages/figentra/tenancy",
+    "packages/figentra/theming",
+  ],
+};
+/** A family finding outside the grandfathered pairs blocks. */
+const blocksFamily = (f) =>
+  REPORT_ONLY.has(f.rule) && !FAMILY_GRANDFATHERED[f.rule].includes(f.package);
 const findings = [];
 for (const dir of packageDirs()) {
   const rel = relative(root, dir);
@@ -140,11 +165,16 @@ else {
     console.log(`${p}`);
     for (const f of fs)
       console.log(
-        `  ${strict && !REPORT_ONLY.has(f.rule) ? "error" : "warn"} [${f.rule}] ${f.msg}`,
+        `  ${blocksFamily(f) || (strict && !REPORT_ONLY.has(f.rule)) ? "error" : "warn"} [${f.rule}] ${f.msg}`,
       );
   }
   console.log(
     `\n${findings.length} finding(s) in ${by.size} package(s)${strict ? "" : " (warnings; --strict to fail)"}`,
   );
 }
-process.exit(strict && findings.some((f) => !REPORT_ONLY.has(f.rule)) ? 1 : 0);
+const blocking = findings.filter(blocksFamily);
+if (blocking.length && !asJson)
+  console.log(
+    `${blocking.length} blocking family finding(s): a figentra package at zero for a family rule stays there (ACA-385).`,
+  );
+process.exit(blocking.length || (strict && findings.some((f) => !REPORT_ONLY.has(f.rule))) ? 1 : 0);

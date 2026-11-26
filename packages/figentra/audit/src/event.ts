@@ -7,10 +7,9 @@
  * covered by `contentDigest`; the chain hash covers the header plus that digest,
  * so a redacted copy of the log still verifies link by link.
  */
-import type { Id, Iso, Role } from "@academorix/domain";
-
 import type { AuditAction, AuditTargetType } from "./actions";
 import type { FieldChange } from "./diff";
+import type { AuditId as Id, AuditIso as Iso, AuditRole as Role } from "./primitives";
 import type { RetentionClass } from "./retention";
 
 export interface AuditActor {

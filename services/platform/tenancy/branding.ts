@@ -1,5 +1,9 @@
 import { planCapabilities } from "@academorix/api";
-import { academyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
+import { defineAcademyEmailPalette } from "@academorix/backend-kit/academy-email-palette";
+import {
+  ACADEMORIX_FONT_BASELINE,
+  ACADEMORIX_VETTED_FONTS,
+} from "@academorix/brand/theme-definitions";
 import type { EmailPalette } from "@academorix/theming/email";
 import { withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -30,6 +34,12 @@ import { themeWire } from "./theme";
 import { readStoredTheme } from "./theme-store";
 
 export { sanitiseFromName, sanitiseReplyTo, shortNameOf };
+
+// Spec 043, 4.3: the academy's email palette, read with Academorix's fonts.
+const academyEmailPalette = defineAcademyEmailPalette({
+  baseline: ACADEMORIX_FONT_BASELINE,
+  fonts: ACADEMORIX_VETTED_FONTS,
+});
 
 /*
  * Spec 057 §4.2 (V.6): the one branding read every surface (email, push, PDF) takes. The plan

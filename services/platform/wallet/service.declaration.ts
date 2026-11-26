@@ -1,12 +1,22 @@
 import { defineService } from "../../lib/kit/declaration";
 
 /*
- * The declaration of the wallet service: what tools/scripts/gen-service.mjs reads (it never runs this
- * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
- * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 1 of 5 endpoints are generated, 4 stay by hand.
+ * The declaration of the wallet service: what tools/scripts/gen-service.mjs reads (it never runs
+ * this file) to write encore.service.ts, db.ts, orm.ts, cache.ts, audit-publish.ts, erasure.ts
+ * and api.ts. Literals only. Texts (summary, request, response) are copied character for
+ * character from the source they replace: the typed client names each request type, and the
+ * catalogue records each request text. `doc: null` is an endpoint with no JSDoc today (adding one
+ * would add a comment to the typed client).
  *
- * The endpoints in handWritten stay where they are, with the reason each could not be generated.
+ * Written by hand, listed under handWritten: `issuePass` and `issueOwnPass` (ACA-1283) (they call
+ * people / tenancy before their
+ * transaction, records several audit lines of two actions, and builds the answer after the audit
+ * with the provider secrets) and `resolvePass` (internal: a POST that reads, called by the desk).
+ * `secrets.ts`, `apple.ts` and `google.ts` are not touched by the generator.
+ *
+ * Both generated writes and reads are for any member of the academy: the rule is on the row (the
+ * holder, or an owner / admin), so `permission` is "member"; revokePass reads that rule in its
+ * `prepare` (caller, async), in front of the replay (C-37, ACA-830).
  */
 export const declaration = defineService({
   name: "wallet",
@@ -21,7 +31,11 @@ Product-agnostic: it never decides what a pass permits.
     "humanOnly",
     "suspendedGuard",
   ],
-  database: { name: "wallet", migrations: "./migrations", entities: ["WalletPassRow"] },
+  database: {
+    name: "wallet",
+    migrations: "./migrations",
+    entities: ["WalletPassRow"],
+  },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   audit: { recorders: ["recordAudit"] },
   erasure: {
@@ -30,17 +44,38 @@ Product-agnostic: it never decides what a pass permits.
 every tenant-owned table — wallet passes are personal data (a holder's device pass).
 \`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
   },
-  order: ["listPasses"],
+  endpoints: [
+    {
+      kind: "query",
+      name: "listPasses",
+      doc: null,
+      http: { method: "GET", path: "/wallet/passes", expose: true, auth: true },
+      permission: "member",
+      request: null,
+      response: "{ items: WalletPassWire[] }",
+      typeImports: [{ from: "./wire", names: ["WalletPassWire"] }],
+      handler: { file: "./passes", export: "listPassesHandler" },
+    },
+    {
+      kind: "action",
+      name: "revokePass",
+      doc: null,
+      http: { method: "PUT", path: "/wallet/passes/:id/revoke", expose: true, auth: true },
+      permission: "member",
+      idempotency: { op: "revoke:{req.id}" },
+      audit: { action: "wallet_pass.revoked" },
+      prepare: { file: "./passes", export: "prepareRevokePass", caller: true, async: true },
+      request: "RevokeRequest",
+      response: "WalletPassWire",
+      typeImports: [{ from: "./wire", names: ["RevokeRequest", "WalletPassWire"] }],
+      handler: { file: "./passes", export: "revokePassHandler" },
+    },
+  ],
   handWritten: {
     endpoints: [
-      // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
-      { export: "issuePass", file: "./endpoints" },
-      // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
-      { export: "issueOwnPass", file: "./endpoints" },
-      // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
-      { export: "revokePass", file: "./endpoints" },
-      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
-      { export: "resolvePass", file: "./endpoints" },
+      { export: "issuePass", file: "./issue" },
+      { export: "issueOwnPass", file: "./issue" },
+      { export: "resolvePass", file: "./resolve" },
     ],
   },
 });

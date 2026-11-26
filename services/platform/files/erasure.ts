@@ -8,9 +8,10 @@ import {
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
-import { brandAssets, errorClass, variantKey } from "./bucket";
+import { errorClass, variantKey } from "./bucket";
 import { VARIANTS } from "./derive";
 import { CERTIFICATE_DIR } from "./erasure-certificate";
+import { brandAssetsOps } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
@@ -24,11 +25,11 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-stor
  * bucket — then the academy's whole exact `<tenant uuid>/` prefix is listed in both buckets and
  * whatever is left goes too (objects with no row: Batch video job outputs under
  * `<tenant uuid>/video-jobs/` (video-job-files.ts), video parts, orphans of earlier failures).
- * Only after the final listing is empty do the tenant-owned rows and the global `scan_queue` keys
- * go and the receipt is published. The one folder the sweep leaves is `<tenant uuid>/
- * erasure-certificate/`: the certificate of erasure is made after this run and kept for
- * retention.audit.years (ACA-854, erasure-certificate.ts), so a redelivered `due` must not take
- * it, like its `erasure_certificates` row. `requested` / `cancelled` change nothing.
+ * Only after the final listing is empty do the tenant-owned rows and the global `scan_queue` and
+ * `object_cleanup` keys go and the receipt is published. The one folder the sweep leaves is
+ * `<tenant uuid>/erasure-certificate/`: the certificate of erasure is made after this run and kept
+ * for retention.audit.years (ACA-854, erasure-certificate.ts), so a redelivered `due` must not
+ * take it, like its `erasure_certificates` row. `requested` / `cancelled` change nothing.
  *
  * No storage call runs inside an open transaction (F34, ACA-1700): a short transaction reads the
  * keys and marks every row `removing` (no URL is signed for it any more); the bucket deletes run
@@ -79,11 +80,6 @@ export function tenantObjectPrefix(tenantId: string): string {
     throw new Error("files erasure: unexpected object prefix");
   return prefix;
 }
-
-const brandAssetsOps: PrefixBucket = {
-  remove: (key) => brandAssets.remove(key),
-  list: (query) => brandAssets.list(query),
-};
 
 /**
  * Remove one object, retried (storage-retry.ts): already gone counts as removed; any other error
@@ -187,7 +183,8 @@ export async function onTenantErasure(
     );
   await removeObjects(msg.tenantId);
   return handleTenantErasure((m) => tenantErasureHandled.publish(m), "files", await getOrm(), msg, {
-    globalTables: { scan_queue: "tenant_id" },
+    // object_cleanup entries go only now, with the objects confirmed gone (listing empty above).
+    globalTables: { scan_queue: "tenant_id", object_cleanup: "tenant_id" },
     // The certificate of erasure is made after this run and kept for retention.audit.years
     // (ACA-854, erasure-certificate.ts): a redelivered `due` must not take it.
     retained: ["erasure_certificates"],

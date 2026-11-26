@@ -48,7 +48,15 @@ describe("groupCatalogue", () => {
       "onboarding",
       "eventMaps",
     ]);
-    assert.deepEqual(ids(sections, "finance"), ["revenue", "arrears", "pnl"]);
+    assert.deepEqual(ids(sections, "finance"), [
+      "revenue",
+      "arrears",
+      "pnl",
+      "sessionFunding",
+      "budgets",
+      "ledgerExport",
+      "currencies",
+    ]);
     assert.deepEqual(ids(sections, "athlete"), ["term_review"]);
   });
 
@@ -58,6 +66,10 @@ describe("groupCatalogue", () => {
     assert.equal(href("attendance"), "/attendance/analytics");
     assert.equal(href("revenue"), "/reports/revenue");
     assert.equal(href("pnl"), "/finance/overview");
+    assert.equal(href("sessionFunding"), "/reports/finance?tab=sessions");
+    assert.equal(href("budgets"), "/reports/finance?tab=budgets");
+    assert.equal(href("ledgerExport"), "/reports/finance?tab=ledger");
+    assert.equal(href("currencies"), "/reports/finance?tab=currencies");
     assert.equal(href("term_review"), "/reports/term-review");
     assert.equal(href("eventMaps"), "/studio/event-map");
   });
@@ -77,6 +89,9 @@ describe("groupCatalogue", () => {
     const pnl = sections.flatMap((s) => s.entries).find((e) => e.id === "pnl");
     assert.deepEqual(pnl?.lock, { kind: "finance" });
     assert.equal(pnl?.href, null);
+    const budgets = sections.flatMap((s) => s.entries).find((e) => e.id === "budgets");
+    assert.deepEqual(budgets?.lock, { kind: "finance" });
+    assert.equal(budgets?.href, null);
   });
 
   it("keeps the server's reason for any other closed report", () => {

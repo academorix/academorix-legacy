@@ -36,7 +36,7 @@ import { useAllowed } from "../athletes/use-allowed";
 import { HistoryTab } from "../audit";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { money, MoneyText } from "../commerce/kit";
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import {
   DrawerFacts,
   DrawerSection,

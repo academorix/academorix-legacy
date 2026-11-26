@@ -55,7 +55,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useUrlView, ViewSegment } from "@/components/dashboard/layout/view-segment";

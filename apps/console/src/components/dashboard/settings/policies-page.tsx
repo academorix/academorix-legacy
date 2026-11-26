@@ -15,7 +15,7 @@ import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { ErrorNote, FormSkeleton, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 

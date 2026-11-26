@@ -10,9 +10,7 @@ import { ArrowLeft } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { OverlayForm } from "@/components/dashboard/drawer/overlay-form";
-import { useOptionalOverlayLayer } from "@/components/dashboard/drawer/layer";
-import { ProgressTabs } from "@/components/dashboard/drawer/progress-tabs";
+import { OverlayForm, ProgressTabs, useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { Notice } from "@/components/platform/notice";
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";

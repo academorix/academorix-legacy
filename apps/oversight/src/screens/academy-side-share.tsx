@@ -10,6 +10,7 @@ import {
   useAcceptAuthorityLink,
   useAuthorityLinks,
   useDeclineAuthorityLink,
+  useIntentKey,
   useStopSharing,
   useWhatWeShare,
   useWithdrawRequestShare,
@@ -28,11 +29,12 @@ import {
 } from "@/components/academy-side-kit";
 import { SummaryTable, type SummaryColumn } from "@/components/kit-console/summary-table";
 import { Panel, PersonLine, QueryState } from "@/components/kit";
+import { ExportStatusSheet, useExportRun } from "@/components/export-run";
 import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm, OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
-import { downloadText } from "@/lib/download";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/notify";
@@ -134,9 +136,67 @@ function LinkFacts({ link }: { link: AuthorityLink }) {
   );
 }
 
+/*
+ * The table cells that draw markup are components of their own, defined once here (a component defined
+ * inside a screen is a new component on every render). Each cell reads its words and formats where it is drawn.
+ */
+
+function FigureValueCell({ figure }: { figure: ShareFigure }) {
+  const { t } = useI18n();
+  const line = useAcademyLine();
+  return (
+    <span>
+      {line(figure.value)}
+      {figure.children ? (
+        <span className="sr-only"> ({t("oversight.academySide.share.children")})</span>
+      ) : null}
+    </span>
+  );
+}
+const figureValueOf = (f: ShareFigure) => <FigureValueCell figure={f} />;
+
+function DocumentSentCell({ document }: { document: ShareDocument }) {
+  const { text } = useI18n();
+  const { date } = useFmt();
+  return (
+    <span>
+      {date(document.on)} · {text(document.by.name)}
+    </span>
+  );
+}
+const documentSentOf = (d: ShareDocument) => <DocumentSentCell document={d} />;
+
+function DocumentStateCell({ document }: { document: ShareDocument }) {
+  const { t, td } = useI18n();
+  return (
+    <SideState
+      label={
+        document.state === "expiring"
+          ? t("oversight.academySide.share.doc.expiring", { days: document.expiresInDays ?? 0 })
+          : td(`oversight.academySide.share.doc.${document.state}`, "")
+      }
+      tone={document.state === "approved" ? "done" : "waiting"}
+    />
+  );
+}
+const documentStateOf = (d: ShareDocument) => <DocumentStateCell document={d} />;
+
+function OpeningOfficialCell({ opening }: { opening: ShareOpening }) {
+  const { text, td } = useI18n();
+  return (
+    <span className="block min-w-0">
+      <PersonLine person={opening.official} />
+      <span className="block text-xs font-normal text-muted">
+        {td(`oversight.role.${opening.official.role}`, opening.official.role)}
+        {opening.official.office ? `, ${text(opening.official.office)}` : ""}
+      </span>
+    </span>
+  );
+}
+const openingOfficialOf = (o: ShareOpening) => <OpeningOfficialCell opening={o} />;
+
 function FiguresTable({ share }: { share: WhatWeShare }) {
   const { t, td } = useI18n();
-  const line = useAcademyLine();
   const { n } = useFmt();
   if (share.figures.shown.length === 0) return null;
   const columns: SummaryColumn<ShareFigure>[] = [
@@ -148,14 +208,7 @@ function FiguresTable({ share }: { share: WhatWeShare }) {
     {
       id: "value",
       header: t("oversight.academySide.share.col.value"),
-      cell: (f) => (
-        <span>
-          {line(f.value)}
-          {f.children ? (
-            <span className="sr-only"> ({t("oversight.academySide.share.children")})</span>
-          ) : null}
-        </span>
-      ),
+      cell: figureValueOf,
     },
     {
       id: "sent",
@@ -188,9 +241,9 @@ function FiguresTable({ share }: { share: WhatWeShare }) {
 }
 
 function DocumentsTable({ share }: { share: WhatWeShare }) {
-  const { t, text, td } = useI18n();
+  const { t } = useI18n();
   const line = useAcademyLine();
-  const { date, n } = useFmt();
+  const { n } = useFmt();
   if (share.documents.shown.length === 0) return null;
   const columns: SummaryColumn<ShareDocument>[] = [
     {
@@ -201,25 +254,12 @@ function DocumentsTable({ share }: { share: WhatWeShare }) {
     {
       id: "sent",
       header: t("oversight.academySide.share.col.sentBy"),
-      cell: (d) => (
-        <span>
-          {date(d.on)} · {text(d.by.name)}
-        </span>
-      ),
+      cell: documentSentOf,
     },
     {
       id: "state",
       header: t("oversight.academySide.share.col.state"),
-      cell: (d) => (
-        <SideState
-          label={
-            d.state === "expiring"
-              ? t("oversight.academySide.share.doc.expiring", { days: d.expiresInDays ?? 0 })
-              : td(`oversight.academySide.share.doc.${d.state}`, "")
-          }
-          tone={d.state === "approved" ? "done" : "waiting"}
-        />
-      ),
+      cell: documentStateOf,
     },
   ];
   return (
@@ -250,10 +290,15 @@ function RequestsList({ requests }: { requests: readonly ShareRequestRow[] }) {
   const line = useAcademyLine();
   const { date, time } = useFmt();
   const withdraw = useWithdrawRequestShare();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(withdraw.error);
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const withdrawKey = useIntentKey();
   const [asking, setAsking] = useState<string | null>(null);
   if (requests.length === 0) return null;
   return (
     <Panel title={t("oversight.academySide.share.requests", { count: requests.length })}>
+      <RateLimitNotice error={withdraw.error} />
       <ul className="divide-y divide-separator">
         {requests.map((r) => (
           <li
@@ -313,7 +358,12 @@ function RequestsList({ requests }: { requests: readonly ShareRequestRow[] }) {
               </p>
             </div>
             {r.can.withdraw ? (
-              <Button size="sm" variant="secondary" onPress={() => setAsking(r.id)}>
+              <Button
+                isDisabled={wait.waiting}
+                size="sm"
+                variant="secondary"
+                onPress={() => setAsking(r.id)}
+              >
                 {t("oversight.academySide.share.withdraw")}
               </Button>
             ) : null}
@@ -332,6 +382,7 @@ function RequestsList({ requests }: { requests: readonly ShareRequestRow[] }) {
           withdraw.mutate(
             { requestId: asking ?? "" },
             {
+              intentKey: withdrawKey,
               onSuccess: () => {
                 setAsking(null);
                 notify.success(t("oversight.academySide.share.withdraw.done"));
@@ -349,24 +400,22 @@ function RequestsList({ requests }: { requests: readonly ShareRequestRow[] }) {
 }
 
 function OpeningsTable({ share }: { share: WhatWeShare }) {
-  const { t, text, td } = useI18n();
+  const { t } = useI18n();
   const line = useAcademyLine();
   const { date, time, n } = useFmt();
+  // The whole log is made by the server (the academy's own export): the page shows the first lines, the file holds every one.
+  const exporting = useExportRun(
+    "academy_openings",
+    t("oversight.report.academy_openings.title"),
+    "academy",
+  );
   if (share.openings.shown.length === 0) return null;
   const when = (o: ShareOpening) => `${date(o.at)} ${time(o.at)}`;
   const columns: SummaryColumn<ShareOpening>[] = [
     {
       id: "official",
       header: t("oversight.academySide.share.col.official"),
-      cell: (o) => (
-        <span className="block min-w-0">
-          <PersonLine person={o.official} />
-          <span className="block text-xs font-normal text-muted">
-            {td(`oversight.role.${o.official.role}`, o.official.role)}
-            {o.official.office ? `, ${text(o.official.office)}` : ""}
-          </span>
-        </span>
-      ),
+      cell: openingOfficialOf,
     },
     { id: "when", header: t("oversight.academySide.share.col.when"), cell: (o) => when(o) },
     {
@@ -384,19 +433,14 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
     <Panel
       aside={
         <Button
+          isPending={exporting.isPending}
           size="sm"
           variant="secondary"
-          onPress={() => {
-            downloadText(
-              t("oversight.academySide.share.exportFile"),
-              share.openings.shown
-                .map(
-                  (o) => `${text(o.official.name)}\t${when(o)}\t${line(o.what)}\t${line(o.reason)}`,
-                )
-                .join("\n"),
-            );
-            notify.success(t("oversight.academySide.share.exported"));
-          }}
+          onPress={() =>
+            exporting.start("csv", {
+              filters: share.link.id ? { linkId: share.link.id } : undefined,
+            })
+          }
         >
           <ArrowDownToLine aria-hidden className="size-4" />
           {t("oversight.academySide.share.export")}
@@ -417,6 +461,8 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
           total: n(share.openings.total),
         })}
       </p>
+      <p className="text-xs text-muted">{t("oversight.academySide.share.exportWhole")}</p>
+      <ExportStatusSheet run={exporting} />
     </Panel>
   );
 }
@@ -424,6 +470,10 @@ function OpeningsTable({ share }: { share: WhatWeShare }) {
 function ShareBody({ share }: { share: WhatWeShare }) {
   const { t, text, td } = useI18n();
   const stop = useStopSharing();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(stop.error);
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const stopKey = useIntentKey();
   const [stopping, setStopping] = useState(false);
   const { link } = share;
   if (link.state !== "linked")
@@ -438,8 +488,14 @@ function ShareBody({ share }: { share: WhatWeShare }) {
       <Panel title={text(link.name)}>
         <LinkFacts link={link} />
         {link.can.stop ? (
-          <div className="mt-4 border-t border-separator pt-3">
-            <Button size="sm" variant="danger-soft" onPress={() => setStopping(true)}>
+          <div className="mt-4 space-y-3 border-t border-separator pt-3">
+            <RateLimitNotice error={stop.error} />
+            <Button
+              isDisabled={wait.waiting}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setStopping(true)}
+            >
               {t("oversight.academySide.share.stop")}
             </Button>
           </div>
@@ -461,6 +517,7 @@ function ShareBody({ share }: { share: WhatWeShare }) {
           stop.mutate(
             { linkId: link.id },
             {
+              intentKey: stopKey,
               onSuccess: () => {
                 setStopping(false);
                 notify.success(t("oversight.academySide.share.stop.done"));
@@ -535,6 +592,10 @@ function LinkCard({
   const { date, n } = useFmt();
   const side = useAcademySideContext();
   const decline = useDeclineAuthorityLink();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(decline.error);
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const declineKey = useIntentKey();
   const name = text(link.name);
   return (
     <Panel
@@ -593,19 +654,24 @@ function LinkCard({
             <p className="text-sm text-muted">
               {t("oversight.academySide.links.figures", { count: n(link.wouldShare.figures) })}
             </p>
+            <RateLimitNotice error={decline.error} />
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-separator pt-3">
               <span className="me-auto text-xs text-muted">
                 {t("oversight.academySide.links.confirm")}
               </span>
               {link.can.decline ? (
                 <Button
+                  isDisabled={wait.waiting}
                   isPending={decline.isPending}
                   size="sm"
                   variant="tertiary"
                   onPress={() =>
                     decline.mutate(
                       { linkId: link.id },
-                      { onError: () => notify.error(t("oversight.state.error.title")) },
+                      {
+                        intentKey: declineKey,
+                        onError: () => notify.error(t("oversight.state.error.title")),
+                      },
                     )
                   }
                 >
@@ -641,6 +707,10 @@ export function AcademySideLinksScreen() {
   const side = useAcademySideContext();
   const links = useAuthorityLinks();
   const accept = useAcceptAuthorityLink();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const acceptWait = useRetryAfter(accept.error);
+  // One intent per decision: a retry after a lost answer replays the first attempt.
+  const acceptKey = useIntentKey();
   const [confirming, setConfirming] = useState<AuthorityLink | null>(null);
   return (
     <div className="space-y-5">
@@ -664,6 +734,7 @@ export function AcademySideLinksScreen() {
                   <>
                     <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
                     <Button
+                      isDisabled={acceptWait.waiting}
                       isPending={accept.isPending}
                       size="sm"
                       variant="primary"
@@ -671,6 +742,7 @@ export function AcademySideLinksScreen() {
                         accept.mutate(
                           { linkId: confirming.id },
                           {
+                            intentKey: acceptKey,
                             onSuccess: () => {
                               notify.success(
                                 t("oversight.academySide.links.accepted", {
@@ -694,6 +766,7 @@ export function AcademySideLinksScreen() {
                 onClose={() => setConfirming(null)}
               >
                 <div className="space-y-4">
+                  <RateLimitNotice error={accept.error} />
                   <SidePerson
                     detail={td(`oversight.academySide.role.${data.confirm.role}`, "")}
                     person={data.confirm.person}

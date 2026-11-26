@@ -33,6 +33,11 @@
       ],
       // The brand package has no src/: its entries are the .ts files at its root.
       "@academorix/brand/*": ["../packages/academorix/brand/*.ts"],
+      // @academorix/iam lives in the academorix family; its product-free factory is iam-core
+      // (folder packages/figentra/iam), so neither name fits the wildcard below.
+      "@academorix/iam": ["../packages/academorix/iam/src/index.ts"],
+      "@academorix/iam-core": ["../packages/figentra/iam/src/index.ts"],
+      "@academorix/iam-core/refine": ["../packages/figentra/iam/src/refine/index.ts"],
       "@academorix/*": [
         "../packages/figentra/*/src/index.ts",
         "../packages/academorix/*/src/index.ts"

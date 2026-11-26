@@ -1,0 +1,9 @@
+// @academorix/domain/insights — Insights: reports, the assistant, coach insights.
+// Generated grouping (ACA-385): one barrel per service group; the root re-exports all seven.
+
+export * from "../reports";
+export * from "../assistant";
+export * from "../assistant-ask";
+export * from "../assistant-blocks";
+export * from "../assistant-view";
+export * from "../coach-insights";

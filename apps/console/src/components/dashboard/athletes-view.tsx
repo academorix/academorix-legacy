@@ -71,7 +71,7 @@ import {
   StatusActionDialog,
 } from "./athletes/status-dialog";
 import { useAllowed } from "./athletes/use-allowed";
-import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
+import { BulkMessageSheet, type MessageTarget } from "./bulk";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
@@ -79,43 +79,41 @@ import {
   BoardView,
   BulkActionBar,
   CalendarView,
+  deleteView,
   downloadCsv,
   EditableCell,
+  FilterBar,
   GroupHeading,
   GroupMenu,
   groupRows,
+  type InPlaceEdit,
   LayoutControl,
+  type ListLayout,
+  type ListLayouts,
   orderRowActions,
   readLayoutPref,
   readListAddress,
+  readMemory,
   resolveLayout,
+  type ResourceColumn,
   ResourcePageHeader,
   ROW_QUICK_REVEAL,
   RowQuick,
+  sanitizeLayoutPref,
   SavedViewsMenu,
+  saveView,
+  splitName,
+  type TableView,
   toCsv,
   useIsDesktopTable,
   useListAddress,
   useListKeys,
+  viewFromState,
   ViewTabs,
   withDisplayIdColumn,
   writeLayoutPref,
-  splitName,
-  sanitizeLayoutPref,
-  type InPlaceEdit,
-  type ListLayout,
-  type ListLayouts,
-  type ResourceColumn,
-  FilterBar,
-} from "./crud";
-import {
-  deleteView,
-  readMemory,
-  saveView,
-  viewFromState,
   writeMemory,
-  type TableView,
-} from "./crud/table-memory";
+} from "./crud";
 import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "./drawer";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";

@@ -212,6 +212,10 @@ const OnboardingAnalytics = named(
   () => import("@/components/dashboard/reports/onboarding-analytics-view"),
   "OnboardingAnalyticsView",
 );
+const FinanceReports = named(
+  () => import("@/components/dashboard/reports/finance-reports-view"),
+  "FinanceReportsView",
+);
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
 const FinanceOverview = named(
@@ -1327,6 +1331,10 @@ export const routes: RouteObject[] = [
           {
             path: "reports/term-review",
             element: page("console.ops.reports.def.term_review.title", <TermReview />),
+          },
+          {
+            path: "reports/finance",
+            element: page("console.reports.finance.title", <FinanceReports />),
           },
           { path: "reports/:key", element: page("mobile.messages.report", <ReportView />) },
           {

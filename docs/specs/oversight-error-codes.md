@@ -1,6 +1,6 @@
 # Oversight error codes: the platform catalogue
 
-Status: REGISTERED (ACA-842, 26 Nov 2026). The 174 codes below (171 from reasons and the three family defaults) are
+Status: REGISTERED (ACA-842, 26 Nov 2026). The 215 codes below (212 from reasons and the three family defaults) are
 `OVERSIGHT_ERROR_CODES` in `packages/academorix/domain/src/error-codes-oversight.ts`, spread into `ERROR_CODES`. The
 source is `packages/academorix/oversight-api/src/core/reason-codes.ts` (`OVERSIGHT_REASON_CODES`);
 `core.reason-codes.test.ts` fails when this file, that table and the catalogue disagree.
@@ -67,7 +67,7 @@ a non-official on an Oversight endpoint). They are in the catalogue (`error-code
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Oversight codes (171 from reasons)
+## Oversight codes (212 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 
@@ -93,6 +93,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_already_invited` | `failed_precondition` | 400 |
 | `oversight_already_linked` | `failed_precondition` | 400 |
 | `oversight_already_on_map` | `failed_precondition` | 400 |
+| `oversight_already_paused` | `failed_precondition` | 400 |
 | `oversight_already_recorded` | `failed_precondition` | 400 |
 | `oversight_already_reminded` | `failed_precondition` | 400 |
 | `oversight_already_replied` | `failed_precondition` | 400 |
@@ -108,6 +109,7 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_approval_pending` | `failed_precondition` | 400 |
 | `oversight_approver_not_allowed` | `failed_precondition` | 400 |
 | `oversight_approver_required` | `failed_precondition` | 400 |
+| `oversight_assertion_invalid` | `permission_denied` | 403 |
 | `oversight_assignee_out_of_reach` | `failed_precondition` | 400 |
 | `oversight_assistant_off` | `failed_precondition` | 400 |
 | `oversight_assistant_rate_limit` | `resource_exhausted` | 429 |
@@ -122,23 +124,35 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_cancelled` | `failed_precondition` | 400 |
 | `oversight_case_closed` | `failed_precondition` | 400 |
 | `oversight_case_exists` | `failed_precondition` | 400 |
+| `oversight_challenge_expired` | `failed_precondition` | 400 |
+| `oversight_challenge_used` | `failed_precondition` | 400 |
 | `oversight_checksum_mismatch` | `failed_precondition` | 400 |
+| `oversight_code_attempts` | `failed_precondition` | 400 |
 | `oversight_code_invalid` | `permission_denied` | 403 |
+| `oversight_code_not_confirmed` | `failed_precondition` | 400 |
+| `oversight_conflict_of_interest` | `failed_precondition` | 400 |
 | `oversight_csrf` | `permission_denied` | 403 |
+| `oversight_detail_not_accepted` | `invalid_argument` | 400 |
+| `oversight_device_not_bound` | `failed_precondition` | 400 |
 | `oversight_document_removed` | `failed_precondition` | 400 |
 | `oversight_domain_taken` | `failed_precondition` | 400 |
 | `oversight_duplicate_rows` | `invalid_argument` | 400 |
 | `oversight_ended` | `failed_precondition` | 400 |
+| `oversight_evidence_missing` | `failed_precondition` | 400 |
+| `oversight_evidence_required` | `failed_precondition` | 400 |
 | `oversight_expired` | `failed_precondition`, `permission_denied` | 400, 403 |
 | `oversight_failed` | `failed_precondition` | 400 |
 | `oversight_file_failed` | `failed_precondition` | 400 |
 | `oversight_file_in_use` | `failed_precondition` | 400 |
 | `oversight_file_rejected` | `failed_precondition` | 400 |
 | `oversight_file_type` | `invalid_argument` | 400 |
+| `oversight_finding_missing` | `failed_precondition` | 400 |
 | `oversight_hard_bounce` | `failed_precondition` | 400 |
 | `oversight_idempotency_key_reused` | `failed_precondition` | 400 |
 | `oversight_inspector_busy` | `failed_precondition` | 400 |
+| `oversight_inspector_known` | `failed_precondition` | 400 |
 | `oversight_inspector_on_leave` | `failed_precondition` | 400 |
+| `oversight_integrity_missing` | `failed_precondition` | 400 |
 | `oversight_invalid_filter` | `invalid_argument` | 400 |
 | `oversight_invitation_not_accepted` | `failed_precondition` | 400 |
 | `oversight_invitation_open` | `failed_precondition` | 400 |
@@ -148,6 +162,11 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_last_holder` | `failed_precondition` | 400 |
 | `oversight_lead_already_named` | `failed_precondition` | 400 |
 | `oversight_link_required` | `failed_precondition` | 400 |
+| `oversight_module_already_in` | `invalid_argument` | 400 |
+| `oversight_module_not_addable` | `invalid_argument` | 400 |
+| `oversight_module_not_in_pack` | `invalid_argument` | 400 |
+| `oversight_module_not_removable` | `invalid_argument` | 400 |
+| `oversight_module_unknown` | `invalid_argument` | 400 |
 | `oversight_names_not_accepted` | `failed_precondition` | 400 |
 | `oversight_no_bytes` | `failed_precondition` | 400 |
 | `oversight_no_draft` | `failed_precondition` | 400 |
@@ -156,29 +175,35 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_no_money_permission` | `permission_denied` | 403 |
 | `oversight_no_object` | `not_found` | 404 |
 | `oversight_no_pathway` | `failed_precondition` | 400 |
+| `oversight_no_recipients` | `failed_precondition` | 400 |
 | `oversight_no_route` | `not_found` | 404 |
 | `oversight_no_threshold` | `failed_precondition` | 400 |
 | `oversight_no_upload` | `not_found` | 404 |
 | `oversight_not_an_approver` | `failed_precondition` | 400 |
+| `oversight_not_an_invitation` | `failed_precondition` | 400 |
 | `oversight_not_answered` | `failed_precondition` | 400 |
 | `oversight_not_asked` | `failed_precondition`, `invalid_argument` | 400 |
 | `oversight_not_awaiting_approval` | `failed_precondition` | 400 |
 | `oversight_not_blocked` | `failed_precondition` | 400 |
 | `oversight_not_clean` | `failed_precondition` | 400 |
+| `oversight_not_closed` | `failed_precondition` | 400 |
 | `oversight_not_confirmable` | `failed_precondition` | 400 |
 | `oversight_not_connected` | `failed_precondition` | 400 |
 | `oversight_not_directory` | `invalid_argument` | 400 |
+| `oversight_not_expired` | `failed_precondition` | 400 |
 | `oversight_not_failed` | `failed_precondition` | 400 |
 | `oversight_not_in_progress` | `failed_precondition` | 400 |
 | `oversight_not_late` | `failed_precondition` | 400 |
 | `oversight_not_linked` | `failed_precondition` | 400 |
 | `oversight_not_open` | `failed_precondition` | 400 |
+| `oversight_not_paused` | `failed_precondition` | 400 |
 | `oversight_not_ready` | `failed_precondition` | 400 |
 | `oversight_not_refused` | `failed_precondition` | 400 |
 | `oversight_not_requester` | `permission_denied` | 403 |
 | `oversight_not_sent` | `failed_precondition` | 400 |
 | `oversight_not_shared` | `failed_precondition` | 400 |
 | `oversight_not_started` | `failed_precondition` | 400 |
+| `oversight_not_submitted` | `failed_precondition` | 400 |
 | `oversight_not_today` | `failed_precondition` | 400 |
 | `oversight_not_waiting` | `failed_precondition` | 400 |
 | `oversight_not_your_step` | `permission_denied` | 403 |
@@ -195,17 +220,24 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_own_request` | `failed_precondition` | 400 |
 | `oversight_owner_not_allowed` | `failed_precondition` | 400 |
 | `oversight_owner_only` | `permission_denied` | 403 |
+| `oversight_pack_version_mismatch` | `failed_precondition` | 400 |
 | `oversight_passkey_limit` | `failed_precondition` | 400 |
 | `oversight_person_in_photo` | `invalid_argument` | 400 |
 | `oversight_person_in_text` | `invalid_argument` | 400 |
 | `oversight_photo_refused` | `failed_precondition`, `invalid_argument` | 400 |
+| `oversight_place_not_confirmed` | `failed_precondition` | 400 |
+| `oversight_proof_picture_used` | `failed_precondition` | 400 |
 | `oversight_projection_needed` | `failed_precondition` | 400 |
 | `oversight_provider_down` | `failed_precondition` | 400 |
 | `oversight_publication_pending` | `failed_precondition` | 400 |
 | `oversight_quote_accepted` | `failed_precondition` | 400 |
 | `oversight_read_only` | `permission_denied` | 403 |
+| `oversight_reason_missing` | `failed_precondition` | 400 |
+| `oversight_rebind_required` | `failed_precondition` | 400 |
 | `oversight_record_not_found` | `failed_precondition` | 400 |
 | `oversight_request_in_progress` | `failed_precondition` | 400 |
+| `oversight_resend_too_soon` | `resource_exhausted` | 429 |
+| `oversight_safety_unconfirmed` | `failed_precondition` | 400 |
 | `oversight_same_approver` | `failed_precondition` | 400 |
 | `oversight_scan_pending` | `failed_precondition` | 400 |
 | `oversight_scan_timeout` | `unavailable` | 503 |
@@ -215,7 +247,9 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_session_idle` | `unauthenticated` | 401 |
 | `oversight_session_revoked` | `unauthenticated` | 401 |
 | `oversight_setup_finished` | `failed_precondition` | 400 |
+| `oversight_severity_below_pack` | `invalid_argument` | 400 |
 | `oversight_sign_in_rate_limit` | `resource_exhausted` | 429 |
+| `oversight_simulated_proof_only` | `failed_precondition` | 400 |
 | `oversight_size_mismatch` | `failed_precondition` | 400 |
 | `oversight_stale_revision` | `aborted` | 409 |
 | `oversight_state_expired` | `failed_precondition` | 400 |
@@ -224,9 +258,12 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_step_not_appealable` | `failed_precondition` | 400 |
 | `oversight_still_reading` | `failed_precondition` | 400 |
 | `oversight_suppression_violation` | `failed_precondition` | 400 |
+| `oversight_text_not_accepted` | `invalid_argument` | 400 |
 | `oversight_too_large` | `invalid_argument` | 400 |
 | `oversight_too_long` | `failed_precondition` | 400 |
+| `oversight_too_many_attempts` | `resource_exhausted` | 429 |
 | `oversight_too_many_exports` | `resource_exhausted` | 429 |
+| `oversight_too_many_in_a_row` | `failed_precondition` | 400 |
 | `oversight_too_many_keys` | `failed_precondition` | 400 |
 | `oversight_too_many_uploads` | `resource_exhausted` | 429 |
 | `oversight_totals_mismatch` | `invalid_argument` | 400 |
@@ -240,7 +277,11 @@ One per reason; the family is the one the fixture answers with, a code listed un
 | `oversight_unsupported_type` | `invalid_argument` | 400 |
 | `oversight_use_directory` | `failed_precondition` | 400 |
 | `oversight_visit_closed` | `failed_precondition` | 400 |
+| `oversight_visit_paused` | `failed_precondition` | 400 |
+| `oversight_visit_reassigned` | `failed_precondition` | 400 |
 | `oversight_waiting_for_information` | `failed_precondition` | 400 |
 | `oversight_weights_sum` | `invalid_argument` | 400 |
+| `oversight_window_closed` | `failed_precondition` | 400 |
+| `oversight_wrong_kind` | `invalid_argument` | 400 |
 | `oversight_wrong_purpose` | `invalid_argument` | 400 |
 | `oversight_wrong_status` | `failed_precondition` | 400 |

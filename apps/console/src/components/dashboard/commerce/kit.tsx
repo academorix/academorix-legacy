@@ -44,9 +44,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 
-import { Field } from "../crud/resource-form";
+import { Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { deadlineStrip } from "./refund-flow-model";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 
 /*

@@ -22,8 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { THEME_DEFS } from "@/lib/theme-defs";
 
-import { ConfirmDialog } from "../../crud/confirm-dialog";
-import { useMediaQuery } from "../../crud/use-media-query";
+import { ConfirmDialog, useMediaQuery } from "../../crud";
 import { ViewSegment } from "../../layout/view-segment";
 import { EnumCombobox } from "../../pickers";
 import { BrandImportCard } from "../brand-import-card";

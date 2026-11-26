@@ -27280,6 +27280,8 @@
   "console.security.confirm.badCode": "Код не подошёл. Попробуйте ещё раз.",
   "console.security.confirm.noFactor": "Сначала включите двухэтапную проверку в Настройки > Безопасность.",
   "console.security.confirm.signInAgain": "Войдите снова, чтобы подтвердить.",
+  "console.security.confirm.signInAgainBody": "Ваш аккаунт защищён ключом доступа. Войдите снова с его помощью, затем повторите попытку здесь.",
+  "console.security.confirm.signInAgainAction": "Войти снова",
   "console.security.confirm.rateLimited": "Слишком много попыток. Подождите и повторите.",
   "console.security.confirm.failed": "Не удалось подтвердить, что это вы. Попробуйте ещё раз.",
   "console.settings.privacy.erasure.stage.closing": "Период только для чтения",

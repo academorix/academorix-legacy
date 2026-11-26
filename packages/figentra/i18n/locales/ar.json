@@ -27280,6 +27280,8 @@
   "console.security.confirm.badCode": "لم يعمل هذا الرمز. حاول مرة أخرى.",
   "console.security.confirm.noFactor": "فعّل التحقق بخطوتين من الإعدادات > الأمان أولاً.",
   "console.security.confirm.signInAgain": "سجّل الدخول مجدداً للتأكيد.",
+  "console.security.confirm.signInAgainBody": "حسابك محمي بمفتاح مرور. سجّل الدخول مجدداً به، ثم حاول مرة أخرى من هنا.",
+  "console.security.confirm.signInAgainAction": "سجّل الدخول مجدداً",
   "console.security.confirm.rateLimited": "محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.",
   "console.security.confirm.failed": "تعذّر التأكد من هويتك. حاول مرة أخرى.",
   "console.settings.privacy.erasure.stage.closing": "فترة القراءة فقط",

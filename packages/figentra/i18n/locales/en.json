@@ -27280,6 +27280,8 @@
   "console.security.confirm.badCode": "That code didn't work. Try again.",
   "console.security.confirm.noFactor": "Turn on two-step verification in Settings > Security first.",
   "console.security.confirm.signInAgain": "Sign in again to confirm.",
+  "console.security.confirm.signInAgainBody": "Your account is protected with a passkey. Sign in again with it, then try again from here.",
+  "console.security.confirm.signInAgainAction": "Sign in again",
   "console.security.confirm.rateLimited": "Too many tries. Wait a moment and try again.",
   "console.security.confirm.failed": "We couldn't confirm it's you. Try again.",
   "console.settings.privacy.erasure.stage.closing": "Read-only period",

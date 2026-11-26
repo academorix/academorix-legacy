@@ -29,7 +29,7 @@ import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
 import {
@@ -42,6 +42,8 @@ import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
 import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmItsYou } from "@/components/dashboard/security/confirm-its-you";
+import { needsFactor } from "@/components/dashboard/security/confirm-its-you-model";
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
@@ -198,17 +200,35 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
   // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
   const inApp = isDesktop();
+  // ACA-2437: an account that has a second factor changes its passkeys only from a session that
+  // proved one. The server refuses otherwise; "Confirm it's you" proves it, then the change runs again.
+  const security = useMySecurity().data;
+  const session = useConsoleSession();
+  const navigate = useNavigate();
+  const [stepUp, setStepUp] = useState<{ reason: string; retry: () => Promise<void> } | null>(null);
+  const signInAgain = () => {
+    setStepUp(null);
+    void session.signOut().finally(() => {
+      void navigate(`/sign-in?next=${encodeURIComponent("/me/security")}`, { replace: true });
+    });
+  };
 
-  async function add(e: FormEvent) {
-    e.preventDefault();
+  async function register(passkeyName: string): Promise<void> {
     setBusy(true);
     try {
-      await identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined);
+      await identity.registerPasskey(passkeyName ? { name: passkeyName } : undefined);
       notify.success(t("auth.security.passkeyAdded"));
       setAdding(false);
       setName("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
     } catch (err) {
+      if (needsFactor(err)) {
+        setStepUp({
+          reason: t("auth.security.addPasskey"),
+          retry: () => register(passkeyName),
+        });
+        return;
+      }
       // Say why, with the WebAuthn name (a wrong RP id shows as SecurityError).
       notify.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
     } finally {
@@ -216,13 +236,25 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
     }
   }
 
-  async function remove(p: PasskeySummary) {
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    await register(name.trim());
+  }
+
+  async function remove(p: PasskeySummary): Promise<void> {
     setRemoving(p.id);
     try {
       await identity.removePasskey(p.id);
       notify.success(t("auth.security.passkeyRemoved"));
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
-    } catch {
+    } catch (err) {
+      if (needsFactor(err)) {
+        setStepUp({
+          reason: t("auth.security.removePasskeyConfirm"),
+          retry: () => remove(p),
+        });
+        return;
+      }
       notify.danger(t("auth.security.error"));
     } finally {
       setRemoving(null);
@@ -317,6 +349,20 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
         onOpenChange={(open) => {
           if (!open) setConfirming(null);
         }}
+      />
+      <ConfirmItsYou
+        isOpen={stepUp !== null}
+        reason={stepUp?.reason ?? ""}
+        withCode={security?.totp ?? true}
+        onConfirmed={async () => {
+          const retry = stepUp?.retry;
+          setStepUp(null);
+          await retry?.();
+        }}
+        onOpenChange={(open) => {
+          if (!open) setStepUp(null);
+        }}
+        onSignInAgain={signInAgain}
       />
     </Section>
   );

@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 262,
+  "subscriptions": 263,
   "cronJobs": 90,
   "services": 45
  },
@@ -110,6 +110,11 @@
      "name": "people-account-erased",
      "service": "people",
      "source": "services/academy/people/member-erasure.ts"
+    },
+    {
+     "name": "reports-account-erased",
+     "service": "reports",
+     "source": "services/insights/reports/member-erasure.ts"
     },
     {
      "name": "safety-account-erased",

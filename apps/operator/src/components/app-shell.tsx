@@ -30,7 +30,7 @@ import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps 
 import { useLocation, useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
 import { Wordmark } from "@/components/wordmark";
 import { useI18n } from "@/lib/i18n";
@@ -216,7 +216,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
           ref={setSlot}
           className="flex shrink-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-end empty:max-sm:hidden"
         />
-        <ThemeToggle />
+        <ThemeSegment />
         <LanguageMenu />
       </div>
     </div>

@@ -32,7 +32,7 @@
 import { TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import type { AnyDoc, PageDoc } from "../../schema";
+import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
 
 const HELLO = "hello@academorix.com";
@@ -54,6 +54,86 @@ const CAREERS_BAND = {
   link: { label: "See open roles", href: "/careers" },
 } as const;
 
+/**
+ * The parents claim of the About story (ACA-2336). "As parents, we felt it first" is a factual claim
+ * about the founders that the owner must approve before it goes live. This one switch decides it:
+ * `true` tells the story from the parents' side (the design's wording, three places: the hero, the
+ * "Why we started" text, its quote); `false` puts back the earlier hero, "Built for the people who
+ * run the session", and the same story without the parents' line. Both sets are translated.
+ */
+const PARENTS_CLAIM = true;
+
+const ABOUT_VOICE = PARENTS_CLAIM
+  ? {
+      title: "As parents, we felt it first",
+      titleMark: "parents",
+      body: "Before Academorix was software, it was something every academy family knows: the message you missed, the pickup you weren't sure about, the payment you couldn't trace. We built the place we wanted as parents, and then for everyone who runs the session.",
+      why: "It was everything around it. We knew that side as parents. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.",
+      quote: "As parents, we felt this ourselves.",
+    }
+  : {
+      title: "Built for the people who run the session",
+      titleMark: "session",
+      body: "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.",
+      why: "It was everything around it. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.",
+      quote: "Less admin at the touchline. More time for the session.",
+    };
+
+/**
+ * The athletes' proof: one player card. The words every card shares and the sample athlete are the
+ * home page's (same English, same translation); the overall, the tier and the stat names come from
+ * the sport registry. Noura is fictional, first name only.
+ */
+const CARD_LABELS: PlayerCardLabels = {
+  turn: "Turn {name}'s card over",
+  bestTimes: "Best times",
+  level: "Level {level}",
+  belt: "{belt} belt",
+  bests: "Personal bests",
+  next: "Next to work on",
+  sessions: "Sessions this season · {done} of {of}",
+  approved: "Approved by {by}",
+  srRating: "{name}'s {sport} card. {tier}, overall {figure}, {sub}. {stats}.",
+  srPlain: "{name}'s {sport} card. {chip}, no tier: {figure}, {sub}. {stats}.",
+  srBack: "On the back: {bests}. Next to work on: {next}. {sessions}. {approved}.",
+};
+
+const SAMPLE_CARD: PlayerCardData = {
+  key: "noura",
+  sport: "basketball",
+  name: "Noura",
+  photo: "photo-noura",
+  character: "char-noura",
+  sub: "against U14 · guard",
+  tag: "PG",
+  values: [
+    { key: "shooting", value: 70 },
+    { key: "handling", value: 72 },
+    { key: "passing", value: 74 },
+    { key: "defense", value: 66 },
+    { key: "rebounding", value: 64 },
+  ],
+  line: [
+    { key: "pts", value: 9.4 },
+    { key: "reb", value: 4.8 },
+    { key: "ast", value: 3.6 },
+    { key: "fgPct", value: 38 },
+  ],
+  group: "U14 Girls · 2026/27",
+  academy: "Elite Sports Academy",
+  back: {
+    bests: [
+      { label: "Free throws in ten", value: "7" },
+      { label: "Assists in one game", value: "6" },
+      { label: "Lay-ups, left hand", value: "8 of 10" },
+    ],
+    next: "Eyes up on the dribble.",
+    by: "Omar Haddad · 6 Nov 2026",
+    done: 28,
+    of: 32,
+  },
+};
+
 const ABOUT: PageDoc = {
   _type: "page",
   _id: "page.about",
@@ -69,81 +149,329 @@ const ABOUT: PageDoc = {
       _type: "companyHero",
       _key: "hero",
       eyebrow: "About",
-      title: "Built for the people who run the session",
-      titleMark: "session",
-      body: "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.",
+      title: ABOUT_VOICE.title,
+      titleMark: ABOUT_VOICE.titleMark,
+      body: ABOUT_VOICE.body,
       actions: [
-        { label: "Our story", href: "#story", variant: "link" },
+        { label: "Read the story", href: "#story", variant: "link" },
         { label: "Careers", href: "#careers", variant: "link" },
       ],
       mission: {
-        label: "Our mission, and the Academorix team by role",
-        eyebrow: "Our mission",
+        label: "Our mission, in six chapters",
+        eyebrow: "Our mission, in six chapters",
         quote: "Less admin at the touchline. More time for the session.",
-        people: [
-          { role: "Founder", icon: "flag" },
-          { role: "Product and design", icon: "pencil" },
-          { role: "Engineering", icon: "code" },
-          { role: "Academy onboarding", icon: "list" },
+        index: [
+          { label: "Families", href: "#families", icon: "persons" },
+          { label: "Coaches", href: "#coaches", icon: "checklist" },
+          { label: "Owners", href: "#owners", icon: "branches" },
+          { label: "Front desk and finance", href: "#finance", icon: "card" },
+          { label: "Athletes", href: "#athletes", icon: "medal" },
+          { label: "Safeguarding leads", href: "#safeguarding", icon: "shield" },
         ],
         tags: ["Based in the UAE", "English, Arabic, Russian"],
       },
     },
     {
+      _type: "aboutProblem",
+      _key: "problem",
+      anchor: "story",
+      tone: "muted",
+      eyebrow: "The problem",
+      title: "One academy, five tools and a group chat",
+      titleMark: "group chat",
+      lede: "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices.",
+      before: {
+        label: "Before: five places to look",
+        fragments: [
+          { source: "Group chat", line: "Is training still on today?" },
+          { source: "Spreadsheet · Term fees", line: "Row 48: paid?", warning: "Check" },
+          { source: "Group chat", line: "Who is collecting the U10s?" },
+          { source: "Payment link", line: "Did it go through?", warning: "No receipt" },
+          { source: "Paper form", line: "Medical note, filed somewhere" },
+        ],
+      },
+      after: {
+        label: "With Academorix: one place",
+        title: "Today · Thursday",
+        rows: [
+          {
+            title: "U12 Volleyball, 5:30 pm",
+            detail: "Hall A",
+            status: { kind: "ok", label: "Confirmed" },
+          },
+          {
+            title: "Pickup",
+            detail: "Approved people only",
+            status: { kind: "new", label: "One-time code", icon: "key" },
+          },
+          { title: "Term fees", detail: "Card payment", status: { kind: "ok", label: "Paid" } },
+          {
+            title: "Medical card",
+            detail: "Coach on duty only",
+            status: { kind: "neutral", label: "Protected" },
+          },
+        ],
+      },
+      caption: "Sample academy and data.",
+    },
+    {
       _type: "aboutStory",
       _key: "story",
-      anchor: "story",
-      eyebrow: "Our story",
-      title: "Why sports academies",
+      anchor: "why",
+      eyebrow: "Why we started",
+      title: "The worry was never the sport",
+      titleMark: "sport",
       paragraphs: [
-        "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.",
-        "So we are building one place for the whole academy: an app for coaches, families and athletes, and a console for the people who run it. Every screen starts from a real job, from the register at the poolside to the receipt at the end of term.",
+        ABOUT_VOICE.why,
+        "So we wrote down the pain of each person at the academy, one seat at a time, and built for it. The six chapters below are that list: the pain, what we built, and where you can see it in the product today.",
       ],
       illustration: "onboarding",
-      quote: "Less admin at the touchline. More time for the session.",
+      quote: ABOUT_VOICE.quote,
       caption: "Why we build Academorix",
+    },
+    {
+      _type: "aboutChapters",
+      _key: "chapters",
+      anchor: "chapters",
+      tone: "muted",
+      eyebrow: "Six seats, six pains",
+      title: "Each person at the academy carries a different load",
+      titleMark: "different load",
+      lede: "The pain of each seat, what we built for it, and where it shows in the product.",
+      railLabel: "Chapters",
+      painLabel: "The pain",
+      builtLabel: "What we built",
+      items: [
+        {
+          anchor: "families",
+          icon: "persons",
+          segment: "Families and guardians",
+          pain: "Where is the session, who is collecting, and did the payment go through?",
+          painBody:
+            "The answers live in a group chat, a payment link and a paper form, and a parent at work can't check any of them quickly.",
+          built: [
+            "One free account for all your children: the week, one-tap replies and payments",
+            "A one-time pickup code for whoever collects, checked at the gate",
+            "A log of every staff member who opened your child's data",
+          ],
+          link: { label: "For families", href: "/solutions/families" },
+          proof: {
+            kind: "pickup",
+            alt: "The family app on a phone: a notification that Zayd was collected by an approved person, and a one-time pickup code, 731 594, that works once and expires in 3 hours 12 minutes. Sample data.",
+            caption: "The family app, with a one-time pickup code. Sample academy and people.",
+            notice: {
+              title: "Collected by an approved person",
+              detail: "Zayd · Orange belts · 6:05 pm",
+            },
+            code: {
+              title: "Pickup code for today",
+              value: "731594",
+              label: "Pickup code 7 3 1 5 9 4",
+              status: { kind: "ok", label: "Works once", icon: "key" },
+              expires: "Expires in 3 h 12 min",
+            },
+          },
+        },
+        {
+          anchor: "coaches",
+          icon: "checklist",
+          segment: "Coaches",
+          pain: "The register is on paper, the plan is in your head, and the questions arrive during the warm-up",
+          painBody:
+            "Coaching time leaks into admin: chasing replies, copying lists, answering the same message twice.",
+          built: [
+            "A register that works offline and sends once the phone is back online",
+            "Session plans drawn once in Coach Studio",
+            "A player card shaped by each sport",
+          ],
+          link: { label: "For coaches", href: "/solutions/coaches" },
+          proof: {
+            kind: "register",
+            alt: "The U12 Volleyball register at 5:30 pm in hall A: Layla and Lina present, Hana late, 12 of 14 marked, saved on the phone and waiting to send. Sample data.",
+            caption: "A coach's register, working offline. Sample academy and people.",
+            bar: "Attendance",
+            title: "U12 Volleyball · Hall A",
+            meta: "5:30 pm",
+            rows: [
+              { title: "Layla", status: { kind: "ok", label: "Present" } },
+              { title: "Lina", status: { kind: "ok", label: "Present" } },
+              { title: "Hana", status: { kind: "warn", label: "Late" } },
+              {
+                title: "12 of 14 marked",
+                status: { kind: "neutral", label: "Saved on the phone", icon: "cloud" },
+              },
+            ],
+          },
+        },
+        {
+          anchor: "owners",
+          icon: "branches",
+          segment: "Academy owners",
+          pain: "You find out on Friday what went wrong on Monday",
+          painBody:
+            "An empty slot, a register nobody took, a term of unpaid fees: by the time the spreadsheet shows it, the week has gone.",
+          built: [
+            "One screen, live from the registers, the front desk and the family app",
+            "Every sport and every venue run the same way",
+            "Branches, and an organization above them, when you grow",
+          ],
+          link: { label: "For academy owners", href: "/solutions/academy-owners" },
+          proof: {
+            kind: "schedule",
+            alt: "The console's schedule for Thursday 7 January: Squad swim at 4:30 pm in lane 3 and Orange belts at 5:00 pm in the dojo, registers taken; U12 Volleyball at 5:30 pm in hall A still open. Sample data.",
+            caption: "The console's day, live from the registers. Sample academy.",
+            bar: "console.academorix.com",
+            title: "Thursday 7 January",
+            meta: "3 registers",
+            rows: [
+              {
+                title: "Squad swim",
+                detail: "4:30 pm · Lane 3",
+                status: { kind: "ok", label: "Taken" },
+              },
+              {
+                title: "Orange belts",
+                detail: "5:00 pm · Dojo",
+                status: { kind: "ok", label: "Taken" },
+              },
+              {
+                title: "U12 Volleyball",
+                detail: "5:30 pm · Hall A",
+                status: { kind: "warn", label: "Still open" },
+              },
+            ],
+          },
+        },
+        {
+          anchor: "finance",
+          icon: "card",
+          segment: "Front desk and finance",
+          pain: "Month end means chasing fees one message at a time",
+          painBody:
+            "Payments arrive by link, by transfer and in cash, and payroll lives in yet another spreadsheet.",
+          built: [
+            "Card payments with automatic reminders",
+            "Family invoices in AED, SAR or USD, following each academy's own VAT status",
+            "Payroll, with bank and WPS files, from the same records",
+          ],
+          link: { label: "For the front desk", href: "/solutions/front-desk" },
+          proof: {
+            kind: "invoices",
+            alt: "Closing time on Thursday: AED 3,375.00 overdue across 11 invoices, with a button to send polite reminders. Below, one invoice of AED 450.00 goes from due, to reminded, to paid. Sample data.",
+            caption: "Overdue fees with one reminder button. Sample academy and amounts.",
+            bar: "Invoices",
+            title: "Closing time, Thursday",
+            money: { currency: "AED", overdue: 337500, item: 45000 },
+            line: "{amount} overdue across 11 invoices",
+            action: "Send polite reminders",
+            invoice: "Invoice 0142 · Term 2",
+            states: [
+              { kind: "warn", label: "Due" },
+              { kind: "new", label: "Reminded" },
+              { kind: "ok", label: "Paid" },
+            ],
+          },
+        },
+        {
+          anchor: "athletes",
+          icon: "medal",
+          segment: "Athletes",
+          pain: "You train all term, and nobody can show you what changed",
+          painBody:
+            "Progress lives in a coach's memory, so a good term feels the same as a great one.",
+          built: [
+            "A player card laid out for each sport, with assessments and goals",
+            "Coach notes, shared when the coach chooses",
+            "Free to use, in English, Arabic or Russian",
+          ],
+          link: { label: "For athletes", href: "/solutions/athletes" },
+          proof: {
+            kind: "playerCard",
+            alt: "Noura's basketball player card, laid out by the sport, with her ratings on the front and her personal bests on the back. Sample data.",
+            caption: "A player card, shaped by the sport. Sample athlete.",
+            card: SAMPLE_CARD,
+            cardLabels: CARD_LABELS,
+          },
+        },
+        {
+          anchor: "safeguarding",
+          icon: "shield",
+          segment: "Safeguarding leads",
+          pain: "A concern arrives as a word in the corridor, and nobody is sure who has seen it",
+          painBody: "In a chat or an inbox, it can be forwarded, lost or read by the wrong person.",
+          built: [
+            "Staff, guardians and older athletes raise a concern in two taps",
+            "It goes straight to the Designated Safeguarding Lead and the people they add",
+            "Every read is logged, and notifications never carry a child's name or detail",
+          ],
+          link: { label: "Safety and safeguarding", href: "/safety" },
+          proof: {
+            kind: "concern",
+            alt: "How a concern travels: raised in two taps, sent only to the safeguarding lead rota, and the notification says a new concern needs attention with no name or detail. The person who raised it can't read it back, and every read is logged.",
+            caption: "How a concern reaches the right person. No real case shown.",
+            rows: [
+              { title: "Concern raised", detail: "Two taps, from the app" },
+              {
+                title: "Sent to the safeguarding lead rota",
+                detail: "And the people they add, nobody else",
+              },
+              {
+                title: "\u201cA new concern needs your attention\u201d",
+                detail: "No child's name, no detail",
+              },
+            ],
+            note: "The person who raised it can't read it back · every read is logged",
+          },
+        },
+      ],
     },
     {
       _type: "companyFacts",
       _key: "where",
       anchor: "where",
-      tone: "muted",
-      layout: "strip",
-      eyebrow: "Where we are",
-      title: "Building with our first academies in the Gulf",
-      titleMark: "Gulf",
-      lede: "In English, Arabic and Russian from day one, with prices in UAE dirhams, Saudi riyals or US dollars.",
+      layout: "grid",
+      eyebrow: "What we have built so far",
+      title: "Where Academorix stands today",
+      titleMark: "today",
+      lede: "Building with our first academies in the Gulf.",
       items: [
         {
-          title: "United Arab Emirates, Saudi Arabia, across the Gulf",
-          body: "Where our first academies train.",
-          flags: ["AE", "SA"],
+          title: `${REGISTRY_SPORT_COUNT} sports`,
+          body: "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.",
         },
         {
-          title: "English and العربية",
+          title: "English · العربية · Русский",
           body: "The app, the console and this site, right to left in Arabic.",
-          icon: "globe",
+        },
+        {
+          title: "Web, desktop, phone",
+          body: "Web console, Mac and Windows, iPhone and Android",
         },
         {
           title: "AED, SAR or USD",
           body: "Family invoices follow each academy's own VAT status.",
-          icon: "card",
         },
         {
           title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
-          flags: ["AE"],
+          flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
+        },
+        {
+          title: "United Arab Emirates, Saudi Arabia, across the Gulf",
+          body: "Where our first academies train.",
+          flags: ["AE", "SA"],
         },
       ],
     },
     {
       _type: "featureGrid",
       _key: "beliefs",
+      tone: "muted",
       eyebrow: "What we believe",
-      title: "Three commitments shape every screen",
+      title: "Four promises shape every screen",
       titleMark: "every screen",
-      columns: 3,
+      columns: 4,
       items: [
         {
           title: "Every sport, no forks",
@@ -156,11 +484,17 @@ const ABOUT: PageDoc = {
           icon: "shield",
         },
         {
+          title: "Private by design",
+          body: "Access follows each person's role, families can see who viewed their child's data, and child data stays out of product analytics.",
+          icon: "eye",
+        },
+        {
           title: "Families never pay for the app",
           body: "Academies subscribe. Guardians and athletes use the app free of charge, in English, Arabic or Russian.",
           icon: "card",
         },
       ],
+      link: { label: "Visit the Trust centre", href: "/trust" },
     },
     {
       _type: "aboutTeam",
@@ -208,6 +542,7 @@ const ABOUT: PageDoc = {
         details: [
           { label: "Company", value: "Figentra Technologies FZ-LLC" },
           { label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" },
+          { label: "Licence", value: "RAKEZ licence 47034892" },
         ],
       },
       regions: {
@@ -230,32 +565,6 @@ const ABOUT: PageDoc = {
         ],
         link: { label: "All the ways to reach us", href: "/contact" },
       },
-    },
-    {
-      _type: "featureGrid",
-      _key: "build",
-      eyebrow: "How we build",
-      title: "Safe, private, and made for every sport",
-      titleMark: "every sport",
-      columns: 3,
-      items: [
-        {
-          title: "Safety first",
-          body: "Safe pickup, enforced consent and ratio checks are in every plan, because an academy is responsible for children.",
-          icon: "shield",
-        },
-        {
-          title: "Private by design",
-          body: "Access follows each person's role, families can see who viewed their child's data, and child data stays out of product analytics.",
-          icon: "eye",
-        },
-        {
-          title: "Every sport",
-          body: "Pitches, pools, dojos and courts share one platform, each with its own words and its own progress card.",
-          icon: "globe",
-        },
-      ],
-      link: { label: "Visit the Trust centre", href: "/trust" },
     },
     { ...CAREERS_BAND, _key: "careers", anchor: "careers" },
     {

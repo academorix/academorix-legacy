@@ -69,8 +69,10 @@ compose → message a parent; `dev-only`), `account-delete` (Rami; `dev-only`), 
 folder's `README.md`.
 
 **CI (spec 050).** `apps/mobile/.eas/workflows/e2e.yml` runs these journeys on a Release simulator
-build against staging, on an iPhone 17 Pro and an iPad Pro 13": the `smoke` tag on PRs, every
-journey in `en` then `ar` on `main`. Sign-in values come from the EAS `preview` environment
+build against staging, on an iPhone 17 Pro and an iPad Pro 13". It is started by hand
+(`eas workflow:run .eas/workflows/e2e.yml` in `apps/mobile`; `workflow_dispatch` only, because a run
+on every PR and push used up the paid EAS builds): the `smoke` tag for a quick pass, every journey in
+`en` then `ar` for a full one. Sign-in values come from the EAS `preview` environment
 (`MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_*`, secrets) — the flows accept both the plain `-e` names
 and the `MAESTRO_` ones. Fallback: the manual GitHub workflow `mobile-e2e` (`macos-15`, values
 from Infisical `/ci`). `production.yml` needs a green `e2e` run on the same commit, and a release

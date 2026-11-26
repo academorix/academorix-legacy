@@ -38041,6 +38041,12 @@ export namespace notifications {
     channel?: string
     category?: string
     /**
+     * One announcement's sends only (ACA-2134): the announcements list's "N couldn't be sent"
+     * link opens the log filtered to it. The totals then count that announcement's sends.
+     */
+    announcementId?: string
+
+    /**
      * Recipient name or title contains (case-insensitive).
      */
     q?: string
@@ -38054,12 +38060,13 @@ export namespace notifications {
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                category: params.category,
-                channel:  params.channel,
-                cursor:   params.cursor,
-                limit:    params.limit === undefined ? undefined : String(params.limit),
-                q:        params.q,
-                status:   params.status,
+                announcementId: params.announcementId,
+                category:       params.category,
+                channel:        params.channel,
+                cursor:         params.cursor,
+                limit:          params.limit === undefined ? undefined : String(params.limit),
+                q:              params.q,
+                status:         params.status,
             })
 
             // Now make the actual call to the API

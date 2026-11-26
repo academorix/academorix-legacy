@@ -114,6 +114,10 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    history is left as it is (ACA-1092).
 7. `7_sport_ai_topics_live.up.sql`: the ten `/sports/<sport>#ai-and-analysis` topic chips become Live where
    `changed_by IS NULL` and the status is still Coming.
+8. `8_sport_ai_topics_history.up.sql` (ACA-1309): the history migration 7 left out. One `website_changes` row
+   per chip still as migration 7 left it (action `owner_decision`, coming to live, the nil user as actor since no
+   operator made it, the owner's decision as reason and approval, dated with the chip's `changed_at`), and the
+   same reason on the chip where it was empty. Only the ten keys; idempotent; an edited chip is left alone.
 
 ## Provider catalogue (`provider-catalogue.ts`, 31 providers, no Intercom)
 

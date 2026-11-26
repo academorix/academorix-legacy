@@ -78,6 +78,7 @@ const PILOT_OFF_SET = [
   "studio",
   "trials",
   "wearables",
+  "workforce",
 ];
 
 /** Staging and production: development keeps what it had. */

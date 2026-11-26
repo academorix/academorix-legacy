@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { feedbackDuration, toastDuration, withToastRules } from "./toast-rules";
+import {
+  configureToastRules,
+  feedbackDuration,
+  feedbackSettingsFrom,
+  toastDuration,
+  withToastRules,
+} from "./toast-rules";
 
 describe("feedbackDuration", () => {
   it("follows ui.md 5g.8: 4 s success and info, 6 s warning, danger stays", () => {
@@ -47,5 +53,33 @@ describe("withToastRules", () => {
       duration: 8000,
     });
     expect(withToastRules({ variant: "danger" })).toMatchObject({ duration: "persistent" });
+  });
+});
+
+describe("the live settings (ACA-1962)", () => {
+  it("Ops' defaults and the member's switch change the times; the defaults come back", () => {
+    configureToastRules(
+      feedbackSettingsFrom([
+        { key: "ui.feedback.toastMs.success", value: 5000 },
+        { key: "accessibility.keepMessagesLonger", value: true },
+      ]),
+    );
+    expect(toastDuration("success")).toBe(10000);
+    expect(toastDuration("warning")).toBe(12000);
+    expect(toastDuration("danger")).toBe("persistent");
+    configureToastRules(feedbackSettingsFrom(undefined));
+    expect(toastDuration("success")).toBe(4000);
+  });
+
+  it("a missing, non-integer or out-of-bounds row is its default; only true turns the switch on", () => {
+    const s = feedbackSettingsFrom([
+      { key: "ui.feedback.toastMs.success", value: 500 },
+      { key: "ui.feedback.toastMs.info", value: 4500.5 },
+      { key: "ui.feedback.toastMs.warning", value: "9000" },
+      { key: "ui.feedback.toastMs.withAction", value: 20000 },
+      { key: "accessibility.keepMessagesLonger", value: "true" },
+    ]);
+    expect(s.ms).toEqual({ success: 4000, info: 4000, warning: 6000, withAction: 20000 });
+    expect(s.scale).toBe(1);
   });
 });

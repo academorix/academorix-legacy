@@ -6,6 +6,7 @@
 
 import { toHex, toOklch } from "../core/color";
 import type { ThemeOutput } from "../core/compute";
+import { rowSelectedColour } from "../core/semantic";
 import { TOKEN_NAMES, type ColorMode, type ModePreference } from "../core/tokens";
 
 export type CssVars = Record<`--${string}`, string>;
@@ -20,6 +21,8 @@ export const MANAGED_VARS: readonly `--${string}`[] = [
   ...TOKEN_NAMES.map((n) => `--${n}` as const),
   "--radius",
   "--field-radius",
+  // The selected row, reduced per academy (CN-1d); the baseline keeps the stylesheet's mix.
+  "--surface-selected",
   // Fonts are no longer written inline (R1-38c): an inline value beats the `:lang(ar)` rules.
   // The names stay managed so a value an older session left inline is removed on the next apply.
   "--font-sans",
@@ -41,6 +44,9 @@ export function cssVariables(output: ThemeOutput, mode: ColorMode): CssVars {
   if (output.isBaseline) return {};
   const vars: CssVars = {};
   for (const n of TOKEN_NAMES) if (!ROLES_OWN.has(n)) vars[`--${n}`] = output[mode][n];
+  // CN-1d: the stylesheet mixes the accent in at a fixed share, which an academy's darker accent
+  // can push below 4.5:1 for muted text; the run time writes the reduced mix (rowSelectedMix).
+  vars["--surface-selected"] = rowSelectedColour(output[mode], mode);
   return vars;
 }
 

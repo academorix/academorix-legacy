@@ -11,7 +11,12 @@ import {
   useSupportSession,
   type OperatorTenantAction,
 } from "@academorix/api/react";
-import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, isAcademyPlanId } from "@academorix/domain";
+import {
+  ACADEMY_PLAN_IDS,
+  ACADEMY_PLANS,
+  isAcademyPlanId,
+  opsCouponProblem,
+} from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   AlertDialog,
@@ -69,6 +74,7 @@ type Kind =
   | "trial"
   | "plan"
   | "credit"
+  | "coupon"
   | "ownerEmail"
   | "accessRequest"
   | "live"
@@ -121,7 +127,7 @@ export function TenantDetailScreen() {
                   onAction={(key) => setOpen({ kind: String(key) as Kind })}
                 >
                   {/* Only the actions the server would accept for this academy (lib/lifecycle.ts). */}
-                  {(["trial", "plan", "credit", "accessRequest"] as const)
+                  {(["trial", "plan", "credit", "coupon", "accessRequest"] as const)
                     .filter((k) => canDo(caps, k) && (k === "accessRequest" || can[k]))
                     .map((k) => (
                       <Dropdown.Item key={k} id={k} textValue={t(`ops.detail.action.${k}`)}>
@@ -654,6 +660,8 @@ function ActionDialog({
   const [days, setDays] = useState("7");
   const [plan, setPlan] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
+  const [percent, setPercent] = useState("50");
+  const [months, setMonths] = useState("3");
   const [tried, setTried] = useState(false);
   const id = detail.tenant.id;
   const currency = detail.subscription?.currency ?? null;
@@ -664,6 +672,8 @@ function ActionDialog({
     setDays("7");
     setPlan(null);
     setAmount("");
+    setPercent("50");
+    setMonths("3");
     setTried(false);
     act.reset();
     suspend.reset();
@@ -676,8 +686,20 @@ function ActionDialog({
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
   const amountMinor = creditAmountMinor(amount, currency);
+  const percentN = Number(percent);
+  const monthsN = Number(months);
+  // ACA-2135: the server's bounds (@academorix/domain OPS_COUPON_BOUNDS); it re-checks them.
+  const couponOk = opsCouponProblem(percentN, monthsN) === null;
   const extraOk =
-    kind === "trial" ? daysOk : kind === "plan" ? !!plan : kind === "credit" ? !!amountMinor : true;
+    kind === "trial"
+      ? daysOk
+      : kind === "plan"
+        ? !!plan
+        : kind === "credit"
+          ? !!amountMinor
+          : kind === "coupon"
+            ? couponOk
+            : true;
 
   const confirm = () => {
     setTried(true);
@@ -706,11 +728,13 @@ function ActionDialog({
           ? { kind, id, reason: r, plan: plan! }
           : kind === "credit"
             ? { kind, id, reason: r, amountMinor: amountMinor! }
-            : kind === "ownerEmail" && open?.owner
-              ? { kind, id, reason: r, userId: open.owner.userId }
-              : kind === "accessRequest"
-                ? { kind, id, reason: r }
-                : null;
+            : kind === "coupon"
+              ? { kind, id, reason: r, percentOff: percentN, months: monthsN }
+              : kind === "ownerEmail" && open?.owner
+                ? { kind, id, reason: r, userId: open.owner.userId }
+                : kind === "accessRequest"
+                  ? { kind, id, reason: r }
+                  : null;
     if (input) act.mutate(input, { onSuccess: close });
   };
 
@@ -778,6 +802,37 @@ function ActionDialog({
               ) : (
                 <p className="text-sm text-warning">{t("ops.detail.noBillingCustomer")}</p>
               )
+            ) : null}
+            {kind === "coupon" ? (
+              <div className="grid grid-cols-2 gap-3">
+                <TextField
+                  isInvalid={tried && !couponOk}
+                  isRequired
+                  name="percentOff"
+                  type="number"
+                  value={percent}
+                  onChange={setPercent}
+                >
+                  <Label>{t("ops.detail.coupon.percent")}</Label>
+                  <Input inputMode="numeric" max={100} min={1} />
+                </TextField>
+                <TextField
+                  isInvalid={tried && !couponOk}
+                  isRequired
+                  name="months"
+                  type="number"
+                  value={months}
+                  onChange={setMonths}
+                >
+                  <Label>{t("ops.detail.coupon.months")}</Label>
+                  <Input inputMode="numeric" max={24} min={1} />
+                </TextField>
+                {tried && !couponOk ? (
+                  <p className="col-span-2 text-sm text-danger" role="alert">
+                    {t("ops.detail.coupon.invalid")}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
             <TextField
               className="w-full"

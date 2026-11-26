@@ -8,6 +8,7 @@ export type OpsAction =
   | "trial"
   | "plan"
   | "credit"
+  | "coupon"
   | "foundingOffer"
   | "countryReview"
   | "flags"
@@ -24,6 +25,7 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   trial: "billing",
   plan: "billing",
   credit: "billing",
+  coupon: "billing",
   foundingOffer: "billing",
   countryReview: "billing",
   // What the platform does: flags (global, per academy, per user) and the platform status.

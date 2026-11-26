@@ -67,7 +67,7 @@ for (const slug of ["terms", "privacy", "dpa"])
       assert.ok(!label.includes(notices.legalDraftTitle), `${locale}: the draft title`);
     });
 
-for (const slug of ["cookies", "delete-account"])
+for (const slug of ["cookies", "delete-account", "child-safety"])
   for (const locale of Object.keys(LOCALES))
     test(`${slug} (${locale}): keeps the "Pending legal review" notice`, () => {
       assert.equal(noticeKind(en(slug)), "legalDraft");
@@ -81,6 +81,14 @@ for (const slug of ["cookies", "delete-account"])
 test("English settings word the cookie notice 'Pending legal review'", () => {
   const text = noticeText(noticeKind(en("cookies")), LOCAL_SITE_SETTINGS.notices);
   assert.equal(text.title, "Pending legal review");
+});
+
+test("an empty or missing translationFinal list keeps the Draft notice (ACA-2158)", () => {
+  assert.equal(noticeKind({ _type: "legal", translationFinal: [] }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal", translationFinal: null }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal" }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal", translationFinal: ["ar"] }), "legalTranslation");
+  assert.equal(noticeKind({ _type: "page", translationFinal: ["ar"] }), "pending");
 });
 
 test("a TypeScript dictionary entry for the sentence translates it", () => {

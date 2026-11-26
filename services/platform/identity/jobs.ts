@@ -5,6 +5,7 @@ import { purgeExpiredExportsNow } from "./data-export";
 import { eraseDeletedAccounts } from "./account-erase-job";
 import { pendingReconcile } from "./pending-reconcile";
 import { purgeSignInResidue } from "./sign-in-residue";
+import { checkVerifyCodeLength } from "./verify-code-length";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
@@ -39,4 +40,11 @@ export const _purgeExpiredExportsDaily = new CronJob("identity-purge-data-export
   title: "Delete account data export files whose download link has expired",
   schedule: "23 3 * * *",
   endpoint: purgeExpiredExportsNow,
+});
+
+/** ACA-721: the SMS Verify code length is read hourly (and at start-up); not six raises an alert. */
+export const _verifyCodeLengthHourly = new CronJob("identity-verify-code-length", {
+  title: "Check the SMS Verify code length is six",
+  schedule: "11 * * * *",
+  endpoint: checkVerifyCodeLength,
 });

@@ -1172,6 +1172,13 @@
     "path": "/support/operator/jobs",
     "resource": "opsJobs"
   },
+  "support.operatorLiveReleases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/releases/live",
+    "resource": "opsReleasesLive"
+  },
   "support.operatorReleases": {
     "expose": true,
     "auth": true,
@@ -1220,6 +1227,13 @@
     "path": "/support/operator/tickets/:id",
     "resource": "opsTickets",
     "sensitive": true
+  },
+  "support.operatorTenantRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants/:id/requests",
+    "resource": "opsRequests"
   },
   "support.operatorTickets": {
     "expose": true,
@@ -1378,6 +1392,13 @@
     "auth": true,
     "method": "GET",
     "path": "/tenancy/staff/:staffId/assignments",
+    "resource": "staffAssignments"
+  },
+  "tenancy.staffTransferInbox": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff-transfers/inbox",
     "resource": "staffAssignments"
   },
   "tenancy.updateRegion": {

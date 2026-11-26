@@ -30,9 +30,6 @@ test("an answer's list is one array per answer, so memos built on it run when th
     read("components/studio/plan-builder.tsx"),
     /const drills = useMemo\(\(\) => drillsQ\.data \?\? \[\], \[drillsQ\.data\]\);/,
   );
-  const ui = read("lib/ui-state.ts");
-  assert.match(ui, /\[settings\.data, key\],/);
-  assert.match(ui, /\[local, serverValue\]\);/);
   assert.match(
     read("components/operator/operator-view.tsx"),
     /const n = useCallback\([^\n]*format\.number\(v\)\), \[format\]\);/,

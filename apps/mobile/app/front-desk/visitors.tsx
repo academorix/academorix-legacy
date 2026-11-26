@@ -116,7 +116,7 @@ export default function VisitorsScreen() {
 
 function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canManage: boolean }) {
   const { t } = useI18n();
-  const out = useCheckOutVisitor();
+  const out = useCheckOutVisitor({ networkMode: "always" });
   const online = useIsOnline();
   const { toast } = useToast();
   const signOut = (v: VisitorView) => {
@@ -232,7 +232,7 @@ function CheckInForm({
 }) {
   const { t } = useI18n();
   const { toast } = useToast();
-  const checkIn = useCheckInVisitor();
+  const checkIn = useCheckInVisitor({ networkMode: "always" });
   const online = useIsOnline();
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");

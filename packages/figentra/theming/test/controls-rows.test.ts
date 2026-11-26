@@ -28,3 +28,21 @@ describe("controls-rows.css: touch targets", () => {
     expect(rules).not.toMatch(/@media \(max-width: 767px\) and \(pointer: coarse\)/);
   });
 });
+
+describe("controls-rows.css: one desktop control height (THEME-H, ACA-968)", () => {
+  const block = rules.match(/@media \(min-width: 768px\) and \(pointer: fine\) \{([\s\S]*?)\n  \}/);
+
+  it("is 32 px, the standard step, with a fine pointer from 768 px up only", () => {
+    expect(block).toBeTruthy();
+    expect(block![1]).toMatch(/--control-h: calc\(var\(--spacing, 0\.25rem\) \* 8\);/);
+  });
+
+  it("the search group, fields, select trigger and buttons share it; icon-only stays square", () => {
+    expect(block![1]).toMatch(
+      /\.search-field__group,[\s\S]*\.select__trigger,[\s\S]*\.button:not\(\.button--sm, \.button--lg\) \{\s*height: var\(--control-h\);\s*min-height: var\(--control-h\);/,
+    );
+    expect(block![1]).toMatch(
+      /\.button--icon-only:not\(\.button--sm, \.button--lg\) \{\s*width: var\(--control-h\);\s*min-width: var\(--control-h\);/,
+    );
+  });
+});

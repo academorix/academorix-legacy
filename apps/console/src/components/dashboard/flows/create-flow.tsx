@@ -50,7 +50,7 @@ import { Notice } from "@/components/platform";
  * <CreateFlow> renders a coded flow definition in its tier:
  *   focus  → RouteFocusSheet (or StackedFocusSheet) with progress tabs
  *   drawer → RouteDrawer md (or StackedDrawer)
- * The inline tier is <InlineEdit>. `onSubmit` performs the create through Refine and
+ * The inline tier edits in place (EditableCell). `onSubmit` performs the create through Refine and
  * resolves to where to go next; without it (module not shipped) saving is gated.
  */
 

@@ -13,7 +13,7 @@ import {
   useSessionEndReason,
   useSignInContext,
 } from "@academorix/oversight-api/react";
-import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
+import { RouterProvider as AriaRouter } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -40,6 +40,7 @@ import { BrandProvider, useMode } from "./lib/brand";
 import { DRAWER_PARAM } from "./lib/drawer";
 import { OversightI18n } from "./lib/i18n";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
+import { NotifyRegion } from "./lib/notify";
 import { useSessionContext } from "./lib/session";
 import { NotInBetaScreen } from "./screens/not-in-beta";
 import { InvitationScreen } from "./screens/invitation";
@@ -829,7 +830,7 @@ export function App({ api }: { api: OversightApi }) {
           <RouterProvider router={router} />
           <StepUpHost />
           <SessionEndingNotice />
-          <Toast.Provider placement="bottom" />
+          <NotifyRegion />
         </Host>
       </OversightApiProvider>
     </QueryClientProvider>

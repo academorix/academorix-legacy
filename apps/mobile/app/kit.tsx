@@ -599,7 +599,6 @@ function KitGalleryBody() {
             tone="warning"
             icon={ShieldCheck}
             compact
-            radius="lg"
             bordered={false}
             role="none"
             testID="kit.notice.compact"

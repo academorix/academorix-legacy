@@ -390,15 +390,23 @@
   }
 
   /* ── the page navigation that takes the header's place on scroll ─────────────────────────────── */
+  /* It is the page's sub-nav in the top stack (ui.md, "The landing's top stack"; ACA-2449): pinned
+     at the stack's foot by `.lk-pbar.is-stuck` (translate --ld-stack-y, no top of its own), sliding
+     up with the stack when it hides; `transform` only shows and hides the bar itself. */
   .ao-subnav {
     --lk-pbar-h: 56px;
-    inset-block-start: var(--ld-header-h);
     height: 56px;
     transform: translateY(-100%);
     visibility: hidden;
     transition:
+      translate var(--motion-sweep) var(--ease-press),
       transform var(--motion-snap) var(--ease-burst),
       visibility 0s linear var(--motion-snap);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ao-subnav {
+      transition: visibility 0s linear;
+    }
   }
   /* the bar's own children set `visibility: visible` (the product bar's button): hidden means all */
   .ao-subnav:not([data-shown]) * {
@@ -659,7 +667,7 @@
     padding: 44px var(--ld-gutter);
     background: var(--volt);
     color: var(--ink);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ao-pw-volt .ld-head {
     margin-block-end: 28px;

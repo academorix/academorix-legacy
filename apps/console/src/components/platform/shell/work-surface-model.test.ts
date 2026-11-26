@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { currentView, parsePin, pressRail, railState, viewsKey } from "./work-surface-model";
+import {
+  WORK_SHEET_QUERY,
+  crumbsKey,
+  currentView,
+  declaredCrumbs,
+  parsePin,
+  pressRail,
+  railState,
+  viewsKey,
+  workPanelMode,
+} from "./work-surface-model";
 
 const off = { active: false, personal: true, pinned: false, peek: false };
 
@@ -69,5 +79,39 @@ describe("work surface views", () => {
     assert.equal(viewsKey(views), viewsKey([...views]));
     assert.notEqual(viewsKey(views), viewsKey(views.slice(1)));
     assert.equal(viewsKey(undefined), "");
+  });
+});
+
+describe("work surface top bar slots", () => {
+  it("keeps the derived breadcrumb when nothing is declared", () => {
+    assert.equal(declaredCrumbs(undefined), null);
+    assert.equal(declaredCrumbs([]), null);
+    assert.equal(declaredCrumbs(["  ", ""]), null);
+  });
+
+  it("drops empty parts of a declared breadcrumb", () => {
+    assert.deepEqual(declaredCrumbs(["Website", " ", "Home "]), ["Website", "Home"]);
+  });
+
+  it("keys the same parts the same", () => {
+    assert.equal(crumbsKey(["Website", "Home"]), crumbsKey(["Website", "Home"]));
+    assert.notEqual(crumbsKey(["Website", "Home"]), crumbsKey(["Website", "About"]));
+    assert.equal(crumbsKey(undefined), "");
+  });
+});
+
+describe("work surface panel place", () => {
+  it("rises as a bottom sheet below 1000 px", () => {
+    assert.equal(WORK_SHEET_QUERY, "(max-width: 999px)");
+    assert.equal(workPanelMode({ phone: false, sheet: true, dock: false }), "sheet");
+  });
+
+  it("is a drawer up to the dock width, then docked", () => {
+    assert.equal(workPanelMode({ phone: false, sheet: false, dock: false }), "drawer");
+    assert.equal(workPanelMode({ phone: false, sheet: false, dock: true }), "dock");
+  });
+
+  it("is not shown on a phone (read-only)", () => {
+    assert.equal(workPanelMode({ phone: true, sheet: true, dock: false }), "none");
   });
 });

@@ -377,6 +377,13 @@ export const requestLink = api(
       gate();
       const a = tenantCaller();
       if (req.requesterAthleteId) fromPublicId("athlete", req.requesterAthleteId);
+      // Authorise before the helper (C-37): a replay never runs the callback. The lookup below
+      // checks again; it stays in the callback because every lookup is counted and logged.
+      if (!a.grantedPaths.some((p) => can(a, "person_links.request", p)))
+        throw coded.permissionDenied(
+          "person_registry_missing_permission_person_links_request",
+          "missing permission person_links.request",
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -386,6 +393,7 @@ export const requestLink = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the lookup's own answer.
           const person = await checkedLookup(a, req);
           if (!person)
             throw coded.notFound(
@@ -545,6 +553,12 @@ export const decideLinkRequest = api(
       gate();
       const a = tenantCaller();
       fromPublicId("personLink", req.id);
+      // Authorise before the helper (C-37): a replay never runs the callback. Only the home
+      // academy's family decides; anyone else reads not_found (no existence leak).
+      const orm = await getOrm();
+      const held = await withGlobal(orm, (em) => loadLink(em, req.id));
+      if (!held || !(await mayDecide(a, held)))
+        throw coded.notFound("person_registry_link_request_not_found", "link request not found");
       return idempotent(
         idempotencyStore,
         {
@@ -554,10 +568,10 @@ export const decideLinkRequest = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
+          // idem-sweep: checked. Authorised above; the not-found is the request's own existence.
           const { link, home } = await withGlobal(orm, async (em) => {
             const r = await loadLink(em, req.id);
-            if (!r || !(await mayDecide(a, r)))
+            if (!r)
               throw coded.notFound(
                 "person_registry_link_request_not_found",
                 "link request not found",
@@ -609,6 +623,21 @@ export const endLinkRequest = api(
       gate();
       const a = tenantCaller();
       fromPublicId("personLink", req.id);
+      // Authorise before the helper (C-37): a replay never runs the callback. The family or the
+      // requesting academy may end it; anyone else reads not_found (no existence leak).
+      const orm = await getOrm();
+      const held = await withGlobal(orm, (em) => loadLink(em, req.id));
+      let by: "family" | "requester" | null = null;
+      if (held && (await mayDecide(a, held))) by = "family";
+      else if (
+        held &&
+        toPublicId("tenant", held.requester_tenant_id) === a.tenantID &&
+        a.grantedPaths.some((p) => can(a, "person_links.request", p))
+      )
+        by = "requester";
+      if (!by)
+        throw coded.notFound("person_registry_link_request_not_found", "link request not found");
+      const side = by;
       return idempotent(
         idempotencyStore,
         {
@@ -618,22 +647,10 @@ export const endLinkRequest = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
-          const { link, side, home } = await withGlobal(orm, async (em) => {
+          // idem-sweep: checked. Authorised above; the not-found is the request's own existence.
+          const { link, home } = await withGlobal(orm, async (em) => {
             const r = await loadLink(em, req.id);
             if (!r)
-              throw coded.notFound(
-                "person_registry_link_request_not_found",
-                "link request not found",
-              );
-            let by: "family" | "requester" | null = null;
-            if (await mayDecide(a, r)) by = "family";
-            else if (
-              toPublicId("tenant", r.requester_tenant_id) === a.tenantID &&
-              a.grantedPaths.some((p) => can(a, "person_links.request", p))
-            )
-              by = "requester";
-            if (!by)
               throw coded.notFound(
                 "person_registry_link_request_not_found",
                 "link request not found",
@@ -641,13 +658,13 @@ export const endLinkRequest = api(
             const cur = toLink(r);
             const e = endLink(
               cur,
-              { side: by, userId: a.userID as PersonLink["requestedByUserId"] },
+              { side, userId: a.userID as PersonLink["requestedByUserId"] },
               new Date(),
             );
             if (!e.ok)
               throw coded.failedPrecondition("person_registry_failed_precondition", e.reason);
             await saveLink(em, e.link, cur.version);
-            return { link: e.link, side: by, home: toPublicId("athlete", r.home_athlete_id) };
+            return { link: e.link, home: toPublicId("athlete", r.home_athlete_id) };
           });
           await recordAudit(a, a.tenantID, {
             action: "person_link.ended",

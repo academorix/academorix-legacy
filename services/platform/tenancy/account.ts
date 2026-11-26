@@ -336,6 +336,8 @@ export const setEntityVatStatus = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
@@ -459,6 +461,8 @@ export const updateBusinessEntity = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const orm = await getOrm();
           const { iban, documentIds, vatEffectiveFrom, ...rest } = req.patch;
           // Attached before the save (files is another service); a failed save leaves the files
@@ -608,6 +612,8 @@ export const requestEntityVerification = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });

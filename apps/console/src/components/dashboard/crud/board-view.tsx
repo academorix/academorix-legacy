@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
 import { notify } from "@/components/platform/notify";
+import { useOptimisticOverlay } from "@/components/platform/optimistic";
 import { useT } from "@/lib/i18n";
 
 import {
@@ -27,7 +28,8 @@ const TONE = {
  * row with its title and two facts. A card moves between columns only when the list declared the
  * move as a free or reversible action (it runs the list's own action through the action runner);
  * otherwise the board is read-only: no drag handle, no drop. Keyboard: Tab to a card's handle,
- * Enter, pick the column, Enter (react-aria drag and drop).
+ * Enter, pick the column, Enter (react-aria drag and drop). A moved card shows in its new column at
+ * once (the shared optimistic overlay, row 12.22) and goes back if the action fails.
  */
 export function BoardView<T extends object>({
   rows,
@@ -45,9 +47,16 @@ export function BoardView<T extends object>({
   const t = useT();
   const movable = !boardIsReadOnly(board.move);
   const [dragging, setDragging] = useState<string | null>(null);
+  const moving = useOptimisticOverlay<string>();
+  const { read } = moving;
+  const serverColumnOf = board.columnOf;
+  const columnOf = useMemo(
+    () => (row: T) => read(getRowId(row), serverColumnOf(row)),
+    [read, getRowId, serverColumnOf],
+  );
   const columns = useMemo(
-    () => boardColumns(rows, board.columns, board.columnOf, t("console.lists.r134.other")),
-    [rows, board.columns, board.columnOf, t],
+    () => boardColumns(rows, board.columns, columnOf, t("console.lists.r134.other")),
+    [rows, board.columns, columnOf, t],
   );
   const byId = useMemo(() => new Map(rows.map((r) => [getRowId(r), r])), [rows, getRowId]);
   const tones = useMemo(
@@ -60,7 +69,7 @@ export function BoardView<T extends object>({
     for (const id of ids) {
       const row = byId.get(id);
       if (!row) continue;
-      const plan = planBoardMove(board.move, row, board.columnOf(row), to);
+      const plan = planBoardMove(board.move, row, columnOf(row), to);
       if (plan.kind === "blocked") {
         notify.warning(
           t("console.lists.r134.cantMove", {
@@ -69,8 +78,10 @@ export function BoardView<T extends object>({
           }),
           { description: plan.reason },
         );
-      } else if (plan.kind === "move") {
-        void board.move?.run(row, to);
+      } else if (plan.kind === "move" && board.move) {
+        const { run } = board.move;
+        // The action runner reports its own failure; anything else that throws is reported here.
+        moving.run(id, to, () => run(row, to)).catch((e: unknown) => notify.apiError(e));
       }
     }
   };

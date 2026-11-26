@@ -1,4 +1,4 @@
-import { toast } from "@heroui/react";
+import { notify as sharedNotify } from "@academorix/ui/web";
 import type { ReactNode } from "react";
 
 import {
@@ -14,15 +14,14 @@ import { openJobs } from "./events";
 import { promptSecurityFor } from "./security-prompt";
 
 /*
- * The console's one toast helper (spec 051 D11, plan §82), over HeroUI's toast queue.
- * Fixed durations — success / info 4 s, warning 6 s, danger stays until dismissed — and one
- * way to report a failed request: `notify.apiError(err)`, worded like ErrorState.
+ * The console's one toast helper (spec 051 D11, plan §82). The look, the durations (success / info
+ * 4 s, warning 6 s, an action 8 s, danger stays until dismissed) and the promise flow are the shared
+ * `notify` of `@academorix/ui/web` (ui.md "Feedback"); this file adds one way to report a failed
+ * request, `notify.apiError(err)`, worded like ErrorState.
  *
  * Toast copy for API errors needs the catalog outside React: `NotifyBridge` (mounted once in
  * app/providers.tsx) hands `notify` the current translator.
  */
-
-const DURATION = { success: 4000, info: 4000, warning: 6000, danger: 0 } as const;
 
 export interface NotifyOptions {
   description?: ReactNode;
@@ -46,14 +45,6 @@ export const uiText: Translate = (key, fallback, values) => translate(key, fallb
 export function setNotifyTranslator(t: Translate): void {
   translate = t;
 }
-
-const options = (kind: keyof typeof DURATION, o?: NotifyOptions) => ({
-  description: o?.description,
-  timeout: o?.timeout ?? DURATION[kind],
-  actionProps: o?.action
-    ? { children: o.action.label, onPress: o.action.onPress, variant: "secondary" as const }
-    : undefined,
-});
 
 const MONEY_FALLBACK: Record<string, string> = {
   refund_destination_exceeds_paid:
@@ -117,10 +108,10 @@ function sentence(e: unknown, category: ErrorCategory): string {
 }
 
 export const notify = {
-  success: (message: ReactNode, o?: NotifyOptions) => toast.success(message, options("success", o)),
-  info: (message: ReactNode, o?: NotifyOptions) => toast.info(message, options("info", o)),
-  warning: (message: ReactNode, o?: NotifyOptions) => toast.warning(message, options("warning", o)),
-  danger: (message: ReactNode, o?: NotifyOptions) => toast.danger(message, options("danger", o)),
+  success: (message: ReactNode, o?: NotifyOptions) => sharedNotify.success(message, o),
+  info: (message: ReactNode, o?: NotifyOptions) => sharedNotify.info(message, o),
+  warning: (message: ReactNode, o?: NotifyOptions) => sharedNotify.warning(message, o),
+  danger: (message: ReactNode, o?: NotifyOptions) => sharedNotify.danger(message, o),
   /**
    * A failed request: the catalogue's text for its stable code (`error.code.<code>`), else the
    * server's words (validation / permission), else the category's sentence.
@@ -128,12 +119,11 @@ export const notify = {
   apiError: (e: unknown, o?: NotifyOptions) => {
     // Row 20.7: a money moment refused for want of a second factor opens the enrolment prompt.
     if (promptSecurityFor(e))
-      return toast.info(
+      return sharedNotify.info(
         translate(
           "console.error.secondFactor.title",
           "Protect your account before payments and exports",
         ),
-        options("info"),
       );
     const category = classifyError(e);
     const message = sentence(e, category);
@@ -159,11 +149,13 @@ export const notify = {
             onPress: () => window.location.reload(),
           }
         : undefined);
-    return toast.danger(message, options("danger", { ...o, ...(action ? { action } : {}) }));
+    return sharedNotify.danger(message, { ...o, ...(action ? { action } : {}) });
   },
-  close: (id: string) => toast.close(id),
+  /** The shared promise flow: the loading toast, then success for 4 s or a danger that stays. */
+  promise: sharedNotify.promise,
+  close: (id: string) => sharedNotify.close(id),
   /** Every toast on screen, queued or showing (the check-in station clears them when it locks). */
-  clearAll: () => toast.clear(),
+  clearAll: () => sharedNotify.close(),
 };
 
 /** The sentence `notify.apiError` would show, for inline use (form-level errors). */

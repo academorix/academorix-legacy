@@ -56,3 +56,23 @@ export function withResponseHeaders(res, appEnv) {
   for (const [k, v] of Object.entries(responseHeaders(appEnv))) out.headers.set(k, v);
   return out;
 }
+
+/** Cloudflare Turnstile's one origin (ACA-1059). */
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
+/**
+ * The policy of a page that draws a form, for the academy's `sites.forms.botCheck` (ACA-1059, ADR
+ * 0021 amendment 2026-11-26). `first-party` (the default, and anything unknown) is the policy above
+ * unchanged: the check is our own script and no third party sees the visitor. `turnstile` (an opt-in
+ * residency exception) adds Cloudflare's challenge origin to `script-src` and a `frame-src` for it,
+ * on form pages only; `connect-src` stays `'self'`, so the widget still cannot read the API.
+ */
+export function formPageContentSecurityPolicy(botCheck) {
+  if (botCheck !== "turnstile") return CONTENT_SECURITY_POLICY;
+  return [
+    ...CONTENT_SECURITY_POLICY.split("; ").map((d) =>
+      d.startsWith("script-src ") ? `${d} ${TURNSTILE_ORIGIN}` : d,
+    ),
+    `frame-src ${TURNSTILE_ORIGIN}`,
+  ].join("; ");
+}

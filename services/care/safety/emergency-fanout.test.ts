@@ -170,7 +170,7 @@ describe("an alert to more than 1,000 recipients", () => {
       const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 75)), {
         authData: w.owner,
       });
-      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 90_000, interval: 100 });
+      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 240_000, interval: 100 });
       // The first chunk is confirmed, so the alert is live and can be closed.
       await safety.closeEmergencyBroadcast(
         { idempotencyKey: idem(), id: b.id },
@@ -183,7 +183,7 @@ describe("an alert to more than 1,000 recipients", () => {
           expect(
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
           ).toBe(2 * HANDOFF_CHUNK),
-        { timeout: 60_000, interval: 200 },
+        { timeout: 150_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
@@ -195,5 +195,7 @@ describe("an alert to more than 1,000 recipients", () => {
       release();
       spy.mockRestore();
     }
-  }, 240_000);
+    // About 119 s on an idle box (ACA-2186): the earlier tests' alerts are still being delivered one at
+    // a time when this one starts, so the waits leave room for a loaded shard run, not a stall.
+  }, 480_000);
 });

@@ -28,13 +28,20 @@ import {
   isProviderUnavailable,
   matchOf,
   MATCH_VIEW,
+  payoutBankShown,
+  payoutRowBank,
   scheduleParts,
   statementAddsUp,
   statementRows,
   weekdayKey,
   type StripeRead,
 } from "../settings/pay-model";
-import { PayoutStatusChip, useForgetBankReads, ViewChip } from "../settings/pay-parts";
+import {
+  PayoutBankText,
+  PayoutStatusChip,
+  useForgetBankReads,
+  ViewChip,
+} from "../settings/pay-parts";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { recordRouteGate } from "../crud/record-route";
 import { NoAccess } from "../commerce/kit";
@@ -189,6 +196,7 @@ function BalancePayouts() {
         status={status.data}
         statusError={status.isError}
         statusPending={status.isPending}
+        onRetry={() => void status.refetch()}
       />
 
       <PayoutList payouts={payouts} />
@@ -347,15 +355,16 @@ function BankAndSchedule({
   status,
   statusError,
   statusPending,
+  onRetry,
 }: {
   stripe: StripeRead;
   status: ReturnType<typeof useConnectStatus>["data"];
   statusError: boolean;
   statusPending: boolean;
+  onRetry: () => void;
 }) {
   const t = useT();
   const unread = stripe !== "ok" || statusError;
-  const bank = status?.payoutBank ?? null;
   const parts = scheduleParts(status?.payoutSchedule);
   const delay = parts ? t("console.money.r117.schedule.delay", { days: parts.days }) : "";
   const weekday = parts ? weekdayKey(parts.weekday) : null;
@@ -369,15 +378,11 @@ function BankAndSchedule({
           <RowsSkeleton label={t("console.money.r117.loading")} rows={1} />
         ) : unread ? (
           <p className="type-small text-muted">{t("console.money.r117.notRead")}</p>
-        ) : bank ? (
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="type-data font-medium" dir="ltr">
-              {t("console.money.r117.bank.masked", { last4: bank.last4 })}
-            </span>
-            {bank.bankName ? <span className="text-muted">{bank.bankName}</span> : null}
-          </p>
         ) : (
-          <p className="type-small text-muted">{t("console.money.r117.bank.none")}</p>
+          // CN-17: a failed read offers a retry, a withheld one says why; never "no bank" by mistake.
+          <p className="type-small">
+            <PayoutBankText shown={payoutBankShown(status)} onRetry={onRetry} />
+          </p>
         )}
       </Panel>
       <Panel title={t("console.money.r117.schedule.title")}>
@@ -413,6 +418,7 @@ function BankAndSchedule({
 
 function PayoutList({ payouts }: { payouts: ReturnType<typeof useConnectPayouts> }) {
   const t = useT();
+  const read = payouts.data?.status.payoutRead;
   const navigate = useNavigate();
   const list = useMemo(
     () => ({
@@ -469,8 +475,25 @@ function PayoutList({ payouts }: { payouts: ReturnType<typeof useConnectPayouts>
         value: (p) => p.createdAt,
         cell: (p) => formatDate(p.createdAt),
       },
+      {
+        // CN-17: the bank of this payout's own currency (last 4 + bank name), or why there is none.
+        id: "bank",
+        header: t("console.money.payoutBank.col"),
+        value: (p) => p.bank?.last4 ?? "",
+        csvValue: (p) => (p.bank ? `${p.bank.last4} ${p.bank.bankName ?? ""}`.trim() : ""),
+        cell: (p) => <PayoutBankText row shown={payoutRowBank(p, read)} />,
+      },
+      {
+        // M5 (R1-35): the bank's own reference; empty where the bank returns none.
+        id: "bankReference",
+        header: t("console.money.r135.payouts.col.bankReference"),
+        defaultHidden: true,
+        value: (p) => p.bankReference ?? "",
+        cell: (p) =>
+          p.bankReference ? <span className="type-data">{p.bankReference}</span> : null,
+      },
     ],
-    [t],
+    [t, read],
   );
 
   if (payouts.isError && isProviderUnavailable(payouts.error))
@@ -575,7 +598,29 @@ function PayoutDetail({ id }: { id: string | undefined }) {
             },
             { label: t("console.money.r117.drawer.arrives"), value: formatDate(p.arrivalDate) },
             { label: t("console.money.r117.drawer.created"), value: formatDate(p.createdAt) },
+            {
+              label: t("console.money.payoutBank.col"),
+              value: (
+                <PayoutBankText
+                  row
+                  shown={payoutRowBank(p, q.data?.status.payoutRead)}
+                  onRetry={() => void q.refetch()}
+                />
+              ),
+              wide: true,
+            },
             { label: t("console.money.r117.drawer.reference"), value: p.id, wide: true },
+            {
+              label: t("console.money.r135.drawer.bankReference"),
+              value: p.bankReference ? (
+                <span className="type-data">{p.bankReference}</span>
+              ) : (
+                <span className="text-muted">
+                  {t("console.money.r135.drawer.bankReferenceNone")}
+                </span>
+              ),
+              wide: true,
+            },
           ]}
         />
         <ExternalLink href={`${STRIPE_DASHBOARD}/payouts/${encodeURIComponent(p.id)}`}>

@@ -55,7 +55,7 @@ function LayerBody({ layer }: { layer: PlatformLayer }) {
               <Icon name="sparkles" />
             </span>
             <b>{layer.text}</b>
-            <Pill pill={layer.chip} />
+            <Pill pill={layer.pill} />
             <span className="pf-p">{layer.body}</span>
           </span>
           <More className="pf-stk-more" href={layer.link.href}>

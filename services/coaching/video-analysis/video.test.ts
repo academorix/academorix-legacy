@@ -324,6 +324,14 @@ describe("coach review", () => {
   });
 
   it("a consent withdrawal unlinks the tracks and deletes the derived numbers", async () => {
+    // Before: the track is linked and has derived numbers, so the change below is real.
+    const before = await rows();
+    expect(before.identities.find((x) => x.trackId === "t2")!.athleteId).toBe(w.p[3]);
+    expect(before.metrics.filter((x) => x.trackId === "t2").length).toBeGreaterThan(0);
+    // setConsent publishes `consent-changed`, and the real subscription (`_consentChanged`) can
+    // run the same purge before or while the direct call below does. The purge is idempotent, so
+    // the direct call is the awaited completion: whichever path unlinked, the state after it is
+    // final, and the unlink count of a single call is 0 or 1 (never asserted as exactly 1).
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: w.p[3]!, kind: "video_analysis", granted: false },
       { authData: w.g3 },
@@ -337,7 +345,7 @@ describe("coach review", () => {
       granted: false,
       occurredAt: new Date().toISOString(),
     });
-    expect(r.unlinked).toBe(1);
+    expect(r.unlinked).toBeLessThanOrEqual(1);
     const after = await rows();
     expect(after.identities.find((x) => x.trackId === "t2")!.athleteId).toBeNull();
     expect(after.metrics.filter((x) => x.trackId === "t2")).toHaveLength(0);

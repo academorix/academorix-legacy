@@ -13,7 +13,9 @@ import type { EdgeEnv } from "./table.ts";
 export const OWNED: Readonly<Record<EdgeEnv, readonly string[]>> = {
   staging: [
     "staging.help.academorix.com/*",
-    "*.sites-staging.academorix.com/*",
+    // ACA-2171: the single-level staging site hosts (Universal SSL covers them). The two-level
+    // `*.sites-staging.academorix.com/*` is retired (no certificate) and never owned again.
+    "*-sites-staging.academorix.com/*",
     "staging.ops.academorix.com/*",
     "staging.console.academorix.com/*",
     "staging.academorix.com/*",

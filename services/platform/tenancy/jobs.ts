@@ -18,6 +18,7 @@ import { idempotencyStore } from "./cache";
 import { sweepCustomDomains } from "./domains";
 import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
+import { foundingNoticeSweep } from "./founding-notice";
 import { erasureSweep } from "./erasure";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
@@ -30,6 +31,13 @@ export const _trialSweep = new CronJob("tenancy-trial-sweep", {
   title: "Trial reminders on day 10 and 14; read-only after day 15",
   every: "1h",
   endpoint: trialSweep,
+});
+
+/** ACA-2135: founding academies hear of the first charge after their free months, once, in time. */
+export const _foundingNoticeSweep = new CronJob("tenancy-founding-notice-sweep", {
+  title: "Founding academies: notice of the first charge before the free months end",
+  every: "1h",
+  endpoint: foundingNoticeSweep,
 });
 
 /** A demo-world seed step whose message died with its instance is republished (demo-ops.ts). */

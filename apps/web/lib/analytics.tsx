@@ -38,6 +38,7 @@ import {
   type GuardedDestination,
 } from "@/lib/analytics-private-guard";
 import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
+import { isTokenPage } from "@/lib/recognition/token-pages";
 
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
@@ -266,7 +267,18 @@ export function isSignupHref(href: string): boolean {
   }
 }
 
+/**
+ * A token page (a family invite, a sign link, a sign-in link, a share link) is a plain page: the
+ * provider is not mounted at all, so no adapter is built, no script loads even for a visitor who
+ * consented earlier, nothing is tracked and no banner asks anything (`lib/recognition/token-pages.ts`).
+ */
 export function LandingAnalytics({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  if (isTokenPage(path)) return <>{children}</>;
+  return <TrackedLanding>{children}</TrackedLanding>;
+}
+
+function TrackedLanding({ children }: { children: ReactNode }) {
   const [{ analytics, guards }] = useState(buildAnalytics);
   const { locale, settings } = useSiteCopy();
   const { policyLabel, ...copy } = settings.consent;

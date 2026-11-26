@@ -22,8 +22,10 @@ import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { normalizeReferralCode } from "@academorix/domain";
 import type { Metadata } from "next";
 
+import { PlainShell } from "@/components/land/shell/plain-shell";
 import { FlowHero, FlowLabel } from "@/components/land/sections/flows/flow-hero";
-import { FlowStoreBadges, OpenInApp } from "@/components/land/sections/flows/store-badges";
+import { OpenInApp } from "@/components/land/sections/flows/open-in-app";
+import { FlowStoreBadges } from "@/components/land/sections/flows/store-badges";
 import {
   DEFAULT_LOCALE,
   copyLocale,
@@ -38,6 +40,9 @@ interface JoinLabels {
   title: string;
   body: string;
   open: string;
+  /** In the button while the app opens, and one sentence if the app did not take over. */
+  opening: string;
+  stillHere: string;
   /** The link has no usable token (cut off in a mail client): said instead of a dead page. */
   missing: string;
 }
@@ -65,6 +70,8 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Open this invitation in the Academorix app",
       body: "You've been invited to join an academy on Academorix. Install the app, then open this link again on your phone.",
       open: "Open in the Academorix app",
+      opening: "Opening the app…",
+      stillHere: "Nothing happened? Install the app first, then press the button again.",
       missing: "This link is incomplete. Ask the academy for a new invitation.",
     },
     ar: {
@@ -72,6 +79,8 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "افتح هذه الدعوة في تطبيق Academorix",
       body: "تمت دعوتك للانضمام إلى أكاديمية على Academorix. ثبّت التطبيق، ثم افتح هذا الرابط مرة أخرى على هاتفك.",
       open: "افتح في تطبيق Academorix",
+      opening: "جارٍ فتح التطبيق…",
+      stillHere: "لم يحدث شيء؟ ثبّت التطبيق أولًا، ثم اضغط الزر مرة أخرى.",
       missing: "هذا الرابط غير مكتمل. اطلب من الأكاديمية دعوة جديدة.",
     },
     ru: {
@@ -79,6 +88,9 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Откройте это приглашение в приложении Academorix",
       body: "Вас пригласили в академию на Academorix. Установите приложение и снова откройте эту ссылку на телефоне.",
       open: "Открыть в приложении Academorix",
+      opening: "Открываем приложение…",
+      stillHere:
+        "Ничего не произошло? Сначала установите приложение, затем нажмите кнопку ещё раз.",
       missing: "Ссылка неполная. Попросите академию прислать новое приглашение.",
     },
   },
@@ -88,6 +100,8 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Open this invoice in the Academorix app",
       body: "An academy has sent you an invoice on Academorix. Install the app, then open this link again on your phone to see and pay it.",
       open: "Open in the Academorix app",
+      opening: "Opening the app…",
+      stillHere: "Nothing happened? Install the app first, then press the button again.",
       missing: "This link is incomplete. Ask the academy to send the invoice again.",
     },
     ar: {
@@ -95,6 +109,8 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "افتح هذه الفاتورة في تطبيق Academorix",
       body: "أرسلت إليك أكاديمية فاتورة على Academorix. ثبّت التطبيق، ثم افتح هذا الرابط مرة أخرى على هاتفك لعرضها ودفعها.",
       open: "افتح في تطبيق Academorix",
+      opening: "جارٍ فتح التطبيق…",
+      stillHere: "لم يحدث شيء؟ ثبّت التطبيق أولًا، ثم اضغط الزر مرة أخرى.",
       missing: "هذا الرابط غير مكتمل. اطلب من الأكاديمية إرسال الفاتورة مرة أخرى.",
     },
     ru: {
@@ -102,6 +118,9 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Откройте этот счёт в приложении Academorix",
       body: "Академия отправила вам счёт в Academorix. Установите приложение и снова откройте эту ссылку на телефоне, чтобы посмотреть и оплатить его.",
       open: "Открыть в приложении Academorix",
+      opening: "Открываем приложение…",
+      stillHere:
+        "Ничего не произошло? Сначала установите приложение, затем нажмите кнопку ещё раз.",
       missing: "Ссылка неполная. Попросите академию отправить счёт ещё раз.",
     },
   },
@@ -111,6 +130,8 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Open this document in the Academorix app",
       body: "An academy has asked you to sign a document on Academorix. Install the app, then open this link again on your phone to read and sign it.",
       open: "Open in the Academorix app",
+      opening: "Opening the app…",
+      stillHere: "Nothing happened? Install the app first, then press the button again.",
       missing: "This link is incomplete. Ask the academy to send the document again.",
     },
     ar: {
@@ -118,6 +139,8 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "افتح هذا المستند في تطبيق Academorix",
       body: "طلبت منك أكاديمية توقيع مستند على Academorix. ثبّت التطبيق، ثم افتح هذا الرابط مرة أخرى على هاتفك لقراءته وتوقيعه.",
       open: "افتح في تطبيق Academorix",
+      opening: "جارٍ فتح التطبيق…",
+      stillHere: "لم يحدث شيء؟ ثبّت التطبيق أولًا، ثم اضغط الزر مرة أخرى.",
       missing: "هذا الرابط غير مكتمل. اطلب من الأكاديمية إرسال المستند مرة أخرى.",
     },
     ru: {
@@ -125,6 +148,9 @@ const LABELS: Record<OpenInAppKind, Record<CopyLocale, JoinLabels>> = {
       title: "Откройте этот документ в приложении Academorix",
       body: "Академия просит вас подписать документ в Academorix. Установите приложение и снова откройте эту ссылку на телефоне, чтобы прочитать и подписать его.",
       open: "Открыть в приложении Academorix",
+      opening: "Открываем приложение…",
+      stillHere:
+        "Ничего не произошло? Сначала установите приложение, затем нажмите кнопку ещё раз.",
       missing: "Ссылка неполная. Попросите академию отправить документ ещё раз.",
     },
   },
@@ -185,11 +211,12 @@ export function joinRoute(kind: OpenInAppKind = "join") {
       return (
         <FlowHero
           eyebrow={labels.eyebrow}
-          illustration={ART[kind]}
+          illustration={token ? ART[kind] : "error"}
           lede={token ? labels.body : labels.missing}
           title={labels.title}
           titleId="join-title"
         >
+          <PlainShell bare />
           {ref ? (
             <div className="flex flex-col gap-1.5">
               <FlowLabel>{REFERRAL[copyLocale(locale)].code}</FlowLabel>
@@ -209,6 +236,8 @@ export function joinRoute(kind: OpenInAppKind = "join") {
           />
           {token ? (
             <OpenInApp
+              opening={labels.opening}
+              stillHere={labels.stillHere}
               href={`academorix://${APP_PATH[kind]}/${encodeURIComponent(token)}${ref ? `?ref=${ref}` : ""}`}
             >
               {labels.open}

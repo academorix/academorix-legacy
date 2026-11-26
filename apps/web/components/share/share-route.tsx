@@ -16,7 +16,9 @@
 import type { Metadata } from "next";
 
 import { Bars, Eyebrow, More, Title } from "@/components/land/kit/base";
+import { BrandIllustration } from "@/components/site/spot-illustration";
 import { Actions, Cta } from "@/components/land/kit/cta";
+import { PlainShell } from "@/components/land/shell/plain-shell";
 import { FlowStoreBadges } from "@/components/land/sections/flows/store-badges";
 import {
   DEFAULT_LOCALE,
@@ -74,6 +76,7 @@ export function shareRoute(fallback: Locale = DEFAULT_LOCALE) {
         : labels.unavailableEyebrow;
       return (
         <section aria-labelledby="share-title" className="ld-hero ld-flow">
+          <PlainShell bare />
           <div className="ld-narrow flex flex-col gap-10">
             <article className="ld-share-card dark">
               <span aria-hidden className="brand-pattern-slash-field ld-share-field" />
@@ -96,7 +99,10 @@ export function shareRoute(fallback: Locale = DEFAULT_LOCALE) {
                   </p>
                 </div>
               ) : (
-                <p className="ld-lead text-muted">{labels.unavailableBody}</p>
+                <>
+                  <p className="ld-lead text-muted">{labels.unavailableBody}</p>
+                  <BrandIllustration className="w-40 max-w-full" name="error" />
+                </>
               )}
             </article>
 

@@ -16,8 +16,6 @@ import type { UiLabels } from "@/lib/marketing/content";
 import { APP_LINKS, DOWNLOAD_HREF, STORE_URLS } from "@/lib/marketing/site";
 import { inReviewWord } from "@/lib/marketing/status-words";
 
-import { Cta } from "../../kit/cta";
-
 function Badge({
   href,
   label,
@@ -106,17 +104,5 @@ export function FlowStoreBadges({
         name={labels.googlePlay}
       />
     </div>
-  );
-}
-
-/**
- * The app's own scheme (`academorix://…`) as the page's main action: for in-app browsers that do
- * not hand a universal link over. A plain link (never prefetched), no Referer.
- */
-export function OpenInApp({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Cta href={href} rel="noreferrer" size="lg" track="flow.open-in-app">
-      {children}
-    </Cta>
   );
 }

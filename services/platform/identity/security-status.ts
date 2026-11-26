@@ -32,8 +32,10 @@ export interface MySecurityWire {
   accepted: AcceptedFactor[];
   /**
    * The account has a password (a credential account with one set). False for passkey-only, SSO
-   * and magic-link accounts. Display only: the console offers to set a password first; the
-   * server (Better Auth two-factor) decides.
+   * and magic-link accounts. Display only. Two-step verification does NOT need a password: Better
+   * Auth's two-factor runs with `allowPasswordless` (better-auth.ts), so a passwordless account,
+   * an Ops operator included, turns it on as it is. A client must not make "set a password first"
+   * a step before enrolment; the server decides (ACA-1450, ID-D12 follow-up 100).
    */
   hasPassword: boolean;
 }

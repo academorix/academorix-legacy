@@ -10,7 +10,6 @@ import {
   type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
-import { readTenantTheme } from "@academorix/theming";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -32,6 +31,7 @@ import { PasskeyOffer, passkeyOfferDue } from "@/components/auth/sign-in/passkey
 import type { CodeStatus } from "@/components/platform";
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { isDesktop } from "@/lib/desktop-env";
+import { academyThemeInput } from "@/lib/academy-theme";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { useTheme } from "@/lib/theme";
@@ -287,7 +287,20 @@ function WebSignInPage() {
         queryFn: () => api.tenantTheme(),
         staleTime: 0,
       });
-      feedTheme({ tenantId: view.tenantId, tenantInput: readTenantTheme(view.theme) });
+      // ACA-2145: an unsaved colour or logo is the academy's own branding, never Academorix's.
+      const brand = active?.tenant;
+      feedTheme({
+        tenantId: view.tenantId,
+        tenantInput: academyThemeInput(
+          view.theme,
+          brand && brand.id === view.tenantId
+            ? {
+                logo: { light: brand.logoUrl ?? null, dark: null },
+                theme: { brandColor: brand.brandColor },
+              }
+            : null,
+        ),
+      });
     } catch {
       /* <ThemeSync> applies it once the console loads */
     }

@@ -90,7 +90,7 @@ export function GoogleOneTapHost() {
   return createPortal(
     createElement("div", {
       id: ONE_TAP_HOST_ID,
-      className: "pointer-events-auto fixed end-4 top-16 z-50 max-w-[calc(100vw-2rem)]",
+      className: "pointer-events-auto fixed end-4 top-20 z-50 max-w-[calc(100vw-2rem)]",
       "data-testid": "google-one-tap-host",
     }),
     document.body,

@@ -286,6 +286,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "verifyHero",
   "verifyLifecycle",
   "verifyMarks",
+  "verifyPromises",
   "wlApps",
   "wlHero",
   "wlKit",

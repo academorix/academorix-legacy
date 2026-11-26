@@ -13,6 +13,7 @@ import { VerifyChecks } from "./checks";
 import { VerifyHero } from "./hero";
 import { VerifyLifecycle } from "./lifecycle";
 import { VerifyMarks } from "./marks";
+import { VerifyPromises } from "./promises";
 
 type Any = ComponentType<SectionProps<never>>;
 
@@ -21,4 +22,5 @@ export const SECTIONS: Record<string, Any> = {
   verifyMarks: VerifyMarks as Any,
   verifyChecks: VerifyChecks as Any,
   verifyLifecycle: VerifyLifecycle as Any,
+  verifyPromises: VerifyPromises as Any,
 };

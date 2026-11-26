@@ -9563,7 +9563,6 @@
   "console.policies.value.online": "en ligne, à la réservation",
   "console.policies.value.permit": "réservation possible avant le paiement",
   "console.policies.value.preauthorized": "débit avec l'accord du parent",
-  "console.policies.value.refund": "unités rendues, paiement à la séance remboursé",
   "console.policies.value.release": "les unités sont rendues",
   "console.policies.value.review": "le personnel examine chaque cas",
   "console.policies.value.strict": "refus à la réservation",

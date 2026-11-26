@@ -15,7 +15,7 @@ export type MakeUpReason = "academy_cancel" | "excused";
 
 export interface MakeUpPolicy {
   /** What an academy cancellation does (booking policy `academyCancel`). */
-  academyCancel: "release" | "make_up" | "refund";
+  academyCancel: "release" | "make_up";
   /** An excused absence earns a make-up lot (off by default). */
   excusedMakeUp: boolean;
   /** `credits.expiryDays`. */

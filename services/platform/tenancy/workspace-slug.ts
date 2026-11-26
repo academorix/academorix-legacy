@@ -35,7 +35,11 @@ export interface WorkspaceSlugChange {
 
 /**
  * Is `slug` held by an academy other than `exceptId`: its current slug, or an old slug still
- * inside its redirect window. Sign-up, provisioning and this change all ask the same question.
+ * inside its redirect window; or by an organisation hub (published or only saved: the hub page
+ * is served at `<slug>.<sites apex>`, the same namespace). Sign-up, provisioning, this change
+ * and the hub's own save all ask the same question. Hub rows of other organisations are hidden
+ * by RLS, so the hub side reads them through the slug lookup policy (migration 49): one
+ * column, one address.
  */
 /** Serialise every write to the shared slug namespace until the transaction ends. */
 export async function lockSlugNamespace(em: EntityManager): Promise<void> {
@@ -54,6 +58,24 @@ export async function slugHeld(
   // address change and an organization's address change until that transaction ends.
   // A read-only availability check (sign-up typing) takes no lock.
   if (!opts.readOnly) await lockSlugNamespace(em);
+  if (await academySlugHeld(em, slug, exceptId, now, opts)) return true;
+  // An organisation hub is an organisation's: a check that leaves organisations out leaves hubs out.
+  if (opts.ignoreOrganizations) return false;
+  return hubSlugHeld(em, slug);
+}
+
+/**
+ * An academy holds the address now, or inside its redirect window; and unless `ignoreOrganizations`,
+ * an organization account does (the hub save asks this with organizations left out: a hub's
+ * address is its own organization's).
+ */
+export async function academySlugHeld(
+  em: EntityManager,
+  slug: string,
+  exceptId?: string,
+  now = new Date(),
+  opts: { ignoreOrganizations?: boolean } = {},
+): Promise<boolean> {
   const other = exceptId ? { id: { $ne: exceptId as never } } : {};
   const row = await em.findOne(TenantRow, {
     ...other,
@@ -66,6 +88,43 @@ export async function slugHeld(
     `SELECT id FROM accounts
       WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > ?) LIMIT 1`,
     [slug, slug, now],
+  );
+  return org !== undefined;
+}
+
+/**
+ * An organisation hub, published or saved, has the address (any organisation's; `exceptAccountUuid`
+ * leaves out the asking organisation's own hub).
+ */
+export async function hubSlugHeld(
+  em: EntityManager,
+  slug: string,
+  exceptAccountUuid?: string,
+): Promise<boolean> {
+  await em.execute(`SELECT set_config('app.hub_slug_lookup', 'on', true)`);
+  const rows = await em.execute<{ slug: string }[]>(
+    `SELECT slug FROM org_site_hubs WHERE slug = ? AND (?::uuid IS NULL OR account_id <> ?::uuid) LIMIT 1`,
+    [slug, exceptAccountUuid ?? null, exceptAccountUuid ?? null],
+  );
+  await em.execute(`SELECT set_config('app.hub_slug_lookup', '', true)`);
+  return rows.length > 0;
+}
+
+/**
+ * Another organization's address holds `slug`: its current address, or one it left in the last 90
+ * days (`exceptAccountUuid` leaves out the asking organization). The hub save asks this: a hub's
+ * label is in the same namespace as every organization's address.
+ */
+export async function otherOrganizationSlugHeld(
+  em: EntityManager,
+  slug: string,
+  exceptAccountUuid: string,
+  now = new Date(),
+): Promise<boolean> {
+  const [org] = await em.execute<{ id: string }[]>(
+    `SELECT id FROM accounts
+      WHERE (slug = ? OR (previous_slug = ? AND previous_slug_until > ?)) AND id <> ?::uuid LIMIT 1`,
+    [slug, slug, now, exceptAccountUuid],
   );
   return org !== undefined;
 }

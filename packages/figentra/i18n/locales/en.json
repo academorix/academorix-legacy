@@ -28987,5 +28987,21 @@
   "mobile.walletTicket.state.used": "Used",
   "mobile.walletTicket.state.valid": "Valid",
   "mobile.walletTicket.unavailable.body": "Your academy has not turned on tickets. Your booking is still saved.",
-  "mobile.walletTicket.unavailable.title": "Tickets are not available yet"
+  "mobile.walletTicket.unavailable.title": "Tickets are not available yet",
+  "setting.retention.account.deletionGraceDays": "Account deletion grace period",
+  "setting.retention.account.deletionGraceDays.description": "Days between a member asking to delete their account and the erasure of their account data. Sign-in stops at once; until then the member can change their mind. The privacy notice states this number. The apps' own wording repeats this number: update it together with the privacy notice before changing it.",
+  "setting.retention.academy.erasureGraceDays": "Academy closure grace period",
+  "setting.retention.academy.erasureGraceDays.description": "Days an academy that asked to close can still change its mind before its data enters erasure. The privacy notice states this number. The apps' own wording repeats this number: update it together with the privacy notice before changing it.",
+  "setting.retention.ai.workingCopyDays": "AI working copies",
+  "setting.retention.ai.workingCopyDays.description": "Days AI drafts, saved prompts, saved conversations and workflow runs are kept before they are deleted.",
+  "setting.retention.connectors.purgeDays": "Outside assistant grants",
+  "setting.retention.connectors.purgeDays.description": "Days a connected app's grant is kept after it expires or is revoked, then deleted.",
+  "setting.retention.stories.days": "Auto story drafts",
+  "setting.retention.stories.days.description": "Days an auto story draft is kept, then deleted.",
+  "setting.retention.ocr.fieldDays": "Fields read from documents",
+  "setting.retention.ocr.fieldDays.description": "Days the fields read from an uploaded document are kept, then deleted.",
+  "setting.retention.verification.evidenceDays": "Identity check evidence",
+  "setting.retention.verification.evidenceDays.description": "Days the evidence an identity-check provider sends back is kept, then deleted.",
+  "setting.retention.leads.days": "Website leads queue",
+  "setting.retention.leads.days.description": "Days a demo or data-processing request waits in the CRM queue, then is purged."
 }

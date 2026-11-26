@@ -3984,7 +3984,7 @@
      "frames"
     ]
    },
-   "source": "services/platform/ai/step.ts:334"
+   "source": "services/platform/ai/step.ts:349"
   },
   {
    "service": "ai",
@@ -4003,7 +4003,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/step.ts:280"
+   "source": "services/platform/ai/step.ts:295"
   },
   {
    "service": "ai",
@@ -268503,7 +268503,7 @@
      "sources"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:419"
+   "source": "services/platform/support/ops-platform.ts:425"
   },
   {
    "service": "support",
@@ -269854,7 +269854,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:244"
+   "source": "services/platform/support/ops-platform.ts:250"
   },
   {
    "service": "support",
@@ -269920,7 +269920,7 @@
      "sessionsEnded"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:270"
+   "source": "services/platform/support/ops-platform.ts:276"
   },
   {
    "service": "support",
@@ -272922,7 +272922,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:324"
+   "source": "services/platform/support/ops-platform.ts:330"
   },
   {
    "service": "support",

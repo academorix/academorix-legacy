@@ -45,6 +45,55 @@ test.describe("drawers (owner)", () => {
     }
   });
 
+  test("the drawer under a stacked drawer steps back (ACA-2377)", async ({ page }) => {
+    const surname = uniqueSurname("Stack");
+    const ana = await addAthlete(page, {
+      firstName: "Ana",
+      lastName: surname,
+      dateOfBirth: "2011-06-02",
+      team: "Riyadh Performance Squad",
+    });
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await openConsole(page, `/people/athletes/${ana}`);
+      const profile = page.getByRole("dialog", { name: "Athlete", exact: true });
+      await expect(profile.getByRole("heading", { name: `Ana ${surname}` })).toBeVisible();
+      // A first-level drawer has nothing to go back to: Close only.
+      await expect(profile.getByRole("button", { name: "Back" })).toHaveCount(0);
+
+      await profile.getByRole("button", { name: "Edit details" }).first().click();
+      const edit = page.getByRole("dialog", { name: "Edit details" });
+      await expect(edit).toBeVisible();
+
+      const lower = page.locator('[data-overlay-depth="1"]');
+      const upper = page.locator('[data-overlay-depth="2"]');
+      await expect(lower).toHaveAttribute("inert", "");
+      await expect(upper).not.toHaveAttribute("inert", "");
+      // No resize grip on the covered layer; one Back on the page, the stacked layer's.
+      await expect(lower.locator('[data-slot="drawer-resize-handle"]')).toHaveCount(0);
+      await expect(page.locator('button[aria-label="Back"]')).toHaveCount(1);
+      await expect(edit.getByRole("button", { name: "Back" })).toHaveCount(1);
+      // Dimmed, never see-through (the scrim must not wash it white).
+      await expect.poll(() => lower.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+      // At least 24 px of the drawer behind shows beside the top one, after the step back.
+      await expect
+        .poll(async () => {
+          const a = await lower.boundingBox();
+          const b = await upper.boundingBox();
+          return a && b ? Math.round(b.x - a.x) : 0;
+        })
+        .toBeGreaterThanOrEqual(24);
+
+      // Escape closes the top layer only; the one behind comes forward again.
+      await page.keyboard.press("Escape");
+      await expect(edit).toBeHidden();
+      await expect(profile).toBeVisible();
+      await expect(lower).not.toHaveAttribute("inert", "");
+    } finally {
+      await archiveAthlete(page, ana);
+    }
+  });
+
   test("dirty guard: cancel keeps the input, discard closes", async ({ page }) => {
     await openConsole(page, "/people/athletes/new");
     const flow = page.getByRole("dialog", { name: "Register athlete" });

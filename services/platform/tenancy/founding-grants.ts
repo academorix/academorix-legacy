@@ -167,6 +167,29 @@ export function autoFoundingOn(isTest: boolean): boolean {
   return autoFounding ?? !isTest;
 }
 
+/*
+ * Local only (`POST /dev/tenancy/founding-choice`, founding-places.ts): whether the next self-serve
+ * academy an address founds takes a founding place (`true`, even with the places used up) or gets the
+ * standard 15-day trial (`false`, as if they were). Keyed by the lower-cased address and used once, so
+ * parallel e2e journeys never see each other's choice and no Ops setting is written. Sign-up reads it
+ * only when `localDevOnly` (lib/dev-only.ts) says the backend is local.
+ */
+const devChoices = new Map<string, boolean>();
+
+export function setDevFoundingChoice(email: string, founding: boolean | null): void {
+  const k = email.trim().toLowerCase();
+  if (founding === null) devChoices.delete(k);
+  else devChoices.set(k, founding);
+}
+
+/** The address's local-only choice, once (it is forgotten as it is read); null without one. */
+export function takeDevFoundingChoice(email: string): boolean | null {
+  const k = email.trim().toLowerCase();
+  const v = devChoices.get(k);
+  devChoices.delete(k);
+  return v ?? null;
+}
+
 /** Founding finished: the grant made at redemption now names its academy. */
 export async function attachGrantToTenant(inviteId: string, tenantId: string): Promise<void> {
   await db.exec`

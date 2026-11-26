@@ -296,7 +296,19 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     () =>
       (str(ctx.answers, "plan") as AcademyPlanId | null) ?? readPlanIntent() ?? MOST_POPULAR_PLAN,
   );
-  const context = (
+  // ACA-2135: a founding academy (the server's `trialKind`) is told about its free months, never
+  // the 15-day trial.
+  const founding = planQuery.data?.trialKind === "founding";
+  const context = founding ? (
+    <>
+      <ContextNote title={t("console.onb.plan.foundingTitle")}>
+        {t("console.onb.plan.founding")}
+      </ContextNote>
+      <ContextNote title={t("console.onb.plan.laterTitle")}>
+        {t("console.onb.plan.foundingLater")}
+      </ContextNote>
+    </>
+  ) : (
     <>
       <ContextNote title={t("console.onb.plan.trialTitle", { days: TRIAL_DAYS })}>
         {t("console.onb.plan.trial")}
@@ -356,7 +368,11 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       context={context}
       illustration="plan"
-      subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+      subtitle={
+        founding
+          ? t("console.onb.plan.founding")
+          : t("console.onb.plan.subtitle", { days: TRIAL_DAYS })
+      }
       title={t("console.onb.plan.title")}
       // The choice is kept on the run; it pre-selects the plan in Checkout when the trial ends.
       onContinue={() => ctx.complete(planAnswers(view, plan))}
@@ -460,10 +476,13 @@ function OfferCard({ offer }: { offer: OfferView }) {
             {t("console.onb.plan.offerThen", { days: offer.noticeDays })}
           </li>
         ) : null}
-        <li className="flex items-center gap-2">
-          <Check aria-hidden className="size-4 shrink-0 text-success" />
-          {t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
-        </li>
+        {offer.free ? null : (
+          // ACA-2135: the offer's months are the academy's trial, never "a 15-day free trial".
+          <li className="flex items-center gap-2">
+            <Check aria-hidden className="size-4 shrink-0 text-success" />
+            {t("console.onb.plan.offerNoCard")}
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <Check aria-hidden className="size-4 shrink-0 text-success" />
           {t("console.onb.plan.offerLimits", {

@@ -200,6 +200,12 @@ export interface AcademyPlanView {
   trialEndsAt: string | null;
   /** Whole days left in a running trial; null when not trialing. */
   daysLeft: number | null;
+  /**
+   * ACA-2135: the kind of trial running: `founding` while a founding academy's free months run
+   * (`trialEndsAt` is their end; never show it as the 15-day trial), `trial` for the standard
+   * 15-day trial, null when not trialing. The server's answer; never worked out from `offer`.
+   */
+  trialKind: "trial" | "founding" | null;
   limits: AcademyPlanLimits | null;
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };

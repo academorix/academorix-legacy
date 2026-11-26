@@ -16,6 +16,7 @@ import {
   type OfferGrantRefusal,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
+import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -32,7 +33,12 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
-import { attachGrantToTenant, autoFoundingOn, claimFoundingPlace } from "./founding-grants";
+import {
+  attachGrantToTenant,
+  autoFoundingOn,
+  claimFoundingPlace,
+  takeDevFoundingChoice,
+} from "./founding-grants";
 import { foundingTerms } from "./founding-terms";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
@@ -325,7 +331,15 @@ export async function foundAcademy(
   // organization; an organization adding another academy is not a new founding academy). The place
   // is claimed under the offer's lock, the count and the grant in one transaction.
   const terms = await foundingTerms();
-  const founding = await foundingOf(t.tenantId, a.userID, invite, opts.organizationId, terms, now);
+  const founding = await foundingOf(
+    t.tenantId,
+    a.userID,
+    account.email,
+    invite,
+    opts.organizationId,
+    terms,
+    now,
+  );
 
   // The founder, bound to the new tenant by the server (never by a body).
   const founder = authAs({
@@ -483,6 +497,8 @@ export async function foundAcademy(
     to: account.email,
     founderName: a.displayName,
     language: req.language,
+    // ACA-2135: a founding academy is told its free months and their end, never "15-day trial".
+    foundingUntil: founding.offer ? trial.trialEndsAt.toISOString() : null,
   });
 
   const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
@@ -518,6 +534,7 @@ export function foundingTrial(offer: string, terms: FoundingOffer, now: Date) {
 async function foundingOf(
   tenantId: string,
   userId: string,
+  email: string,
   invite: {
     offer: FoundingOfferKey | null;
     offerRefused: { key: string; reason: OfferGrantRefusal } | null;
@@ -532,10 +549,30 @@ async function foundingOf(
   if (invite?.offer) return { offer: invite.offer, refused: null };
   if (organizationId || !autoFoundingOn(appMeta().environment.type === "test"))
     return { offer: null, refused: invite?.offerRefused ?? null };
-  const claim = await claimFoundingPlace(tenantId, userId, terms, now);
+  // A local backend only: an e2e journey picked the path for this address (founding-grants.ts).
+  const dev = localDevOnly(appMeta().environment) ? takeDevFoundingChoice(email) : null;
+  if (dev === false)
+    return { offer: null, refused: { key: FOUNDING_OFFER_KEY, reason: "offer_full" } };
+  const claim = await claimFoundingPlace(
+    tenantId,
+    userId,
+    dev === true ? { ...terms, maxGrants: Number.MAX_SAFE_INTEGER } : terms,
+    now,
+  );
   return claim.offer
     ? { offer: claim.offer, refused: null }
     : { offer: null, refused: { key: FOUNDING_OFFER_KEY, reason: claim.refused } };
+}
+
+/** A day in the founder's language for the welcome email ("20 November 2027"); UTC, as stored. */
+/** The day in the email locale; a locale without its own welcome copy reads the English copy, so English dates. */
+export function welcomeDay(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
 }
 
 export type WelcomeSend = (req: {
@@ -559,11 +596,14 @@ export async function sendWelcome(
     to: string;
     founderName: string;
     language: string;
+    /** ACA-2135: when a founding academy's free months end (ISO); null on the standard trial. */
+    foundingUntil?: string | null;
   },
   send: WelcomeSend = (r) => notifications.sendTransactionalEmail(r),
 ): Promise<boolean> {
   try {
     const base = envConfig().consoleUrl;
+    const locale = emailLocale(input.language);
     const mail = await renderEmail("academy-welcome", {
       academyName: input.academyName,
       founderFirstName: firstNameOf(input.founderName),
@@ -571,7 +611,8 @@ export async function sendWelcome(
       setupUrl: `${base}/setup/go-live`,
       importUrl: `${base}/people/athletes/import`,
       inviteStaffUrl: `${base}/people/staff/invite`,
-      locale: emailLocale(input.language),
+      foundingEndsOn: input.foundingUntil ? welcomeDay(input.foundingUntil, locale) : null,
+      locale,
     });
     const r = await send({
       to: input.to,

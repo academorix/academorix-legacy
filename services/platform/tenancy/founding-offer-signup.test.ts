@@ -14,7 +14,7 @@ import { auditRecorded } from "../audit/events";
 import { SIGNUP_CLOSED_MESSAGE } from "../identity/signup-gate";
 import { overrideSignupInviteOnly } from "../identity/signup-policy";
 import { db } from "./db";
-import { accountNotice } from "./events";
+import { accountNotice, trialReminder } from "./events";
 import { fakeStripeBilling } from "./fake-stripe-billing";
 import { claimFoundingPlace, overrideAutoFounding, overrideOfferClock } from "./founding-grants";
 import { overrideFoundingTerms } from "./founding-terms";
@@ -308,6 +308,12 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     expect(plan.trialEndsAt).toBe(plan.offer!.lockedUntil);
     expect(Date.parse(plan.trialEndsAt!)).toBeGreaterThan(before + 360 * DAY_MS);
     expect(plan.daysLeft).toBeGreaterThan(360);
+    // ACA-2135 (train 20m e2e): the screens show founding copy, never "15-day trial … 365 days".
+    expect(plan.trialKind).toBe("founding");
+    // A member who doesn't manage billing sees no offer, yet still knows it is the founding period.
+    const coach = authAs({ tenantID: created.tenantId, userID: f.userId, grants: [] });
+    const other = await tenancy.academyPlan({ authData: coach });
+    expect(other).toMatchObject({ offer: null, trialKind: "founding" });
     // No card, no checkout, no customer, no price: nothing reached the billing provider.
     expect(billing.sent()).toEqual([]);
     expect(await liveGrants([created.tenantId])).toBe(1);
@@ -325,6 +331,7 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     await takePlaces(9);
     const tenth = await foundOpen(await selfServeFounder("tenth"));
     expect(tenth.plan.offer).toMatchObject({ key: KEY, free: true });
+    expect(tenth.plan.trialKind).toBe("founding");
     expect((await planRow(tenth.tenantId)).offer).toBe(KEY);
     const publish = vi.spyOn(auditRecorded, "publish");
     const before = Date.now();
@@ -335,6 +342,8 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     expect(ends).toBeGreaterThanOrEqual(before + 15 * DAY_MS - 60_000);
     expect(ends).toBeLessThanOrEqual(Date.now() + 15 * DAY_MS + 60_000);
     expect(await liveGrants([eleventh.tenantId])).toBe(0);
+    expect(eleventh.plan).toMatchObject({ trialKind: "trial", offer: null });
+    expect(eleventh.plan.daysLeft).toBeGreaterThanOrEqual(14);
     expect(foundingAudit(publish, eleventh.tenantId)?.changes).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ field: "offerNotGranted", after: `${KEY}: offer_full` }),
@@ -422,6 +431,43 @@ describe("ACA-2135: open sign-up (invite-only off) and automatic founding", () =
     expect((await planRow(created.tenantId)).status).toBe("read_only");
     expect((await tenancy.planState({ tenantId: created.tenantId })).readOnly).toBe(true);
     expect(billing.sent()).toEqual([]);
+  });
+
+  it("the local-only founding choice (e2e journey 01) picks either path per address, once, whatever the places", async () => {
+    // Places left, but this address asked for the standard trial.
+    const t = await selfServeFounder("devtrial");
+    await tenancy.devFoundingChoice({ email: t.email.toUpperCase(), founding: false });
+    const trial = await foundOpen(t);
+    expect(trial.plan).toMatchObject({ trialKind: "trial", offer: null, status: "trialing" });
+    expect(await liveGrants([trial.tenantId])).toBe(0);
+    // Places used up, but this address asked to be founding.
+    await takePlaces(10);
+    const f = await selfServeFounder("devfounding");
+    await tenancy.devFoundingChoice({ email: f.email, founding: true });
+    const founding = await foundOpen(f);
+    expect(founding.plan).toMatchObject({ trialKind: "founding", status: "trialing" });
+    expect((await planRow(founding.tenantId)).offer).toBe(KEY);
+    // Without a choice the places rule applies again: full, so the standard trial.
+    const after = await foundOpen(await selfServeFounder("devnone"));
+    expect(after.plan.trialKind).toBe("trial");
+  });
+
+  it("the 15-day trial reminders never reach a founding academy: its free months end with the founding notice", async () => {
+    const f = await selfServeFounder("noremind");
+    const created = await foundOpen(f);
+    const reminders = vi.spyOn(trialReminder, "publish");
+    const mine = () => reminders.mock.calls.filter(([m]) => m.tenantId === created.tenantId);
+    // Day 10 and day 14 of a 15-day trial ending at the same moment: 5 days, then 1 day left.
+    for (const left of [5, 1]) {
+      await withTenant(await getOrm(), { tenantID: created.tenantId }, (em) =>
+        em.execute(
+          `UPDATE tenant_plans SET trial_ends_at = now() + make_interval(days => ${left}, hours => -1)`,
+        ),
+      );
+      await tenancy.trialSweep();
+    }
+    expect(mine()).toEqual([]);
+    expect(await planRow(created.tenantId)).toMatchObject({ status: "trialing", offer: KEY });
   });
 
   it("a founding academy that checks out on another plan inside its free months still gets the first-charge notice, once, at that plan's price", async () => {

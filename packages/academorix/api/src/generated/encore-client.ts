@@ -45582,6 +45582,14 @@ export namespace tenancy {
          */
         daysLeft: number | null
 
+        /**
+         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+         * nothing about what the academy pays; that stays in `offer`, for billing managers).
+         */
+        trialKind: "trial" | "founding" | null
+
         limits: {
             athletes: number | null
             athletesHardCap: boolean
@@ -45699,6 +45707,14 @@ export namespace tenancy {
          * Whole days left in a running trial; null when not trialing.
          */
         daysLeft: number | null
+
+        /**
+         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+         * nothing about what the academy pays; that stays in `offer`, for billing managers).
+         */
+        trialKind: "trial" | "founding" | null
 
         limits: {
             athletes: number | null
@@ -47979,6 +47995,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.devFoundingChoice = this.devFoundingChoice.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
             this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
             this.discardThemeDraft = this.discardThemeDraft.bind(this)
@@ -49244,6 +49261,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts;
+         * * `not_found` everywhere else): which path the next self-serve academy founded by `email` takes,
+         * * whatever earlier runs left in the local database: `founding: true` takes a founding place (12
+         * * months free on Pro), `false` gets the standard 15-day trial as if the places were used up, `null`
+         * * forgets the choice. Used once, per address, in this process only; the Ops setting
+         * * (`foundingOffer.places`) is never written. E2e journey 01 runs both paths with it.
+         */
+        public async devFoundingChoice(params: {
+    email: string
+    founding: boolean | null
+}): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/tenancy/founding-choice`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         /**

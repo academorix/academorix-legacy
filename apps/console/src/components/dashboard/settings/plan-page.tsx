@@ -37,7 +37,8 @@ import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's
- * `tenant_plans` row) — its status (15-day trial with days left, read-only after the trial,
+ * `tenant_plans` row) — its status (15-day trial with days left, or a founding academy's free months
+ * with their end, ACA-2135; read-only after the trial,
  * or active), its limits and what the academy uses today — and the plans to choose from, paid
  * monthly or yearly through Stripe Billing (`POST /tenancy/billing/subscribe`: Stripe Checkout
  * the first time, then an in-place change with proration; both work while read-only). Where the
@@ -244,7 +245,11 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
         <p className="type-small mb-3 text-muted">
           {
             {
-              trial: t("console.plan.page.firstChargeTrial"),
+              // ACA-2135: a founding academy's trial is its free months, not the 15-day trial.
+              trial:
+                view.trialKind === "founding"
+                  ? t("console.plan.page.firstChargeFounding")
+                  : t("console.plan.page.firstChargeTrial"),
               monthly: t("console.plan.page.firstChargeMonthly"),
               yearly: t("console.plan.page.firstChargeYearly"),
             }[firstChargeKind(view.status, view.daysLeft, interval)]

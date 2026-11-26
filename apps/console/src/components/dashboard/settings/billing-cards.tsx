@@ -19,7 +19,7 @@ import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 import { heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
-import { useDaysLabel } from "../plan/plan-banner";
+import { trialCopy, trialStatusText } from "../plan/trial-copy";
 import { KpiStrip } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
 import { AiCapRows } from "./billing-usage-caps";
@@ -85,7 +85,6 @@ function SubscriptionBody({
   b: NonNullable<ReturnType<typeof useAcademyBilling>["data"]>;
 }) {
   const { t, locale } = useI18n();
-  const days = useDaysLabel();
   const portal = useAcademyBillingPortal();
   // The Plan and Subscription rows open the plan page; on that page they are plain rows (no
   // chevron that goes nowhere).
@@ -114,9 +113,11 @@ function SubscriptionBody({
       : heldDate
         ? t("console.plan.page.offerHeldUntil", { date: heldDate })
         : t("console.plan.page.offerHeld");
+  // ACA-2135: a founding academy's free months read as such, never as the 15-day trial.
+  const founding = trialCopy(v)?.kind === "founding";
   const status =
     v.status === "trialing"
-      ? t("console.plan.page.statusTrialing", { days: days(v.daysLeft ?? 0) })
+      ? (trialStatusText(v, (k, vals) => t.dynamic(k, k, vals), locale) ?? "")
       : v.status === "read_only"
         ? t("console.plan.page.statusReadOnly")
         : t("console.plan.page.statusActive");
@@ -161,7 +162,9 @@ function SubscriptionBody({
           label={
             v.status === "read_only"
               ? t("console.plan.page.trialEnded")
-              : t("console.plan.page.trialEnds")
+              : founding
+                ? t("console.plan.page.foundingEnds")
+                : t("console.plan.page.trialEnds")
           }
           value={date(v.trialEndsAt)}
         />

@@ -279,6 +279,13 @@ export interface AcademyPlanWire {
   trialEndsAt: string | null;
   /** Whole days left in a running trial; null when not trialing. */
   daysLeft: number | null;
+  /**
+   * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+   * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+   * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+   * nothing about what the academy pays; that stays in `offer`, for billing managers).
+   */
+  trialKind: "trial" | "founding" | null;
   limits: {
     athletes: number | null;
     athletesHardCap: boolean;
@@ -394,6 +401,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
     status: planStatusWire(s, unknownPlan),
     trialEndsAt: s?.trialEndsAt?.toISOString() ?? null,
     daysLeft: trialing && s.trialEndsAt ? trialDaysLeft(s.trialEndsAt, now) : null,
+    trialKind: trialKindOf(s),
     limits: def ? { ...def.limits, athletesHardCap: trialing || def.limits.athletesHardCap } : null,
     usage: { branches: await liveBranchCount(em), ...(await planUsageCounts(em)) },
     entitlements: def
@@ -742,10 +750,23 @@ export const devExpireTrial = api(
 );
 
 /**
+ * ACA-2135: the kind of trial a plan record runs. A trialing academy that holds a founding offer is
+ * in its free months (sign-up or an operator's grant made the trial those months); any other
+ * trialing academy is on the standard 15-day trial.
+ */
+export function trialKindOf(
+  s: Pick<PlanState, "status" | "offer"> | null | undefined,
+): "trial" | "founding" | null {
+  if (s?.status !== "trialing") return null;
+  return s.offer ? "founding" : "trial";
+}
+
+/**
  * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
  * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
  * as `read_only`. Reminders go to the academy's `settings.billing.manage` holders. The App
- * Store review academy (`is_demo`) is left out.
+ * Store review academy (`is_demo`) is left out. A founding academy (ACA-2135) gets no 15-day
+ * reminder: its free months end with the founding notice instead (founding-notice.ts).
  */
 export const trialSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/trial-sweep" },
@@ -773,6 +794,9 @@ export const trialSweep = api(
             ended = true;
             return null;
           }
+          // ACA-2135: never "your 15-day trial ends in N days" at the end of founding free months.
+          if (trialKindOf({ status: "trialing", offer: row.offer ?? null }) === "founding")
+            return null;
           // The length THIS trial was made with (stored); the code's 15 for a row without one.
           const trialDays = row.trialDays ?? TRIAL_DAYS;
           const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now, trialDays);

@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,17 +16,17 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.rosters;
 
 /** `POST /people/rosters/entries` (people.addToRoster); the idempotency key is added here. Refreshes: rosters, data, team, admin, audit. */
-export const useAddToRosterMutation = () =>
-  useEndpointMutation(E.addToRoster, (api, input: In<"addToRoster">) => api.addToRoster(input));
+export const useAddToRosterMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addToRoster, (api, input: In<"addToRoster">) => api.addToRoster(input), options);
 
 /** `GET /people/rosters` (people.adminRosters). */
 export const useAdminRosters = (params?: In<"adminRosters">) =>
   useEndpointQuery<NonNullable<In<"adminRosters">>, Out<"adminRosters">>(E.adminRosters, params ?? {}, (api, p) => api.adminRosters(p));
 
 /** `PUT /people/rosters/entries/:enrollmentId/end` (people.removeFromRoster); the idempotency key is added here. Refreshes: rosters, data, team, admin, audit. */
-export const useRemoveFromRosterMutation = () =>
-  useEndpointMutation(E.removeFromRoster, (api, input: In<"removeFromRoster">) => api.removeFromRoster(input));
+export const useRemoveFromRosterMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.removeFromRoster, (api, input: In<"removeFromRoster">) => api.removeFromRoster(input), options);
 
 /** `PATCH /people/rosters/entries/:enrollmentId` (people.updateRosterEntry); the idempotency key is added here. Refreshes: rosters, data, team, admin, audit. */
-export const useUpdateRosterEntryMutation = () =>
-  useEndpointMutation(E.updateRosterEntry, (api, input: In<"updateRosterEntry">) => api.updateRosterEntry(input));
+export const useUpdateRosterEntryMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateRosterEntry, (api, input: In<"updateRosterEntry">) => api.updateRosterEntry(input), options);

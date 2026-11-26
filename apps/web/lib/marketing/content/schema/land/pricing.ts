@@ -366,8 +366,10 @@ export interface PricingHeroPicker {
 
 /**
  * `pricingFounding` — the founding offer on `/pricing` (LandPricing board, `#founding-offer`): the
- * words and points on the start side, the offer's plan card beside them. Every figure is filled
- * from the offer and the price book in the document; drawn only while the offer is open.
+ * words and points on the start side, the offer's plan card beside them. The words carry the
+ * founding `{tokens}` (`{months}`, `{places}`, `{noticeDays}`, `{trialDays}`, `{plan}`), filled by
+ * the component from the offer's live terms, and a price token for the list price; drawn only
+ * while the offer is open (places remain).
  */
 export interface PricingFoundingSection extends SectionBase {
   _type: "pricingFounding";
@@ -378,12 +380,13 @@ export interface PricingFoundingSection extends SectionBase {
   terms?: LinkRef;
   card: {
     plan: string;
-    /** "Founding price". */
+    /** "Founding offer". */
     chip: string;
-    /** "AED 249.00". */
+    /** The large figure: "{months}" (the free months; the offer charges nothing during them). */
     price: string;
+    /** Beside it: "months free". */
     perMonth: string;
-    /** "List price AED 449.00. Locked for 12 months, no VAT charged." */
+    /** "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged." */
     note: string;
     rows: { label: string; value: string }[];
   };

@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -20,32 +20,32 @@ export const useAthleteGoals = (athleteId: In<"athleteGoals"> | null | undefined
   useEndpointQuery(E.athleteGoals, { athleteId }, (api) => api.athleteGoals(athleteId as In<"athleteGoals">), { enabled: athleteId != null });
 
 /** `POST /development/goals/:goalId/check-ins` (development.checkInGoal); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useCheckInGoalMutation = () =>
-  useEndpointMutation(E.checkInGoal, (api, input: In<"checkInGoal">) => api.checkInGoal(input));
+export const useCheckInGoalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.checkInGoal, (api, input: In<"checkInGoal">) => api.checkInGoal(input), options);
 
 /** `POST /development/goals/:goalId/cheers` (development.cheerGoal); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useCheerGoalMutation = () =>
-  useEndpointMutation(E.cheerGoal, (api, input: In<"cheerGoal">) => api.cheerGoal(input));
+export const useCheerGoalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.cheerGoal, (api, input: In<"cheerGoal">) => api.cheerGoal(input), options);
 
 /** `PUT /development/goals/:goalId/confirm` (development.confirmMilestone); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useConfirmMilestoneMutation = () =>
-  useEndpointMutation(E.confirmMilestone, (api, input: In<"confirmMilestone">) => api.confirmMilestone(input));
+export const useConfirmMilestoneMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.confirmMilestone, (api, input: In<"confirmMilestone">) => api.confirmMilestone(input), options);
 
 /** `POST /development/goals` (development.createGoal); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useCreateGoalMutation = () =>
-  useEndpointMutation(E.createGoal, (api, input: In<"createGoal">) => api.createGoal(input));
+export const useCreateGoalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createGoal, (api, input: In<"createGoal">) => api.createGoal(input), options);
 
 /** `PUT /development/goals/:goalId/decision` (development.decideGoal); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useDecideGoalMutation = () =>
-  useEndpointMutation(E.decideGoal, (api, input: In<"decideGoal">) => api.decideGoal(input));
+export const useDecideGoalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decideGoal, (api, input: In<"decideGoal">) => api.decideGoal(input), options);
 
 /** `PUT /development/goals/:goalId/drop` (development.dropGoal); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useDropGoalMutation = () =>
-  useEndpointMutation(E.dropGoal, (api, input: In<"dropGoal">) => api.dropGoal(input));
+export const useDropGoalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.dropGoal, (api, input: In<"dropGoal">) => api.dropGoal(input), options);
 
 /** `PUT /development/goals/:goalId/extend` (development.extendGoal); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useExtendGoalMutation = () =>
-  useEndpointMutation(E.extendGoal, (api, input: In<"extendGoal">) => api.extendGoal(input));
+export const useExtendGoalMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.extendGoal, (api, input: In<"extendGoal">) => api.extendGoal(input), options);
 
 /** `GET /development/goals/:goalId` (development.goal). Pass null (or undefined) until ready. */
 export const useGoal = (goalId: In<"goal"> | null | undefined) =>
@@ -60,8 +60,8 @@ export const useGoalSettings = () =>
   useEndpointQuery(E.goalSettings, {}, (api) => api.goalSettings());
 
 /** `PUT /development/settings/goals` (development.saveGoalSettings); the idempotency key is added here. Refreshes: goals, athletes, athlete, admin, development. */
-export const useSaveGoalSettingsMutation = () =>
-  useEndpointMutation(E.saveGoalSettings, (api, input: In<"saveGoalSettings">) => api.saveGoalSettings(input));
+export const useSaveGoalSettingsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.saveGoalSettings, (api, input: In<"saveGoalSettings">) => api.saveGoalSettings(input), options);
 
 /** `GET /development/goals-overview` (development.teamGoals). Idle while `enabled` is false. */
 export const useTeamGoals = (params?: In<"teamGoals">, enabled = true) =>

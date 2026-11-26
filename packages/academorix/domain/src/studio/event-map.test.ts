@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import type { Id } from "../ids";
 import { sport } from "../sports";
+import { surface } from "./surfaces";
 import {
   BASKETBALL_EVENT_MAP,
   FOOTBALL_EVENT_MAP,
+  TENNIS_EVENT_MAP,
   checkMapEvent,
   eventMapTransform,
   filterEvents,
@@ -132,5 +134,56 @@ describe("eventMapTransform", () => {
       "paint",
     );
     expect(toEventPoint(FOOTBALL_EVENT_MAP, -3, 80)).toEqual({ x: 0, y: 1 });
+  });
+
+  // ACA-315: the tennis map is one half court, baseline at the top (target "start"), net at y = 1.
+  describe("tennis", () => {
+    const m = eventMapTransform(TENNIS_EVENT_MAP);
+    const f = surface("tennis").field;
+    const point = (sx: number, sy: number) => {
+      const p = apply(m, sx, sy);
+      return toEventPoint(TENNIS_EVENT_MAP, p.x, p.y);
+    };
+    const near = (x: number, y: number) => ({ x: expect.closeTo(x, 9), y: expect.closeTo(y, 9) });
+
+    it("maps the baseline corners to the top and the net corners to y = 1", () => {
+      expect(point(f.x, f.y)).toEqual(near(1, 0));
+      expect(point(f.x, f.y + f.h)).toEqual(near(0, 0));
+      expect(point(f.x + f.w / 2, f.y)).toEqual(near(1, 1));
+      expect(point(f.x + f.w / 2, f.y + f.h)).toEqual(near(0, 1));
+    });
+
+    it("puts the whole net line at y = 1 and the centre mark on x = 0.5", () => {
+      for (const sy of [0, 2.5, 5.485, 8, 10.97]) expect(point(11.885, sy).y).toBeCloseTo(1, 9);
+      expect(point(0, 5.485)).toEqual(near(0.5, 0));
+    });
+
+    it("round-trips a point through the map and back to the court", () => {
+      // The matrix [a b c d e f] maps (sx, sy) → (a·sx + c·sy + e, b·sx + d·sy + f); invert it.
+      const [a, b, c, d, e, g] = m;
+      const det = a * d - b * c;
+      const back = (mx: number, my: number) => ({
+        x: (d * (mx - e) - c * (my - g)) / det,
+        y: (a * (my - g) - b * (mx - e)) / det,
+      });
+      for (const [sx, sy] of [
+        [3, 2],
+        [6.4, 5.485],
+        [11.885, 9.6],
+        [0.5, 10],
+      ] as const) {
+        const p = point(sx, sy);
+        const r = back(p.x * TENNIS_EVENT_MAP.area.w, p.y * TENNIS_EVENT_MAP.area.d);
+        expect(r.x).toBeCloseTo(sx, 9);
+        expect(r.y).toBeCloseTo(sy, 9);
+      }
+    });
+
+    it("lines the service boxes up with the service line and the centre line", () => {
+      // Just inside the service line (6.40 m from the net), either side of the centre service line.
+      expect(zoneOf(TENNIS_EVENT_MAP, point(5.6, 3))).toBe("deuce_box");
+      expect(zoneOf(TENNIS_EVENT_MAP, point(5.6, 8))).toBe("ad_box");
+      expect(zoneOf(TENNIS_EVENT_MAP, point(3, 5))).toBe("deep");
+    });
   });
 });

@@ -22,7 +22,6 @@ import { useState } from "react";
 import { Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { minorToText, textToMinor } from "../dashboard/settings/website-editor-model";
 import {
   Choice,
   FieldGroup,
@@ -34,6 +33,7 @@ import {
   Toggle,
   type LangProps,
 } from "./fields";
+import { minorToText, textToMinor } from "./price-model";
 import type { EditorLanguage, LiveSection, WebsiteEditorSlots } from "./slot-types";
 import { newLink } from "./website-model";
 

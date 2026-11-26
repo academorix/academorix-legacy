@@ -719,10 +719,12 @@ export const decideModeration = api(
                 "This stream is paused for review. Only the safeguarding lead can resume or end it.",
               );
             if (action === "approve" && live) {
-              // The lead resumes it. The recording keeps the paused part, so it never becomes a
-              // public replay (review_hold stays); the review itself is closed (N2).
+              // The lead resumes it: viewers get it back and the reports are dismissed. Resuming is
+              // not "Close review" (CD-18, ACA-988): the recording keeps the paused part, so it is
+              // evidence (review_hold stays, review_closed_at stays empty) and the stream stays in
+              // the lead's queue until the lead closes the review; only then does the 30-day
+              // deletion window start.
               live.pausedAt = null;
-              live.reviewClosedAt = new Date();
               await resolveReports(
                 em,
                 req.targetType,
@@ -730,7 +732,7 @@ export const decideModeration = api(
                 a.userID,
                 null,
                 keepChildSafety,
-                closesReview,
+                false,
               );
             }
             if (action === "close") {

@@ -369,6 +369,23 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
   // permission (any staff role, tenancy/staff-photos.ts).
   "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
+  // Workforce (services/academy/workforce): the duty rota, swaps, availability, leave and
+  // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
+  "workforce.view": {
+    group: "Staff",
+    label: "See the duty rota, swaps, leave and clock events of every staff member",
+  },
+  "workforce.manage": {
+    group: "Staff",
+    label:
+      "Run the duty rota: assign shifts, decide swaps and leave, set entitlements, enter clock events",
+  },
+  "workforce.self": {
+    group: "Staff",
+    label: "See and manage your own duty shifts, availability, leave, swaps and clock events",
+    description:
+      "Acts only on the signed-in person's own records; the staff member is never taken from the request.",
+  },
 
   // --- facilities + bookings (M11) ----------------------------------------------------------
   "facilities.view": { group: "Facilities", label: "View facilities, bookings and utilisation" },
@@ -378,6 +395,14 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
   "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
+
+  // --- Planner by Academorix: plans for a new venue or a change (services/academy/planner) ----
+  // Owners / admins through "*"; a branch manager is given `planning.view` only (reads plans).
+  "planning.plan": {
+    group: "Planner",
+    label: "Plan a new venue or a change: plot, options, assumptions and evidence",
+  },
+  "planning.view": { group: "Planner", label: "Read venue plans and their options" },
 
   // --- Academorix ID links (cross-academy) -----------------------------------------------------
   "person_links.view": { group: "Academorix ID", label: "See Academorix ID link requests" },

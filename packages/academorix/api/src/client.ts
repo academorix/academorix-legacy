@@ -315,8 +315,20 @@ export interface CoreApi {
   signOut(): Promise<void>;
   setToken(token: string | null): void;
   me(): Promise<Me>;
-  /** Demo accounts for the fixture adapter; the live adapter returns []. */
+  /**
+   * The seed's demo accounts, for Dev tools: a local or test-environment build asks the backend
+   * (`GET /dev/demo-accounts`, answered only on a test environment, behind Cloudflare Access
+   * outside a local run); every other build, and a refusal, is [].
+   */
   demoAccounts(): Promise<readonly DemoAccount[]>;
+  /**
+   * Dev tools "Sign in now" (test environments only): signs a seed account in through
+   * `POST /auth/dev/seed-sign-in`, which mints a normal session (the response sets the session
+   * cookie, as after a typed code). `permission_denied` for an address that is not a seed account;
+   * `not_found` where the environment refuses (production, no valid Cloudflare Access token, a
+   * seed account this database doesn't hold); `NotAvailableError` from a build without Dev tools.
+   */
+  devSeedSignIn(input: { email: string }): Promise<void>;
   /** Request account deletion (App Store guideline 5.1.1(v)). */
   requestAccountDeletion(input: Idempotent): Promise<void>;
   /** Spec 057 V.30: the member's last data-export request and when they may ask again. */

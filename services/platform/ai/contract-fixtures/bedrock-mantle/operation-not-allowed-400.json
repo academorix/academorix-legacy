@@ -1,0 +1,14 @@
+{
+  "description": "The account is not served this model: 400 ValidationException 'Operation not allowed', the answer Converse gave our AWS account for GLM-5 on 26 Nov 2026.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording",
+  "status": 400,
+  "headers": {
+    "x-amzn-errortype": "ValidationException:http://internal.amazon.com/coral/com.amazon.bedrock/"
+  },
+  "error": {
+    "error": {
+      "message": "Operation not allowed",
+      "type": "invalid_request_error"
+    }
+  }
+}

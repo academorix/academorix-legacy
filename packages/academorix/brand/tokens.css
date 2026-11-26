@@ -142,7 +142,11 @@
   --space-18: 72px;
   --space-20: 80px;
   --radius: 0.25rem;
-  --radius-sm: 2px;
+  /* THEME-R (ACA-1014, lead ruling 19 Nov): `--radius-sm` is the control corner, the same as
+     `--radius` and as @academorix/theming roles.css, so a raw `var(--radius-sm)` and `rounded-sm` agree.
+     The 2 px corner is the mark role: `--radius-mark` (speed bars, dots, checkboxes, tracks). */
+  --radius-mark: 2px;
+  --radius-sm: var(--radius);
   --radius-lg: 6px;
   --radius-full: 9999px;
   --radius-app-tile: 22.5%;
@@ -274,6 +278,12 @@
      library control scales: a key travels on its ledge (@academorix/theming controls.css, C1). */
   --press-scale: 0.97;
   --exit-ratio: 0.7;
+  /* THEME-C (ACA-970, lead ruling 19 Nov): the named collapse motion. A sidebar or rail folding to
+     its strip, a nav or settings group closing, a docked panel or the side panel folding away: one
+     duration and one curve, the brand's opening-and-closing pair (ui.md 5g.11: snap, burst). They
+     are aliases, so under reduced motion the collapse follows --motion-snap to 0 ms. */
+  --motion-collapse: var(--motion-snap);
+  --ease-collapse: var(--ease-burst);
 }
 /* Programme colours as tag roles: soft on light, solid on dark, keyline where < 3:1. */
 :root,

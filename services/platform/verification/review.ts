@@ -327,6 +327,18 @@ export const decideCase = api(
           "verification_notes_must_be_at_most_500",
           "notes must be at most 500 characters",
         );
+      // Authorise before the helper (C-37): a replay never runs the callback. A reviewer never
+      // decides their own case (the subject of a case never changes).
+      const target = await withPrivileged((em) =>
+        em.findOne(VerificationCaseRow, { id: id as never }, NO_TENANT_FILTER),
+      );
+      if (!target)
+        throw coded.notFound("verification_case_not_found", "verification case not found");
+      if ((target.subjectUserId as string | null) === a.userID)
+        throw coded.permissionDenied(
+          "verification_reviewer_cannot_decide_their_own_case",
+          "a reviewer cannot decide their own case",
+        );
       return idempotent(
         idempotencyStore,
         {
@@ -336,11 +348,6 @@ export const decideCase = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const target = await withPrivileged((em) =>
-            em.findOne(VerificationCaseRow, { id: id as never }, NO_TENANT_FILTER),
-          );
-          if (!target)
-            throw coded.notFound("verification_case_not_found", "verification case not found");
           const tenantId = target.tenantId as string;
           const done = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
             // Locked: two reviewers deciding at once cannot both apply.
@@ -349,11 +356,6 @@ export const decideCase = api(
               { id: id as never },
               { lockMode: LockMode.PESSIMISTIC_WRITE },
             );
-            if ((c.subjectUserId as string | null) === a.userID)
-              throw coded.permissionDenied(
-                "verification_reviewer_cannot_decide_their_own_case",
-                "a reviewer cannot decide their own case",
-              );
             const from = c.status as CaseStatus;
             const outcome = reviewOutcome(from, action, req.reasonCode);
             if (!outcome)

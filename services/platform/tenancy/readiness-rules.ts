@@ -1,7 +1,14 @@
+import type { GateGroup, RequirementKey, RequirementRow } from "@academorix/domain";
+import { gateGroupOf } from "@academorix/domain";
+
 /*
  * Go-live readiness (feedback #37 / #49 / #53): the server decides, the console only renders. Pure
  * rules over facts the endpoint gathered, so they are testable without a database. Sample data
  * never ticks a step: callers pass counts with the sample records already subtracted.
+ *
+ * ACA-2165: three steps are fed by the requirements gate (`goLiveGate` in @academorix/domain, the
+ * same function the Requirements page uses): the verification items, the agreements and the
+ * safeguarding lead. They are required, so Go live waits for them.
  */
 
 export type StepState = "not_started" | "in_progress" | "done" | "blocked";
@@ -10,6 +17,9 @@ export type StepId =
   | "companyInfo"
   | "profile"
   | "plan"
+  | "verification"
+  | "agreements"
+  | "safeguardingLead"
   | "team"
   | "coach"
   | "athletes"
@@ -56,6 +66,62 @@ export interface ReadinessFacts {
    * are not required. Omitted counts as on, so nothing weakens by accident.
    */
   onlinePayments?: boolean;
+  /**
+   * The requirements the academy owes (ACA-2165): its gating rows, from `requirementRowsOf`. Null
+   * when they could not be read: the three requirement steps are then blocked, never assumed done.
+   */
+  requirements: { rows: readonly RequirementRow[] } | null;
+}
+
+/** The three go-live gate groups as readiness steps, in the order the gate names them. */
+const REQUIREMENT_STEPS: readonly { id: GateGroup; fallback: string; reason: string }[] = [
+  {
+    id: "verification",
+    fallback: "/settings/requirements",
+    reason: "Send your documents for review: Academorix checks them before you go live.",
+  },
+  {
+    id: "agreements",
+    fallback: "/settings/requirements",
+    reason: "Accept the agreements Academorix needs from you: terms, data processing and privacy.",
+  },
+  {
+    id: "safeguardingLead",
+    fallback: "/settings/requirements#safeguarding_lead",
+    reason: "Name a safeguarding lead: the person who receives child-safety concerns.",
+  },
+];
+
+function requirementStep(
+  group: GateGroup,
+  fallback: string,
+  reason: string,
+  requirements: ReadinessFacts["requirements"],
+): ReadinessStep {
+  if (!requirements)
+    return step(
+      group,
+      "blocked",
+      true,
+      "/settings/requirements",
+      "Requirements aren't available to you. Ask an owner.",
+    );
+  const rows = requirements.rows.filter((r) => r.gates && gateGroupOf(r.key) === group);
+  const open = rows.filter((r) => r.status !== "done");
+  if (open.length === 0) return step(group, "done", true, fallback, null);
+  const first: RequirementKey = open[0]!.key;
+  const waiting = open.some((r) => r.status === "in_review");
+  const started = open.length < rows.length || open.some((r) => r.status !== "todo");
+  return step(
+    group,
+    started || waiting ? "in_progress" : "not_started",
+    true,
+    `/settings/requirements#${first}`,
+    waiting && open.every((r) => r.status === "in_review")
+      ? "Waiting for Academorix to review what you sent."
+      : reason,
+    open.length,
+  );
 }
 
 const step = (
@@ -111,6 +177,7 @@ export function computeSteps(f: ReadinessFacts): ReadinessStep[] {
         ? "The trial has ended. Choose a plan to continue."
         : "You're on the free trial. Choose a plan to go live.",
     ),
+    ...REQUIREMENT_STEPS.map((s) => requirementStep(s.id, s.fallback, s.reason, f.requirements)),
     step(
       "team",
       f.teams > 0 ? "done" : "not_started",

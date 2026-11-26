@@ -7,7 +7,13 @@ import react from "@vitejs/plugin-react";
 import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { isAriaModule, keepLocales } from "./build/aria-locales.ts";
+import {
+  isAriaModule,
+  keepLocales,
+  LANGUAGE_ALT,
+  TRANSLATED_ALT,
+  type CONSOLE_LANGUAGES,
+} from "./build/aria-locales.ts";
 import { indexCatalog, indexedModule } from "./build/catalog-index.ts";
 import { catalogParts, withoutParts } from "./build/catalog-parts.ts";
 import {
@@ -19,6 +25,7 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
+import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
 
@@ -27,9 +34,14 @@ import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts"
  * (wrangler.jsonc, SPA fallback) and wrapped by Tauri v2 for desktop; installable PWA.
  */
 /**
- * The shared en / ar / ru catalogues without the mobile and operator strings console code can't
+ * The shared catalogues (en and the fourteen translations) without the mobile and operator strings console code can't
  * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and en loads with the first page.
  */
+const CATALOG_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
+const TRANSLATION_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${TRANSLATED_ALT})\\.json$`);
+const TRANSLATION_BASENAME = new RegExp(`(?:^|[\\\\/])(?:${TRANSLATED_ALT})\\.json$`);
+const TRANSLATION_SUFFIX = new RegExp(`(${TRANSLATED_ALT})\\.json$`);
+const DEFERRED_ID = new RegExp(`^\\0virtual:console-i18n\\/(help|story)-(${LANGUAGE_ALT})$`);
 const localeFile = (lang: string) =>
   fileURLToPath(new URL(`../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url));
 const readLocale = (lang: string) =>
@@ -47,7 +59,7 @@ function reachable() {
   return consoleReach;
 }
 
-function consoleCatalogs(): Plugin {
+function consoleCatalogs(devTools: boolean): Plugin {
   let en: Record<string, string> | null = null;
   return {
     name: "academorix:console-catalogs",
@@ -57,7 +69,7 @@ function consoleCatalogs(): Plugin {
       return id.startsWith("virtual:console-i18n/") ? `\0${id}` : null;
     },
     load(id) {
-      const m = /^\0virtual:console-i18n\/(help|story)-(en|ar|ru)$/.exec(id);
+      const m = DEFERRED_ID.exec(id);
       if (!m) return null;
       const ns = m[1] as DeferredNamespace;
       this.addWatchFile(localeFile(m[2]!));
@@ -70,32 +82,39 @@ function consoleCatalogs(): Plugin {
       return indexedModule(`virtual:console-i18n/${ns}-en`, indexCatalog(strings, enKeys));
     },
     transform(code, id) {
-      const lang = /[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.exec(id)?.[1];
+      const lang = CATALOG_FILE.exec(id)?.[1];
       if (!lang) return null;
       const reach = reachable();
-      // The help and story strings ride in their own chunks (`virtual:console-i18n/*`).
-      const catalog = withoutDeferred(pruneCatalog(JSON.parse(code), reach));
+      // The help and story strings ride in their own chunks (`virtual:console-i18n/*`); a
+      // production build carries no Dev tools strings (build/dev-tools.ts).
+      const catalog = withoutDevTools(
+        withoutDeferred(pruneCatalog(JSON.parse(code), reach)),
+        devTools,
+      );
       if (lang === "en") return { code: JSON.stringify(catalog), map: null };
       // A translation drops what is word for word the English text: English is every key's fallback.
-      en ??= JSON.parse(readFileSync(id.replace(/(ar|ru)\.json$/, "en.json"), "utf8"));
+      en ??= JSON.parse(readFileSync(id.replace(TRANSLATION_SUFFIX, "en.json"), "utf8"));
       return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
     },
   };
 }
 
 /**
- * The ar / ru catalogues as values in the English key order (build only; `build/catalog-index.ts`):
+ * The translated catalogues as values in the English key order (build only; `build/catalog-index.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
  * `ru.json` resolves to a module that imports the English catalogue the entry already loaded and
  * rebuilds the same object the plugins above would have produced. buildEnd checks that the English
  * module really has the keys, in the order, the values were laid out against.
  */
-function indexedCatalogs(): Plugin {
+function indexedCatalogs(devTools: boolean): Plugin {
   // The chunk is named after the last segment: `ar-<hash>.js`, as before.
   const PREFIX = "\0virtual:console-catalog/";
-  const final = (lang: "en" | "ar" | "ru") => {
+  const final = (lang: (typeof CONSOLE_LANGUAGES)[number]) => {
     // The same steps as consoleCatalogs then catalogParts.
-    const catalog = withoutDeferred(pruneCatalog(readLocale(lang), reachable()));
+    const catalog = withoutDevTools(
+      withoutDeferred(pruneCatalog(readLocale(lang), reachable())),
+      devTools,
+    );
     return withoutParts(lang === "en" ? catalog : dropSameAsSource(catalog, readLocale("en")));
   };
   let laidOut: string[] | null = null;
@@ -109,15 +128,15 @@ function indexedCatalogs(): Plugin {
       laidOut = built = enId = null;
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith("\0") || !/(?:^|[\\/])(?:ar|ru)\.json$/.test(source)) return null;
+      if (source.startsWith("\0") || !TRANSLATION_BASENAME.test(source)) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      const lang = resolved && /[\\/]i18n[\\/]locales[\\/](ar|ru)\.json$/.exec(resolved.id)?.[1];
+      const lang = resolved && TRANSLATION_FILE.exec(resolved.id)?.[1];
       // Side-effect free: an import nothing reads (ACADEMORIX_CATALOGS) is still dropped.
       return lang ? { id: `${PREFIX}${lang}`, moduleSideEffects: false } : null;
     },
     async load(id) {
       if (!id.startsWith(PREFIX)) return null;
-      const lang = id.slice(PREFIX.length) as "ar" | "ru";
+      const lang = id.slice(PREFIX.length) as Exclude<(typeof CONSOLE_LANGUAGES)[number], "en">;
       if (!enId) {
         const en = await this.resolve(
           "@academorix/i18n/locales/en.json",
@@ -137,7 +156,9 @@ function indexedCatalogs(): Plugin {
     buildEnd(error) {
       if (error || !laidOut) return;
       if (!built || built.length !== laidOut.length || built.some((k, i) => k !== laidOut![i]))
-        this.error("ar / ru were laid out against other English keys than the en module holds");
+        this.error(
+          "the translations were laid out against other English keys than the en module holds",
+        );
     },
   };
 }
@@ -157,7 +178,7 @@ function encoreClientBinds(): Plugin {
 }
 
 /**
- * React Aria's built-in strings in the console's languages only (en / ar / ru;
+ * React Aria's built-in strings in the console's languages only (the fifteen languages;
  * `build/aria-locales.ts`): the other 31 locales were never read.
  */
 function ariaLocales(): Plugin {
@@ -283,11 +304,17 @@ const sectionChunk = routeSectionChunks(
 );
 
 export default defineConfig(({ mode }) => {
-  apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
+  const viteEnv = loadEnv(mode, process.cwd(), "VITE_");
+  apiPolicy(viteEnv);
+  // Dev tools (R1-07; owner, 26 Nov): development, staging and preview builds carry the drawer; a
+  // production build defines `__DEV_TOOLS__` as false, so the sign-in page's import of it folds
+  // away, and its strings leave the catalogues (build/dev-tools.ts, scripts/no-dev-tools-in-prod.mjs).
+  const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
   return {
+    define: { __DEV_TOOLS__: JSON.stringify(devTools) },
     plugins: [
-      consoleCatalogs(),
+      consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),
       maplibreWorker(),
@@ -297,7 +324,7 @@ export default defineConfig(({ mode }) => {
       // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
-      indexedCatalogs(),
+      indexedCatalogs(devTools),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",

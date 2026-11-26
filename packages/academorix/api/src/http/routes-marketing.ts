@@ -217,6 +217,17 @@ export const MARKETING_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.marketing.publishSite({ idempotencyKey: i.idempotencyKey, version: i.version })),
   },
+  attachSiteShareImage: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/share-image",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.attachSiteShareImage({
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+        }),
+      ),
+  },
   siteEditorV2: {
     service: "marketing",
     endpoint: "GET /marketing/site/v2",

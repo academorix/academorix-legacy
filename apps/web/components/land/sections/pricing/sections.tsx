@@ -7,7 +7,7 @@
  */
 import { Check } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { CSSProperties } from "react";
 
 import type {
@@ -43,9 +43,8 @@ import { Faq } from "../../kit/faq";
 import { RelatedFor } from "../../util/related-products";
 import { JsonLd } from "../../util/json-ld";
 import { FOUNDING_PLAN, FoundingPricingCallout } from "../founding/pricing-callout";
-import { OfferGate } from "../founding/gate";
 import { foundingNow } from "../founding/load";
-import { CLOSES_AT } from "../founding/offer";
+import { offerText } from "../founding/offer";
 import { ShipChip } from "../land-core";
 import { AddOnMoment } from "./addon-moments";
 import type { SectionProps } from "../types";
@@ -55,7 +54,6 @@ import { PricingEstimator } from "./estimator";
 import { PricingHero } from "./hero";
 import { PlanCards, PlanSwitches } from "./plan-cards";
 import { FromPrice } from "./price";
-import { PriceLine } from "./price-line";
 import { plansSectionOf } from "./pricing-math";
 import { plansFor } from "./plans-source";
 
@@ -461,58 +459,57 @@ async function Currencies({ section, doc, site }: SectionProps<PricingCurrencies
 
 /**
  * `pricingFounding` (`#founding-offer`) — the founding offer: words, points and actions on the
- * start side, the offer's plan card beside them. Drawn only while the offer is open (the founding
- * area's state; `OfferGate` hides it once the closing instant passes).
+ * start side, the offer's plan card beside them, its large figure the free months (the offer
+ * charges nothing during them). The founding `{tokens}` are filled from the offer's live terms
+ * (`foundingNow`). Drawn only while the offer is open (places remain; there is no closing date).
  */
 async function Founding({ section, site }: SectionProps<PricingFoundingSection>) {
   const now = await foundingNow(site.locale);
   if (!now || now.state !== "open") return null;
   const id = section.anchor ?? section._key;
   const card = section.card;
+  const t = (s: string) => offerText(s, now.values);
   return (
-    <OfferGate
-      closesAt={CLOSES_AT}
-      open={
-        <Section head={false} id={id} tight tone={section.tone}>
-          <div className="grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <div className="flex flex-col items-start gap-4">
-              <Head
-                eyebrow={section.eyebrow}
-                id={`${id}-heading`}
-                lede={section.body}
-                mark={section.titleMark}
-                title={section.title}
-              />
-              {section.points?.length ? <Checks items={section.points} /> : null}
-              <Actions>
-                <Cta href={section.apply.href} variant="secondary">
-                  {section.apply.label}
-                </Cta>
-                {section.terms ? (
-                  <More href={section.terms.href}>{section.terms.label}</More>
-                ) : null}
-              </Actions>
-            </div>
-            <div className="ld-plan pick gap-3! p-7! max-md:p-5!">
-              <div className="flex items-center justify-between gap-3">
-                <p className="ld-plan-n">{card.plan}</p>
-                <Status kind="new">{card.chip}</Status>
-              </div>
-              <PriceLine perMonth={card.perMonth} price={card.price} />
-              <p className="ld-fine text-muted">{card.note}</p>
-              <dl className="ld-allow">
-                {card.rows.map((r) => (
-                  <div key={r.label} className="contents">
-                    <dt>{r.label}</dt>
-                    <dd>{r.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
+    <Section head={false} id={id} tight tone={section.tone}>
+      <div className="grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="flex flex-col items-start gap-4">
+          <Head
+            eyebrow={section.eyebrow}
+            id={`${id}-heading`}
+            lede={section.body ? t(section.body) : undefined}
+            mark={section.titleMark ? t(section.titleMark) : undefined}
+            title={t(section.title)}
+          />
+          {section.points?.length ? <Checks items={section.points.map(t)} /> : null}
+          <Actions>
+            <Cta href={section.apply.href} variant="secondary">
+              {section.apply.label}
+            </Cta>
+            {section.terms ? <More href={section.terms.href}>{section.terms.label}</More> : null}
+          </Actions>
+        </div>
+        <div className="ld-plan pick gap-3! p-7! max-md:p-5!">
+          <div className="flex items-center justify-between gap-3">
+            <p className="ld-plan-n">{card.plan}</p>
+            <Status kind="new">{card.chip}</Status>
           </div>
-        </Section>
-      }
-    />
+          {/* The free months, not a price: words of the page's language, so no left-to-right isolate. */}
+          <p className="ld-price">
+            <b className="ld-price-fig">{t(card.price)}</b>
+            <span className="ld-price-w">{t(card.perMonth)}</span>
+          </p>
+          <p className="ld-fine text-muted">{t(card.note)}</p>
+          <dl className="ld-allow">
+            {card.rows.map((r) => (
+              <div key={r.label} className="contents">
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </Section>
   );
 }
 

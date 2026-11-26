@@ -13,12 +13,16 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
  * this file keeps the names screens import. Writes refresh what they change and the trail; a
  * ticket or roster change also refreshes `support`, where the session's capabilities live.
  * Ticket threads are member free text: `sensitive`, so never kept once unused.
- * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page.
+ * `useOperatorTickets({ status }?)` reads one page; `useInfiniteOperatorTickets` page by page
+ * (`{ academy }` for one academy's, the workbench). `useInfiniteOperatorTenantRequests({ id })`
+ * pages one academy's request log (ACA-2445).
  */
 
 export {
+  useInfiniteOperatorTenantRequests,
   useInfiniteOperatorTickets,
   useOperatorJobs,
+  useOperatorLiveReleases,
   useOperatorReleases,
   useOperatorReplyTicketMutation as useOperatorReplyTicket,
   useOperatorResolveTicketMutation as useOperatorResolveTicket,
@@ -69,6 +73,18 @@ const opsAcademyInviteWrite: EndpointSpec = {
 
 export const useOperatorAcademyInvites = () =>
   useEndpointQuery(opsAcademyInvites, {}, (api) => api.operatorAcademyInvites());
+
+/**
+ * ACA-2135: the founding offer's places used / total and terms. Same resource as the invites, so
+ * issuing or revoking an invite (which takes or frees a place) refreshes it.
+ */
+const opsFoundingPlaces: EndpointSpec = {
+  resource: "opsAcademyInvites",
+  op: "get",
+  method: "GET",
+};
+export const useOperatorFoundingPlaces = () =>
+  useEndpointQuery(opsFoundingPlaces, {}, (api) => api.operatorFoundingPlaces());
 
 function useAcademyInviteWrite<I, O>(call: (api: AcademorixClient, input: I) => Promise<O>) {
   const api = useApi();

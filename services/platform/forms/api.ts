@@ -428,6 +428,7 @@ export const assignForm = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the published form's existence.
           const before = await withTenant(await getOrm(), a, async (em) => {
             const cur = await em.findOne(FormAssignmentRow, { target: req.target });
             const was = cur?.formKey ?? null;

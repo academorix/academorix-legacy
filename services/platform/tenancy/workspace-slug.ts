@@ -113,6 +113,7 @@ export const changeWorkspaceSlug = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the academy's own existence.
           const now = new Date();
           let before = "";
           const result = await withGlobal(await getOrm(), async (em) => {

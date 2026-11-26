@@ -1,0 +1,79 @@
+{
+  "service": "platform/person-registry",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "person_registry",
+      "summary": "The Academorix ID registry outside every tenant: issuing an ID with a salted date-of-birth hash and the home pointer, rate-limited lookups that answer found or not, family-consented link requests with a field allowlist, the read-through of a shared record, the family and academy views, and the 14-day link expiry.",
+      "pii": [
+        "Date of birth",
+        "Home pointer",
+        "Link request purpose (free text)",
+        "Lookup log",
+        "Shared record (read-through)"
+      ]
+    }
+  ],
+  "moves": [
+    {
+      "from": "registry.ts",
+      "to": "src/modules/person_registry/actions/registry.action.ts",
+      "purpose": "Declares the lookup, link-request, received-links and link-expiry endpoints together with the registry gate, the date-of-birth hash, the relations and academy-name lookups and the link row helpers the other files share."
+    },
+    {
+      "from": "links.ts",
+      "to": "src/modules/person_registry/services/link-handlers.service.ts",
+      "purpose": "Holds the handlers and input checks of the generated register, sent-links, decide and end endpoints, which run SQL on the transaction's entity manager and return the result and the audit line for the generated wrapper."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/database/seeders/demo-purge.seeder.ts",
+      "purpose": "Declares the internal endpoints that delete all of the registry's rows for the demo reset and the review tenant's rows for the App Store review refresh."
+    },
+    {
+      "from": "person-registry.test.ts",
+      "to": "src/__tests__/person-registry.test.ts",
+      "purpose": "Tests issuing an ID, lookup answers and rate limit, link requests with consent, approval, revoke, withdrawal and the 14-day expiry through the real endpoints."
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts",
+      "purpose": "Tests the order of the checks, writes and audit lines of the register, sent-links, decide and end endpoints and of the hand-written lookup and request, with their refusals."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that a requested or cancelled tenant erasure deletes nothing and that a due one removes that academy's links only, with a redelivery as a no-op."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests that before approval the requester sees no name or shared record, that only the granted fields are shared afterwards, and that a third academy gets not_found."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the registry holds exactly its three global tables and that none carries tenant RLS."
+    }
+  ],
+  "keep": [
+    "api.ts",
+    "audit-publish.ts",
+    "cache.ts",
+    "cron.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "lookups.ts",
+    "migrations/1_person_registry.up.sql",
+    "orm.ts",
+    "service.declaration.ts",
+    "support-recorder.ts",
+    "views.ts",
+    "wire.ts"
+  ],
+  "stubs": []
+}

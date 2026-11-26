@@ -11,7 +11,7 @@ import type {
  * scripts/site-ld.test.mjs loads this file directly. Only published, public site content:
  *
  *   home page       SportsOrganization, plus a SportsActivityLocation (a LocalBusiness) when the
- *                   first contact section has a street address
+ *                   first contact section has a street address (with a map link, `hasMap`)
  *   other pages     BreadcrumbList from the home page to the page
  *   events section  one SportsEvent per upcoming session, camp or trial
  *
@@ -53,6 +53,26 @@ function postalAddress(
     ...(a.postalCode ? { postalCode: a.postalCode } : {}),
     ...(a.country ? { addressCountry: a.country } : {}),
   };
+}
+
+/**
+ * A map search for a published address (street, city, region, postal code, country, in the
+ * visited language), as the location's `hasMap` (SEO-T08). Built only from what the academy
+ * published on its contact section; null without a street address. The Google Maps universal
+ * search URL: it opens the maps app on a phone and the web map elsewhere.
+ */
+export function mapLink(address: ReturnType<typeof postalAddress>): string | null {
+  if (!address) return null;
+  const query = [
+    address.streetAddress,
+    address.addressLocality,
+    address.addressRegion,
+    address.postalCode,
+    address.addressCountry,
+  ]
+    .filter((part): part is string => typeof part === "string" && !!part.trim())
+    .join(", ");
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 /**
@@ -98,6 +118,7 @@ export function academyLd(o: {
     ...(address ? { location: { "@id": locationId } } : {}),
   };
   if (!address) return [organization];
+  const map = mapLink(address);
   return [
     organization,
     {
@@ -108,6 +129,7 @@ export function academyLd(o: {
       url: o.url,
       ...(o.logo ? { image: o.logo } : {}),
       ...shared,
+      ...(map ? { hasMap: map } : {}),
       parentOrganization: { "@id": id },
     },
   ];

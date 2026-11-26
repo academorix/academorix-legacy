@@ -94,6 +94,18 @@ test("an academy with a street address is also a SportsActivityLocation", () => 
   assert.deepEqual(location.parentOrganization, { "@id": org["@id"] });
 });
 
+test("the location links a map search for its published address (SEO-T08)", () => {
+  const [, location] = academy([CONTACT]);
+  const url = new URL(location.hasMap);
+  assert.equal(url.origin + url.pathname, "https://www.google.com/maps/search/");
+  assert.equal(url.searchParams.get("api"), "1");
+  assert.equal(url.searchParams.get("query"), "12 Al Wasl Road, دبي, Dubai, 00000, AE");
+  // No street address: no location node, so no map link to a guessed place.
+  const nodes = academy([{ kind: "contact", city: { en: "Dubai" } }]);
+  assert.equal(nodes.length, 1);
+  assert.equal(nodes[0].hasMap, undefined);
+});
+
 test("missing details are left out, never empty; no address means no location node", () => {
   const nodes = academyLd({
     name: "A",

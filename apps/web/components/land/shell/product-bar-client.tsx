@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight, ChevronDown, Xmark } from "@gravity-ui/icons";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
+import { Drawer } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
@@ -125,6 +126,51 @@ export function ProductBarClient({
   return <Bar key={bar.href} bar={bar} copy={copy} pathname={pathname} />;
 }
 
+/** The sibling pages under the bar's name: the menu (desktop) and the bottom sheet (phone). */
+function SiblingLinks({
+  bar,
+  copy,
+  onPick,
+  label = true,
+}: {
+  bar: NavProductBar;
+  copy: ProductBarCopy;
+  onPick?: () => void;
+  label?: boolean;
+}) {
+  return (
+    <>
+      {label ? (
+        <span aria-hidden="true" className="lk-pbar-ml">
+          {bar.groupLabel}
+        </span>
+      ) : null}
+      <ul className="lk-pbar-mlist">
+        {bar.siblings.map((s) => (
+          <li key={s.href}>
+            {/* states: styled by `.lk-pbar-mi` in land.css (hover, pressed, focus, current) */}
+            <Link
+              aria-current={s.href === bar.href ? "page" : undefined}
+              className="lk-pbar-mi"
+              href={s.href}
+              onClick={onPick}
+            >
+              <span className="lk-pbar-tl">{s.name}</span>
+              {s.coming ? <Status kind="coming">{copy.coming}</Status> : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {/* states: styled by `.lk-pbar-mall` in land.css */}
+      <Link className="lk-pbar-mall" href={bar.seeAll.href} onClick={onPick}>
+        {bar.seeAll.name}
+        {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
+        <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
+      </Link>
+    </>
+  );
+}
+
 function Bar({
   bar,
   copy,
@@ -142,7 +188,8 @@ function Bar({
   const listRef = useRef<HTMLUListElement>(null);
   const nameRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
-  const sheet = useRef<HTMLDialogElement>(null);
+  /** The phone sibling sheet (a bottom Drawer). */
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
   const tone = useStageTone(navRef, stuck);
   const [open, setOpen] = useState<"siblings" | "more" | null>(null);
@@ -202,11 +249,10 @@ function Bar({
   // The slide between "under the header" and "at the top" animates only once the bar has settled
   // in its pinned place, so the move into it is never a transition.
   const [settled, setSettled] = useState(false);
+  // Letting go clears it while rendering, so a second pin never starts in its slid place.
+  if (!stuck && settled) setSettled(false);
   useEffect(() => {
-    if (!stuck) {
-      setSettled(false);
-      return;
-    }
+    if (!stuck) return;
     const f = requestAnimationFrame(() => requestAnimationFrame(() => setSettled(true)));
     return () => cancelAnimationFrame(f);
   }, [stuck]);
@@ -304,7 +350,7 @@ function Bar({
 
   const close = useCallback((focus?: "name" | "more") => {
     setOpen(null);
-    if (sheet.current?.open) sheet.current.close();
+    setSheetOpen(false);
     if (focus === "name") nameRef.current?.focus();
     if (focus === "more") moreRef.current?.focus();
   }, []);
@@ -331,7 +377,7 @@ function Bar({
   const toggleSiblings = () => {
     if (window.matchMedia(PHONE).matches) {
       // At phone width nothing floats: the siblings open as a bottom sheet.
-      sheet.current?.showModal();
+      setSheetOpen(true);
       return;
     }
     setOpen((o) => (o === "siblings" ? null : "siblings"));
@@ -343,38 +389,6 @@ function Bar({
   const foldedTopics = bar.topics.filter((t) => folded.includes(t.id ?? t.href ?? t.label));
   const help = bar.help?.href;
   const cta = bar.barCta;
-
-  const siblingLinks = (onPick?: () => void, label = true) => (
-    <>
-      {label ? (
-        <span aria-hidden="true" className="lk-pbar-ml">
-          {bar.groupLabel}
-        </span>
-      ) : null}
-      <ul className="lk-pbar-mlist">
-        {bar.siblings.map((s) => (
-          <li key={s.href}>
-            {/* states: styled by `.lk-pbar-mi` in land.css (hover, pressed, focus, current) */}
-            <Link
-              aria-current={s.href === bar.href ? "page" : undefined}
-              className="lk-pbar-mi"
-              href={s.href}
-              onClick={onPick}
-            >
-              <span className="lk-pbar-tl">{s.name}</span>
-              {s.coming ? <Status kind="coming">{copy.coming}</Status> : null}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {/* states: styled by `.lk-pbar-mall` in land.css */}
-      <Link className="lk-pbar-mall" href={bar.seeAll.href} onClick={onPick}>
-        {bar.seeAll.name}
-        {/* rtl-physical: mirrored with rtl:-scale-x-100 */}
-        <ArrowRight aria-hidden="true" className="rtl:-scale-x-100" />
-      </Link>
-    </>
-  );
 
   return (
     <>
@@ -439,7 +453,7 @@ function Bar({
               </Status>
             ) : null}
             <div className="lk-pbar-menu" hidden={open !== "siblings"} id={menuId}>
-              {siblingLinks(() => close())}
+              <SiblingLinks bar={bar} copy={copy} onPick={() => close()} />
             </div>
           </span>
 
@@ -547,7 +561,7 @@ function Bar({
                 href={cta.href}
                 size="sm"
                 track="cta.pbar.primary"
-                variant={others ? "outline" : "primary"}
+                variant={others ? "secondary" : "primary"}
                 volt={false}
               >
                 {cta.label}
@@ -557,30 +571,20 @@ function Bar({
         </div>
       </nav>
 
-      <dialog
-        ref={sheet}
-        aria-label={bar.groupLabel}
-        className="lk-pbar-sheet"
-        onClick={(e) => {
-          if (e.target === e.currentTarget) close("name");
-        }}
-        onClose={() => nameRef.current?.focus()}
-      >
-        <div className="lk-pbar-sheet-in">
-          <div className="lk-pbar-sheet-head">
-            <span className="lk-pbar-ml">{bar.groupLabel}</span>
-            <button
-              aria-label={pbar.close}
-              className="lk-pbar-x"
-              type="button"
-              onClick={() => close("name")}
-            >
-              <Xmark aria-hidden="true" />
-            </button>
-          </div>
-          {siblingLinks(() => close(), false)}
-        </div>
-      </dialog>
+      <Drawer.Backdrop isOpen={sheetOpen} onOpenChange={setSheetOpen}>
+        <Drawer.Content placement="bottom">
+          <Drawer.Dialog className="lk-pbar-sheet">
+            <Drawer.Handle />
+            <Drawer.CloseTrigger aria-label={pbar.close} />
+            <Drawer.Header>
+              <Drawer.Heading className="lk-pbar-ml">{bar.groupLabel}</Drawer.Heading>
+            </Drawer.Header>
+            <Drawer.Body className="lk-pbar-sheet-in">
+              <SiblingLinks bar={bar} copy={copy} label={false} onPick={() => close()} />
+            </Drawer.Body>
+          </Drawer.Dialog>
+        </Drawer.Content>
+      </Drawer.Backdrop>
     </>
   );
 }

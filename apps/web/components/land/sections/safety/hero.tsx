@@ -46,7 +46,7 @@ export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
                       key={c.href + c.label}
                       href={c.href}
                       size="lg"
-                      variant={c.variant === "primary" ? "primary" : "outline"}
+                      variant={c.variant === "primary" ? "primary" : "secondary"}
                     >
                       {c.label}
                     </Cta>

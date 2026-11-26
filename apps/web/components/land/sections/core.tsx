@@ -107,7 +107,9 @@ export function Hero({ section, site }: SectionProps<HeroSection>) {
                   href={c.href}
                   size="lg"
                   variant={
-                    c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
+                    c.variant === "tertiary"
+                      ? "ghost"
+                      : (c.variant ?? (i ? "secondary" : "primary"))
                   }
                 >
                   {c.label}
@@ -318,7 +320,7 @@ export function FaqBlock({ section }: SectionProps<FaqSection>) {
  * `cta` — the closing band (board LandCtaBand; the kit's cta snippets), the last section before the
  * footer: words on the start side (eyebrow, a display line with one word on the lime slab, one
  * sentence), the actions on the end side (the page's one lime action, then the second as an
- * outline button, or a quiet link when the second action is `variant: "tertiary"`, as Oversight's
+ * flat secondary button, or a quiet link when the second action is `variant: "tertiary"`, as Oversight's
  * "How Oversight handles data") with the fine print under them (a fact only), the small speed bars
  * in the corner and a hairline texture on the lean. Light by default; `tone: "night"` draws it on
  * night (dark pages, or a page with no other dark band). Stacked on a phone. "Start free trial" is
@@ -351,7 +353,7 @@ export function CtaBand({ section }: SectionProps<CtaSection>) {
           {section.secondary?.variant === "tertiary" ? (
             <More href={section.secondary.href}>{section.secondary.label}</More>
           ) : section.secondary ? (
-            <Cta block href={section.secondary.href} size="lg" variant="outline">
+            <Cta block href={section.secondary.href} size="lg" variant="secondary">
               {section.secondary.label}
             </Cta>
           ) : null}

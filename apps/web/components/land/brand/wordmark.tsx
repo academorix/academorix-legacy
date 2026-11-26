@@ -23,6 +23,7 @@ export function Wordmark({
   if (locale === "ar") {
     return (
       <svg
+        // words-ok: the brand name in its Arabic wordmark, the fallback when no title is given
         aria-label={title ?? "أكاديموريكس"}
         className={className}
         role="img"
@@ -40,6 +41,7 @@ export function Wordmark({
   }
   return (
     <svg
+      // words-ok: the brand name, the fallback when no title is given
       aria-label={title ?? "Academorix"}
       className={className}
       // The wordmark is Latin artwork: on /ar the inherited `direction: rtl` would anchor the
@@ -73,6 +75,7 @@ export function Wordmark({
         x="120"
         y="49"
       >
+        {/* words-ok: the wordmark artwork, the brand name set in type */}
         ACADEMORIX
       </text>
     </svg>

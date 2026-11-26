@@ -4,10 +4,11 @@
  * The directory's filter panel and cards (client island): search by name or line, one category,
  * live or coming. The server renders the unfiltered list (every category, every card) and the
  * first paint never changes size: filtering only hides cards and categories after a visitor acts.
- * Categories are buttons that set the filter; the select mirrors them (the phone shows the select,
- * the panel list is for wide screens, as the board draws it).
+ * Categories are a library list box with one choice that sets the filter; the searchable picker
+ * mirrors them (the phone shows the picker, the panel list is for wide screens, as the board draws it).
  */
-import { ChevronDown, Magnifier } from "@gravity-ui/icons";
+import { Segment } from "@heroui-pro/react/segment";
+import { Label, ListBox, SearchField } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useId, useMemo, useState } from "react";
 
@@ -24,6 +25,7 @@ import {
   type IntegrationCategory,
   type IntegrationStatus,
 } from "./catalogue";
+import { CategoryPicker } from "./category-picker";
 import { ProviderCell, categoryName, entryWords, fill } from "./parts";
 
 type StatusFilter = "all" | IntegrationStatus;
@@ -73,63 +75,72 @@ export function DirectoryFilter({
         <h2 className="ig-side-t" id={`${uid}-view`}>
           {section.viewTitle}
         </h2>
-        <label className="ig-search">
-          <Magnifier aria-hidden="true" />
-          <span className="sr-only">{section.searchLabel}</span>
-          <input
-            autoComplete="off"
-            onChange={(ev) => setQuery(ev.target.value)}
-            placeholder={section.searchLabel}
-            type="search"
-            value={query}
-          />
-        </label>
-        <label className="ig-sel">
-          <span className="sr-only">{section.categoryLabel}</span>
-          <select
-            onChange={(ev) => setCategory(ev.target.value as IntegrationCategory | "all")}
-            value={category}
-          >
-            <option value="all">{section.allCategories}</option>
-            {INTEGRATION_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {categoryName(words, c)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown aria-hidden="true" />
-        </label>
-        <div aria-label={section.statusLabel} className="ig-seg" role="group">
+        <SearchField
+          aria-label={section.searchLabel}
+          autoComplete="off"
+          fullWidth
+          value={query}
+          onChange={setQuery}
+        >
+          <Label className="sr-only">{section.searchLabel}</Label>
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={section.searchLabel} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+        <CategoryPicker
+          emptyLabel={section.empty.title}
+          label={section.categoryLabel}
+          onChange={(id) => setCategory(id as IntegrationCategory | "all")}
+          options={[
+            { id: "all", label: section.allCategories },
+            ...INTEGRATION_CATEGORIES.map((c) => ({ id: c, label: categoryName(words, c) })),
+          ]}
+          value={category}
+        />
+        <Segment
+          aria-label={section.statusLabel}
+          className="w-full"
+          selectedKey={status}
+          size="sm"
+          onSelectionChange={(k) => setStatus(k as StatusFilter)}
+        >
           {statusOptions.map((o) => (
-            <button
-              key={o.value}
-              aria-pressed={status === o.value}
-              className="ig-seg-b"
-              onClick={() => setStatus(o.value)}
-              type="button"
-            >
+            <Segment.Item key={o.value} id={o.value}>
               {o.label}
-            </button>
+            </Segment.Item>
           ))}
-        </div>
-        <nav aria-label={section.categoriesLabel} className="ig-cats">
+        </Segment>
+        <ListBox
+          aria-label={section.categoriesLabel}
+          className="ig-cats"
+          disallowEmptySelection
+          selectedKeys={new Set([category])}
+          selectionMode="single"
+          onSelectionChange={(keys) => {
+            const k = keys === "all" ? null : [...keys][0];
+            if (k !== null && k !== undefined) setCategory(k as IntegrationCategory | "all");
+          }}
+        >
           {(["all", ...INTEGRATION_CATEGORIES] as const).map((c) => (
-            <button
+            <ListBox.Item
               key={c}
-              aria-pressed={category === c}
-              className="ig-cat"
-              onClick={() => setCategory(c)}
-              type="button"
+              id={c}
+              textValue={c === "all" ? section.allCategories : categoryName(words, c)}
             >
-              <span>{c === "all" ? section.allCategories : categoryName(words, c)}</span>
-              <span className="n">
+              <span className="min-w-0 flex-1">
+                {c === "all" ? section.allCategories : categoryName(words, c)}
+              </span>
+              <span className="text-sm text-muted tabular-nums">
                 {c === "all"
                   ? INTEGRATION_DIRECTORY.length
                   : INTEGRATION_DIRECTORY.filter((e) => e.category === c).length}
               </span>
-            </button>
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
           ))}
-        </nav>
+        </ListBox>
         <div className="ig-help">
           <b>{section.help.title}</b>
           <span>{section.help.body}</span>

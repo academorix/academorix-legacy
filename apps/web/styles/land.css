@@ -20,7 +20,7 @@
     2  Type ............... .ld-eyebrow .ld-hero-t .ld-display .ld-h1 .ld-h2 .ld-h3 .ld-h4 .ld-lead .ld-body
                             .ld-small .ld-fine .ld-label .ld-hl .ld-ph
     3  Actions ............ .ld-actions .ld-more
-    4  Header and menu .... .ld-header .ld-menu .ld-mega .ld-mcol .ld-mlink .ld-fcard
+    4  Header and menu .... .ld-header .ld-mega .ld-mcol .ld-mlink .ld-fcard
     5  Footer ............. .ld-footer .ld-fcols .ld-fcol .ld-legal
     6  Hero bands ......... .ld-hero .ld-slab .ld-bars .ld-rule
     7  Product shots ...... .ld-shot .ld-browser .ld-bbar .ld-url .ld-screen .ld-device .ld-detail
@@ -122,8 +122,6 @@
   --overlay: oklch(0.235 0.008 125);
   --muted: oklch(0.76 0.005 125);
   --default: oklch(0.32 0.008 125);
-  --field-background: oklch(0.215 0.008 125);
-  --field-border: oklch(0.58 0.006 125);
   --border: oklch(0.39 0.008 125);
   --separator: oklch(0.3 0.008 125);
   --field-placeholder: oklch(
@@ -148,8 +146,8 @@
    band is the exception in dark: it is drawn as a lifted `surface` panel with a `border` hairline (the
    card studio's gradient stays inside it).
    Not panels: a hero (the header and the hero are one surface, PAGE-TYPES 11), the first section
-   of a page, and the Oversight / Enterprise bands: those are dark pages by rule, every band is
-   the ground itself, so there is nothing to float on.
+   of a page, and the Oversight / Enterprise bands (`.ov-sec`, `.en-band`): each is the page's
+   ground itself, in the visitor's theme (ACA-2328); their one inverse stage is a panel.
    The header (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
    context (overflow: clip does not make one), so panels scroll under them. The stuck header reads
    the tone of the panel under it (shell/stage-tone.ts); between two panels it reads the page ground.
@@ -501,52 +499,6 @@
     padding-inline: var(--ld-gutter);
     max-width: calc(var(--ld-wrap) + 2 * var(--ld-gutter));
     margin-inline: auto;
-  }
-  .ld-menu {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .ld-menu > * {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-    font: 500 15px/1 var(--font-sans);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .ld-menu > * svg {
-    width: 14px;
-    height: 14px;
-    color: var(--muted);
-    transition: transform 160ms ease-out;
-  }
-  .ld-menu > :is(:hover, .on, [aria-expanded="true"], [aria-current="page"]) {
-    background: var(--default);
-  }
-  .ld-menu > :is(.on, [aria-expanded="true"], [aria-current="page"]) {
-    font-weight: 600;
-  }
-  /* AI is a branded item: the brand tint, never the grey box */
-  .ld-menu > .ai:is(:hover, [aria-current="page"]) {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-  }
-  .ld-menu > [aria-expanded="true"] svg {
-    transform: rotate(180deg);
-  }
-  .ld-menu > :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  [lang="ar"] .ld-menu > * {
-    font-family: var(--font-arabic);
   }
   /* A mega menu is a full-width panel docked to the header's bottom edge, over the page; its
      content sits on the header's container grid (docs/standards/ui.md, "where menus open"). */
@@ -1206,14 +1158,17 @@
     height: auto;
     border-radius: inherit;
   }
-  .fr-cap {
+  /* the caption under a shot or a photo: one short sentence */
+  .fr-cap,
+  .ld-cap {
     display: flex;
     align-items: flex-start;
     gap: 8px;
     font: 400 14px/1.45 var(--font-sans);
     color: var(--muted);
   }
-  .fr-cap::before {
+  .fr-cap::before,
+  .ld-cap::before {
     content: "";
     width: 4px;
     height: 12px;
@@ -1229,23 +1184,6 @@
     z-index: 2;
     top: 12px;
     inset-inline-end: 12px;
-  }
-  /* the caption under a shot or a photo: one short sentence */
-  .ld-cap {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font: 400 14px/1.45 var(--font-sans);
-    color: var(--muted);
-  }
-  .ld-cap::before {
-    content: "";
-    width: 4px;
-    height: 12px;
-    margin-top: 4px;
-    background: var(--mark);
-    transform: skewX(var(--lean));
-    flex: none;
   }
   [lang="ar"] .ld-cap {
     font-family: var(--font-arabic);
@@ -1497,7 +1435,9 @@
     font: italic 800 28px/1 var(--font-display);
     text-transform: uppercase;
   }
-  [lang="ar"] .ld-plan-n {
+  [lang="ar"] .ld-plan-n,
+  [lang="ar"] .ld-compare thead th,
+  [lang="ar"] .mod-sec.is-bold .mod-case-t .ld-h2 {
     font-family: var(--font-arabic-display);
     font-style: normal;
     line-height: 1.3;
@@ -1555,11 +1495,6 @@
     text-transform: uppercase;
     border-block-end: 1px solid var(--border);
   }
-  [lang="ar"] .ld-compare thead th {
-    font-family: var(--font-arabic-display);
-    font-style: normal;
-    line-height: 1.3;
-  }
   .ld-compare tbody th {
     font-weight: 500;
   }
@@ -1580,7 +1515,8 @@
     font-size: 13.5px;
     white-space: nowrap;
   }
-  .ld-yes svg {
+  .ld-yes svg,
+  .dt-sync td:nth-child(2) svg {
     width: 16px;
     height: 16px;
     color: var(--mark);
@@ -1873,9 +1809,11 @@
 
   /* ── 14b · overlays (docs/standards/ui.md, "Overlays") ─────────────────────────────────────────────
      Every dialog, drawer, focus modal and search opens over the scrim: the page colour at 55% with a
-     6px blur. A native <dialog> opened with showModal() gets it here (and makes the page inert,
-     closes on Escape and returns focus by itself); anything else uses .ld-scrim behind its panel. */
+     6px blur. The library's Modal and Drawer (React Aria: inert page, Escape, focus return) and any
+     native <dialog> opened with showModal() get it here; anything else uses .ld-scrim behind its panel. */
   dialog::backdrop,
+  .modal__backdrop,
+  .drawer__backdrop,
   .ld-scrim {
     background: color-mix(in oklch, var(--background) 55%, transparent);
     /* unprefixed only: the minifier drops one of a prefixed pair (see .ld-header) */
@@ -1934,7 +1872,6 @@
     }
   }
   /* pressed: one step further than hover; buttons and pressable cards give a little */
-  .ld-menu > :active,
   .ld-mlink:active,
   a.ld-chip:active,
   button.ld-chip:active {
@@ -1943,8 +1880,7 @@
   .ld-faq-q:active {
     opacity: 0.8;
   }
-  .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
-  dialog :where(.button):active {
+  .ld-page :where(a.ld-feat, a.ld-fcard):active {
     transform: scale(0.98);
   }
   a.ld-feat:active {
@@ -1960,12 +1896,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
-    dialog :where(.button):active {
+    .ld-page :where(a.ld-feat, a.ld-fcard):active {
       transform: none;
     }
     .ld-more svg,
-    .ld-menu > * svg,
     .ld-faq-q svg,
     a.ld-feat {
       transition: none;
@@ -2038,22 +1972,12 @@
   .ld-annc-more:active {
     opacity: 0.8;
   }
+  /* the close is a library icon button: only its place is ours */
   .ld-annc-x {
     position: absolute;
     top: 50%;
     inset-inline-end: 12px;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    margin-top: -18px;
-    border-radius: var(--radius);
-    color: var(--foreground);
-    transition: background-color 140ms ease-out;
-  }
-  .ld-annc-x svg {
-    width: 16px;
-    height: 16px;
+    translate: 0 -50%;
   }
   /* on a phone the sentence drops (screen readers still read it) and the link carries the message */
   @media (max-width: 767px) {
@@ -2079,9 +2003,6 @@
     }
     .ld-annc-x {
       inset-inline-end: 4px;
-      width: 44px;
-      height: 44px;
-      margin-top: -22px;
     }
   }
 
@@ -2091,9 +2012,6 @@
   }
   .lk-head .ld-header-in {
     gap: 24px;
-  }
-  .lk-head .ld-menu {
-    margin-inline-start: 8px;
   }
   /* the header's lime action steps down to outline: same box in both steps (no layout shift) */
   .lk-head-cta {
@@ -2613,12 +2531,18 @@
   }
   /* row: the phone menu's taller row after Pricing */
   .lk-ovs-card.row {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     min-height: 72px;
     padding: 12px;
     background: var(--surface-secondary);
+  }
+  /* the chip sits under the words, so the words keep the row's width on a phone */
+  .lk-ovs-card.row .lk-ovs-chip {
+    grid-column: 2;
+    justify-self: start;
   }
   .lk-ovs-card.row .lk-ovs-b {
     font-size: 13px;
@@ -2667,6 +2591,11 @@
   }
   .lk-ovs-link {
     gap: 6px;
+  }
+  @media (hover: hover) {
+    .lk-ovs-card:hover {
+      background: var(--surface-secondary);
+    }
   }
   .lk-ovs-card:focus-visible {
     outline: 2px solid var(--focus);
@@ -2871,17 +2800,11 @@
     text-decoration: none;
     white-space: nowrap;
   }
+  /* the current topic is lit (ui.md C2): the accent tint all over, bold, flat; no bar or underline */
   .lk-pbar-t[aria-current]:not([aria-current="false"]) {
-    color: var(--foreground);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
     font-weight: 600;
-  }
-  .lk-pbar-t[aria-current]:not([aria-current="false"])::after {
-    content: "";
-    position: absolute;
-    inset-inline: 10px;
-    bottom: calc((36px - var(--lk-pbar-h)) / 2);
-    height: 2px;
-    background: var(--mark);
   }
   .lk-pbar-t .ld-st,
   .lk-pbar-mi .ld-st {
@@ -2995,9 +2918,6 @@
     color: var(--accent-soft-foreground);
     font-weight: 600;
   }
-  .lk-pbar-mi[aria-current]:not([aria-current="false"])::before {
-    background: var(--mark);
-  }
   .lk-pbar-mi .ld-st {
     margin-inline-start: auto;
   }
@@ -3036,61 +2956,21 @@
   :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall):active {
     background: var(--surface-tertiary);
   }
-  :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall, .lk-pbar-x):focus-visible {
+  :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall):focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
-  /* the phone's sibling sheet (nothing floats at phone width) */
-  .lk-pbar-sheet {
-    width: 100%;
-    max-width: 100%;
-    max-height: 85dvh;
-    margin: auto 0 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--overlay);
-    color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
-  }
+  /* the phone's sibling sheet (nothing floats at phone width): a library bottom Drawer
+     (product-bar-client.tsx); the box, handle, close button, scrim and corners are the library's */
   .lk-pbar-sheet-in {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 6px var(--ld-gutter) max(16px, env(safe-area-inset-bottom));
-  }
-  .lk-pbar-sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
+    padding-block-end: env(safe-area-inset-bottom);
   }
   .lk-pbar-sheet .lk-pbar-mi {
     min-height: 48px;
     font-size: 15px;
-  }
-  .lk-pbar-x {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-inline-end: -10px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-  }
-  .lk-pbar-x svg {
-    width: 18px;
-    height: 18px;
-  }
-  .lk-pbar-x:active {
-    background: var(--surface-tertiary);
-  }
-  @media (hover: hover) {
-    .lk-pbar-x:hover {
-      background: var(--default);
-    }
   }
   /* phone: one row; the name is a picker, the topics scroll sideways under a fade; no lime */
   @media (max-width: 767px) {
@@ -3141,9 +3021,6 @@
     }
     .lk-pbar-t {
       height: 44px;
-    }
-    .lk-pbar-t[aria-current]:not([aria-current="false"])::after {
-      bottom: calc((44px - var(--lk-pbar-h)) / 2);
     }
     .lk-pbar-help,
     .lk-pbar-more-wrap,
@@ -3551,28 +3428,6 @@
     background: var(--mark);
     opacity: 0;
   }
-  .lk-next-card.is-next {
-    align-items: flex-end;
-    text-align: end;
-  }
-  .lk-next-card.is-next::before {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-  .lk-next-dir {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 600 12px/1.2 var(--font-sans);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .lk-next-dir svg {
-    width: 14px;
-    height: 14px;
-    color: var(--mark);
-  }
   .lk-next-card b {
     font: 600 20px/1.25 var(--font-sans);
   }
@@ -3637,7 +3492,7 @@
 /* ── the lime closing slab (PAGE-TYPES 11 and 18) ───────────────────────────────────────────────────
    Unlayered, because it re-scopes theme tokens and the brand's .dark tokens are unlayered too. Inside
    the slab the page is ink on lime in both themes: the primary Cta (a lime button everywhere else)
-   becomes the ink button, the outline button an ink ring, the marked word an ink bar with chalk
+   becomes the ink button, the flat secondary button a 12% ink tint, the marked word an ink bar with chalk
    letters, the eyebrow slash ink. The header's action is outline while a slab is on screen
    (shell/volt.ts). A `.dark` tone on the band changes nothing: the slab is lime in both themes. */
 .lk-cta,
@@ -3654,6 +3509,12 @@
   --mark: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--chalk);
+  /* L19: the band re-sets the key's face, its text and its ledge: ink on lime 16:1, chalk on ink 18:1,
+     the ink ledge against the lime band 16:1, the same in both themes (the slab is lime in both). */
+  --key-edge: var(--ink);
+  --accent-soft-foreground: var(
+    --ink
+  ); /* the flat secondary button's label: chalk in dark was 1.4:1 on lime */
   --keyline: var(--ink);
   --border: var(--ink);
   --field-border: var(--ink);
@@ -3698,4 +3559,15 @@
   --danger-soft-foreground: oklch(0.43 0.13 25);
   --accent-soft: oklch(0.95 0.08 130);
   --accent-soft-foreground: var(--volt-900);
+  /* the focus ring is lime in dark: lime on a lime hero cannot be seen, so it is ink here (ui 5g.10) */
+  --focus: var(--ink);
+}
+
+/* The briefing form's white card on the lime slab: the card's own `.light` scope (unlayered) puts the
+   lime accent back, which overrode the ink accent of `.ov-slab .ov-form` (oversight.css, layered), so
+   the selected radio card's ring and check were lime on white (1.2:1). The ink accent again. */
+.ov-slab .ov-form.light {
+  --accent: var(--ink);
+  --accent-foreground: var(--chalk);
+  --key-edge: var(--ink);
 }

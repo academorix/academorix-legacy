@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * When a carousel on the AI page may move on by itself (docs/standards/ui.md, Carousels): never under
+ * When a carousel on the AI page may move on by itself (docs/standards/ui.md 5g.11, Carousels): never under
  * reduced motion, and never while keyboard focus is inside it, it is off screen, the tab is hidden or
- * the person pressed Pause (a tap on a phone counts as Pause). A mouse resting over it does not stop
- * it (owner, 15 Nov: the progress must keep moving); a click on a tab or step is a choice, not a pause. The progress bar of the current tab is a CSS animation
- * whose play state follows `running`; its end moves the carousel on, so the bar and the change can
- * never disagree.
+ * the person pressed Pause (a tap on a phone counts as Pause). A mouse resting over it holds it while
+ * it rests there (ui.md 5g.11, "pauses on hover", asked for again in follow-up 49; the owner's 15 Nov note
+ * said it kept moving); a click on a tab or step is a choice, not a pause. The carousel
+ * waits its hold time (a timer) only while `running` is true and moves on when it ends.
  */
 import { useEffect, useState, type RefObject } from "react";
 
@@ -16,6 +16,7 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
   const [onScreen, setOnScreen] = useState(false);
   const [visible, setVisible] = useState(true);
   const [playing, setPlaying] = useState(true);
+  const [hover, setHover] = useState(false);
 
   useEffect(() => {
     const el = root.current;
@@ -24,7 +25,7 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     const onMotion = () => setReduced(mq.matches);
     onMotion();
     mq.addEventListener("change", onMotion);
-    // On a phone, a tap on the carousel pauses it (docs/standards/ui.md 5g.2); a scroll does not.
+    // On a phone, a tap on the carousel pauses it (docs/standards/ui.md 5g.2, phone layouts); a scroll does not.
     let down: { x: number; y: number } | null = null;
     const touch = (e: PointerEvent) => {
       down = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
@@ -36,6 +37,10 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     // Keyboard focus only: a mouse click focuses a tab too, and must not freeze the carousel.
     const fin = () => setFocus(Boolean(el.querySelector(":focus-visible")));
     const fout = () => requestAnimationFrame(fin);
+    const enter = (e: PointerEvent) => e.pointerType === "mouse" && setHover(true);
+    const leave = () => setHover(false);
+    el.addEventListener("pointerenter", enter);
+    el.addEventListener("pointerleave", leave);
     el.addEventListener("pointerdown", touch);
     el.addEventListener("pointerup", tap);
     el.addEventListener("focusin", fin);
@@ -48,6 +53,8 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     document.addEventListener("visibilitychange", onVis);
     return () => {
       mq.removeEventListener("change", onMotion);
+      el.removeEventListener("pointerenter", enter);
+      el.removeEventListener("pointerleave", leave);
       el.removeEventListener("pointerdown", touch);
       el.removeEventListener("pointerup", tap);
       el.removeEventListener("focusin", fin);
@@ -64,6 +71,6 @@ export function useAutoplay(root: RefObject<HTMLElement | null>) {
     playing,
     setPlaying,
     /** Whether the current progress bar is moving now. */
-    running: playing && !reduced && !focus && onScreen && visible,
+    running: playing && !reduced && !focus && !hover && onScreen && visible,
   };
 }

@@ -94,7 +94,7 @@ export function DemoDoneIntro({
         </ol>
       </div>
       <Actions>
-        <Cta href={done.primary.href} size="lg" track="demo.done.explore" variant="outline">
+        <Cta href={done.primary.href} size="lg" track="demo.done.explore" variant="secondary">
           {done.primary.label}
         </Cta>
         <More href={done.more.href} track="demo.done.setup">
@@ -156,7 +156,7 @@ export function DemoAckEmail({
                 ))}
               </ol>
               {info.reference ? (
-                <span className="flex items-center gap-3 rounded-(--radius) bg-surface-secondary px-3.5 py-2.5 text-[14px]">
+                <span className="flex items-center gap-3 rounded-(--radius-lg) bg-surface-secondary px-3.5 py-2.5 text-[14px]">
                   <span className="text-muted">{ack.reference}</span>
                   <b className="font-mono" dir="ltr">
                     {info.reference}

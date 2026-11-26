@@ -1,8 +1,8 @@
 /**
  * New section types of the "orgs" area of the 2026-11 redesign: the Enterprise page
- * (`/enterprise`, boards LandEnterprise v2 P1–P3 and PhoneP1–P4, canvas v43), a dark page for academy
- * groups, federations and authorities. Each is `{ _type, _key, ...fields }` extending `SectionBase`;
- * mirrored in `apps/studio/schemaTypes/sections/land/orgs.ts` and drawn by
+ * (`/enterprise`, boards LandEnterprise v2 P1–P3 and PhoneP1–P4, canvas v43), in the visitor's
+ * theme (ACA-2328), for academy groups, federations and authorities. Each is
+ * `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/orgs.ts` and drawn by
  * `apps/web/components/land/sections/orgs/`.
  *
  * Every word is here; numbers that live in code (plan capacity, prices, the data region) are filled

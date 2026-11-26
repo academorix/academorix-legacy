@@ -9,11 +9,11 @@ import { cn } from "@heroui/styles";
 import type { GrowListSection, GrowSplitSection, GrowWorksSection } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { More } from "../../kit/base";
+import { More, Section } from "../../kit/base";
 import { motion } from "../../kit/motion";
 import { CheckList, Figure, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
-import { Band, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts";
+import { BAND, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 
 /* -------------------------------------------------------------------------------- split */
 
@@ -123,7 +123,7 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
 
   if (stack)
     return (
-      <Band section={section}>
+      <Section {...BAND} section={section}>
         <div className="tg-stack-head">
           <div className="flex flex-col items-start gap-5">
             {head}
@@ -148,11 +148,11 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
             ))}
           </div>
         ) : null}
-      </Band>
+      </Section>
     );
 
   return (
-    <Band section={section} className={cn("tg-split", bleed && "is-bleed")}>
+    <Section {...BAND} section={section} className={cn("tg-split", bleed && "is-bleed")}>
       <div className={cn("mod-split-g tg-split-g", section.flip && "is-flip")}>
         <div className={cn("mod-split-t tg-split-t", pain && provides && "has-rule")}>
           {head}
@@ -167,7 +167,7 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
         </div>
         {scene}
       </div>
-    </Band>
+    </Section>
   );
 }
 
@@ -176,7 +176,7 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
 export function GrowList({ section, site }: SectionProps<GrowListSection>) {
   const settings = site.settings;
   return (
-    <Band className="tg-list" section={section}>
+    <Section {...BAND} className="tg-list" section={section}>
       <div className="tg-list-g">
         <div className="flex flex-col items-start gap-5">
           <GrowLabel settings={settings} status={section.status}>
@@ -205,7 +205,7 @@ export function GrowList({ section, site }: SectionProps<GrowListSection>) {
           ))}
         </ul>
       </div>
-    </Band>
+    </Section>
   );
 }
 
@@ -214,7 +214,8 @@ export function GrowList({ section, site }: SectionProps<GrowListSection>) {
 export function GrowWorks({ section, site }: SectionProps<GrowWorksSection>) {
   const id = sectionId(section);
   return (
-    <Band
+    <Section
+      {...BAND}
       className="tg-works-band"
       label={section.title}
       section={{ ...section, title: undefined }}
@@ -234,6 +235,6 @@ export function GrowWorks({ section, site }: SectionProps<GrowWorksSection>) {
           ))}
         </ul>
       </div>
-    </Band>
+    </Section>
   );
 }

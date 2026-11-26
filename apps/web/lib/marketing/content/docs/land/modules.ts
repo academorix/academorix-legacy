@@ -45,7 +45,7 @@
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.
  */
-import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "@academorix/domain";
+import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
@@ -706,7 +706,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "Tap to Pay and the desktop app",
-          body: "Card payments on the phone, and a desktop app that prints badges and receipts, are on the way.",
+          body: "Card payments on the phone, and a desktop app that prints badges and receipts, are included.",
           shot: shot(
             "front-desk-approvals-3",
             1332,
@@ -1439,7 +1439,7 @@ const STAFF: PageDoc = {
   seo: {
     title: "Staff and workforce",
     description:
-      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists, the duty rota and inventory follow after launch.",
+      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
   },
   sections: [
     {
@@ -1449,7 +1449,7 @@ const STAFF: PageDoc = {
       title: "Is this coach cleared today?",
       titleMark: "cleared today",
       markStyle: "slab",
-      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists, the duty rota and inventory follow after launch.",
+      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
       ctas: [DEMO, { label: "See credentials and photos", href: "#credentials-and-verification" }],
       shot: shot(
         "staff-hero",

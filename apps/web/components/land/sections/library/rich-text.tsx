@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PortableText, type PortableTextComponents } from "next-sanity";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
@@ -67,6 +68,9 @@ export function RichText({
   );
 }
 
+/** Renders a block's children as they are, with no wrapper (module scope, so it is one stable component). */
+const passthrough = ({ children }: { children?: ReactNode }) => children;
+
 /** One block's words inline (a playbook task inside its label): links and emphasis, no paragraph. */
 export function RichInline({
   value,
@@ -82,12 +86,9 @@ export function RichInline({
     <PortableText
       components={{
         ...base,
-        block: { normal: ({ children }) => <>{children}</> },
-        list: {
-          bullet: ({ children }) => <>{children}</>,
-          number: ({ children }) => <>{children}</>,
-        },
-        listItem: ({ children }) => <>{children}</>,
+        block: { normal: passthrough },
+        list: { bullet: passthrough, number: passthrough },
+        listItem: passthrough,
       }}
       value={value.map((b) => ({
         ...b,

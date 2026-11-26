@@ -771,7 +771,7 @@
     gap: 0.85em;
     padding: 1.3em 1.2em 1.1em;
   }
-  .pc-bk h4 {
+  .pc-bk h3 {
     margin: 0;
     font: italic 900 1.9em / 1 var(--font-display);
     text-transform: uppercase;
@@ -961,7 +961,7 @@
   }
 
   /* Arabic: the display face is upright and never upper-cased */
-  :lang(ar) .pc :is(.pc-fig b, .pc-tier, .pc-plate b, .pc-bk h4, .pc-bk .pc-li b, .pc-stats b) {
+  :lang(ar) .pc :is(.pc-fig b, .pc-tier, .pc-plate b, .pc-bk h3, .pc-bk .pc-li b, .pc-stats b) {
     font-style: normal;
     text-transform: none;
   }

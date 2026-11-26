@@ -8,12 +8,13 @@
  * ticks that device there. Styled in-house: the official badges need the stores' artwork.
  */
 import { LogoApple, LogoGooglePlay } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
 import type { UiLabels } from "@/lib/marketing/content";
 import { BETA_PLATFORM_EVENT } from "@/lib/marketing/store-link";
 
+import { Cta } from "../../kit/cta";
 import { useNewTabLabel } from "../../kit/link";
 import { motion } from "../../kit/motion";
 
@@ -154,20 +155,15 @@ export function NotifyLink({
   size?: "md" | "lg";
 }) {
   return (
-    <a
-      className={cn(
-        buttonVariants({ variant: primary ? "primary" : "outline", size }),
-        "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        primary && "shadow-[0_0_0_1.5px_var(--keyline)]",
-        size === "lg" && "h-12 px-5 text-base",
-      )}
-      data-cta={`download.notify.${platform}`}
-      data-volt={primary ? "" : undefined}
+    <Cta
       href={BETA_ANCHOR}
+      size={size}
+      track={`download.notify.${platform}`}
+      variant={primary ? "primary" : "secondary"}
       onClick={pick(platform)}
     >
       {icon}
       {children}
-    </a>
+    </Cta>
   );
 }

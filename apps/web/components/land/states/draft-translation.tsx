@@ -46,6 +46,7 @@ export async function DraftTranslation({
       </div>
       <div aria-hidden="true" className="st-pair">
         <div className="st-doc live">
+          {/* words-ok: language code in the aria-hidden pair art */}
           <span className="code">EN</span>
           <i />
           <i />

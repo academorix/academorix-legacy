@@ -117,7 +117,7 @@ function RunFace({
       </span>
       <b className="ao-pw-t1">{run.title}</b>
       <span className="ao-pw-mu">
-        {run.people} {run.peopleWord} · {run.net} net
+        {run.people} {run.peopleWord} · {run.net} {run.netWord}
       </span>
       <span className="ao-pw-bk">
         <Lock aria-hidden="true" />
@@ -167,7 +167,8 @@ export function PayrollRun({ section: s }: SectionProps<AoPayrollRunSection>) {
                 </span>
                 <b className="ao-pw-t1">{s.run.title}</b>
                 <span className="ao-pw-mu">
-                  <Roll value={String(s.run.people)} /> {s.run.peopleWord} · {s.run.net} net
+                  <Roll value={String(s.run.people)} /> {s.run.peopleWord} · {s.run.net}{" "}
+                  {s.run.netWord}
                 </span>
                 <span className="ao-pw-bk">
                   <Lock aria-hidden="true" />

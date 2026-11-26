@@ -5,12 +5,14 @@
  * the `/download` page's buttons: the official badges need the stores' artwork.
  */
 import { LogoApple, LogoGooglePlay } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { UiLabels } from "@/lib/marketing/content";
 import { APP_LINKS, DOWNLOAD_HREF, STORE_URLS } from "@/lib/marketing/site";
+
+import { Cta } from "../../kit/cta";
 
 function Badge({
   href,
@@ -94,19 +96,8 @@ export function FlowStoreBadges({
  */
 export function OpenInApp({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a
-      className={String(
-        cn(
-          buttonVariants({ variant: "primary", size: "lg" }),
-          "h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        ) ?? "",
-      )}
-      data-cta="flow.open-in-app"
-      data-volt=""
-      href={href}
-      rel="noreferrer"
-    >
+    <Cta href={href} rel="noreferrer" size="lg" track="flow.open-in-app">
       {children}
-    </a>
+    </Cta>
   );
 }

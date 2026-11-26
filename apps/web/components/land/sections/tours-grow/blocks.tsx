@@ -17,11 +17,11 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { Checks, More, Picto, Status } from "../../kit/base";
+import { Checks, More, Picto, Section, Status } from "../../kit/base";
 import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
-import { Band, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
+import { BAND, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 
 /* --------------------------------------------------------------------------------- case */
 
@@ -29,7 +29,12 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
   const id = sectionId(section);
   const settings = site.settings;
   return (
-    <Band label={section.caseTitle} section={section} wrapClassName="flex flex-col gap-8">
+    <Section
+      {...BAND}
+      label={section.caseTitle}
+      section={section}
+      wrapClassName="flex flex-col gap-8"
+    >
       {section.title ? (
         <header className="flex max-w-[720px] flex-col gap-4">
           <GrowLabel note={section.eyebrowNote} settings={settings}>
@@ -68,7 +73,7 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
           <LivePic shot={section.shot} sizes="(max-width: 767px) 94vw, 700px" />
         </div>
       </article>
-    </Band>
+    </Section>
   );
 }
 
@@ -76,7 +81,7 @@ export function GrowCase({ section, site }: SectionProps<GrowCaseSection>) {
 
 export function GrowSteps({ section, site }: SectionProps<GrowStepsSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={site.settings} />
       <ol className="tg-flow" {...motion("stagger")}>
         {section.items.map((it, i) => (
@@ -89,7 +94,7 @@ export function GrowSteps({ section, site }: SectionProps<GrowStepsSection>) {
           </li>
         ))}
       </ol>
-    </Band>
+    </Section>
   );
 }
 
@@ -121,7 +126,7 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
   const plans = rest.slice(0, -1);
   const statusHead = rest.at(-1);
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={site.settings} />
       <div
         aria-labelledby={`${id}-heading`}
@@ -177,7 +182,7 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
           ))}
         </div>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -190,7 +195,7 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
  */
 export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead layout="split" section={section} settings={site.settings} />
       <dl className="tg-plans" {...motion("stagger")}>
         {section.plans.map((p) => (
@@ -217,7 +222,7 @@ export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
           ))}
         </ul>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -226,7 +231,7 @@ export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
 export function GrowProviders({ section, site }: SectionProps<GrowProvidersSection>) {
   const settings = site.settings;
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={settings} />
       <ul className="tg-ww" {...motion("stagger")}>
         {section.rows.map((r) => (
@@ -253,7 +258,7 @@ export function GrowProviders({ section, site }: SectionProps<GrowProvidersSecti
           <More href={section.link.href}>{section.link.label}</More>
         </p>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -263,7 +268,7 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
   const settings = site.settings;
   const v = section.variant;
   return (
-    <Band section={section}>
+    <Section {...BAND} section={section}>
       <GrowHead section={section} settings={settings} />
       {v === "shots" && section.rail ? (
         <Rail
@@ -327,6 +332,6 @@ export function GrowCards({ section, site }: SectionProps<GrowCardsSection>) {
           ))}
         </ul>
       )}
-    </Band>
+    </Section>
   );
 }

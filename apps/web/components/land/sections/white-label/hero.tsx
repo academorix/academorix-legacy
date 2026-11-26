@@ -26,7 +26,7 @@ export function WlHero({ section, site }: SectionProps<WlHeroSection>) {
           </Title>
           <p className="ld-lead">{section.body}</p>
           <Actions>
-            <Cta href={section.action.href} size="lg" variant="outline">
+            <Cta href={section.action.href} size="lg" variant="secondary">
               {section.action.label}
             </Cta>
             {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}

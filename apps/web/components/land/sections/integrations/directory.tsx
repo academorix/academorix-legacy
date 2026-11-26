@@ -36,7 +36,6 @@ const HUB_H = 640;
 const HUB_AT: Readonly<Record<string, readonly [number, number]>> = {
   stripe: [12.86, 29.69],
   zapier: [35.71, 15.62],
-  intercom: [64.29, 15.62],
   "google-calendar": [87.86, 29.69],
   twilio: [8.57, 51.56],
   whatsapp: [13.57, 68.75],
@@ -51,7 +50,6 @@ const HUB_AT: Readonly<Record<string, readonly [number, number]>> = {
 const LABEL_AT: Readonly<Record<string, readonly [number, number]>> = {
   stripe: [12.86, 20],
   zapier: [35.71, 5.94],
-  intercom: [64.29, 5.94],
   "google-calendar": [87.86, 20],
   twilio: [10, 41.88],
   xero: [62.86, 96.25],

@@ -28,6 +28,8 @@ const LOCALE_ROOTS = ["", ...PREFIXES.map((p) => `/${p}`)];
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
+  // Local review through a tunnel: let the dev server answer the tunnel's host (dev only).
+  allowedDevOrigins: ["10e6-41-69-36-116.ngrok-free.app", "*.ngrok-free.app"],
   // tests/e2e builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // System status lives on Better Stack (STATUS_URL in lib/marketing/site.ts). The old
@@ -58,17 +60,19 @@ const nextConfig = {
         destination: "/:path*",
         permanent: true,
       },
-      // The on-demand languages (every one but Arabic and Russian) share the English Open Graph and
-      // Twitter cards: their image routes redirect to the English file (the version in the query,
-      // `?<hash>`, is kept), so no card is drawn per language and per page.
+      // The on-demand languages (every one but Arabic and Russian) share the English Open Graph card:
+      // their image routes redirect to the English file (the version in the query, `?<hash>`, is
+      // kept), so no card is drawn per language and per page. The app has no `twitter-image` route
+      // (the Twitter card uses the Open Graph image, see `lib/marketing/share-meta.ts`), so a
+      // `twitter-image` address lands on the same `opengraph-image`.
       ...["opengraph-image", "twitter-image"].map((img) => ({
         source: `/:locale(${ON_DEMAND.join("|")})/:path*/${img}`,
-        destination: `/:path*/${img}`,
+        destination: "/:path*/opengraph-image",
         permanent: false,
       })),
       ...["opengraph-image", "twitter-image"].map((img) => ({
         source: `/:locale(${ON_DEMAND.join("|")})/${img}`,
-        destination: `/${img}`,
+        destination: "/opengraph-image",
         permanent: false,
       })),
       ...LOCALE_ROOTS.map((l) => ({
@@ -100,6 +104,8 @@ const nextConfig = {
         ["/solutions/sports-authorities", "/oversight"],
         // 2026-11-16 (owner, D2): the Operations add-on is Workforce (tasks, checklists, duty rota).
         ["/pricing/add-ons/operations", "/pricing/add-ons/workforce"],
+        // 2026-11-17 (owner, 15 and 16 Nov): Intercom is out of the stack, so its integration page is gone.
+        ["/integrations/intercom", "/integrations"],
       ].flatMap(([from, to]) =>
         LOCALE_ROOTS.map((l) => ({
           source: `${l}${from}`,
@@ -168,18 +174,27 @@ const nextConfig = {
   // The public certificate check (`/check`, `/check/<number>`, `/c/<token>`): a number or a QR token
   // is a credential, and an answer is about one certificate, so these addresses are never cached,
   // never indexed and never send a Referer (the page also says so in its metadata).
+  // Every other address that carries a credential (the pay link, the join link, the share link, the
+  // document signing id, and the magic link whose token is in the query) also sends no Referer: a click
+  // from such a page to another site must not leak the full address. Response headers, in every
+  // language prefix; the Worker applies `headers()` (OpenNext), there is no `public/_headers` file.
+  // scripts/referrer-policy.test.mjs keeps this list and the locale list in step.
   async headers() {
     const private_ = [
       { key: "Cache-Control", value: "private, no-store, max-age=0" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
-    return LOCALE_ROOTS.flatMap((l) =>
-      ["/check", "/check/:number", "/c/:token"].map((path) => ({
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    return LOCALE_ROOTS.flatMap((l) => [
+      ...["/check", "/check/:number", "/c/:token"].map((path) => ({
         source: `${l}${path}`,
         headers: private_,
       })),
-    );
+      ...["/pay/:token", "/join/:token", "/s/:token", "/documents/sign/:id", "/auth/magic"].map(
+        (path) => ({ source: `${l}${path}`, headers: noReferrer }),
+      ),
+    ]);
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
   async rewrites() {

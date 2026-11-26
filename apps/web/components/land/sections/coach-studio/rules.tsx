@@ -1,12 +1,9 @@
 import { Check } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
 
 import type { StudioRulesSection } from "@/lib/marketing/content";
 
-import { Eyebrow } from "../../kit/base";
+import { Eyebrow, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
-
-const TONE = { default: "", muted: "alt", night: "dark ld-band" } as const;
 
 /**
  * `studioRules` — a statement beside two columns of checks (board LandCoachStudioLayersP1, "Each
@@ -18,29 +15,31 @@ export function StudioRules({ section }: SectionProps<StudioRulesSection>) {
   const half = Math.ceil(section.items.length / 2);
   const cols = [section.items.slice(0, half), section.items.slice(half)];
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn("ld-sec tight", TONE[section.tone ?? "default"])}
+    <Section
+      bare
+      head={false}
       id={id}
+      labelledBy={`${id}-heading`}
+      tight
+      tone={section.tone}
+      wrapClassName="csl-rules"
     >
-      <div className="ld-wrap csl-rules">
-        <div className="flex flex-col gap-4">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <h2 className="ld-h2 m-0" id={`${id}-heading`}>
-            {section.title}
-          </h2>
-        </div>
-        {cols.map((col, c) => (
-          <ul key={c} className="csl-rule-list">
-            {col.map((item) => (
-              <li key={item.text} className={item.phone ? undefined : "max-[899px]:hidden"}>
-                <Check aria-hidden="true" />
-                <span>{item.text}</span>
-              </li>
-            ))}
-          </ul>
-        ))}
+      <div className="flex flex-col gap-4">
+        {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+        <h2 className="ld-h2 m-0" id={`${id}-heading`}>
+          {section.title}
+        </h2>
       </div>
-    </section>
+      {cols.map((col, c) => (
+        <ul key={c} className="csl-rule-list">
+          {col.map((item) => (
+            <li key={item.text} className={item.phone ? undefined : "max-[899px]:hidden"}>
+              <Check aria-hidden="true" />
+              <span>{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </Section>
   );
 }

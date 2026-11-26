@@ -14,7 +14,7 @@
  * shelf on `/resources` while it has fewer than six items.
  */
 import { ArrowLeft, CircleInfo, Person } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { buttonVariants } from "@heroui/styles";
 import type { Metadata } from "next";
 import { stegaClean } from "next-sanity";
 import Link from "next/link";
@@ -101,10 +101,7 @@ function EntryActions({ doc, labels }: { doc: LibraryDoc; labels: LibraryLabels 
     return url ? (
       <Actions>
         <SmartLink
-          className={cn(
-            String(buttonVariants({ variant: "secondary", size: "lg" })),
-            "h-12 rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-          )}
+          className={String(buttonVariants({ variant: "secondary", size: "lg" }))}
           href={url}
           newTabLabel={labels.opensInNewTab}
         >

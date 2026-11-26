@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Xmark } from "@gravity-ui/icons";
+import { Button, Tooltip } from "@heroui/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
@@ -83,7 +84,6 @@ export function AnnouncementBarView({
   // A bar never shows on the page its own link points at (the founding bar on /founding), whatever
   // the backend targets say and including the fallback words.
   const bar = picked && !linksToPage(path, picked.link.href) ? picked : null;
-  const key = bar?.dismissKey ?? null;
   const hidden = useSyncExternalStore(
     subscribe,
     () =>
@@ -98,7 +98,7 @@ export function AnnouncementBarView({
   // promotion, a revision) is not closed, so the stylesheet's hiding must go.
   useEffect(() => {
     if (!hidden) document.documentElement.removeAttribute(ANNOUNCEMENT_OFF_ATTR);
-  }, [hidden, key]);
+  }, [hidden]);
 
   if (!bar || hidden) return null;
 
@@ -110,6 +110,8 @@ export function AnnouncementBarView({
       closedHere.add(bar.dismissKey);
     }
     window.dispatchEvent(new Event(CHANGED));
+    // The button leaves the page with the bar: focus moves to the header's first link, not to <body>.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".ld-header a[href]")?.focus());
   };
 
   return (
@@ -137,15 +139,19 @@ export function AnnouncementBarView({
           {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
         </SiteLink>
       </p>
-      <button
-        aria-label={bar.dismiss}
-        className="ld-annc-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-        title={bar.dismiss}
-        type="button"
-        onClick={close}
-      >
-        <Xmark aria-hidden="true" />
-      </button>
+      <Tooltip delay={400}>
+        <Button
+          isIconOnly
+          aria-label={bar.dismiss}
+          className="ld-annc-x max-md:size-11 max-md:min-h-11 max-md:min-w-11"
+          size="sm"
+          variant="ghost"
+          onPress={close}
+        >
+          <Xmark aria-hidden="true" />
+        </Button>
+        <Tooltip.Content>{bar.dismiss}</Tooltip.Content>
+      </Tooltip>
     </div>
   );
 }

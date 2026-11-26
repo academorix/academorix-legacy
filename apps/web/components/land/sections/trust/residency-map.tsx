@@ -27,6 +27,7 @@ import {
   Play,
   Xmark,
 } from "@gravity-ui/icons";
+import { Button, ToggleButton } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
@@ -37,6 +38,7 @@ import { LegendKey, MapDrawing } from "./map-drawing";
 import { PointPopover } from "./map-popover";
 import { PlaceChip } from "./place-chip";
 import { Where } from "./where";
+import { usePhonePin } from "./use-phone-pin";
 import { HOME, MAP_H, MAP_W, PHONE_VIEW, offPhone, type ResolvedPlace } from "./geo";
 
 const PHONE = "(max-width: 767px)";
@@ -73,7 +75,6 @@ export function ResidencyMap({
   map,
   places,
   stores,
-  listId,
 }: {
   map: TrustResidencyMap;
   places: readonly ResolvedPlace[];
@@ -97,10 +98,7 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
-  // The stored point is open by default on a phone (the popover sits under the map there).
-  useEffect(() => {
-    if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
-  }, [first]);
+  usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);
   const shown = preview ?? pinned;
@@ -137,7 +135,7 @@ export function ResidencyMap({
       focusPop.current = false;
       closeBtn.current?.focus();
     }
-  }, [pinned]);
+  }, [pinned, focusPop, closeBtn]);
 
   // Escape closes; a press outside the map and its popover closes a pinned one.
   useEffect(() => {
@@ -290,15 +288,16 @@ export function ResidencyMap({
                   {map.home.label}
                 </p>
                 {map.card ? (
-                  <button
+                  <Button
+                    isIconOnly
                     ref={closeBtn}
                     aria-label={map.card.close}
-                    className="tm-pop-x"
-                    type="button"
-                    onClick={close}
+                    size="sm"
+                    variant="ghost"
+                    onPress={close}
                   >
                     <Xmark aria-hidden="true" />
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               <p className="ld-small mt-2 text-muted">{map.home.body}</p>
@@ -345,11 +344,12 @@ export function ResidencyMap({
           <Keyboard aria-hidden="true" />
           {map.hint}
         </span>
-        <button
-          aria-pressed={paused}
-          className="inline-flex h-9 items-center gap-2 rounded-(--radius) border border-field-border px-3 text-sm font-semibold transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary motion-reduce:hidden"
-          type="button"
-          onClick={togglePause}
+        <ToggleButton
+          className="motion-reduce:hidden"
+          isSelected={paused}
+          size="sm"
+          variant="ghost"
+          onChange={togglePause}
         >
           {paused ? (
             <Play aria-hidden="true" className="size-4" />
@@ -357,7 +357,7 @@ export function ResidencyMap({
             <Pause aria-hidden="true" className="size-4" />
           )}
           {paused ? map.play : map.pause}
-        </button>
+        </ToggleButton>
       </div>
     </div>
   );

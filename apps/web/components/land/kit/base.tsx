@@ -12,7 +12,7 @@
 import { ArrowRight, CircleCheck, CircleXmark, Clock, Flask, Lock, Play } from "@gravity-ui/icons";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { cn } from "@heroui/styles";
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import type { ComponentType, ElementType, ReactNode, SVGProps } from "react";
 
 import type { IconKey, SectionBase, Tone } from "@/lib/marketing/content";
 
@@ -140,8 +140,16 @@ export function Section({
   headSize,
   headCenter,
   headAside,
+  kind,
+  label,
+  labelledBy,
+  ownHead,
+  bare,
+  before,
+  nightFrame,
   className,
   wrapClassName,
+  wrapKind,
   children,
 }: {
   section?: SectionBase;
@@ -160,8 +168,31 @@ export function Section({
   headCenter?: boolean;
   /** Sits on the far side of the head on wide screens (a toggle, a "see all" button). */
   headAside?: ReactNode;
+  /** Template classes that sit right after `ld-sec`, before the tone (`mod-sec mod-anchor`). */
+  kind?: string;
+  /** `aria-label` of a section with no visible title; with `ownHead` only when `section.title` is empty. */
+  label?: string;
+  /** `aria-labelledby` as it is (the caller draws a heading with that id), for a section drawn with `head={false}`. */
+  labelledBy?: string;
+  /**
+   * The caller draws the title itself (`head={false}`) with the id `<anchor>-heading`: the section is
+   * named by it when `section.title` is set, by `label` otherwise.
+   */
+  ownHead?: boolean;
+  /**
+   * The children are the wrap's only child: no head slot beside them (a section drawn with
+   * `head={false}`; the element tree, which the page also sends to the browser, stays that of a
+   * plain wrap).
+   */
+  bare?: boolean;
+  /** Drawn first inside the section, before the wrap (a strip of guides). */
+  before?: ReactNode;
+  /** The frame a night section is drawn in instead of the tone classes (the page's inverse stage). */
+  nightFrame?: ElementType;
   className?: string;
   wrapClassName?: string;
+  /** Template classes that sit right after the wrap's `ld-wrap` / `ld-narrow` (`relative`). */
+  wrapKind?: string;
   children?: ReactNode;
 }) {
   const anchor = id ?? section?.anchor ?? section?._key;
@@ -178,31 +209,58 @@ export function Section({
       title={section?.title}
     />
   ) : null;
+  const toneKey = tone ?? section?.tone ?? "default";
+  const Frame: ElementType = nightFrame && toneKey === "night" ? nightFrame : "section";
+  const titled = Boolean(section?.title);
+  const wrapClass = cn(narrow ? "ld-narrow" : "ld-wrap", wrapKind, wrapClassName);
+  const wrap = bare ? (
+    <div className={wrapClass}>{children}</div>
+  ) : (
+    <div className={wrapClass}>
+      {headEl && headAside ? (
+        <div className="ld-head-row">
+          {headEl}
+          {headAside}
+        </div>
+      ) : (
+        headEl
+      )}
+      {children}
+    </div>
+  );
   return (
-    <section
-      aria-labelledby={hasHead && section?.title ? headingId : undefined}
+    <Frame
+      aria-label={ownHead && titled ? undefined : label}
+      aria-labelledby={
+        labelledBy ??
+        (ownHead
+          ? titled
+            ? headingId
+            : undefined
+          : hasHead && section?.title
+            ? headingId
+            : undefined)
+      }
       className={cn(
         "ld-sec",
+        kind,
         tight && "tight",
         flushTop && "flush-top",
-        TONE_CLASS[tone ?? section?.tone ?? "default"],
+        Frame === "section" ? TONE_CLASS[toneKey] : undefined,
         className,
       )}
-      data-ld-stage={stage}
+      {...(Frame === "section" ? { "data-ld-stage": stage } : {})}
       id={anchor}
     >
-      <div className={cn(narrow ? "ld-narrow" : "ld-wrap", wrapClassName)}>
-        {headEl && headAside ? (
-          <div className="ld-head-row">
-            {headEl}
-            {headAside}
-          </div>
-        ) : (
-          headEl
-        )}
-        {children}
-      </div>
-    </section>
+      {before ? (
+        <>
+          {before}
+          {wrap}
+        </>
+      ) : (
+        wrap
+      )}
+    </Frame>
   );
 }
 

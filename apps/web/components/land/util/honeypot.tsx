@@ -36,7 +36,7 @@ export function FormAlert({ message }: { message: string | null }) {
     <p
       className={
         message
-          ? "rounded-(--radius) bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
+          ? "rounded-(--radius-lg) bg-danger-soft px-3 py-2 text-sm text-danger-soft-foreground"
           : "sr-only"
       }
       role="alert"

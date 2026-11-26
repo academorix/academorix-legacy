@@ -9,7 +9,7 @@
  * Their labels are the boards' slash and bold words (`tr-label`), not the uppercase eyebrow.
  */
 import { ArrowDown, Check, Clock } from "@gravity-ui/icons";
-import { dataRegion } from "@academorix/domain";
+import { dataRegion } from "@/lib/marketing/residency";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
@@ -794,7 +794,7 @@ export function TrustNext({ section, doc, site }: SectionProps<TrustNextSection>
 
 const CLOSING_VARIANT = {
   primary: "primary",
-  secondary: "outline",
+  secondary: "secondary",
   tertiary: "ghost",
 } as const;
 

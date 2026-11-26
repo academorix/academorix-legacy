@@ -14,12 +14,9 @@
 import { useEffect, useRef } from "react";
 
 import { readPalette, type Palette } from "./field";
+import { FORM_MS, SCAN_MS, SETTLE_MS, START } from "./motion";
 
 const LEAN = Math.tan((12 * Math.PI) / 180);
-/** One sweep of the scan across the photo. */
-const SCAN_MS = 1300;
-/** A bar's own arrival once the scan has passed it. */
-const FORM_MS = 520;
 
 /** Where the athlete stands in the photo, as fractions of the photo. */
 export interface SubjectBox {
@@ -178,7 +175,7 @@ export function HeroField({
     let visible = true;
     let palette: Palette = readPalette(host);
     let last: { img: HTMLImageElement; focus: string; subject?: SubjectBox } | null = null;
-    const total = SCAN_MS + FORM_MS + 420;
+    const total = SCAN_MS + FORM_MS + SETTLE_MS;
 
     const bar = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
       const k = (h / 2) * LEAN;
@@ -249,7 +246,7 @@ export function HeroField({
       // The tracking frame locks onto the athlete as the scan passes them.
       const f = scene.frame;
       if (f) {
-        const p = Math.min(1, Math.max(0, (t - f.u * SCAN_MS) / 420));
+        const p = Math.min(1, Math.max(0, (t - f.u * SCAN_MS) / SETTLE_MS));
         if (p > 0) {
           const e = 1 - Math.pow(1 - p, 3);
           const grow = (1 - e) * 18;
@@ -352,7 +349,7 @@ export function HeroField({
     };
     const ready = () => {
       if (index === 0 && typeof window.requestIdleCallback === "function")
-        window.requestIdleCallback(go, { timeout: 1200 });
+        window.requestIdleCallback(go, { timeout: START.heroIdleMs });
       else go();
     };
     if (img.complete && img.naturalWidth) ready();

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
+import { Segment } from "@heroui-pro/react/segment";
 import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 
@@ -8,6 +9,7 @@ import type { HomeLanguagesSection } from "@/lib/marketing/content";
 
 import { BrowserFrame, PhoneCrop } from "../../kit/frames";
 import { WipeBars, motion } from "../../kit/motion";
+import { SliderLocale } from "../../util/slider-locale";
 
 /** The order of a language's lines (documented on `HomeLanguage`, schema/land/home.ts). */
 const L = {
@@ -179,11 +181,8 @@ function useChat(text: string, box: React.RefObject<HTMLElement | null>) {
   }, [box]);
 
   useEffect(() => {
-    if (!live) {
-      setChat("reply");
-      setTyped(null);
-      return;
-    }
+    // Not live: the settled end is already showing (the initial state, or the cleanup below).
+    if (!live) return;
     const chars = Array.from(text).length;
     const step = Math.min(46, Math.max(24, 1700 / Math.max(1, chars)));
     const timers: number[] = [];
@@ -269,21 +268,24 @@ export function LanguagesDemo({
           ))}
         </div>
       </div>
-      <div aria-label={labels.switch} className="h3l-sw" role="radiogroup">
-        {languages.map((l) => (
-          <label key={l.code} lang={l.code}>
-            <input
-              checked={l.code === active.code}
-              className="sr-only"
-              name="h3l-lang"
-              type="radio"
-              value={l.code}
-              onChange={() => setCode(l.code)}
-            />
-            <span>{line(l, L.name)}</span>
-          </label>
-        ))}
-      </div>
+      <SliderLocale>
+        <Segment
+          aria-label={labels.switch}
+          selectedKey={active.code}
+          onSelectionChange={(k) => setCode(String(k))}
+        >
+          {languages.map((l) => (
+            <Segment.Item key={l.code} id={l.code}>
+              <span
+                lang={l.code}
+                className={l.code === "ar" ? "font-(family-name:--font-arabic)" : undefined}
+              >
+                {line(l, L.name)}
+              </span>
+            </Segment.Item>
+          ))}
+        </Segment>
+      </SliderLocale>
       <ul aria-label={labels.proofs} className="h3l-proofs" {...motion("rise")}>
         {proofs.map((p, i) => (
           <li key={p.key} className="h3l-pf" style={{ "--i": i } as CSSProperties}>

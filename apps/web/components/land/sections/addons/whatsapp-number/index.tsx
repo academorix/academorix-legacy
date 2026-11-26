@@ -12,8 +12,8 @@
  *                as it moves. Where scroll timelines do not exist the cards rest in their last lane.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones
- * (`../shared`). CSS: `styles/land/addons-whatsapp-number.css`, every class `.ao-wa-`. Coming add-on: the
- * action is the shell's "Tell me when it is ready"; nothing here claims it is live.
+ * (`../shared`). CSS: `styles/land/addons-whatsapp-number.css`, every class `.ao-wa-`. Live add-on (day one): the
+ * action is the shell's "Book a demo".
  */
 import {
   ArrowRight,

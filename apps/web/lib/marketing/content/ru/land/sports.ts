@@ -205,7 +205,7 @@ export const STRINGS: Record<string, string> = {
   "Lanes, sets, best times and meets, with progress measured in hundredths.":
     "Дорожки, серии, лучшее время и соревнования, а прогресс измеряется в сотых долях секунды.",
   "Lanes, sets, best times and meets, with progress measured in hundredths. Academorix speaks swimming: meets, pool and squad.":
-    "Дорожки, серии, лучшее время и соревнования, а прогресс измеряется в сотых долях секунды. Academorix говорит на языке плавания: соревнования, бассейн и группа.",
+    "Дорожки, серии, лучшее время и соревнования, а прогресс измеряется в сотых долях секунды. Academorix говорит на языке плавания: соревнования, бассейн и команда.",
   "Stop losing best times on a clipboard": "Хватит терять лучшее время на листке бумаги",
   "Squads by ability, sets for each swim session, best times per stroke and the improvement shown to the hundredth, in the words swimmers use: meets, swim sessions, pools and strokes.":
     "Группы по уровню, серии для каждого занятия, лучшее время по каждому стилю и улучшение с точностью до сотых — в словах, которыми говорят пловцы: соревнования, занятия, бассейны и стили.",
@@ -484,7 +484,7 @@ export const STRINGS: Record<string, string> = {
     "Занятия, пояса и полоски, экзамены и оценка техники, карате уже встроено.",
   "Karate and martial arts academy software": "Программа для академий карате и единоборств",
   "Classes, belts and stripes, gradings and technique ratings, with karate built in. Academorix speaks karate and martial arts: gradings, dojo and class.":
-    "Занятия, пояса и полоски, экзамены и оценка техники, карате уже встроено. Academorix говорит на языке карате и единоборств: экзамены, додзё и занятие.",
+    "Занятия, пояса и полоски, экзамены и оценка техники, карате уже встроено. Academorix говорит на языке карате и единоборств: аттестации, додзё и группа.",
   "Martial arts · karate built in": "Единоборства · карате встроено",
   "Grading day without the paperwork": "День экзамена без бумаг",
   "Classes in the dojo, belts and stripes, grading days with results on the record, and kihon, kata and kumite rated along the way. Karate is built in today.":
@@ -837,7 +837,7 @@ export const STRINGS: Record<string, string> = {
     "Группы и соревнования, время и расстояния и личные рекорды в каждом виде.",
   "Best marks and events": "Лучшие результаты и виды",
   "Squads and meets, times and distances, and personal bests for every event. Academorix speaks athletics: meets, track and squad.":
-    "Группы и соревнования, время и расстояния и личные рекорды в каждом виде. Academorix говорит на языке лёгкой атлетики: соревнования, дорожка и группа.",
+    "Группы и соревнования, время и расстояния и личные рекорды в каждом виде. Academorix говорит на языке лёгкой атлетики: соревнования, беговая дорожка и состав.",
   "Stop copying times from a stopwatch into a spreadsheet":
     "Хватит переписывать время с секундомера в таблицу",
   "Squads and meets, times and distances, personal bests for every event, and heats with lanes drawn before the gun.":
@@ -935,7 +935,7 @@ export const STRINGS: Record<string, string> = {
   "Squads by level, apparatus rotations, skills signed off and a level card.":
     "Группы по уровню, ротации по снарядам, зачёт навыков и карточка уровня.",
   "Squads by level, apparatus rotations, skills signed off and a level card. Academorix speaks gymnastics: competitions, gym and squad.":
-    "Группы по уровню, ротации по снарядам, зачёт навыков и карточка уровня. Academorix говорит на языке гимнастики: соревнования, зал и группа.",
+    "Группы по уровню, ротации по снарядам, зачёт навыков и карточка уровня. Academorix говорит на языке гимнастики: соревнования, зал и состав.",
   "Stop signing skills off on a paper checklist": "Хватит зачитывать навыки по бумажному списку",
   "Squads by level, rotations across floor, vault, bars and beam, skills signed off by the coach, and a level card that moves when they say.":
     "Группы по уровню, ротации между вольными упражнениями, опорным прыжком, брусьями и бревном, навыки, которые зачитывает тренер, и карточка уровня, которая меняется по его решению.",

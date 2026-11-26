@@ -141,6 +141,27 @@ export interface CreditNoteWire {
   issuerEntityId: string | null;
 }
 
+/** N6-7: one way an invoice was paid and what it can still give back. */
+export interface RefundWayWire {
+  destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
+  left: Money;
+}
+
+/** N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`). */
+export interface RefundRouteWire {
+  /** Paid on the invoice, less what a card dispute took back. */
+  paid: Money;
+  /** Paid less every refund that is not rejected or failed. */
+  refundable: Money;
+  ways: RefundWayWire[];
+  /** Where a full refund the way it was paid goes, or why it can't and what is allowed instead. */
+  fullRefund: {
+    destination: RefundWayWire["destination"] | null;
+    problem: string | null;
+    alternatives: RefundWayWire[];
+  };
+}
+
 export interface RefundWire {
   id: string;
   orderId: string | null;

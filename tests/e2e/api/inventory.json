@@ -101015,7 +101015,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/api.ts:731"
+   "source": "services/academy/facilities/endpoints.ts:732"
   },
   {
    "service": "facilities",
@@ -101567,7 +101567,7 @@
     ],
     "name": "FacilityViewWire"
    },
-   "source": "services/academy/facilities/api.ts:595"
+   "source": "services/academy/facilities/endpoints.ts:596"
   },
   {
    "service": "facilities",
@@ -101686,7 +101686,7 @@
      "slots"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1697"
+   "source": "services/academy/facilities/api.ts:120"
   },
   {
    "service": "facilities",
@@ -101735,7 +101735,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/api.ts:940"
+   "source": "services/academy/facilities/endpoints.ts:941"
   },
   {
    "service": "facilities",
@@ -102117,7 +102117,7 @@
     ],
     "name": "BlockResultWire"
    },
-   "source": "services/academy/facilities/api.ts:809"
+   "source": "services/academy/facilities/endpoints.ts:810"
   },
   {
    "service": "facilities",
@@ -102265,7 +102265,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1648"
+   "source": "services/academy/facilities/api.ts:96"
   },
   {
    "service": "facilities",
@@ -102523,7 +102523,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/api.ts:1418"
+   "source": "services/academy/facilities/endpoints.ts:1419"
   },
   {
    "service": "facilities",
@@ -103009,7 +103009,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1114"
+   "source": "services/academy/facilities/endpoints.ts:1115"
   },
   {
    "service": "facilities",
@@ -103303,7 +103303,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1046"
+   "source": "services/academy/facilities/endpoints.ts:1047"
   },
   {
    "service": "facilities",
@@ -103639,7 +103639,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/api.ts:1328"
+   "source": "services/academy/facilities/endpoints.ts:1329"
   },
   {
    "service": "facilities",
@@ -103922,7 +103922,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/api.ts:1739"
+   "source": "services/academy/facilities/endpoints.ts:1747"
   },
   {
    "service": "facilities",
@@ -104065,7 +104065,7 @@
      "rows"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1452"
+   "source": "services/academy/facilities/api.ts:28"
   },
   {
    "service": "facilities",
@@ -104376,7 +104376,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/api.ts:1811"
+   "source": "services/academy/facilities/endpoints.ts:1814"
   },
   {
    "service": "facilities",
@@ -104615,7 +104615,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1791"
+   "source": "services/academy/facilities/api.ts:138"
   },
   {
    "service": "facilities",
@@ -106612,7 +106612,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/api.ts:985"
+   "source": "services/academy/facilities/endpoints.ts:986"
   },
   {
    "service": "facilities",
@@ -106739,7 +106739,7 @@
      "rows"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1557"
+   "source": "services/academy/facilities/api.ts:60"
   },
   {
    "service": "facilities",
@@ -108271,7 +108271,7 @@
      "can"
     ]
    },
-   "source": "services/academy/facilities/api.ts:529"
+   "source": "services/academy/facilities/endpoints.ts:530"
   },
   {
    "service": "facilities",
@@ -108329,7 +108329,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1850"
+   "source": "services/academy/facilities/endpoints.ts:1853"
   },
   {
    "service": "facilities",
@@ -108369,7 +108369,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/api.ts:1878"
+   "source": "services/academy/facilities/endpoints.ts:1881"
   },
   {
    "service": "facilities",
@@ -194333,7 +194333,7 @@
     ],
     "name": "ConfirmedOcrJob"
    },
-   "source": "services/platform/ocr/api.ts:517"
+   "source": "services/platform/ocr/endpoints.ts:518"
   },
   {
    "service": "ocr",
@@ -194511,7 +194511,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/api.ts:335"
+   "source": "services/platform/ocr/endpoints.ts:336"
   },
   {
    "service": "ocr",
@@ -194656,7 +194656,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/api.ts:403"
+   "source": "services/platform/ocr/endpoints.ts:404"
   },
   {
    "service": "ocr",
@@ -194821,7 +194821,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/api.ts:270"
+   "source": "services/platform/ocr/endpoints.ts:271"
   },
   {
    "service": "ocr",
@@ -194966,7 +194966,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/api.ts:450"
+   "source": "services/platform/ocr/endpoints.ts:451"
   },
   {
    "service": "ocr",
@@ -195102,7 +195102,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/api.ts:253"
+   "source": "services/platform/ocr/api.ts:13"
   },
   {
    "service": "ocr",
@@ -195254,7 +195254,7 @@
     ],
     "name": "OcrJobWire"
    },
-   "source": "services/platform/ocr/api.ts:170"
+   "source": "services/platform/ocr/endpoints.ts:171"
   },
   {
    "service": "onboarding",
@@ -227443,7 +227443,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/insights/reports/api.ts:363"
+   "source": "services/insights/reports/endpoints.ts:364"
   },
   {
    "service": "reports",
@@ -229660,7 +229660,7 @@
     ],
     "name": "AthleteAttendanceWire"
    },
-   "source": "services/insights/reports/api.ts:234"
+   "source": "services/insights/reports/endpoints.ts:235"
   },
   {
    "service": "reports",
@@ -230819,7 +230819,7 @@
     ],
     "name": "AttendanceAnalyticsWire"
    },
-   "source": "services/insights/reports/api.ts:214"
+   "source": "services/insights/reports/endpoints.ts:215"
   },
   {
    "service": "reports",
@@ -231026,7 +231026,7 @@
     ],
     "name": "ReportCatalogWire"
    },
-   "source": "services/insights/reports/api.ts:132"
+   "source": "services/insights/reports/endpoints.ts:133"
   },
   {
    "service": "reports",
@@ -231119,7 +231119,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/insights/reports/api.ts:280"
+   "source": "services/insights/reports/endpoints.ts:281"
   },
   {
    "service": "reports",
@@ -231171,7 +231171,7 @@
      "recipients"
     ]
    },
-   "source": "services/insights/reports/api.ts:613"
+   "source": "services/insights/reports/endpoints.ts:614"
   },
   {
    "service": "reports",
@@ -232278,7 +232278,7 @@
     ],
     "name": "ReportRunWire"
    },
-   "source": "services/insights/reports/api.ts:254"
+   "source": "services/insights/reports/endpoints.ts:255"
   },
   {
    "service": "reports",
@@ -232327,7 +232327,7 @@
      "removed"
     ]
    },
-   "source": "services/insights/reports/api.ts:546"
+   "source": "services/insights/reports/endpoints.ts:547"
   },
   {
    "service": "reports",
@@ -232433,7 +232433,7 @@
      "reports"
     ]
    },
-   "source": "services/insights/reports/api.ts:447"
+   "source": "services/insights/reports/endpoints.ts:448"
   },
   {
    "service": "reports",
@@ -232619,7 +232619,7 @@
     ],
     "name": "SavedReportViewWire"
    },
-   "source": "services/insights/reports/api.ts:475"
+   "source": "services/insights/reports/endpoints.ts:476"
   },
   {
    "service": "reports",
@@ -232767,7 +232767,7 @@
     ],
     "name": "ReportDigestWire"
    },
-   "source": "services/insights/reports/api.ts:882"
+   "source": "services/insights/reports/endpoints.ts:883"
   },
   {
    "service": "reports",
@@ -232900,7 +232900,7 @@
      "schedules"
     ]
    },
-   "source": "services/insights/reports/api.ts:671"
+   "source": "services/insights/reports/api.ts:14"
   },
   {
    "service": "reports",
@@ -233116,7 +233116,7 @@
     ],
     "name": "ReportScheduleViewWire"
    },
-   "source": "services/insights/reports/api.ts:710"
+   "source": "services/insights/reports/endpoints.ts:711"
   },
   {
    "service": "reports",
@@ -233300,7 +233300,7 @@
     ],
     "name": "OwnerSnapshotWire"
    },
-   "source": "services/insights/reports/api.ts:405"
+   "source": "services/insights/reports/endpoints.ts:406"
   },
   {
    "service": "reports",
@@ -314896,7 +314896,7 @@
     ],
     "name": "ResolvedPassWire"
    },
-   "source": "services/platform/wallet/api.ts:258"
+   "source": "services/platform/wallet/endpoints.ts:256"
   },
   {
    "service": "wallet",
@@ -314974,7 +314974,7 @@
     ],
     "name": "WalletPassWire"
    },
-   "source": "services/platform/wallet/api.ts:202"
+   "source": "services/platform/wallet/endpoints.ts:200"
   },
   {
    "service": "wallet",
@@ -315042,7 +315042,7 @@
      "items"
     ]
    },
-   "source": "services/platform/wallet/api.ts:181"
+   "source": "services/platform/wallet/api.ts:13"
   },
   {
    "service": "wallet",
@@ -315150,7 +315150,7 @@
     ],
     "name": "IssuedPassWire"
    },
-   "source": "services/platform/wallet/api.ts:78"
+   "source": "services/platform/wallet/endpoints.ts:79"
   },
   {
    "service": "wearables",

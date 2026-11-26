@@ -26558,7 +26558,7 @@
     "type": "BlockResultWire",
     "hash": "bd9a9732685b"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.attachBookingOrder",
@@ -26600,7 +26600,7 @@
     "type": null,
     "hash": "cf80bee52eb3"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.bookFacility",
@@ -26651,7 +26651,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.bookableFacilities",
@@ -26743,7 +26743,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.cancelFacilityHireSeries",
@@ -26839,7 +26839,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.confirmBookingPayment",
@@ -26881,7 +26881,7 @@
     "type": null,
     "hash": "3d79b30718aa"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.createFacilityBooking",
@@ -26931,7 +26931,7 @@
     "type": "BookingViewWire",
     "hash": "f8dd97a26f75"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.createFacilityHireSeries",
@@ -27120,7 +27120,7 @@
     "type": null,
     "hash": "4eac684dc901"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.facilityAvailability",
@@ -27211,7 +27211,7 @@
     "type": null,
     "hash": "f86bf6e0fea9"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.facilityDay",
@@ -27437,7 +27437,7 @@
     "type": null,
     "hash": "1e0ded4b00b8"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.previewFacilityHireSeries",
@@ -27704,7 +27704,7 @@
     "type": null,
     "hash": "99631f8ebfac"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.restoreVenueVersion",
@@ -27844,7 +27844,7 @@
     "type": null,
     "hash": "1e6a56849f7e"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.settleFacilityDeposit",
@@ -27987,7 +27987,7 @@
     "type": null,
     "hash": "3eb2dcf378da"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.updateFacility",
@@ -28033,7 +28033,7 @@
     "type": "FacilityViewWire",
     "hash": "3866f679c802"
    },
-   "source": "services/academy/facilities/api.ts"
+   "source": "services/academy/facilities/endpoints.ts"
   },
   {
    "key": "facilities.venueImagery",
@@ -48578,7 +48578,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/endpoints.ts"
   },
   {
    "key": "ocr.confirmedFields",
@@ -48620,7 +48620,7 @@
     "type": "ConfirmedOcrJob",
     "hash": "c6520977ba10"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/endpoints.ts"
   },
   {
    "key": "ocr.discardJob",
@@ -48666,7 +48666,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/endpoints.ts"
   },
   {
    "key": "ocr.editField",
@@ -48712,7 +48712,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/endpoints.ts"
   },
   {
    "key": "ocr.getJob",
@@ -48842,7 +48842,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/endpoints.ts"
   },
   {
    "key": "ocr.submitJob",
@@ -48888,7 +48888,7 @@
     "type": "OcrJobWire",
     "hash": "1099deb23d8f"
    },
-   "source": "services/platform/ocr/api.ts"
+   "source": "services/platform/ocr/endpoints.ts"
   },
   {
    "key": "onboarding.completeOnboardingStep",
@@ -56172,7 +56172,7 @@
     "type": "AthleteAttendanceWire",
     "hash": "41b8a10080d8"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.attendanceAnalytics",
@@ -56216,7 +56216,7 @@
     "type": "AttendanceAnalyticsWire",
     "hash": "4e2811c94d60"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.attendanceStats",
@@ -56444,7 +56444,7 @@
     "type": "QueuedJob",
     "hash": "b4cc8e472517"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.exportTermReview",
@@ -56750,7 +56750,7 @@
     "type": "OwnerSnapshotWire",
     "hash": "8c74fa0e0001"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.previewReportDigest",
@@ -56796,7 +56796,7 @@
     "type": "ReportDigestWire",
     "hash": "071d94e177e6"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.purgeAll",
@@ -56973,7 +56973,7 @@
     "type": null,
     "hash": "3ae7e9fb4116"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.reportCatalog",
@@ -57020,7 +57020,7 @@
     "type": "ReportCatalogWire",
     "hash": "bdc1dbd96d65"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.reportRecipients",
@@ -57064,7 +57064,7 @@
     "type": null,
     "hash": "e4ae9ebaa6ec"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.reportSchedules",
@@ -57085,7 +57085,7 @@
     "reports.export",
     "reports.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "helper",
    "permissionChecks": [
     "reports.finance"
    ],
@@ -57240,7 +57240,7 @@
     "type": "ReportRunWire",
     "hash": "0d63c27fb603"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.runReportsJob",
@@ -57288,7 +57288,7 @@
     "type": null,
     "hash": "d22e6472daf1"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.runWeeklyDigestsNow",
@@ -57378,7 +57378,7 @@
     "type": "SavedReportViewWire",
     "hash": "78b7ad086266"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.saveReportSchedule",
@@ -57426,7 +57426,7 @@
     "type": "ReportScheduleViewWire",
     "hash": "74a9be79b841"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.savedReports",
@@ -57472,7 +57472,7 @@
     "type": null,
     "hash": "5e3efb9523d3"
    },
-   "source": "services/insights/reports/api.ts"
+   "source": "services/insights/reports/endpoints.ts"
   },
   {
    "key": "reports.syncAthlete",
@@ -85573,7 +85573,7 @@
     "type": "IssuedPassWire",
     "hash": "7281aa8209c2"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/endpoints.ts"
   },
   {
    "key": "wallet.listPasses",
@@ -85657,7 +85657,7 @@
     "type": "ResolvedPassWire",
     "hash": "a5ccdac36be7"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/endpoints.ts"
   },
   {
    "key": "wallet.revokePass",
@@ -85703,7 +85703,7 @@
     "type": "WalletPassWire",
     "hash": "6223c40660c0"
    },
-   "source": "services/platform/wallet/api.ts"
+   "source": "services/platform/wallet/endpoints.ts"
   },
   {
    "key": "wearables.confirmFootbarConnect",

@@ -87,18 +87,12 @@ export async function fillDate(group: Locator, date: Date): Promise<void> {
 }
 
 /**
- * The commit button of a CreateFlow review step. Every flow's review says
- * "Nothing is saved until you press “<label>”", so the label is read from the page.
+ * The commit button of a CreateFlow review step: the one definition in `../ui` (the label is read from "Nothing is
+ * saved until you press “<label>”"). It used to be copied here with an EXACT name match; the button's accessible name
+ * ends in its shortcut hint ("Issue invoice Ctrl+Enter"), which the shared helper allows and the copy did not
+ * (train 11, journey 02: button "Issue invoice" (exact) not found).
  */
-export async function commitFlow(flow: Locator): Promise<void> {
-  const hint = flow.getByText(/Nothing is saved until you press/);
-  await expect(hint).toBeVisible();
-  const label = /press “(.+?)”/.exec((await hint.textContent()) ?? "")?.[1];
-  expect(label, "commit label on the review step").toBeTruthy();
-  const button = flow.getByRole("button", { name: label ?? "", exact: true });
-  await expect(button).toBeEnabled();
-  await button.click();
-}
+export { commitFlow } from "../ui";
 
 /**
  * Press "Choose <plan>" on Settings → Plan and say what happened. Where the local backend runs

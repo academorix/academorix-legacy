@@ -12,11 +12,15 @@
  * - `useExampleState(first)`: a part's own state (a tab, a switch, an open row) that resets when idle.
  * - `PictureChoice`: a segment or a row of tabs (a React Aria radio group); each option keeps the
  *   picture's look (`itemClassName`, `on` when chosen) and gets every state (`.ld-ex-opt`).
- * - `usePicture()`: the box's `note()` and `touch()` for a part with its own control.
+ * - `usePicture()`: the box's `note()` and `touch()` for a part with its own control, and `detail()`
+ *   to open a row's detail: a small drawer at the end of the box (a dialog with its title, a close
+ *   button that takes the focus, Escape closes it, the focus goes back to the row). It closes by
+ *   itself after 20 s untouched.
  *
  * Outside a box the parts still work: the note is not shown and nothing resets. LOCAL STATE ONLY:
  * nothing here is fetched, saved or sent.
  */
+import { Xmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import {
   createContext,
@@ -30,9 +34,22 @@ import {
   type ReactNode,
 } from "react";
 
-import { Radio, RadioGroup } from "react-aria-components";
+import { Button, Radio, RadioGroup } from "react-aria-components";
 
-import { ExampleNote, ExamplePress, IDLE_RESET_MS, useExampleNote } from "./example-press";
+import {
+  ExampleNote,
+  ExamplePress,
+  IDLE_RESET_MS,
+  useExampleNote,
+  useExampleWords,
+  useIdleReset,
+} from "./example-press";
+
+/** A row's detail: its title (the dialog's name) and what it shows. */
+export interface PictureDetail {
+  title: string;
+  body: ReactNode;
+}
 
 interface PictureContext {
   /** Show the example note (or `text`) and count it as a touch. */
@@ -43,9 +60,17 @@ interface PictureContext {
   held: boolean;
   /** Changes with every touch. */
   beat: number;
+  /** Open a row's detail (or close it with `null`). */
+  detail: (d: PictureDetail | null) => void;
 }
 
-const NONE: PictureContext = { note: () => {}, touch: () => {}, held: true, beat: 0 };
+const NONE: PictureContext = {
+  note: () => {},
+  touch: () => {},
+  held: true,
+  beat: 0,
+  detail: () => {},
+};
 const Ctx = createContext<PictureContext>(NONE);
 
 /** The box's note and touch (a no-op outside a box). */
@@ -129,7 +154,33 @@ export function ExamplePicture({
     },
     [show, touch],
   );
-  const value = useMemo(() => ({ note, touch, held, beat }), [note, touch, held, beat]);
+  const [open, setOpen] = useState<PictureDetail | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const detail = useCallback(
+    (d: PictureDetail | null) => {
+      if (d && document.activeElement instanceof HTMLElement)
+        opener.current = document.activeElement;
+      setOpen(d);
+      touch();
+    },
+    [touch],
+  );
+  const closeByHand = useCallback(() => {
+    setOpen(null);
+    touch();
+    const back = opener.current;
+    opener.current = null;
+    if (back?.isConnected) back.focus({ preventScroll: true });
+  }, [touch]);
+  const closeIdle = useCallback(() => {
+    setOpen(null);
+    opener.current = null;
+  }, []);
+  useIdleReset(open !== null, held, beat, closeIdle);
+  const value = useMemo(
+    () => ({ note, touch, held, beat, detail }),
+    [note, touch, held, beat, detail],
+  );
   return (
     <div
       ref={box}
@@ -150,6 +201,7 @@ export function ExamplePicture({
       }}
     >
       <Ctx.Provider value={value}>{children}</Ctx.Provider>
+      {open ? <PictureDrawer body={open.body} title={open.title} onClose={closeByHand} /> : null}
       <ExampleNote text={shown.text} top={noteTop} />
     </div>
   );
@@ -195,5 +247,46 @@ export function PictureChoice({
         </Radio>
       ))}
     </RadioGroup>
+  );
+}
+
+/** The drawer a row opens (`usePicture().detail`): over the end of the box, a dialog named by its row. */
+function PictureDrawer({
+  title,
+  body,
+  onClose,
+}: {
+  title: string;
+  body: ReactNode;
+  onClose: () => void;
+}) {
+  const words = useExampleWords();
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    close.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <>
+      <span aria-hidden="true" className="ld-ex-scrim" />
+      <div
+        aria-label={`${words.details}: ${title}`}
+        className="ld-ex-drawer"
+        role="dialog"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            onClose();
+          }
+        }}
+      >
+        <div className="ld-ex-dhead">
+          <strong>{title}</strong>
+          <Button ref={close} aria-label={words.close} className="ld-ex-close" onPress={onClose}>
+            <Xmark aria-hidden="true" />
+          </Button>
+        </div>
+        <div className="ld-ex-dbody">{body}</div>
+      </div>
+    </>
   );
 }

@@ -2191,6 +2191,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
     "security",
   ),
+  // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
+  // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
+  // Ids, the environment and the salted hash of the Cloudflare Access identity only.
+  "auth.dev_sign_in": a(
+    "Seed account signed in from Dev tools",
+    "access",
+    "user",
+    "create",
+    "security",
+  ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,
   // services/platform/identity/member-auth.ts): the member id and the purpose only.
   "identity.member_auth_issued": a(

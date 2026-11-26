@@ -5,6 +5,7 @@ import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
+import { appMeta } from "encore.dev";
 import { info, warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
@@ -67,6 +68,8 @@ import {
   trustedOriginsFor,
 } from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
+import { devSeedSignInPlugin } from "./dev-seed-sign-in";
+import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
@@ -510,6 +513,9 @@ function create(
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
+      // Dev tools "Sign in now" (seed accounts only, behind Cloudflare Access): registered only on a
+      // test environment, so production has no such route at all (dev-seed-sign-in.ts).
+      ...(testEnvAllowed(appMeta().environment) ? [devSeedSignInPlugin()] : []),
       // Passwordless Ops: email link + code, the enrolment guard (operators), and the factor-bound
       // guard (operators and passwordless accounts). It writes no session's second factor.
       operatorSignInPlugin({

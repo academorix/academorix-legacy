@@ -29681,6 +29681,7 @@ export namespace commerce {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId: params.athleteId,
+                promoCode: params.promoCode,
             }
 
             // Now make the actual call to the API
@@ -52603,6 +52604,12 @@ export namespace entitlements {
          */
         athleteId: string
 
+        /**
+         * A promotion code (spec 058 E.35): applied when it targets session packs, else the purchase is
+         * refused with the reason (unknown, expired, used up, other items). Redeemed once, on the order.
+         */
+        promoCode?: string | null
+
         idempotencyKey: string
     }
 
@@ -52611,6 +52618,10 @@ export namespace entitlements {
         invoiceId: string | null
         amountMinor: number
         currency: string
+        /**
+         * What the promotion code took off (0 when none was given).
+         */
+        promotionMinor: number
     }
 
     export interface ChildEntitlementsWire {

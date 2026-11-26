@@ -1388,6 +1388,14 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
     },
+    /** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests) */
+    operatorTenantRequests: {
+      resource: "opsRequests",
+      op: "list",
+      method: "GET",
+      params: ["id", "cursor", "limit"],
+      paginated: "cursor",
+    },
     /** `GET /support/operator/tickets/:id` (support.operatorTicket) */
     operatorTicket: {
       resource: "opsTickets",
@@ -1401,7 +1409,7 @@ export const endpointSpecs = {
       resource: "opsTickets",
       op: "list",
       method: "GET",
-      params: ["cursor", "limit", "status"],
+      params: ["academy", "cursor", "limit", "status"],
       paginated: "cursor",
     },
     /** `GET /support/operator/trail` (support.operatorTrail) */
@@ -2964,6 +2972,8 @@ export const endpointKeys = {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
     operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
     operatorRoster: () => endpointKey(endpointSpecs.opsConsole.operatorRoster),
+    operatorTenantRequests: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTenantRequests, params),
+    infiniteOperatorTenantRequests: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTenantRequests, params),
     operatorTicket: (id: unknown) => endpointKey(endpointSpecs.opsConsole.operatorTicket, { id }),
     operatorTickets: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTickets, params),
     infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
@@ -3090,6 +3100,7 @@ export const resourceRoots = {
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
+  opsRequests: ["opsRequests"],
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],

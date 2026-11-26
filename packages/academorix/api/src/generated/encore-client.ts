@@ -41259,6 +41259,43 @@ export namespace support {
     }
 
     /**
+     * One request support served in an academy (the Ops workbench's request log, ACA-2445).
+     */
+    export interface OperatorRequestLogEntryWire {
+        id: string
+        at: string
+        /**
+         * Null while the request is still running (or it never finished).
+         */
+        endedAt: string | null
+
+        method: string
+        service: string
+        /**
+         * The route without its query; a special-category route shows only its service.
+         */
+        route: string
+
+        /**
+         * `ok`, `error:<code>`, `refused:financial`; null when unfinished.
+         */
+        outcome: string | null
+
+        redacted: boolean
+        sessionId: string
+        grantId: string
+    }
+
+    export interface OperatorRequestLogWire {
+        /**
+         * Newest first.
+         */
+        entries: OperatorRequestLogEntryWire[]
+
+        nextCursor: string | null
+    }
+
+    /**
      * Customer academies only (demo academies excluded). Money in minor units of `currency`.
      */
     export interface OperatorRevenueSummaryWire {
@@ -41983,6 +42020,7 @@ export namespace support {
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
+            this.operatorTenantRequests = this.operatorTenantRequests.bind(this)
             this.operatorTenants = this.operatorTenants.bind(this)
             this.operatorTicket = this.operatorTicket.bind(this)
             this.operatorTicketAiTriage = this.operatorTicketAiTriage.bind(this)
@@ -42701,6 +42739,25 @@ export namespace support {
             return await resp.json() as OperatorTenantPaymentsWire
         }
 
+        public async operatorTenantRequests(id: string, params: {
+    /**
+     * The `nextCursor` of the previous page (an ISO time).
+     */
+    cursor?: string
+
+    limit?: number
+}): Promise<OperatorRequestLogWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/requests`, undefined, {query})
+            return await resp.json() as OperatorRequestLogWire
+        }
+
         public async operatorTenants(): Promise<{
     tenants: OperatorTenantWire[]
 }> {
@@ -42731,6 +42788,12 @@ export namespace support {
 
         public async operatorTickets(params: {
     status?: string
+    /**
+     * One academy's tickets only (`ten_…`): the Ops workbench reads them all, page by page. A
+     * target the operator names, never the caller's own academy (that comes from the session).
+     */
+    academy?: string
+
     cursor?: string
     limit?: number
 }): Promise<{
@@ -42739,9 +42802,10 @@ export namespace support {
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
-                cursor: params.cursor,
-                limit:  params.limit === undefined ? undefined : String(params.limit),
-                status: params.status,
+                academy: params.academy,
+                cursor:  params.cursor,
+                limit:   params.limit === undefined ? undefined : String(params.limit),
+                status:  params.status,
             })
 
             // Now make the actual call to the API

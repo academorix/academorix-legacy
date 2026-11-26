@@ -672,6 +672,7 @@ export function createFixtureClient(
     operatorSubscriptions: (...args) => run("operatorSubscriptions", args),
     operatorTenant: (...args) => run("operatorTenant", args),
     operatorTenantPayments: (...args) => run("operatorTenantPayments", args),
+    operatorTenantRequests: (...args) => run("operatorTenantRequests", args),
     operatorTenants: (...args) => run("operatorTenants", args),
     operatorTicket: (...args) => run("operatorTicket", args),
     operatorTicketAiTriage: (...args) => run("operatorTicketAiTriage", args),

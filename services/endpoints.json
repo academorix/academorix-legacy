@@ -1221,6 +1221,13 @@
     "resource": "opsTickets",
     "sensitive": true
   },
+  "support.operatorTenantRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants/:id/requests",
+    "resource": "opsRequests"
+  },
   "support.operatorTickets": {
     "expose": true,
     "auth": true,

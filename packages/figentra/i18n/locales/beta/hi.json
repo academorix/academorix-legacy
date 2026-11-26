@@ -22056,8 +22056,6 @@
   "ops.workbench.events": "डिलीवरी और बैकग्राउंड जॉब",
   "ops.workbench.openJobs": "जॉब और क्रॉन खोलें",
   "ops.workbench.tickets": "सपोर्ट अनुरोध",
-  "ops.workbench.ticketsNote": "सपोर्ट इनबॉक्स के सबसे नए {count} अनुरोधों में से। केवल कोड और ऐप संस्करण: अनुरोध का पाठ इनबॉक्स में रहता है।",
-  "ops.workbench.ticketsEmpty": "सबसे नए अनुरोधों में इस अकादमी का कोई अनुरोध नहीं।",
   "ops.workbench.col.surface": "सरफ़ेस",
   "ops.workbench.col.appVersion": "ऐप संस्करण",
   "ops.workbench.col.locale": "भाषा",

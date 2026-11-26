@@ -230,6 +230,9 @@ export const ROW_STATES = {
   dark: { hover: 9, selected: 24 },
 } as const satisfies Record<ColorMode, { hover: number; selected: number }>;
 
+/** Amber deepened to 0.64 lightness for the light settings accents: 3.40:1 on paper (ACA-957). */
+const SETTINGS_AMBER_LIGHT = "oklch(0.64 0.15 82)";
+
 /**
  * Colours of ours that are not part of a Theme Output, so an academy's colours never move them:
  * the product mark (the Academorix brand, never the academy's), the settings page accents and the
@@ -243,11 +246,15 @@ export const ROLE_COLOURS: Record<ColorMode, Record<string, string>> = {
     "certificate-silver": "#9aa4ad",
     "certificate-bronze": "#b87333",
     "certificate-navy": "#1f3a5f",
-    "settings-accent-account": P.volt,
+    // Settings accents mark a page hero (an edge or a glyph), a UI component: 3:1 on paper (WCAG
+    // 1.4.11). Volt is 1.21:1 and amber 1.71:1 there, so light takes volt-700 (5.70:1) for the
+    // account accent and amber at 0.64 lightness (3.40:1, hue and chroma held) for money and
+    // safety. Lead's ruling, 19 Nov 2026 (ACA-957, CN-1b). Dark keeps volt and amber.
+    "settings-accent-account": P["volt-700"],
     "settings-accent-people": P["volt-700"],
-    "settings-accent-money": P.amber,
+    "settings-accent-money": SETTINGS_AMBER_LIGHT,
     "settings-accent-communication": P.ink,
-    "settings-accent-safety": P.amber,
+    "settings-accent-safety": SETTINGS_AMBER_LIGHT,
     "settings-accent-data": P.graphite,
   },
   dark: {

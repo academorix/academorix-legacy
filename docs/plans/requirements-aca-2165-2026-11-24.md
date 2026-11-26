@@ -24,7 +24,7 @@ Decisions taken (recommendations, recorded in the ticket):
 - Single coach and school kinds follow the rules file; the tenant's `business_type` string is mapped by
   `requirementsKindOf` (the keys `school` / `single_coach` arrive with ACA-2166; today every tenant is an academy).
 
-## Backend: `services/platform/tenancy` (new migration 46, RLS ENABLE + FORCE on every table)
+## Backend: `services/platform/tenancy` (new migration 49, RLS ENABLE + FORCE on every table)
 
 Tables (tenant-owned, `withTenant`; reviewer reads go through a bypass clause the way `verification/review.ts` does):
 

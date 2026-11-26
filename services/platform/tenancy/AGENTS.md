@@ -62,7 +62,7 @@
   `staff_not_cleared`, reason "<name> can't be assigned: official photo not approved", joined to any
   credential reason with "; "). It fails closed. Ratios and existing assignments are untouched.
 
-- Self-service requirements (ACA-2165, `requirements*.ts`, migration 46): the rules are
+- Self-service requirements (ACA-2165, `requirements*.ts`, migration 49): the rules are
   `@academorix/domain` requirements.ts (kinds, rows, statuses, `goLiveGate`, `isVerified`,
   `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/legal/v1.0`). The server
   answers the gate; readiness steps `verification`, `agreements` and `safeguardingLead` are fed by

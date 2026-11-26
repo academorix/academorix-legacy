@@ -20,7 +20,7 @@ import {
 } from "./requirements-view";
 
 /*
- * Reading and writing the requirements tables (ACA-2165, migration 46). Raw SQL on the tenant's own
+ * Reading and writing the requirements tables (ACA-2165, migration 49). Raw SQL on the tenant's own
  * transaction (`withTenant`: RLS ENABLE + FORCE confines every statement, and each one also names the
  * academy); the reviewer's cross-academy reads are in requirements-ops.ts. Public ids leave this file:
  * `rqi_…` for an item, `fil_…` for a document. Nothing here reads a document's bytes or an identity

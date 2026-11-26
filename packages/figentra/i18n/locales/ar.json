@@ -22307,6 +22307,7 @@
   "ops.detail.dialog.credit.title": "إضافة رصيد إلى {name}",
   "ops.detail.dialog.credit.body": "رصيد في حساب فوترة Academorix للأكاديمية؛ تستهلكه فواتيرها القادمة.",
   "ops.detail.dialog.credit.confirm": "إضافة الرصيد",
+  "ops.detail.dialog.credit.confirmAmount": "إضافة رصيد بقيمة {amount}",
   "ops.detail.dialog.ownerEmail.title": "إعادة إرسال الدعوة إلى {owner}",
   "ops.detail.dialog.ownerEmail.body": "يعيد إرسال بريد التحقق من التسجيل. لا يتغير شيء آخر.",
   "ops.detail.dialog.ownerEmail.confirm": "إعادة الإرسال",

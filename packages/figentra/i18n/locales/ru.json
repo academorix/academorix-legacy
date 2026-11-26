@@ -22307,6 +22307,7 @@
   "ops.detail.dialog.credit.title": "Начислить кредит: {name}",
   "ops.detail.dialog.credit.body": "Кредит на платёжном аккаунте академии в Academorix; его используют следующие счета.",
   "ops.detail.dialog.credit.confirm": "Начислить",
+  "ops.detail.dialog.credit.confirmAmount": "Начислить кредит {amount}",
   "ops.detail.dialog.ownerEmail.title": "Отправить приглашение снова: {owner}",
   "ops.detail.dialog.ownerEmail.body": "Повторно отправляет письмо подтверждения регистрации. Больше ничего не меняется.",
   "ops.detail.dialog.ownerEmail.confirm": "Отправить",

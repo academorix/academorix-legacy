@@ -22307,6 +22307,7 @@
   "ops.detail.dialog.credit.title": "Apply a credit to {name}",
   "ops.detail.dialog.credit.body": "A credit on the academy's Academorix billing account; its next invoices use it up.",
   "ops.detail.dialog.credit.confirm": "Apply credit",
+  "ops.detail.dialog.credit.confirmAmount": "Apply a credit of {amount}",
   "ops.detail.dialog.ownerEmail.title": "Resend the invite to {owner}",
   "ops.detail.dialog.ownerEmail.body": "Sends the sign-up verification email again. Nothing else changes.",
   "ops.detail.dialog.ownerEmail.confirm": "Resend",

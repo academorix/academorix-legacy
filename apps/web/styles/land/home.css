@@ -3237,3 +3237,45 @@
 .hhb-pop-note:empty {
   margin-block-start: -12px;
 }
+
+/* ── the academy websites frame answers a press (sections/home/websites-client.tsx): the links of the
+   site underline on hover instead of tinting, the two slots are a radio group ── */
+@media (hover: hover) {
+  .h3w-site :is(.h3w-navl, .h3w-lk, .d).ld-ex-press[data-hovered] {
+    box-shadow: none;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .h3w-site .d.ld-ex-press[data-hovered] {
+    color: var(--sa);
+  }
+}
+.h3w-site :is(.h3w-navl, .h3w-lk, .d).ld-ex-press {
+  border-radius: 4px;
+}
+.h3w-slots > label.h3w-slot {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  font-size: 12px;
+  cursor: var(--cursor-interactive, pointer);
+  transition:
+    background-color var(--motion-quick, 140ms) ease,
+    border-color var(--motion-quick, 140ms) ease;
+}
+@media (hover: hover) {
+  .h3w-slots > label.h3w-slot[data-hovered]:not([data-selected]) {
+    background: color-mix(in oklch, var(--sa) 8%, var(--surface));
+  }
+}
+.h3w-slots > label.h3w-slot[data-pressed]:not([data-selected]) {
+  background: color-mix(in oklch, var(--sa) 13%, var(--surface));
+}
+.h3w-slots > label.h3w-slot[data-selected] {
+  box-shadow: inset 0 0 0 1px var(--sa);
+}
+.h3w-slots > label.h3w-slot[data-focus-visible] {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}

@@ -129422,6 +129422,1760 @@
   },
   {
    "service": "identity",
+   "endpoint": "acceptAuthorityInvitation",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/authority/invitations/accept",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "personal"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "token",
+     "wireName": "token",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "authority": {
+      "type": "object",
+      "properties": {
+       "shortName": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "shortName",
+       "name"
+      ]
+     }
+    },
+    "required": [
+     "authority"
+    ]
+   },
+   "source": "services/platform/identity/authority-members.ts:525"
+  },
+  {
+   "service": "identity",
+   "endpoint": "inviteAuthorityMember",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/authority/invitations",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "email",
+     "wireName": "email",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "role",
+     "wireName": "role",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "admin",
+     "wireName": "admin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
+    },
+    {
+     "name": "reach",
+     "wireName": "reach",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "allReach": {
+        "type": "boolean"
+       },
+       "officeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "areaIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "nullable": true
+       }
+      },
+      "required": [
+       "allReach",
+       "officeIds",
+       "areaIds",
+       "sports"
+      ],
+      "name": "AuthorityReach"
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "emailDomain": {
+      "type": "string"
+     },
+     "expiresAt": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "emailDomain",
+     "expiresAt"
+    ],
+    "name": "InvitationCreated"
+   },
+   "source": "services/platform/identity/authority-members.ts:400"
+  },
+  {
+   "service": "identity",
+   "endpoint": "removeAuthorityMember",
+   "kind": "typed",
+   "methods": [
+    "DELETE"
+   ],
+   "path": "/authority/members/:userId",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [
+    "userId"
+   ],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "userId",
+     "wireName": "userId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "removed": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "removed"
+    ]
+   },
+   "source": "services/platform/identity/authority-members.ts:271"
+  },
+  {
+   "service": "identity",
+   "endpoint": "changeAuthorityMember",
+   "kind": "typed",
+   "methods": [
+    "PATCH"
+   ],
+   "path": "/authority/members/:userId",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [
+    "userId"
+   ],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "userId",
+     "wireName": "userId",
+     "in": "path",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "role",
+     "wireName": "role",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "admin",
+     "wireName": "admin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
+    },
+    {
+     "name": "reach",
+     "wireName": "reach",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "allReach": {
+        "type": "boolean"
+       },
+       "officeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "areaIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "nullable": true
+       }
+      },
+      "required": [
+       "allReach",
+       "officeIds",
+       "areaIds",
+       "sports"
+      ],
+      "name": "AuthorityReach"
+     }
+    },
+    {
+     "name": "status",
+     "wireName": "status",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "active",
+       "suspended"
+      ]
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "member": {
+      "type": "object",
+      "properties": {
+       "userId": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "admin": {
+        "type": "boolean"
+       },
+       "allReach": {
+        "type": "boolean"
+       },
+       "officeIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "areaIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "sports": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "nullable": true
+       },
+       "status": {
+        "type": "string"
+       },
+       "source": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "userId",
+       "name",
+       "role",
+       "admin",
+       "allReach",
+       "officeIds",
+       "areaIds",
+       "sports",
+       "status",
+       "source"
+      ],
+      "name": "AuthorityMemberWire"
+     }
+    },
+    "required": [
+     "member"
+    ]
+   },
+   "source": "services/platform/identity/authority-members.ts:191"
+  },
+  {
+   "service": "identity",
+   "endpoint": "authorityMembers",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/authority/members",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "members": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "userId": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "admin": {
+         "type": "boolean"
+        },
+        "allReach": {
+         "type": "boolean"
+        },
+        "officeIds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "areaIds": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "sports": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         },
+         "nullable": true
+        },
+        "status": {
+         "type": "string"
+        },
+        "source": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "userId",
+        "name",
+        "role",
+        "admin",
+        "allReach",
+        "officeIds",
+        "areaIds",
+        "sports",
+        "status",
+        "source"
+       ],
+       "name": "AuthorityMemberWire"
+      }
+     }
+    },
+    "required": [
+     "members"
+    ]
+   },
+   "source": "services/platform/identity/authority-members.ts:119"
+  },
+  {
+   "service": "identity",
+   "endpoint": "authoritySecurityEvents",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/authority/security-events",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "before",
+     "wireName": "before",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string"
+        },
+        "actorId": {
+         "type": "string",
+         "nullable": true
+        },
+        "subjectId": {
+         "type": "string",
+         "nullable": true
+        },
+        "realmKind": {
+         "type": "string",
+         "nullable": true
+        },
+        "details": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "any"
+         }
+        },
+        "at": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "action",
+        "actorId",
+        "subjectId",
+        "realmKind",
+        "details",
+        "at"
+       ],
+       "name": "SecurityEventWire"
+      }
+     }
+    },
+    "required": [
+     "events"
+    ]
+   },
+   "source": "services/platform/identity/security-events.ts:87"
+  },
+  {
+   "service": "identity",
+   "endpoint": "authoritySsoDomain",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/authority/sso/domains",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "action",
+     "wireName": "action",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "add",
+       "remove",
+       "verify"
+      ]
+     }
+    },
+    {
+     "name": "domain",
+     "wireName": "domain",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "oidc",
+       "saml"
+      ]
+     },
+     "label": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "saml": {
+      "type": "object",
+      "properties": {
+       "entityId": {
+        "type": "string",
+        "nullable": true
+       },
+       "signInUrl": {
+        "type": "string",
+        "nullable": true
+       },
+       "certificate": {
+        "type": "object",
+        "properties": {
+         "fingerprintEnding": {
+          "type": "string"
+         },
+         "validTo": {
+          "type": "string"
+         },
+         "daysLeft": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "fingerprintEnding",
+         "validTo",
+         "daysLeft"
+        ],
+        "nullable": true
+       },
+       "serviceProvider": {
+        "type": "object",
+        "properties": {
+         "entityId": {
+          "type": "string"
+         },
+         "acsUrl": {
+          "type": "string"
+         },
+         "metadataUrl": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "entityId",
+         "acsUrl",
+         "metadataUrl"
+        ]
+       }
+      },
+      "required": [
+       "entityId",
+       "signInUrl",
+       "certificate",
+       "serviceProvider"
+      ],
+      "nullable": true
+     },
+     "oidc": {
+      "type": "object",
+      "properties": {
+       "issuer": {
+        "type": "string",
+        "nullable": true
+       },
+       "clientId": {
+        "type": "string",
+        "nullable": true
+       },
+       "clientSecretSet": {
+        "type": "boolean"
+       },
+       "redirectUri": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "issuer",
+       "clientId",
+       "clientSecretSet",
+       "redirectUri"
+      ],
+      "nullable": true
+     },
+     "attributeMap": {
+      "type": "object",
+      "properties": {
+       "email": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "groups": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "email",
+       "name",
+       "groups"
+      ],
+      "name": "AttributeMap"
+     },
+     "jit": {
+      "type": "boolean"
+     },
+     "groupToRole": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "group": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "reach": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "any"
+         }
+        }
+       },
+       "required": [
+        "group",
+        "role",
+        "reach"
+       ],
+       "name": "GroupRoleWire"
+      }
+     },
+     "domains": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "domain": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "txtName": {
+         "type": "string"
+        },
+        "txtValue": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "domain",
+        "status",
+        "txtName",
+        "txtValue"
+       ]
+      }
+     },
+     "scim": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "endpoint": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "enabled",
+       "endpoint"
+      ]
+     },
+     "lastTest": {
+      "type": "object",
+      "properties": {
+       "passed": {
+        "type": "boolean"
+       },
+       "at": {
+        "type": "string"
+       },
+       "steps": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "step": {
+           "type": "string",
+           "enum": [
+            "attributes",
+            "certificate",
+            "groups",
+            "reachable"
+           ]
+          },
+          "passed": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "sample": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "field": {
+              "type": "string"
+             },
+             "shape": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "field",
+             "shape"
+            ]
+           }
+          },
+          "mapped": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "group": {
+              "type": "string"
+             },
+             "role": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "group",
+             "role"
+            ]
+           }
+          },
+          "unmapped": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "step",
+          "passed"
+         ],
+         "name": "TestStep"
+        }
+       }
+      },
+      "required": [
+       "passed",
+       "at",
+       "steps"
+      ],
+      "nullable": true
+     },
+     "revision": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "protocol",
+     "label",
+     "status",
+     "saml",
+     "oidc",
+     "attributeMap",
+     "jit",
+     "groupToRole",
+     "domains",
+     "scim",
+     "lastTest",
+     "revision"
+    ],
+    "name": "SsoConnectionWire"
+   },
+   "source": "services/platform/identity/sso.ts:711"
+  },
+  {
+   "service": "identity",
+   "endpoint": "authorityScim",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/authority/sso/scim",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [
+    {
+     "name": "enabled",
+     "wireName": "enabled",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "boolean"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "enabled": {
+      "type": "boolean"
+     },
+     "token": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "enabled",
+     "token"
+    ]
+   },
+   "source": "services/platform/identity/scim.ts:78"
+  },
+  {
+   "service": "identity",
+   "endpoint": "testAuthoritySso",
+   "kind": "typed",
+   "methods": [
+    "POST"
+   ],
+   "path": "/authority/sso/test",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "startUrl": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "startUrl"
+    ]
+   },
+   "source": "services/platform/identity/sso.ts:744"
+  },
+  {
+   "service": "identity",
+   "endpoint": "getAuthoritySso",
+   "kind": "typed",
+   "methods": [
+    "GET"
+   ],
+   "path": "/authority/sso",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": false,
+   "fields": [],
+   "response": {
+    "type": "object",
+    "properties": {
+     "connection": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string"
+       },
+       "protocol": {
+        "type": "string",
+        "enum": [
+         "oidc",
+         "saml"
+        ]
+       },
+       "label": {
+        "type": "string"
+       },
+       "status": {
+        "type": "string"
+       },
+       "saml": {
+        "type": "object",
+        "properties": {
+         "entityId": {
+          "type": "string",
+          "nullable": true
+         },
+         "signInUrl": {
+          "type": "string",
+          "nullable": true
+         },
+         "certificate": {
+          "type": "object",
+          "properties": {
+           "fingerprintEnding": {
+            "type": "string"
+           },
+           "validTo": {
+            "type": "string"
+           },
+           "daysLeft": {
+            "type": "number"
+           }
+          },
+          "required": [
+           "fingerprintEnding",
+           "validTo",
+           "daysLeft"
+          ],
+          "nullable": true
+         },
+         "serviceProvider": {
+          "type": "object",
+          "properties": {
+           "entityId": {
+            "type": "string"
+           },
+           "acsUrl": {
+            "type": "string"
+           },
+           "metadataUrl": {
+            "type": "string"
+           }
+          },
+          "required": [
+           "entityId",
+           "acsUrl",
+           "metadataUrl"
+          ]
+         }
+        },
+        "required": [
+         "entityId",
+         "signInUrl",
+         "certificate",
+         "serviceProvider"
+        ],
+        "nullable": true
+       },
+       "oidc": {
+        "type": "object",
+        "properties": {
+         "issuer": {
+          "type": "string",
+          "nullable": true
+         },
+         "clientId": {
+          "type": "string",
+          "nullable": true
+         },
+         "clientSecretSet": {
+          "type": "boolean"
+         },
+         "redirectUri": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "issuer",
+         "clientId",
+         "clientSecretSet",
+         "redirectUri"
+        ],
+        "nullable": true
+       },
+       "attributeMap": {
+        "type": "object",
+        "properties": {
+         "email": {
+          "type": "string"
+         },
+         "name": {
+          "type": "string"
+         },
+         "groups": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "email",
+         "name",
+         "groups"
+        ],
+        "name": "AttributeMap"
+       },
+       "jit": {
+        "type": "boolean"
+       },
+       "groupToRole": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "group": {
+           "type": "string"
+          },
+          "role": {
+           "type": "string"
+          },
+          "reach": {
+           "type": "object",
+           "additionalProperties": {
+            "type": "any"
+           }
+          }
+         },
+         "required": [
+          "group",
+          "role",
+          "reach"
+         ],
+         "name": "GroupRoleWire"
+        }
+       },
+       "domains": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "domain": {
+           "type": "string"
+          },
+          "status": {
+           "type": "string"
+          },
+          "txtName": {
+           "type": "string"
+          },
+          "txtValue": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "domain",
+          "status",
+          "txtName",
+          "txtValue"
+         ]
+        }
+       },
+       "scim": {
+        "type": "object",
+        "properties": {
+         "enabled": {
+          "type": "boolean"
+         },
+         "endpoint": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "enabled",
+         "endpoint"
+        ]
+       },
+       "lastTest": {
+        "type": "object",
+        "properties": {
+         "passed": {
+          "type": "boolean"
+         },
+         "at": {
+          "type": "string"
+         },
+         "steps": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "step": {
+             "type": "string",
+             "enum": [
+              "attributes",
+              "certificate",
+              "groups",
+              "reachable"
+             ]
+            },
+            "passed": {
+             "type": "boolean"
+            },
+            "reason": {
+             "type": "string"
+            },
+            "sample": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "ref": "__type",
+              "truncated": true
+             }
+            },
+            "mapped": {
+             "type": "array",
+             "items": {
+              "type": "object",
+              "ref": "__type",
+              "truncated": true
+             }
+            },
+            "unmapped": {
+             "type": "array",
+             "items": {
+              "type": "string"
+             }
+            }
+           },
+           "required": [
+            "step",
+            "passed"
+           ],
+           "name": "TestStep"
+          }
+         }
+        },
+        "required": [
+         "passed",
+         "at",
+         "steps"
+        ],
+        "nullable": true
+       },
+       "revision": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "id",
+       "protocol",
+       "label",
+       "status",
+       "saml",
+       "oidc",
+       "attributeMap",
+       "jit",
+       "groupToRole",
+       "domains",
+       "scim",
+       "lastTest",
+       "revision"
+      ],
+      "name": "SsoConnectionWire",
+      "nullable": true
+     }
+    },
+    "required": [
+     "connection"
+    ]
+   },
+   "source": "services/platform/identity/sso.ts:695"
+  },
+  {
+   "service": "identity",
+   "endpoint": "saveAuthoritySso",
+   "kind": "typed",
+   "methods": [
+    "PUT"
+   ],
+   "path": "/authority/sso",
+   "auth": true,
+   "expose": true,
+   "raw": false,
+   "tags": [
+    "authority"
+   ],
+   "pathParams": [],
+   "idempotencyKey": true,
+   "fields": [
+    {
+     "name": "revision",
+     "wireName": "revision",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "protocol",
+     "wireName": "protocol",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "oidc",
+       "saml"
+      ]
+     }
+    },
+    {
+     "name": "label",
+     "wireName": "label",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "saml",
+     "wireName": "saml",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "entityId": {
+        "type": "string"
+       },
+       "signInUrl": {
+        "type": "string"
+       },
+       "certificate": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "entityId",
+       "signInUrl"
+      ]
+     }
+    },
+    {
+     "name": "oidc",
+     "wireName": "oidc",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "issuer": {
+        "type": "string"
+       },
+       "clientId": {
+        "type": "string"
+       },
+       "clientSecret": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "issuer",
+       "clientId"
+      ]
+     }
+    },
+    {
+     "name": "attributeMap",
+     "wireName": "attributeMap",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "email": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "groups": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    {
+     "name": "jit",
+     "wireName": "jit",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "boolean"
+     }
+    },
+    {
+     "name": "groupToRole",
+     "wireName": "groupToRole",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "group": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "reach": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "any"
+         }
+        }
+       },
+       "required": [
+        "group",
+        "role",
+        "reach"
+       ],
+       "name": "GroupRoleWire"
+      }
+     }
+    },
+    {
+     "name": "idempotencyKey",
+     "wireName": "Idempotency-Key",
+     "in": "header",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
+    }
+   ],
+   "response": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "protocol": {
+      "type": "string",
+      "enum": [
+       "oidc",
+       "saml"
+      ]
+     },
+     "label": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "saml": {
+      "type": "object",
+      "properties": {
+       "entityId": {
+        "type": "string",
+        "nullable": true
+       },
+       "signInUrl": {
+        "type": "string",
+        "nullable": true
+       },
+       "certificate": {
+        "type": "object",
+        "properties": {
+         "fingerprintEnding": {
+          "type": "string"
+         },
+         "validTo": {
+          "type": "string"
+         },
+         "daysLeft": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "fingerprintEnding",
+         "validTo",
+         "daysLeft"
+        ],
+        "nullable": true
+       },
+       "serviceProvider": {
+        "type": "object",
+        "properties": {
+         "entityId": {
+          "type": "string"
+         },
+         "acsUrl": {
+          "type": "string"
+         },
+         "metadataUrl": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "entityId",
+         "acsUrl",
+         "metadataUrl"
+        ]
+       }
+      },
+      "required": [
+       "entityId",
+       "signInUrl",
+       "certificate",
+       "serviceProvider"
+      ],
+      "nullable": true
+     },
+     "oidc": {
+      "type": "object",
+      "properties": {
+       "issuer": {
+        "type": "string",
+        "nullable": true
+       },
+       "clientId": {
+        "type": "string",
+        "nullable": true
+       },
+       "clientSecretSet": {
+        "type": "boolean"
+       },
+       "redirectUri": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "issuer",
+       "clientId",
+       "clientSecretSet",
+       "redirectUri"
+      ],
+      "nullable": true
+     },
+     "attributeMap": {
+      "type": "object",
+      "properties": {
+       "email": {
+        "type": "string"
+       },
+       "name": {
+        "type": "string"
+       },
+       "groups": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "email",
+       "name",
+       "groups"
+      ],
+      "name": "AttributeMap"
+     },
+     "jit": {
+      "type": "boolean"
+     },
+     "groupToRole": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "group": {
+         "type": "string"
+        },
+        "role": {
+         "type": "string"
+        },
+        "reach": {
+         "type": "object",
+         "additionalProperties": {
+          "type": "any"
+         }
+        }
+       },
+       "required": [
+        "group",
+        "role",
+        "reach"
+       ],
+       "name": "GroupRoleWire"
+      }
+     },
+     "domains": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "domain": {
+         "type": "string"
+        },
+        "status": {
+         "type": "string"
+        },
+        "txtName": {
+         "type": "string"
+        },
+        "txtValue": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "domain",
+        "status",
+        "txtName",
+        "txtValue"
+       ]
+      }
+     },
+     "scim": {
+      "type": "object",
+      "properties": {
+       "enabled": {
+        "type": "boolean"
+       },
+       "endpoint": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "enabled",
+       "endpoint"
+      ]
+     },
+     "lastTest": {
+      "type": "object",
+      "properties": {
+       "passed": {
+        "type": "boolean"
+       },
+       "at": {
+        "type": "string"
+       },
+       "steps": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "step": {
+           "type": "string",
+           "enum": [
+            "attributes",
+            "certificate",
+            "groups",
+            "reachable"
+           ]
+          },
+          "passed": {
+           "type": "boolean"
+          },
+          "reason": {
+           "type": "string"
+          },
+          "sample": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "field": {
+              "type": "string"
+             },
+             "shape": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "field",
+             "shape"
+            ]
+           }
+          },
+          "mapped": {
+           "type": "array",
+           "items": {
+            "type": "object",
+            "properties": {
+             "group": {
+              "type": "string"
+             },
+             "role": {
+              "type": "string"
+             }
+            },
+            "required": [
+             "group",
+             "role"
+            ]
+           }
+          },
+          "unmapped": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          }
+         },
+         "required": [
+          "step",
+          "passed"
+         ],
+         "name": "TestStep"
+        }
+       }
+      },
+      "required": [
+       "passed",
+       "at",
+       "steps"
+      ],
+      "nullable": true
+     },
+     "revision": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "id",
+     "protocol",
+     "label",
+     "status",
+     "saml",
+     "oidc",
+     "attributeMap",
+     "jit",
+     "groupToRole",
+     "domains",
+     "scim",
+     "lastTest",
+     "revision"
+    ],
+    "name": "SsoConnectionWire"
+   },
+   "source": "services/platform/identity/sso.ts:701"
+  },
+  {
+   "service": "identity",
    "endpoint": "demoAccounts",
    "kind": "typed",
    "methods": [

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { Wordmark } from "@/components/wordmark";
 import { useT } from "@/lib/i18n";
 
@@ -16,7 +16,7 @@ export function AuthFrame({ children, wide = false }: { children: ReactNode; wid
       <header className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6">
         <Wordmark className="h-5 text-xl" />
         <div className="flex items-center gap-1">
-          <ThemeToggle />
+          <ThemeSegment />
           <LanguageMenu />
         </div>
       </header>

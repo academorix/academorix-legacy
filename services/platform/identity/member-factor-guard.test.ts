@@ -266,6 +266,92 @@ describe("member factor guard (ACA-2437)", () => {
     expect(await totpOn(m.uuid)).toBe(false);
     const uri = await expectNotRefused("getTOTPURI", {}, headers);
     expect(uri.status).toBe(200);
+    // ...and confirm it with a code from the same session: still the first factor.
+    const secret = new URL(((await uri.json()) as { totpURI: string }).totpURI).searchParams.get(
+      "secret",
+    )!;
+    const confirmed = await expectNotRefused("verifyTOTP", { code: totpNow(secret) }, headers);
+    expect(confirmed.status).toBe(200);
+    expect(await totpOn(m.uuid)).toBe(true);
+  });
+
+  it("a cookie of an account with no factor beside a Bearer of a member's emailed-link session is refused", async () => {
+    // The review's case: the guard verifies the cookie, but the bearer plugin then puts the header's token in the
+    // cookie's place and the registration and two-factor routes read the session again. Every named session counts.
+    const victim = await member("mfg-mix-v", false);
+    const pk = await addPasskeyRow(victim.uuid);
+    const victimToken = await emailedLinkSession(victim);
+    const attacker = await member("mfg-mix-a", true);
+    const signedIn = await call("signInEmail", { email: attacker.email, password }, new Headers());
+    expect(signedIn.status).toBe(200);
+    expect(await accountHasFactor(attacker.uuid)).toBe(false);
+    const attackerCookie = cookiesOf(signedIn);
+
+    const mixed = new Headers({ cookie: attackerCookie, authorization: `Bearer ${victimToken}` });
+    for (const [name, body] of ROUTES(undefined, pk)) await expectRefused(name, body, mixed);
+    // The other way round (the member's session in the cookie, the other account in the header) is refused too.
+    const attackerToken = tokenOf(signedIn)!;
+    const cookieName = attackerCookie
+      .split("; ")
+      .find((pair) => /session_token=/.test(pair))!
+      .split("=")[0]!;
+    // A signed session cookie, as the library sets it (HMAC-SHA256, standard base64 with padding).
+    const ctxSecret = (await getAuth().$context).secret;
+    const signature = createHmac("sha256", ctxSecret).update(victimToken).digest("base64");
+    const victimCookie = `${cookieName}=${encodeURIComponent(`${victimToken}.${signature}`)}`;
+    const own = await call("getSession", undefined, new Headers({ cookie: victimCookie }));
+    expect(((await own.json()) as { user?: { id?: string } } | null)?.user?.id).toBe(victim.uuid);
+    const swapped = new Headers({
+      cookie: victimCookie,
+      authorization: `Bearer ${attackerToken}`,
+    });
+    await expectRefused("generatePasskeyRegistrationOptions", undefined, swapped);
+    await expectRefused("deletePasskey", { id: pk }, swapped);
+    // Nothing changed on the member's account.
+    expect(await passkeys(victim.uuid)).toBe(1);
+    expect(await totpOn(victim.uuid)).toBe(false);
+    expect(
+      (
+        await db.queryRow<{
+          n: number;
+        }>`SELECT count(*)::int AS n FROM "twoFactor" WHERE "userId" = ${victim.uuid}`
+      )?.n ?? 0,
+    ).toBe(0);
+    // The attacker's own account, on its own, is still free to enrol its first factor.
+    await expectNotRefused(
+      "generatePasskeyRegistrationOptions",
+      undefined,
+      new Headers({ cookie: attackerCookie }),
+    );
+  });
+
+  it("an authenticator enrolment started before the first passkey cannot be confirmed later from a session that proved nothing", async () => {
+    const m = await member("mfg-plant", false);
+    // While the account has no factor, an emailed-link session may start an enrolment and keep the secret.
+    const first = bearer(await emailedLinkSession(m));
+    const enable = await expectNotRefused("enableTwoFactor", {}, first);
+    expect(enable.status).toBe(200);
+    const secret = new URL(((await enable.json()) as { totpURI: string }).totpURI).searchParams.get(
+      "secret",
+    )!;
+    expect(await totpOn(m.uuid)).toBe(false);
+    // The member then adds a passkey.
+    await addPasskeyRow(m.uuid);
+    // A new emailed-link session confirming the planted enrolment is refused; nothing is turned on.
+    const laterToken = await emailedLinkSession(m);
+    await expectRefused("verifyTOTP", { code: totpNow(secret) }, bearer(laterToken));
+    await expectRefused("verifyTOTP", { code: totpNow(secret) }, first);
+    expect(await totpOn(m.uuid)).toBe(false);
+    expect(await factorOf(laterToken)).toBeNull();
+    // After a passkey sign-in the member may confirm an authenticator.
+    await markSignedInWithPasskey(laterToken);
+    const confirmed = await expectNotRefused(
+      "verifyTOTP",
+      { code: totpNow(secret) },
+      bearer(laterToken),
+    );
+    expect(confirmed.status).toBe(200);
+    expect(await totpOn(m.uuid)).toBe(true);
   });
 
   it("a Bearer header is judged the same as the cookie: bare, signed or any scheme case; a wrong signature is no session", async () => {

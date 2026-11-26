@@ -54,3 +54,67 @@ export function memberFactorDecision(a: {
   if (!a.hasFactor) return "allow";
   return !a.impersonated && asSecondFactor(a.sessionFactor) ? "allow" : "factor_required";
 }
+
+/**
+ * Routes that FINISH an authenticator enrolment when called with a session: a right code turns
+ * two-step verification on (and /two-factor/verify-totp makes a new session that second-factor.ts
+ * stamps "totp"). Without a session they are the second step of a sign-in, and the guard leaves
+ * them alone. With one, they would let a planted enrolment through: while an account has no
+ * factor, `/two-factor/enable` is open (its first enrolment), so someone with the inbox alone could
+ * start one and keep the secret unconfirmed; after the member adds a passkey, a new emailed-link
+ * session could confirm it and come out with a session that passes every check. So, with a
+ * session and two-step not yet on, confirming needs what adding a factor needs: a proved factor
+ * when the account already has a passkey.
+ */
+export const MEMBER_ENROLMENT_FINISH_PATHS: readonly string[] = [
+  "/two-factor/verify-totp",
+  "/two-factor/verify-otp",
+];
+
+/** Whether a Better Auth route path finishes an authenticator enrolment when called with a session. */
+export function isMemberEnrolmentFinishPath(path: string | null | undefined): boolean {
+  return !!path && MEMBER_ENROLMENT_FINISH_PATHS.includes(path);
+}
+
+/** Every route the guard looks at (it then judges each with `memberFactorRouteDecision`). */
+export function isMemberFactorGuardedPath(path: string | null | undefined): boolean {
+  return isMemberFactorBoundPath(path) || isMemberEnrolmentFinishPath(path);
+}
+
+/**
+ * May this session (of a request that has one) use the route at `path`? The account's factors are
+ * read now: its passkey count and whether two-step verification is on.
+ *
+ * - a factor-bound route: `memberFactorDecision` with "has a factor" = a passkey or two-step on;
+ * - an enrolment-finishing route: when two-step is already on, the code only checks a factor the
+ *   account has, so it is allowed; otherwise it adds one, judged like adding a factor to an account
+ *   whose only factors are its passkeys;
+ * - any other route: allowed (the guard does not look at it).
+ */
+export function memberFactorRouteDecision(a: {
+  path: string | null | undefined;
+  passkeys: number;
+  totpEnabled: boolean;
+  sessionFactor: unknown;
+  impersonated: boolean;
+}): MemberFactorDecision {
+  const session = { sessionFactor: a.sessionFactor, impersonated: a.impersonated };
+  if (isMemberEnrolmentFinishPath(a.path)) {
+    if (a.totpEnabled) return "allow";
+    return memberFactorDecision({ hasFactor: a.passkeys > 0, ...session });
+  }
+  if (!isMemberFactorBoundPath(a.path)) return "allow";
+  return memberFactorDecision({ hasFactor: a.passkeys > 0 || a.totpEnabled, ...session });
+}
+
+/**
+ * A request may name two sessions: a cookie and a `Bearer` header. Better Auth's bearer plugin
+ * turns the header into the session cookie before the endpoint runs, and some endpoints read the
+ * session again from those headers, so the one the endpoint acts on is not always the one a
+ * before-hook verified. The request passes only when EVERY session it names passes.
+ */
+export function memberFactorRequestDecision(
+  decisions: readonly MemberFactorDecision[],
+): MemberFactorDecision {
+  return decisions.every((d) => d === "allow") ? "allow" : "factor_required";
+}

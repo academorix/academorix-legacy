@@ -26,7 +26,8 @@ import { OversightPictogram } from "../kit/oversight";
 import { usePagePath } from "../util/page-path";
 import { useSiteCopy } from "../util/site-copy";
 import { NAV_SCROLL_END, navScrolling, onSectionLink } from "./section-scroll";
-import { useStageTone } from "./stage-tone";
+import { useLineWatch, useStackTone } from "./top-stack";
+import { STACK_EVENT, stackLine, stackVar } from "./top-stack-state";
 import { useOtherVolt } from "./volt";
 
 /** What the bar needs of the site copy (three languages). */
@@ -36,6 +37,8 @@ export interface ProductBarCopy {
 }
 
 const PHONE = "(max-width: 767px)";
+/** The scroll-spy's line sits this far under the bars' foot (px): a section that lands there is current. */
+const SPY_SLACK = 8;
 /** The useLayoutEffect of the browser, a no-op on the server (no warning). */
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -119,9 +122,11 @@ function TopicLink({
 
 /**
  * The product bar (board LandProductBar): the page's name, which switches to its siblings, then
- * Overview and the page's topics (anchors on this page), then Help. At rest it sits under the
- * header over the hero's top padding and scrolls with it; once the header has gone it pins to the
- * top and shows the page's lime action (stepped down while another lime action is in view).
+ * Overview and the page's topics (anchors on this page), then Help. At rest it sits under the top
+ * stack (banner and header) over the hero's top padding; once the page scrolls it pins under the
+ * stack, and when the stack hides it slides up into its place and shows the page's lime action
+ * (stepped down while another lime action is in view). It never decides anything from the scroll
+ * itself: the stack's controller does (top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449).
  *
  * Nothing moves after the first paint: the bar takes no height of its own (the hero's top padding
  * holds it), topics that do not fit wrap onto a hidden second line and are offered under More, the
@@ -206,9 +211,9 @@ function Bar({
   /** The phone sibling sheet (a bottom Drawer). */
   const [sheetOpen, setSheetOpen] = useState(false);
   const [stuck, setStuck] = useState(false);
-  // Read at rest too: resting over the hero's top padding, the bar lies on the hero's own stage (a
-  // Night hero on /safety), so it takes that ground, never a light film over a dark stage (ACA-2301).
-  const tone = useStageTone(navRef, true);
+  // The tone of the section under the stack (top-stack.tsx): the bar's glass recipe and text
+  // tokens, the same as the header's, so the two never show two grounds (ACA-2449).
+  const tone = useStackTone();
   const [open, setOpen] = useState<"siblings" | "more" | null>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const [folded, setFolded] = useState<string[]>([]);
@@ -226,44 +231,42 @@ function Bar({
   const anchors = under ? [] : bar.topics.filter((t) => t.id && !t.href).map((t) => t.id!);
   const anchorKey = anchors.join(" ");
 
-  // Stuck: the line where the bar rests has scrolled up under the header (the header is sticky and
-  // headroom: the bar pins at its foot while it shows and rides up to the top while it is hidden,
-  // see land.css `.lk-pbar.is-stuck`). Pinned under a shown header it is where it rested, so
-  // becoming stuck moves nothing. The header's height is a token that changes at the phone width.
-  const [headH, setHeadH] = useState(72);
+  // Stuck: the line where the bar rests has scrolled up under the top stack (sticky, at the top
+  // of the window). Pinned, the bar sits at the stack's foot while it shows and slides up to the
+  // top while it is hidden (land.css `.lk-pbar.is-stuck`, `--ld-stack-y`); pinned under a shown
+  // stack it is where it rested, so becoming stuck moves nothing. The stack's height is measured
+  // by its controller (`--ld-stack-h`); the header's token stands in until it has.
+  const [stackH, setStackH] = useState(72);
   useEffect(() => {
     const read = () => {
       const main = document.getElementById("main");
-      const h = parseFloat(
-        getComputedStyle(main ?? document.documentElement).getPropertyValue("--ld-header-h"),
-      );
-      setHeadH((p) => (h && h !== p ? h : p));
+      const h =
+        stackVar("--ld-stack-h") ||
+        parseFloat(
+          getComputedStyle(main ?? document.documentElement).getPropertyValue("--ld-header-h"),
+        );
+      setStackH((p) => (h && h !== p ? h : p));
     };
     read();
     window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
+    window.addEventListener(STACK_EVENT, read);
+    return () => {
+      window.removeEventListener("resize", read);
+      window.removeEventListener(STACK_EVENT, read);
+    };
   }, []);
   useEffect(() => {
     const el = sentinel.current;
     if (!el) return;
     const io = new IntersectionObserver(
       ([e]) => {
-        if (e) setStuck(!e.isIntersecting && e.boundingClientRect.top < headH);
+        if (e) setStuck(!e.isIntersecting && e.boundingClientRect.top < stackH);
       },
-      { rootMargin: `-${headH}px 0px 0px 0px` },
+      { rootMargin: `-${stackH}px 0px 0px 0px` },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [headH]);
-  // A pinned bar tells the header (html[data-pbar-stuck]): while it is pinned the header comes back
-  // only near the top of the page, and the bar's own action shows only while the header is hidden
-  // (header.tsx useHeadroom, land.css `.lk-pbar-cta`).
-  useEffect(() => {
-    if (!stuck) return;
-    const html = document.documentElement;
-    html.setAttribute("data-pbar-stuck", "");
-    return () => html.removeAttribute("data-pbar-stuck");
-  }, [stuck]);
+  }, [stackH]);
   // The slide between "under the header" and "at the top" animates only once the bar has settled
   // in its pinned place, so the move into it is never a transition.
   const [settled, setSettled] = useState(false);
@@ -275,7 +278,11 @@ function Bar({
     return () => cancelAnimationFrame(f);
   }, [stuck]);
 
-  // Scroll-spy: the current topic is the last section whose top has passed under the bar.
+  // Scroll-spy: the current topic is the last section whose top has passed under the visible
+  // bars. An IntersectionObserver on the line where the bars end (useLineWatch, which follows the
+  // stack as the header hides and shows) says when a section crosses it; the bar then reads which
+  // one is current. Never every scroll frame, and never from the bar's box in the middle of a slide.
+  const spy = useRef<() => void>(() => {});
   useEffect(() => {
     if (!anchorKey) return;
     let frame = 0;
@@ -283,12 +290,11 @@ function Bar({
       frame = 0;
       // A sub-nav press has lit its topic already; the sections it passes on the way never light.
       if (navScrolling()) return;
-      // A section lands just under the bar (under the bar and the header where the header shows,
-      // section-scroll.ts and the scroll margin): the line sits just below the bar's own foot,
-      // wherever the bar is, so the topic pressed lights at once and only one topic is lit.
+      // A section lands just under the bars (section-scroll.ts and the scroll margin): the line is
+      // their foot from the stack's state, plus a little, so the topic pressed lights at once and
+      // only one topic is lit.
       const main = document.getElementById("main");
-      const barH = navRef.current?.offsetHeight ?? 56;
-      const line = (navRef.current?.getBoundingClientRect().bottom ?? barH) + 8;
+      const line = stackLine() + SPY_SLACK;
       // A section that already starts under the bar at the top of the page (the hero) never
       // lights: Overview is current there.
       const floor = (main ? main.getBoundingClientRect().top + window.scrollY : 0) + 64;
@@ -328,22 +334,34 @@ function Bar({
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(read);
     };
+    spy.current = onScroll;
     read();
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     // The pinned journey says when its chapter changes (the scroll alone cannot: see above).
     window.addEventListener("land:journey-chapter", onScroll);
     // A sub-nav scroll has ended: read where it arrived (the visitor may have taken over).
     window.addEventListener(NAV_SCROLL_END, onScroll);
+    // The header hid or came back: the line moved.
+    window.addEventListener(STACK_EVENT, onScroll);
     return () => {
+      spy.current = () => {};
       if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
       window.removeEventListener("land:journey-chapter", onScroll);
       window.removeEventListener(NAV_SCROLL_END, onScroll);
+      window.removeEventListener(STACK_EVENT, onScroll);
     };
-    // Read again when the bar pins or lets go: its own position moves the line.
-  }, [anchorKey, stuck]);
+  }, [anchorKey]);
+  useLineWatch(
+    anchorKey,
+    () =>
+      anchorKey
+        .split(" ")
+        .map((a) => document.getElementById(a) ?? document.getElementById(`${a}-title`))
+        .filter((el): el is HTMLElement => el !== null),
+    () => spy.current(),
+    SPY_SLACK,
+  );
 
   // More: topics that wrapped onto the (hidden) second line of the desktop list.
   useClientLayoutEffect(() => {
@@ -422,9 +440,10 @@ function Bar({
         ref={navRef}
         aria-label={fill(pbar.label, { name: bar.name })}
         className={cn(
-          "lk-pbar",
-          // stuck: the stage under the bar decides Paper or Night; at rest the page's own tone
-          (tone ? tone === "dark" : bar.dark) && "dark",
+          "lk-pbar ld-glass",
+          // the section under the stack decides (dark and media take the dark tokens); before the
+          // first reading, the page's own tone
+          (tone ? tone !== "light" : bar.dark) && "dark",
           tone === "light" && "light",
           stuck && "is-stuck",
           stuck && settled && "is-settled",

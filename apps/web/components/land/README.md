@@ -22,7 +22,8 @@ components/land/
                · family.tsx (FamilyLockup, FamilyGlyph, Signature) · provider.tsx + provider-marks.ts
                · frames.tsx · oversight.tsx · live-shot.tsx · kanban.tsx + kanban-client.tsx
                · enter-client.ts + enter-format.ts (the enter runtime) · motion.tsx + motion-client.tsx
-  shell/       root-shell, announcement-bar (+ -client, -keys), header (menus, headroom), mega-panel,
+  shell/       root-shell, top-stack (+ -state: the banner/header/sub-nav controller), announcement-bar
+               (+ -client, -keys), header (menus), mega-panel,
                mobile-menu, product-bar (+ -client), footer, theme-switch,
                plain-shell (the marker of a transactional page)
   sections/    core.tsx + land-core.tsx (generic sections) · <area>/index.tsx (one folder per area)
@@ -424,7 +425,7 @@ motion; loops are paused off screen and in a hidden tab.
 ### Everything moves without a hover (owner, 16 Nov: W1, W2, W3)
 
 The kit does it, so a page that is re-captured or re-written keeps it. The full rules (frames, cards, count-up,
-the headroom header, `--ld-shadow-safe` and the shadow sweep) are in `apps/web/AGENTS.md`, "The enter runtime, the
+the top stack, `--ld-shadow-safe` and the shadow sweep) are in `apps/web/AGENTS.md`, "The enter runtime, the
 header and shared kit parts" and "Shadow sweep"; the hooks a kit author uses are listed under "Related row, provider
 marks and public pages" below.
 

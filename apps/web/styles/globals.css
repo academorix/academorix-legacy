@@ -21,6 +21,8 @@
 @import "./fonts.css";
 /* The marketing layer: type scale, section rhythm and the parts of a public page (ld-*). */
 @import "./land.css";
+/* The top stack's adaptive glass: one recipe per tone of the section under it (ui.md, "The landing's top stack"). */
+@import "./land/glass.css";
 /* One file per area of the redesign, for what utilities and land.css do not cover. */
 @import "./land/home.css";
 @import "./land/player-card.css";

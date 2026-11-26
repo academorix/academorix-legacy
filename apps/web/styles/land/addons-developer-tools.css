@@ -1971,7 +1971,7 @@
   .ao-ad-volt {
     position: relative;
     padding: 64px var(--ld-gutter);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ao-ad-cgrid {
     display: grid;

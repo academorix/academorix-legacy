@@ -21,6 +21,7 @@ import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
 import { ProductBar } from "./product-bar";
+import { TopStack } from "./top-stack";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the site shell (skip link,
@@ -115,15 +116,19 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                 >
                   {settings.chrome.skipToContent}
                 </a>
-                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
-                <AnnouncementBar locale={locale} />
-                <LandHeader
-                  locale={locale}
-                  nav={headerNav}
-                  pages={pages}
-                  panels={panels}
-                  phonePanels={phonePanels}
-                />
+                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). The bar
+                    and the header are one sticky stack with one controller; the page's sub-nav pins
+                    under it (top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449). */}
+                <TopStack>
+                  <AnnouncementBar locale={locale} />
+                  <LandHeader
+                    locale={locale}
+                    nav={headerNav}
+                    pages={pages}
+                    panels={panels}
+                    phonePanels={phonePanels}
+                  />
+                </TopStack>
                 <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
                   <ProductBar nav={nav} settings={settings} />
                   {children}

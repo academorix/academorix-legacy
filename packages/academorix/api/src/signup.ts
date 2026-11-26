@@ -200,6 +200,12 @@ export interface AcademyPlanView {
   trialEndsAt: string | null;
   /** Whole days left in a running trial; null when not trialing. */
   daysLeft: number | null;
+  /**
+   * ACA-2135: the kind of trial running: `founding` while a founding academy's free months run
+   * (`trialEndsAt` is their end; never show it as the 15-day trial), `trial` for the standard
+   * 15-day trial, null when not trialing. The server's answer; never worked out from `offer`.
+   */
+  trialKind: "trial" | "founding" | null;
   limits: AcademyPlanLimits | null;
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
@@ -248,11 +254,11 @@ export interface AcademyPlanView {
    */
   canManageBilling?: boolean;
   /**
-   * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
-   * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
-   * server's figure). Show the offer only when `applies`; `notApplicable` says why not
-   * (`no_price_for_market`: no founding price set for this currency yet, amounts null;
-   * `lock_ended`). `lockedUntil` is when the promised price ends.
+   * Backlog L13, ACA-2135: the founding offer the academy holds, or null. Amounts are integer minor
+   * units for the academy's own market (0 while the offer is free, `free`); show them with
+   * `formatMoney`, never compute them. Show the offer only when `applies`; `notApplicable` says why
+   * not (`lock_ended`). `lockedUntil` is when the free months end; `firstChargeAt` when the first
+   * charge at list price falls (at least `noticeDays` after its notice).
    */
   offer: {
     key: string;
@@ -261,6 +267,9 @@ export interface AcademyPlanView {
     yearly: { amountMinor: number; currency: string } | null;
     lockMonths: number;
     lockedUntil: string | null;
+    free: boolean;
+    firstChargeAt: string | null;
+    noticeDays: number;
     applies: boolean;
     notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;

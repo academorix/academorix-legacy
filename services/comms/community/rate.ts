@@ -31,14 +31,23 @@ export const enforceRateLimitsInTests = (on: boolean) => {
 /** The in-process counter a test switched on (the IntKeyspace methods `hit` uses). */
 const testCounter = {
   async increment(k: RateLimitKey, delta = 1): Promise<number> {
-    const id = `${k.bucket}/${k.key}/${k.window}`;
+    // No window in the id: a test's burst must be counted as one however long it takes. On a loaded CI runner the
+    // eleven posts of "an eleventh post within the hour is refused" can straddle the top of the hour, and a counter
+    // keyed by the clock's window then restarts at 1 (main 3796df520 and PR 986 failed that way: "expected 'ok' to
+    // be 'resource_exhausted'"). The counters live only while a test has them switched on (they are dropped with it).
+    const id = `${k.bucket}/${k.key}`;
     const n = (testCounts?.get(id) ?? 0) + delta;
     testCounts?.set(id, n);
     return n;
   },
 } as unknown as IntKeyspace<RateLimitKey>;
 
-export async function countWrite(kind: RateKind, tenantId: string, userId: string): Promise<void> {
+export async function countWrite(
+  kind: RateKind,
+  tenantId: string,
+  userId: string,
+  now = Date.now(),
+): Promise<void> {
   const inTest = appMeta().environment.type === "test";
   if (inTest && !testCounts) return;
   const rule = COMMUNITY_RATE_LIMITS[kind];
@@ -46,5 +55,6 @@ export async function countWrite(kind: RateKind, tenantId: string, userId: strin
     inTest ? testCounter : writeCounters,
     { bucket: `community-${kind}`, max: rule.max, windowMs: rule.windowMs },
     `${tenantId}:${userId}`,
+    now,
   );
 }

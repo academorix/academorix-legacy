@@ -78,6 +78,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { announce, memberChange } from "../../lib/realtime/changes";
+import { batchScope } from "./batch-reads";
 import { recordChanged } from "../live/events";
 import { getOrm } from "./orm";
 import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
@@ -173,7 +174,15 @@ export async function preferenceOf(em: EntityManager, userId: string): Promise<P
     `SELECT preference FROM preferences WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND user_id = ?`,
     [fromPublicId("user", userId)],
   );
-  const own = rows[0]?.preference;
+  return mergePreference(d, rows[0]?.preference, userId);
+}
+
+/** Pure: a user's stored preference (absent = none) over the academy's defaults. */
+export function mergePreference(
+  d: AcademyDefaults,
+  own: Partial<Preference> | undefined,
+  userId: string,
+): Preference {
   const matrix = { ...d.matrix } as Preference["matrix"];
   for (const c of NOTIFICATION_CATEGORIES) matrix[c] = { ...d.matrix[c], ...own?.matrix?.[c] };
   return {
@@ -220,8 +229,18 @@ export interface DeliverResult {
  * A sandbox academy (tenancy/sandbox.ts, row 20.28) or one still in setup mode (not live yet) sends outside the inbox only to its staff —
  * a recipient holding a console role there. A live academy answers false without asking iam.
  */
-async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
-  const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+export async function sandboxNonStaffRecipient(tenantId: string, userId: string): Promise<boolean> {
+  // One request's batch reads the academy's row once (batch-reads.ts); otherwise one call each.
+  const scope = batchScope(tenantId);
+  const t = scope
+    ? await (scope.summary ??= tenancy
+        .tenantSummaries({ ids: [tenantId] })
+        .then((r) => r.tenants[0])
+        .catch((e: unknown) => {
+          scope.summary = undefined; // a failed read is not kept: the next recipient asks again
+          throw e;
+        }))
+    : (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
   if (!t?.sandbox && !t?.setupMode) return false;
   return consoleRoleOf(await iam.resolve({ userID: userId, tenantID: tenantId })) === null;
 }
@@ -322,17 +341,33 @@ export function academySwitchesFrom(entries: { key: string; value: unknown }[]):
  * The academy's switches, read only for an intent they govern. Unreadable settings keep today's
  * behaviour: urgent notices go through, family invites stay off (fail closed).
  */
-async function academySwitches(
+export async function academySwitches(
   tenantId: string,
   intent: NotificationIntent,
 ): Promise<AcademySwitches | null> {
   const invite =
     textRule(intent, "sms") === "academy" || textRule(intent, "whatsapp") === "academy";
   if (!invite && !quietHoursGoverned(intent)) return null;
-  return settings
-    .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
-    .then((r) => academySwitchesFrom(r.entries))
+  return tenantSettingEntries(tenantId)
+    .then((entries) => academySwitchesFrom(entries))
     .catch(() => academySwitchesFrom([]));
+}
+
+/**
+ * The academy's effective tenant-scope settings (entries). Inside one request's batch it is read
+ * once and shared (batch-reads.ts); a failed read is not kept, so the next caller asks again.
+ */
+function tenantSettingEntries(tenantId: string): Promise<{ key: string; value: unknown }[]> {
+  const read = () =>
+    settings
+      .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
+      .then((r) => r.entries);
+  const scope = batchScope(tenantId);
+  if (!scope) return read();
+  return (scope.settings ??= read().catch((e: unknown) => {
+    scope.settings = undefined;
+    throw e;
+  }));
 }
 
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
@@ -487,8 +522,33 @@ export interface AcademyInfo {
 const FALLBACK_ACADEMY: AcademyInfo = { name: "Your academy", logoUrl: null, defaultLocale: null };
 /** Spec 057 §4.2: branding that doesn't answer in time gives the Academorix frame; the send goes on. */
 const BRANDING_DEADLINE_MS = 2_000;
+/**
+ * How long one batch keeps a branding read that fell back before it asks again: as long as one
+ * read may wait, so a single slow answer leaves only the sends of the next two seconds unbranded,
+ * not a whole alert run, and a tenancy that stays slow costs at most half the time in waiting.
+ */
+const FALLBACK_KEPT_MS = BRANDING_DEADLINE_MS;
 
-export async function academyOf(tenantId: string): Promise<AcademyInfo> {
+export function academyOf(tenantId: string): Promise<AcademyInfo> {
+  // One request's batch frames every send with the same branding: read it once (batch-reads.ts).
+  const scope = batchScope(tenantId);
+  if (!scope) return readAcademy(tenantId);
+  if (scope.academy) return scope.academy;
+  const read = readAcademy(tenantId);
+  scope.academy = read;
+  // A read that fell back (slow or failed) is kept for a short while only: the sends of the next
+  // FALLBACK_KEPT_MS use the plain frame without waiting again, then the batch asks once more.
+  // One timer per read, set where the read starts.
+  void read.then((a) => {
+    if (a !== FALLBACK_ACADEMY) return;
+    setTimeout(() => {
+      if (scope.academy === read) scope.academy = undefined;
+    }, FALLBACK_KEPT_MS).unref();
+  });
+  return read;
+}
+
+async function readAcademy(tenantId: string): Promise<AcademyInfo> {
   try {
     const { branding: b } = await Promise.race([
       tenancy.brandingFor({ tenantId }),
@@ -588,7 +648,16 @@ export function applyDigits(text: string, digits: Digits): string {
 }
 
 /** The recipient's effective `appearance.digits` (theirs, else the academy's); Latin when unreadable. */
-async function recipientDigits(tenantId: string, userId: string): Promise<Digits> {
+export function recipientDigits(tenantId: string, userId: string): Promise<Digits> {
+  // Read once per recipient inside one request's batch (batch-reads.ts).
+  const scope = batchScope(tenantId);
+  if (!scope) return readRecipientDigits(tenantId, userId);
+  let p = scope.digits.get(userId);
+  if (!p) scope.digits.set(userId, (p = readRecipientDigits(tenantId, userId)));
+  return p;
+}
+
+async function readRecipientDigits(tenantId: string, userId: string): Promise<Digits> {
   try {
     const set = await settings.effectiveInternal(
       { scope: "user" },
@@ -613,12 +682,19 @@ export async function emailRecipient(
   academy: AcademyInfo,
 ): Promise<EmailRecipient | null> {
   const as = { authData: system(tenantId) };
-  const c = (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
+  // Inside one request's batch the contacts and languages of its recipients were read in one
+  // call each (fanout.ts); a recipient not in those maps is read here, one by one, as always.
+  const scope = batchScope(tenantId);
+  const c = scope?.contacts?.has(userId)
+    ? scope.contacts.get(userId)
+    : (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
   if (!c) return null;
-  const guardian = await people
-    .contactLanguages({ userIds: [userId] }, as)
-    .then((r) => r.languages[0]?.language ?? null)
-    .catch(() => null);
+  const guardian = scope?.languages?.has(userId)
+    ? scope.languages.get(userId)!
+    : await people
+        .contactLanguages({ userIds: [userId] }, as)
+        .then((r) => r.languages[0]?.language ?? null)
+        .catch(() => null);
   return {
     email: c.email,
     name: c.name,
@@ -634,16 +710,21 @@ export async function recipientLocale(
   academy: AcademyInfo,
 ): Promise<EmailLocale> {
   const as = { authData: system(tenantId) };
-  const guardian = await people
-    .contactLanguages({ userIds: [userId] }, as)
-    .then((r) => r.languages[0]?.language ?? null)
-    .catch(() => null);
+  const scope = batchScope(tenantId);
+  const guardian = scope?.languages?.has(userId)
+    ? scope.languages.get(userId)!
+    : await people
+        .contactLanguages({ userIds: [userId] }, as)
+        .then((r) => r.languages[0]?.language ?? null)
+        .catch(() => null);
   const account = guardian
     ? null
-    : await identity
-        .contacts({ userIds: [userId] }, as)
-        .then((r) => r.contacts[0]?.locale ?? null)
-        .catch(() => null);
+    : scope?.contacts?.has(userId)
+      ? (scope.contacts.get(userId)?.locale ?? null)
+      : await identity
+          .contacts({ userIds: [userId] }, as)
+          .then((r) => r.contacts[0]?.locale ?? null)
+          .catch(() => null);
   return emailLocale(guardian ?? account ?? academy.defaultLocale);
 }
 
@@ -683,7 +764,7 @@ export async function familyContext(
 }
 
 /** The built-in family wording for an intent, in its recipient's language; null = keep the producer's. */
-async function familyWords(
+export async function familyWords(
   tenantId: string,
   intent: NotificationIntent,
 ): Promise<{ title: string; body: string } | null> {
@@ -906,6 +987,13 @@ export function eventNoticeOf(
         return {
           kind: "plan_changed",
           detail: str(d.plan),
+          path: "/settings/billing",
+          mandatory: true,
+        };
+      if (action === "founding_first_charge")
+        return {
+          kind: "founding_first_charge",
+          detail: str(d.trialEndsAt) ? day(d.trialEndsAt, locale, digits) : null,
           path: "/settings/billing",
           mandatory: true,
         };
@@ -1515,9 +1603,8 @@ async function attemptOn(
     const d = n.data as Record<string, unknown>;
     const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
     // Registry policy (tenant scope; shortcut: no branch override): a failed read = no copy + PDF.
-    const fin = await settings
-      .effectiveInternal({ scope: "tenant" }, { authData: system(tenantId) })
-      .then((r) => financeEmailPolicyFrom(r.entries, n, c.email))
+    const fin = await tenantSettingEntries(tenantId)
+      .then((entries) => financeEmailPolicyFrom(entries, n, c.email))
       .catch(() => financeEmailPolicyFrom([], n, c.email));
     return sendEmail({
       to: c.email,
@@ -1939,7 +2026,7 @@ interface Claimed {
  */
 async function claimDue(
   tenantId: string,
-  opts: { notificationId?: string; deliveryId?: string },
+  opts: { notificationId?: string; notificationIds?: readonly string[]; deliveryId?: string },
   now: Date,
   seen: readonly string[],
   limit: number,
@@ -1962,22 +2049,39 @@ async function claimDue(
   if (opts.notificationId) {
     due += " AND notification_id = ?::uuid";
     params.push(fromPublicId("notification", opts.notificationId));
+  } else if (opts.notificationIds?.length) {
+    due += " AND notification_id = ANY(?::uuid[])";
+    params.push(
+      `{${opts.notificationIds.map((id) => fromPublicId("notification", id)).join(",")}}`,
+    );
   }
   params.push(limit);
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; prior: string; send_at: Date }[]>(
+    em.execute<{ id: string; prior: string; send_at: Date; notification_id: string }[]>(
       `WITH due AS (
          SELECT id, status, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
           ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
        UPDATE deliveries d SET status = 'sending', updated_at = clock_timestamp(), provider_call_at = NULL
          FROM due WHERE d.id = due.id
-       RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
+       RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at,
+                 d.notification_id::text AS notification_id`,
       params,
     ),
   );
+  // A group is sent in the order of its list (the fan-out's recipient order), then by time.
+  const place = new Map(
+    (opts.notificationId ? [] : (opts.notificationIds ?? [])).map((id, i) => [
+      fromPublicId("notification", id),
+      i,
+    ]),
+  );
   return rows
-    .sort((x, y) => new Date(x.send_at).getTime() - new Date(y.send_at).getTime())
+    .sort(
+      (x, y) =>
+        (place.get(x.notification_id) ?? 0) - (place.get(y.notification_id) ?? 0) ||
+        new Date(x.send_at).getTime() - new Date(y.send_at).getTime(),
+    )
     .map((r) => ({ id: toPublicId("delivery", r.id), prior: r.prior as Claimed["prior"] }));
 }
 
@@ -1993,21 +2097,37 @@ async function claimDue(
  *
  * Scoped to one notification or one delivery, the claim takes every due row of it at once (one
  * per channel) and that is all there is to look for, so a send is two transactions, not one claim
- * and one probe per row. An unscoped run (the cron) claims one row at a time so a slow provider
- * never holds a batch of rows hostage.
+ * and one probe per row. A group of notifications (the emergency fan-out, `fanout.ts`) is scoped
+ * the same way: one claim for the group's due rows, then each row's own outcome transaction. An
+ * unscoped run (the cron) claims one row at a time so a slow provider never holds a batch of rows
+ * hostage.
  */
 export async function dispatchDue(
   tenantId: string,
-  opts: { notificationId?: string; now?: Date; deliveryId?: string } = {},
+  opts: {
+    notificationId?: string;
+    /**
+     * Several notifications of one request in ONE claim (fanout.ts): the same deliveries as one
+     * call per id, sent in the order of this list, each outcome still committed on its own.
+     */
+    notificationIds?: readonly string[];
+    now?: Date;
+    deliveryId?: string;
+  } = {},
 ): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
   const fallbacks: string[] = [];
-  const scoped = Boolean(opts.deliveryId || opts.notificationId);
+  // A group (fanout.ts) is scoped like one notification: one claim for all of its due rows.
+  const group = opts.notificationId ? undefined : opts.notificationIds;
+  if (group && !group.length) return 0; // an empty group is nothing to send, never the cron's run
+  const scoped = Boolean(opts.deliveryId || opts.notificationId || group);
   const seen: string[] = [];
   let n = 0;
   for (let i = 0; i < (scoped ? 1 : 200) && n < (opts.deliveryId ? 1 : 100); i++) {
-    const claimed = await claimDue(tenantId, opts, now, seen, scoped ? 50 : 1);
+    // A notification has at most one delivery per channel (and a few fallback hops): room for all.
+    const limit = group ? group.length * 10 : scoped ? 50 : 1;
+    const claimed = await claimDue(tenantId, { ...opts, notificationIds: group }, now, seen, limit);
     if (!claimed.length) break;
     for (const { id, prior } of claimed) {
       seen.push(id);

@@ -142,13 +142,12 @@ test.describe("console platform (owner) — spec 051", () => {
     await page.keyboard.press("Escape");
     await expect(palette(page)).toBeHidden();
 
-    // A sidebar section opens a flyout of its pages; "Teams" is the first.
+    // The sidebar is on Automatic here (the sidebar-mode test above ends there), so it is
+    // expanded: a group row opens its pages in place and "Teams" is the first. The flyout of
+    // links belongs to the icon rail only (nav-tree.tsx).
     const nav = page.getByRole("complementary", { name: "Console navigation" });
-    await nav.getByRole("button", { name: "Teams", exact: true }).click();
-    await page
-      .getByRole("dialog", { name: "Teams" })
-      .getByRole("link", { name: /^Teams / })
-      .click();
+    await nav.getByRole("row", { name: "Teams", exact: true, level: 1 }).click();
+    await nav.getByRole("row", { name: "Teams", exact: true, level: 2 }).click();
     await expect(page).toHaveURL(/\/teams$/);
 
     await openPalette(page);

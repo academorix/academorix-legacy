@@ -1,0 +1,14 @@
+{
+  "description": "A malformed request (400 ValidationException): lasting, and not the account.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording",
+  "status": 400,
+  "headers": {
+    "x-amzn-errortype": "ValidationException:http://internal.amazon.com/coral/com.amazon.bedrock/"
+  },
+  "error": {
+    "error": {
+      "message": "1 validation error detected: a value at messages failed to satisfy constraint.",
+      "type": "invalid_request_error"
+    }
+  }
+}

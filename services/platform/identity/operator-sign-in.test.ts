@@ -28,8 +28,10 @@ import {
   PASSWORDLESS_TWO_FACTOR_PATHS,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
+  OPERATOR_LIVE_ROWS,
   OPERATOR_RESEND_SECONDS,
   OPERATOR_SIGN_IN_LIMITS,
+  operatorLimitKey,
   redeemOperatorCode,
   redeemOperatorLink,
   bearerSessionToken,
@@ -200,6 +202,13 @@ describe("passwordless Ops sign-in", () => {
     operatorSignInGate.read = realGate;
   });
 
+  /** An operator of its own: the live-row counts below are about one account, so they must not see the others'. */
+  const freshOperator = async (label: string) => {
+    const o = await account(label, "Fresh Operator");
+    await support.ensurePreviewOperator({ userId: o.userId });
+    return o;
+  };
+
   beforeAll(async () => {
     operatorSignInGate.read = async () => true;
     op = await account("opsin", "Olga Operator");
@@ -251,23 +260,24 @@ describe("passwordless Ops sign-in", () => {
   // --- the link -----------------------------------------------------------------------------
 
   it("the link works once, only in the browser that asked, and a new request voids it", async () => {
+    const own = await freshOperator("opfresh");
     const b = browser();
-    const first = (await issue(op.email, b.challenge))!;
+    const first = (await issue(own.email, b.challenge))!;
     // Another browser: refused, and the row stays for the asking tab.
     expect(await redeemOperatorLink(first.token, browser().verifier)).toEqual({
       refusal: "other_browser",
     });
-    expect(await live(op.uuid)).toBe(1);
+    expect(await live(own.uuid)).toBe(1);
     // A new request voids the earlier link and code.
-    const second = (await issue(op.email, b.challenge))!;
+    const second = (await issue(own.email, b.challenge))!;
     expect(await redeemOperatorLink(first.token, b.verifier)).toEqual({ refusal: "invalid" });
-    expect(await redeemOperatorCode(op.email, first.code, b.verifier)).toMatchObject({
+    expect(await redeemOperatorCode(own.email, first.code, b.verifier)).toMatchObject({
       refusal: "invalid",
     });
-    expect(await redeemOperatorLink(second.token, b.verifier)).toEqual({ userId: op.uuid });
+    expect(await redeemOperatorLink(second.token, b.verifier)).toEqual({ userId: own.uuid });
     // Single use, and it used up the code too.
     expect(await redeemOperatorLink(second.token, b.verifier)).toEqual({ refusal: "invalid" });
-    expect(await redeemOperatorCode(op.email, second.code, b.verifier)).toEqual({
+    expect(await redeemOperatorCode(own.email, second.code, b.verifier)).toEqual({
       refusal: "invalid",
     });
     expect(await redeemOperatorLink("no-such-token", b.verifier)).toEqual({ refusal: "invalid" });
@@ -313,16 +323,17 @@ describe("passwordless Ops sign-in", () => {
   });
 
   it("five wrong codes void the request, even for the right code afterwards", async () => {
+    const own = await freshOperator("opfresh");
     const b = browser();
-    const r = (await issue(op.email, b.challenge))!;
+    const r = (await issue(own.email, b.challenge))!;
     const wrong = r.code === "000000" ? "111111" : "000000";
     for (let i = 1; i <= OPERATOR_CODE_MAX_ATTEMPTS; i++)
-      expect(await redeemOperatorCode(op.email, wrong, b.verifier)).toEqual({
+      expect(await redeemOperatorCode(own.email, wrong, b.verifier)).toEqual({
         refusal: i < OPERATOR_CODE_MAX_ATTEMPTS ? "invalid" : "void",
       });
-    expect(await redeemOperatorCode(op.email, r.code, b.verifier)).toEqual({ refusal: "invalid" });
+    expect(await redeemOperatorCode(own.email, r.code, b.verifier)).toEqual({ refusal: "invalid" });
     expect(await redeemOperatorLink(r.token, b.verifier)).toEqual({ refusal: "invalid" });
-    expect(await live(op.uuid)).toBe(0);
+    expect(await live(own.uuid)).toBe(0);
   });
 
   it("only the hashes are stored", async () => {
@@ -355,6 +366,134 @@ describe("passwordless Ops sign-in", () => {
     expect(
       (await consume(signupAttempts, OPERATOR_SIGN_IN_LIMITS.requestEmail, email)).allowed,
     ).toBe(false);
+  });
+
+  it("a stranger's requests and wrong codes from another network do not use up the operator's allowance (CN-7, CN-8)", async () => {
+    const email = `${testSlug("net")}@example.test`;
+    const stranger = operatorLimitKey(email, "203.0.113.9");
+    const operator = operatorLimitKey(email, "198.51.100.4");
+    expect(stranger).not.toBe(operator);
+    // The stranger burns the whole per-address-and-network allowance for the request and the typed code...
+    for (const rule of [
+      OPERATOR_SIGN_IN_LIMITS.cooldown,
+      OPERATOR_SIGN_IN_LIMITS.requestEmail,
+      OPERATOR_SIGN_IN_LIMITS.attemptEmail,
+    ]) {
+      for (let i = 0; i < rule.max; i++) await consume(signupAttempts, rule, stranger);
+      expect((await consume(signupAttempts, rule, stranger)).allowed, rule.bucket).toBe(false);
+      // ... and the operator, from their own network, is untouched.
+      expect((await consume(signupAttempts, rule, operator)).allowed, rule.bucket).toBe(true);
+    }
+    // The same network is still limited (nothing was removed), and an unknown network falls back to the address.
+    expect(operatorLimitKey(email, "unknown")).toBe(email);
+    // Nothing is counted per address across networks (that would be a lockout a stranger fills from two networks).
+    expect(Object.keys(OPERATOR_SIGN_IN_LIMITS)).not.toContain("requestEmailAll");
+  });
+
+  it("the network of a limit is the /64 for IPv6 and the IPv4 under a mapped address, so rotating gains nothing", () => {
+    const email = `${testSlug("v6")}@example.test`;
+    expect(operatorLimitKey(email, "2001:db8:1:2::1")).toBe(
+      operatorLimitKey(email, "2001:db8:1:2:aaaa:bbbb:cccc:dddd"),
+    );
+    expect(operatorLimitKey(email, "2001:db8:1:2::1")).not.toBe(
+      operatorLimitKey(email, "2001:db8:1:3::1"),
+    );
+    expect(operatorLimitKey(email, "::ffff:203.0.113.9")).toBe(
+      operatorLimitKey(email, "203.0.113.9"),
+    );
+    // The network comes first: the shared counter's Worker-egress rule reads the part before the first `|`.
+    expect(operatorLimitKey(email, "203.0.113.9").startsWith("203.0.113.9|")).toBe(true);
+  });
+
+  /*
+   * The routes themselves, with the limits ON (the test app switches them off locally): the wiring of the keys is
+   * what the readers asked to be proved, so a revert of a handler to the address alone fails here.
+   */
+  describe("the routes with the limits on", () => {
+    const ipHeader = "x-test-network";
+    const limited = operatorSignInPlugin({
+      opsOrigin: () => OPS,
+      counter: signupAttempts,
+      limits: true,
+      clientIp: (h) => h?.get(ipHeader) ?? "unknown",
+    });
+    const hit = async (
+      name: "requestOperatorSignIn" | "operatorSignInWithCode",
+      body: unknown,
+      ip: string,
+    ) => {
+      try {
+        const r = (await (limited.endpoints[name] as (c: unknown) => Promise<Response>)({
+          body,
+          headers: new Headers({ [ipHeader]: ip }),
+          asResponse: true,
+        })) as Response;
+        return { status: r.status, code: undefined as string | undefined };
+      } catch (e) {
+        const err = e as { statusCode?: number; body?: { code?: string } };
+        if (typeof err.statusCode !== "number") throw e;
+        return { status: err.statusCode, code: err.body?.code };
+      }
+    };
+
+    it("a stranger's request does not use up the operator's resend allowance", async () => {
+      const email = `${testSlug("route")}@example.test`;
+      const b = browser();
+      expect(
+        (await hit("requestOperatorSignIn", { email, challenge: b.challenge }, "203.0.113.9"))
+          .status,
+      ).toBe(200);
+      // The same network asking again within the cooldown is held back ...
+      expect(
+        (await hit("requestOperatorSignIn", { email, challenge: b.challenge }, "203.0.113.9"))
+          .status,
+      ).toBe(429);
+      // ... and the operator, from their own network, is not.
+      expect(
+        (await hit("requestOperatorSignIn", { email, challenge: b.challenge }, "198.51.100.4"))
+          .status,
+      ).toBe(200);
+      // Nor does a stranger rotating inside one /64 get a fresh allowance.
+      expect(
+        (await hit("requestOperatorSignIn", { email, challenge: b.challenge }, "2001:db8:9:9::1"))
+          .status,
+      ).toBe(200);
+      expect(
+        (await hit("requestOperatorSignIn", { email, challenge: b.challenge }, "2001:db8:9:9::2"))
+          .status,
+      ).toBe(429);
+    });
+
+    it("a stranger's wrong codes do not use up the operator's typed-code allowance", async () => {
+      const email = `${testSlug("codes")}@example.test`;
+      const body = { email, code: "000000", verifier: browser().verifier };
+      for (let i = 0; i < OPERATOR_SIGN_IN_LIMITS.attemptEmail.max; i++)
+        expect((await hit("operatorSignInWithCode", body, "203.0.113.50")).status).toBe(403);
+      expect((await hit("operatorSignInWithCode", body, "203.0.113.50")).status).toBe(429);
+      // The operator, from another network, still gets an answer about their code, not a 429.
+      expect((await hit("operatorSignInWithCode", body, "198.51.100.77")).status).toBe(403);
+    }, 60_000);
+  });
+
+  it("a stranger's request for the operator's address does not void the operator's live code and link", async () => {
+    const own = await freshOperator("opfresh");
+    const operator = browser();
+    const mine = (await issue(own.email, operator.challenge))!;
+    // A stranger asks for the same address from another browser: the operator's row stays live and works.
+    await issue(own.email, browser().challenge);
+    expect(await live(own.uuid)).toBe(2);
+    expect(await redeemOperatorCode(own.email, mine.code, operator.verifier)).toEqual({
+      userId: own.uuid,
+    });
+  });
+
+  it("the live requests of an account are capped: the newest stay, older ones are voided", async () => {
+    const own = await freshOperator("opfresh");
+    const first = browser();
+    const oldest = (await issue(own.email, first.challenge))!;
+    for (let i = 0; i < OPERATOR_LIVE_ROWS; i++) await issue(own.email, browser().challenge);
+    expect(await live(own.uuid)).toBe(OPERATOR_LIVE_ROWS);
+    expect(await redeemOperatorLink(oldest.token, first.verifier)).toEqual({ refusal: "invalid" });
   });
 
   // --- the session it makes -------------------------------------------------------------------

@@ -1,5 +1,9 @@
 import {
+  ACADEMY_PLAN_IDS,
   DEFAULT_TRADEMARKS,
+  FOUNDING_OFFER_BOUNDS,
+  FOUNDING_OFFER_DEFAULT_PLAN,
+  FOUNDING_OFFER_SETTING_KEYS,
   RETENTION_WINDOW_KEYS,
   RETENTION_WINDOWS,
   retentionWindowProblem,
@@ -408,6 +412,51 @@ export default defineSettings("tenancy", {
     order: 2,
     surfaces: ["console"],
   },
+  // ACA-2135 (owner "founding yes", 23 Nov 2026): the Founding Academies offer's terms. Ops-global
+  // (platform scope, operators only); read by tenancy through `founding-terms.ts`. Defaults and
+  // bounds are `FOUNDING_OFFER_BOUNDS` in @academorix/domain (one list with the reader).
+  [FOUNDING_OFFER_SETTING_KEYS.places]: foundingNumber("places", 1, null, [
+    "founding",
+    "places",
+    "invitation",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.freeMonths]: foundingNumber("freeMonths", 2, "setting.unit.months", [
+    "founding",
+    "free",
+    "months",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.monthlyPriceMinor]: foundingNumber("monthlyPriceMinor", 3, null, [
+    "founding",
+    "price",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.plan]: {
+    type: "enum",
+    default: FOUNDING_OFFER_DEFAULT_PLAN,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.foundingOffer.plan",
+      description: "setting.foundingOffer.plan.description",
+    },
+    keywords: ["founding", "plan"],
+    page: "platform",
+    group: "foundingOffer",
+    order: 4,
+    ui: {
+      options: ACADEMY_PLAN_IDS.map((id) => ({
+        id,
+        i18n: `setting.option.foundingOffer.plan.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  [FOUNDING_OFFER_SETTING_KEYS.noticeDays]: foundingNumber("noticeDays", 5, "setting.unit.days", [
+    "founding",
+    "notice",
+    "first charge",
+  ]),
   // Row E10: the starter policy texts (policies.ts). Off everywhere until Figentra's counsel has
   // approved the wording; an operator turns it on. Drafting and publishing never depend on it.
   "policies.starterTemplates": {
@@ -710,6 +759,38 @@ function retentionWindow(key: RetentionWindowKey, order: number) {
     ui: { control: "number", min: w.min, max: w.max, unit: "setting.unit.days" },
     surfaces: ["console"],
   } as const;
+}
+
+/** ACA-2135: one numeric founding offer setting (platform scope, operators only). */
+function foundingNumber(
+  name: keyof typeof FOUNDING_OFFER_BOUNDS,
+  order: number,
+  unit: string | null,
+  keywords: string[],
+) {
+  const b = FOUNDING_OFFER_BOUNDS[name];
+  return {
+    type: "integer" as const,
+    default: b.default,
+    scopes: ["platform" as const],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) =>
+      Number.isInteger(v) && Number(v) >= b.min && Number(v) <= b.max
+        ? null
+        : `Choose ${b.min} to ${b.max}`,
+    sensitivity: "public" as const,
+    i18n: {
+      label: `setting.foundingOffer.${name}`,
+      description: `setting.foundingOffer.${name}.description`,
+    },
+    keywords,
+    page: "platform",
+    group: "foundingOffer",
+    order,
+    ui: { control: "number" as const, min: b.min, max: b.max, ...(unit ? { unit } : {}) },
+    surfaces: ["console" as const],
+  };
 }
 
 function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {

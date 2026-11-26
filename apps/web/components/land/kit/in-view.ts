@@ -8,9 +8,11 @@
  * - **Leave:** when no part of it is on screen. Coming back starts a new round (`round` + 1), so a
  *   looped demo restarts and a counter resets.
  * - **Pause:** while the pointer or keyboard focus is on it (`hold`, on by default), while the tab is
- *   hidden, and while it is off screen. Resuming after a pause keeps the round. A demo's own play /
- *   pause control is marked `data-demo-free`: pressing or focusing it never holds the demo (a visitor
- *   who presses Play wants it to play), and it lets go of a hold the pointer set.
+ *   hidden, and while it is off screen. Hover and focus are kept apart: it waits while either one
+ *   holds it, and one letting go (the pointer leaving, a blur) never releases the other (WEB-T29).
+ *   Resuming after a pause keeps the round. A demo's own play / pause control is marked
+ *   `data-demo-free`: pressing or focusing it never holds the demo (a visitor who presses Play wants
+ *   it to play), and it lets go of a hold the pointer set.
  * - **Reduced motion:** `reduced` is true on the server and under `prefers-reduced-motion`, and then
  *   `running` is never true: the demo shows its settled frame.
  *
@@ -139,7 +141,8 @@ export function useDemoInView(
   const reduced = useReducedMotion();
   const hidden = useTabHidden();
   const [inView, setInView] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [round, setRound] = useState(0);
   const enter = useRef(onEnter);
   const leave = useRef(onLeave);
@@ -178,35 +181,36 @@ export function useDemoInView(
     if (!el || !hold) return;
     // the demo's own play / pause control never holds it
     const free = (n: unknown) => n instanceof Element && n.closest("[data-demo-free]") !== null;
-    const off = (e: Event) => {
-      // focus moving inside the element keeps it held
-      const to = (e as FocusEvent).relatedTarget;
-      if (e.type === "focusout" && to instanceof Node && el.contains(to) && !free(to)) return;
-      const active = document.activeElement;
-      if (e.type === "pointerleave" && el.contains(active) && !free(active)) return;
-      setHeld(false);
+    const enterPointer = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") setHovered(true);
     };
-    const onFocus = (e: Event) => setHeld(!free(e.target));
-    const onPointer = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") setHeld(true);
-    };
+    const leavePointer = () => setHovered(false);
+    // pressing the free control lets go of the hold the pointer set
     const onPress = (e: Event) => {
-      if (free(e.target)) setHeld(false);
+      if (free(e.target)) setHovered(false);
     };
-    el.addEventListener("pointerenter", onPointer as EventListener);
-    el.addEventListener("pointerleave", off);
+    const focusIn = (e: FocusEvent) => setFocused(!free(e.target));
+    const focusOut = (e: FocusEvent) => {
+      // focus moving inside the element keeps it held, unless it moves to the free control
+      const to = e.relatedTarget;
+      if (to instanceof Node && el.contains(to) && !free(to)) return;
+      setFocused(false);
+    };
+    el.addEventListener("pointerenter", enterPointer as EventListener);
+    el.addEventListener("pointerleave", leavePointer);
     el.addEventListener("pointerdown", onPress);
-    el.addEventListener("focusin", onFocus);
-    el.addEventListener("focusout", off);
+    el.addEventListener("focusin", focusIn as EventListener);
+    el.addEventListener("focusout", focusOut as EventListener);
     return () => {
-      el.removeEventListener("pointerenter", onPointer as EventListener);
-      el.removeEventListener("pointerleave", off);
+      el.removeEventListener("pointerenter", enterPointer as EventListener);
+      el.removeEventListener("pointerleave", leavePointer);
       el.removeEventListener("pointerdown", onPress);
-      el.removeEventListener("focusin", onFocus);
-      el.removeEventListener("focusout", off);
+      el.removeEventListener("focusin", focusIn as EventListener);
+      el.removeEventListener("focusout", focusOut as EventListener);
     };
   }, [ref, hold]);
 
+  const held = hold && (hovered || focused);
   const running = inView && !hidden && !held && !reduced;
 
   useEffect(() => {

@@ -1,0 +1,14 @@
+{
+  "description": "Too many requests (ThrottlingException): retryable.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording",
+  "status": 429,
+  "headers": {
+    "x-amzn-errortype": "ThrottlingException:http://internal.amazon.com/coral/com.amazon.bedrock/"
+  },
+  "error": {
+    "error": {
+      "message": "Too many requests, please wait before trying again.",
+      "type": "rate_limit_error"
+    }
+  }
+}

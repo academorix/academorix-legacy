@@ -1,7 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { emptyHistory, nudge, pushTag, redoTag, sessionClock, undoTag } from "./event-map-model";
+import {
+  emptyHistory,
+  nudge,
+  profileEventMaps,
+  pushTag,
+  redoTag,
+  sessionClock,
+  undoTag,
+} from "./event-map-model";
 
 describe("tag history", () => {
   it("undoes the last tag, then redoes it", () => {
@@ -40,5 +48,25 @@ describe("nudge", () => {
     assert.deepEqual(nudge({ x: 0.5, y: 0.5 }, "ArrowRight"), { x: 0.52, y: 0.5 });
     assert.deepEqual(nudge({ x: 0.5, y: 0.01 }, "ArrowUp"), { x: 0.5, y: 0 });
     assert.equal(nudge({ x: 0.5, y: 0.5 }, "Enter"), null);
+  });
+});
+
+describe("profile event maps (ACA-315)", () => {
+  const ev = (voided = false) => ({ id: "e", voided });
+  it("shows only sports with a map and a live tag, without the voided tags", () => {
+    const out = profileEventMaps([
+      { sportKey: "football", events: [ev(), ev(true)] },
+      { sportKey: "basketball", events: [ev(true)] },
+      { sportKey: "swimming", events: [ev()] },
+    ]);
+    assert.deepEqual(
+      out.map((m) => [m.view.sportKey, m.events.length]),
+      [["football", 1]],
+    );
+    assert.equal(out[0]!.config.surface, "football-11-half");
+  });
+
+  it("shows nothing when there is nothing tagged", () => {
+    assert.deepEqual(profileEventMaps([]), []);
   });
 });

@@ -74,6 +74,18 @@ const opsAcademyInviteWrite: EndpointSpec = {
 export const useOperatorAcademyInvites = () =>
   useEndpointQuery(opsAcademyInvites, {}, (api) => api.operatorAcademyInvites());
 
+/**
+ * ACA-2135: the founding offer's places used / total and terms. Same resource as the invites, so
+ * issuing or revoking an invite (which takes or frees a place) refreshes it.
+ */
+const opsFoundingPlaces: EndpointSpec = {
+  resource: "opsAcademyInvites",
+  op: "get",
+  method: "GET",
+};
+export const useOperatorFoundingPlaces = () =>
+  useEndpointQuery(opsFoundingPlaces, {}, (api) => api.operatorFoundingPlaces());
+
 function useAcademyInviteWrite<I, O>(call: (api: AcademorixClient, input: I) => Promise<O>) {
   const api = useApi();
   const qc = useQueryClient();

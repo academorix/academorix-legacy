@@ -53,6 +53,7 @@ import { useT } from "@/lib/i18n";
 
 import { useAssistantContext } from "../assistant";
 import { athleteEditPatch } from "./edit-patch";
+import { ProfileEventMap } from "./profile-event-map";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import type { FieldValue } from "../crud/types";
@@ -78,6 +79,7 @@ import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton } from "../ui";
 import { CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
+import { AthleteCharacterPanel } from "./character-picker";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
@@ -507,6 +509,13 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         </Tabs.Panel>
         <Tabs.Panel id="performance">
           <PerformanceTab athleteId={d.athlete.id} />
+          {/* ACA-315: shot & event maps, shown only when the server answers with tagged events. */}
+          <div className="mt-6">
+            <ProfileEventMap
+              athleteId={d.athlete.id}
+              name={`${d.athlete.firstName} ${d.athlete.lastName}`}
+            />
+          </div>
         </Tabs.Panel>
         {coach ? null : (
           <Tabs.Panel id="billing">
@@ -788,6 +797,9 @@ function OverviewTab({
             : []),
         ]}
       />
+
+      {/* The family's own choice (AC-6): shown only where the server says this member may pick. */}
+      <AthleteCharacterPanel athleteId={d.athlete.id} />
 
       <DrawerSection title={t("console.athletes.profile.currentEnrollment")}>
         {d.eligibility.placements.length === 0 ? (

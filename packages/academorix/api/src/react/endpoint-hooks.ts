@@ -4,6 +4,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type NetworkMode,
 } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -104,13 +105,26 @@ type WithoutKey<T> = T extends unknown
   ? Omit<T, "idempotencyKey"> & { idempotencyKey?: string }
   : never;
 
+/** What a screen may set on a generated write (ACA-722). */
+export interface EndpointMutationOptions {
+  /**
+   * TanStack's `networkMode`. The default ("online") PAUSES a write while the device thinks it is
+   * offline; "always" tries it at once and shows the error (a quick-add at a desk on a flaky
+   * connection), with no library retry, so one press is one write. Omitted = the library's default.
+   */
+  networkMode?: NetworkMode;
+}
+
 export function useEndpointMutation<I extends { idempotencyKey: string }, O>(
   spec: EndpointSpec,
   call: (api: AcademorixClient, input: I) => Promise<O>,
+  options: EndpointMutationOptions = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
+  const { networkMode } = options;
   return useMutation<O, Error, WithoutKey<I>>({
+    ...(networkMode ? { networkMode, retry: false } : {}),
     mutationFn: (input) => call(api, withIdempotencyKey(input) as unknown as I),
     // settled, not success: an `aborted` write may still have landed, so refresh either way
     onSettled: () =>

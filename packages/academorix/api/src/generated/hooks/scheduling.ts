@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -20,32 +20,32 @@ export const useCalendarSync = (enabled = true) =>
   useEndpointQuery(E.calendarSync, {}, (api) => api.calendarSync(), { enabled });
 
 /** `POST /calendar-sync/connect` (calendar-sync.connectCalendar); the idempotency key is added here. Refreshes: schedule. */
-export const useConnectCalendarMutation = () =>
-  useEndpointMutation(E.connectCalendar, (api, input: In<"connectCalendar">) => api.connectCalendar(input));
+export const useConnectCalendarMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.connectCalendar, (api, input: In<"connectCalendar">) => api.connectCalendar(input), options);
 
 /** `POST /calendar-sync/disconnect` (calendar-sync.disconnectCalendar); the idempotency key is added here. Refreshes: schedule. */
-export const useDisconnectCalendarMutation = () =>
-  useEndpointMutation(E.disconnectCalendar, (api, input: In<"disconnectCalendar">) => api.disconnectCalendar(input));
+export const useDisconnectCalendarMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.disconnectCalendar, (api, input: In<"disconnectCalendar">) => api.disconnectCalendar(input), options);
 
 /** `PUT /calendar-sync/preferences` (calendar-sync.setCalendarSyncPrefs); the idempotency key is added here. Refreshes: schedule. */
-export const useSetCalendarSyncPrefsMutation = () =>
-  useEndpointMutation(E.setCalendarSyncPrefs, (api, input: In<"setCalendarSyncPrefs">) => api.setCalendarSyncPrefs(input));
+export const useSetCalendarSyncPrefsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setCalendarSyncPrefs, (api, input: In<"setCalendarSyncPrefs">) => api.setCalendarSyncPrefs(input), options);
 
 /** `GET /calendar/feeds` (scheduling.calendarFeeds). */
 export const useCalendarFeeds = () =>
   useEndpointQuery(E.calendarFeeds, {}, (api) => api.calendarFeeds());
 
 /** `POST /calendar/feeds` (scheduling.createCalendarFeed); the idempotency key is added here. Refreshes: schedule. */
-export const useCreateCalendarFeedMutation = () =>
-  useEndpointMutation(E.createCalendarFeed, (api, input: In<"createCalendarFeed">) => api.createCalendarFeed(input));
+export const useCreateCalendarFeedMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createCalendarFeed, (api, input: In<"createCalendarFeed">) => api.createCalendarFeed(input), options);
 
 /** `POST /schedule/sessions` (scheduling.createSessions); the idempotency key is added here. Refreshes: schedule, events, event, coachToday, team, family, myTeams, admin. */
-export const useCreateSessionsMutation = () =>
-  useEndpointMutation(E.createSessions, (api, input: In<"createSessions">) => api.createSessions(input));
+export const useCreateSessionsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createSessions, (api, input: In<"createSessions">) => api.createSessions(input), options);
 
 /** `PUT /calendar/feeds/:id/revoke` (scheduling.revokeCalendarFeed); the idempotency key is added here. Refreshes: schedule. */
-export const useRevokeCalendarFeedMutation = () =>
-  useEndpointMutation(E.revokeCalendarFeed, (api, input: In<"revokeCalendarFeed">) => api.revokeCalendarFeed(input));
+export const useRevokeCalendarFeedMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokeCalendarFeed, (api, input: In<"revokeCalendarFeed">) => api.revokeCalendarFeed(input), options);
 
 /** `GET /schedule/board` (scheduling.scheduleBoard). Pass null (or undefined) until ready. */
 export const useScheduleBoard = (params: NonNullable<In<"scheduleBoard">> | null | undefined) =>

@@ -24,3 +24,14 @@ export {
   type NotifyKind,
   type NotifyOptions,
 } from "./notify";
+export { PersonAvatar } from "./person-avatar";
+export {
+  avatarSource,
+  castImageUrl,
+  initialsOf,
+  isCastId,
+  PERSON_SIZES,
+  type PersonKind,
+  type PersonSize,
+} from "./person-avatar-model";
+export { ProofPoints, type ProofPoint } from "./proof-points";

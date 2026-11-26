@@ -189,6 +189,16 @@ export interface PaymentProvider {
   exchangeOAuthCode(code: string): Promise<{ id: string }>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  /**
+   * The money movements one payout carried (M4, R1-35): Stripe's balance transactions with
+   * `payout=<po_…>`, the payout's own line left out. Amounts in minor units; the charge's or
+   * refund's PaymentIntent id only, so the caller can match it to an invoice. Newest first.
+   */
+  listPayoutTransactions(
+    accountRef: string,
+    payoutRef: string,
+    limit: number,
+  ): Promise<{ transactions: PayoutTransaction[]; hasMore: boolean }>;
   /** The connected account's Stripe balance per currency (available + pending), for reconciliation. */
   retrieveBalance(accountRef: string): Promise<ConnectBalanceLine[]>;
   /**
@@ -407,6 +417,54 @@ export function payoutBankReference(
   return /^[\x21-\x7e]{1,64}$/.test(v) ? v : null;
 }
 
+/** What one balance transaction inside a payout was, as a fixed set the console words. */
+export type PayoutTransactionKind = "payment" | "refund" | "dispute" | "fee" | "other";
+
+/** One money movement inside a payout (Stripe balance transaction), minor units. */
+export interface PayoutTransaction {
+  /** Stripe's balance transaction id (`txn_…`). */
+  id: string;
+  kind: PayoutTransactionKind;
+  /** Signed: a payment is positive, a refund or dispute negative. */
+  grossMinor: number;
+  /** Stripe's fees on it (positive: taken from the academy). */
+  feeMinor: number;
+  /** gross − fee, what the payout carried for it. */
+  netMinor: number;
+  currency: string;
+  createdAt: string;
+  /** The PaymentIntent (`pi_…`) behind a payment or refund, when Stripe names one. */
+  paymentIntentRef: string | null;
+}
+
+/** Stripe's balance transaction `type` → the fixed kind; `payout` lines are dropped (null). */
+export function payoutTransactionKind(type: string): PayoutTransactionKind | null {
+  switch (type) {
+    case "payout":
+    case "payout_cancel":
+    case "payout_failure":
+      return null;
+    case "charge":
+    case "payment":
+      return "payment";
+    case "refund":
+    case "payment_refund":
+    case "payment_failure_refund":
+      return "refund";
+    case "adjustment": // a dispute's withdrawal or reinstatement (narrowed by its source)
+      return "dispute";
+    case "stripe_fee":
+    case "application_fee":
+    case "application_fee_refund":
+      return "fee";
+    default:
+      return "other";
+  }
+}
+
+/** A payout id as Stripe writes it; anything else is refused before it reaches Stripe. */
+export const PAYOUT_REF = /^po_[A-Za-z0-9_]{1,96}$/;
+
 export interface ConnectBalanceLine {
   currency: string;
   availableMinor: number;
@@ -458,6 +516,8 @@ export const fakeStripeState = {
   /** A dashboard refund's settlement (refund ref → currency + rate); none = pending. */
   refundSettlements: new Map<string, { currency: string; exchangeRate: number | null }>(),
   payouts: new Map<string, ConnectPayout[]>(),
+  /** The money movements per payout (payout ref → transactions, newest first). */
+  payoutTransactions: new Map<string, PayoutTransaction[]>(),
   /** The payout bank and schedule per connected account (account ref → details). */
   payoutDetails: new Map<string, PayoutDetails>(),
   /** Evidence fields each dispute was submitted with (dispute ref → fields). */
@@ -536,6 +596,12 @@ export const fakeProvider: PaymentProvider = {
   },
   async listPayouts(accountRef) {
     return fakeStripeState.payouts.get(accountRef) ?? [];
+  },
+  async listPayoutTransactions(accountRef, payoutRef, limit) {
+    // Only a payout of this account has movements (Stripe answers on the `Stripe-Account`).
+    const own = (fakeStripeState.payouts.get(accountRef) ?? []).some((p) => p.id === payoutRef);
+    const all = own ? (fakeStripeState.payoutTransactions.get(payoutRef) ?? []) : [];
+    return { transactions: all.slice(0, limit), hasMore: all.length > limit };
   },
   async retrieveBalance(accountRef) {
     return fakeStripeState.balances.get(accountRef) ?? [];
@@ -944,6 +1010,48 @@ export function stripeProvider(key: string): PaymentProvider {
         failureCode: payoutFailureCode(x.failure_code),
         bankReference: payoutBankReference(x.trace_id),
       }));
+    },
+    async listPayoutTransactions(accountRef, payoutRef, limit) {
+      if (!PAYOUT_REF.test(payoutRef)) return { transactions: [], hasMore: false };
+      const r = await get<{
+        has_more?: boolean;
+        data: {
+          id: string;
+          type: string;
+          amount: number;
+          fee: number;
+          net: number;
+          currency: string;
+          created: number;
+          source?: string | { object?: string; payment_intent?: string | null } | null;
+        }[];
+      }>(
+        `balance_transactions?payout=${encodeURIComponent(payoutRef)}&limit=${Math.min(100, Math.max(1, limit))}&expand[]=data.source`,
+        accountRef,
+      );
+      const transactions: PayoutTransaction[] = [];
+      for (const x of r.data) {
+        let kind = payoutTransactionKind(x.type);
+        if (!kind) continue;
+        // An adjustment is a dispute only when its source is one (a withdrawal or reinstatement).
+        const obj = x.source && typeof x.source === "object" ? x.source.object : undefined;
+        if (kind === "dispute" && obj !== "dispute") kind = "other";
+        const pi =
+          x.source && typeof x.source === "object" && typeof x.source.payment_intent === "string"
+            ? x.source.payment_intent
+            : null;
+        transactions.push({
+          id: x.id,
+          kind,
+          grossMinor: x.amount,
+          feeMinor: x.fee,
+          netMinor: x.net,
+          currency: x.currency.toUpperCase(),
+          createdAt: new Date(x.created * 1000).toISOString(),
+          paymentIntentRef: pi,
+        });
+      }
+      return { transactions, hasMore: !!r.has_more };
     },
     async retrieveBalance(accountRef) {
       const b = await get<{

@@ -410,8 +410,7 @@
   .ig-points b {
     font: 600 16px/1.35 var(--font-sans);
   }
-  .ig-points span,
-  .ov-aud > li > span:last-child {
+  .ig-points span {
     grid-column: 2;
     font-size: 14px;
     line-height: 1.45;

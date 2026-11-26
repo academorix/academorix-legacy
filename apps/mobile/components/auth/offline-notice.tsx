@@ -18,7 +18,6 @@ export function AuthOfflineNotice() {
       tone="warning"
       icon={CloudOff}
       title={t("mobile.auth.offline.title")}
-      radius="lg"
       role="alert"
       liveRegion="polite"
       testID="auth.offline"

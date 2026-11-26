@@ -2539,6 +2539,54 @@ export namespace facilities {
         spaceIds?: string[]
     }
 
+    export interface CreateHireQuoteRequest {
+        idempotencyKey: string
+        /**
+         * hire | sponsorship | group_deal | other
+         */
+        kind: string
+
+        /**
+         * A hire: the space (required). Other kinds: the space it concerns, if any.
+         */
+        spaceId?: string
+
+        /**
+         * A hire: the window (ISO date-times).
+         */
+        start?: string
+
+        end?: string
+        /**
+         * A hire: the extras chosen (active, offered on the space).
+         */
+        extras?: HireQuoteExtraInput[]
+
+        /**
+         * Other kinds: the lines (the server computes each amount).
+         */
+        lines?: HireQuoteFreeLineInput[]
+
+        /**
+         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
+         */
+        payToConfirmBps?: number
+
+        /**
+         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         */
+        validUntil: string
+
+        hirerName: string
+        hirerOrganisation?: string
+        hirerEmail: string
+        hirerPhone?: string
+        /**
+         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
+         */
+        minorsTakePart: boolean
+    }
+
     export interface CustomerInput {
         kind: string
         label?: string
@@ -2634,6 +2682,84 @@ export namespace facilities {
         version: number
         updatedAt: string
         canManage: boolean
+    }
+
+    export interface HireQuoteExtraInput {
+        extraId: string
+        /**
+         * How many (default 1): an hourly extra is priced hours x count.
+         */
+        count?: number
+    }
+
+    export interface HireQuoteFreeLineInput {
+        /**
+         * 1 to 80 characters, shown on the quote. Never put a person's details here.
+         */
+        name: string
+
+        /**
+         * More than 0, at most two decimals.
+         */
+        quantity: number
+
+        /**
+         * Integer minor units per unit.
+         */
+        unitMinor: number
+    }
+
+    export interface HireQuoteWire {
+        id: string
+        /**
+         * QT-2026-0047
+         */
+        number: string
+
+        kind: string
+        /**
+         * draft | sent | viewed | accepted | declined | expired | replaced
+         */
+        status: string
+
+        spaceId: string | null
+        start: string | null
+        end: string | null
+        lines: QuoteLineWire[]
+        /**
+         * included (a hire) | added (a sponsorship, a group deal, other)
+         */
+        vatMode: string
+
+        vatRateBps: number
+        depositMinor: number
+        payToConfirmBps: number
+        totals: QuoteTotalsWire
+        currency: string
+        validUntil: string
+        hirerName: string
+        hirerOrganisation: string | null
+        hirerEmail: string
+        hirerPhone: string | null
+        minorsTakePart: boolean
+        /**
+         * True when the request goes to the academy for approval (anyone under 18 takes part): nothing is charged.
+         */
+        needsApproval: boolean
+
+        /**
+         * The quote that replaced this one, when it was.
+         */
+        replacedBy: string | null
+
+        /**
+         * Set when a quote is made or replaced: where the request goes (`hireRoute`: book_pay | quote | contact | approval).
+         */
+        route?: string
+
+        version: number
+        createdAt: string
+        updatedAt: string
     }
 
     export interface HireSeriesDraftWire {
@@ -2798,6 +2924,18 @@ export namespace facilities {
         close: string
     }
 
+    export interface ListHireQuotesRequest {
+        /**
+         * One status: draft | sent | viewed | accepted | declined | expired | replaced.
+         */
+        status?: string
+
+        /**
+         * One kind: hire | sponsorship | group_deal | other.
+         */
+        kind?: string
+    }
+
     export interface PeakWindowWire {
         weekdays: number[]
         from: string
@@ -2837,6 +2975,31 @@ export namespace facilities {
         note?: string
     }
 
+    export interface QuoteLineWire {
+        /**
+         * "space.peak", "space.off_peak", "extra:<id>", or "line:<n>" with a name on the line.
+         */
+        key: string
+
+        quantity: number
+        unitMinor: number
+        amountMinor: number
+        /**
+         * Other kinds only.
+         */
+        name?: string
+    }
+
+    export interface QuoteTotalsWire {
+        subtotalMinor: number
+        netMinor: number
+        vatMinor: number
+        totalMinor: number
+        depositMinor: number
+        payToConfirmMinor: number
+        dueNowMinor: number
+    }
+
     export interface QuoteWire {
         currency: string
         lines: {
@@ -2847,6 +3010,59 @@ export namespace facilities {
         }[]
         minutes: number
         totalMinor: number
+    }
+
+    export interface ReplaceHireQuoteRequest {
+        idempotencyKey: string
+        /**
+         * The version of the quote being replaced, as the person saw it.
+         */
+        version: number
+
+        /**
+         * hire | sponsorship | group_deal | other
+         */
+        kind: string
+
+        /**
+         * A hire: the space (required). Other kinds: the space it concerns, if any.
+         */
+        spaceId?: string
+
+        /**
+         * A hire: the window (ISO date-times).
+         */
+        start?: string
+
+        end?: string
+        /**
+         * A hire: the extras chosen (active, offered on the space).
+         */
+        extras?: HireQuoteExtraInput[]
+
+        /**
+         * Other kinds: the lines (the server computes each amount).
+         */
+        lines?: HireQuoteFreeLineInput[]
+
+        /**
+         * Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000).
+         */
+        payToConfirmBps?: number
+
+        /**
+         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         */
+        validUntil: string
+
+        hirerName: string
+        hirerOrganisation?: string
+        hirerEmail: string
+        hirerPhone?: string
+        /**
+         * "Will anyone under 18 take part?" Yes: the request goes to the academy for approval and no deposit is taken.
+         */
+        minorsTakePart: boolean
     }
 
     export interface ResourceWire {
@@ -2912,6 +3128,19 @@ export namespace facilities {
          * The occurrence's price (VAT excluded), integer minor units; null = the space has no price.
          */
         quoteMinor: number | null
+    }
+
+    export interface SetHireQuoteStatusRequest {
+        idempotencyKey: string
+        /**
+         * The version the person saw.
+         */
+        version: number
+
+        /**
+         * sent | declined | expired (viewed and accepted belong to the hirer's side; replaced to `replaceHireQuote`).
+         */
+        to: string
     }
 
     export interface SetHireTermsRequest {
@@ -3210,6 +3439,7 @@ export namespace facilities {
             this.createFacilityBooking = this.createFacilityBooking.bind(this)
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
+            this.createHireQuote = this.createHireQuote.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
@@ -3218,16 +3448,20 @@ export namespace facilities {
             this.facilityHireSeries = this.facilityHireSeries.bind(this)
             this.facilityUtilisation = this.facilityUtilisation.bind(this)
             this.hireExtras = this.hireExtras.bind(this)
+            this.hireQuote = this.hireQuote.bind(this)
+            this.hireQuotes = this.hireQuotes.bind(this)
             this.hireTerms = this.hireTerms.bind(this)
             this.myFacilityBookings = this.myFacilityBookings.bind(this)
             this.previewFacilityBooking = this.previewFacilityBooking.bind(this)
             this.previewFacilityHireSeries = this.previewFacilityHireSeries.bind(this)
             this.publishVenue = this.publishVenue.bind(this)
             this.removeFacilityBlock = this.removeFacilityBlock.bind(this)
+            this.replaceHireQuote = this.replaceHireQuote.bind(this)
             this.restoreVenueVersion = this.restoreVenueVersion.bind(this)
             this.saveVenueDraft = this.saveVenueDraft.bind(this)
             this.setFacilitySettings = this.setFacilitySettings.bind(this)
             this.setHireExtraActive = this.setHireExtraActive.bind(this)
+            this.setHireQuoteStatus = this.setHireQuoteStatus.bind(this)
             this.setHireTerms = this.setHireTerms.bind(this)
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
@@ -3484,6 +3718,17 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/extras`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * Make a DRAFT quote. A hire needs the space, the window and the extras; the lines come from the space's prices and
+         * the extras on offer, the window is checked against the space's hire terms (a space with no terms is refused).
+         * `route` in the answer is where the request goes (`approval` when anyone under 18 takes part: no deposit, nothing charged).
+         */
+        public async createHireQuote(params: CreateHireQuoteRequest): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes`, JSON.stringify(params))
+            return await resp.json() as HireQuoteWire
         }
 
         public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {
@@ -3764,6 +4009,34 @@ export namespace facilities {
         }
 
         /**
+         * One quote the caller manages; anything else (another academy, another scope, an id that never was) is `not_found`.
+         */
+        public async hireQuote(quoteId: string): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}`)
+            return await resp.json() as HireQuoteWire
+        }
+
+        /**
+         * The newest quotes first (at most 100) the caller manages, with the hirer's contact (managers only).
+         */
+        public async hireQuotes(params: ListHireQuotesRequest): Promise<{
+    quotes: HireQuoteWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind:   params.kind,
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/hire/quotes`, undefined, {query})
+            return await resp.json() as {
+    quotes: HireQuoteWire[]
+}
+        }
+
+        /**
          * The terms of every space for hire the caller may see.
          */
         public async hireTerms(): Promise<{
@@ -3849,6 +4122,16 @@ export namespace facilities {
 }
         }
 
+        /**
+         * Replace a sent or viewed quote with a new DRAFT version (same inputs as create, same kind). One transaction: the new
+         * quote gets a NEW number, the old one becomes `replaced` and points at it (`replacedBy`), so the old link can lead on.
+         */
+        public async replaceHireQuote(quoteId: string, params: ReplaceHireQuoteRequest): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/replace`, JSON.stringify(params))
+            return await resp.json() as HireQuoteWire
+        }
+
         public async restoreVenueVersion(venueId: string, version: number, params: RestoreVenueVersionRequest): Promise<VenueModelWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/versions/${encodeURIComponent(version)}/restore`, JSON.stringify(params))
@@ -3898,6 +4181,15 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/extras/${encodeURIComponent(extraId)}/active`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * Move a quote along the status flow. A draft goes out only while its validity is still ahead.
+         */
+        public async setHireQuoteStatus(quoteId: string, params: SetHireQuoteStatusRequest): Promise<HireQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/quotes/${encodeURIComponent(quoteId)}/status`, JSON.stringify(params))
+            return await resp.json() as HireQuoteWire
         }
 
         /**
@@ -29933,6 +30225,51 @@ export namespace commerce {
      */
     export type PayoutFailureCode = "account_closed" | "account_frozen" | "bank_account_restricted" | "bank_ownership_changed" | "could_not_process" | "debit_not_authorized" | "declined" | "incorrect_account_holder_address" | "incorrect_account_holder_name" | "incorrect_account_holder_tax_id" | "insufficient_funds" | "invalid_account_number" | "invalid_currency" | "no_account" | "unsupported_card" | "other"
 
+    /**
+     * One money movement inside a payout (M4, R1-35), matched to its invoice where we hold one.
+     */
+    export interface PayoutPaymentWire {
+        /**
+         * Stripe's balance transaction id.
+         */
+        id: string
+
+        kind: PayoutTransactionKind
+        /**
+         * Signed, minor units: a payment positive, a refund or dispute negative.
+         */
+        gross: {
+            amountMinor: number
+            currency: string
+        }
+
+        /**
+         * Stripe's fees on it, minor units (positive: taken from the academy).
+         */
+        fee: {
+            amountMinor: number
+            currency: string
+        }
+
+        /**
+         * What the payout carried for it: gross − fee.
+         */
+        net: {
+            amountMinor: number
+            currency: string
+        }
+
+        createdAt: string
+        /**
+         * The invoice this payment or refund was for, when it was paid in Academorix and the caller's
+         * grants reach it; null otherwise (a payment taken in the Stripe Dashboard, a fee line).
+         */
+        invoice: {
+            id: string
+            number: string
+        } | null
+    }
+
     export type PayoutRead = "read" | "failed" | "withheld" | "not_read"
 
     export interface PayoutSchedule {
@@ -29952,6 +30289,11 @@ export namespace commerce {
          */
         monthlyAnchor: number | null
     }
+
+    /**
+     * What one balance transaction inside a payout was, as a fixed set the console words.
+     */
+    export type PayoutTransactionKind = "payment" | "refund" | "dispute" | "fee" | "other"
 
     export interface PeriodStatement {
         /**
@@ -30299,6 +30641,56 @@ export namespace commerce {
         tenants: number
         skipped: number
         errors: string[]
+    }
+
+    /**
+     * One product in the family's Shop: no stock, cost or internal flag.
+     */
+    export interface ShopCatalogueProductWire {
+        id: string
+        kind: string
+        name: string
+        description: string | null
+        /**
+         * The catalogue price as entered.
+         */
+        price: Money
+
+        /**
+         * The same price as the family sees it (VAT included or not), from the offers' pricer.
+         */
+        familyPrice: FamilyPriceWire
+
+        variants: string[]
+    }
+
+    /**
+     * `GET /commerce/shop/catalogue`: published collections with their active products, in order.
+     */
+    export interface ShopCatalogueWire {
+        collections: {
+            id: string
+            name: string
+            slug: string
+            description: string | null
+            products: ShopCatalogueProductWire[]
+        }[]
+    }
+
+    /**
+     * A Shop collection as staff see it (ACA-774): its products by id, in the order they show.
+     */
+    export interface ShopCollectionWire {
+        id: string
+        name: string
+        slug: string
+        description: string | null
+        sortOrder: number
+        published: boolean
+        version: number
+        productIds: string[]
+        createdAt: string
+        updatedAt: string
     }
 
     export interface StartAthleteMembershipRequest {
@@ -30693,6 +31085,7 @@ export namespace commerce {
             this.adminProducts = this.adminProducts.bind(this)
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
+            this.adminShopCollections = this.adminShopCollections.bind(this)
             this.adminUpdateMembership = this.adminUpdateMembership.bind(this)
             this.adminWallet = this.adminWallet.bind(this)
             this.adminWalletActivity = this.adminWalletActivity.bind(this)
@@ -30711,6 +31104,7 @@ export namespace commerce {
             this.completeConnectOAuth = this.completeConnectOAuth.bind(this)
             this.connectBalance = this.connectBalance.bind(this)
             this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
+            this.connectPayoutPayments = this.connectPayoutPayments.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
@@ -30776,6 +31170,7 @@ export namespace commerce {
             this.publishCreditRule = this.publishCreditRule.bind(this)
             this.publishPolicyVersion = this.publishPolicyVersion.bind(this)
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
+            this.publishShopCollection = this.publishShopCollection.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
             this.refundAsPaid = this.refundAsPaid.bind(this)
@@ -30791,6 +31186,7 @@ export namespace commerce {
             this.resolveFinanceAlert = this.resolveFinanceAlert.bind(this)
             this.reverseInvoicePayment = this.reverseInvoicePayment.bind(this)
             this.revokeExtraAuthorization = this.revokeExtraAuthorization.bind(this)
+            this.saveShopCollection = this.saveShopCollection.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
@@ -30799,6 +31195,7 @@ export namespace commerce {
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
             this.setFxRate = this.setFxRate.bind(this)
+            this.shopCatalogue = this.shopCatalogue.bind(this)
             this.startAthleteMembership = this.startAthleteMembership.bind(this)
             this.startConnectOAuth = this.startConnectOAuth.bind(this)
             this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
@@ -31248,6 +31645,19 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/shop/collections` — every collection with its ordered product ids.
+         */
+        public async adminShopCollections(): Promise<{
+    collections: ShopCollectionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/shop/collections`)
+            return await resp.json() as {
+    collections: ShopCollectionWire[]
+}
+        }
+
+        /**
          * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
          * change plan. A plan change is from the next period, except an upgrade (spec 058 E.38), which
          * applies now: the rest of the cycle's price difference is invoiced and the extra sessions
@@ -31460,6 +31870,7 @@ export namespace commerce {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 athleteId: params.athleteId,
+                promoCode: params.promoCode,
             }
 
             // Now make the actual call to the API
@@ -31587,6 +31998,36 @@ export namespace commerce {
          */
         public async connectOAuthReturn(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/commerce/connect/oauth-return`, body, options)
+        }
+
+        /**
+         * `GET /commerce/admin/connect/payouts/:payoutId/payments` — the payments, refunds, disputes and
+         * fees one payout carried (M4, R1-35), read from Stripe per request (a second call per payout,
+         * so only when a payout is opened) and matched to invoices through our PaymentIntents. Never
+         * stored or cached; amounts and ids only, no payer name or card detail.
+         */
+        public async connectPayoutPayments(payoutId: string): Promise<{
+    payments: PayoutPaymentWire[]
+    count: number
+    paymentCount: number
+    netMinor: number
+    /**
+     * True when the payout carried more than this read answers.
+     */
+    hasMore: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/payouts/${encodeURIComponent(payoutId)}/payments`)
+            return await resp.json() as {
+    payments: PayoutPaymentWire[]
+    count: number
+    paymentCount: number
+    netMinor: number
+    /**
+     * True when the payout carried more than this read answers.
+     */
+    hasMore: boolean
+}
         }
 
         /**
@@ -32877,6 +33318,25 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/collections/:id/publish` — publish or unpublish (idempotent).
+         */
+        public async publishShopCollection(id: string, params: shop.PublishShopCollectionRequest): Promise<ShopCollectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                published: params.published,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/collections/${encodeURIComponent(id)}/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopCollectionWire
+        }
+
+        /**
          * `POST /commerce/admin/orders/quote` — price a draft without saving (VAT by the scope's entity).
          */
         public async quoteOrder(params: DraftRequest): Promise<{
@@ -33302,6 +33762,31 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/shop/collections` — create or update one collection with its products.
+         */
+        public async saveShopCollection(params: shop.SaveShopCollectionRequest): Promise<ShopCollectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                description: params.description,
+                id:          params.id,
+                name:        params.name,
+                productIds:  params.productIds,
+                slug:        params.slug,
+                sortOrder:   params.sortOrder,
+                version:     params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/shop/collections`, JSON.stringify(body), {headers})
+            return await resp.json() as ShopCollectionWire
+        }
+
+        /**
          * `GET /commerce/payment-methods` — brand, last 4, expiry and the provider ref only.
          */
         public async savedPaymentMethods(): Promise<{
@@ -33475,6 +33960,18 @@ export namespace commerce {
 
     converted: number
 }
+        }
+
+        /**
+         * `GET /commerce/shop/catalogue` — what the academy's Shop shows a family: published collections
+         * in order, each with its active products in order (a collection with none is left out). Prices
+         * go through the same family pricer as offers and quotes (VAT shown the way the academy's entity
+         * shows prices, `price` as entered beside it). No stock, no cost, no internal flags.
+         */
+        public async shopCatalogue(): Promise<ShopCatalogueWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/shop/catalogue`)
+            return await resp.json() as ShopCatalogueWire
         }
 
         public async startAthleteMembership(params: StartAthleteMembershipRequest): Promise<MembershipContractWire> {
@@ -38435,7 +38932,7 @@ export namespace identity {
 
     export interface SignupAvailabilityResponse {
         /**
-         * false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes).
+         * false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on).
          */
         open: boolean
 
@@ -42612,6 +43109,36 @@ export namespace support {
         value: boolean | number | string | null
     }
 
+    /**
+     * The Founding Academies offer as the operator sees it (ACA-2135): places and the terms in force.
+     */
+    export interface FoundingPlacesWire {
+        key: string
+        /**
+         * Places used: academies holding the offer plus open invites carrying it.
+         */
+        used: number
+
+        /**
+         * Places in total (`foundingOffer.places`).
+         */
+        total: number
+
+        /**
+         * True when no place remains: a grant or an offer invite is refused.
+         */
+        full: boolean
+
+        /**
+         * The plan the offer covers, its free months, the price during it (minor units) and the notice.
+         */
+        plan: string
+
+        freeMonths: number
+        monthlyPriceMinor: number
+        noticeDays: number
+    }
+
     export type GrantScope = "account" | "academy"
 
     export interface HealthSampleWire {
@@ -42710,7 +43237,7 @@ export namespace support {
         language?: string
 
         /**
-         * A founding offer key (L13, `@academorix/domain` FOUNDING_OFFERS); tenancy checks it.
+         * The founding offer key (L13, `@academorix/domain` FOUNDING_OFFER_KEY); tenancy checks it.
          */
         offer?: string | null
     }
@@ -42902,16 +43429,16 @@ export namespace support {
     }
 
     /**
-     * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
-     * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
-     * screen as "no founding price set for this currency yet" (the academy is charged list price).
+     * An academy's founding offer as the operator sees it (L13 review, finding 5; ACA-2135). `monthly`
+     * is the price during the offer in integer minor units (0 while it is free). `notApplicable`
+     * `lock_ended`: the free months are over (`no_price_for_market` is kept for older answers).
      */
     export interface OperatorFoundingOfferWire {
         key: string
         applies: boolean
         notApplicable: "no_price_for_market" | "lock_ended" | null
         /**
-         * ISO time the promised price ends; null without a grant time.
+         * ISO time the free months end; null without a grant time.
          */
         lockedUntil: string | null
 
@@ -42919,6 +43446,11 @@ export namespace support {
             amountMinor: number
             currency: string
         } | null
+        /**
+         * ISO time the first charge at list price falls; null without a grant time.
+         */
+        firstChargeAt: string | null
+
         /**
          * Checkout finished once: the offer can no longer be set or cleared from the ops console.
          */
@@ -43978,6 +44510,7 @@ export namespace support {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addOperatorNote = this.addOperatorNote.bind(this)
+            this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
@@ -44008,6 +44541,7 @@ export namespace support {
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
+            this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
@@ -44074,6 +44608,45 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/notes`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorLogEntryWire
+        }
+
+        /**
+         * ACA-2135: apply a coupon to one academy — `percentOff` (1–100) off its Academorix subscription
+         * for `months` (1–24) months, a Stripe coupon made through tenancy's billing adapter. Operator with
+         * the roster's `billing` capability and the second factor, a reason of 10 to 500 characters,
+         * idempotent, audited (`billing.coupon_applied`) in the academy's log and the operator trail. A
+         * billing subscription gets it now; an academy without one (no card yet) on its first checkout; one
+         * still in a trial when the trial ends (`trial_end`, ACA-2161).
+         */
+        public async applyTenantCoupon(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    percentOff: number
+    months: number
+}): Promise<{
+    percentOff: number
+    months: number
+    appliesTo: "subscription" | "checkout" | "trial_end"
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                months:     params.months,
+                percentOff: params.percentOff,
+                reason:     params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/coupon`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    percentOff: number
+    months: number
+    appliesTo: "subscription" | "checkout" | "trial_end"
+}
         }
 
         public async applyTenantCredit(id: string, params: {
@@ -44583,6 +45156,15 @@ export namespace support {
     flags: OperatorFlagWire[]
     environment: string
 }
+        }
+
+        /**
+         * `GET /support/operator/founding-places` — places used / places total and the offer's terms.
+         */
+        public async operatorFoundingPlaces(): Promise<FoundingPlacesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/founding-places`)
+            return await resp.json() as FoundingPlacesWire
         }
 
         public async operatorGrants(): Promise<{
@@ -45279,9 +45861,10 @@ export namespace support {
          * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
          * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
          * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
-         * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
-         * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
-         * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+         * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key and the
+         * places (`foundingOffer.places`, ACA-2135) under the offer's lock, and never restarts the free
+         * months when the same key is set again (a no-op, not audited). A grant refused because the places
+         * are used up is recorded in the operator trail with the reason. The client sends a key only.
          */
         public async setTenantFoundingOffer(id: string, params: {
     reason: string
@@ -45497,6 +46080,14 @@ export namespace tenancy {
          */
         daysLeft: number | null
 
+        /**
+         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+         * nothing about what the academy pays; that stays in `offer`, for billing managers).
+         */
+        trialKind: "trial" | "founding" | null
+
         limits: {
             athletes: number | null
             athletesHardCap: boolean
@@ -45543,8 +46134,27 @@ export namespace tenancy {
                 amountMinor: number
                 currency: string
             } | null
+            /**
+             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
+             */
             lockMonths: number
+
             lockedUntil: string | null
+            /**
+             * ACA-2135: true when the offer charges nothing during its months (the default).
+             */
+            free: boolean
+
+            /**
+             * When the first charge at list price falls (ISO), or null without a start date.
+             */
+            firstChargeAt: string | null
+
+            /**
+             * Days of notice before that charge (`foundingOffer.noticeDays`).
+             */
+            noticeDays: number
+
             applies: boolean
             notApplicable: "no_price_for_market" | "lock_ended" | null
         } | null
@@ -45596,6 +46206,14 @@ export namespace tenancy {
          */
         daysLeft: number | null
 
+        /**
+         * ACA-2135: which kind of trial is running, so no screen mixes the two: `founding` while a
+         * founding academy's free months run (the trial is those months; `trialEndsAt` is their end),
+         * `trial` for the standard 15-day trial, null when not trialing. Sent to every member (it says
+         * nothing about what the academy pays; that stays in `offer`, for billing managers).
+         */
+        trialKind: "trial" | "founding" | null
+
         limits: {
             athletes: number | null
             athletesHardCap: boolean
@@ -45642,8 +46260,27 @@ export namespace tenancy {
                 amountMinor: number
                 currency: string
             } | null
+            /**
+             * Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`).
+             */
             lockMonths: number
+
             lockedUntil: string | null
+            /**
+             * ACA-2135: true when the offer charges nothing during its months (the default).
+             */
+            free: boolean
+
+            /**
+             * When the first charge at list price falls (ISO), or null without a start date.
+             */
+            firstChargeAt: string | null
+
+            /**
+             * Days of notice before that charge (`foundingOffer.noticeDays`).
+             */
+            noticeDays: number
+
             applies: boolean
             notApplicable: "no_price_for_market" | "lock_ended" | null
         } | null
@@ -46141,7 +46778,8 @@ export namespace tenancy {
         attribution?: SignupAttribution
 
         /**
-         * Operator-issued invitation code; required while sign-up is invite-only.
+         * Operator-issued invitation code: required while sign-up is by invitation only (the Ops setting
+         * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
          */
         inviteCode?: string
 
@@ -47855,6 +48493,7 @@ export namespace tenancy {
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
+            this.devFoundingChoice = this.devFoundingChoice.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
             this.discardPolicyDraft = this.discardPolicyDraft.bind(this)
             this.discardThemeDraft = this.discardThemeDraft.bind(this)
@@ -49120,6 +49759,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
             return await resp.json() as AcademyPlanWire
+        }
+
+        /**
+         * * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts;
+         * * `not_found` everywhere else): which path the next self-serve academy founded by `email` takes,
+         * * whatever earlier runs left in the local database: `founding: true` takes a founding place (12
+         * * months free on Pro), `false` gets the standard 15-day trial as if the places were used up, `null`
+         * * forgets the choice. Used once, per address, in this process only; the Ops setting
+         * * (`foundingOffer.places`) is never written. E2e journey 01 runs both paths with it.
+         */
+        public async devFoundingChoice(params: {
+    email: string
+    founding: boolean | null
+}): Promise<{
+    ok: true
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/tenancy/founding-choice`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: true
+}
         }
 
         /**
@@ -51902,20 +52562,37 @@ export namespace website {
         key: string
         plan: string
         /**
-         * The founding monthly price per currency (the Gulf book).
+         * The monthly price during the offer per currency (0 while it is free, the default).
          */
         monthly: AmountsWire | null
 
         /**
-         * The plan's list monthly price, for "instead of".
+         * The plan's list monthly price: what the academy pays after the free months.
          */
         list: AmountsWire | null
 
-        lockMonths: number
-        maxGrants: number
-        grantableUntil: string
         /**
-         * Places left: only a number the founding count returns; null when unknown or closed (show none).
+         * Months free from the start date (`foundingOffer.freeMonths`).
+         */
+        lockMonths: number
+
+        /**
+         * Places (`foundingOffer.places`).
+         */
+        maxGrants: number
+
+        /**
+         * Days of notice before the first charge (`foundingOffer.noticeDays`).
+         */
+        noticeDays: number
+
+        /**
+         * True when nothing is charged during the offer's months.
+         */
+        free: boolean
+
+        /**
+         * Places left: only a number the founding count returns; null when unknown (show none).
          */
         placesLeft: number | null
     }
@@ -52176,6 +52853,15 @@ export namespace website {
     }
 
     export interface PublicCatalogue {
+        /**
+         * ACA-2135: the sign-up policy the landing follows. `inviteOnly` is the Ops-global setting
+         * `signup.inviteOnly` in force (off by default): while it is on, every "Start free trial" call to
+         * action on the site reads "Book a demo".
+         */
+        signup: {
+            inviteOnly: boolean
+        }
+
         /**
          * `public, max-age=60`.
          */
@@ -55288,6 +55974,12 @@ export namespace entitlements {
          */
         athleteId: string
 
+        /**
+         * A promotion code (spec 058 E.35): applied when it targets session packs, else the purchase is
+         * refused with the reason (unknown, expired, used up, other items). Redeemed once, on the order.
+         */
+        promoCode?: string | null
+
         idempotencyKey: string
     }
 
@@ -55296,6 +55988,10 @@ export namespace entitlements {
         invoiceId: string | null
         amountMinor: number
         currency: string
+        /**
+         * What the promotion code took off (0 when none was given).
+         */
+        promotionMinor: number
     }
 
     export interface ChildEntitlementsWire {
@@ -56729,6 +57425,48 @@ export namespace pricing {
         carryoverMax?: number
         credits?: number
         validityDays?: number
+    }
+}
+
+export namespace shop {
+    export interface PublishShopCollectionRequest {
+        /**
+         * `true` shows the collection to families, `false` hides it again.
+         */
+        published: boolean
+
+        idempotencyKey: string
+    }
+
+    export interface SaveShopCollectionRequest {
+        /**
+         * Absent: create.
+         */
+        id?: string
+
+        name: string
+        /**
+         * Lower-case words and hyphens, unique in the academy; absent: made from the name.
+         */
+        slug?: string | null
+
+        description?: string | null
+        /**
+         * Absent: a new collection goes last, an existing one keeps its place.
+         */
+        sortOrder?: number
+
+        /**
+         * The products in the order they show; an unknown or archived product is refused.
+         */
+        productIds: string[]
+
+        /**
+         * An update's expected version (a stale screen answers `commerce_shop_collection_version_conflict`).
+         */
+        version?: number
+
+        idempotencyKey: string
     }
 }
 

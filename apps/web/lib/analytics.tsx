@@ -340,7 +340,7 @@ export function isSignupHref(href: string): boolean {
  */
 export function LandingAnalytics({ children }: { children: ReactNode }) {
   const path = usePathname();
-  if (isTokenPage(path)) return <>{children}</>;
+  if (isTokenPage(path)) return children;
   return <TrackedLanding>{children}</TrackedLanding>;
 }
 

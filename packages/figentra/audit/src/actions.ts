@@ -574,6 +574,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
+  "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
+  "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
   "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
@@ -1241,6 +1244,7 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // ops console (feedback #62): a Platform Operator's account actions, each with a reason
   "plan.trial_extended": a("Trial extended", "settings", "settings", "update"),
   "billing.credit_applied": a("Account credit applied", "settings", "settings", "update"),
+  "billing.coupon_applied": a("Coupon applied", "settings", "settings", "update"),
   "owner.verification_resent": a(
     "Owner verification email resent",
     "settings",
@@ -1733,6 +1737,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // A recipient's own answer to an alert ("safe" / "need help"), per child, status words only.
+  "emergency.acknowledged": a(
+    "Emergency alert answered",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
   // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
   // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
   "emergency.send_failed": a(
@@ -2178,6 +2190,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "access",
     "desktop_session",
     "delete",
+    "security",
+  ),
+  // Dev tools "Sign in now" on a test environment (dev, preview, staging; never production): a
+  // seed account was signed in without its password (services/platform/identity/dev-seed-sign-in.ts).
+  // Ids, the environment and the salted hash of the Cloudflare Access identity only.
+  "auth.dev_sign_in": a(
+    "Seed account signed in from Dev tools",
+    "access",
+    "user",
+    "create",
     "security",
   ),
   // A scheduled AI workflow was handed a member's read-only AuthData (a system action,

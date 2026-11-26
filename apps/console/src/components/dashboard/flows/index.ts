@@ -1,5 +1,4 @@
 export { CreateFlow, type CreateFlowProps, type FlowMode, type FlowResult } from "./create-flow";
-export { InlineEdit } from "./inline-edit";
 export {
   branchFlow,
   seasonFlow,

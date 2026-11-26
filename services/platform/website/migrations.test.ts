@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
+import { join, resolve } from "node:path";
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { withGlobal } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -87,6 +86,20 @@ describe("website migrations", () => {
       );
       expect(versions[0]!.n).toBeGreaterThanOrEqual(0);
     });
+  });
+
+  it("the founding bar announcement (migration 9) is open to everyone: it never says 'by invitation'", () => {
+    // ACA-2135: anyone may found an academy while places last. Only the SET text is checked: the
+    // WHERE guard names migration 2's old seed text, which did say it.
+    const sql = readFileSync(
+      resolve(__dirname, "migrations/9_founding_offer_free_months.up.sql"),
+      "utf8",
+    );
+    const set = /SET copy = '(.*)',\n/.exec(sql)?.[1];
+    expect(set).toBeDefined();
+    const text = (JSON.parse(set!) as { en: { text: string } }).en.text;
+    expect(text).toContain("{months} months free on {plan}");
+    expect(text).not.toMatch(/invit/i);
   });
 
   it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, and there is no intercom provider", async () => {

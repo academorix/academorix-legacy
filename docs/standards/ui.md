@@ -1852,6 +1852,12 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 | Action link | quiet link with icon (and arrow when it navigates) | standalone links (5e) |
 
 - **MUST** One accent button per view (section 5, 5e "Danger actions").
+- **MUST** **The ledge** (the raised edge: a keyline all round and a 2 to 4 px bottom edge in `--key-edge`, inside
+  the button's height, travelling down when pressed; `@academorix/theming` `controls.css`) belongs to the Primary
+  alone, the one main action of a view. Pickers, switchers (language, theme), segments, chips, menu rows and
+  secondary or quiet buttons never take it: they use the field look (5e "One field look") at the control height,
+  and the selected look of 5e "Stacked items never touch" (a pale accent tint, a 1 px ring, the strong text; a
+  neutral hover). The help centre's language and theme switchers follow this (ACA-2350).
 - **MUST** A button starts with a verb and says what happens ("Save changes", "Send again", "Register Aisha");
   never "OK" or "Submit". The last step of a flow names its verb; a stacked layer names the return ("Add
   guardian").
@@ -2314,6 +2320,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
 | 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |

@@ -195,34 +195,51 @@ test("help home has a section heading and the language button names itself with 
   const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
   assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
-  assert.match(layout, /languageSelect: \{ root: HelpLanguageSelect/);
+  assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot copy=\{copy\} \/> \}\}/);
 });
 
-// ACA-2350: the language and theme switchers use the site's picker look (one shared style module).
-test("help switchers share the site's field look and are wired into the layout", () => {
+// ACA-2350: the language and theme switchers are the help centre's own controls in the sidebar foot,
+// in the site's field look at one control height, with ONE selected look (ACA-2286) and no ledge.
+test("help switchers share the field look, one selected look, and sit in the sidebar foot", () => {
   const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
+  assert.match(style, /bg-\(--field-background\) shadow-\[inset_0_0_0_1px_var\(--field-border\)\]/);
   assert.match(
     style,
-    /SWITCHER_HEIGHT = "h-11 min-h-11 md:h-9 md:min-h-9"/,
-    "the site's control height",
+    /LANGUAGE_BUTTON = `help-row [^`]*h-11 [^`]*md:h-10/,
+    "44 px touch, 40 px from md",
   );
-  assert.match(style, /border-field-border bg-field-background/);
-  const picker = readFileSync(
-    join(root, "apps/web/components/land/util/preferences/picker.tsx"),
-    "utf8",
-  );
-  assert.ok(picker.includes("h-11 min-h-11"), "the site's picker still uses that height");
   assert.match(
-    readFileSync(join(app, "components", "language-select.tsx"), "utf8"),
-    /LANGUAGE_BUTTON/,
+    style,
+    /THEME_GROUP = `[^`]*grid w-full grid-cols-3/,
+    "three equal parts, no empty side",
   );
-  assert.match(readFileSync(join(app, "components", "theme-switch.tsx"), "utf8"), /THEME_GROUP/);
+  assert.doesNotMatch(style, /key-edge|ledge-/, "a switcher never takes the ledge (ui.md 5g.4)");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(
+    css,
+    /\.help-row:is\(\[aria-checked="true"\], \[aria-current="true"\], \[aria-selected="true"\]\)/,
+  );
+  assert.match(css, /--help-row-selected: var\(--row-selected,/);
+  const theme = readFileSync(join(app, "components", "theme-switch.tsx"), "utf8");
+  assert.match(theme, /role="radiogroup"/);
+  assert.match(theme, /aria-checked=\{on\}/);
+  assert.match(theme, /\{copy\[id\]\}/, "each choice shows its word, not only an icon");
+  const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
+  assert.match(select, /aria-current=\{on \? "true" : undefined\}/);
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
-  assert.match(layout, /themeSwitch: HelpThemeSwitch/);
-  assert.match(
-    readFileSync(join(app, "styles", "globals.css"), "utf8"),
-    /--color-field-border: var\(--field-border\)/,
+  assert.match(layout, /themeSwitch=\{\{ enabled: false \}\}/);
+  assert.match(layout, /i18n=\{false\}/);
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal(
+    (
+      copy.match(
+        /^\s+theme: \{ label: "[^"]+", light: "[^"]+", dark: "[^"]+", system: "[^"]+" \},$/gm,
+      ) ?? []
+    ).length,
+    3,
   );
+  const ui = readFileSync(join(root, "docs", "standards", "ui.md"), "utf8");
+  assert.match(ui, /\*\*The ledge\*\*[\s\S]{0,200}belongs to the Primary/);
 });
 
 // ACA-2351 (first piece): every home section card carries a guide frame; one is a video placeholder.

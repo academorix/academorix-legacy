@@ -1,10 +1,15 @@
 # DPIA: video analysis (phase 5)
 
-Status: **draft for the owner and the privacy contact. Nothing here is built.** Phase 5 starts with
-this DPIA, the detector licence decision and a labelled test set (`docs/plans/ai-full-scope-2026-11-11.md`
-section 9 and section 12). No camera, stream, GPU job or video provider goes live before the owner
-signs this off. Every "proposed" value below is the default work starts on (section 10 of the plan);
-the owner can change it.
+Status: **draft, ready for counsel and the privacy contact (DPO); not signed** (finished 26 Nov 2026,
+ACA-866, from the code and the PII tables). Sections 1 to 11 were written before the build; sections
+12 to 16 describe what was built behind flags; **section 17 is the consolidated register a reviewer
+reads first** (state as built, data flow, inventory and retention, the no-face-recognition controls,
+processors and locations, wave 2 risks, residual risk) and section 18 is the sign-off block. Where an
+early section and section 17 differ, section 17 states the code as it stands and the earlier text is
+kept as the history of the proposal. No camera, stream, real GPU job or video provider goes live, and
+no video flag goes on in production, before this assessment is signed. The recommended default of each
+section 11 decision is taken as the decision (CTO, on the owner's "apply all recommendations",
+26 Nov 2026); counsel or the DPO may still change any of them at review.
 
 Related: `docs/AI.md` (the AI engine and its consent rules), `docs/policies/ai-consent-texts.md`
 (the consent and notice texts), `docs/policies/dpia-stylised-avatars.md`,
@@ -463,9 +468,195 @@ the coach; the family sees "Coach checking" rather than a number that counts.
 6. Whether a short video from a skills attempt costs the same allowance unit as a match clip [one
    short video per attempt].
 
-## 17. Sign-off
+## 17. Consolidated register for reviewers (26 Nov 2026, ACA-866)
 
-Counsel and the privacy contact review this assessment in the AI sign pack
-(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, part E, ACA-1419), with the recommended default of
-each section 11 decision taken as the decision (CTO, 26 Nov 2026). The owner signs there; that
-signature is the sign-off of this file. Nothing here goes live before it.
+This section is written from the code on `development` (`services/coaching/video-analysis`, its
+`AGENTS.md` PII table, `services/platform/files`, `workers/video-analysis`, `infra/video-analysis`,
+ADR 0041, 0042 and 0045, `docs/runbooks/video-worker.md`, `packages/academorix/api/src/flags.ts`) and
+the root `AGENTS.md` PII table. It replaces nothing above; it is the one place a reviewer can read
+the processing as it is built.
+
+### 17.1 State as built
+
+| Item | As built (26 Nov 2026) |
+| --- | --- |
+| Feature flags | `video.analysis`, `video.analysis.calibration`, `video.analysis.playerStats`, `video.studioMoment`, `video.highlights`, `video.trialDay`, `video.skillsChallenges`, `ai.video.summaries`, `ai.video.ask`: **on in staging only, off in production** (`onInStagingOnly`). Sections 12 to 16 say "off in development, staging and production": that was true when written; staging now runs them on the fake runner with invented data. `ai.video.allowance` (metering only, no child data) is on from launch, not off as section 10a says |
+| Runner | `video.analysis.runner` is `"fake"` everywhere: a fixed fixture result, no frame is decoded, no GPU runs. `"rfdetr"` runs only on a developer machine (refused on every cloud). `"batch"` (AWS Batch, ADR 0045) is refused unless the environment has its GPU stack, the callback secret, an AWS runtime identity and a registered Video Analytics allowance; switching to it is an operator step after this assessment and ADR 0042 are signed |
+| Clip and skills runners | Only `LocalFakeClipRunner` and the fake skills runner run. `BatchClipRunner` and `BatchSkillRunner` refuse until this assessment is signed (sections 14 and 16) |
+| Real academy footage | None processed anywhere. The RF-DETR weights were trained on adult professional broadcast footage (ADR 0042); the developer check used one openly licensed adult clip, kept off the repository |
+| Not built yet | The safeguarding hold on raw video (section 8, decision 13); live ingest from cameras (5b) and any camera partner; the opponent-club line in match invitations (decision 14); Footbar fusion (step 11); `video.raw.view` for owners and admins (raw video is today never downloadable by anyone, which is stricter than decision 11) |
+
+### 17.2 Data flow
+
+```
+ Coach's device                UAE (me-central-1)                         GPU region (me-central-1; eu-west-1 fallback)
+ ──────────────                ──────────────────                         ─────────────────────────────────────────────
+ 1 upload (parts,  ──signed──▶ platform/files: private bucket,
+   single-use URLs)            slot match_video / skill_clip /
+                               trial session video (object key only)
+                                       │
+                    video-analysis ────┤ 2 job: consent + allowance + budget checked
+                    (Postgres, RLS)    │   spec = pitch, thresholds, calibration in metres,
+                                       │   our squad's shirt numbers (no id, no name, no URL)
+                                       │
+                                       └─ 3 presigned GET (1 h) ───────────▶ 4 worker: video on an encrypted
+                                                                                 temp volume, frames in memory,
+                                                                                 detect, track, team, OCR number
+                    5 strict result ◀── presigned PUT (15 min) ─────────────── result.json only; temp dir deleted
+                      (VideoResultV1:                                            at job end, success or failure;
+                       numbers + ids only;                                       logs: step names + error codes, 30 d
+                       extra field = refused)
+                                       │
+                    6 coach confirms identity (consented athletes only)
+                    7 coach approves  ──▶ development readings (≥ 0.7 confidence, consented)
+                                       ──▶ family reads (own child only)
+                                       ──▶ Studio board (shirt numbers only)
+                                       ──▶ reels / trial clips (blurred, coach-approved, 5-min links)
+                    8 optional text step: numbers and events only ──▶ platform/ai gate ──▶ Claude API (US)
+                      (ai.video.summaries / ai.video.ask; child's AI consent; never a frame)
+```
+
+What crosses a border: in the batch design, only the processing of one job's video when the GPU
+stack runs in eu-west-1 (none when it runs in me-central-1, the ADR 0045 default), and the text step
+to the AI provider (numbers and events, never an image). Nothing is stored outside the UAE apart from
+the worker's CloudWatch log lines (step names and error codes, no personal data) and the model
+weights (not personal data) in the GPU region.
+
+### 17.3 Data inventory and retention (one table)
+
+| Data | Where | Retention as built | Deleted early when |
+| --- | --- | --- | --- |
+| Raw match video | `platform/files` `match_video` slot, private bucket, UAE | 30 days after upload (`video-raw-retention` cron); an upload never completed: 30 days after its parts started; a replaced pending upload: at once | the match is deleted; the academy is erased |
+| Worker copy, frames, spec, result on the worker | worker temp directory (GPU region) | the life of the job; the poll's sweep deletes job outputs again 20 minutes after the last upload URL expired | job ends (success, failure, timeout, spot reclaim: SIGTERM handler; a killed container is removed after 1 minute) |
+| Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot`, UAE | until the job settles | job settles |
+| Track identities, metrics, heat maps, events, sampled positions | video-analysis tables, UAE, RLS ENABLE + FORCE | the academy's retention for performance data | the linked (or suggested) athlete's `video` / `video_analysis` withdrawal (unlink, delete metrics, heat maps and paths, clear shirt number); match deleted; athlete erasure; academy erasure |
+| Approved readings | `services/coaching/development` | with the athlete's development record | consent withdrawal (development forgets video readings); erasure |
+| Venue calibrations | `video_venue_calibrations` | until re-marked or the academy is closed | academy erasure |
+| Highlight reels and clips | `video_highlight_*`, `highlight_clip` / `highlight_reel` slots | season end (or a year after kick-off) | rejection (files at once); withdrawal by anyone featured or visible; match deleted |
+| Trial-day video, tracks, metrics, clips | `video_trial_*`, `trial_clip` slots | raw video 30 days; clips and stats: trial closed without joining + the academy's setting (default 30, 1 to 90); undecided: 90 days + setting; joined: a year | consent refused or withdrawn (at once) |
+| Skills clips | `skill_clip` slot | `skills.clips.retentionDays` after scoring (1 to 30, default 30) | attempt deleted; `skills_challenges` or a child's `video` withdrawal |
+| Skills results | `skill_attempts`, development `skills.*` readings | with the development record | as above |
+| AI text about a match | `ai_drafts` | 90 days (unapproved drafts) | the child's AI consent withdrawn |
+| Allowance and GPU metering | `ai_video_usage`, `video_jobs` GPU seconds | 13 months (`retention.ai.usageMonths`) | academy erasure |
+| Worker logs | CloudWatch `/academorix/video-worker/<env>`, GPU region | 30 days | — (no personal data in them) |
+| Audit | audit service | the audit log's retention | — (ids, counts, status words only) |
+
+### 17.4 No face recognition: where the code enforces it
+
+The rule (section 4) is not configurable. It holds at each layer:
+
+1. **The models.** The worker runs an object detector (RF-DETR, Apache-2.0), a tracker (ByteTrack),
+   kit-colour clustering and a number reader (PaddleOCR), and for skills only body keypoints
+   (RTMPose). No face detector, face embedding or re-identification model is called or downloaded
+   (`workers/video-analysis/requirements-*.txt`). Ultralytics / YOLO (AGPL) is excluded (ADR 0042).
+2. **The result contract.** `VideoResultV1` and `SkillResultV1` are strict schemas: track ids,
+   positions, numbers, confidences. A result carrying any extra field is refused (`invalid_result`)
+   and nothing of it is stored.
+3. **The database.** No column holds an image, frame, crop or embedding; `migrations.test.ts` checks
+   the columns.
+4. **Identity.** A track becomes a person only when a coach confirms "track 12 is number 7 is this
+   athlete", and only for an athlete with the video consents. Nothing automatic links a body to a
+   name.
+5. **Blur.** Reels and trial clips blur by the tracked body box, never by finding a face; a result
+   that left anyone visible who was not on the keep list is refused whole (`checkHighlightResult`,
+   mirrored in the worker).
+6. **What leaves.** The worker never receives an athlete id, a name or a reusable URL; the AI
+   provider never receives a frame.
+
+### 17.5 Processors and locations
+
+| Processor | Role | Location | Personal data it handles | Status |
+| --- | --- | --- | --- | --- |
+| Amazon Web Services (S3, via `platform/files`) | Raw video, clips, reels | UAE, me-central-1 | Images of children, staff, opponents | Existing processor; private bucket, encryption at rest, TLS only, signed URLs only |
+| Amazon Web Services (RDS / Postgres for the backend) | Structured video data | UAE, with the backend | Track ids, numbers, links to athletes | Existing processor |
+| Amazon Web Services (AWS Batch, EC2 GPU, ECR, CloudWatch) | Transient analysis | me-central-1 (ADR 0045 default); eu-west-1 only as a stack-parameter fallback | Images of children for the life of a job | **Not live.** Add the GPU region row to `docs/policies/sub-processors.md` and DPA Annex C before `"batch"` goes on |
+| Anthropic (Claude API) | Text summaries and "Ask about this match" | United States (`inference_geo: "us"`) | Numbers, events, a consented child's first name | Covered by the AI addendum and its sign pack (parts A, B, D); never a frame |
+| Amazon Bedrock (Z.ai GLM-5) | Text summaries only while `ai.provider.bedrock` is on | eu-north-1 | As above | Covered by the AI sign pack part D |
+| Camera partner, live ingest service | 5b / 5c | — | — | **Not chosen.** Needs this assessment updated and re-signed |
+| Roboflow, Ultralytics or any model vendor | — | — | none | Not used: no academy footage is sent to a third party; weights are trained by us on adult public footage |
+
+### 17.6 Risks added by the wave 2 build
+
+The risk table of section 10 stands. These follow from sections 12 to 16:
+
+| # | Risk | Likelihood | Impact | Mitigation as built |
+| --- | --- | --- | --- | --- |
+| 18 | A highlight reel or trial clip shows a child without consent | Low | High | Fail-closed keep list; everyone else blurred; result refused whole if anyone extra is visible; consent re-checked at approval and every play; withdrawal deletes every reel the child is in |
+| 19 | A trialist (not a member) is measured without a valid consent | Low | High | Consent recorded on the trial registration against the current text version only; reviewer-only access; at once deletion on refusal or withdrawal; short retention |
+| 20 | Skills leaderboard exposes a child to other families | Medium | Medium | Anonymous ranks by default; a first name only with the academy setting and the child's `leaderboard_name` consent; coach can delete attempts |
+| 21 | A skills clip carries a parent's voice or a home background | Medium | Low | Sound never decoded (`-an`); clip never shown to other families, never downloadable, deleted on schedule; the consent text names it. Residual: the stored clip keeps its sound until purged (open owner item) |
+| 22 | The worker in another region is given power to read video beyond its job | Low | High | Presigned URLs per job (GET 1 h, PUT 15 min); no bucket credentials; enrol token signs `start` once; no video-reading key in the Batch environment |
+| 23 | A Studio board keeps a child's identity after withdrawal | Low | Low | Boards carry shirt numbers only, never an athlete id or a name |
+| 24 | Staging data mistaken for real footage | Low | Medium | Staging runs only the fake runner on invented data; `"batch"` refused without the GPU stack and allowance |
+
+### 17.7 Gaps a reviewer should know about (to close before production)
+
+1. The safeguarding hold (risk 16) is not built: today raw video is deleted at 30 days with no way
+   for the DSL to keep it. Build it, or record the DSL's acceptance, before any production footage.
+2. The GPU region's sub-processor row and DPA Annex C entry are not yet written.
+3. The detector's accuracy on youth football is unmeasured (section 12); the consented evaluation set
+   and per-group targets (risk 12) come before any academy use of a real runner.
+4. Making a skills clip soundless at capture or on upload (risk 21).
+5. Sections 12 to 16 and 10a still say "off everywhere"; 17.1 is the current state.
+
+### 17.8 Residual risk
+
+With the controls above, the CTO's assessment is that the residual risk is **medium** and acceptable
+for coaching use **once the gaps in 17.7 (items 1 to 3) are closed**: the processing is systematic
+recording of children, which cannot be made low risk, but identity is human-confirmed, nothing
+biometric is made, storage stays in the UAE, outputs are numbers shown only to the child's own
+family and coaches, and every output path fails closed on consent. Prior consultation with a
+supervisory authority is not expected to be required if counsel agrees the residual risk is not
+high; counsel is asked to confirm (section 18).
+
+## 18. Sign-off
+
+Counsel and the privacy contact review this assessment as part E of the AI sign pack
+(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, ACA-1419). The owner signs there; that signature is
+the sign-off of this file, and a copy of the result is recorded below. Nothing here goes live before it.
+
+**Checklist for the reviewer**
+
+- [ ] Section 17 read first; sections 1 to 16 as background.
+- [ ] The DPIA requirement for systematic monitoring of children is met (description, necessity and
+      proportionality, risks, measures).
+- [ ] The consent design is adequate: `video` + `video_analysis` (guardian for a minor, the athlete
+      from 18); `skills_challenges` and `leaderboard_name` for skills; the trial registration consent
+      (`trial-video-v1`) for trialists.
+- [ ] Transient processing outside the UAE (17.2, 17.5) is acceptable as designed.
+- [ ] Retention periods (17.3) are acceptable.
+- [ ] Residual risk (17.8) and whether prior consultation is needed.
+- [ ] Gaps in 17.7 accepted as pre-production conditions.
+
+**Counsel review**
+
+| | |
+| --- | --- |
+| Reviewer and firm | |
+| Date | |
+| Result (approved / approved with changes / not approved) | |
+| Prior consultation needed (yes / no) | |
+| Changes required | |
+
+**Privacy contact (DPO)**
+
+| | |
+| --- | --- |
+| Name | |
+| Date | |
+| Result | |
+| Comments | |
+
+**Owner signature**
+
+| | |
+| --- | --- |
+| Owner | |
+| Signature | |
+| Date | |
+| Sections approved (1 to 17, or a list) | |
+| Conditions or changes | |
+
+**Not covered by any signature here** (each needs this assessment updated and re-signed): a camera
+partner or live ingest service, keyframes to any vision model, training on academy footage, and a
+GPU region other than me-central-1 or eu-west-1.

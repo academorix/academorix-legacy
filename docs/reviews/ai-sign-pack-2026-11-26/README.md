@@ -287,7 +287,9 @@ adequate.
 
 ## Part E. The video analysis assessment
 
-**Source:** `docs/policies/dpia-video-analysis.md` (sections 1 to 16), with the 18 Nov amendment in
+**Source:** `docs/policies/dpia-video-analysis.md` (sections 1 to 17; read section 17, the
+consolidated register finished for this pack under ACA-866, first; section 18 is its sign-off,
+mirrored below), with the 18 Nov amendment in
 section 13 (part A). Consent texts: `docs/policies/ai-consent-texts.md` part B (B1 to B11). Models:
 `docs/policies/third-party-models.md`.
 
@@ -313,8 +315,9 @@ consent texts).
 runner on a cloud (today only the local fake, and the RF-DETR runner on a developer machine), the
 camera partner, the ingest service choice, and keyframes to any vision model.
 
-**Counsel is asked to check** that the assessment meets the DPIA requirement for systematic
-monitoring of children, that the consent design (two opt-ins, guardian for a minor, adult for
+**Counsel is asked to check** (the checklist in section 18 of the assessment) that the assessment
+meets the DPIA requirement for systematic monitoring of children, the residual risk and whether prior
+consultation is needed (section 17.8), the pre-production gaps (section 17.7), that the consent design (two opt-ins, guardian for a minor, adult for
 themselves) is adequate, the transient-processing design for eu-west-1, and the retention periods.
 
 ### Part E sign-off
@@ -343,7 +346,7 @@ themselves) is adequate, the transient-processing design for eu-west-1, and the 
 | Owner | |
 | Signature | |
 | Date | |
-| Sections approved (1 to 16, or a list) | |
+| Sections approved (1 to 17, or a list) | |
 | Conditions or changes | |
 
 ---

@@ -6,7 +6,9 @@
  *   token by `lib/marketing/brand-palette.ts`, never typed) and a copy button; the lime scale; and
  *   text-on-ground pairs, each ratio computed and judged against WCAG AA in words and a mark;
  * - `pressType` — one specimen row per face, set in that face, with its families, weights, stack
- *   tokens and licence (`lib/marketing/brand-facts.ts`) and each family's Google Fonts page.
+ *   tokens and licence (`lib/marketing/brand-facts.ts`) and each family's Google Fonts page;
+ * - `pressGuide` — the guide's head at `#brand-guide`: the jump bar (a client island), the title
+ *   and the guide's parts numbered in reading order.
  *
  * Server components (the copy buttons are the client islands); every word is content. Brand
  * colours are the brand's own fixed values (a swatch is the same in light and dark), drawn from the
@@ -23,14 +25,19 @@ import {
   paletteEntry,
   type BrandColour,
 } from "@/lib/marketing/brand-palette";
-import type { PressColoursSection, PressTypeSection } from "@/lib/marketing/content";
+import type {
+  PressColoursSection,
+  PressGuideSection,
+  PressTypeSection,
+} from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Section } from "../../kit/base";
+import { Head, Section } from "../../kit/base";
 import { Stagger } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
 import { NewTabMark } from "./parts";
+import { PressJump } from "./press-jump";
 
 /** The ink that reads best on a brand ground: graphite or chalk, whichever contrasts more. */
 function inkOn(ground: BrandColour): BrandColour {
@@ -193,6 +200,43 @@ export function PressType({ section, site }: SectionProps<PressTypeSection>) {
           );
         })}
       </Stagger>
+    </Section>
+  );
+}
+
+/** The guide's head: the jump bar over the title, the lede and the guide's parts, numbered. */
+export function PressGuide({ section }: SectionProps<PressGuideSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <Section
+      before={<PressJump items={section.jump} label={section.jumpLabel} />}
+      head={false}
+      ownHead
+      section={section}
+      tight
+    >
+      <div className="co-guide">
+        <Head
+          className="mb-0!"
+          eyebrow={section.eyebrow}
+          id={section.title ? `${id}-heading` : undefined}
+          lede={section.lede}
+          mark={section.titleMark}
+          title={section.title}
+        />
+        <ol className="co-toc">
+          {section.parts.map((p, i) => (
+            <li key={p.href}>
+              <a className="co-toc-link" href={p.href}>
+                <span aria-hidden="true" className="co-toc-n">
+                  {i + 1}
+                </span>
+                {p.label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
     </Section>
   );
 }

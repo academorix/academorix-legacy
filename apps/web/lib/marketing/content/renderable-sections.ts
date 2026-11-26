@@ -193,6 +193,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "pressColours",
   "pressDownloads",
   "pressFacts",
+  "pressGuide",
   "pressLogos",
   "pressPictures",
   "pressType",

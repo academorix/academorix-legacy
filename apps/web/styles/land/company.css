@@ -586,6 +586,119 @@
     font: 500 12px / 1 var(--font-mono);
   }
 
+  /* ── the brand guide's head: the jump bar (chips, not sticky) and the numbered parts ── */
+  .co-jump {
+    border-block: 1px solid var(--separator);
+    background: var(--surface);
+    margin-block-end: 48px;
+  }
+  .co-jump-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-block: 10px;
+  }
+  .co-jump-label {
+    flex: none;
+    color: var(--muted);
+    font: 500 13px / 1.4 var(--font-sans);
+  }
+  .co-jump-list {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 2px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+  .co-jump-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--foreground);
+    font: 500 14px / 1 var(--font-sans);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color var(--motion-quick) ease-out;
+  }
+  .co-jump-chip:hover {
+    background: var(--surface-secondary);
+  }
+  .co-jump-chip:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-jump-chip[aria-current] {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .co-jump-chip[aria-current]::before {
+    content: "";
+    width: 4px;
+    height: 10px;
+    background: var(--accent);
+    transform: skewX(var(--lean, -12deg));
+  }
+  @media (max-width: 639px) {
+    .co-jump-label {
+      display: none;
+    }
+    .co-jump-chip {
+      min-height: 44px;
+    }
+  }
+  .co-guide {
+    display: grid;
+    gap: 24px;
+    align-items: end;
+  }
+  @media (min-width: 900px) {
+    .co-guide {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--ld-col-gap, 48px);
+    }
+  }
+  .co-toc {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--separator);
+  }
+  .co-toc li {
+    border-bottom: 1px solid var(--separator);
+  }
+  .co-toc-link {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 4px;
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .co-toc-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .co-toc-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-toc-n {
+    color: var(--muted);
+    font: 500 13px / 1.6 var(--font-mono);
+  }
+
   /* the story's pull line: always a dark tile (the class `dark` on it), its line in display type */
   .ld-co-pull {
     position: relative;

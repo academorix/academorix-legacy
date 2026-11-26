@@ -333,6 +333,14 @@ export const STRINGS: Record<string, string> = {
   "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
     "Только кириллица: в Barlow нет кириллицы, поэтому русский текст набирается этими шрифтами",
   "{family} on Google Fonts": "{family} в Google Fonts",
+  // Press kit brand guide: the guide's head and jump bar (ACA-2340).
+  "The brand guide, on this page": "Брендбук — на этой странице",
+  "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.":
+    "Логотип, цвета, шрифты, косая черта и иллюстрации с правилами для каждого. Все цвета и размеры ниже взяты из файлов бренда самого продукта.",
+  Logo: "Логотип",
+  "The slash": "Косая черта",
+  Drawings: "Иллюстрации",
+  Pictures: "Снимки",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

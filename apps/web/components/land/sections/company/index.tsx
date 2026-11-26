@@ -13,7 +13,7 @@ import { ContactRoutes, HelpChatBand } from "./contact";
 import { CompanyFacts } from "./facts";
 import { CompanyHero } from "./hero";
 import { PressDownloads, PressFacts, PressLogos, PressPictures } from "./press";
-import { PressColours, PressType } from "./press-brand";
+import { PressColours, PressGuide, PressType } from "./press-brand";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   companyHero: CompanyHero as ComponentType<SectionProps<never>>,
@@ -32,4 +32,5 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   pressFacts: PressFacts as ComponentType<SectionProps<never>>,
   pressColours: PressColours as ComponentType<SectionProps<never>>,
   pressType: PressType as ComponentType<SectionProps<never>>,
+  pressGuide: PressGuide as ComponentType<SectionProps<never>>,
 };

@@ -17,7 +17,11 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
-import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
+import {
+  GOOGLE_CLIENT_ID,
+  GoogleOneTapHost,
+  useGoogleOneTap,
+} from "@/components/auth/google-one-tap";
 import { ChooseAcademyStep, FindAcademyStep } from "@/components/auth/sign-in/academy-steps";
 import { LinkSentStep } from "@/components/auth/sign-in/code-step";
 import { EmailStep } from "@/components/auth/sign-in/email-step";
@@ -425,18 +429,22 @@ function WebSignInPage() {
   /** Google One Tap and the passkey autofill complete a sign-in without the email step. */
   const anonymous: Chosen<Workspace> = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready";
-  useGoogleOneTap(identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID), (idToken) => {
-    void (async () => {
-      setBusy("google");
-      const r = await signIn({ email: "", method: "google_token", idToken });
-      setBusy(null);
-      if (r.ok) await enter(anonymous);
-      else if (r.reason === "two_factor")
-        setStep({ kind: "two-factor", factor: "totp", ...anonymous });
-      else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
-      else setError(t("auth.signIn.error.social"));
-    })();
-  });
+  useGoogleOneTap(
+    identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID),
+    (idToken) => {
+      void (async () => {
+        setBusy("google");
+        const r = await signIn({ email: "", method: "google_token", idToken });
+        setBusy(null);
+        if (r.ok) await enter(anonymous);
+        else if (r.reason === "two_factor")
+          setStep({ kind: "two-factor", factor: "totp", ...anonymous });
+        else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
+        else setError(t("auth.signIn.error.social"));
+      })();
+    },
+    locale,
+  );
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
@@ -469,6 +477,7 @@ function WebSignInPage() {
         <p className="type-small text-muted">{t("auth.signIn.subtitle")}</p>
       </div>
       {children}
+      <GoogleOneTapHost />
     </AuthFrame>
   );
 

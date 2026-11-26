@@ -19508,6 +19508,31 @@ export namespace wearables {
  * on for the academy (off by default in staging and production); rules live in `@academorix/domain` (`community/`).
  */
 export namespace community {
+    export interface AlbumPhotoWire {
+        /**
+         * The post the photo belongs to (open it for the caption, comments and reactions).
+         */
+        postId: string
+
+        /**
+         * Its place among the post's photos, from 0.
+         */
+        index: number
+
+        /**
+         * Signed and short-lived.
+         */
+        url: string
+
+        expiresAt: string | null
+        createdAt: string
+    }
+
+    export interface AlbumWire {
+        photos: AlbumPhotoWire[]
+        nextCursor: string | null
+    }
+
     export interface AudienceWire {
         kind: string
         scopePath: string
@@ -20058,6 +20083,7 @@ export namespace community {
             this.baseClient = baseClient
             this.acceptRules = this.acceptRules.bind(this)
             this.addComment = this.addComment.bind(this)
+            this.communityAlbum = this.communityAlbum.bind(this)
             this.communityBlocks = this.communityBlocks.bind(this)
             this.communityComments = this.communityComments.bind(this)
             this.communityExternalCheck = this.communityExternalCheck.bind(this)
@@ -20152,6 +20178,31 @@ export namespace community {
         /**
          * The members the caller blocked (ids only: names come from the posts the caller already saw).
          */
+        /**
+         * A space's photo album (ACA-700): the photos of the published posts on one node and everything
+         * under it, newest first. Built on the feed's own read, so every rule holds as it does there —
+         * the caller's reach, blocks, the consent backstop and short-lived signed URLs. Only published
+         * posts count (a held post's photos stay with its author and moderators), clips and stories are
+         * left out, and a photo carries no caption, author or tag: opening it opens the post, which
+         * applies its own rules.
+         */
+        public async communityAlbum(params: {
+    scopePath: string
+    cursor?: string
+    limit?: number
+}): Promise<AlbumWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+                scopePath: params.scopePath,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/community/album`, undefined, {query})
+            return await resp.json() as AlbumWire
+        }
+
         public async communityBlocks(): Promise<{
     blocked: {
         userId: string

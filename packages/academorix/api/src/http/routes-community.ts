@@ -70,6 +70,18 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  communityAlbum: {
+    service: "community",
+    endpoint: "GET /community/album",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.community.communityAlbum({
+          scopePath: q.scopePath,
+          ...(q.cursor ? { cursor: q.cursor } : {}),
+          ...(q.limit ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
   communityPost: {
     service: "community",
     endpoint: "GET /community/posts/:postId",

@@ -181,6 +181,68 @@ function reachFilter(c: Ctx) {
   ];
 }
 
+/**
+ * One page of member-visible posts (kind `post`), newest first. Over-fetches in rounds: rows the
+ * caller can't see, or that `keep` drops, don't count toward the page. `extra` narrows the SQL.
+ */
+async function postPage(
+  em: Em,
+  c: Ctx,
+  opts: {
+    cursor: ReturnType<typeof decodeCursor>;
+    limit: number;
+    keep: (p: Post) => boolean;
+    extra?: Record<string, unknown>[];
+  },
+): Promise<{ items: PostWire[]; nextCursor: string | null }> {
+  let cursor = opts.cursor;
+  const { limit } = opts;
+  const items: PostWire[] = [];
+  const batch = limit * 2;
+  // Whether rows remain after the last one looked at.
+  let remaining = true;
+  for (let round = 0; round < 6 && items.length < limit && remaining; round++) {
+    const rows = await em.find(
+      PostRow,
+      {
+        kind: "post",
+        state: { $ne: "removed" },
+        $and: [
+          { $or: reachFilter(c) },
+          ...((opts.extra ?? []) as never[]),
+          ...(cursor
+            ? [
+                {
+                  $or: [
+                    { createdAt: { $lt: new Date(String(cursor.k)) } },
+                    {
+                      createdAt: new Date(String(cursor.k)),
+                      id: { $lt: cursor.id as never },
+                    },
+                  ],
+                },
+              ]
+            : []),
+        ],
+      },
+      { orderBy: { createdAt: "desc", id: "desc" }, limit: batch },
+    );
+    remaining = rows.length === batch;
+    const wanted = rows.filter(opts.keep);
+    const viewOf = new Map((await postViews(em, c, wanted)).map((w) => [w.id, w]));
+    for (const [i, row] of rows.entries()) {
+      const w = viewOf.get(row.id);
+      if (w) items.push(w);
+      cursor = { k: row.createdAt.toISOString(), id: row.id };
+      if (items.length === limit) {
+        remaining = remaining || i < rows.length - 1;
+        break;
+      }
+    }
+  }
+  return { items, nextCursor: remaining && cursor ? encodeCursor(cursor) : null };
+}
+
 export interface FeedWire {
   items: PostWire[];
   nextCursor: string | null;
@@ -201,7 +263,7 @@ export const communityFeed = api(
     guard(async () => {
       const a = await gatedCaller();
       const limit = Math.max(1, Math.min(COMMUNITY_LIMITS.feedPage, Math.trunc(q.limit ?? 20)));
-      let cursor = decodeCursor(q.cursor);
+      const cursor = decodeCursor(q.cursor);
       return run(a, async (em, c) => {
         const following =
           q.filter === "following"
@@ -213,55 +275,82 @@ export const communityFeed = api(
                 )
               ).map((r) => r.scope_path)
             : null;
-        const items: PostWire[] = [];
-        const batch = limit * 2;
-        // Whether rows remain after the last one looked at.
-        let remaining = true;
-        // Over-fetch in pages: rows the caller can't see don't count toward their page.
-        for (let round = 0; round < 6 && items.length < limit && remaining; round++) {
-          const rows = await em.find(
-            PostRow,
-            {
-              kind: "post",
-              state: { $ne: "removed" },
-              $and: [
-                { $or: reachFilter(c) },
-                ...(cursor
-                  ? [
-                      {
-                        $or: [
-                          { createdAt: { $lt: new Date(String(cursor.k)) } },
-                          {
-                            createdAt: new Date(String(cursor.k)),
-                            id: { $lt: cursor.id as never },
-                          },
-                        ],
-                      },
-                    ]
-                  : []),
-              ],
-            },
-            { orderBy: { createdAt: "desc", id: "desc" }, limit: batch },
-          );
-          remaining = rows.length === batch;
-          const wanted = rows.filter(
-            (p) =>
-              (!following || following.some((f) => isWithin(p.scopePath, f))) &&
-              (!q.scopePath || isWithin(p.scopePath, q.scopePath)),
-          );
-          const viewOf = new Map((await postViews(em, c, wanted)).map((w) => [w.id, w]));
-          for (const [i, row] of rows.entries()) {
-            const w = viewOf.get(row.id);
-            if (w) items.push(w);
-            cursor = { k: row.createdAt.toISOString(), id: row.id };
-            if (items.length === limit) {
-              remaining = remaining || i < rows.length - 1;
-              break;
-            }
-          }
-        }
+        const page = await postPage(em, c, {
+          cursor,
+          limit,
+          keep: (p) =>
+            (!following || following.some((f) => isWithin(p.scopePath, f))) &&
+            (!q.scopePath || isWithin(p.scopePath, q.scopePath)),
+        });
         await em.flush();
-        return { items, nextCursor: remaining && cursor ? encodeCursor(cursor) : null };
+        return { items: page.items, nextCursor: page.nextCursor };
+      });
+    }),
+);
+
+export interface AlbumPhotoWire {
+  /** The post the photo belongs to (open it for the caption, comments and reactions). */
+  postId: string;
+  /** Its place among the post's photos, from 0. */
+  index: number;
+  /** Signed and short-lived. */
+  url: string;
+  expiresAt: string | null;
+  createdAt: string;
+}
+
+export interface AlbumWire {
+  photos: AlbumPhotoWire[];
+  nextCursor: string | null;
+}
+
+/**
+ * A space's photo album (ACA-700): the photos of the published posts on one node and everything
+ * under it, newest first. Built on the feed's own read, so every rule holds as it does there —
+ * the caller's reach, blocks, the consent backstop and short-lived signed URLs. Only published
+ * posts count (a held post's photos stay with its author and moderators), clips and stories are
+ * left out, and a photo carries no caption, author or tag: opening it opens the post, which
+ * applies its own rules.
+ */
+export const communityAlbum = api(
+  { expose: true, auth: true, method: "GET", path: "/community/album" },
+  async (q: {
+    scopePath: Query<string>;
+    cursor?: Query<string>;
+    limit?: Query<number>;
+  }): Promise<AlbumWire> =>
+    guard(async () => {
+      const a = await gatedCaller();
+      const scopePath = (q.scopePath ?? "").trim();
+      if (!scopePath) throw APIError.invalidArgument("scopePath is required");
+      const limit = Math.max(1, Math.min(COMMUNITY_LIMITS.feedPage, Math.trunc(q.limit ?? 20)));
+      return run(a, async (em, c) => {
+        const page = await postPage(em, c, {
+          cursor: decodeCursor(q.cursor),
+          limit,
+          keep: (p) =>
+            p.state === "published" &&
+            !p.sharedPostId &&
+            isWithin(p.scopePath, scopePath) &&
+            p.media.some((m) => m.kind === "image"),
+        });
+        await em.flush();
+        const photos: AlbumPhotoWire[] = [];
+        for (const post of page.items) {
+          // postViews may hold a post on this read (consent backstop): only published ones show.
+          if (post.state !== "published") continue;
+          post.media.forEach((m, index) => {
+            if (m.kind === "image" && m.ready && m.url)
+              photos.push({
+                postId: post.id,
+                index,
+                url: m.url,
+                expiresAt: m.expiresAt,
+                createdAt: post.createdAt,
+              });
+          });
+        }
+        return { photos, nextCursor: page.nextCursor };
       });
     }),
 );

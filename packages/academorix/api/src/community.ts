@@ -237,6 +237,25 @@ export interface CommunityFeedPage {
   nextCursor: string | null;
 }
 
+/**
+ * One photo in a space's album (ACA-700). No caption, author or tag: opening it opens the post,
+ * which applies its own rules.
+ */
+export interface CommunityAlbumPhoto {
+  postId: Id<"communityPost">;
+  /** Its place among the post's photos, from 0. */
+  index: number;
+  /** Signed and short-lived. */
+  url: string;
+  expiresAt: Iso | null;
+  createdAt: Iso;
+}
+
+export interface CommunityAlbumPage {
+  photos: readonly CommunityAlbumPhoto[];
+  nextCursor: string | null;
+}
+
 export interface CommunityStoryGroup {
   audience: CommunityAudience;
   /** Oldest first, the order a viewer plays them. */
@@ -397,6 +416,15 @@ export interface CommunityApi {
     filter?: "all" | "following";
     scopePath?: string;
   }): Promise<CommunityFeedPage>;
+  /**
+   * A space's photo album (ACA-700): photos of the published posts on `scopePath` and under it,
+   * newest first, under the feed's own rules (reach, blocks, photo consent, signed URLs).
+   */
+  communityAlbum(query: {
+    scopePath: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<CommunityAlbumPage>;
   communityPost(postId: Id<"communityPost">): Promise<CommunityPostView>;
   /** The story rail: groups with unseen stories first. */
   communityStories(): Promise<readonly CommunityStoryGroup[]>;

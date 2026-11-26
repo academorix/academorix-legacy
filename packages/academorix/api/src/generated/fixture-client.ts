@@ -287,6 +287,7 @@ export function createFixtureClient(
     coachNotes: (...args) => run("coachNotes", args),
     coachToday: (...args) => run("coachToday", args),
     commerceSettings: (...args) => run("commerceSettings", args),
+    communityAlbum: (...args) => run("communityAlbum", args),
     communityBlocks: (...args) => run("communityBlocks", args),
     communityComments: (...args) => run("communityComments", args),
     communityExternalCheck: (...args) => run("communityExternalCheck", args),

@@ -1,6 +1,6 @@
 // node tools/scripts/event-versions.test.mjs  (pnpm events:test)
 import assert from "node:assert/strict";
-import { checkTopics, parseTopics } from "./event-versions.mjs";
+import { checkTopics, parseTopics, typeImportFrom } from "./event-versions.mjs";
 
 const v1 = `
 export interface ThingChangedV1 {
@@ -61,3 +61,25 @@ assert.match(check(job)[0], /version: N/);
 assert.deepEqual(check(job.replace("export const", "/** @internal-job */\nexport const")), []);
 
 console.log("event-versions: ok");
+
+// A payload imported from a sibling file (a topics file written by gen-service.mjs) is read there.
+const generated = `import type { ThingChangedV1, Other } from "./events";
+/** @internal-job */
+export const tick = new Topic<Other>("thing-tick", {});
+export const thingChanged = new Topic<ThingChangedV1>("thing-changed", {});
+`;
+assert.equal(typeImportFrom(generated, "ThingChangedV1"), "./events");
+assert.equal(typeImportFrom(generated, "Missing"), null);
+assert.equal(typeImportFrom(`import { x } from "@scope/pkg";`, "x"), null);
+assert.equal(check(generated).length, 1); // no lookup: the payload is not found
+const events = "export interface ThingChangedV1 {\n  version: 1;\n}\n";
+assert.deepEqual(
+  checkTopics(parseTopics(generated, (t) => (t === "ThingChangedV1" ? events : undefined))),
+  [],
+);
+assert.equal(
+  checkTopics(parseTopics(generated, () => "export interface ThingChangedV1 {\n  id: string;\n}\n"))
+    .length,
+  1,
+);
+console.log("event-versions: self-test ok (imported payloads)");

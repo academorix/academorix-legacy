@@ -18,6 +18,7 @@ import {
 import {
   COMPANY_ICON_KEYS,
   PRESS_COLOURS,
+  PRESS_MARKS,
   PRESS_PATTERNS,
   PRESS_TYPE_FACES,
 } from "../../../../web/lib/marketing/content/schema/land/company";
@@ -372,20 +373,42 @@ const logoFile = objList(
 );
 
 export const pressLogos = defineSection("pressLogos", "Press kit: the logo", [
+  obj("grounds", [str("light", { required: true }), str("dark", { required: true })], {
+    required: true,
+    description: 'The two grounds\' names under each mark ("Paper", "Night").',
+  }),
   objList(
-    "grounds",
-    "pressLogoGround",
+    "marks",
+    "pressLogoMark",
     [
-      str("ground", {
+      str("mark", {
         required: true,
-        list: ["light", "dark"],
-        radio: true,
-        description: "The grounds LOGO.md allows: paper and night.",
+        list: [...PRESS_MARKS],
+        description: "The wordmark, the Arabic wordmark or the symbol, drawn on paper and night.",
       }),
-      str("caption", { required: true }),
-      { ...logoFile, description: "Optional: the files for that ground, under its caption." },
+      str("label", { required: true }),
+      { ...logoFile, description: "The mark's files (shipped under /press/logos)." },
     ],
-    { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
+    { required: true, max: 3, preview: { select: { title: "label", subtitle: "mark" } } },
+  ),
+  obj(
+    "clearSpace",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      str("slash", { required: true, description: 'The wordmark\'s unit ("1 slash").' }),
+      str("x", { required: true, description: 'The symbol\'s unit ("x").' }),
+    ],
+    { required: true },
+  ),
+  obj(
+    "minSize",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      str("value", { required: true, description: "{px} and {mm} come from LOGO.md." }),
+    ],
+    { required: true },
   ),
   obj("dos", [str("title", { required: true }), strList("items", { required: true })], {
     required: true,

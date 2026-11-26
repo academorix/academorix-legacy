@@ -4,7 +4,8 @@
  * - `pressDownloads` — the files: each card is the link (a download, a page, the brand guide on
  *   this page) and says what it holds and its format; a ZIP's size and file count are read from
  *   the files (`press-files.ts`), never typed;
- * - `pressLogos` — the wordmark on the grounds the brand allows, the files for each, do and don't;
+ * - `pressLogos` — the three marks on paper and night with their files, the clear space and the
+ *   minimum size drawn to scale (LOGO.md), do and don't;
  * - `pressPictures` — product pictures: a part of each screen on a pale tile, captioned on a chip;
  * - `pressFacts` — the company in short, the paragraph about us (copy button, counted words) and
  *   the press contact.
@@ -23,10 +24,14 @@ import type {
   PressPicturesSection,
 } from "@/lib/marketing/content";
 
-import { Wordmark } from "../../brand/wordmark";
+import { LOGO_RULES } from "@/lib/marketing/brand-facts";
+import type { PressMark } from "@/lib/marketing/content/schema/land/company";
 import { pressValues } from "@/lib/marketing/press-kit";
 
+import { Pictogram } from "../../brand/pictogram";
+import { Wordmark } from "../../brand/wordmark";
 import { Head, MoreLabel, Section } from "../../kit/base";
+import { Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
@@ -91,28 +96,53 @@ export function PressDownloads({ section, site }: SectionProps<PressDownloadsSec
   );
 }
 
+/** One mark on one ground: the wordmark, the Arabic wordmark or the symbol alone. */
+function MarkArt({ mark, className }: { mark: PressMark; className?: string }) {
+  if (mark === "symbol") return <Pictogram className={cn("text-mark", className)} name="symbol" />;
+  return <Wordmark className={className} locale={mark === "wordmark-ar" ? "ar" : "en"} />;
+}
+
 export function PressLogos({ section, site }: SectionProps<PressLogosSection>) {
   const newTab = site.settings.labels.library.opensInNewTab;
+  const grounds = [
+    { ground: "light", caption: section.grounds.light },
+    { ground: "dark", caption: section.grounds.dark },
+  ] as const;
+  const { minWidthPx, minWidthMm } = LOGO_RULES;
+  // In Arabic the Arabic wordmark leads.
+  const marks =
+    site.locale === "ar"
+      ? [...section.marks].sort(
+          (a, b) => Number(b.mark === "wordmark-ar") - Number(a.mark === "wordmark-ar"),
+        )
+      : section.marks;
   return (
     <Section section={section} tone={section.tone ?? "muted"}>
-      <ul className="grid gap-6 md:grid-cols-2">
-        {section.grounds.map((g) => (
-          <li key={g.ground} className="flex min-w-0 flex-col gap-2">
+      <Stagger as="ul" className="grid gap-6 md:grid-cols-3">
+        {marks.map((m) => (
+          <li key={m.mark} className="flex min-w-0 flex-col gap-3">
             <div
-              className={cn(
-                "grid h-[200px] place-items-center rounded-(--radius-lg) text-foreground",
-                g.ground === "dark" ? "dark bg-background" : "light bg-surface-secondary",
-              )}
+              aria-label={`${m.label}: ${grounds.map((g) => g.caption).join(", ")}`}
+              className="co-mark"
+              role="img"
             >
-              <Wordmark
-                className="h-auto w-[56%] max-w-[300px] min-w-[120px]"
-                locale={site.locale}
-              />
+              {grounds.map((g) => (
+                <span
+                  key={g.ground}
+                  className={cn("co-mark-ground", g.ground)}
+                  data-theme={g.ground}
+                >
+                  <MarkArt
+                    className={cn("co-mark-art", m.mark === "symbol" && "is-symbol")}
+                    mark={m.mark}
+                  />
+                </span>
+              ))}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <p className="ld-small text-muted">{g.caption}</p>
+              <h3 className="text-base font-semibold">{m.label}</h3>
               <span className="flex flex-wrap gap-x-4 gap-y-1">
-                {g.files?.map((f) => (
+                {m.files?.map((f) => (
                   <FileLink key={f.href} href={f.href} newTabLabel={newTab}>
                     {f.label}
                   </FileLink>
@@ -121,8 +151,46 @@ export function PressLogos({ section, site }: SectionProps<PressLogosSection>) {
             </div>
           </li>
         ))}
-      </ul>
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      </Stagger>
+      <div className="mt-8 grid gap-6 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="ld-feat gap-4!">
+          <h3 className="ld-h4 font-semibold">{section.clearSpace.title}</h3>
+          <div aria-hidden="true" className="co-clear">
+            <div className="co-clear-word">
+              <span className="co-clear-unit is-top">{section.clearSpace.slash}</span>
+              <span className="co-clear-box">
+                <Wordmark className="block h-auto w-full" locale="en" />
+              </span>
+            </div>
+            <div className="co-clear-sym">
+              <span className="co-clear-unit is-top">{section.clearSpace.x}</span>
+              <span className="co-clear-box">
+                <Pictogram className="block size-full text-mark" name="symbol" />
+              </span>
+            </div>
+          </div>
+          <p className="ld-small text-muted">
+            {fill(section.clearSpace.body, {
+              x: `${LOGO_RULES.symbolX.num}/${LOGO_RULES.symbolX.den}`,
+            })}
+          </p>
+        </div>
+        <div className="ld-feat gap-4!">
+          <h3 className="ld-h4 font-semibold">{section.minSize.title}</h3>
+          <div className="co-min">
+            <span className="co-min-art" style={{ width: minWidthPx }}>
+              <Wordmark className="block h-auto w-full" locale="en" />
+            </span>
+            <span className="co-min-value">
+              {fill(section.minSize.value, { px: String(minWidthPx), mm: String(minWidthMm) })}
+            </span>
+          </div>
+          <p className="ld-small text-muted">
+            {fill(section.minSize.body, { px: String(minWidthPx), mm: String(minWidthMm) })}
+          </p>
+        </div>
+      </div>
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         {[
           { list: section.dos, ok: true },
           { list: section.donts, ok: false },

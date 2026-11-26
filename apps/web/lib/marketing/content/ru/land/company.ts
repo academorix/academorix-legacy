@@ -201,10 +201,6 @@ export const STRINGS: Record<string, string> = {
   "Open the page": "Открыть страницу",
   "The logo": "Логотип",
   "One wordmark, two grounds": "Один словесный знак, два фона",
-  "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.":
-    "Оставляйте вокруг логотипа свободное поле высотой с косую черту. Не растягивайте логотип, не перекрашивайте его и не помещайте на пёструю фотографию.",
-  "On light grounds": "На светлом фоне",
-  "On dark grounds": "На тёмном фоне",
   Do: "Делайте",
   "Write Academorix with one capital letter": "Пишите Academorix с одной заглавной буквы",
   "Use the product pictures as they are, with their caption":
@@ -274,6 +270,24 @@ export const STRINGS: Record<string, string> = {
   "The Academorix wordmark on paper and on night, the two grounds the brand allows":
     "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
   Night: "Ночь",
+  "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.":
+    "Словесный знак стоит на фоне «бумага» с графитовым текстом и травяно-зелёным символом или на фоне «ночь» с меловым текстом и лаймовым символом. Где словесный знак не помещается, используйте один символ.",
+  Wordmark: "Словесный знак",
+  "Arabic wordmark": "Арабский словесный знак",
+  Symbol: "Символ",
+  "SVG, paper": "SVG, бумага",
+  "SVG, night": "SVG, ночь",
+  "Clear space": "Свободное поле",
+  "Leave one slash width clear on every side of the wordmark. Around the symbol alone, leave one x: {x} of the symbol's height.":
+    "Оставляйте вокруг словесного знака свободное поле шириной в одну косую черту с каждой стороны. Вокруг одного символа — одну единицу x: {x} высоты символа.",
+  "1 slash": "1 черта",
+  x: "x",
+  "Minimum size": "Минимальный размер",
+  "{px} px · {mm} mm": "{px} пкс · {mm} мм",
+  "The wordmark is never narrower than {px} px on screen or {mm} mm in print. Smaller than that, use the symbol.":
+    "Словесный знак никогда не бывает уже {px} пкс на экране или {mm} мм в печати. Если меньше, используйте символ.",
+  "Stretch, recolour or put the logo on a busy photo":
+    "Не растягивайте и не перекрашивайте логотип, не помещайте его на пёструю фотографию",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

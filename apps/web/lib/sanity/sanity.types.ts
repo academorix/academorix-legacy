@@ -1878,6 +1878,24 @@ export type Empty = {
   note?: string;
 };
 
+export type Grounds = {
+  light: string;
+  dark: string;
+};
+
+export type ClearSpace = {
+  title: string;
+  body: string;
+  slash: string;
+  x: string;
+};
+
+export type MinSize = {
+  title: string;
+  body: string;
+  value: string;
+};
+
 export type Dos = {
   title: string;
   items: Array<string>;
@@ -8566,18 +8584,21 @@ export type PressLogos = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  grounds: Array<{
-    ground: "light" | "dark";
-    caption: string;
+  grounds: Grounds;
+  marks: Array<{
+    mark: "wordmark" | "wordmark-ar" | "symbol";
+    label: string;
     files?: Array<{
       label: string;
       href: string;
       _type: "pressLogoFile";
       _key: string;
     }>;
-    _type: "pressLogoGround";
+    _type: "pressLogoMark";
     _key: string;
   }>;
+  clearSpace: ClearSpace;
+  minSize: MinSize;
   dos: Dos;
   donts: Donts;
 };
@@ -21979,6 +22000,9 @@ export type AllSanitySchemaTypes =
   | CompanyHeroContact
   | Kit
   | Empty
+  | Grounds
+  | ClearSpace
+  | MinSize
   | Dos
   | Donts
   | Boilerplate

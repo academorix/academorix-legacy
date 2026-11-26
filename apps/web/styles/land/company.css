@@ -178,6 +178,106 @@
       padding: 16px 10px;
     }
   }
+
+  /* ── the press kit's logo: each mark on paper | night, clear space and minimum size to scale ── */
+  .co-mark {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-mark-ground {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    height: 150px;
+    padding: 16px 12px;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .co-mark-art {
+    width: 100%;
+    min-width: 96px;
+    max-width: 170px;
+    height: auto;
+  }
+  .co-mark-art.is-symbol {
+    width: 56px;
+    min-width: 0;
+    height: 56px;
+  }
+  /* clear space: the dashed box sits one slash width (wordmark) or one x (symbol) outside the mark.
+     Padding is a share of the drawing's width: slash = 28.875 / 420 of the wordmark (LOGO.md), so
+     p = 0.06875 (W - 2p) = 6.044 % of W; x = 7 / 64 of the symbol, so p = 7 / 78 = 8.97 % of W. */
+  .co-clear {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .co-clear-word,
+  .co-clear-sym {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+  }
+  .co-clear-word {
+    flex: 1 1 260px;
+    max-width: 380px;
+  }
+  .co-clear-sym {
+    flex: 0 0 auto;
+    width: 120px;
+  }
+  .co-clear-unit {
+    font: 500 11px / 1 var(--font-mono, var(--font-sans));
+    color: var(--mark);
+  }
+  .co-clear-box {
+    display: block;
+    width: 100%;
+    padding: 6.044%;
+    outline: 1px dashed var(--mark);
+    outline-offset: -1px;
+    background: color-mix(in oklch, var(--mark) 10%, transparent);
+  }
+  .co-clear-sym .co-clear-box {
+    padding: 8.97%;
+  }
+  .co-clear-box > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--surface-secondary);
+  }
+  .co-clear-sym .co-clear-box > svg {
+    aspect-ratio: 1;
+  }
+  .co-min {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .co-min-art {
+    flex: none;
+    padding: 10px 0 12px;
+    border-block-end: 2px solid var(--mark);
+    background:
+      linear-gradient(var(--mark), var(--mark)) left bottom / 2px 8px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) right bottom / 2px 8px no-repeat;
+  }
+  .co-min-value {
+    font: 500 13px / 1 var(--font-mono, var(--font-sans));
+    color: var(--muted);
+    unicode-bidi: isolate;
+    direction: ltr;
+  }
   /* where we are: a small drawn map with the pin */
   .co-hx-map {
     position: relative;

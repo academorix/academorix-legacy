@@ -332,14 +332,30 @@ export interface PressLogoFile {
   href: string;
 }
 
+/** The marks the logo section draws: the wordmark, the Arabic wordmark and the symbol alone. */
+export const PRESS_MARKS = ["wordmark", "wordmark-ar", "symbol"] as const;
+export type PressMark = (typeof PRESS_MARKS)[number];
+
 /**
- * `pressLogos` — the wordmark on the grounds the brand allows (LOGO.md: paper and night), the
- * files for each, and what to do and not do with them.
+ * `pressLogos` — the three marks, each on paper and night (LOGO.md allows those two) with its
+ * files; the clear space (one slash around the wordmark, one x around the symbol) and the minimum
+ * size drawn to scale (the numbers from `brand-facts.ts` `LOGO_RULES`); what to do and not do.
  */
 export interface PressLogosSection extends SectionBase {
   _type: "pressLogos";
-  /** `files` (optional): the files for that ground, as links under its caption. */
-  grounds: { ground: "light" | "dark"; caption: string; files?: PressLogoFile[] }[];
+  /** The two grounds' names, under each mark ("Paper", "Night"). */
+  grounds: { light: string; dark: string };
+  marks: { mark: PressMark; label: string; files?: PressLogoFile[] }[];
+  clearSpace: {
+    title: string;
+    body: string;
+    /** The wordmark's unit, on the drawing ("1 slash"). */
+    slash: string;
+    /** The symbol's unit ("x"). */
+    x: string;
+  };
+  /** `value`: "{px} px · {mm} mm", filled from LOGO.md's rule. */
+  minSize: { title: string; body: string; value: string };
   dos: { title: string; items: string[] };
   donts: { title: string; items: string[] };
 }

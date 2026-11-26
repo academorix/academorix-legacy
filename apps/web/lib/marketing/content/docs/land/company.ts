@@ -674,11 +674,45 @@ const PRESS: PageDoc = {
       tone: "muted",
       eyebrow: "The logo",
       title: "One wordmark, two grounds",
-      lede: "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.",
-      grounds: [
-        { ground: "light", caption: "On light grounds" },
-        { ground: "dark", caption: "On dark grounds" },
+      lede: "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.",
+      grounds: { light: "Paper", dark: "Night" },
+      marks: [
+        {
+          mark: "wordmark",
+          label: "Wordmark",
+          files: [
+            { label: "SVG, paper", href: "/press/logos/academorix-logo-light.svg" },
+            { label: "SVG, night", href: "/press/logos/academorix-logo-dark.svg" },
+          ],
+        },
+        {
+          mark: "wordmark-ar",
+          label: "Arabic wordmark",
+          files: [
+            { label: "SVG, paper", href: "/press/logos/academorix-logo-arabic-light.svg" },
+            { label: "SVG, night", href: "/press/logos/academorix-logo-arabic-dark.svg" },
+          ],
+        },
+        {
+          mark: "symbol",
+          label: "Symbol",
+          files: [
+            { label: "SVG, paper", href: "/press/logos/academorix-symbol-light.svg" },
+            { label: "SVG, night", href: "/press/logos/academorix-symbol-dark.svg" },
+          ],
+        },
       ],
+      clearSpace: {
+        title: "Clear space",
+        body: "Leave one slash width clear on every side of the wordmark. Around the symbol alone, leave one x: {x} of the symbol's height.",
+        slash: "1 slash",
+        x: "x",
+      },
+      minSize: {
+        title: "Minimum size",
+        value: "{px} px · {mm} mm",
+        body: "The wordmark is never narrower than {px} px on screen or {mm} mm in print. Smaller than that, use the symbol.",
+      },
       dos: {
         title: "Do",
         items: [
@@ -690,6 +724,7 @@ const PRESS: PageDoc = {
       donts: {
         title: "Don't",
         items: [
+          "Stretch, recolour or put the logo on a busy photo",
           "Show the logo beside another company's logo as if we were partners",
           "Crop a picture so a child's name or medical detail shows",
           "Use the lime for text on a white ground",

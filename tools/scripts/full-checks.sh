@@ -6,8 +6,11 @@
 #   tools/scripts/full-checks.sh                 static checks + tools tests + secret scan
 #   tools/scripts/full-checks.sh static          the repository, catalogue and generator checks
 #   tools/scripts/full-checks.sh tools           the tools' own tests
-#   tools/scripts/full-checks.sh secrets         gitleaks over the whole git history (.gitleaks.toml)
-#   tools/scripts/full-checks.sh pilot           the two pilot specs (tests/e2e/pilot); needs `encore run`
+#   tools/scripts/full-checks.sh secrets         gitleaks over the history of the checked-out ref (.gitleaks.toml):
+#                                                what a train carries; a commit on another branch is not scanned
+#   tools/scripts/full-checks.sh secrets-all     gitleaks over EVERY fetched ref (nightly and on demand,
+#                                                .github/workflows/secrets-all-refs.yml; blocks no train)
+#   tools/scripts/full-checks.sh pilot          the two pilot specs (tests/e2e/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
 #                                                `encore run --browser=never --namespace <own> --port 4600`,
@@ -79,14 +82,26 @@ tools_tests() {
   run "guides:test" pnpm guides:test
   run "ai-deps:test" pnpm ai-deps:test
   run "hooks:test" pnpm hooks:test
+  # The merge tools' own tests, among them the drift test that every generated-file check above has
+  # a regen-after-merge step (platform-foundations, the lead's train 6 finding).
+  run "merge:tools:test" pnpm merge:tools:test
 }
 
 secret_scan() {
-  # The whole history, as the config says (.gitleaks.toml); findings are redacted. A shallow clone
+  # The history of the checked-out ref only (`--log-opts=HEAD`): a train is judged by what it carries. Without
+  # it gitleaks scans every ref the clone has, and full-checks.yml's fetch-depth: 0 fetches every branch, so a
+  # commit on an unrelated branch turned a train red (train 13, 19 Nov). Findings are redacted. A shallow clone
   # scans only what it has: CI fetches the full history.
   # -v prints each finding (file, line, rule, commit) so a red run says what to fix; --redact keeps
   # the matched value out of the log.
-  run "gitleaks" gitleaks git --config .gitleaks.toml --redact -v --no-banner .
+  run "gitleaks" gitleaks git --config .gitleaks.toml --redact -v --no-banner --log-opts=HEAD .
+}
+
+secret_scan_all_refs() {
+  # Every ref the clone has (gitleaks' default): the nightly scan that reports to the lead and blocks no train.
+  # SECRETS_REPORT: optional path for a redacted JSON report (the workflow uploads it).
+  run "gitleaks (all refs)" gitleaks git --config .gitleaks.toml --redact -v --no-banner \
+    ${SECRETS_REPORT:+--report-format json --report-path "$SECRETS_REPORT"} .
 }
 
 pilot_specs() {
@@ -104,9 +119,10 @@ all)
 static) static_checks ;;
 tools) tools_tests ;;
 secrets) secret_scan ;;
+secrets-all) secret_scan_all_refs ;;
 pilot) pilot_specs ;;
 *)
-  echo "usage: tools/scripts/full-checks.sh [all|static|tools|secrets|pilot]" >&2
+  echo "usage: tools/scripts/full-checks.sh [all|static|tools|secrets|secrets-all|pilot]" >&2
   exit 2
   ;;
 esac

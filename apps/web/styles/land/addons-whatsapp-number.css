@@ -2,8 +2,9 @@
    Ported from the boards LandAddOnOwnWhatsAppP1 / P2 and the phone parts. Every class is `.ao-wa-`;
    tokens only; logical properties. Imported from styles/land/addons-brand.css.
 
-   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays once when the hero is
-   in view (`data-in`, set once by the kit's runtime) and rests with every message shown; the one slow loop
+   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays when the hero is
+   in view (`data-in`, set once by the kit's runtime) and rests with every message shown, then the kit's
+   LoopStage (whatsapp-number/index.tsx) replays it while on screen (ACA-2384); the one slow loop
    is a ring on the business tick, only while the profile row is the live moment on screen. The template
    board is scrubbed by scroll (animation-timeline: view()), both ways; it exists only where scroll
    timelines do. Only transform, opacity and clip-path move; the integer counters are registered custom

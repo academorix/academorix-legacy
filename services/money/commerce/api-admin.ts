@@ -114,6 +114,7 @@ import {
   today,
   type Caller,
 } from "./shared";
+import { reachesRefunds, requireRefundScope, visibleRefunds } from "./refund-scope";
 import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
 import {
   activityNames,
@@ -744,12 +745,12 @@ export const adminRefunds = api(
       return {
         refunds: await presentRefunds(a, async (em) => {
           const s = await loadSettings(em);
-          const rows = await em.find(RefundRow, req.status ? { status: req.status } : {}, {
-            orderBy: { requestedAt: "desc" },
-            limit: 200,
-          });
-          return Promise.all(
-            rows.map((r) => refundView(em, r, s, a.userID, holds(a, "invoices.refund"))),
+          return visibleRefunds(
+            em,
+            a,
+            req.status ? { status: req.status } : {},
+            200,
+            (r, canDecide) => refundView(em, r, s, a.userID, canDecide),
           );
         }),
       };
@@ -793,9 +794,12 @@ export const issueRefund = api(
         { op: "issueRefund", key: req.idempotencyKey, request: req },
         async (tx) => {
           const { o, inv } = await targetOf(tx.em, req.orderId ?? null, req.invoiceId ?? null);
-          const path = (o ?? inv)!.scopePath;
-          if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`)))
-            throw coded.notFound("commerce_order_not_found", "order not found");
+          // The refund is booked against the invoice `targetOf` returns, which can be one the request named
+          // beside an order that has none: both must be inside the caller's reach, the invoice's scope first.
+          for (const row of [inv, o])
+            if (row && !reachesRefunds(a, row.scopePath))
+              throw coded.notFound("commerce_order_not_found", "order not found");
+          const path = (inv ?? o)!.scopePath;
           staff(a, "refunds.request", path);
           const s = await loadSettings(tx.em);
           const r = await createRefund(tx, s, {
@@ -978,6 +982,7 @@ export const decideRefunds = api(
             fromPublicId("refund", id);
             const r = await tx.em.findOne(RefundRow, { id: id as never });
             if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
+            await requireRefundScope(tx.em, a, r);
             await decideRefund(tx, r, req.approve, req.note ?? null);
           },
         ).then(() => undefined),
@@ -1013,6 +1018,7 @@ export const markRefundPaidOutEndpoint = api(
         async (tx) => {
           const r = await tx.em.findOne(RefundRow, { id: req.id as never });
           if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
+          await requireRefundScope(tx.em, a, r);
           await markRefundPaidOut(tx, r, req.reference);
           await tx.em.flush();
           return refundView(tx.em, r, await loadSettings(tx.em), a.userID, true);

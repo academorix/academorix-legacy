@@ -109,7 +109,7 @@ are checked by `defineEvents`; enum values are not, but they follow the same rul
   can name a child. Replay is off on mobile today and masked on the web; add the panel's container to the
   masked elements.
 - **Server metrics are separate.** Credit and cost totals for dashboards come from `ai_usage` on the server,
-  not from these client events. `docs/AI.md` §4.4 plans two metrics for `docs/ANALYTICS.md` (rename them to
+  not from these client events. `docs/AI.md` §4.4 plans two metrics for `docs/specs/ANALYTICS.md` (rename them to
   `ai.credits_used` and `ai.credits_remaining` with the new credit unit), added there first under its rule 6.
 - **Tests to add with the change:** the catalogue still loads (`defineEvents` accepts every new property
   name); `sanitizeProps` drops an undeclared `prompt` property; every capability id in the assistant

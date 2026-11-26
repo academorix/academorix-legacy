@@ -219,6 +219,10 @@ export interface RtpWire {
     blockedReason: string | null;
     cleared: boolean;
     nextEligibleAt: string;
+    /** The stage the next advance moves to; null when it is the last advance or the plan is done. */
+    nextStage: string | null;
+    /** The next advance completes the protocol and clears the athlete to play. */
+    clearsOnAdvance: boolean;
   };
 }
 

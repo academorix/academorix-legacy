@@ -138,3 +138,40 @@ describe("the header menu on a route change", () => {
     (e) => e.route("/b"),
   ]);
 });
+
+/*
+ * A chosen link closes a header menu even when no route change follows (a link to the page being
+ * read, or a hash): `chosenLink` (components/land/util/menu-link.ts) decides which presses choose a
+ * link inside the menu (ACA-2443).
+ */
+describe("a link chosen in a header menu", () => {
+  const chosenLink = loadFunction("components/land/util/menu-link.ts", "chosenLink");
+  const link = { tag: "a" };
+  const menu = { contains: (n) => n === link };
+  const inLink = { closest: (sel) => (sel === "a[href]" ? link : null) };
+  const press = (over = {}) => ({
+    button: 0,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    target: inLink,
+    ...over,
+  });
+
+  it("a plain press on a link in the menu chooses it", () => {
+    assert.equal(chosenLink(press(), menu), link);
+  });
+  it("a press that opens a new tab or window chooses nothing (the menu stays as it was)", () => {
+    for (const k of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {
+      assert.equal(chosenLink(press({ [k]: true }), menu), null, k);
+    }
+    assert.equal(chosenLink(press({ button: 1 }), menu), null, "middle button");
+  });
+  it("a press off a link, or on a link outside the menu, chooses nothing", () => {
+    assert.equal(chosenLink(press({ target: { closest: () => null } }), menu), null);
+    assert.equal(chosenLink(press({ target: { closest: () => ({}) } }), menu), null);
+    assert.equal(chosenLink(press({ target: null }), menu), null);
+    assert.equal(chosenLink(press(), null), null, "no menu");
+  });
+});

@@ -20,13 +20,9 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { lineFindings } from "./import-rules.mjs";
+
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
-const ALLOWED = new Set(["src/lib/backend.ts"]);
-const ADAPTER =
-  /from\s+["']@academorix\/oversight-api\/(fixture|http)["']|import\(\s*["']@academorix\/oversight-api\/(fixture|http)["']\s*\)/;
-const DEEP = /["']@academorix\/oversight-api\/src\//;
-const NETWORK =
-  /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bnew\s+EventSource\b|\bsendBeacon\s*\(/;
 
 function files(dir, match = /\.(ts|tsx)$/) {
   const out = [];
@@ -112,15 +108,7 @@ for (const file of files(join(app, "src"))) {
   const rel = relative(app, file);
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
-    const at = `${rel}:${i + 1}`;
-    if (ADAPTER.test(line) && !ALLOWED.has(rel))
-      findings.push(
-        `${at}: imports an adapter; only src/lib/backend.ts may. Use the hooks of @academorix/oversight-api/react.`,
-      );
-    if (DEEP.test(line))
-      findings.push(`${at}: deep import into the package's src/; import it by its exports.`);
-    if (NETWORK.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))
-      findings.push(`${at}: calls the network; a screen reads and writes through the hooks only.`);
+    for (const f of lineFindings(rel, line)) findings.push(`${rel}:${i + 1}: ${f}`);
   });
 }
 if (findings.length) {

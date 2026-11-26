@@ -9,6 +9,8 @@ import { join } from "node:path";
 
 import type { Plugin } from "vite";
 
+import { LANGUAGE_ALT } from "./aria-locales.ts";
+
 export const CATALOG_PARTS = {
   website: {
     prefix: "console.website.",
@@ -43,8 +45,8 @@ export function catalogPart(
   return Object.fromEntries(Object.entries(catalog).filter(([k]) => inPart(k, part)));
 }
 
-const CATALOG = /[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/;
-const PART = /^virtual:catalog-part\/([a-z]+)\/(en|ar|ru)$/;
+const CATALOG = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
+const PART = new RegExp(`^virtual:catalog-part\\/([a-z]+)\\/(${LANGUAGE_ALT})$`);
 
 /**
  * The Vite side: drops the parts from the catalogues (after `consoleCatalogs` in vite.config.ts,

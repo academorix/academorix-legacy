@@ -9,7 +9,7 @@ import { formatMoney, money } from "@academorix/domain";
 import { useScopeLabel } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { ReceiptText, ShieldAlert } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "react-native";
@@ -317,27 +317,25 @@ function ClaimForm({ setup, staffId }: { setup: Setup; staffId: string }) {
 
       <Rise index={1}>
         <View className="gap-4">
-          <TextField isRequired isInvalid={amountShown}>
-            <Label>{t("mobile.staff.expenseNew.amount", { currency })}</Label>
-            <Input
-              testID="expenseNew.amount"
-              value={amountText}
-              onChangeText={setAmountText}
-              keyboardType="decimal-pad"
-              inputMode="decimal"
-              autoCorrect={false}
-              placeholder="0.00"
-              accessibilityLabel={t("mobile.staff.expenseNew.amountA11y", { currency })}
-              style={{ fontVariant: ["tabular-nums"] }}
-            />
-            {amountShown ? (
-              <FieldError>{t("mobile.staff.expenseNew.problem.amountFormat")}</FieldError>
-            ) : (
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.staff.expenseNew.amountHint")}
-              </Text>
-            )}
-          </TextField>
+          <FormField
+            required
+            label={t("mobile.staff.expenseNew.amount", { currency })}
+            testID="expenseNew.amount"
+            value={amountText}
+            onChangeText={setAmountText}
+            placeholder="0.00"
+            accessibilityLabel={t("mobile.staff.expenseNew.amountA11y", { currency })}
+            invalid={amountShown}
+            error={amountShown ? t("mobile.staff.expenseNew.problem.amountFormat") : null}
+            description={t("mobile.staff.expenseNew.amountHint")}
+            replaceDescription
+            inputProps={{
+              keyboardType: "decimal-pad",
+              inputMode: "decimal",
+              autoCorrect: false,
+              style: { fontVariant: ["tabular-nums"] },
+            }}
+          />
 
           <ChoiceGroup label={t("mobile.staff.expenseNew.vat")}>
             {setup.vatRates.map((r) => (

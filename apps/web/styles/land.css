@@ -64,6 +64,18 @@
   --ld-col-gap: clamp(32px, 4.45vw, 64px); /* text beside a shot */
   --ld-head-gap: clamp(32px, 3.34vw, 48px); /* a section head to its content */
   --ld-header-h: 72px;
+  /* The top stack (banner and header, shell/top-stack.tsx): its height, measured by the controller
+     and written inline on <html>; until then the header alone, or the header and a one-line banner.
+     --ld-stack-y is how far the stack covers the top of the window right now: all of it while it
+     shows, 0 while it is hidden (the pinned sub-nav sits there; ui.md, "The landing's top stack"). */
+  --ld-stack-h: var(--ld-header-h);
+  --ld-stack-y: var(--ld-stack-h);
+}
+:root:has(.ld-stack .ld-annc):not([data-annc-off]) {
+  --ld-stack-h: calc(var(--ld-header-h) + 44px);
+}
+html[data-head="hide"] {
+  --ld-stack-y: 0px;
 }
 @media (max-width: 767px) {
   :root {
@@ -91,16 +103,17 @@
    Cards sit on the ground as surface + a border hairline (in dark also a faint top edge). In dark the
    brand's lifted surfaces (brand 1.1, approved) are one step lighter than Night for the card and its
    edge, so a card reads without a band behind it.
-   --ld-frame-ground is the ground under every product picture (ACA-2304, owner recommendation 26 Nov):
-   the tray ring around a window, the mat, bleed or stage a screen sits on, and the kit's Stage. It is
-   the page's own ground, never white and never the grey Surface secondary, so a picture reads as part
-   of the page in light and dark; the app screen inside keeps its own colours. The overrides for the
-   generated frames are in styles/land/frame-grounds.css. */
+   --ld-frame-ground is the ground under every product picture (ACA-2304; owner, 26 Nov: "all screens
+   should have white background like the others"): the tray ring around a window, the mat, bleed or
+   stage a screen sits on, and the kit's Stage. It is the Surface (white in light, the dark Surface in
+   dark), the same on every page, never the grey Surface secondary and never the page's Paper / Night;
+   the app screen inside keeps its own colours. The overrides for the generated frames are in
+   styles/land/frame-grounds.css, the one edge around a picture in styles/land/frame-edge.css. */
 :root,
 .light,
 [data-theme="light"] {
   --ld-band: var(--background);
-  --ld-frame-ground: var(--background);
+  --ld-frame-ground: var(--surface);
   --ld-lift-edge: 0 0 0 0 transparent;
   --surface-shadow:
     0 0 0 1px var(--border), var(--ld-lift-edge),
@@ -109,7 +122,7 @@
 .dark,
 [data-theme="dark"] {
   --ld-band: var(--background);
-  --ld-frame-ground: var(--background);
+  --ld-frame-ground: var(--surface);
   --ld-lift-edge: inset 0 1px 0 0 color-mix(in oklch, var(--chalk) 9%, transparent);
   --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
 }
@@ -155,9 +168,9 @@
    Not panels: a hero (the header and the hero are one surface, PAGE-TYPES 11), the first section
    of a page, and the Oversight / Enterprise bands (`.ov-sec`, `.en-band`): each is the page's
    ground itself, in the visitor's theme (ACA-2328); their one inverse stage is a panel.
-   The header (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
-   context (overflow: clip does not make one), so panels scroll under them. The stuck header reads
-   the tone of the panel under it (shell/stage-tone.ts); between two panels it reads the page ground.
+   The top stack (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
+   context (overflow: clip does not make one), so panels scroll under them. The stack reads the tone
+   of the panel under it (shell/top-stack.tsx); between two panels it reads the page ground.
    `--ld-in-panel` is the gap a panel holds around itself: a bleeding shelf inside it stops at the
    panel's edge instead of the window's (styles/land/motion.css); it is 0 on the ground. */
 :root {
@@ -230,7 +243,7 @@
   .ld-sec {
     position: relative;
     padding: var(--ld-sec) var(--ld-gutter);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ld-sec.tight {
     padding-block: var(--ld-sec-tight);
@@ -452,46 +465,106 @@
   }
 
   /* ── 4 · header and menu ────────────────────────────────────────────────────────────────────────── */
-  .ld-header {
+  /* The top stack (shell/top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449): the banner and
+     the header in one sticky box, always in that order, with the page's sub-nav pinned under it. Its
+     height stays in the flow; one controller sets <html data-head>, and while it is "hide" the stack
+     slides up by its own height with `translate` only (the pinned sub-nav slides into its place by
+     the same --ld-stack-y), so nothing under it moves. Reduced motion: no slide.
+     Seamless with the sub-nav: the stack travels exactly its own height, the same distance and curve
+     as the sub-nav's --ld-stack-y, so the two edges move together; an extra 2 px here opened a gap
+     of up to 2 px between them in the middle of every slide. The sub-nav sits at the measured height
+     snapped down to a device pixel (top-stack.tsx), so it is never below the header's foot either. */
+  .ld-stack {
     position: sticky;
     top: 0;
     z-index: 40;
-    border-block-end: 1px solid var(--separator);
-    /* stuck: the page's own ground at about 85% with the blur and a hairline, never a grey film
-       (PAGE-TYPES 11). The header carries .dark / .light from the stage under it (header.tsx), so
-       --background is Paper over a light stage and Night over a dark one. Mixed in oklab (an oklch
-       mix with transparent shifts the hue) and the blur is written unprefixed only: with both
-       spellings the CSS minifier kept only the -webkit- one and Chromium drew no blur. */
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    backdrop-filter: blur(18px) saturate(1.2);
-    /* No colour transition (ACA-2301): a fade from Paper to Night passes through grey, which is the
-       grey film seen on a fast scroll up over a dark stage. The tone switches in one frame. */
   }
-  /* Headroom (W3): the header hides on scroll down and returns on any scroll up (useHeadroom sets
-     <html data-head>). `translate` only, so the box keeps its place in the flow; the pinned product
-     bar follows (.lk-pbar.is-stuck below). Reduced motion: it still hides and returns, without the slide. */
-  html[data-head="hide"] .ld-header {
-    translate: 0 calc(-100% - 2px);
-    box-shadow: none;
+  html[data-head="hide"] .ld-stack {
+    translate: 0 -100%;
   }
-  html[data-head] .ld-header {
+  html[data-head] .ld-stack {
     transition: translate var(--motion-sweep) var(--ease-press);
   }
   @media (prefers-reduced-motion: reduce) {
-    html[data-head] .ld-header {
+    html[data-head] .ld-stack {
       transition: none;
     }
   }
+  /* The header's ground is the stack's glass (`.ld-glass`, styles/land/glass.css): the recipe of the
+     section under the stack, with the text tokens of that tone (.dark / .light from header.tsx). No
+     colour transition (ACA-2301): a fade from Paper to Night passes through grey. */
+  .ld-header {
+    position: relative;
+    z-index: 1;
+    border-block-end: 1px solid var(--separator);
+  }
+  /* Page change (ui.md 5g.3 "Landing navigation", shell/page-nav.tsx): a link to another page
+     cross-fades the main content only, 160 ms (2 x --motion-instant). The old page fades out where it
+     was seen, the new one in at its top; nothing slides or scales. The top stack and the stuck bar are
+     captured on their own while a transition runs, above the fading page, and swap at once; the rest
+     of the page (the root) swaps at once too. Reduced motion starts no transition (page-nav.tsx), and
+     the tokens are 0 ms there anyway. Browsers without View Transitions swap the page. */
+  html:active-view-transition .ld-stack {
+    view-transition-name: ld-top;
+  }
+  html:active-view-transition .lk-pbar:not([aria-hidden]) {
+    view-transition-name: ld-subnav;
+  }
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(ld-top),
+  ::view-transition-new(ld-top),
+  ::view-transition-group(ld-subnav),
+  ::view-transition-new(ld-subnav) {
+    animation: none;
+  }
+  ::view-transition-old(ld-top),
+  ::view-transition-old(ld-subnav) {
+    display: none;
+  }
+  ::view-transition-group(.ld-page-out),
+  ::view-transition-group(.ld-page-in) {
+    animation: none;
+  }
+  ::view-transition-old(.ld-page-out) {
+    animation: ld-page-out calc(var(--motion-instant) * 2) var(--ease-enter) both;
+  }
+  ::view-transition-new(.ld-page-in) {
+    animation: ld-page-in calc(var(--motion-instant) * 2) var(--ease-enter) both;
+  }
+  @keyframes ld-page-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ld-page-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(.ld-page-out),
+    ::view-transition-new(.ld-page-in) {
+      animation: none;
+    }
+  }
+  /* The new page's heading takes focus after a page change so a screen reader announces it; it is
+     not a control, so it draws no ring. */
+  #main h1[data-page-heading]:focus {
+    outline: none;
+  }
   /* Header and hero are one surface (PAGE-TYPES section 11): at the top of the page the header has
-     the hero's ground (a hero on another ground sets --ld-ground), no line and no blur; the box
-     is the same, so nothing shifts when the page scrolls and it takes its hairline and blur. */
+     the hero's ground (a hero on another ground sets --ld-ground), no line, no blur and no glass; the
+     box is the same, so nothing shifts when the page scrolls and it takes its glass. */
   .ld-header.ld-header-flush {
     background: var(--ld-ground, var(--background));
     border-block-end-color: transparent;
     backdrop-filter: none;
+    box-shadow: none;
   }
   /* a page with a product bar keeps the hairline between the two bars */
-  .ld-page:has([data-pbar]) > .ld-header.ld-header-flush {
+  .ld-page:has([data-pbar]) .ld-header.ld-header-flush {
     border-block-end-color: var(--separator);
   }
   .ld-header-in {
@@ -514,7 +587,7 @@
     color: var(--foreground);
     border-block: 1px solid var(--separator);
     box-shadow: 0 24px 32px -24px oklch(0 0 0 / 0.28);
-    max-height: calc(100dvh - var(--ld-header-h));
+    max-height: calc(100dvh - var(--ld-stack-h));
     overflow-y: auto;
   }
   .ld-mega-in {
@@ -1938,11 +2011,11 @@
      lk-next the previous / next cards. Tokens only; logical properties; light and dark from the
      theme (a night page or band takes .dark). */
 
-  /* ld-annc: the announcement bar (PAGE-TYPES section 11). The first thing on a page, above the
-     header: ink ground on every page, a lime tag, one sentence, one link and a close button. It
-     is not sticky (it scrolls away with the page) and lies under the header and its menus. A
-     visitor who closed it never sees it again: the shell's inline script marks <html> before the
-     first paint, so the bar is hidden then and nothing shifts. */
+  /* ld-annc: the announcement bar (PAGE-TYPES section 11). The first thing on a page, the top of the
+     top stack (.ld-stack): ink ground on every page (solid, never glass), a lime tag, one sentence,
+     one link and a close button. It slides away with the header and comes back with it; only its
+     close button removes it. A visitor who closed it never sees it again: the shell's inline script
+     marks <html> before the first paint, so the bar is hidden then and nothing shifts. */
   .ld-annc {
     position: relative;
     z-index: 1;
@@ -1976,7 +2049,7 @@
     align-items: center;
     height: 22px;
     padding: 0 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--accent);
     color: var(--accent-foreground);
     font: 700 12px/1 var(--font-sans);
@@ -2031,7 +2104,7 @@
     }
   }
 
-  /* lk-head: the site header. No translate or transition on .ld-header (a page hides it). */
+  /* lk-head: the site header. No translate or transition on .ld-header: the stack moves (.ld-stack). */
   .lk-head {
     color: var(--foreground);
   }
@@ -2053,8 +2126,8 @@
       gap: 8px;
     }
   }
-  /* A page with a product bar: the header is sticky like any other (headroom); the bar pins under it
-     while it shows and at the top while it is hidden (.lk-pbar.is-stuck). */
+  /* A page with a product bar: the bar pins under the top stack while it shows and at the top while
+     it is hidden (.lk-pbar.is-stuck, --ld-stack-y). */
 
   /* the mega menu (LandNavMega B): four groups, the feature card, the footer row, the band */
   .lk-mgrid {
@@ -2258,7 +2331,7 @@
     align-items: center;
     height: 20px;
     padding: 0 6px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: color-mix(in oklch, var(--ink) 72%, transparent);
     color: var(--white);
     font: 600 12px/1 var(--font-sans);
@@ -2685,6 +2758,8 @@
   }
   /* --lk-pbar-h is set on the page wrapper (.ld-page, below) so a hero can add the bar's height to
      its top padding: 56px, 48px on a phone, 0 without a bar. */
+  /* Its ground is the stack's glass (`.ld-glass`, styles/land/glass.css), the same recipe as the
+     header's, so the two bars never show two grounds. */
   .lk-pbar {
     position: absolute;
     z-index: 30;
@@ -2692,20 +2767,15 @@
     inset-inline: 0;
     height: var(--lk-pbar-h);
     border-block-end: 1px solid var(--separator);
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    backdrop-filter: blur(18px) saturate(1.2);
     color: var(--foreground);
   }
   .lk-pbar.is-stuck {
     position: fixed;
     z-index: 39;
-    /* under the header while it shows; the page's headroom (html[data-head="hide"]) lifts it to the top */
-    translate: 0 var(--ld-header-h);
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    box-shadow: 0 10px 28px -20px color-mix(in oklch, var(--ink) 55%, transparent);
-  }
-  html[data-head="hide"] .lk-pbar.is-stuck {
-    translate: 0 0;
+    /* under the top stack while it shows, at the top while it is hidden (html[data-head="hide"]
+       sets --ld-stack-y to 0): it slides up into the header's place with the stack */
+    translate: 0 var(--ld-stack-y);
+    --ld-glass-drop: 0 10px 28px -20px color-mix(in oklch, var(--ink) 55%, transparent);
   }
   /* the slide plays only once the bar has settled in its pinned place (.is-settled, product-bar-client):
      becoming stuck is a change of place, not of translate, so it must not animate */
@@ -2719,9 +2789,7 @@
   }
   .dark .lk-pbar.is-stuck,
   .lk-pbar.dark.is-stuck {
-    box-shadow:
-      0 1px 0 var(--separator),
-      0 14px 32px -20px color-mix(in oklch, var(--night) 90%, transparent);
+    --ld-glass-drop: 0 14px 32px -20px color-mix(in oklch, var(--night) 90%, transparent);
   }
   .lk-pbar-in {
     display: flex;
@@ -3052,18 +3120,13 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  /* an anchored section lands under the header (every page), and on a page with a product bar
-     under the header plus the bar (56px; 48px on a phone). The bar's scroll-spy reads the same. */
+  /* an anchored section lands under the top stack (every page), and on a page with a product bar
+     under the stack plus the bar (56px; 48px on a phone). The bar's scroll-spy reads the same. */
   #main [id] {
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ld-page:has([data-pbar]) #main [id] {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
-  }
-  @media (max-width: 767px) {
-    .ld-page:has([data-pbar]) #main [id] {
-      scroll-margin-top: calc(var(--ld-header-h) + 48px);
-    }
+    scroll-margin-top: calc(var(--ld-stack-h) + var(--lk-pbar-h));
   }
 
   /* lk-cta: the closing band, the last section before the footer (LandCtaBand): the lime slab with

@@ -1,23 +1,65 @@
 /**
- * Email languages. Every template ships English, Arabic and Russian copy side by side;
- * `locale: "ar"` also turns the frame right-to-left. Values that arrive in props (names,
- * amounts, dates) are already formatted by the caller — templates never format.
+ * Email languages: the fifteen of LANGUAGES-15.md. A template's copy table must have English; every other
+ * language is optional and a missing one reads English (per table, never empty), so a language can be
+ * filled template by template. `rtl` (see `isRtl`) turns the frame right-to-left for ar, ur and fa.
+ * Values that arrive in props (names, amounts, dates) are already formatted by the caller: templates
+ * never format.
  */
-export type EmailLocale = "en" | "ar" | "ru";
+export type EmailLocale =
+  | "en"
+  | "ar"
+  | "hi"
+  | "ur"
+  | "bn"
+  | "ml"
+  | "fil"
+  | "fa"
+  | "ru"
+  | "zh-Hans"
+  | "fr"
+  | "es"
+  | "pt-BR"
+  | "de"
+  | "tr";
 
-export const EMAIL_LOCALES = ["en", "ar", "ru"] as const satisfies readonly EmailLocale[];
+export const EMAIL_LOCALES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const satisfies readonly EmailLocale[];
 
-/** Any language tag → a locale we write in (`ar-SA` → `ar`, `ru-RU` → `ru`, unknown → `en`). */
+/** The languages written right to left. */
+export const isRtl = (locale: EmailLocale | undefined): boolean =>
+  locale === "ar" || locale === "ur" || locale === "fa";
+
+/** Any language tag → a locale we write in (`ar-SA` → `ar`, `zh-CN` → `zh-Hans`, `tl` → `fil`, unknown → `en`). */
 export function emailLocale(tag: string | null | undefined): EmailLocale {
-  const lower = tag?.toLowerCase();
-  if (lower?.startsWith("ar")) return "ar";
-  if (lower?.startsWith("ru")) return "ru";
-  return "en";
+  const lower = tag?.toLowerCase().replace("_", "-");
+  if (!lower) return "en";
+  if (lower.startsWith("zh")) return "zh-Hans";
+  if (lower.startsWith("pt")) return "pt-BR";
+  if (lower.startsWith("tl") || lower.startsWith("fil")) return "fil";
+  return EMAIL_LOCALES.find((l) => l !== "zh-Hans" && l !== "pt-BR" && lower.startsWith(l)) ?? "en";
 }
 
-/** Copy for both languages; `copy(locale)` picks one. */
-export function bilingual<T>(table: Record<EmailLocale, T>): (locale?: EmailLocale) => T {
-  return (locale = "en") => table[locale];
+/** Copy for every language that has it; English is required and is what the others show until they exist. */
+export type EmailCopy<T> = { en: T } & Partial<Record<EmailLocale, T>>;
+
+/** `copy(locale)` picks one language's copy, English when that language has none. */
+export function bilingual<T>(table: EmailCopy<T>): (locale?: EmailLocale) => T {
+  return (locale = "en") => table[locale] ?? table.en;
 }
 
 /** #65: who an account mail names in its subject and title — the framing academy, else Academorix. */

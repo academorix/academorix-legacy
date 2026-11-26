@@ -17,6 +17,7 @@ import type { AcademorixMessageKey } from "@/lib/message";
 import { staffNotificationKeys } from "@/lib/staff";
 
 import { CATEGORY_ICON, CATEGORY_SHORT } from "./labels";
+import { previewChildName } from "./preview-model";
 
 const ACTED_LABEL: Record<InlineActionKind, AcademorixMessageKey> = {
   rsvp_going: "mobile.notifications.row.saidGoing",
@@ -30,8 +31,16 @@ const ACTED_LABEL: Record<InlineActionKind, AcademorixMessageKey> = {
  * actions (Going / Can't go / Acknowledge write through the API; Pay opens the pay sheet —
  * money is never taken from the inbox). Tapping opens the deep link and marks it read.
  */
-export function NotificationRow({ n, childName }: { n: Notification; childName?: string | null }) {
+export function NotificationRow({
+  n,
+  childName: childNameProp,
+}: {
+  n: Notification;
+  childName?: string | null;
+}) {
   const { t } = useI18n();
+  // Never a child's name next to a safeguarding notice (F44, preview-model.ts).
+  const childName = previewChildName(n.category, childNameProp);
   const act = useActOnNotification();
   const mark = useMarkNotifications();
   const { toast } = useToast();

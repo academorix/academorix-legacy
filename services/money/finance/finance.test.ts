@@ -488,6 +488,17 @@ describe("contract views", () => {
     expect(viaSecond.payee).toMatchObject({ kind: "staff", staffId: second.staffId });
     // Still refused for someone else's record after the second one exists.
     await expect(claimFor(other.staffId)).rejects.toMatchObject({ code: "permission_denied" });
+    // The payee picker gets the same rule: the submitter sees only their own staff records,
+    // finance sees everyone.
+    const deskStaff = (await finance.financeSetup({ authData: W.frontDesk })).staff.map(
+      (x) => x.id,
+    );
+    expect(deskStaff).toEqual(expect.arrayContaining([mine.staffId, second.staffId]));
+    expect(deskStaff).not.toContain(other.staffId);
+    const financeStaff = (await finance.financeSetup({ authData: W.finance })).staff.map(
+      (x) => x.id,
+    );
+    expect(financeStaff).toEqual(expect.arrayContaining([mine.staffId, other.staffId]));
     // A manager with expenses.view still files a claim for a staff member.
     const byManager = await submit(W.finance, {
       description: "Coach kit, claimed by finance",

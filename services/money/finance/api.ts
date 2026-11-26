@@ -220,7 +220,12 @@ export const financeSetup = api(
             .sort(byName)
             .map(categoryWire),
           vendors: [...l.vendors.values()].sort(byName).map((v) => vendorView(v, owed, d.currency)),
-          staff: d.staff.map((x) => ({ id: x.id, name: x.name })),
+          // F42 (ACA-828): a submitter who can't view expenses, payroll or finance files claims for
+          // themselves only, so they get only their own staff records, never the whole list.
+          staff: (c("expenses.view") || c("payroll.view") || c("finance.manage")
+            ? d.staff
+            : d.staff.filter((x) => x.userId != null && x.userId === a.userID)
+          ).map((x) => ({ id: x.id, name: x.name })),
           policy: {
             approvalThresholdMinor: s.approvalThresholdMinor,
             receiptRequiredOverMinor: s.receiptRequiredOverMinor,

@@ -5127,6 +5127,10 @@ export namespace people {
         expression: string | null
         background: string | null
         extras: string[]
+        /**
+         * A ready-made character id (`AVATAR_CHARACTERS`); present only when one was picked.
+         */
+        character?: string
     }
 
     export interface BulkRequest {
@@ -6178,8 +6182,8 @@ export namespace people {
     export interface SaveAthleteAvatarRequest {
         idempotencyKey: string
         /**
-         * The athlete's choices (style, head, skin, hair, expression, background, extras: preset ids,
-         * every key optional); null goes back to the avatar picked from their id. Typed loosely on
+         * The athlete's choices (style, head, skin, hair, expression, background, extras, character:
+         * preset ids, every key optional); null goes back to the avatar picked from their id. Typed loosely on
          * purpose: a typed object would let Encore drop an unknown key (a `photo` URL) before
          * `parseAvatarConfig` sees it, and the allow-list must refuse it instead.
          */
@@ -21908,6 +21912,14 @@ export namespace marketing {
         canEdit: boolean
     }
 
+    export interface SiteShareImageWire {
+        /**
+         * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
+         * `seo.ogImage`. It answers once the virus scan and the copy are done, usually seconds.
+         */
+        url: string
+    }
+
     export interface TemplateInputWire {
         name: string
         channels: string[]
@@ -22018,6 +22030,7 @@ export namespace marketing {
             this.baseClient = baseClient
             this.applyReferralReward = this.applyReferralReward.bind(this)
             this.approveCampaign = this.approveCampaign.bind(this)
+            this.attachSiteShareImage = this.attachSiteShareImage.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
             this.automations = this.automations.bind(this)
@@ -22120,6 +22133,32 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/campaigns/${encodeURIComponent(campaignId)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `POST /marketing/site/share-image` — the share image (ACA-712, SEO audit A5): the caller's own
+         * `site_share_image` upload is attached to the academy, which makes files publish its derived copy,
+         * and the address goes back for the editor to put in `seo.ogImage` (saved with the draft as any
+         * address, so the domain rule `https://` and the renderers stay as they were). Nothing changes for
+         * visitors until the site is published.
+         */
+        public async attachSiteShareImage(params: {
+    idempotencyKey: string
+    fileId: string
+}): Promise<SiteShareImageWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/share-image`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteShareImageWire
         }
 
         /**
@@ -34568,6 +34607,62 @@ export namespace ai {
         resetsAt: string
     }
 
+    /**
+     * * The Ops health line per AI provider (AI-D10, ACA-1389): one word for the operator from what
+     * * is already known (the kill switch, the provider's operator flag, whether its secret is set and
+     * * the last recorded model outcome with its time). Never calls a provider and never carries a key
+     * * or the provider's text. Pure, tested on its own.
+     */
+    export type ProviderHealth = "engine_off" | "not_allowed" | "not_configured" | "unchecked" | "healthy" | "stale" | "failing"
+
+    export interface ProviderHealthLine {
+        provider: string
+        /**
+         * The model id calls use now (operator flag, else the default).
+         */
+        model: string
+
+        /**
+         * Bedrock: the Region calls run in; null for the Claude API or a refused Region.
+         */
+        region: string | null
+
+        configured: boolean
+        /**
+         * Whether the operator flag lets calls use it (always true for the Claude API).
+         */
+        allowed: boolean
+
+        /**
+         * One word for the Ops screen (provider-health.ts).
+         */
+        health: ProviderHealth
+
+        /**
+         * The last recorded outcome for this provider + model ("unknown" before any).
+         */
+        status: ModelStatus
+
+        /**
+         * The provider's HTTP status at that outcome (0: never called); null before any.
+         */
+        httpStatus: number | null
+
+        /**
+         * When that outcome was recorded (ISO); null before any.
+         */
+        checkedAt: string | null
+    }
+
+    export interface ProviderHealthWire {
+        /**
+         * The platform kill switch `ai.engine`.
+         */
+        engineOn: boolean
+
+        providers: ProviderHealthLine[]
+    }
+
     export interface SetMemberCapRequest {
         idempotencyKey: string
         /**
@@ -34671,6 +34766,7 @@ export namespace ai {
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
+            this.providerHealthLines = this.providerHealthLines.bind(this)
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
@@ -34731,6 +34827,18 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/me`)
             return await resp.json() as MyAiCreditsWire
+        }
+
+        /**
+         * Platform Operators only: the health line per provider for Ops > System health (AI-D10,
+         * ACA-1389). Reads what is recorded (the last real call or model check, kept 30 days) and the
+         * flags; never calls a provider, so it is safe to read every minute and in tests. Carries
+         * provider / model / status / time only — never a key, a secret's value or the provider's text.
+         */
+        public async providerHealthLines(): Promise<ProviderHealthWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/operator/providers`)
+            return await resp.json() as ProviderHealthWire
         }
 
         public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {
@@ -41253,6 +41361,32 @@ export namespace support {
         failedAt: string
     }
 
+    export interface OperatorErasureStartWire {
+        /**
+         * Clause 9.3: the day erasure must be complete by (90 days after `endedAt`); null without it.
+         */
+        deadline: string | null
+
+        changed: boolean
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
+    }
+
+    export interface OperatorErasureStatusWire {
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
+    }
+
     export interface OperatorFeeTotalWire {
         currency: string
         charges: number
@@ -41940,6 +42074,20 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface StartRequest {
+        idempotencyKey: string
+        reason: string
+        /**
+         * The academy's name, typed by the operator as the confirmation.
+         */
+        academyName: string
+
+        /**
+         * ISO date the academy's agreement ended (optional).
+         */
+        endedAt?: string | null
+    }
+
     export interface SupportActivityEntryWire {
         at: string
         operatorName: string
@@ -42275,6 +42423,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
             this.operatorGrowth = this.operatorGrowth.bind(this)
@@ -42314,6 +42463,7 @@ export namespace support {
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
             this.setUserFlag = this.setUserFlag.bind(this)
+            this.startOperatorErasure = this.startOperatorErasure.bind(this)
             this.supportChatIdentity = this.supportChatIdentity.bind(this)
             this.supportSession = this.supportSession.bind(this)
             this.suspendTenant = this.suspendTenant.bind(this)
@@ -42800,6 +42950,12 @@ export namespace support {
     entries: OperatorChangeWire[]
     sources: OperatorChangeSource[]
 }
+        }
+
+        public async operatorErasure(id: string): Promise<OperatorErasureStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/erasure`)
+            return await resp.json() as OperatorErasureStatusWire
         }
 
         public async operatorFlags(): Promise<{
@@ -43487,6 +43643,24 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/users/${encodeURIComponent(userId)}/flags`, JSON.stringify(body), {headers})
             return await resp.json() as FlagWritten
+        }
+
+        public async startOperatorErasure(id: string, params: StartRequest): Promise<OperatorErasureStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyName: params.academyName,
+                endedAt:     params.endedAt,
+                reason:      params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/erasure`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorErasureStartWire
         }
 
         public async supportChatIdentity(params: {
@@ -49158,6 +49332,19 @@ export namespace verification {
  * `humanOnly`: adding a pass to a phone is a person's act, never an API key's.
  */
 export namespace wallet {
+    export interface IssueOwnRequest {
+        idempotencyKey: string
+        /**
+         * staff_id (staff only) | loyalty (any member). The subject is always the caller.
+         */
+        kind: string
+
+        /**
+         * en | ar | ru: the pass-face language.
+         */
+        locale: string
+    }
+
     export interface IssueRequest {
         idempotencyKey: string
         /**
@@ -49192,7 +49379,7 @@ export namespace wallet {
     /**
      * Literal unions, not `(typeof X)[number]`: Encore's API parser reads these types.
      */
-    export type PassKind = "membership"
+    export type PassKind = "membership" | "staff_id" | "loyalty"
 
     export type PassStatus = "active" | "revoked"
 
@@ -49203,7 +49390,11 @@ export namespace wallet {
     export interface WalletPassWire {
         id: string
         kind: PassKind
+        /**
+         * Membership: the athlete (`ath_…`). The holder's own passes (staff ID, loyalty): the holder (`usr_…`).
+         */
         subjectId: string
+
         status: PassStatus
         createdAt: string
         revokedAt: string | null
@@ -49214,9 +49405,32 @@ export namespace wallet {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.issueOwnPass = this.issueOwnPass.bind(this)
             this.issuePass = this.issuePass.bind(this)
             this.listPasses = this.listPasses.bind(this)
             this.revokePass = this.revokePass.bind(this)
+        }
+
+        /**
+         * The holder's own pass (FA-9a, ACA-1283): the staff ID a staff member shows at the gate, or the
+         * shop loyalty card any member shows at the till. Issuing again revokes the previous one of that
+         * kind. The face names the caller's first name only; the QR is the same opaque token as membership.
+         */
+        public async issueOwnPass(params: IssueOwnRequest): Promise<IssuedPassWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:   params.kind,
+                locale: params.locale,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/wallet/passes/own`, JSON.stringify(body), {headers})
+            return await resp.json() as IssuedPassWire
         }
 
         public async issuePass(params: IssueRequest): Promise<IssuedPassWire> {

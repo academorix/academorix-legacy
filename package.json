@@ -17,6 +17,7 @@
     "budget:console": "node ci/scripts/console-bundle-budget.mjs",
     "ci:scripts:test": "node --test ci/scripts/*.test.mjs tools/scripts/__tests__/oryx-import-rehearsal.test.mjs tools/scripts/__tests__/oryx-prepare-athletes.test.mjs tools/scripts/check-lazy-imports.test.mjs",
     "illustrations:check": "node ci/scripts/check-illustrations.mjs packages/academorix/*/src packages/figentra/*/src",
+    "links:check": "node ci/scripts/check-links.mjs",
     "migrations:check": "node ci/scripts/check-migration-numbers.mjs",
     "ci:local": "node tools/ci/ci-local.mjs",
     "changeset": "changeset",

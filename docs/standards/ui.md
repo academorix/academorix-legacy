@@ -331,12 +331,14 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Avatars are never a likeness and never derived from personal data | [§4](#4-visual-rules) |
 | MUST | Replays and analytics masked and off on medical and safeguarding routes | [5g.14](#5g14-privacy-in-the-interface) |
 | MUST | Link previews: absolute `og:image` and `twitter:image` per host; our cards are 1200 x 630 PNG with size and alt, `summary_large_image`, one per language, smoke-checked | [5g.15](#5g15-link-preview-cards) |
+| MUST | Public links through our short-link engine (tracked, QR, no personal data in a slug or parameter); secret or personal links (invites, sign-in, recovery, pay, messages about a child) as untracked expiring codes on our own host; files as signed URLs | [5g.16](#5g16-links-one-rule-adr-owner-23-nov-2026) |
+| MUST | No outside shortener; no click or open tracking or tracking parameter on a transactional, auth or child message link (`check-links`) | [5g.16](#5g16-links-one-rule-adr-owner-23-nov-2026) |
 
 **Enforcement**
 
 | Tag | Rule | See |
 | --- | --- | --- |
-| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-ai-mark`, the corner ratchet | [§7](#7-how-it-is-enforced) |
+| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-ai-mark`, `check-links`, the corner ratchet | [§7](#7-how-it-is-enforced) |
 | MUST | Tests: contrast pairs, field edges, density tokens, axe and RTL projects; budgets on every build | [§7](#7-how-it-is-enforced) |
 | MUST | Every UI PR carries its checklist and passes `platform-reviewer`; a MUST breach is a BLOCK | [§7](#7-how-it-is-enforced) |
 | MUST | Briefs name this file; owner decisions are written here the same day; boards follow it | [top](#ui-standard--one-look-across-every-surface) |
@@ -2339,6 +2341,55 @@ address and the help centre had none, so both showed a blank file icon.
   privacy table in AGENTS.md.
 - **MUST** The release smoke checks it (`tests/e2e/smoke/og-images.spec.ts`).
 
+### 5g.16 Links: one rule (ADR, owner 23 Nov 2026)
+
+**Context.** Links reach people in campaigns, on posters, in emails, texts and push. Some are public and worth
+counting; others carry a credential or talk about a child. Treating both the same either leaks a secret into a tracker
+or leaves campaigns without numbers. Owner decision, 23 Nov 2026 ("ok"), ACA-2146.
+
+**Decision.** Two kinds of link, never mixed.
+
+1. **Public, non-secret links go through our short-link engine** (Marketing → Short links,
+   `services/comms/marketing/short-links.ts`, served at `go.academorix.com/l/<code>`; a printed QR from
+   `POST /notifications/short-links` with channel `qr` is served at `go.academorix.com/<code>`). They are signed,
+   can expire and be revoked, carry the house UTM set at creation, have a QR code and count scans. A scan records
+   only (link, UTC day) +1, so the count never names a person; anything more (landing analytics, ad pixels) follows
+   the visitor's consent. Use them for:
+   - campaigns, social posts and ads;
+   - academy website pages, events, trial and sign-up pages;
+   - app download links and their QR codes;
+   - referral links and share buttons on public pages.
+
+   No child's name or any personal data in a slug, a label that reaches the address, or a parameter (UTM values
+   included).
+2. **Secret or personal links never go through the tracker.** They use a short code on our own host
+   (`go.academorix.com/<code>`; a secure 22-character code when the target holds a token, `shorten({ secure: true })`)
+   or, in email, the full branded link (email never carries a short link). The credential behind the code is
+   single-use and expires, and the code expires with it; the resolver is rate-limited per IP; the step that spends the
+   credential is a POST with a session or a typed code, never the GET of the link (one-time links inventory,
+   ACA-2199), and it is audited; nothing about the open is counted (`countsScans` is false). Use them for:
+   - staff and family invites (ACA-2144), sign-in links, password and passkey recovery;
+   - payment links for a specific invoice;
+   - links in messages to families about a specific child (SMS, WhatsApp and push links to a notification).
+3. **Files** (documents, medical, photos, signatures) always use short-lived signed URLs from `services/platform/files`,
+   never a short link of either kind.
+
+**Never.**
+
+- **MUST** No outside shortener (bit.ly, TinyURL, t.co and the like) anywhere: it is a sub-processor and looks like
+  phishing.
+- **MUST** No click or open tracking in a transactional email, and none in any message about a child.
+- **MUST** No tracking parameter (`utm_*`, `fbclid`, `gclid` and the like) on a transactional, auth or pay link.
+
+**Checks.**
+
+- `ci/scripts/check-links.mjs` (`pnpm links:check`, in CI's repository checks): fails on an outside-shortener domain
+  in any code or template under `apps/`, `packages/`, `services/` and `workers/`, and on a tracking parameter or
+  click / open tracking on a transactional or auth surface (`services/` outside marketing, the emails package, the
+  identity package). A real exception goes in its `ALLOW` list with the reason.
+- `services/platform/notifications/short-links.test.ts`: a message link or a secure code redirects and records no scan.
+- `ci/scripts/one-time-links-inventory.test.mjs`: no public GET spends a one-time link.
+
 ## 5h. Oversight (`apps/oversight`)
 
 The authorities' command centre is a sibling of the console and the ops console: the same stack,
@@ -2393,6 +2444,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
   allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
+- Repository check in CI: `ci/scripts/check-links.mjs` (`pnpm links:check`; no outside shortener, no tracking on a
+  transactional or auth link, 5g.16).
 - Tests: `status-contrast` (every colour pair, both themes, academies), `field-contrast` (field edges, in the theming package), the
   density token test, the axe `a11y` and `a11y-rtl` Playwright projects, the RTL e2e specs at 1440 and 375.
 - Budgets: the console bundle budget on every build and the landing Lighthouse budgets (5g.13).
@@ -2408,6 +2461,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |

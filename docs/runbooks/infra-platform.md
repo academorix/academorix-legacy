@@ -6,6 +6,11 @@ status page (Gatus), the Docker Hub pull-through cache and the CI build cache. C
 (AWS CDK). Pipeline: `.github/workflows/infra-platform.yml`. Decision record and costs:
 `docs/adr/0044-platform-infrastructure-self-hosted-ops.md`.
 
+**Paused until ACA-96 (ACA-2133).** The KS account has no GitHub OIDC provider or CI roles yet and AWS blocks
+instance launches in me-central-1 for it, so `infra-platform.yml` runs only by hand (`workflow_dispatch`) and
+its no-cloud `test` job on pull requests: the push and nightly triggers and the PR `diff` job are off. Restore
+them in the workflow (its header says how) once §2 and §3 have run.
+
 **Who does what.** Nobody deploys by hand. You run the one-time bootstrap (§2) and the OIDC subject change
 (§3), create the Cloudflare tunnels and Access (§5), put secret values in Infisical and copy them to AWS
 (§4), approve production deploys (§3), and do the first login of each app (§9). Agents never see, set or
@@ -148,8 +153,10 @@ subject of **every** workflow in the repository. Do it in this order:
    ```
 
    Subjects then read `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`,
-   matched literally by the deploy roles. The plan role accepts both forms, so PR diffs keep working; each AWS job
-   prints its claims ("OIDC subject" step), so a mismatch is visible at once. To undo: the same command with
+   matched literally by the deploy roles. The plan role matches this form too (ACA-2148): only jobs of
+   `infra-platform.yml` (a pull request of this repository, or `main`) can assume it, never another workflow that
+   holds an OIDC token (ci.yml `verify` does, on our own runners). So PR diffs and drift need this setting first;
+   each AWS job prints its claims ("OIDC subject" step), so a mismatch is visible at once. To undo: the same command with
    `-F use_default=true`.
 
 **Approvals.** GitHub Environment *required reviewers* need GitHub Enterprise for this private repository, so

@@ -110,6 +110,11 @@ export function clampTimeout(raw) {
   return Math.min(Math.max(minutes, 1), MAX_TIMEOUT_MINUTES);
 }
 
+/** The closing note when nobody answered: the window the request actually gave (TIMEOUT_MINUTES, clamped). */
+export function expiryText(rawMinutes) {
+  return `Expired after ${clampTimeout(rawMinutes)} minutes without /approve; start the deploy again. Nothing was deployed.`;
+}
+
 /** A hidden, machine-readable line the gate writes into its own comments. */
 export function marker(kind, data) {
   return `<!-- ${MARK}:${kind} ${JSON.stringify(data)} -->`;
@@ -474,7 +479,7 @@ async function wait() {
     await close(
       ctx,
       issue,
-      `${marker("timeout", { sha: ctx.sha, run: ctx.runId })}\nExpired after 60 minutes without /approve; start the deploy again. Nothing was deployed.`,
+      `${marker("timeout", { sha: ctx.sha, run: ctx.runId })}\n${expiryText(process.env.TIMEOUT_MINUTES)}`,
       "not_planned",
     ).catch((error) => console.log(`::warning::could not close ${issueUrl}: ${error.message}`));
     console.log(`::error::No approval by the deadline (${issueUrl}); production was not changed.`);

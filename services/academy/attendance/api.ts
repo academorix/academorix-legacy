@@ -14,14 +14,13 @@ import { IdempotencyRow, MarkRow, RegisterRow, type Mark, type Register } from "
 import { absenceStreaks, streaksToAlert } from "./absence-streak";
 import {
   attendanceConflictDetected,
-  attendanceCorrected,
-  attendanceRecorded,
   attendanceRejected,
   attendanceSubmitted,
   consecutiveAbsenceDetected,
 } from "./events";
 import { getOrm } from "./orm";
-import { chargeable, settle, type Outcome } from "./outcomes";
+import { flushOutcomesSoon, outcomeMessages, stageOutcomes } from "./outbox";
+import { settle } from "./outcomes";
 import { absenceAlertAfter, attendanceDefaultStatus, closeAfterHours } from "./settings-read";
 import { recordChanged } from "../../platform/live/events";
 
@@ -450,60 +449,38 @@ export function applyMark(
 }
 
 /**
- * Settle a submitted register's marks (spec 058 E.13): what commerce has not been told yet, in
- * the write's transaction. A draft owes nothing.
+ * Settle a submitted register's marks (spec 058 E.13): what commerce has not been told yet, staged
+ * in the write's own transaction (`./outbox`), so the outcomes commit with the marks' revisions or
+ * not at all and are published after commit (the relay cron covers a crash). A draft owes nothing.
+ * `billingPaused` is read before the transaction (D6: the pause state at the act).
  */
-async function settleRegister(em: EntityManager, reg: Register): Promise<Outcome[]> {
-  if (reg.state === "draft") return [];
+async function settleRegister(
+  em: EntityManager,
+  a: AuthData & { tenantID: string },
+  s: Session,
+  reg: Register,
+  source: "correction" | "register_edit",
+  billingPaused: boolean | undefined,
+): Promise<void> {
+  if (reg.state === "draft") return;
   const marks = await em.find(MarkRow, { eventId: reg.eventId as never });
   const out = settle(reg.eventId, marks);
   await em.flush();
-  return out;
+  if (!out.length) return;
+  const messages = outcomeMessages(
+    a.tenantID,
+    { eventId: s.event.id, teamId: s.team.id, scopePath: s.scopePath, startsAt: s.event.startsAt },
+    out,
+    source,
+    billingPaused,
+    new Date().toISOString(),
+  );
+  await stageOutcomes(em, a.tenantID, messages);
 }
 
-/**
- * One `attendance-recorded` / `attendance-corrected` per outcome, after commit. shortcut: no
- * outbox — a crash between commit and publish loses the outcome; add one when commerce's
- * consumer (E.14) lands.
- */
-async function publishOutcomes(
-  a: AuthData & { tenantID: string },
-  s: Session,
-  outcomes: Outcome[],
-  source: "correction" | "register_edit",
-) {
-  const occurredAt = new Date().toISOString();
-  // D6: commerce bills a mark by the academy's pause state at the mark, read once per publish.
-  const billingPaused = outcomes.length
-    ? await billingPausedNow((r) => tenancy.planState(r), a.tenantID)
-    : undefined;
-  for (const o of outcomes) {
-    const base = {
-      version: 1 as const,
-      dedupeKey: o.id,
-      attendanceEventId: o.id,
-      tenantId: a.tenantID,
-      eventId: s.event.id,
-      athleteId: o.athleteId,
-      teamId: s.team.id,
-      scopePath: s.scopePath,
-      status: o.status,
-      chargeable: chargeable(o.status),
-      revision: o.revision,
-      occurredAt,
-      ...(billingPaused !== undefined ? { billingPaused } : {}),
-      sessionStartsAt: s.event.startsAt,
-    };
-    if (o.kind === "recorded") await attendanceRecorded.publish(base);
-    else
-      await attendanceCorrected.publish({
-        ...base,
-        supersedesEventId: o.supersedesId,
-        previousStatus: o.previousStatus,
-        source,
-      });
-  }
-}
+/** D6: commerce bills a mark by the academy's pause state at the mark; read before the write. */
+const pausedAtAct = (a: AuthData & { tenantID: string }) =>
+  billingPausedNow((r) => tenancy.planState(r), a.tenantID);
 
 async function afterSubmit(
   a: AuthData & { tenantID: string },
@@ -726,7 +703,7 @@ export const saveAttendance = api(
       await checkNotClosed(a, s);
       const roster = new Set(s.roster.map((r) => r.athleteId));
       for (const m of req.marks) checkMark(m, roster);
-      let outcomes: Outcome[] = [];
+      const billingPaused = await pausedAtAct(a);
       const { result, fresh } = await durable(
         a,
         "saveAttendance",
@@ -767,12 +744,12 @@ export const saveAttendance = api(
           reg.version += 1;
           reg.updatedAt = now;
           await em.flush();
-          outcomes = await settleRegister(em, reg);
+          await settleRegister(em, a, s, reg, "register_edit", billingPaused);
           return sheet(em, s, acc, dflt);
         },
       );
       if (fresh) {
-        await publishOutcomes(a, s, outcomes, "register_edit");
+        await flushOutcomesSoon(a.tenantID);
         if (req.submit) await afterSubmit(a, s, result, req.idempotencyKey);
         else
           await recordAudit(a, a.tenantID, {
@@ -873,7 +850,7 @@ export const markAthlete = api(
       const deviceTime = req.observedAt ?? req.recordedAt ?? undefined;
       const observed = observedAtOrNow(deviceTime, Date.now(), req.sentAt);
       const offline = deviceTime === undefined ? null : observed;
-      let outcomes: Outcome[] = [];
+      const billingPaused = await pausedAtAct(a);
       let conflict: ReturnType<typeof offlineConflict> = null;
       const { result, fresh } = await durable(a, "markAthlete", req.idempotencyKey, async (em) => {
         const reg = await ensureRegister(em, a, s);
@@ -902,10 +879,10 @@ export const markAthlete = api(
         reg.version += 1;
         reg.updatedAt = new Date();
         await em.flush();
-        outcomes = await settleRegister(em, reg);
+        await settleRegister(em, a, s, reg, "register_edit", billingPaused);
         return sheet(em, s, acc, dflt);
       });
-      if (fresh) await publishOutcomes(a, s, outcomes, "register_edit");
+      if (fresh) await flushOutcomesSoon(a.tenantID);
       const lost = conflict as ReturnType<typeof offlineConflict>;
       if (fresh && lost)
         await attendanceConflictDetected.publish({
@@ -1138,7 +1115,7 @@ export const correctMark = api(
           "give a reason for the correction (3–280 characters)",
         );
       checkMark(req, new Set([req.athleteId]));
-      let outcomes: Outcome[] = [];
+      const billingPaused = await pausedAtAct(a);
       let previous = "";
       const { result, fresh } = await durable(a, "correctMark", req.idempotencyKey, async (em) => {
         const reg = await em.findOne(RegisterRow, { eventId: req.eventId as never });
@@ -1172,11 +1149,11 @@ export const correctMark = api(
         reg.version += 1;
         reg.updatedAt = now;
         await em.flush();
-        outcomes = await settleRegister(em, reg);
+        await settleRegister(em, a, s, reg, "correction", billingPaused);
         return sheet(em, s, acc, dflt);
       });
       if (fresh) {
-        await publishOutcomes(a, s, outcomes, "correction");
+        await flushOutcomesSoon(a.tenantID);
         await recordAudit(a, a.tenantID, {
           action: "attendance_register.mark_corrected",
           scopePath: s.scopePath,

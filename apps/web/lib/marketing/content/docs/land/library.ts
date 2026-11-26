@@ -720,6 +720,11 @@ const KIT: LibraryKitSection = {
   },
   // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "android-blank-screen-fix", area: "The app", art: "primer-profile" },
+    { slug: "app-private-sessions-messages", area: "The app", art: "primer-calendar" },
+    { slug: "academorix-1-0", area: "Product", art: "pennant-win" },
+    { slug: "websites-campaigns-sharing", area: "Marketing", art: "branding" },
+    { slug: "billing-session-units-late-fees", area: "Finance", art: "fees" },
     { slug: "console-dashboards-webhooks-hosts", area: "Console", art: "plan" },
     { slug: "front-desk-scanning-passes", area: "Front desk", art: "primer-kiosk" },
     { slug: "sign-in-uae-pass", area: "Accounts and roles", art: "primer-biometric" },

@@ -28,6 +28,8 @@
   reactions for anyone but a `community.oversee` holder, who alone resumes or removes it (the
   academy owner may also end it). A stream ever paused or reported for child safety keeps its
   recording, never as a public replay, until the lead closes the review (decisions.md CD-18).
+  Resuming is not closing: a resumed stream stays in the lead's queue (`review_closed_at` empty)
+  and, once it ends, offers "Close review" (ACA-988).
 - Sharing to the academy's own public social channels (decisions.md CD-22, `api-external.ts`,
   `external/`): off by default (`community.externalPublishing`), restricted
   `community.publish_external` (owner / admin), one post at a time, never automatic. The server

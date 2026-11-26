@@ -237,6 +237,38 @@ export interface AiProviderCheck {
   settings: AiSettings;
 }
 
+/** Ops > System health: one AI provider's health line (AI-D10, ACA-1389). */
+export interface AiProviderHealthLine {
+  provider: string;
+  /** The model id calls use now. */
+  model: string;
+  /** Bedrock: the Region calls run in; null for the Claude API. */
+  region: string | null;
+  configured: boolean;
+  /** Whether the operator flag lets calls use it (always true for the Claude API). */
+  allowed: boolean;
+  /** engine_off · not_allowed · not_configured · unchecked · healthy · stale · failing. */
+  health:
+    | "engine_off"
+    | "not_allowed"
+    | "not_configured"
+    | "unchecked"
+    | "healthy"
+    | "stale"
+    | "failing";
+  /** The last recorded outcome ("unknown" before any). */
+  status: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
+  /** The provider's HTTP status at that outcome (0: never called); null before any. */
+  httpStatus: number | null;
+  checkedAt: Iso | null;
+}
+
+export interface AiProviderHealth {
+  /** The platform kill switch `ai.engine`. */
+  engineOn: boolean;
+  providers: readonly AiProviderHealthLine[];
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
@@ -398,6 +430,11 @@ export interface AssistantApi extends AiCreditsApi {
    * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
    */
   checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
+  /**
+   * Platform operators: the health line per AI provider for Ops > System health (recorded
+   * outcomes and flags only; never calls a provider).
+   */
+  aiProviderHealth(): Promise<AiProviderHealth>;
   /**
    * The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first,
    * at most 50; empty while every workflow flag is off.

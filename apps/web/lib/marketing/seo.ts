@@ -42,7 +42,7 @@ import {
   legalEntityOf,
 } from "./site";
 import { verificationMeta } from "./verification";
-import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
+import { BRAND_GROUND, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
 export function shareImage(image: SanityImageRef | undefined) {
@@ -107,7 +107,10 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     description: stegaClean(settings.description),
     openGraph: { locale: LOCALE_META[locale].ogLocale, ...(image ? { images: [image] } : {}) },
     icons: siteIcons,
-    manifest: manifestPath(locale),
+    // The manifest link is rendered by `RootShell` with `crossOrigin="use-credentials"` (metadata
+    // can't set it), so a preview behind Cloudflare Access sends its cookie for the manifest too.
+    // `null` also clears the link Next would add for `app/manifest.ts`: one link per page.
+    manifest: null,
     applicationName: SITE_NAME,
     // Smart App Banner (backlog 11.6): iOS Safari offers to open/install the app; the numeric
     // App Store Connect Apple ID is public (apps/mobile/eas.json submit.production.ios.ascAppId).

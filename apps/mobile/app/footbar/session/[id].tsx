@@ -5,6 +5,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ChevronRight, Hourglass, Link2 } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { CountUp } from "@/components/ui/count-up";
 import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
@@ -69,9 +70,7 @@ export default function FootbarSession() {
                 {d.metrics.splits.length ? (
                   <SplitsChart splits={d.metrics.splits} />
                 ) : (
-                  <Text className="font-body text-sm text-muted">
-                    {t("mobile.footbar.session.noSplits")}
-                  </Text>
+                  <Empty compact pictogram="report" title={t("mobile.footbar.session.noSplits")} />
                 )}
               </Card>
             </Section>

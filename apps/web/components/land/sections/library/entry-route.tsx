@@ -17,7 +17,7 @@ import { ArrowLeft, CircleInfo, Person } from "@gravity-ui/icons";
 import { buttonVariants } from "@heroui/styles";
 import type { Metadata } from "next";
 import { stegaClean } from "next-sanity";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { notFound } from "next/navigation";
 
 import { DEFAULT_LOCALE, isLocale, localePath, type Locale } from "@/lib/i18n/locale";

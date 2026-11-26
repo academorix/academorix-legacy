@@ -35,7 +35,12 @@ import { useConsoleLayout } from "./rail/layout-data";
 import { topbarPlaces } from "./rail/layout-model";
 import { usePanelRegistered, usePanelSlot } from "./panel-slot";
 import type { PanelId } from "./panel-model";
-import { WorkSurfaceViews, useWorkSurfaceRegistration } from "./work-surface";
+import {
+  WorkSurfaceCrumbs,
+  WorkSurfaceToolsSlot,
+  WorkSurfaceViews,
+  useWorkSurfaceRegistration,
+} from "./work-surface";
 
 /*
  * The glass of the "three places" (ui.md 5e): the sticky top bar. Set here once. A translucent
@@ -345,7 +350,9 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
   // A phone shows the title only (ui.md 5g.3): the sections are in the bottom bar, search, the
   // panels and the account in its More sheet.
   const phone = useMediaQuery(PHONE_QUERY);
-  const views = (useWorkSurfaceRegistration()?.views.length ?? 0) > 0;
+  const surface = useWorkSurfaceRegistration();
+  const views = (surface?.views.length ?? 0) > 0;
+  const crumbs = Boolean(surface?.crumbs);
   const canOpen = useCanOpen();
   const { layout } = useConsoleLayout();
   const places = topbarPlaces(layout, canOpen);
@@ -367,10 +374,15 @@ export function TopBar({ chat = null }: { chat?: SupportChatNotice | null }) {
     >
       <AppLayout.MenuToggle aria-label={t("console.shell.openNavigation")} className="size-11" />
       <HistoryButtons />
-      <Trail grow={!views && places.length === 0} />
+      {crumbs ? (
+        <WorkSurfaceCrumbs label={t("console.shell.breadcrumb")} />
+      ) : (
+        <Trail grow={!surface && places.length === 0} />
+      )}
       <TopPlaces places={places} />
       {views ? <WorkSurfaceViews /> : null}
-      {views || places.length > 0 ? <div className="flex-1" /> : null}
+      {surface ? <WorkSurfaceToolsSlot /> : null}
+      {surface || places.length > 0 ? <div className="flex-1" /> : null}
       <PanelButtons chat={chat} />
     </div>
   );

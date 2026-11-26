@@ -1,10 +1,12 @@
 import { COMMUNITY_EMOJI_GROUPS, searchCommunityEmoji } from "@academorix/domain";
 import { useSetReaction } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
+import { Search } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { toastFailure } from "@/components/commerce/feedback";
+import { Empty } from "@/components/ui/empty";
 import { PressableScale } from "@/components/ui/press";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { playCommunitySound } from "@/lib/community-sound";
@@ -101,7 +103,7 @@ export default function EmojiPicker() {
         results.length ? (
           grid(results)
         ) : (
-          <Text className="font-body text-sm text-muted">{t("mobile.community.emoji.none")}</Text>
+          <Empty compact icon={Search} title={t("mobile.community.emoji.none")} />
         )
       ) : (
         COMMUNITY_EMOJI_GROUPS.map((g) => (

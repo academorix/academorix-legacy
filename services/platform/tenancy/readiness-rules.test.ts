@@ -1,8 +1,23 @@
 import { describe, expect, it } from "vitest";
 
+import { requirementRows, type RequirementItemState } from "@academorix/domain";
+
 import { computeSteps, goLiveBlocker, type ReadinessFacts } from "./readiness-rules";
 
+/** The requirement rows of an academy that takes card payments, with `states` applied (the rest `todo`). */
+const rowsWith = (states: RequirementItemState[], foundingOffer = false) =>
+  requirementRows("academy", { cardPayments: true, foundingOffer }, states);
+const ALL_DONE: RequirementItemState[] = [
+  "terms",
+  "dpa",
+  "privacy_notice",
+  "trade_licence",
+  "owner_identity",
+  "safeguarding_lead",
+].map((key) => ({ key, status: "done" }) as RequirementItemState);
+
 const ready: ReadinessFacts = {
+  requirements: { rows: rowsWith(ALL_DONE) },
   company: { hasEntity: true, complete: true },
   profile: { logo: true, sports: 1 },
   plan: { status: "active" },
@@ -82,6 +97,96 @@ describe("go-live readiness rules", () => {
       count: 12,
     });
     expect(goLiveBlocker(steps)).toMatch(/12 sample records/);
+  });
+
+  describe("requirement steps (ACA-2165)", () => {
+    const todo = (...except: string[]) =>
+      ALL_DONE.filter((s) => !except.includes(s.key)).map((s) => s);
+
+    it("all three are required and done when the gate is open", () => {
+      for (const id of ["verification", "agreements", "safeguardingLead"] as const) {
+        expect(get(ready, id)).toMatchObject({ state: "done", required: true, reason: null });
+      }
+    });
+
+    it("a fresh academy: each group open, each linked to its first open item", () => {
+      const f: ReadinessFacts = { ...ready, requirements: { rows: rowsWith([]) } };
+      expect(get(f, "verification")).toMatchObject({
+        state: "not_started",
+        required: true,
+        link: "/settings/requirements#trade_licence",
+        count: 2,
+      });
+      expect(get(f, "agreements")).toMatchObject({
+        state: "not_started",
+        link: "/settings/requirements#terms",
+        count: 3,
+      });
+      expect(get(f, "safeguardingLead")).toMatchObject({
+        state: "not_started",
+        link: "/settings/requirements#safeguarding_lead",
+        count: 1,
+      });
+      expect(goLiveBlocker(computeSteps(f))).toMatch(/3 required steps left/);
+    });
+
+    it("Go live is blocked by each group alone, and names that group first", () => {
+      for (const [except, group] of [
+        ["trade_licence", "verification"],
+        ["owner_identity", "verification"],
+        ["dpa", "agreements"],
+        ["safeguarding_lead", "safeguardingLead"],
+      ] as const) {
+        const f: ReadinessFacts = {
+          ...ready,
+          requirements: { rows: rowsWith(todo(except)) },
+        };
+        expect(get(f, group).state).not.toBe("done");
+        expect(goLiveBlocker(computeSteps(f))).toMatch(/1 required step left/);
+        expect(goLiveBlocker(computeSteps(f))).toContain(get(f, group).reason!);
+      }
+    });
+
+    it("items waiting for review read as in progress, with a waiting reason", () => {
+      const f: ReadinessFacts = {
+        ...ready,
+        requirements: {
+          rows: rowsWith([
+            ...todo("trade_licence", "owner_identity"),
+            { key: "trade_licence", status: "in_review" },
+            { key: "owner_identity", status: "in_review" },
+          ]),
+        },
+      };
+      expect(get(f, "verification")).toMatchObject({
+        state: "in_progress",
+        reason: "Waiting for Academorix to review what you sent.",
+      });
+    });
+
+    it("the founding agreement joins the agreements group only with an offer", () => {
+      const withOffer: ReadinessFacts = {
+        ...ready,
+        requirements: { rows: rowsWith(ALL_DONE, true) },
+      };
+      expect(get(withOffer, "agreements")).toMatchObject({
+        state: "in_progress",
+        link: "/settings/requirements#founding_agreement",
+        count: 1,
+      });
+    });
+
+    it("payout details, the sender name and background checks never block", () => {
+      const f: ReadinessFacts = { ...ready, requirements: { rows: rowsWith(ALL_DONE) } };
+      expect(goLiveBlocker(computeSteps(f))).toBeNull();
+    });
+
+    it("requirements that could not be read block, never pass", () => {
+      const f: ReadinessFacts = { ...ready, requirements: null };
+      for (const id of ["verification", "agreements", "safeguardingLead"] as const)
+        expect(get(f, id)).toMatchObject({ state: "blocked", required: true });
+      expect(goLiveBlocker(computeSteps(f))).toMatch(/3 required steps left/);
+    });
   });
 
   it("an academy provisioned by us (no plan record) has nothing to choose", () => {

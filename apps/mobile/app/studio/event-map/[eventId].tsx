@@ -14,6 +14,7 @@ import { Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { EventMapView } from "@/components/studio/event-map-view";
+import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { emptyHistory, pushTag, sessionClock, stepTag } from "@/lib/event-tagging";
@@ -175,9 +176,7 @@ function Tagging({
               {t("console.studio.eventMap.readOnly")}
             </Text>
           ) : !players.length ? (
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("console.studio.eventMap.noAthletes")}
-            </Text>
+            <Empty compact pictogram="athlete" title={t("console.studio.eventMap.noAthletes")} />
           ) : (
             <View className="gap-4">
               <View

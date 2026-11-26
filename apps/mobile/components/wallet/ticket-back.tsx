@@ -78,6 +78,16 @@ export function TicketBack({ facts, code = null, shortCode = null, testID }: Tic
           />
         </View>
       ) : null}
+      {scannable ? (
+        <View className="w-full gap-1 border-t border-border pt-3">
+          <Text className="font-body-semibold text-sm text-foreground">
+            {t("mobile.walletTicket.back.howTitle")}
+          </Text>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.walletTicket.back.how", { academy: facts.academyName })}
+          </Text>
+        </View>
+      ) : null}
     </Card>
   );
 }

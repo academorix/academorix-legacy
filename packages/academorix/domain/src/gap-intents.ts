@@ -58,13 +58,23 @@ export function operatorActionIntent(input: {
   recipientUserId: string;
   /** `<action>:<operator-log id or key>`: one notice per action. */
   dedupeKey: string;
-  action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+  action:
+    | "trial_extended"
+    | "plan_changed"
+    | "credit_applied"
+    | "went_live"
+    | "requirement_approved"
+    | "requirement_changes";
+  /** The requirement key for `requirement_*` (a system word such as `trade_licence`). */
+  requirement?: string;
   plan?: string;
   trialEndsAt?: Iso;
   amountMinor?: number;
   currency?: string;
   at: Iso;
 }): NotificationIntent {
+  // The item's name in a sentence: `trade_licence` → "trade licence". Never the reviewer's reason (free text).
+  const item = (input.requirement ?? "requirement").replace(/_/g, " ");
   const copy = {
     trial_extended: {
       title: "Your free trial was extended",
@@ -89,6 +99,14 @@ export function operatorActionIntent(input: {
       title: "Your academy is live",
       body: "Families now receive your notifications by push and email.",
     },
+    requirement_approved: {
+      title: "A requirement was approved",
+      body: clip(`Academorix approved your ${item}.`),
+    },
+    requirement_changes: {
+      title: "A requirement needs your attention",
+      body: clip(`Academorix needs changes to your ${item}. Open Requirements to see what to do.`),
+    },
   }[input.action];
   return notificationIntent("account", "operator_action", {
     recipientUserId: input.recipientUserId,
@@ -97,6 +115,7 @@ export function operatorActionIntent(input: {
     ...copy,
     data: {
       action: input.action,
+      ...(input.requirement ? { requirement: input.requirement } : {}),
       ...(input.plan ? { plan: input.plan } : {}),
       ...(input.trialEndsAt ? { trialEndsAt: input.trialEndsAt } : {}),
       ...(input.amountMinor ? { amountMinor: input.amountMinor } : {}),

@@ -1185,6 +1185,7 @@ export const CONTRACT_METHODS = {
   staffInvites: { part: "StaffApi", service: "iam", endpoint: "GET /iam/invites", encore: ["iam.staffInvites"], idempotent: false, resource: null, sensitive: false },
   staffPhotoLinks: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/staff/photos/links", encore: ["tenancy.staffPhotoLinks"], idempotent: false, resource: null, sensitive: false },
   staffPhotoQueue: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/staff/photos", encore: ["tenancy.staffPhotoQueue"], idempotent: false, resource: null, sensitive: false },
+  staffTransferInbox: { part: "StaffApi", service: "tenancy", endpoint: "GET /tenancy/staff-transfers/inbox", encore: ["tenancy.staffTransferInbox"], idempotent: false, resource: "staffAssignments", sensitive: false },
   stageThemeDraft: { part: "ThemingApi", service: "tenancy", endpoint: "PATCH /tenancy/theme/draft", encore: ["tenancy.stageThemeDraft"], idempotent: true, resource: null, sensitive: false },
   startAthleteMembership: { part: "MembershipsApi", service: "commerce", endpoint: "POST /commerce/admin/memberships", encore: ["commerce.startAthleteMembership"], idempotent: true, resource: null, sensitive: false },
   startConnectOAuth: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/connect/oauth-link", encore: ["commerce.startConnectOAuth"], idempotent: false, resource: null, sensitive: false },

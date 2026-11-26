@@ -1061,6 +1061,7 @@ export function createFixtureClient(
     staffInvites: (...args) => run("staffInvites", args),
     staffPhotoLinks: (...args) => run("staffPhotoLinks", args),
     staffPhotoQueue: (...args) => run("staffPhotoQueue", args),
+    staffTransferInbox: (...args) => run("staffTransferInbox", args),
     stageThemeDraft: (...args) => run("stageThemeDraft", args),
     startAthleteMembership: (...args) => run("startAthleteMembership", args),
     startConnectOAuth: (...args) => run("startConnectOAuth", args),

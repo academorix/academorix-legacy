@@ -4,7 +4,6 @@ import {
   applyFrame,
   assistantLocale,
   historyOf,
-  isApiError,
   newTurn,
   pressing,
   turnIsOpen,
@@ -27,6 +26,7 @@ import { useEffect, useRef, useState } from "react";
 import * as Haptics from "@/lib/haptics";
 import type { AssistantContext } from "@/lib/assistant-context";
 import { useI18n } from "@/lib/i18n";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { MOBILE_UI_ACTIONS } from "@/lib/ui-tools/runner-model";
 import { useMobileUiRunner } from "@/lib/ui-tools/runner";
@@ -88,11 +88,10 @@ export function useChatTurns(
       setThreadTitle(openThread.data.thread.title);
       setOpening(null);
     } else if (openThread.isError) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: t("mobile.ai.threads.loadFailed") });
+      toastFailure(toast, t("mobile.ai.threads.loadFailed"), openThread.error);
       setOpening(null);
     }
-  }, [opening, openThread.data, openThread.isError, t, toast]);
+  }, [opening, openThread.data, openThread.isError, openThread.error, t, toast]);
 
   const update = (id: number, fn: (x: Turn) => Turn) =>
     setTurns((ts) => ts.map((x) => (x.id === id ? fn(x) : x)));
@@ -166,8 +165,10 @@ export function useChatTurns(
           update(id, (x) => applyError(x, e, Date.now()));
           if (e.open) {
             // The server refused the answer or press (AGENTS.md rule 4); the card stays open.
-            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-            if (e.message) toast.show({ variant: "danger", label: e.message });
+            // The stream's frame is not an ApiError: its message is the server's own words.
+            if (e.message)
+              toastFailure(toast, t("mobile.ai.error.generic"), e, { fallback: e.message });
+            else void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
             return;
           }
           if (active.current?.id === id) active.current = null;
@@ -236,12 +237,7 @@ export function useChatTurns(
         },
         onError: (e) => {
           patch(turn.id, { feedback: before });
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.ai.feedback.failed"),
-            description: isApiError(e) ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.ai.feedback.failed"), e);
         },
       },
     );
@@ -271,11 +267,7 @@ export function useChatTurns(
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.ai.threads.renamed") });
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("mobile.ai.error.generic"),
-      });
+      toastFailure(toast, t("mobile.ai.threads.renameFailed"), e);
       throw e;
     }
   };
@@ -288,11 +280,7 @@ export function useChatTurns(
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.ai.threads.deleted") });
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("mobile.ai.error.generic"),
-      });
+      toastFailure(toast, t("mobile.ai.threads.deleteFailed"), e);
     }
   };
 

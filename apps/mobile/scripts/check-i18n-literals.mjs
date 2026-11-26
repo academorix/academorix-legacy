@@ -66,9 +66,13 @@ function count(file) {
   return n;
 }
 
+/** Development-only screens whose words are English literals on purpose (the kit gallery). */
+const DEV_ONLY_FILES = new Set(["app/kit.tsx"]);
 const files = ["app", "components"]
   .flatMap((d) => walk(join(root, d)))
-  .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"));
+  .filter(
+    (f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx") && !DEV_ONLY_FILES.has(relative(root, f)),
+  );
 const per = files
   .map((f) => [relative(root, f), count(f)])
   .filter(([, n]) => n > 0)

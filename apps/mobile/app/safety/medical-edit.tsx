@@ -9,21 +9,30 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Plus, Trash2 } from "lucide-react-native";
-import { useEffect, useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { FilterChip } from "@/components/coach/filter-chip";
-import { ALLERGY_SEVERITIES, ALLERGY_SEVERITY, errorText } from "@/components/safety/labels";
+import {
+  ALLERGY_SEVERITIES,
+  ALLERGY_SEVERITY,
+  errorText,
+  splitName,
+} from "@/components/safety/labels";
+import { medicalFormFields, shouldFillMedicalForm } from "@/components/safety/medical-edit-model";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { Face } from "@/components/ui/staff-avatar";
 import { QueryPending } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
-import { verticalScrollProps } from "@/lib/scroll";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 /** Guardian edit of the medical card. A native formSheet route. */
 export default function MedicalEditSheet() {
@@ -44,21 +53,22 @@ export default function MedicalEditSheet() {
   // open sheet, so the save names what the form shows, not the latest fetch.
   const [loadedVersion, setLoadedVersion] = useState(0);
 
-  useEffect(() => {
-    const c = q.data?.card;
-    if (loaded || !q.data) return;
-    setAllergies(c ? c.allergies.map((a) => ({ ...a })) : []);
-    setConditions(c ? c.conditions.map((x) => ({ ...x })) : []);
-    setMedications(c ? [...c.medications] : []);
-    setContacts(
-      c ? c.emergencyContacts.map((x) => ({ ...x })) : [{ name: "", relationship: "", phone: "" }],
-    );
-    setBloodType(c?.bloodType ?? "");
-    setLoadedVersion(c?.version ?? 0);
+  // Filled once, while rendering, the moment the card read arrives, and again only after a stale
+  // save asked for a re-read (`loaded` is reset then): a refetch under the open sheet never
+  // replaces what the person is typing. Guarded "adjust state during render", not an effect.
+  if (shouldFillMedicalForm(loaded, !!q.data)) {
+    const f = medicalFormFields(q.data?.card);
+    setAllergies(f.allergies);
+    setConditions(f.conditions);
+    setMedications(f.medications);
+    setContacts(f.contacts);
+    setBloodType(f.bloodType);
+    setLoadedVersion(f.version);
     setLoaded(true);
-  }, [q.data, loaded]);
+  }
 
-  if (!loaded || !q.data) return <QueryPending query={q} rows={4} />;
+  if (!loaded || !q.data)
+    return <QueryPending query={q} rows={4} title={t("mobile.queryState.title.medical")} />;
   if (!q.data.canEdit)
     return (
       <View className="flex-1 items-center justify-center px-8">
@@ -125,201 +135,197 @@ export default function MedicalEditSheet() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-6 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
+    <FormScreen contentClassName="gap-6 px-5 pb-10 pt-6">
+      <View className="flex-row items-center gap-3">
+        <Face
+          kind="athlete"
+          size="lg"
+          face="initials"
+          {...splitName(q.data.athleteName)}
+          seed={athleteId}
+        />
+        <View className="min-w-0 flex-1 gap-1">
           <Title>{t("mobile.safety.common.medicalCard")}</Title>
           <Text className="font-body text-sm text-muted">
             {t("mobile.safety.medicalEdit.intro", { name: q.data.athleteName })}
           </Text>
         </View>
+      </View>
 
-        <Group
-          title={t("mobile.safety.medicalEdit.allergies")}
-          addLabel={t("mobile.safety.medicalEdit.addAllergy")}
-          onAdd={() => setAllergies([...allergies, { name: "", severity: "mild", action: "" }])}
-        >
-          {allergies.map((a, i) => (
-            <Row
-              key={i}
-              label={t("mobile.safety.medicalEdit.allergyN", { n: i + 1 })}
-              onRemove={() => drop(allergies, setAllergies, i)}
+      <Group
+        testID="medicalEdit.add.allergy"
+        title={t("mobile.safety.medicalEdit.allergies")}
+        addLabel={t("mobile.safety.medicalEdit.addAllergy")}
+        onAdd={() => setAllergies([...allergies, { name: "", severity: "mild", action: "" }])}
+      >
+        {allergies.map((a, i) => (
+          <Row
+            key={i}
+            testID={`medicalEdit.remove.allergy.${i}`}
+            label={t("mobile.safety.medicalEdit.allergyN", { n: i + 1 })}
+            onRemove={() => drop(allergies, setAllergies, i)}
+          >
+            <FormField
+              label={t("mobile.safety.medicalEdit.allergy")}
+              required
+              value={a.name}
+              onChangeText={(v) => patch(allergies, setAllergies, i, { name: v })}
+              placeholder={t("mobile.safety.medicalEdit.allergyPlaceholder")}
+            />
+            <View
+              className="flex-row flex-wrap gap-2"
+              accessibilityLabel={t("mobile.safety.medicalEdit.severity")}
             >
-              <TextField isRequired>
-                <Label>{t("mobile.safety.medicalEdit.allergy")}</Label>
-                <Input
-                  value={a.name}
-                  onChangeText={(v) => patch(allergies, setAllergies, i, { name: v })}
-                  placeholder={t("mobile.safety.medicalEdit.allergyPlaceholder")}
+              {ALLERGY_SEVERITIES.map((s) => (
+                <FilterChip
+                  key={s}
+                  label={t(ALLERGY_SEVERITY[s].labelKey)}
+                  selected={a.severity === s}
+                  onPress={() => patch(allergies, setAllergies, i, { severity: s })}
                 />
-              </TextField>
-              <View
-                className="flex-row flex-wrap gap-2"
-                accessibilityLabel={t("mobile.safety.medicalEdit.severity")}
-              >
-                {ALLERGY_SEVERITIES.map((s) => (
-                  <FilterChip
-                    key={s}
-                    label={t(ALLERGY_SEVERITY[s].labelKey)}
-                    selected={a.severity === s}
-                    onPress={() => patch(allergies, setAllergies, i, { severity: s })}
-                  />
-                ))}
-              </View>
-              <TextField isRequired={a.severity === "severe" || a.severity === "anaphylaxis"}>
-                <Label>{t("mobile.safety.medicalEdit.whatToDo")}</Label>
-                <Input
-                  value={a.action}
-                  onChangeText={(v) => patch(allergies, setAllergies, i, { action: v })}
-                  placeholder={t("mobile.safety.medicalEdit.actionPlaceholder")}
-                />
-              </TextField>
-            </Row>
-          ))}
-        </Group>
+              ))}
+            </View>
+            <FormField
+              label={t("mobile.safety.medicalEdit.whatToDo")}
+              required={a.severity === "severe" || a.severity === "anaphylaxis"}
+              value={a.action}
+              onChangeText={(v) => patch(allergies, setAllergies, i, { action: v })}
+              placeholder={t("mobile.safety.medicalEdit.actionPlaceholder")}
+            />
+          </Row>
+        ))}
+      </Group>
 
-        <Group
-          title={t("mobile.safety.medicalEdit.conditions")}
-          addLabel={t("mobile.safety.medicalEdit.addCondition")}
-          onAdd={() => setConditions([...conditions, { name: "", notes: "" }])}
-        >
-          {conditions.map((c, i) => (
-            <Row
-              key={i}
-              label={t("mobile.safety.medicalEdit.conditionN", { n: i + 1 })}
-              onRemove={() => drop(conditions, setConditions, i)}
-            >
-              <TextField isRequired>
-                <Label>{t("mobile.safety.medicalEdit.condition")}</Label>
-                <Input
-                  value={c.name}
-                  onChangeText={(v) => patch(conditions, setConditions, i, { name: v })}
-                  placeholder={t("mobile.safety.medicalEdit.conditionPlaceholder")}
-                />
-              </TextField>
-              <TextField>
-                <Label>{t("mobile.safety.medicalEdit.notes")}</Label>
-                <Input
-                  value={c.notes}
-                  onChangeText={(v) => patch(conditions, setConditions, i, { notes: v })}
-                  placeholder={t("mobile.safety.medicalEdit.optional")}
-                />
-              </TextField>
-            </Row>
-          ))}
-        </Group>
+      <Group
+        testID="medicalEdit.add.condition"
+        title={t("mobile.safety.medicalEdit.conditions")}
+        addLabel={t("mobile.safety.medicalEdit.addCondition")}
+        onAdd={() => setConditions([...conditions, { name: "", notes: "" }])}
+      >
+        {conditions.map((c, i) => (
+          <Row
+            key={i}
+            testID={`medicalEdit.remove.condition.${i}`}
+            label={t("mobile.safety.medicalEdit.conditionN", { n: i + 1 })}
+            onRemove={() => drop(conditions, setConditions, i)}
+          >
+            <FormField
+              label={t("mobile.safety.medicalEdit.condition")}
+              required
+              value={c.name}
+              onChangeText={(v) => patch(conditions, setConditions, i, { name: v })}
+              placeholder={t("mobile.safety.medicalEdit.conditionPlaceholder")}
+            />
+            <FormField
+              label={t("mobile.safety.medicalEdit.notes")}
+              value={c.notes}
+              onChangeText={(v) => patch(conditions, setConditions, i, { notes: v })}
+              placeholder={t("mobile.safety.medicalEdit.optional")}
+            />
+          </Row>
+        ))}
+      </Group>
 
-        <Group
-          title={t("mobile.safety.medicalEdit.medication")}
-          addLabel={t("mobile.safety.medicalEdit.addMedication")}
-          onAdd={() => setMedications([...medications, ""])}
-        >
-          {medications.map((m, i) => (
-            <View key={i} className="flex-row items-end gap-2">
-              <TextField className="flex-1">
-                <Label>{t("mobile.safety.medicalEdit.medicationN", { n: i + 1 })}</Label>
-                <Input
-                  value={m}
-                  onChangeText={(v) => setMedications(medications.map((x, j) => (j === i ? v : x)))}
-                  placeholder={t("mobile.safety.medicalEdit.medicationPlaceholder")}
-                />
-              </TextField>
-              <RemoveButton
-                label={t("mobile.safety.medicalEdit.removeMedicationN", { n: i + 1 })}
-                onPress={() => drop(medications, setMedications, i)}
+      <Group
+        testID="medicalEdit.add.medication"
+        title={t("mobile.safety.medicalEdit.medication")}
+        addLabel={t("mobile.safety.medicalEdit.addMedication")}
+        onAdd={() => setMedications([...medications, ""])}
+      >
+        {medications.map((m, i) => (
+          <View key={i} className="flex-row items-end gap-2">
+            <FormField
+              label={t("mobile.safety.medicalEdit.medicationN", { n: i + 1 })}
+              className="flex-1"
+              value={m}
+              onChangeText={(v) => setMedications(medications.map((x, j) => (j === i ? v : x)))}
+              placeholder={t("mobile.safety.medicalEdit.medicationPlaceholder")}
+            />
+            <RemoveButton
+              testID={`medicalEdit.remove.medication.${i}`}
+              label={t("mobile.safety.medicalEdit.removeMedicationN", { n: i + 1 })}
+              onPress={() => drop(medications, setMedications, i)}
+            />
+          </View>
+        ))}
+      </Group>
+
+      <Group
+        testID="medicalEdit.add.contact"
+        title={t("mobile.safety.medicalEdit.emergencyContacts")}
+        addLabel={t("mobile.safety.medicalEdit.addContact")}
+        onAdd={() => setContacts([...contacts, { name: "", relationship: "", phone: "" }])}
+      >
+        {contacts.map((c, i) => (
+          <Row
+            key={i}
+            testID={`medicalEdit.remove.contact.${i}`}
+            label={t("mobile.safety.medicalEdit.contactN", { n: i + 1 })}
+            onRemove={() => drop(contacts, setContacts, i)}
+          >
+            <FormField
+              label={t("mobile.safety.medicalEdit.name")}
+              required
+              value={c.name}
+              onChangeText={(v) => patch(contacts, setContacts, i, { name: v })}
+              inputProps={{ autoCapitalize: "words" }}
+            />
+            <View className="flex-row gap-3">
+              <FormField
+                label={t("mobile.safety.medicalEdit.relationship")}
+                className="flex-1"
+                value={c.relationship}
+                onChangeText={(v) => patch(contacts, setContacts, i, { relationship: v })}
+                placeholder={t("mobile.safety.medicalEdit.relationshipPlaceholder")}
+              />
+              <FormField
+                label={t("mobile.safety.medicalEdit.phone")}
+                className="flex-1"
+                required
+                ltr
+                value={c.phone}
+                onChangeText={(v) => patch(contacts, setContacts, i, { phone: v })}
+                inputProps={{ keyboardType: "phone-pad" }}
               />
             </View>
-          ))}
-        </Group>
+          </Row>
+        ))}
+      </Group>
 
-        <Group
-          title={t("mobile.safety.medicalEdit.emergencyContacts")}
-          addLabel={t("mobile.safety.medicalEdit.addContact")}
-          onAdd={() => setContacts([...contacts, { name: "", relationship: "", phone: "" }])}
-        >
-          {contacts.map((c, i) => (
-            <Row
-              key={i}
-              label={t("mobile.safety.medicalEdit.contactN", { n: i + 1 })}
-              onRemove={() => drop(contacts, setContacts, i)}
-            >
-              <TextField isRequired>
-                <Label>{t("mobile.safety.medicalEdit.name")}</Label>
-                <Input
-                  value={c.name}
-                  onChangeText={(v) => patch(contacts, setContacts, i, { name: v })}
-                  autoCapitalize="words"
-                />
-              </TextField>
-              <View className="flex-row gap-3">
-                <TextField className="flex-1">
-                  <Label>{t("mobile.safety.medicalEdit.relationship")}</Label>
-                  <Input
-                    value={c.relationship}
-                    onChangeText={(v) => patch(contacts, setContacts, i, { relationship: v })}
-                    placeholder={t("mobile.safety.medicalEdit.relationshipPlaceholder")}
-                  />
-                </TextField>
-                <TextField className="flex-1" isRequired>
-                  <Label>{t("mobile.safety.medicalEdit.phone")}</Label>
-                  <Input
-                    value={c.phone}
-                    onChangeText={(v) => patch(contacts, setContacts, i, { phone: v })}
-                    keyboardType="phone-pad"
-                    style={LTR_INPUT}
-                  />
-                </TextField>
-              </View>
-            </Row>
-          ))}
-        </Group>
+      <FormField
+        label={t("mobile.safety.medicalEdit.bloodType")}
+        value={bloodType}
+        onChangeText={setBloodType}
+        placeholder={t("mobile.safety.medicalEdit.bloodPlaceholder")}
+        inputProps={{ autoCapitalize: "characters", maxLength: 4 }}
+      />
 
-        <TextField>
-          <Label>{t("mobile.safety.medicalEdit.bloodType")}</Label>
-          <Input
-            value={bloodType}
-            onChangeText={setBloodType}
-            placeholder={t("mobile.safety.medicalEdit.bloodPlaceholder")}
-            autoCapitalize="characters"
-            maxLength={4}
-          />
-        </TextField>
+      {shown ? <FormError>{shown}</FormError> : null}
 
-        {shown ? (
-          <TextField isInvalid>
-            <FieldError>{shown}</FieldError>
-          </TextField>
-        ) : null}
-
-        <Button
-          size="lg"
-          isDisabled={save.isPending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("mobile.safety.medicalEdit.saveLabel")}
-        >
-          {save.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {save.isPending ? t("mobile.safety.common.saving") : t("mobile.safety.common.save")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Button
+        testID="medicalEdit.save"
+        size="lg"
+        isDisabled={save.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel={t("mobile.safety.medicalEdit.saveLabel")}
+      >
+        {save.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {save.isPending ? t("mobile.safety.common.saving") : t("mobile.safety.common.save")}
+        </Button.Label>
+      </Button>
+    </FormScreen>
   );
 }
 
 function Group({
+  testID,
   title,
   addLabel,
   onAdd,
   children,
 }: {
+  testID: string;
   title: string;
   addLabel: string;
   onAdd: () => void;
@@ -331,7 +337,14 @@ function Group({
         {title}
       </Eyebrow>
       {children}
-      <Button size="sm" variant="tertiary" onPress={onAdd} accessibilityLabel={addLabel}>
+      <Button
+        testID={testID}
+        size="sm"
+        variant="secondary"
+        className="min-h-11"
+        onPress={onAdd}
+        accessibilityLabel={addLabel}
+      >
         <Icon as={Plus} size={14} />
         <Button.Label className="font-body-semibold">{addLabel}</Button.Label>
       </Button>
@@ -340,10 +353,12 @@ function Group({
 }
 
 function Row({
+  testID,
   label,
   onRemove,
   children,
 }: {
+  testID: string;
   label: string;
   onRemove: () => void;
   children: ReactNode;
@@ -354,6 +369,7 @@ function Row({
       <View className="flex-row items-center justify-between">
         <Text className="font-body-semibold text-sm text-muted">{label}</Text>
         <RemoveButton
+          testID={testID}
           label={t("mobile.safety.medicalEdit.removeItem", { label: label.toLowerCase() })}
           onPress={onRemove}
         />
@@ -363,16 +379,25 @@ function Row({
   );
 }
 
-function RemoveButton({ label, onPress }: { label: string; onPress: () => void }) {
+function RemoveButton({
+  testID,
+  label,
+  onPress,
+}: {
+  testID: string;
+  label: string;
+  onPress: () => void;
+}) {
   return (
-    <Pressable
+    <PressableScale
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={10}
       onPress={onPress}
-      className="p-2"
+      className="min-h-11 min-w-11 items-center justify-center"
     >
       <Icon as={Trash2} size={16} color="danger" />
-    </Pressable>
+    </PressableScale>
   );
 }

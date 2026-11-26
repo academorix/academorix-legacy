@@ -131,7 +131,20 @@ export function applyStoredDirection(): void {
   void reloadApp().catch(() => undefined);
 }
 
-export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+const i18nHooks = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+export const { useT, T } = i18nHooks;
+
+/**
+ * The member's number and date choice as a key (F2). Every `useI18n` caller reads it, so a changed
+ * choice re-renders the screens that print numbers and dates; `lib/format` holds the choice itself
+ * (`bindFormatPreferences`, bound by `components/settings/format-preferences.tsx`).
+ */
+export const FormatPrefsContext = createContext<string>("");
+
+export const useI18n: typeof i18nHooks.useI18n = () => {
+  useContext(FormatPrefsContext);
+  return i18nHooks.useI18n();
+};
 
 const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => void }>({
   digits: "latn",

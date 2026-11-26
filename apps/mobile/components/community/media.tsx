@@ -24,9 +24,12 @@ export function MediaSlot({
   controlsTop,
   tapCount,
   wholePhotos = false,
+  noDiskCache = false,
 }: {
   tapCount?: number;
   controlsTop?: number;
+  /** A story's pictures (children, ephemeral): never written to the disk cache. Clips have no cache option. */
+  noDiskCache?: boolean;
   /** Full screen without overlay controls (a story): a photo wider than the screen shows whole. */
   wholePhotos?: boolean;
   media: CommunityMedia;
@@ -38,19 +41,7 @@ export function MediaSlot({
 }) {
   const { t } = useI18n();
   const label = t("mobile.community.media.photoOf", { n: index + 1, total });
-  if (!media.ready || !media.url)
-    return (
-      <View
-        className={`${className} items-center justify-center gap-2 bg-surface-secondary`}
-        accessible
-        accessibilityLabel={t("mobile.community.media.preparing")}
-      >
-        <Icon as={ImageOff} size={28} color="muted" />
-        <Text className="px-6 text-center font-body text-sm text-muted">
-          {t("mobile.community.media.preparing")}
-        </Text>
-      </View>
-    );
+  if (!media.ready || !media.url) return <PreparingTile className={className} />;
   if (media.kind === "video")
     return (
       <ClipPlayer
@@ -69,7 +60,25 @@ export function MediaSlot({
       label={label}
       className={className}
       adaptive={controlsTop !== undefined || wholePhotos}
+      noDiskCache={noDiskCache}
     />
+  );
+}
+
+/** The card for a photo or clip that is not ready (or could not be drawn): quiet, with words. */
+function PreparingTile({ className }: { className: string }) {
+  const { t } = useI18n();
+  return (
+    <View
+      className={`${className} items-center justify-center gap-2 bg-surface-secondary`}
+      accessible
+      accessibilityLabel={t("mobile.community.media.preparing")}
+    >
+      <Icon as={ImageOff} size={28} color="muted" />
+      <Text className="px-6 text-center font-body text-sm text-muted">
+        {t("mobile.community.media.preparing")}
+      </Text>
+    </View>
   );
 }
 
@@ -82,19 +91,30 @@ export function ImageSlot({
   label,
   className,
   adaptive,
+  noDiskCache = false,
 }: {
   url: string;
   label: string;
   className: string;
   adaptive: boolean;
+  /**
+   * Personal or special-category pictures (an expense receipt): never written to the disk cache, so
+   * they cannot outlive their short signed link on the device.
+   */
+  noDiskCache?: boolean;
 }) {
   const [whole, setWhole] = useState(false);
+  const [broken, setBroken] = useState(false);
+  // A photo that cannot be drawn (expired link, bad file) says so, like a photo still preparing.
+  if (broken) return <PreparingTile className={className} />;
   return (
     <Image
-      source={cachedImageSource(url)}
+      source={noDiskCache ? { uri: url } : cachedImageSource(url)}
+      {...(noDiskCache ? { cachePolicy: "none" as const } : {})}
       onLoad={(e: { source: { width: number; height: number } }) =>
         setWhole(adaptive && fullScreenFit(e.source.width, e.source.height) === "contain")
       }
+      onError={() => setBroken(true)}
       contentFit={whole ? "contain" : "cover"}
       accessible
       accessibilityLabel={label}
@@ -112,8 +132,11 @@ export function MediaCarousel({
   overlayTop,
   tapCount,
   wholePhotos = false,
+  noDiskCache = false,
 }: {
   tapCount?: number;
+  /** See `MediaSlot`: a story's pictures (set for stories only) skip the disk cache. */
+  noDiskCache?: boolean;
   /** See `MediaSlot`: a story's photos show whole when wider than the screen. */
   wholePhotos?: boolean;
   /** Full-bleed under a floating bar: where the counter and the clip buttons start. */
@@ -138,6 +161,7 @@ export function MediaCarousel({
           className="h-full w-full"
           active={active}
           wholePhotos={wholePhotos}
+          noDiskCache={noDiskCache}
           {...(tapCount !== undefined ? { tapCount } : {})}
           {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
         />
@@ -166,6 +190,7 @@ export function MediaCarousel({
                 total={media.length}
                 active={active && index === page}
                 wholePhotos={wholePhotos}
+                noDiskCache={noDiskCache}
                 {...(tapCount !== undefined ? { tapCount } : {})}
                 {...(overlayTop !== undefined ? { controlsTop: overlayTop } : {})}
                 className={fill ? "h-full w-full" : cls}

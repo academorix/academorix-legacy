@@ -2,18 +2,22 @@ import { useCancelPickupCode, usePickupOverview } from "@academorix/api/react";
 import { pickupQrPayload, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, useThemeColor } from "heroui-native";
 import { Share2 } from "lucide-react-native";
 import { Alert, ScrollView, Share, Text, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
 import { useToast } from "@/lib/toast";
 import { useNow } from "@/components/coach/use-now";
-import { CODE_STATE, countdown, errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
+import { CODE_STATE, countdown } from "@/components/safety/labels";
+import { CodeDisplay } from "@/components/ui/code-field";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryPending } from "@/components/ui/screen";
-import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { Eyebrow } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useI18n } from "@/lib/i18n";
@@ -28,15 +32,17 @@ export default function PickupCodeSheet() {
   const now = useNow(1_000);
   const c = q.data?.codes.find((x) => x.code === code);
 
-  if (!q.data) return <QueryPending query={q} rows={2} />;
+  if (!q.data)
+    return <QueryPending query={q} rows={2} title={t("mobile.queryState.title.pickup")} />;
   if (!c)
     return (
-      <View className="flex-1 items-center justify-center gap-2 px-6">
-        <Title>{t("mobile.safety.code.notFound")}</Title>
-        <Text className="text-center font-body text-muted">
-          {t("mobile.safety.code.notFoundHint")}
-        </Text>
-      </View>
+      <Empty
+        calm
+        illustration="security"
+        testID="pickupCode.notFound"
+        title={t("mobile.safety.code.notFound")}
+        description={t("mobile.safety.code.notFoundHint")}
+      />
     );
 
   const first = q.data.athleteName.split(" ")[0] ?? q.data.athleteName;
@@ -68,14 +74,7 @@ export default function PickupCodeSheet() {
                 toast.show({ variant: "success", label: t("mobile.safety.code.cancelled") });
                 router.back();
               },
-              onError: (e) => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                toast.show({
-                  variant: "danger",
-                  label: t("mobile.safety.code.cancelFailed"),
-                  description: errorText(t, e),
-                });
-              },
+              onError: (e) => toastFailure(toast, t("mobile.safety.code.cancelFailed"), e),
             },
           ),
       },
@@ -93,19 +92,17 @@ export default function PickupCodeSheet() {
         </Text>
       </View>
 
+      {/* The one shown code: calm, so its characters are there at once. A code that no longer works
+          is dimmed and the state word under it says why (never colour alone). */}
       <View
-        testID="pickupCode.value"
-        accessible
-        accessibilityLabel={t("mobile.safety.code.codeA11y", {
-          digits: c.code.split("").join(" "),
-        })}
-        className="w-full items-center rounded-md border border-border bg-surface px-4 py-6"
+        className={`w-full items-center rounded-md border border-border bg-surface px-4 py-6 ${live ? "" : "opacity-50"}`}
       >
-        <DataNum
-          className={`text-6xl leading-[72px] tracking-[10px] ${live ? "" : "line-through opacity-50"}`}
-        >
-          {c.code}
-        </DataNum>
+        <CodeDisplay
+          calm
+          testID="pickupCode.value"
+          code={c.code}
+          label={t("mobile.safety.verify.codeLabel")}
+        />
       </View>
 
       {live ? (
@@ -126,6 +123,7 @@ export default function PickupCodeSheet() {
       ) : null}
 
       <View className="items-center gap-2">
+        {c.state === "used" ? <UsedTick label={t(CODE_STATE.used.labelKey)} /> : null}
         <Pill label={t(CODE_STATE[c.state].labelKey)} tone={CODE_STATE[c.state].tone} />
         <Text
           accessibilityLiveRegion="polite"
@@ -169,4 +167,10 @@ export default function PickupCodeSheet() {
       ) : null}
     </ScrollView>
   );
+}
+
+/** A spent code's tick is in the muted colour: it reads "done", not the accent "verified". */
+function UsedTick({ label }: { label: string }) {
+  const ink = useThemeColor("muted");
+  return <SuccessTick size={48} color={ink} label={label} testID="pickupCode.used" />;
 }

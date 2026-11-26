@@ -75,3 +75,9 @@ describe("ROUTE_MODULES", () => {
     expect(moduleForPath("/")).toBe(null);
   });
 });
+
+describe("the expense claim sheet", () => {
+  it("is covered by the expenses module switch (follow-up 139)", () => {
+    expect(moduleForPath("/staff/expense-new")).toBe("expenses");
+  });
+});

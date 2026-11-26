@@ -1,3 +1,4 @@
+import { Button } from "heroui-native";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Pressable, Text, View } from "react-native";
@@ -140,13 +141,15 @@ function ControlButton({
   children: ReactNode;
 }) {
   return (
-    <Pressable
+    <Button
+      isIconOnly
+      size="sm"
+      variant="secondary"
       accessibilityLabel={label}
-      accessibilityRole="button"
-      className="size-11 items-center justify-center rounded-full bg-background active:opacity-70"
+      className="size-11"
       onPress={onPress}
     >
       {children}
-    </Pressable>
+    </Button>
   );
 }

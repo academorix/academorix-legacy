@@ -14,6 +14,8 @@ import type { SyncKV } from "./theme-store";
 
 export const APPLIED_KEY = "academorix.appIcon.applied";
 export const DISMISSED_KEY = "academorix.appIcon.dismissed";
+/** A choice waiting for the app to go to the background (Android alias switch, ADR 0002). */
+export const PENDING_KEY = "academorix.appIcon.pending";
 
 /** What the screens need from the native library. */
 export interface AppIconNative {
@@ -50,15 +52,76 @@ export function dismissAppIconOffer(kv: SyncKV, variant: AppIconVariant): void {
   if (!list.includes(variant)) kv.setItem(DISMISSED_KEY, JSON.stringify([...list, variant]));
 }
 
-/** Switch the icon after a member's tap, then remember it. */
+/** The choice made but not yet on the home screen (Android switches in the background). */
+export function readPendingIcon(kv: SyncKV): AppIconVariant | null {
+  const v = kv.getItem(PENDING_KEY);
+  return isAppIconVariant(v) ? v : null;
+}
+
+/** What the member sees as current: a waiting choice counts, so it is neither offered nor lost. */
+export function readCurrentIcon(kv: SyncKV): AppIconVariant {
+  return readPendingIcon(kv) ?? readAppliedIcon(kv);
+}
+
+/**
+ * Switch the icon after a member's tap, then remember it. With `deferred` (Android: an alias
+ * switch can close the app or drop pinned shortcuts) the choice is only stored here and
+ * `flushPendingAppIcon` applies it when the app goes to the background (ADR 0002, brief §3.4).
+ */
 export async function applyAppIcon(
   kv: SyncKV,
   variant: AppIconVariant,
   native: AppIconNative = appIconNative,
+  deferred = false,
 ): Promise<void> {
   if (!native.supported) return;
+  if (deferred) {
+    kv.setItem(PENDING_KEY, variant);
+    return;
+  }
   await native.set(variant);
   kv.setItem(APPLIED_KEY, variant);
+  kv.setItem(PENDING_KEY, "");
+}
+
+/**
+ * Forget a waiting choice: a sign-out or an academy switch must not let one person's tap be applied
+ * for the next person or in another academy (it is device-wide, not per member).
+ */
+export function dropPendingAppIcon(kv: SyncKV): void {
+  kv.setItem(PENDING_KEY, "");
+}
+
+let flushing: Promise<void> | null = null;
+
+/**
+ * Apply a waiting choice; called when the app leaves the foreground. One flush at a time (a second
+ * call while one runs waits for it), and the waiting choice is cleared only if it is still the one
+ * that was applied: a newer tap during the switch, or a sign-out that dropped it, is never erased
+ * or resurrected by a late flush.
+ */
+export function flushPendingAppIcon(
+  kv: SyncKV,
+  native: AppIconNative = appIconNative,
+): Promise<void> {
+  if (flushing) return flushing;
+  flushing = flush(kv, native).finally(() => {
+    flushing = null;
+  });
+  return flushing;
+}
+
+async function flush(kv: SyncKV, native: AppIconNative): Promise<void> {
+  const pending = readPendingIcon(kv);
+  if (!pending || !native.supported) return;
+  if (pending === readAppliedIcon(kv)) {
+    kv.setItem(PENDING_KEY, "");
+    return;
+  }
+  // Cleared only after the switch worked: a failed switch keeps the choice for the next background.
+  await native.set(pending);
+  kv.setItem(APPLIED_KEY, pending);
+  if (readPendingIcon(kv) === pending) kv.setItem(PENDING_KEY, "");
 }
 
 /** The parts of the effective `appearance.appIcon` entry this logic reads. */

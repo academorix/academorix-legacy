@@ -1,12 +1,22 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { isApiError, isNotAvailable } from "@academorix/api";
 
+import { dropSettledPassSecret } from "./pass-secret-cache";
 import { reportRequestError } from "./support-session";
+
+const mutationCache: MutationCache = new MutationCache({
+  onError: reportRequestError,
+  // An issued wallet pass (a bearer secret) never lingers in the cache, even when the sheet closed while
+  // the request ran: gone as soon as its observers have the answer (MV3, cache time zero).
+  onSettled: (data, _error, _variables, _context, mutation) => {
+    dropSettledPassSecret(mutationCache, data, mutation);
+  },
+});
 
 export const queryClient = new QueryClient({
   // An ended support session answers "support access ended": the session drops its token (2.5).
   queryCache: new QueryCache({ onError: reportRequestError }),
-  mutationCache: new MutationCache({ onError: reportRequestError }),
+  mutationCache,
   defaultOptions: {
     queries: {
       staleTime: 30_000,

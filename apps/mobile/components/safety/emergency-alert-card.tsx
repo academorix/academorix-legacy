@@ -7,7 +7,7 @@ import { CircleCheck, LifeBuoy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { dayLabel, time } from "@/lib/format";
@@ -22,7 +22,12 @@ const KIND_KEYS: Record<EmergencyKind, AcademorixMessageKey> = {
   other: "mobile.safety.alerts.kind.other",
 };
 
-/** One emergency alert; an open one asks "I'm safe" / "Need help" (family alerts, staff Inbox). */
+/**
+ * One emergency alert; an open one asks "I'm safe" / "Need help" (family alerts, staff Inbox).
+ * The answers are never disabled for a missing connection: a wrong "offline" report must not block a
+ * parent's reply in an emergency: the answer is always tried (`useSafetyWrite` runs with
+ * `networkMode: "always"`), and a failure, offline included, is said in the member's language.
+ */
 export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) {
   const { t } = useI18n();
   const ack = useAcknowledgeEmergency();
@@ -51,21 +56,18 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
                 },
           );
         },
-        onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.safety.alerts.answerFailed"),
-            description: errorText(t, e),
-          });
-        },
+        onError: (e) =>
+          toastFailure(toast, t("mobile.safety.alerts.answerFailed"), e, {
+            fallback: t("mobile.feedback.wentWrong"),
+          }),
       },
     );
   };
 
   return (
     <View
-      className={`gap-3 rounded-md border p-4 ${needsAnswer ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
+      testID={`alerts.item.${a.id}`}
+      className={`gap-3 rounded-lg border p-4 ${needsAnswer ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
     >
       <View
         accessible
@@ -137,6 +139,7 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
           ) : null}
           <View className="flex-row gap-2">
             <Button
+              testID={`alerts.safe.${a.id}`}
               className="flex-1"
               variant={a.myAck?.status === "safe" ? "secondary" : "primary"}
               isDisabled={ack.isPending || a.myAck?.status === "safe"}
@@ -157,6 +160,7 @@ export function EmergencyAlertCard({ alert: a }: { alert: EmergencyAlertView }) 
               </Button.Label>
             </Button>
             <Button
+              testID={`alerts.needHelp.${a.id}`}
               className="flex-1"
               variant="danger"
               isDisabled={ack.isPending || a.myAck?.status === "need_help"}

@@ -16,7 +16,7 @@ export default function MyAvailability() {
   const q = usePrivateSessions();
   return (
     <Screen onRefresh={() => q.refetch()} contentClassName="gap-8">
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.availability")}>
         {(b) => {
           const mine = !b.can.book && !b.can.request ? b.coaches : [];
           if (!mine.length)

@@ -10,18 +10,24 @@ import {
   isId,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { Button, Description, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { useState } from "react";
+import { Check } from "lucide-react-native";
 import { Text, View } from "react-native";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 
 import { useToast } from "@/lib/toast";
-import { FilterChip } from "@/components/coach/filter-chip";
+import { SPECIAL_DESIGNS } from "@/components/player-card/special-designs";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { QueryPending } from "@/components/ui/screen";
+import { SheetHeader } from "@/components/ui/sheet-header";
 import { SPECIAL_CARD_KEY, SPECIAL_PROMPT_KEY } from "@/lib/domain-labels";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * Native formSheet route for awarding a special card (Player of the Match,
@@ -51,6 +57,7 @@ export default function AwardSpecialRoute() {
           {t("console.state.loadFailedBody")}
         </Text>
         <Button
+          testID="awardSpecial.error.back"
           variant="secondary"
           onPress={() => router.back()}
           accessibilityLabel={t("mobile.ui.close")}
@@ -92,18 +99,17 @@ function AwardSpecialForm({
   const firstName = q.data?.athlete.firstName;
 
   // The athlete must exist (server re-checks)
-  if (!q.data) return <QueryPending query={q} rows={3} />;
+  if (!q.data)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.player")} />;
 
   const name = firstName ?? "…";
 
   return (
-    <View className="gap-5 p-6 pb-8">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 font-heading-semibold text-xl text-foreground">
-          {t("mobile.ui.award.title")}
-        </Text>
-      </View>
-      <Text className="font-body text-sm text-muted">{t("mobile.ui.award.intro", { name })}</Text>
+    <View className="gap-5 p-4 pb-8">
+      <SheetHeader
+        title={t("mobile.ui.award.title")}
+        subtitle={t("mobile.ui.award.intro", { name })}
+      />
       <Form
         athleteId={athleteId}
         firstName={name}
@@ -131,6 +137,7 @@ function Form({
   toast: ReturnType<typeof useToast>["toast"];
   t: ReturnType<typeof useI18n>["t"];
 }) {
+  const online = useIsOnline();
   const [kind, setKind] = useState<SpecialCardKind>("player_of_match");
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -164,48 +171,90 @@ function Form({
 
   return (
     <View className="gap-5">
-      <View className="flex-row flex-wrap gap-2">
-        {SPECIAL_CARD_KINDS.map((k) => (
-          <View key={k} testID={`award-special-kind-${k}`}>
-            <FilterChip
-              label={t(SPECIAL_CARD_KEY[k])}
-              selected={kind === k}
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t("mobile.ui.award.kindsA11y")}
+        className="flex-row flex-wrap gap-3"
+      >
+        {SPECIAL_CARD_KINDS.map((k) => {
+          const design = SPECIAL_DESIGNS[k];
+          const c = design.colors;
+          const on = kind === k;
+          return (
+            <PressableScale
+              key={k}
+              testID={`award-special-kind-${k}`}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: on, checked: on }}
+              accessibilityLabel={t(SPECIAL_CARD_KEY[k])}
               onPress={() => {
+                if (kind !== k) void Haptics.selectionAsync().catch(() => undefined);
                 setKind(k);
                 setError(null);
               }}
-            />
-          </View>
-        ))}
+              className="min-h-16 flex-row items-center gap-2.5 rounded-md p-3"
+              style={{
+                width: "48%",
+                backgroundColor: c.ground,
+                borderColor: c.edge,
+                borderWidth: on ? 3 : 1,
+                borderStyle: design.edgeStyle,
+                borderCurve: "continuous",
+                opacity: on ? 1 : 0.8,
+              }}
+            >
+              <View
+                className="size-9 items-center justify-center rounded-full"
+                style={{ backgroundColor: c.edge }}
+              >
+                <Icon as={design.icon} size={18} rawColor={c.ground} />
+              </View>
+              <Text
+                numberOfLines={2}
+                className="flex-1 font-body-semibold text-sm"
+                style={{ color: c.ink }}
+              >
+                {t(SPECIAL_CARD_KEY[k])}
+              </Text>
+              {on ? <Icon as={Check} size={16} rawColor={c.ink} strokeWidth={2.5} /> : null}
+            </PressableScale>
+          );
+        })}
       </View>
-      <TextField isRequired={rule.required}>
-        <Label className="font-body-semibold">
-          {rule.required ? prompt : t("mobile.ui.award.promptOptional", { prompt })}
-        </Label>
-        <Input
-          accessibilityLabel={prompt}
-          testID="award-special-title"
-          value={title}
-          onChangeText={(v) => {
-            setTitle(v);
-            setError(null);
-          }}
-          maxLength={40}
-          placeholder={
-            rule.required ? t("mobile.ui.award.required") : t("mobile.ui.award.optional")
-          }
-          className="font-body"
-        />
-        <Description className="font-body text-xs">{t("mobile.ui.award.hint")}</Description>
-      </TextField>
+      <FormField
+        label={rule.required ? prompt : t("mobile.ui.award.promptOptional", { prompt })}
+        labelClassName="font-body-semibold"
+        required={rule.required}
+        description={t("mobile.ui.award.hint")}
+        descriptionClassName="font-body text-xs"
+        accessibilityLabel={prompt}
+        testID="award-special-title"
+        value={title}
+        onChangeText={(v) => {
+          setTitle(v);
+          setError(null);
+        }}
+        placeholder={rule.required ? t("mobile.ui.award.required") : t("mobile.ui.award.optional")}
+        inputClassName="font-body"
+        inputProps={{ maxLength: 40 }}
+      />
       {error ? (
         <Text accessibilityRole="alert" className="font-body text-sm text-danger">
           {error}
         </Text>
       ) : null}
+      {!online ? (
+        <Text
+          testID="award-special-offline"
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
       <Button
         onPress={save}
-        isDisabled={award.isPending}
+        isDisabled={award.isPending || !online}
         testID="award-special-save"
         accessibilityLabel={t("mobile.ui.award.submit", { card: t(SPECIAL_CARD_KEY[kind]) })}
       >

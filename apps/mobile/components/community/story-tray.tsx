@@ -1,17 +1,20 @@
 import type { CommunityStoryGroup } from "@academorix/api";
 import { router } from "expo-router";
-import { Camera, Plus } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Camera } from "lucide-react-native";
+import { ScrollView, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { StoryRing } from "@/components/ui/story-ring";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
 import { AuthorAvatar } from "./post-card";
 
 /**
- * The story rail: one bubble per audience, unseen first (the server orders them). An unseen group
- * has a thick ring AND a "new" count badge, so colour is not the only signal. "Add" opens the
- * composer in story mode when the member may post.
+ * The story rail: one ring per audience, unseen first (the server orders them). An unseen group
+ * has a thick programme-toned ring and a bold name, a seen one a thin hairline, and the spoken
+ * label says how many are new, so colour is not the only signal. "Add" is the dashed own ring with
+ * a plus; it opens the composer in story mode only when the server lets the member post.
  */
 export function StoryTray({
   groups,
@@ -26,41 +29,35 @@ export function StoryTray({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerClassName="gap-4 px-4 py-2"
+      contentContainerClassName="gap-3 px-4 py-2"
       testID="community.stories"
     >
       {canPost ? (
-        <Pressable
+        <StoryRing
           testID="community.stories.add"
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.community.story.add")}
+          state="own"
+          stateLabel={t("mobile.community.story.add")}
+          caption={t("mobile.community.story.add")}
           onPress={() => router.push({ pathname: "/community/compose", params: { kind: "story" } })}
-          className="w-[72px] items-center gap-1"
         >
-          <View className="size-16 items-center justify-center rounded-full border border-dashed border-border bg-surface">
+          <View
+            testID="community.stories.add.badge"
+            className="size-16 items-center justify-center rounded-full bg-surface"
+          >
             <Icon as={Camera} size={24} color="muted" />
-            <View
-              testID="community.stories.add.badge"
-              className="absolute -bottom-0.5 -end-0.5 size-6 items-center justify-center rounded-full border-2 border-background bg-accent"
-            >
-              <Icon as={Plus} size={14} color="accent-foreground" />
-            </View>
           </View>
-          <Text className="font-body text-xs text-muted" numberOfLines={1}>
-            {t("mobile.community.story.add")}
-          </Text>
-        </Pressable>
+        </StoryRing>
       ) : null}
       {groups.map((g) => {
         const first = g.stories[0];
         if (!first) return null;
         const unseen = g.unseen > 0;
         return (
-          <Pressable
+          <StoryRing
             key={g.audience.scopePath}
             testID={`community.stories.${g.audience.scopePath}`}
-            accessibilityRole="button"
-            accessibilityLabel={
+            state={unseen ? "unseen" : "seen"}
+            stateLabel={
               unseen
                 ? t("mobile.community.story.openNew", {
                     audience: g.audience.label,
@@ -68,32 +65,14 @@ export function StoryTray({
                   })
                 : t("mobile.community.story.openSeen", { audience: g.audience.label })
             }
+            {...(g.audience.sportKey ? { programme: programmeOf(g.audience.sportKey) } : {})}
+            caption={g.audience.label}
             onPress={() =>
               router.push({ pathname: "/community/story", params: { scope: g.audience.scopePath } })
             }
-            className="w-[72px] items-center gap-1"
           >
-            <View
-              className={`size-16 items-center justify-center rounded-full ${
-                unseen ? "border-[3px] border-accent" : "border border-border"
-              }`}
-            >
-              <AuthorAvatar author={first.author} className="size-[52px]" />
-              {unseen ? (
-                <View className="absolute -end-1 -top-1 min-w-5 items-center rounded-full bg-accent px-1">
-                  <Text className="font-body-bold text-[11px] text-accent-foreground">
-                    {g.unseen}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-            <Text
-              className={`text-xs text-foreground ${unseen ? "font-body-bold" : "font-body"}`}
-              numberOfLines={1}
-            >
-              {g.audience.label}
-            </Text>
-          </Pressable>
+            <AuthorAvatar author={first.author} className="size-16" />
+          </StoryRing>
         );
       })}
     </ScrollView>

@@ -13,7 +13,7 @@ import { staffTabs, workspaceProfiles } from "@/lib/staff";
 import { nativeTabsLabelStyle } from "@/lib/typography";
 
 /**
- * Staff mode tab set (spec 054 D3): Today · Athletes · Incidents · Inbox · Me, each shown when
+ * Staff mode tab set (spec 054 D3; Brand System board order): Today · Inbox · Athletes · Incidents · Me, each shown when
  * `staffTabs()` (lib/staff.ts) picks it for the caller's Workspace Profiles. Desk (spec 054 wave 2)
  * carries a badge with the desk check-ins the server refused. Presentation only: the server decides every action.
  */
@@ -52,6 +52,10 @@ export default function StaffTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.today")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="(inbox)">
+        <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
+        <NativeTabs.Trigger.Label>{t("mobile.tab.inbox")}</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger hidden={!tabs.includes("desk")} name="(desk)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.roster} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.desk")}</NativeTabs.Trigger.Label>
@@ -66,10 +70,6 @@ export default function StaffTabs() {
       <NativeTabs.Trigger hidden={!tabs.includes("incidents")} name="(incidents)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.incidents")}</NativeTabs.Trigger.Label>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(inbox)">
-        <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
-        <NativeTabs.Trigger.Label>{t("mobile.tab.inbox")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="(me)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.person} renderingMode="template" />

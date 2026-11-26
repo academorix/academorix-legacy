@@ -117,13 +117,18 @@ const MONEY_ROOTS = [
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
 function useCommerceWrite<K extends keyof AcademorixClient>(
   method: K,
-  /** `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused. */
-  opts: { gcTime?: number } = {},
+  /**
+   * `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused.
+   * `networkMode: "always"` for a write a person waits on at a desk: tried at once and failing out
+   * loud, never paused by a connection guess and fired later after they left.
+   */
+  opts: { gcTime?: number; networkMode?: "always" } = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
+    ...(opts.networkMode ? { networkMode: opts.networkMode } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -444,12 +449,19 @@ export const useImportOpeningBalances = () => useCommerceWrite("importOpeningBal
 export const useRecordInvoicePayment = () => useCommerceWrite("recordInvoicePayment");
 export const useVoidInvoices = () => useCommerceWrite("voidInvoices");
 export const useRemindInvoices = () => useCommerceWrite("remindInvoices");
-export const useCreateOrder = () => useCommerceWrite("createOrder");
+/** A desk order creates an invoice: tried at once, never paused and sent after the cashier left. */
+export const useCreateOrder = () => useCommerceWrite("createOrder", { networkMode: "always" });
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
-export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
-/** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
-export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
+export const useRecordDeskPayment = () =>
+  useCommerceWrite("recordDeskPayment", { networkMode: "always" });
+/**
+ * Reception: a hosted pay link / QR for an open invoice (a fresh key per press). The desk's pay link for an invoice. Its URL is a bearer secret: cache time zero, so the settled
+ * answer leaves the mutation cache as soon as nothing watches it, even when the sheet closed while
+ * the request ran (the screen's own drop only knows a URL it already holds).
+ */
+export const useCreateInvoicePaymentLink = () =>
+  useCommerceWrite("createInvoicePaymentLink", { gcTime: 0 });
 /**
  * The payer's own pay link for an open invoice (opens the browser pay page; mobile cards in
  * production). A fresh key per press; the URL is shown once. Surface `ApiError` messages with a toast.

@@ -28,7 +28,7 @@ export default function SharedScreen() {
   const q = usePublicShare(token || null);
   const { t, format } = useI18n();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.shared")}>
       {(s) => (
         <Screen>
           <Stack.Screen options={{ title: t("mobile.share.page.title") }} />

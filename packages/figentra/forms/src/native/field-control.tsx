@@ -17,7 +17,7 @@ export interface NativeChipProps {
 }
 
 export interface NativeFieldSlotProps {
-  field: FieldDef<any>;
+  field: FieldDef;
   value: NativeFieldValue;
   error?: string;
   onChange: (v: NativeFieldValue) => void;
@@ -47,7 +47,7 @@ function DefaultChip({ label, selected, onPress }: NativeChipProps) {
       accessibilityLabel={label}
       hitSlop={4}
       onPress={onPress}
-      className={`rounded-full border px-3.5 py-2 ${selected ? "border-foreground bg-foreground" : "border-border bg-surface"}`}
+      className={`rounded-full border px-3.5 py-2 active:opacity-70 ${selected ? "border-foreground bg-foreground" : "border-border bg-surface"}`}
     >
       <Text
         className={`font-body-semibold text-sm ${selected ? "text-background" : "text-foreground"}`}
@@ -68,7 +68,7 @@ const KEYBOARD = {
 } as const;
 
 export interface NativeFieldControlProps {
-  field: FieldDef<any>;
+  field: FieldDef;
   value: NativeFieldValue;
   error?: string;
   onChange: (v: NativeFieldValue) => void;

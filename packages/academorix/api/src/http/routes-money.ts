@@ -1,4 +1,5 @@
 import type { ChildSummary, FamilyOverview } from "../client";
+import type { OrderView } from "../commerce";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*
@@ -461,12 +462,15 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "frontdesk",
     endpoint: "POST /front-desk/till/orders/:orderId/payment",
     impl: (c) => async (i) => {
-      await c.enc.frontdesk.takeTillPayment(i.orderId, {
+      const movement = await c.enc.frontdesk.takeTillPayment(i.orderId, {
         idempotencyKey: i.idempotencyKey,
         method: i.method,
         reference: i.reference,
       });
-      return wire(c.enc.commerce.adminOrder(i.orderId));
+      const order = await wire<OrderView>(c.enc.commerce.adminOrder(i.orderId));
+      // The till's own figure for this payment (cash rounding included) rides back on the order, so
+      // the desk receipt shows what the till recorded (MV6).
+      return { ...order, deskTaken: movement.amount };
     },
   },
   createInvoicePaymentLink: {

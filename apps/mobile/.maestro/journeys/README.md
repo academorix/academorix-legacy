@@ -123,6 +123,16 @@ when it is stale. Not part of `config.yaml`; run by hand:
 - Screenshots land in `~/.maestro/tests/…`; none of these flows type a card number outside the
   Stripe test value above, and the password is only ever read from `-e DEMO_PASSWORD`.
 
+### Mobile revamp journeys (written, not yet run)
+
+| Flow | Persona | What it proves |
+| --- | --- | --- |
+| `family-security-devices.yaml` | Sara | Settings → security → signed-in devices; the "sign out everywhere else" alert opens and is cancelled (never confirmed) |
+| `coach-register-sent.yaml` | Lina | mark all present → submit → the sent view (tick) → Done back to Today; a variation on J3 |
+| `staff-desk-payment-receipt.yaml` (`dev-only`) | Hessa | desk payment: pick a payer, cash, receipt, Done; skipped when `frontDesk.mobilePayments` is off (`desk.payment.noAccess`); records a real payment |
+| `family-shop-basket.yaml` | Sara | shop home "not open yet" state; `/shop/basket` empty basket and its way back |
+| `family-wallet-pass-sheet.yaml` | Sara | child profile Add to Wallet entry → pass sheet → "What the pass shows"; never issues a pass |
+
 ### Spec 053 walkthrough stories (scaffolded, not yet run)
 
 | Flow | Persona | What it proves |

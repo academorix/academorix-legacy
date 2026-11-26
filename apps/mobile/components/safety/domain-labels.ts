@@ -20,10 +20,17 @@ export const INCIDENT_KIND_KEYS: Record<IncidentKind, AcademorixMessageKey> = {
   other: "mobile.safety.incidentKind.other",
 };
 
-export const CONSENT_KIND_KEYS: Record<
-  ConsentCenterKind,
-  { labelKey: AcademorixMessageKey; descriptionKey: AcademorixMessageKey }
-> = {
+export interface ConsentWords {
+  labelKey: AcademorixMessageKey;
+  descriptionKey: AcademorixMessageKey;
+}
+
+/**
+ * The consent kinds the phone has words for. A kind the domain adds before its wording is final (a
+ * draft, for example `ai_portrait`) is NOT in this table, so the phone never lists it or reads its
+ * draft sentence to a family: add its entry here and its keys only when the words are approved.
+ */
+export const CONSENT_KIND_KEYS = {
   photo: {
     labelKey: "mobile.safety.consentKind.photo.label",
     descriptionKey: "mobile.safety.consentKind.photo.description",
@@ -60,7 +67,20 @@ export const CONSENT_KIND_KEYS: Record<
     labelKey: "mobile.safety.consentKind.skills_challenges.label",
     descriptionKey: "mobile.safety.consentKind.skills_challenges.description",
   },
-};
+} as const satisfies Partial<Record<ConsentCenterKind, ConsentWords>>;
+
+/** A kind the phone has words for. */
+export type PhoneConsentKind = keyof typeof CONSENT_KIND_KEYS;
+
+/** The words for a kind, or null when the phone has none yet (never guess a label for a draft kind). */
+export function consentWords(kind: ConsentCenterKind): ConsentWords | null {
+  return (CONSENT_KIND_KEYS as Partial<Record<ConsentCenterKind, ConsentWords>>)[kind] ?? null;
+}
+
+/** The domain's kinds, narrowed to the ones with phone words, in the domain's order. */
+export function phoneConsentKinds(all: readonly ConsentCenterKind[]): readonly PhoneConsentKind[] {
+  return all.filter((k): k is PhoneConsentKind => k in CONSENT_KIND_KEYS);
+}
 
 export const AUTONOMY_KEYS: Record<
   AutonomyLevel,

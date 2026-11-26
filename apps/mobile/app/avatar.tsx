@@ -1,4 +1,3 @@
-import { isApiError } from "@academorix/api";
 import { useAthlete, useSaveAthleteAvatar, useSaveMyAvatar } from "@academorix/api/react";
 import {
   AVATAR_BUILDER_STEPS,
@@ -18,17 +17,26 @@ import {
   type Id,
 } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
+import { RadioButtonGroup } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { RoleAvatar } from "@/components/ui/role-avatar";
 import { QueryState } from "@/components/ui/screen";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { ViewSegment } from "@/components/ui/view-segment";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useSignedIn } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -64,10 +72,11 @@ function MyAvatar() {
 }
 
 function AthleteAvatar({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const t = useT();
   const q = useAthlete(athleteId);
   const save = useSaveAthleteAvatar();
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.player")}>
       {(d) => (
         <Builder
           key={d.athlete.id}
@@ -105,6 +114,7 @@ function Builder({
 }) {
   const t = useT();
   const { toast } = useToast();
+  const online = useIsOnline();
   const audience = avatarAudience(role);
   const [draft, setDraft] = useState<AvatarConfig | null>(stored);
   const [saved, setSaved] = useState<AvatarConfig | null>(stored);
@@ -127,10 +137,8 @@ function Builder({
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ label: t("avatar.picker.saved") });
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: isApiError(e) ? e.message : t("avatar.picker.saveFailed"),
+      toastFailure(toast, t("avatar.picker.saveFailed"), e, {
+        fallback: t("mobile.feedback.wentWrong"),
       });
     }
   };
@@ -139,162 +147,173 @@ function Builder({
     o.n ? t(o.label as never, { n: o.n }) : t(o.label as never);
 
   return (
-    <ScrollView
-      {...verticalScrollProps()}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-      testID="avatar.sheet"
-    >
-      <View className="gap-1">
-        <Title>
-          {audience === "athlete"
-            ? t("avatar.builder.childTitle", { name })
-            : t("avatar.builder.title")}
-        </Title>
-        <Text className="font-body text-base text-muted">{t("avatar.builder.body")}</Text>
-      </View>
-
-      <View className="items-center gap-2">
-        <RoleAvatar
-          {...art}
-          avatar={draft}
-          name={t("avatar.builder.preview")}
-          className="size-44"
-          size={176}
-        />
-        {dirty ? (
-          <Text className="font-body text-sm text-muted">{t("avatar.builder.unsaved")}</Text>
-        ) : null}
-      </View>
-
+    <View className="flex-1">
+      <ToneGlow programme={sportKey} height={260} testID="avatar.glow" />
       <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityRole="tablist"
-        accessibilityLabel={t("avatar.builder.steps")}
-        contentContainerClassName="gap-2"
+        {...verticalScrollProps()}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        testID="avatar.sheet"
       >
-        {AVATAR_BUILDER_STEPS.map((s) => {
-          const selected = s === step;
-          return (
-            <Pressable
-              key={s}
-              testID={`avatar.step.${s}`}
-              accessibilityRole="tab"
-              accessibilityLabel={t(`avatar.step.${s}` as never)}
-              accessibilityState={{ selected }}
-              onPress={() => setStep(s)}
-              className={`rounded-full border px-4 py-2 ${
-                selected ? "border-accent bg-accent-soft" : "border-border"
-              }`}
-            >
-              <Text
-                className={`font-body-semibold text-sm ${selected ? "text-foreground" : "text-muted"}`}
-              >
-                {t(`avatar.step.${s}` as never)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+        <Rise index={0} className="gap-1">
+          <Title>
+            {audience === "athlete"
+              ? t("avatar.builder.childTitle", { name: memberText(name) })
+              : t("avatar.builder.title")}
+          </Title>
+          <Text className="font-body text-base text-muted">{t("avatar.builder.body")}</Text>
+        </Rise>
 
-      {step === "outfit" ? (
-        <Text className="font-body text-sm text-muted">
-          {t(audience === "athlete" ? "avatar.outfit.sport" : "avatar.outfit.role")}
-        </Text>
-      ) : null}
+        <Rise index={1} className="items-center gap-2">
+          <RoleAvatar
+            {...art}
+            avatar={draft}
+            name={t("avatar.builder.preview")}
+            className="size-44"
+            size={176}
+          />
+          {dirty ? (
+            <Text className="font-body text-sm text-muted">{t("avatar.builder.unsaved")}</Text>
+          ) : null}
+        </Rise>
 
-      {controls.map((c) => {
-        const value = avatarBuilderValue(c, draft, character);
-        const label = t(`avatar.field.${c.id}` as never);
-        if (c.kind === "switch")
-          return (
-            <View key={c.id} className="flex-row items-center justify-between gap-3">
-              <Text className="flex-1 font-body text-base text-foreground">{label}</Text>
-              <Switch
-                testID={`avatar.${c.id}`}
+        <ViewSegment<AvatarBuilderStep>
+          testID="avatar.steps"
+          accessibilityLabel={t("avatar.builder.steps")}
+          value={step}
+          onChange={setStep}
+          options={AVATAR_BUILDER_STEPS.map((s) => ({
+            value: s,
+            label: t(`avatar.step.${s}` as never),
+            testID: `avatar.step.${s}`,
+          }))}
+        />
+
+        {step === "outfit" ? (
+          <Text className="font-body text-sm text-muted">
+            {t(audience === "athlete" ? "avatar.outfit.sport" : "avatar.outfit.role")}
+          </Text>
+        ) : null}
+
+        {controls.map((c) => {
+          const value = avatarBuilderValue(c, draft, character);
+          const label = t(`avatar.field.${c.id}` as never);
+          if (c.kind === "switch")
+            return (
+              <SwitchRow
+                key={c.id}
+                variant="plain"
+                titleClassName="font-body text-base text-foreground"
+                title={label}
+                switchTestID={`avatar.${c.id}`}
                 accessibilityLabel={label}
-                isDisabled={pending}
-                isSelected={value === "on"}
+                disabled={pending}
+                selected={value === "on"}
                 onSelectedChange={(on) => pick(c, on ? "on" : "off")}
               />
+            );
+          return (
+            <View key={c.id} className="gap-2">
+              <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
+              <RadioButtonGroup
+                accessibilityLabel={label}
+                className="flex-row flex-wrap gap-3"
+                isDisabled={pending}
+                value={value}
+                onValueChange={(v: string) => {
+                  if (v !== value) pick(c, v);
+                }}
+              >
+                {c.options.map((o) => {
+                  const text = optionLabel(o);
+                  return (
+                    <RadioButtonGroup.Item
+                      key={o.id}
+                      testID={`avatar.${c.id}.${o.id}`}
+                      value={o.id}
+                      accessibilityLabel={text}
+                      className="min-h-11 w-[22%] flex-col justify-start gap-1 p-1.5"
+                    >
+                      {({ isSelected }: { isSelected: boolean }) => (
+                        <>
+                          <View className="aspect-square w-full">
+                            <RoleAvatar
+                              {...art}
+                              decorative
+                              avatar={applyAvatarOption(draft, c, o.id)}
+                              season={null}
+                              badge={null}
+                              shape="circle"
+                              className="size-full"
+                              size={64}
+                            />
+                            {isSelected ? (
+                              <View className="absolute end-0 bottom-0 size-6 items-center justify-center rounded-full border border-background bg-foreground">
+                                <Icon as={Check} size={14} color="background" strokeWidth={3} />
+                              </View>
+                            ) : null}
+                          </View>
+                          <Text numberOfLines={1} className="font-body text-xs text-muted">
+                            {text}
+                          </Text>
+                        </>
+                      )}
+                    </RadioButtonGroup.Item>
+                  );
+                })}
+              </RadioButtonGroup>
             </View>
           );
-        return (
-          <View key={c.id} className="gap-2">
-            <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel={label}
-              className="flex-row flex-wrap gap-3"
-            >
-              {c.options.map((o) => {
-                const selected = o.id === value;
-                const text = optionLabel(o);
-                return (
-                  <Pressable
-                    key={o.id}
-                    testID={`avatar.${c.id}.${o.id}`}
-                    accessibilityRole="radio"
-                    accessibilityLabel={text}
-                    accessibilityState={{ selected, checked: selected, disabled: pending }}
-                    disabled={pending}
-                    onPress={() => (selected ? undefined : pick(c, o.id))}
-                    className={`w-[22%] items-center gap-1 rounded-md border p-1.5 ${
-                      selected ? "border-accent bg-accent-soft" : "border-transparent"
-                    }`}
-                  >
-                    <View className="aspect-square w-full">
-                      <RoleAvatar
-                        {...art}
-                        decorative
-                        avatar={applyAvatarOption(draft, c, o.id)}
-                        season={null}
-                        badge={null}
-                        shape="circle"
-                        className="size-full"
-                        size={64}
-                      />
-                      {selected ? (
-                        <View className="absolute end-0 bottom-0 size-6 items-center justify-center rounded-full border border-background bg-foreground">
-                          <Icon as={Check} size={14} color="background" strokeWidth={3} />
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text numberOfLines={1} className="font-body text-xs text-muted">
-                      {text}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
-        );
-      })}
+        })}
 
-      <View className="gap-2">
-        <Button isDisabled={!dirty || pending} onPress={() => void commit(draft)}>
-          <Button.Label>{t("avatar.builder.save")}</Button.Label>
-        </Button>
-        <Button
-          variant="secondary"
-          isDisabled={pending}
-          onPress={() => {
-            void Haptics.selectionAsync();
-            setDraft(randomAvatarConfig(audience, Math.random, draft));
-          }}
-        >
-          <Button.Label>{t("avatar.builder.surprise")}</Button.Label>
-        </Button>
-        {saved ? (
-          <Button variant="ghost" isDisabled={pending} onPress={() => void commit(null)}>
-            <Button.Label>{t("avatar.builder.reset")}</Button.Label>
+        <View className="gap-2">
+          <Button
+            testID="avatar.save"
+            className="min-h-11"
+            isDisabled={!dirty || pending || !online}
+            onPress={() => void commit(draft)}
+          >
+            {pending ? <ButtonSpinner /> : null}
+            <Button.Label>{t("avatar.builder.save")}</Button.Label>
           </Button>
-        ) : null}
-        <Button variant="ghost" onPress={() => router.back()}>
-          <Button.Label>{t("avatar.picker.done")}</Button.Label>
-        </Button>
-      </View>
-    </ScrollView>
+          {!online && (dirty || saved) ? (
+            <Text testID="avatar.offline" className="font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
+          <Button
+            variant="secondary"
+            testID="avatar.surprise"
+            className="min-h-11"
+            isDisabled={pending}
+            onPress={() => {
+              void Haptics.selectionAsync();
+              setDraft(randomAvatarConfig(audience, Math.random, draft));
+            }}
+          >
+            <Button.Label>{t("avatar.builder.surprise")}</Button.Label>
+          </Button>
+          {saved ? (
+            <Button
+              variant="ghost"
+              testID="avatar.reset"
+              className="min-h-11"
+              isDisabled={pending || !online}
+              onPress={() => void commit(null)}
+            >
+              <Button.Label>{t("avatar.builder.reset")}</Button.Label>
+            </Button>
+          ) : null}
+          <Button
+            variant="ghost"
+            testID="avatar.done"
+            className="min-h-11"
+            onPress={() => router.back()}
+          >
+            <Button.Label>{t("avatar.picker.done")}</Button.Label>
+          </Button>
+        </View>
+      </ScrollView>
+    </View>
   );
 }

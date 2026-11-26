@@ -7,28 +7,39 @@ import {
   type VisitorPurpose,
 } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
-import { Button, FieldError, Input, Label, PressableFeedback, TextField } from "heroui-native";
-import { LogOut, UserCheck } from "lucide-react-native";
+import { Button } from "heroui-native";
+import { LogOut } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { useNow } from "@/components/coach/use-now";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
+import { splitName } from "@/components/safety/labels";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { time } from "@/lib/format";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { time, weekdayDayMonth } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useSharedDesk } from "@/lib/shared-desk";
 import { deskActionAllowed } from "@/lib/shared-desk-policy";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
- * Front desk — visitors (M9): today's log, check-in form, check-out. Reading the log needs
- * `reception.use` or `visitors.manage`; writes need `visitors.manage` (the server re-checks).
- * Minimal PII: a display name, never a phone or ID number.
+ * Front desk — visitors (M9; board MobileStaffDesk frame 3): a poster with who is on site, the
+ * check-in form, today's log and check-out. Reading the log needs `reception.use` or
+ * `visitors.manage`; writes need `visitors.manage` (the server re-checks). Minimal PII: a display
+ * name, never a phone or ID number; a visitor wears initials (they have no account or character).
  */
 
 const PURPOSE_LABEL: Record<VisitorPurpose, AcademorixMessageKey> = {
@@ -48,12 +59,14 @@ export default function VisitorsScreen() {
   const canManage = useCan("visitors.manage");
   const allowed = (canUse || canManage) && deskAllows;
   const log = useVisitorLog();
+  const now = useNow(60_000);
 
   if (!allowed)
     return (
       <View className="flex-1 bg-background">
         <Empty
-          icon={UserCheck}
+          illustration="primer-kiosk"
+          testID="visitors.noAccess"
           title={deskAllows ? t("mobile.visitors.noAccessTitle") : t("mobile.sharedDesk.actionOff")}
           description={deskAllows ? t("mobile.visitors.noAccessDescription") : undefined}
         />
@@ -61,11 +74,21 @@ export default function VisitorsScreen() {
     );
 
   return (
-    <Screen onRefresh={() => log.refetch()}>
-      <QueryState query={log}>
+    <Screen onRefresh={() => log.refetch()} testID="visitors.screen">
+      <QueryState query={log} title={t("mobile.queryState.title.visitors")}>
         {(l) => (
           <>
-            {canManage ? <CheckInForm escorts={l.escorts} nextBadge={l.nextBadge} /> : null}
+            <HeroPoster
+              testID="visitors.poster"
+              index={0}
+              eyebrow={weekdayDayMonth(now)}
+              title={t("mobile.visitors.onSite", { count: l.onSite.length })}
+            />
+            {canManage ? (
+              <Rise index={1}>
+                <CheckInForm escorts={l.escorts} nextBadge={l.nextBadge} />
+              </Rise>
+            ) : null}
             <Section title={t("mobile.visitors.onSite", { count: l.onSite.length })}>
               {l.onSite.length ? (
                 <VisitorList rows={l.onSite} canManage={canManage} />
@@ -94,6 +117,7 @@ export default function VisitorsScreen() {
 function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canManage: boolean }) {
   const { t } = useI18n();
   const out = useCheckOutVisitor();
+  const online = useIsOnline();
   const { toast } = useToast();
   const signOut = (v: VisitorView) => {
     Alert.alert(
@@ -110,12 +134,7 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
               {
                 onSuccess: () =>
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-                onError: (e) =>
-                  toast.show({
-                    variant: "danger",
-                    label: t("mobile.visitors.checkOutFailed"),
-                    description: e instanceof Error ? e.message : undefined,
-                  }),
+                onError: (e) => toastFailure(toast, t("mobile.visitors.checkOutFailed"), e),
               },
             );
           },
@@ -124,57 +143,80 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
     );
   };
   return (
-    <View className="overflow-hidden rounded-md border border-border bg-surface">
-      {rows.map((v, i) => {
+    <View className="gap-3">
+      {canManage && !online && rows.some((v) => !v.outAt) ? (
+        <Text className="px-1 font-body text-sm text-muted" testID="visitors.checkOut.offline">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
+      {rows.map((v) => {
         const pending = out.isPending && out.variables?.visitorId === v.id;
+        const { firstName, lastName } = splitName(v.name);
+        const unescorted = v.flags.includes("unescorted_with_minors");
+        const overstay = v.flags.includes("overstay");
+        const canOut = canManage && !v.outAt;
         return (
-          <View
+          <StripeRow
             key={v.id}
             testID={`visitors.row.${v.id}`}
-            className={`min-h-14 flex-row items-center gap-3 px-4 py-2 ${i ? "border-t border-border" : ""}`}
-          >
-            <View className="flex-1 gap-1">
-              <Text className="font-body-semibold text-base text-foreground">{v.name}</Text>
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.visitors.rowDetail", {
-                  badge: v.badge,
-                  host: v.hostName,
-                  area: v.area,
-                  time: time(v.inAt),
-                })}
-              </Text>
-              <View className="flex-row flex-wrap gap-1">
-                {v.outAt ? (
-                  <Pill
-                    label={t("mobile.visitors.signedOut", { time: time(v.outAt) })}
-                    tone="neutral"
-                  />
-                ) : null}
-                {v.flags.includes("unescorted_with_minors") ? (
-                  <Pill label={t("mobile.visitors.flag.unescorted")} tone="danger" />
-                ) : null}
-                {v.flags.includes("overstay") ? (
-                  <Pill label={t("mobile.visitors.flag.overstay")} tone="warning" />
-                ) : null}
-              </View>
-            </View>
-            {canManage && !v.outAt ? (
-              <PressableFeedback
-                testID={`visitors.checkOut.${v.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={t("mobile.visitors.checkOutLabel", { name: v.name })}
-                accessibilityState={{ busy: pending }}
-                isDisabled={pending}
-                onPress={() => signOut(v)}
-                className="min-h-12 flex-row items-center gap-1.5 rounded-md border border-border px-4"
-              >
-                <Icon as={LogOut} mirror size={18} color="foreground" />
-                <Text className="font-body-semibold text-foreground">
-                  {t("mobile.visitors.checkOut")}
-                </Text>
-              </PressableFeedback>
-            ) : null}
-          </View>
+            stripe={false}
+            title={v.name}
+            subtitle={t("mobile.visitors.rowDetail", {
+              badge: v.badge,
+              host: v.hostName,
+              area: v.area,
+              time: time(v.inAt),
+            })}
+            subtitleLines={3}
+            leading={
+              <Face kind="household" size="base" firstName={firstName} lastName={lastName} />
+            }
+            footer={
+              v.outAt || unescorted || overstay || canOut ? (
+                <>
+                  {v.outAt || unescorted || overstay ? (
+                    <View className="flex-row flex-wrap gap-2">
+                      {v.outAt ? (
+                        <Pill
+                          rowHeight
+                          label={t("mobile.visitors.signedOut", { time: time(v.outAt) })}
+                          tone="neutral"
+                        />
+                      ) : null}
+                      {unescorted ? (
+                        <Pill
+                          rowHeight
+                          label={t("mobile.visitors.flag.unescorted")}
+                          tone="danger"
+                        />
+                      ) : null}
+                      {overstay ? (
+                        <Pill rowHeight label={t("mobile.visitors.flag.overstay")} tone="warning" />
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {canOut ? (
+                    <View className="flex-row">
+                      <Button
+                        size="sm"
+                        className="min-h-11"
+                        variant="secondary"
+                        testID={`visitors.checkOut.${v.id}`}
+                        accessibilityLabel={t("mobile.visitors.checkOutLabel", { name: v.name })}
+                        isDisabled={pending || !online}
+                        onPress={() => signOut(v)}
+                      >
+                        <Icon as={LogOut} mirror size={16} />
+                        <Button.Label className="font-body-semibold">
+                          {t("mobile.visitors.checkOut")}
+                        </Button.Label>
+                      </Button>
+                    </View>
+                  ) : null}
+                </>
+              ) : undefined
+            }
+          />
         );
       })}
     </View>
@@ -191,6 +233,7 @@ function CheckInForm({
   const { t } = useI18n();
   const { toast } = useToast();
   const checkIn = useCheckInVisitor();
+  const online = useIsOnline();
   const [name, setName] = useState("");
   const [company, setCompany] = useState("");
   const [hostName, setHostName] = useState("");
@@ -236,12 +279,7 @@ function CheckInForm({
           setTried(false);
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.visitors.checkInFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.visitors.checkInFailed"), e);
         },
       },
     );
@@ -253,86 +291,91 @@ function CheckInForm({
         <Text className="font-body text-sm text-muted">
           {t("mobile.visitors.nextBadge", { badge: nextBadge })}
         </Text>
-        <TextField isInvalid={invalid("name")} isRequired>
-          <Label className="font-body-semibold">{t("mobile.visitors.name")}</Label>
-          <Input testID="visitors.name" value={name} onChangeText={setName} maxLength={60} />
-          {invalid("name") ? <FieldError>{t("mobile.visitors.nameInvalid")}</FieldError> : null}
-        </TextField>
-        <TextField>
-          <Label className="font-body-semibold">{t("mobile.visitors.company")}</Label>
-          <Input
-            testID="visitors.company"
-            value={company}
-            onChangeText={setCompany}
-            maxLength={80}
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.visitors.name")}
+          labelClassName="font-body-semibold"
+          required
+          invalid={invalid("name")}
+          error={t("mobile.visitors.nameInvalid")}
+          testID="visitors.name"
+          value={name}
+          onChangeText={setName}
+          inputProps={{ maxLength: 60 }}
+        />
+        <FormField
+          label={t("mobile.visitors.company")}
+          labelClassName="font-body-semibold"
+          testID="visitors.company"
+          value={company}
+          onChangeText={setCompany}
+          inputProps={{ maxLength: 80 }}
+        />
         <View className="gap-2" accessibilityRole="radiogroup">
           <Text className="font-body-semibold text-sm text-foreground">
             {t("mobile.visitors.purpose")}
           </Text>
           <View className="flex-row flex-wrap gap-2">
-            {VISITOR_PURPOSES.map((p) => {
-              const on = p.code === purpose;
-              return (
-                <PressableFeedback
-                  key={p.code}
-                  testID={`visitors.purpose.${p.code}`}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={t(PURPOSE_LABEL[p.code])}
-                  onPress={() => {
-                    void Haptics.selectionAsync();
-                    setPurpose(p.code);
-                    setEscort(null);
-                  }}
-                  className={`min-h-11 justify-center rounded-md border px-3 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-                >
-                  <Text className="font-body-semibold text-sm text-foreground">
-                    {t(PURPOSE_LABEL[p.code])}
-                  </Text>
-                </PressableFeedback>
-              );
-            })}
+            {VISITOR_PURPOSES.map((p) => (
+              <ChoiceChip
+                key={p.code}
+                testID={`visitors.purpose.${p.code}`}
+                label={t(PURPOSE_LABEL[p.code])}
+                selected={p.code === purpose}
+                onPress={() => {
+                  setPurpose(p.code);
+                  setEscort(null);
+                }}
+              />
+            ))}
           </View>
         </View>
-        <TextField isInvalid={invalid("hostName")} isRequired>
-          <Label className="font-body-semibold">{t("mobile.visitors.host")}</Label>
-          <Input testID="visitors.host" value={hostName} onChangeText={setHostName} />
-          {invalid("hostName") ? <FieldError>{t("mobile.visitors.hostInvalid")}</FieldError> : null}
-        </TextField>
-        <TextField isInvalid={invalid("area")} isRequired>
-          <Label className="font-body-semibold">{t("mobile.visitors.area")}</Label>
-          <Input testID="visitors.area" value={area} onChangeText={setArea} />
-          {invalid("area") ? <FieldError>{t("mobile.visitors.areaInvalid")}</FieldError> : null}
-        </TextField>
+        <FormField
+          label={t("mobile.visitors.host")}
+          labelClassName="font-body-semibold"
+          required
+          invalid={invalid("hostName")}
+          error={t("mobile.visitors.hostInvalid")}
+          testID="visitors.host"
+          value={hostName}
+          onChangeText={setHostName}
+        />
+        <FormField
+          label={t("mobile.visitors.area")}
+          labelClassName="font-body-semibold"
+          required
+          invalid={invalid("area")}
+          error={t("mobile.visitors.areaInvalid")}
+          testID="visitors.area"
+          value={area}
+          onChangeText={setArea}
+        />
         {nearMinors ? (
           <View className="gap-2">
             <Text className="font-body-semibold text-sm text-foreground">
               {t("mobile.visitors.escort")}
             </Text>
             <Text className="font-body text-xs text-muted">{t("mobile.visitors.escortHint")}</Text>
-            <View className="flex-row flex-wrap gap-2">
-              {escorts.map((e) => {
-                const on = escort === e.userId;
-                return (
-                  <PressableFeedback
+            {escorts.length === 0 ? (
+              <Empty
+                compact
+                pictogram="coach"
+                testID="visitors.escort.empty"
+                title={t("mobile.desk.state.noEscortsTitle")}
+                description={t("mobile.desk.state.noEscortsDescription")}
+              />
+            ) : (
+              <View className="flex-row flex-wrap gap-2">
+                {escorts.map((e) => (
+                  <ChoiceChip
                     key={e.userId}
                     testID={`visitors.escort.${e.userId}`}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected: on }}
-                    accessibilityLabel={t("mobile.visitors.escortLabel", { name: e.name })}
-                    onPress={() => {
-                      void Haptics.selectionAsync();
-                      setEscort(on ? null : e.userId);
-                    }}
-                    className={`min-h-11 justify-center rounded-md border px-3 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-                  >
-                    <Text className="font-body-semibold text-sm text-foreground">{e.name}</Text>
-                  </PressableFeedback>
-                );
-              })}
-            </View>
+                    label={e.name}
+                    selected={escort === e.userId}
+                    onPress={() => setEscort(escort === e.userId ? null : e.userId)}
+                  />
+                ))}
+              </View>
+            )}
             {tried && needsEscort ? (
               <Text className="font-body text-sm text-danger">
                 {t("mobile.visitors.escortRequired")}
@@ -340,11 +383,16 @@ function CheckInForm({
             ) : null}
           </View>
         ) : null}
+        {!online ? (
+          <Text className="font-body text-sm text-muted" testID="visitors.offline">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
         <Button
           testID="visitors.submit"
           size="lg"
           accessibilityLabel={t("mobile.visitors.checkIn")}
-          isDisabled={checkIn.isPending}
+          isDisabled={checkIn.isPending || !online}
           onPress={submit}
         >
           <Button.Label>

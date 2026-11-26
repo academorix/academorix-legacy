@@ -1,17 +1,19 @@
 import type { GuardianView } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
+import { Button, LinkButton } from "heroui-native";
 import { Mail, Phone } from "lucide-react-native";
 import { Fragment } from "react";
-import { Linking, Pressable, Text, View } from "react-native";
+import { Linking, Text, View } from "react-native";
 
-import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 
 import { channelLabel, RELATIONSHIP_KEY } from "./labels";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /**
  * Guardians in contact order (primary first) with relationship, payer, pick-up permission and
@@ -71,12 +73,19 @@ function GuardianRow({
   ]
     .filter(Boolean)
     .join(" · ");
-  const prefs = `${g.communication.channels.map((c) => channelLabel(t, c)).join(", ")} · ${t(g.communication.language === "ar" ? "console.signup.language.ar" : "console.signup.language.en")}`;
+  const prefs = `${g.communication.channels.map((c) => channelLabel(t, c)).join(", ")} · ${t(
+    g.communication.language === "ar"
+      ? "console.signup.language.ar"
+      : g.communication.language === "ru"
+        ? "console.signup.language.ru"
+        : "console.signup.language.en",
+  )}`;
   return (
     <View className="gap-2 px-4 py-3">
       <View className="flex-row items-center gap-3">
-        <Avatar
-          role="guardian"
+        <Face
+          kind="guardian"
+          size="base"
           firstName={g.user.firstName}
           lastName={g.user.lastName}
           seed={g.userId}
@@ -90,6 +99,7 @@ function GuardianRow({
         </View>
         {!isMe && g.user.phone ? (
           <ContactButton
+            testID={`player.guardian.${g.userId}.call`}
             icon={Phone}
             label={t("mobile.athleteProfile.guardians.call", { name })}
             onPress={() => void Linking.openURL(`tel:${g.user.phone!.replace(/\s+/g, "")}`)}
@@ -97,6 +107,7 @@ function GuardianRow({
         ) : null}
         {!isMe ? (
           <ContactButton
+            testID={`player.guardian.${g.userId}.email`}
             icon={Mail}
             label={t("mobile.athleteProfile.guardians.email", { name })}
             onPress={() => void Linking.openURL(`mailto:${g.user.email}`)}
@@ -114,7 +125,9 @@ function GuardianRow({
         )}
       </View>
       {g.custodyNote ? (
-        <Text className="ps-[52px] font-body text-sm text-foreground">{g.custodyNote}</Text>
+        <Text className="ps-[52px] font-body text-sm text-foreground">
+          {memberText(g.custodyNote)}
+        </Text>
       ) : null}
       {isMe ? (
         <View className="flex-row items-center justify-between gap-3 ps-[52px]">
@@ -122,18 +135,20 @@ function GuardianRow({
             {t("mobile.athleteProfile.guardians.reachMe", { prefs })}
           </Text>
           {canEditPreferences ? (
-            <Pressable
-              accessibilityRole="button"
+            <LinkButton
+              size="sm"
+              testID={`player.guardian.${athleteId}.editPrefs`}
               accessibilityLabel={t("mobile.athleteProfile.guardians.editPrefs")}
               hitSlop={8}
+              className="h-auto min-h-11 px-0"
               onPress={() =>
                 router.push({ pathname: "/contact-preferences/[athleteId]", params: { athleteId } })
               }
             >
-              <Text className="font-body-semibold text-sm text-link">
+              <LinkButton.Label className="font-body-semibold text-sm text-link">
                 {t("mobile.athleteProfile.guardians.edit")}
-              </Text>
-            </Pressable>
+              </LinkButton.Label>
+            </LinkButton>
           ) : null}
         </View>
       ) : null}
@@ -145,20 +160,24 @@ function ContactButton({
   icon,
   label,
   onPress,
+  testID,
 }: {
   icon: typeof Phone;
   label: string;
   onPress: () => void;
+  testID: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Button
+      isIconOnly
+      size="sm"
+      variant="secondary"
+      testID={testID}
       accessibilityLabel={label}
-      hitSlop={6}
       onPress={onPress}
-      className="size-10 items-center justify-center rounded-full border border-border bg-surface-secondary"
+      className="size-11"
     >
       <Icon as={icon} size={18} color="foreground" />
-    </Pressable>
+    </Button>
   );
 }

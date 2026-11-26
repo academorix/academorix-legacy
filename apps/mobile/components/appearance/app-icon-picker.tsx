@@ -1,5 +1,4 @@
 import { useTrack } from "@academorix/analytics/native";
-import { isApiError } from "@academorix/api";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { APP_ICON_VARIANTS, type AppIconVariant } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
@@ -9,9 +8,10 @@ import { Platform, Text, View } from "react-native";
 
 import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
-import { applyAppIcon, appIconNative, readAppliedIcon } from "@/lib/app-icon";
+import { applyAppIcon, appIconNative, readCurrentIcon } from "@/lib/app-icon";
 import { secureKV } from "@/lib/appearance";
 import { useI18n } from "@/lib/i18n";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 
 /*
@@ -26,7 +26,7 @@ export function AppIconPicker() {
   const save = useSaveSetting();
   const track = useTrack();
   const { toast } = useToast();
-  const [applied, setApplied] = useState<AppIconVariant>(() => readAppliedIcon(secureKV));
+  const [applied, setApplied] = useState<AppIconVariant>(() => readCurrentIcon(secureKV));
   const entry = settings.data?.entries.find((e) => e.key === "appearance.appIcon");
   if (!appIconNative.supported || !entry?.editable) return null;
 
@@ -41,16 +41,12 @@ export function AppIconPicker() {
       },
       {
         onSuccess: async () => {
-          await applyAppIcon(secureKV, variant);
+          await applyAppIcon(secureKV, variant, undefined, Platform.OS === "android");
           setApplied(variant);
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           track("app_icon_changed", { variant, source: "member" });
         },
-        onError: (e) =>
-          toast.show({
-            variant: "danger",
-            label: isApiError(e) ? e.message : t("settings.fw.loadError"),
-          }),
+        onError: (e) => toastFailure(toast, t("settings.fw.loadError"), e),
       },
     );
   };

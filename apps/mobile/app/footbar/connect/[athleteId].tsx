@@ -9,7 +9,7 @@ import * as Haptics from "@/lib/haptics";
 import * as Linking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import { Activity, Clock, ShieldCheck, Trash2, Watch } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View, type ViewProps } from "react-native";
@@ -20,7 +20,10 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryPending, usePullRefresh } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { FormError } from "@/components/ui/form-field";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");
@@ -38,11 +41,13 @@ export default function FootbarConnectSheet() {
   const connect = useConnectFootbar();
   const confirm = useConfirmFootbarConnect();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refresh = usePullRefresh(() => status.refetch());
 
-  if (!status.data) return <QueryPending query={status} rows={3} />;
+  if (!status.data)
+    return <QueryPending query={status} rows={3} title={t("mobile.queryState.title.wearables")} />;
   const v = status.data;
   const first = v.athleteName.split(" ")[0] ?? v.athleteName;
   const busy = connect.isPending || confirm.isPending;
@@ -117,49 +122,36 @@ export default function FootbarConnectSheet() {
 
       {v.canConnect ? (
         <ListGroup className="rounded-md">
-          <ListGroup.Item
-            accessibilityRole="switch"
-            accessibilityLabel={t("mobile.footbar.connect.agreeA11y", {
-              name: first,
-              academy: v.academyName,
-            })}
-            accessibilityState={{ checked: agreed }}
-            onPress={() => {
+          <SwitchRow
+            testID="footbar.connect.agree"
+            switchTestID="footbar.connect.switch"
+            title={t("mobile.footbar.connect.agreeTitle", { name: first })}
+            description={t("mobile.footbar.connect.agreeDesc")}
+            selected={agreed}
+            onRowPress={() => {
               void Haptics.selectionAsync();
               setAgreed((a) => !a);
             }}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.footbar.connect.agreeTitle", { name: first })}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.footbar.connect.agreeDesc")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Switch
-                isSelected={agreed}
-                onSelectedChange={setAgreed}
-                accessibilityLabel={t("mobile.footbar.connect.consentSwitch")}
-              />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
+            onSelectedChange={setAgreed}
+            rowAccessibilityLabel={t("mobile.footbar.connect.agreeA11y", {
+              name: first,
+              academy: v.academyName,
+            })}
+            accessibilityLabel={t("mobile.footbar.connect.consentSwitch")}
+          />
         </ListGroup>
       ) : (
         <Text className="font-body text-sm text-muted">{v.blockedReason}</Text>
       )}
 
-      {error ? (
-        <TextField isInvalid>
-          <FieldError>{error}</FieldError>
-        </TextField>
-      ) : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       {v.canConnect ? (
         <Button
           size="lg"
-          isDisabled={busy}
+          testID="footbar.connect.continue"
+          className="min-h-11"
+          isDisabled={busy || !online}
           onPress={() => void submit()}
           accessibilityLabel={t("mobile.footbar.connect.continue")}
           accessibilityHint={agreed ? undefined : t("mobile.footbar.connect.continueHint")}
@@ -169,6 +161,12 @@ export default function FootbarConnectSheet() {
             {busy ? t("mobile.footbar.connect.connecting") : t("mobile.footbar.connect.continue")}
           </Button.Label>
         </Button>
+      ) : null}
+
+      {v.canConnect && !online ? (
+        <Text testID="footbar.connect.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
       ) : null}
 
       <View className="flex-row items-center justify-center gap-1.5">

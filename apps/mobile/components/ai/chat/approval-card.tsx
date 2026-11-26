@@ -1,11 +1,11 @@
 import type { ApprovalView } from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
 import { Button } from "heroui-native";
-import { ShieldCheck } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { AiPanel } from "@/components/ai/ai-panel";
+import { AiStatus } from "@/components/ui/ai-status";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { DataNum } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
@@ -39,22 +39,17 @@ export function ApprovalCard({
   const p = approval.preview;
   const sending = approval.pending;
   return (
-    <View
-      accessibilityState={{ busy: sending !== null }}
-      className="gap-3 rounded-md border border-border bg-surface p-4"
-    >
-      <View className="flex-row items-start gap-2">
-        <View className="pt-0.5">
-          <Icon as={ShieldCheck} size={18} color="muted" />
+    <AiPanel testID="ai-approval" accessibilityState={{ busy: sending !== null }}>
+      <View className="gap-1.5">
+        <View className="self-start">
+          <AiStatus state="needsApproval" />
         </View>
-        <View className="flex-1 gap-0.5">
-          <Text className="font-body-semibold text-xs text-muted">
-            {t("mobile.ai.approval.label")} · {t(toolKey(approval.tool))}
-          </Text>
-          <Text accessibilityRole="header" className="font-body-semibold text-base text-foreground">
-            {p.title}
-          </Text>
-        </View>
+        <Text className="font-body-semibold text-xs text-muted">
+          {t("mobile.ai.approval.label")} · {t(toolKey(approval.tool))}
+        </Text>
+        <Text accessibilityRole="header" className="font-body-semibold text-base text-foreground">
+          {p.title}
+        </Text>
       </View>
       {p.lines.length ? (
         <View accessibilityRole="list" className="gap-1">
@@ -92,6 +87,7 @@ export function ApprovalCard({
           size="md"
           isDisabled={sending !== null}
           accessibilityLabel={t("mobile.ai.approval.approveA11y", { title: p.title })}
+          testID="ai-approval-approve"
           onPress={() => {
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             onPress("approve");
@@ -124,6 +120,7 @@ export function ApprovalCard({
           variant="ghost"
           isDisabled={sending !== null}
           accessibilityLabel={t("mobile.ai.approval.cancelA11y", { title: p.title })}
+          testID="ai-approval-cancel"
           onPress={() => {
             void Haptics.selectionAsync();
             onPress("deny");
@@ -134,6 +131,6 @@ export function ApprovalCard({
           </Button.Label>
         </Button>
       </View>
-    </View>
+    </AiPanel>
   );
 }

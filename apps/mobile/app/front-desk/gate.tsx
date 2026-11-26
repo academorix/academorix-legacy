@@ -8,18 +8,23 @@ import {
 import { inDeskBranch } from "@academorix/domain";
 import { useActiveScope, useCan } from "@academorix/tenancy";
 import * as Haptics from "@/lib/haptics";
-import { Button, PressableFeedback } from "heroui-native";
-import { DoorOpen, Nfc, QrCode } from "lucide-react-native";
+import { Button } from "heroui-native";
+import { ToggleButton, ToggleButtonGroup } from "heroui-native-pro";
+import { Nfc, QrCode } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Platform, Text, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { DeskBranchPicker } from "@/components/front-desk/desk-branch-picker";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { SuccessTick } from "@/components/ui/success-tick";
 import { QrScanner } from "@/components/safety/qr-scanner";
+import { useIsOnline } from "@/lib/connectivity";
 import {
   credentialUid,
   OUTCOME,
@@ -54,11 +59,14 @@ export default function GateCheckInScreen() {
   const { selectable } = useActiveScope();
   const desk = useDeskBranch(selectable, allowed);
   const checkIn = useGateCheckIn();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [picked, setPicked] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [reading, setReading] = useState(false);
   const [last, setLast] = useState<GateCheckInResult | null>(null);
+  // Counts reads, so the tick draws again for each fresh check-in.
+  const [reads, setReads] = useState(0);
   const nfc = canReadNfc();
   const feedback = useEffectiveSettings("user").data?.entries.find(
     (e) => e.key === "frontDesk.scanner.feedback",
@@ -81,13 +89,14 @@ export default function GateCheckInScreen() {
 
   if (!allowed)
     return (
-      <View className="flex-1 bg-background">
-        <Empty
-          icon={DoorOpen}
-          title={t("mobile.frontDesk.noAccessTitle")}
-          description={t("mobile.frontDesk.noAccessDescription")}
-        />
-      </View>
+      <MessageScreen
+        shell="plain"
+        calm
+        illustration="primer-kiosk"
+        testID="gate.noAccess"
+        title={t("mobile.frontDesk.noAccessTitle")}
+        description={t("mobile.frontDesk.noAccessDescription")}
+      />
     );
 
   const submit = (gateId: string, raw: string) => {
@@ -102,15 +111,12 @@ export default function GateCheckInScreen() {
       {
         onSuccess: (r) => {
           setLast(r);
+          setReads((n) => n + 1);
           buzz(outcomeSound(r.outcome));
         },
         onError: (e) => {
           buzz("error");
-          toast.show({
-            variant: "danger",
-            label: t("mobile.frontDesk.checkInFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.frontDesk.checkInFailed"), e, { haptic: false });
         },
       },
     );
@@ -123,11 +129,7 @@ export default function GateCheckInScreen() {
       if (uid) submit(gateId, uid);
     } catch (e) {
       buzz("error");
-      toast.show({
-        variant: "danger",
-        label: t("mobile.gate.nfcFailed"),
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastFailure(toast, t("mobile.gate.nfcFailed"), e, { haptic: false });
     } finally {
       setReading(false);
     }
@@ -136,7 +138,7 @@ export default function GateCheckInScreen() {
   return (
     <Screen onRefresh={() => gates.refetch()}>
       <DeskBranchPicker desk={desk} />
-      <QueryState query={gates}>
+      <QueryState query={gates} title={t("mobile.queryState.title.gates")}>
         {(all) => {
           // A branch without a gate of its own still offers the academy's, so a tap is never stuck.
           const mine = all.filter((g) => inDeskBranch(g.scopePath, desk.branch?.path));
@@ -144,7 +146,9 @@ export default function GateCheckInScreen() {
           if (!list.length)
             return (
               <Empty
-                icon={DoorOpen}
+                calm
+                illustration="primer-kiosk"
+                testID="gate.noGates"
                 title={t("mobile.gate.noGatesTitle")}
                 description={t("mobile.gate.noGatesDescription")}
               />
@@ -156,29 +160,37 @@ export default function GateCheckInScreen() {
             <>
               {list.length > 1 ? (
                 <Section title={t("mobile.gate.gate")}>
-                  <View accessibilityRole="tablist" className="flex-row flex-wrap gap-2">
-                    {list.map((g) => {
-                      const on = g.id === gate.id;
-                      return (
-                        <PressableFeedback
-                          key={g.id}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected: on }}
-                          accessibilityLabel={g.label}
-                          onPress={() => {
-                            void Haptics.selectionAsync();
-                            setPicked(g.id);
-                            setLast(null);
-                          }}
-                          className={`rounded-md border px-3 py-2 ${on ? "border-accent bg-accent-soft" : "border-border bg-surface"}`}
-                        >
-                          <Text className="font-body-semibold text-sm text-foreground">
-                            {g.label}
-                          </Text>
-                        </PressableFeedback>
-                      );
-                    })}
-                  </View>
+                  <ToggleButtonGroup
+                    selectionMode="single"
+                    isDetached
+                    disallowEmptySelection
+                    selectedKeys={[gate.id]}
+                    onSelectionChange={(keys: Iterable<unknown>) => {
+                      const next = [...keys][0];
+                      if (next === undefined || String(next) === gate.id) return;
+                      void Haptics.selectionAsync();
+                      setPicked(String(next));
+                      setLast(null);
+                    }}
+                    accessibilityRole="tablist"
+                    className="flex-row flex-wrap gap-2"
+                  >
+                    {list.map((g) => (
+                      <ToggleButton
+                        key={g.id}
+                        id={g.id}
+                        testID={`gate.pick.${g.id}`}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: g.id === gate.id }}
+                        accessibilityLabel={g.label}
+                        className="min-h-11"
+                      >
+                        <ToggleButton.Label className="font-body-semibold text-sm">
+                          {g.label}
+                        </ToggleButton.Label>
+                      </ToggleButton>
+                    ))}
+                  </ToggleButtonGroup>
                 </Section>
               ) : null}
 
@@ -187,8 +199,9 @@ export default function GateCheckInScreen() {
                 {nfc ? (
                   <>
                     <Button
+                      testID="gate.tap"
                       size="lg"
-                      isDisabled={busy}
+                      isDisabled={busy || !online}
                       accessibilityLabel={t("mobile.gate.tapBand")}
                       onPress={() => void tap(gate.id)}
                     >
@@ -201,6 +214,7 @@ export default function GateCheckInScreen() {
                     </Button>
                     {reading && Platform.OS === "android" ? (
                       <Button
+                        testID="gate.stopReading"
                         variant="ghost"
                         accessibilityLabel={t("mobile.gate.stopReading")}
                         onPress={() => void cancelNfcRead()}
@@ -213,9 +227,10 @@ export default function GateCheckInScreen() {
                   <Text className="font-body text-sm text-muted">{t("mobile.gate.noNfc")}</Text>
                 )}
                 <Button
+                  testID="gate.scanQr"
                   size="lg"
                   variant={nfc ? "secondary" : "primary"}
-                  isDisabled={busy}
+                  isDisabled={busy || !online}
                   accessibilityLabel={t("mobile.gate.scanQr")}
                   onPress={() => setScanning(true)}
                 >
@@ -224,12 +239,23 @@ export default function GateCheckInScreen() {
                     {t("mobile.gate.scanQr")}
                   </Button.Label>
                 </Button>
+                {!online ? (
+                  <Text className="font-body text-sm text-muted" testID="gate.offline">
+                    {t("mobile.offline.needsConnection")}
+                  </Text>
+                ) : null}
               </Card>
 
               {last && outcome ? (
-                <View accessibilityLiveRegion="polite">
+                <View accessibilityLiveRegion="polite" testID="gate.result">
                   <Card className="gap-2">
-                    <Pill label={t(outcome.label)} tone={outcome.tone} />
+                    <View className="flex-row items-center gap-3">
+                      {/* The tick only for a fresh check-in; every outcome also has its word. */}
+                      {last.outcome === "checked_in" ? (
+                        <SuccessTick key={reads} size={24} label={t(outcome.label)} />
+                      ) : null}
+                      <Pill label={t(outcome.label)} tone={outcome.tone} />
+                    </View>
                     <Text className="font-body text-sm text-muted">
                       {t(
                         last.holderKind === "staff"

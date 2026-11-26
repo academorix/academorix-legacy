@@ -2,7 +2,7 @@ import { avatarRoleForAny } from "@academorix/domain";
 import { router, type Stack } from "expo-router";
 import type { ComponentProps } from "react";
 import { useThemeColor } from "heroui-native";
-import { Platform, Pressable, View } from "react-native";
+import { Platform, View } from "react-native";
 
 import { useScript, useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
@@ -11,6 +11,7 @@ import { scriptFonts } from "@/lib/typography";
 
 import { AssistantButton } from "./ai/assistant-button";
 import { Avatar } from "./ui/avatar";
+import { PressableScale } from "./ui/press";
 import { StaffAvatar } from "./ui/staff-avatar";
 
 type StackOptions = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
@@ -53,12 +54,6 @@ export function useTabHeaderOptions(): StackOptions {
 }
 
 /**
- * Home tabs draw their own header — the academy lockup (components/brand/academy-header) —
- * so the native bar is hidden rather than left as an empty large title.
- */
-export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
-
-/**
  * Header avatar → profile switcher sheet (roles, academy, sign out). In a staff persona it shows
  * the member's own approved official photo in this academy, else their character (never the
  * sign-in picture); in the family or athlete app, never an official photo.
@@ -76,7 +71,7 @@ export function ProfileAvatarButton() {
     avatar: me.user.avatar,
   };
   return (
-    <Pressable
+    <PressableScale
       testID="header.profile"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.shell.switchProfile")}
@@ -88,7 +83,7 @@ export function ProfileAvatarButton() {
       ) : (
         <Avatar {...person} photoUrl={me.user.avatarUrl} />
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

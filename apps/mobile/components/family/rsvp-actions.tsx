@@ -1,4 +1,4 @@
-import type { Id, Rsvp, RsvpStatus, ScheduledEvent } from "@academorix/domain";
+import type { Id, Rsvp, RsvpStatus } from "@academorix/domain";
 import { canTransitionRsvp } from "@academorix/domain";
 import { Button } from "heroui-native";
 import { Check } from "lucide-react-native";
@@ -10,16 +10,14 @@ import { Pill } from "@/components/ui/pill";
 import { Icon } from "@/components/ui/icon";
 import { useI18n } from "@/lib/i18n";
 
+import { rsvpOpen } from "./rsvp-open";
 import { useRsvpAction } from "./use-rsvp-action";
 
 type RsvpRow = Pick<Rsvp, "athleteId" | "status" | "version"> & {
   athlete: { firstName: string; lastName: string };
 };
 
-/** RSVPs are open while the event is scheduled and hasn't started (the server re-checks). */
-export function rsvpOpen(event: Pick<ScheduledEvent, "status" | "startsAt">): boolean {
-  return event.status === "scheduled" && new Date(event.startsAt).getTime() > Date.now();
-}
+export { rsvpOpen };
 
 /**
  * The RSVP buttons for one invitation, following the state machine:
@@ -111,7 +109,7 @@ export function RsvpActions({
               size={size}
               variant={emphasis === "primary" ? "primary" : "secondary"}
               isDisabled={busy}
-              className="flex-1"
+              className="min-h-11 flex-1"
               testID={`home.rsvp.going.${eventId}`}
               accessibilityLabel={t("mobile.family.rsvp.markGoingA11y", { who: whoKind, name })}
               onPress={() => send("confirmed")}
@@ -124,7 +122,7 @@ export function RsvpActions({
           ) : null}
           {canDecline ? (
             <MorphConfirmButton
-              className="flex-1"
+              className="min-h-11 flex-1"
               testID={`home.rsvp.notGoing.${eventId}`}
               tone={declineTo === "cancelled" ? "danger" : "neutral"}
               direction="top"

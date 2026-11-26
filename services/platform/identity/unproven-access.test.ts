@@ -1,14 +1,23 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 import { toPublicId } from "@academorix/db";
 import { identity } from "~encore/clients";
 
+import { envConfig } from "../../lib/env-config";
 import { testSlug } from "../../lib/testing";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry } from "./mailer";
-import { SIGNUP_NONCE_COOKIE } from "./unproven-access";
+import { clickVerificationLink } from "./testing";
+import {
+  clearOwnVerificationForToken,
+  consumeSignupNonce,
+  hs256Payload,
+  markOwnVerification,
+  noncesFromCookie,
+  signupNonceCookieName,
+} from "./unproven-access";
 
 /*
  * Pre-account takeover (ACA-2170). Sign-up is open in every environment, so an attacker can
@@ -76,13 +85,13 @@ const signsIn = async (address: string, password: string): Promise<boolean> =>
 
 /** The `name=value` pair of the nonce cookie a password sign-up set (what the browser stores). */
 const cookieOf = (r: { setCookie: string }): string => {
-  expect(r.setCookie.startsWith(`${SIGNUP_NONCE_COOKIE}=`)).toBe(true);
+  expect(r.setCookie.startsWith(`${signupNonceCookieName()}=`)).toBe(true);
   return r.setCookie.split(";")[0]!;
 };
 
 /** Did a sign-up set a nonce cookie? (Otherwise only the harmless expired one.) */
 const setsNonce = (r: { setCookie: string }): boolean =>
-  r.setCookie.startsWith(`${SIGNUP_NONCE_COOKIE}=`);
+  r.setCookie.startsWith(`${signupNonceCookieName()}=`);
 
 /** The attacker's move: the victim's address, the attacker's password. Unverified. Returns the attacker's cookie. */
 async function attackerRegisters(address: string, password: string): Promise<string> {
@@ -106,11 +115,7 @@ async function openLastLink(address: string): Promise<void> {
  * it holds (or none). Better Auth then has a request to read the nonce cookie from; a direct
  * `auth.api` call has none (that is our own server code, never a click).
  */
-async function clickLastLink(address: string, cookie?: string): Promise<Response> {
-  const entry = devOutboxEntry(address);
-  expect(entry?.kind).toBe("verify_email");
-  return getAuth().handler(new Request(entry!.url, { headers: cookie ? { cookie } : {} }));
-}
+const clickLastLink = clickVerificationLink;
 
 const marksFor = async (address: string): Promise<number> =>
   (
@@ -290,11 +295,13 @@ describe("a legitimate sign-up still works", () => {
   it("signing up twice with the same password keeps it (a double submit)", async () => {
     const address = email("double");
     const password = throwaway("owner");
-    const cookie = cookieOf(await register(address, password));
-    // The second submit sets no new cookie (it created no credential); the first still works.
-    expect(setsNonce(await register(address, password))).toBe(false);
+    const first = cookieOf(await register(address, password));
+    // The second submit (the same password: it made the credential) gets a fresh real nonce that
+    // replaces the first, so the browser's latest cookie is the one that works.
+    const second = cookieOf(await register(address, password));
+    expect(second).not.toBe(first);
     expect(await credentialCount(address)).toBe(1);
-    await clickLastLink(address, cookie);
+    await clickLastLink(address, second);
     expect(await signsIn(address, password)).toBe(true);
   });
 });
@@ -335,7 +342,8 @@ describe("only a click from the browser that made the credential keeps the passw
     const address = email("cookie");
     const r = await register(address, throwaway("owner"));
     const attrs = r.setCookie.split(";").map((p) => p.trim());
-    expect(attrs[0]).toMatch(new RegExp(`^${SIGNUP_NONCE_COOKIE}=[A-Za-z0-9_-]{43}$`));
+    expect(attrs[0]).toMatch(new RegExp(`^${signupNonceCookieName()}=[A-Za-z0-9_-]{43}$`));
+    expect(signupNonceCookieName()).toMatch(/^academorix-signup-nonce-[a-z0-9-]+$/);
     expect(attrs).toEqual(expect.arrayContaining(["HttpOnly", "SameSite=Lax", "Path=/"]));
     expect(attrs.some((a) => a.startsWith("Max-Age=86400"))).toBe(true);
     const nonce = attrs[0]!.split("=")[1]!;
@@ -403,7 +411,7 @@ describe("only a click from the browser that made the credential keeps the passw
 
     const forged = email("forged-cookie");
     await register(forged, password);
-    await clickLastLink(forged, `${SIGNUP_NONCE_COOKIE}=${"A".repeat(43)}`);
+    await clickLastLink(forged, `${signupNonceCookieName()}=${"A".repeat(43)}`);
     expect(await credentialCount(forged)).toBe(0);
   });
 
@@ -411,8 +419,9 @@ describe("only a click from the browser that made the credential keeps the passw
     const address = email("repeat-click");
     const attacker = throwaway("attacker");
     await attackerRegisters(address, attacker);
-    // Signing up again with the same password mails a new link and sets no cookie.
-    expect(setsNonce(await register(address, attacker))).toBe(false);
+    // Signing up again with the same password mails a new link (the attacker, who made the
+    // credential, gets a fresh nonce; the victim has none).
+    expect(setsNonce(await register(address, attacker))).toBe(true);
     expect(await credentialCount(address)).toBe(1);
 
     await clickLastLink(address); // the victim
@@ -512,5 +521,108 @@ describe("an invite purges an unverified account even when it already has a pers
     });
 
     expect(await credentialCount(address)).toBe(0);
+  });
+});
+
+describe("Better Auth's own sign-up route is closed to HTTP callers", () => {
+  const base = () => envConfig().apiBaseUrl.replace(/\/$/, "");
+
+  it("POST /auth/sign-up/email over HTTP is refused (it skips Turnstile, the ceiling and the nonce)", async () => {
+    const address = email("bypass");
+    const res = await getAuth().handler(
+      new Request(`${base()}/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3200" },
+        body: JSON.stringify({
+          email: address,
+          name: "Mallory Attacker",
+          password: throwaway("attacker"),
+        }),
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: "IDENTITY_SIGN_UP_USE_SIGNUP_ACCOUNT" });
+    expect(await userOf(address)).toBeNull();
+  });
+
+  it("the same without an Origin (a script) is refused too, and server-side calls still work", async () => {
+    const address = email("bypass-script");
+    const res = await getAuth().handler(
+      new Request(`${base()}/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: address, name: "M A", password: throwaway("attacker") }),
+      }),
+    );
+    expect(res.status).toBe(403);
+    expect(await userOf(address)).toBeNull();
+    // registerAccount / createUser call it with no request: that path is the one that works.
+    const ok = email("server-side");
+    await register(ok, throwaway("owner"));
+    expect(await userOf(ok)).not.toBeNull();
+  });
+});
+
+describe("a verification with no request writes no mark", () => {
+  it("a direct server-side verifyEmail call purges the password (there is no browser to prove)", async () => {
+    const address = email("no-request");
+    const password = throwaway("owner");
+    await register(address, password);
+    const token = new URL(devOutboxEntry(address)!.url).searchParams.get("token")!;
+    await getAuth().api.verifyEmail({ query: { token } });
+    expect((await userOf(address))?.emailVerified).toBe(true);
+    expect(await credentialCount(address)).toBe(0);
+    expect(await signsIn(address, password)).toBe(false);
+  });
+});
+
+describe("the mark is cleared only for a signed token", () => {
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
+  const sign = (payload: unknown, secret: string, alg = "HS256") => {
+    const head = `${b64({ alg, typ: "JWT" })}.${b64(payload)}`;
+    return `${head}.${createHmac("sha256", secret).update(head).digest("base64url")}`;
+  };
+  const SECRET = "sentinel-jwt-secret-5c1e7a-never-printed";
+
+  it("hs256Payload: a valid signature yields the payload; a wrong secret, alg or shape yields null", () => {
+    const t = sign({ email: "a@example.test" }, SECRET);
+    expect(hs256Payload(t, SECRET)).toEqual({ email: "a@example.test" });
+    expect(hs256Payload(t, "another secret")).toBeNull();
+    expect(hs256Payload(sign({ email: "a@example.test" }, SECRET, "none"), SECRET)).toBeNull();
+    expect(hs256Payload(`${t}.x`, SECRET)).toBeNull();
+    expect(hs256Payload("garbage", SECRET)).toBeNull();
+    expect(hs256Payload(t.replace(/\.[^.]+$/, ".AAAA"), SECRET)).toBeNull();
+  });
+
+  it("an unsigned or forged token leaves the mark; a signed one clears it", async () => {
+    const address = email("clear-mark");
+    await register(address, throwaway("owner"));
+    const u = (await userOf(address))!;
+    await markOwnVerification(u.id);
+    expect(await marksFor(address)).toBe(1);
+
+    await clearOwnVerificationForToken(sign({ email: address }, "not the secret"), SECRET);
+    await clearOwnVerificationForToken("not.a.jwt", SECRET);
+    await clearOwnVerificationForToken(undefined, SECRET);
+    expect(await marksFor(address)).toBe(1);
+
+    await clearOwnVerificationForToken(sign({ email: address }, SECRET), SECRET);
+    expect(await marksFor(address)).toBe(0);
+  });
+});
+
+describe("the nonce cookie name carries the environment", () => {
+  it("every cookie of the name is tried, so a stale twin never decides", async () => {
+    const address = email("twin-cookie");
+    const password = throwaway("owner");
+    const pair = cookieOf(await register(address, password));
+    const name = signupNonceCookieName();
+    const header = `${name}=${"S".repeat(43)}; other=1; ${pair}`;
+    expect(noncesFromCookie(header)).toHaveLength(2);
+    // A cookie of another environment's name is not read at all.
+    expect(noncesFromCookie(`academorix-signup-nonce-elsewhere=${"P".repeat(43)}`)).toEqual([]);
+    const u = (await userOf(address))!;
+    expect(await consumeSignupNonce(u.id, header)).toBe(true);
+    expect(await consumeSignupNonce(u.id, header)).toBe(false);
   });
 });

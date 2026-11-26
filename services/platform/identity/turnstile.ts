@@ -7,7 +7,7 @@ import type { BetterAuthPlugin } from "better-auth";
 import { settings } from "~encore/clients";
 
 import { coded, withCode } from "../../lib/errors";
-import { hit, type RateLimitRule } from "../../lib/rate-limit";
+import { consume, hit, type RateLimitRule } from "../../lib/rate-limit";
 import { signupAttempts } from "./cache";
 import { CLIENT_IP_HEADER } from "./auth-rate-limit";
 import { turnstileSecret } from "./secrets";
@@ -22,7 +22,9 @@ import { turnstileSecret } from "./secrets";
  * on its own): `security.turnstile.enforce` (default OFF until the owner has placed the secret and
  * the console's site key), the ceiling on new unverified accounts per hour, and the ceiling on
  * native magic links per hour. Read through the Settings Service, kept 60 s in-process; a service
- * that can't answer reads as the last known policy, else enforcement off.
+ * that can't answer reads as the last known policy, and with none read yet as enforcement ON (fail
+ * closed: an outage of the Settings Service or the cache refuses web sign-up, and with no secret
+ * set that means refused until it is back, rather than open to bots).
  *
  * Fail closed: with enforcement on, a missing token, a failed check, a wrong `action`, a hostname
  * that is not one of our own, an unreachable Cloudflare or a missing secret all refuse.
@@ -30,8 +32,11 @@ import { turnstileSecret } from "./secrets";
  * The native apps (iOS 1.1.0, Android) sign in by magic link and cannot send a token. A request
  * is "web" when it carries an `Origin` header (a browser always sends one on a POST); one without
  * it is treated as native and not asked. ANYONE CAN OMIT `Origin`, so this is a bypass by design:
- * what bounds it is the existing per-address (5 / 15 min) and per-network limits plus a global
- * ceiling on native magic links per hour, and a global ceiling on new unverified accounts. The
+ * what bounds it is the existing per-address (5 / 15 min) and per-network limits (they run first)
+ * plus a global ceiling on native magic links per hour that counts only addresses with no verified
+ * account and, once spent, silently sends no link to such an address (the same answer, no oracle;
+ * an app user with a verified account is never counted or shut out), and a global ceiling on
+ * password sign-up attempts per hour, taken after the per-address and per-network limits. The
  * follow-up that closes it is App Attest (iOS) and Play Integrity (Android); not built here.
  *
  * The secret key and the token are never logged or returned.
@@ -91,10 +96,14 @@ export async function turnstilePolicy(): Promise<TurnstilePolicy> {
     cache = { at: now, policy };
     return policy;
   } catch (e) {
-    warn("turnstile policy unavailable; the last known policy or enforcement off applies", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return cache?.policy ?? TURNSTILE_DEFAULTS;
+    warn(
+      "turnstile policy unavailable; the last known policy applies, else enforcement on (fail closed)",
+      {
+        error: e instanceof Error ? e.message : String(e),
+      },
+    );
+    // Fail closed: nothing read yet and nobody to ask means "enforce", never "open".
+    return cache?.policy ?? { ...TURNSTILE_DEFAULTS, enforce: true };
   }
 }
 
@@ -229,7 +238,12 @@ function errorCodeOf(e: APIError): string | undefined {
   return fields?.find((f) => f.field === ERROR_CODE_FIELD)?.message;
 }
 
-/** The platform-wide ceiling on new unverified accounts (`POST /signup/account` creating one). */
+/**
+ * The platform-wide ceiling on password sign-up attempts per hour (`POST /signup/account`). Taken
+ * AFTER the per-address and per-network limits and the Turnstile check, and BEFORE the address
+ * is looked up, so a refusal never depends on whether the address has an account. Fail closed:
+ * a cache outage refuses. A refusal logs a warning (alert on "signup ceiling reached").
+ */
 export async function takeNewAccountSlot(
   policy?: TurnstilePolicy,
   now = Date.now(),
@@ -240,27 +254,50 @@ export async function takeNewAccountSlot(
     max: p.newAccountsPerHour,
     windowMs: HOUR,
   };
-  await hit(signupAttempts, rule, "all", now);
+  try {
+    await hit(signupAttempts, rule, "all", now, true);
+  } catch (e) {
+    warn("signup ceiling reached: password sign-ups are refused until the hour turns", {
+      max: p.newAccountsPerHour,
+    });
+    throw e;
+  }
 }
 
-/** The platform-wide ceiling on magic links asked without a Turnstile check (the native apps). */
+/**
+ * The platform-wide ceiling on magic links asked without a Turnstile check (the native apps), for
+ * an address with no verified account. Resolves false when the hour's allowance is spent (and warns
+ * so it can be alerted on); the caller then sends nothing and answers as usual. Fail closed.
+ */
 export async function takeNativeMagicLinkSlot(
   policy?: TurnstilePolicy,
   now = Date.now(),
-): Promise<void> {
+): Promise<boolean> {
   const p = policy ?? (await turnstilePolicy());
   const rule: RateLimitRule = {
     bucket: "magic-native-global",
     max: p.nativeMagicLinksPerHour,
     windowMs: HOUR,
   };
-  await hit(signupAttempts, rule, "all", now);
+  const d = await consume(signupAttempts, rule, "all", now, true);
+  if (!d.allowed)
+    warn("native magic-link ceiling reached: links to unverified addresses are dropped", {
+      max: p.nativeMagicLinksPerHour,
+    });
+  return d.allowed;
 }
 
+const SIGN_UP_REFUSAL = "Create an account from the Academorix sign-up page.";
+
 /**
- * The magic-link route. A server-side call (no request: `registerAccount` asking for a link
- * after it checked the token itself) is never asked. A request with an `Origin` is a browser: it
- * must carry a token. One without is treated as native: not asked, counted against the ceiling.
+ * Better Auth routes that guard sign-up for HTTP callers:
+ *  - `/sign-in/magic-link`: a server-side call (no request: `registerAccount` asking for a link
+ *    after it checked the token itself) is never asked. A request with an `Origin` is a browser: it
+ *    must carry a token. One without is treated as native: not asked here; `sendMagicLink`
+ *    (better-auth.ts) applies the ceiling.
+ *  - `/sign-up/email`: Better Auth's own sign-up route would skip Turnstile, the ceiling and the
+ *    nonce cookie, so an HTTP request to it is refused. Only server-side calls (`registerAccount`,
+ *    `createUser`) have no request and keep working.
  */
 export function turnstilePlugin(opts: { hostAllowed: (hostname: string) => boolean }) {
   return {
@@ -268,23 +305,31 @@ export function turnstilePlugin(opts: { hostAllowed: (hostname: string) => boole
     hooks: {
       before: [
         {
+          matcher: (ctx) => ctx.path === "/sign-up/email",
+          handler: createAuthMiddleware(async (ctx) => {
+            if (ctx.request)
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "IDENTITY_SIGN_UP_USE_SIGNUP_ACCOUNT",
+                message: SIGN_UP_REFUSAL,
+              });
+          }),
+        },
+        {
           matcher: (ctx) => ctx.path === "/sign-in/magic-link",
           handler: createAuthMiddleware(async (ctx) => {
             if (!ctx.request) return;
+            // No Origin: treated as native, not asked (sendMagicLink counts it against the ceiling).
+            if (!ctx.headers?.get("origin")) return;
             const policy = await turnstilePolicy();
             if (!policy.enforce) return;
             try {
-              if (ctx.headers?.get("origin")) {
-                await checkTurnstile({
-                  token: (ctx.body as Record<string, unknown> | undefined)?.[TURNSTILE_BODY_FIELD],
-                  action: "magic-link",
-                  remoteIp: ctx.headers.get(CLIENT_IP_HEADER),
-                  hostAllowed: opts.hostAllowed,
-                  policy,
-                });
-              } else {
-                await takeNativeMagicLinkSlot(policy);
-              }
+              await checkTurnstile({
+                token: (ctx.body as Record<string, unknown> | undefined)?.[TURNSTILE_BODY_FIELD],
+                action: "magic-link",
+                remoteIp: ctx.headers.get(CLIENT_IP_HEADER),
+                hostAllowed: opts.hostAllowed,
+                policy,
+              });
             } catch (e) {
               if (!(e instanceof APIError)) throw e;
               throw new AuthAPIError(AUTH_STATUS[e.code] ?? "FORBIDDEN", {

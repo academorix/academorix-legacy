@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId } from "@academorix/db";
-import { appMeta } from "encore.dev";
+import { appMeta, currentRequest } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
@@ -21,7 +21,12 @@ import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
 import { isLocal } from "./secrets";
 import { checkTurnstile, takeNewAccountSlot, turnstilePolicy } from "./turnstile";
-import { issueSignupNonce, NO_NONCE_COOKIE, purgeUnprovenAccess } from "./unproven-access";
+import {
+  issueSignupNonce,
+  NO_NONCE_COOKIE,
+  purgeUnprovenAccess,
+  unstoredSignupNonceCookie,
+} from "./unproven-access";
 
 /*
  * Self-serve sign-up — the account half (tenancy's `POST /signup/academy` is the academy half).
@@ -197,16 +202,20 @@ async function remindExisting(email: string, callbackURL: string): Promise<void>
 }
 
 /**
- * Is there a password credential on this account that `password` is not? `password` null (the
- * caller asked for a sign-in link) counts as different from any credential. No credential: false.
+ * The pending credential of an unverified account against what a repeat sign-up sent: `none` (no
+ * credential), `same` (the submitted password is the one on file: a double submit), `different`
+ * (another password, or a sign-in link was asked for instead).
  */
-async function credentialDiffers(userUuid: string, password: string | null): Promise<boolean> {
+async function credentialState(
+  userUuid: string,
+  password: string | null,
+): Promise<"none" | "same" | "different"> {
   const row = await db.queryRow<{ password: string | null }>`
     SELECT password FROM "account" WHERE "userId" = ${userUuid} AND "providerId" = 'credential'`;
-  if (!row?.password) return false;
-  if (password === null) return true;
+  if (!row?.password) return "none";
+  if (password === null) return "different";
   const ctx = await getAuth().$context;
-  return !(await ctx.password.verify({ hash: row.password, password }));
+  return (await ctx.password.verify({ hash: row.password, password })) ? "same" : "different";
 }
 
 export interface SignupAvailabilityResponse {
@@ -228,11 +237,61 @@ export const signupAvailability = api(
   }),
 );
 
+/**
+ * Login-CSRF on `POST /signup/account` (ACA-2170): a page on another site could post a form to it
+ * with the victim's address and the attacker's password, and the response's nonce cookie would
+ * land in the VICTIM's browser, making the attacker's password the "own" one. So the request must
+ * be JSON (an HTML form can send only urlencoded, multipart or text/plain; JSON from another site
+ * needs a CORS preflight the gateway answers only for our own origins) and, when it carries an
+ * `Origin`, that must be one of ours. No `Origin` is not a browser's POST (curl, a server); the
+ * native apps never call this endpoint. A call with no headers at all is server-side (tests).
+ */
+export function signupPostRefusal(
+  h: { contentType?: string | null; origin?: string | null; hasHeaders: boolean },
+  originTrusted: (origin: string) => boolean,
+): "content_type" | "origin" | null {
+  if (!h.hasHeaders) return null;
+  if (!/^application\/json\s*(;.*)?$/i.test((h.contentType ?? "").trim())) return "content_type";
+  if (h.origin && !originTrusted(h.origin.trim())) return "origin";
+  return null;
+}
+
+function assertSignupPostIsOurs(): void {
+  const req = currentRequest();
+  const headers = (req && req.type === "api-call" ? req.headers : {}) as Record<
+    string,
+    string | string[] | undefined
+  >;
+  const one = (name: string) => {
+    const v = headers[name];
+    return Array.isArray(v) ? v[0] : v;
+  };
+  const refusal = signupPostRefusal(
+    {
+      contentType: one("content-type"),
+      origin: one("origin"),
+      hasHeaders: Object.keys(headers).length > 0,
+    },
+    isTrustedCallbackURL,
+  );
+  if (refusal === "content_type")
+    throw coded.invalidArgument(
+      "identity_signup_must_be_json",
+      "Send the sign-up from the Academorix sign-up page.",
+    );
+  if (refusal === "origin")
+    throw coded.permissionDenied(
+      "identity_signup_origin_refused",
+      "This sign-up didn't come from an Academorix page. Open the sign-up page and try again.",
+    );
+}
+
 export const registerAccount = api(
   // Public on purpose: this is how a visitor gets an account. Rate-limited; no enumeration.
   { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
   async (req: RegisterAccountRequest): Promise<RegisterAccountResponse> =>
     guard(async () => {
+      assertSignupPostIsOurs();
       const email = checkEmail(req.email);
       const firstName = (req.firstName ?? "").trim();
       const lastName = (req.lastName ?? "").trim();
@@ -263,6 +322,10 @@ export const registerAccount = api(
         hostAllowed: isTrustedHostname,
         policy,
       });
+      // The platform-wide ceiling on password sign-up attempts per hour: after the per-address and
+      // per-network limits and the Turnstile check, BEFORE the address is looked up, so a refusal
+      // (a 429) never depends on whether the address has an account.
+      if (req.password !== null) await takeNewAccountSlot(policy);
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
       // branch below: refusing a password only for new addresses would tell an attacker which
       // addresses already have an account. Better Auth's hook repeats it on account creation.
@@ -280,6 +343,7 @@ export const registerAccount = api(
         id: string;
         emailVerified: boolean;
       }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+      const cookieOpts = { secure: !isLocal(), domain: envConfig().sessionCookieDomain };
       if (existing) {
         // An address that is still unverified and signs up AGAIN, asking for a link or for a
         // password other than the one on file, shows that two different people want it. Whoever
@@ -288,17 +352,26 @@ export const registerAccount = api(
         // verified with no password, and the owner sets one with "forgot password" or signs in
         // by link. The same password again (a double submit) keeps it. Verified accounts are
         // never touched, and the answer is identical in every case (no enumeration).
-        if (!existing.emailVerified && (await credentialDiffers(existing.id, req.password)))
-          await purgeUnprovenAccess(existing.id);
+        const state = existing.emailVerified
+          ? "none"
+          : await credentialState(existing.id, req.password);
+        if (state === "different") await purgeUnprovenAccess(existing.id);
         await remindExisting(email, callbackURL);
+        // The cookie has ONE shape for every password sign-up: the same name and attributes, a
+        // 43-character value. The same password again on an unverified account gets a fresh REAL
+        // nonce (the caller proved it knows the pending password, so it is the one who made it);
+        // anything else gets a random value nothing stores. A magic link sets no nonce at all.
+        const setCookie =
+          req.password === null
+            ? NO_NONCE_COOKIE
+            : state === "same"
+              ? await issueSignupNonce(existing.id, cookieOpts)
+              : unstoredSignupNonceCookie(cookieOpts);
         // An unverified address signing up again may follow its new link; a verified one never
         // answers true (the claim is unbound) — the same response either way.
         const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
-        return { status: "verification_sent", email, method, claim, setCookie: NO_NONCE_COOKIE };
+        return { status: "verification_sent", email, method, claim, setCookie };
       }
-      // A new address: a platform-wide ceiling on new unverified accounts per hour (a password
-      // sign-up creates one now; a magic link creates its account only when the link is opened).
-      if (req.password !== null) await takeNewAccountSlot(policy);
       let binding: ClaimBinding = null;
       let setCookie: string | undefined;
       try {
@@ -317,10 +390,7 @@ export const registerAccount = api(
           binding = created && !created.emailVerified ? { userId: created.id } : null;
           // This browser made the credential: only its click on the emailed link keeps the password.
           if (created && !created.emailVerified)
-            setCookie = await issueSignupNonce(created.id, {
-              secure: !isLocal(),
-              domain: envConfig().sessionCookieDomain,
-            });
+            setCookie = await issueSignupNonce(created.id, cookieOpts);
         }
       } catch (e) {
         const code = errorCode(e);
@@ -338,7 +408,11 @@ export const registerAccount = api(
         email,
         method,
         claim: await issueClaim(binding),
-        setCookie: setCookie ?? NO_NONCE_COOKIE,
+        // A password sign-up always answers with a nonce-shaped cookie (unstored when the account
+        // was not created here); a magic link with the harmless expired one.
+        setCookie:
+          setCookie ??
+          (req.password === null ? NO_NONCE_COOKIE : unstoredSignupNonceCookie(cookieOpts)),
       };
     }),
 );

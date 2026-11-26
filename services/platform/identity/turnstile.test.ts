@@ -4,6 +4,7 @@ import { identity } from "~encore/clients";
 import { envConfig } from "../../lib/env-config";
 import { testSlug } from "../../lib/testing";
 import { getAuth, isTrustedHostname } from "./better-auth";
+import { settings } from "~encore/clients";
 import { db } from "./db";
 import { devOutboxEntry } from "./mailer";
 import {
@@ -12,6 +13,7 @@ import {
   takeNativeMagicLinkSlot,
   takeNewAccountSlot,
   turnstileForTest,
+  turnstilePolicy,
   type TurnstilePolicy,
   type TurnstileVerdict,
   type TurnstileVerifier,
@@ -259,9 +261,9 @@ describe("the policy is on: POST /auth/sign-in/magic-link", () => {
   });
 });
 
-describe("the global ceilings", () => {
-  const unique = () => Date.now() + Math.floor(Math.random() * 1e6) * 3_600_000;
+const unique = () => Date.now() + Math.floor(Math.random() * 1e6) * 3_600_000;
 
+describe("the global ceilings", () => {
   it("new unverified accounts per hour: the slot after the ceiling is refused", async () => {
     const policy = { ...OFF, newAccountsPerHour: 10 };
     const now = unique();
@@ -286,11 +288,29 @@ describe("the global ceilings", () => {
     expect(await register(email("ceiling-link"))).toMatchObject({ method: "magic_link" });
   });
 
-  it("native magic links per hour (enforcement on): past the ceiling the native app is refused, a verified web request is not", async () => {
+  it("native magic links per hour (enforcement on): once spent, an unverified address gets no link but the same answer; a verified account is never counted or shut out", async () => {
     const policy = { ...ON, nativeMagicLinksPerHour: 10 };
     for (let i = 0; i < 10; i++) await takeNativeMagicLinkSlot(policy).catch(() => undefined);
     setUp(policy, pass({ action: "magic-link" }));
-    expect((await magicLinkRequest(email("native-over"), {})).status).toBe(429);
+
+    // A stranger's address: the answer is the usual 200, and nothing is sent.
+    const stranger = email("native-over");
+    expect((await magicLinkRequest(stranger, {})).status).toBe(200);
+    expect(devOutboxEntry(stranger)).toBeNull();
+
+    // An app user with a verified account still gets their link.
+    const known = email("native-known");
+    await identity.createUser({
+      email: known,
+      name: "Layla Haddad",
+      password: null,
+      givenName: "Layla",
+      familyName: "Haddad",
+    });
+    expect((await magicLinkRequest(known, {})).status).toBe(200);
+    expect(devOutboxEntry(known)?.kind).toBe("magic_link");
+
+    // A verified web request is not counted at all.
     expect((await magicLinkRequest(email("web-ok"), { origin: WEB, token: "good" })).status).toBe(
       200,
     );
@@ -301,5 +321,29 @@ describe("the global ceilings", () => {
     for (let i = 0; i < 10; i++) await takeNativeMagicLinkSlot(policy).catch(() => undefined);
     setUp(policy);
     expect((await magicLinkRequest(email("native-off"), {})).status).toBe(200);
+  });
+});
+
+describe("fail closed", () => {
+  it("with no policy read yet and the Settings Service down, enforcement is ON (never open)", async () => {
+    turnstileForTest(null); // clears the in-process cache
+    const down = vi.spyOn(settings, "platformValues").mockRejectedValue(new Error("settings down"));
+    try {
+      expect((await turnstilePolicy()).enforce).toBe(true);
+    } finally {
+      down.mockRestore();
+      turnstileForTest(null);
+    }
+  });
+
+  it("a read that succeeds with nothing set is the default: off", async () => {
+    turnstileForTest(null);
+    const empty = vi.spyOn(settings, "platformValues").mockResolvedValue({ values: {} } as never);
+    try {
+      expect((await turnstilePolicy()).enforce).toBe(false);
+    } finally {
+      empty.mockRestore();
+      turnstileForTest(null);
+    }
   });
 });

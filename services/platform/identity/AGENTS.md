@@ -53,6 +53,31 @@
   in `createUser`, a second sign-up for it in `registerAccount`). Any new route that verifies an address
   needs a test in `unproven-access.test.ts`; never `UPDATE "user" SET "emailVerified"` without it.
 
+- **The sign-up nonce cookie has limits, and they are intended** (ACA-2170, `unproven-access.ts`): a
+  password survives verification only when the click comes from the browser that signed up. Everything
+  else purges, and the person (still signed in by the link) sets a password with a sign-in link or
+  "Forgot password?". Where that bites: (1) **dev and preview**, where the console (workers.dev) calls
+  the API (encr.app) cross-site, the `SameSite=Lax` cookie is dropped by the browser, so testers there
+  always lose their password at verification (staging and production are same-site: the API and console
+  share `academorix.com` / `academorix.online`, and the production cookie is `Domain=academorix.com`; the
+  cookie name carries the environment so it can't collide with another environment's); (2) the link
+  opened in **another browser** (Chrome to Safari), **another device**, or the **in-app browser of a mail
+  app** (it has its own cookie jar); (3) a user who clears cookies between sign-up and the click. Do not
+  "fix" any of these by trusting more clicks: a click that cannot prove it is the signing-up browser is
+  exactly what an attacker's sign-up produces. `POST /signup/account` also refuses a non-JSON body or an
+  `Origin` that is not ours (login-CSRF: a form from another site must not plant the cookie in a victim's
+  browser), and Better Auth's own `POST /auth/sign-up/email` is closed to HTTP callers (server-side calls
+  only), so no sign-up skips the nonce, Turnstile or the ceiling.
+- **Turnstile and the ceilings** (`turnstile.ts`; policy = settings `security.turnstile.enforce` (default
+  off), `security.signup.newAccountsPerHour`, `security.turnstile.nativeMagicLinksPerHour`, platform scope
+  so each environment is switched on alone). Fail closed: a Settings Service outage with no policy read
+  yet reads as enforcement ON, a cache outage refuses both global ceilings, and enforcement on with no
+  `TurnstileSecretKey` refuses web sign-up and the web sign-in link. So an outage refuses web sign-up
+  rather than opening it. The native apps (no `Origin`) are not asked: their magic links for addresses
+  with no verified account share the hourly ceiling, and once it is spent no link is sent to such an
+  address (same answer, no oracle); verified accounts are never counted. App Attest / Play Integrity is
+  the follow-up that closes the `Origin` bypass.
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |

@@ -23,7 +23,12 @@ import {
   type PhoneSendUserLimits,
 } from "./auth-rate-limit";
 import { phoneSendUserAttempts, signupAttempts } from "./cache";
-import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
+import {
+  SIGNUP_CLOSED_MESSAGE,
+  accountExists,
+  signupAllowed,
+  verifiedAccountExists,
+} from "./signup-gate";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
@@ -54,7 +59,7 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
-import { turnstilePlugin } from "./turnstile";
+import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
 import {
   claimOwnVerification,
   clearOwnVerification,
@@ -531,7 +536,7 @@ function create(
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,
-        sendMagicLink: async ({ email, url, token }) => {
+        sendMagicLink: async ({ email, url, token }, ctx) => {
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
@@ -539,6 +544,16 @@ function create(
           // an unknown address gets no link (and no account); the caller still sees the neutral
           // "sent" answer, so nothing says whether the address has an account.
           if (!signupAllowed() && !(await accountExists(email))) return;
+          // ACA-2170: a request with no Origin is the native app (no Turnstile token): while
+          // enforcement is on, a link to an address with no VERIFIED account counts against the
+          // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
+          // same "sent", so nothing says whether the address is known). A verified account is
+          // never counted or shut out. The per-address and per-network limits ran before this.
+          if (ctx?.request && !ctx.headers?.get("origin")) {
+            const policy = await turnstilePolicy();
+            if (policy.enforce && !(await verifiedAccountExists(email)))
+              if (!(await takeNativeMagicLinkSlot(policy))) return;
+          }
           await sendAuthEmail({
             to: email,
             kind: "magic_link",

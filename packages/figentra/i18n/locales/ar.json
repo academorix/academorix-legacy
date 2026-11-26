@@ -27484,5 +27484,7 @@
   "setting.security.turnstile.nativeMagicLinksPerHour.description": "لا تستطيع تطبيقات الجوال إرسال فحص Turnstile، لذلك عند تفعيله تتشارك طلبات رابط الدخول منها هذا الحد (من 10 إلى 1000000). وهو يقيّد ما يستطيع مهاجم ينتحل تطبيقاً إرساله.",
   "error.code.identity_turnstile_required": "أكمل الفحص الذي يثبت أنك شخص ثم حاول مجدداً.",
   "error.code.identity_turnstile_failed": "تعذّر تأكيد الفحص. أعد تحميل الصفحة وحاول مجدداً.",
-  "error.code.identity_turnstile_unavailable": "الفحص الذي يحمي التسجيل غير متاح حالياً. حاول مجدداً بعد بضع دقائق."
+  "error.code.identity_turnstile_unavailable": "الفحص الذي يحمي التسجيل غير متاح حالياً. حاول مجدداً بعد بضع دقائق.",
+  "error.code.identity_signup_must_be_json": "أرسل طلب التسجيل من صفحة التسجيل في Academorix.",
+  "error.code.identity_signup_origin_refused": "لم يأتِ طلب التسجيل هذا من صفحة تابعة لـ Academorix. افتح صفحة التسجيل وحاول مجدداً."
 }

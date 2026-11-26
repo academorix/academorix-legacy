@@ -8,6 +8,7 @@ import { getAuth, opsOrigin, resetPageURLFor } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry, renderAuthEmail, type AuthEmail } from "./mailer";
 import { RESET_LIMITS } from "./password-reset";
+import { clickVerificationLink, cookiePair } from "./testing";
 import { deviceHash, deviceLabel, noteSignIn } from "./sign-in-alert";
 
 /*
@@ -25,7 +26,7 @@ const email = (label: string) => `${testSlug(label)}@example.test`;
 
 async function verifiedAccount(label: string, locale: "en" | "ar" = "en") {
   const address = email(label);
-  await identity.registerAccount({
+  const signedUp = await identity.registerAccount({
     email: address,
     password: OLD,
     firstName: "Layla",
@@ -33,9 +34,8 @@ async function verifiedAccount(label: string, locale: "en" | "ar" = "en") {
     locale,
     callbackURL: CALLBACK,
   });
-  const entry = devOutboxEntry(address)!;
-  const token = new URL(entry.url).searchParams.get("token")!;
-  await getAuth().api.verifyEmail({ query: { token } });
+  // The signing-up browser clicks its own link, so the password it chose is kept.
+  await clickVerificationLink(address, cookiePair(signedUp.setCookie));
   const u = await db.queryRow<{ id: string; locale: string | null }>`
     SELECT id, locale FROM "user" WHERE email = ${address}`;
   return { address, userId: u!.id, locale: u!.locale };

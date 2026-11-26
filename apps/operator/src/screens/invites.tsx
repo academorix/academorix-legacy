@@ -1,5 +1,6 @@
 import type { OperatorAcademyInvite } from "@academorix/api";
 import { OpsGrid } from "@/components/ops-grid";
+import { useReasonRule } from "@/components/reason-rule";
 import {
   useIssueAcademyInvite,
   useOperatorAcademyInvites,
@@ -569,7 +570,8 @@ function ReleaseDialog({
   const release = useReleaseFoundingOfferPlace();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
-  const valid = reasonOk(reason);
+  const rule = useReasonRule();
+  const valid = reasonOk(reason, rule);
   const answer = release.data;
   return (
     <AlertDialog.Backdrop isOpen onOpenChange={(open) => (open ? null : onClose())}>
@@ -596,9 +598,13 @@ function ReleaseDialog({
                   onChange={setReason}
                 >
                   <Label>{t("ops.invites.releaseReason")}</Label>
-                  <TextArea className="w-full" maxLength={500} rows={3} />
-                  <Description>{t("ops.invites.releaseReasonHint")}</Description>
-                  <FieldError>{t("ops.invites.releaseReasonRequired")}</FieldError>
+                  <TextArea className="w-full" maxLength={rule.max} rows={3} />
+                  <Description>
+                    {t("ops.invites.releaseReasonHint", { min: rule.min, max: rule.max })}
+                  </Description>
+                  <FieldError>
+                    {t("ops.invites.releaseReasonRequired", { min: rule.min, max: rule.max })}
+                  </FieldError>
                 </TextField>
                 <ActionError error={release.error} />
               </>

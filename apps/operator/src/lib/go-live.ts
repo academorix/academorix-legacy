@@ -4,13 +4,15 @@
  * line that reports the server's answer.
  */
 
-export const REASON_MIN = 10;
-export const REASON_MAX = 500;
+import { DEFAULT_REASON_RULE, reasonOkFor, type ReasonRule } from "./reason-rule.ts";
 
-/** An operator reason is 10 to 500 characters after trimming. */
-export function reasonOk(reason: string): boolean {
-  const n = reason.trim().length;
-  return n >= REASON_MIN && n <= REASON_MAX;
+/** The built-in rule (10 to 500); the platform's own comes from `useReasonRule()` (lib/reason-rule.ts). */
+export const REASON_MIN = DEFAULT_REASON_RULE.min;
+export const REASON_MAX = DEFAULT_REASON_RULE.max;
+
+/** An operator reason fits the rule (the built-in one when none is given) after trimming. */
+export function reasonOk(reason: string, rule: ReasonRule = DEFAULT_REASON_RULE): boolean {
+  return reasonOkFor(rule, reason);
 }
 
 /** The server's answer: when the academy went live, and whether this call changed anything. */

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
 
 import { AppShell } from "./components/app-shell";
+import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
 import { IdleLock } from "./components/idle-lock";
@@ -298,11 +299,17 @@ function OperatorGate({
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
-    <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
-      {policy ? (
-        <IdleLock expiresAt={policy.expiresAt} idleMinutes={policy.idleMinutes} onExpiry={reread} />
-      ) : null}
-      <Outlet />
-    </AppShell>
+    <ReasonRuleProvider>
+      <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        {policy ? (
+          <IdleLock
+            expiresAt={policy.expiresAt}
+            idleMinutes={policy.idleMinutes}
+            onExpiry={reread}
+          />
+        ) : null}
+        <Outlet />
+      </AppShell>
+    </ReasonRuleProvider>
   );
 }

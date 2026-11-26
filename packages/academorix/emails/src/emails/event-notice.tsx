@@ -15,6 +15,7 @@ export const EVENT_NOTICE_KINDS = [
   "trial_extended",
   "plan_changed",
   "credit_applied",
+  "founding_first_charge",
   "went_live",
   "closure_started",
   "closure_cancelled",
@@ -91,6 +92,13 @@ const en: Table = {
     eyebrow: "Billing",
     body: "Academorix support added a credit to your account. It comes off your next invoice.",
     detailLabel: "Credit",
+    cta: "Open billing",
+  },
+  founding_first_charge: {
+    subject: "Add a card before your founding free months end",
+    eyebrow: "Billing",
+    body: "Your free months as a founding academy end on the date below. To keep your plan, add a card in billing before then: the first charge, at the plan's list price, is taken on that date and never sooner. Nothing is charged before it. If you add no card, nothing is charged and the academy becomes read-only on that date until you choose a plan.",
+    detailLabel: "Free months end on",
     cta: "Open billing",
   },
   went_live: {
@@ -241,6 +249,13 @@ const ar: Table = {
     detailLabel: "الرصيد",
     cta: "فتح الفوترة",
   },
+  founding_first_charge: {
+    subject: "أضِف بطاقة قبل انتهاء أشهرك المجانية كأكاديمية مؤسِّسة",
+    eyebrow: "الفوترة",
+    body: "تنتهي أشهرك المجانية كأكاديمية مؤسِّسة في التاريخ أدناه. للإبقاء على خطتك، أضِف بطاقة من صفحة الفوترة قبل ذلك: تُحصَّل أول دفعة بسعر القائمة للخطة في ذلك التاريخ، لا قبله. لا يُحصَّل أي مبلغ قبله. إن لم تُضِف بطاقة فلن يُحصَّل أي مبلغ، وتصبح الأكاديمية للقراءة فقط في ذلك التاريخ إلى أن تختار خطة.",
+    detailLabel: "تنتهي الأشهر المجانية في",
+    cta: "فتح الفوترة",
+  },
   went_live: {
     subject: "أكاديميتك أصبحت مفعّلة",
     eyebrow: "الإعداد",
@@ -387,6 +402,13 @@ const ru: Table = {
     eyebrow: "Оплата",
     body: "Поддержка Academorix добавила кредит на ваш счёт. Он будет вычтен из следующего счёта.",
     detailLabel: "Кредит",
+    cta: "Открыть оплату",
+  },
+  founding_first_charge: {
+    subject: "Добавьте карту до конца бесплатных месяцев академии-основателя",
+    eyebrow: "Оплата",
+    body: "Бесплатные месяцы вашей академии-основателя заканчиваются в указанную ниже дату. Чтобы сохранить тариф, добавьте карту в разделе оплаты до этой даты: первое списание по прайсовой цене тарифа будет в этот день, не раньше. До этой даты ничего не списывается. Если карту не добавить, ничего не спишется, а академия с этой даты перейдёт в режим только для чтения, пока вы не выберете тариф.",
+    detailLabel: "Бесплатные месяцы заканчиваются",
     cta: "Открыть оплату",
   },
   went_live: {

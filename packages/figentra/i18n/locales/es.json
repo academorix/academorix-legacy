@@ -23938,7 +23938,7 @@
   "theming.handover.by": "por",
   "ops.invites.offer": "Oferta fundadora",
   "ops.invites.offer.none": "Ninguna (precio de lista)",
-  "ops.invites.offer.label": "{plan} a {price} al mes, garantizado {months} meses",
+  "ops.invites.offer.label": "{plan}: {months} meses gratis, después el precio de lista",
   "ops.invites.offerHint": "A la academia fundada con esta invitación se le cobra este precio por ese plan. Déjalo en Ninguna para el precio de lista.",
   "ops.detail.offer.title": "Oferta fundadora",
   "ops.detail.offer.none": "Sin oferta fundadora. A la academia se le cobra el precio de lista.",

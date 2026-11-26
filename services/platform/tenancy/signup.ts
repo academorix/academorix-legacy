@@ -1,6 +1,7 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
   SIGNUP_COUNTRY_CURRENCY,
+  FOUNDING_OFFER_KEY,
   TRIAL_PLAN,
   normalizeWorkspaceSlug,
   parseId,
@@ -8,9 +9,14 @@ import {
   workspaceSlugProblem,
   type SignupCountry,
   foundingOffer,
+  offerLockedUntil,
   offerPriceFor,
+  type FoundingOffer,
+  type FoundingOfferKey,
+  type OfferGrantRefusal,
 } from "@academorix/domain";
 import { withGlobal, withTenant } from "@academorix/db";
+import { appMeta } from "encore.dev";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { emailLocale, renderEmail } from "@academorix/emails";
@@ -26,7 +32,8 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
-import { attachGrantToTenant } from "./founding-grants";
+import { attachGrantToTenant, autoFoundingOn, claimFoundingPlace } from "./founding-grants";
+import { foundingTerms } from "./founding-terms";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
 import { academySignedUp } from "./events";
@@ -48,8 +55,13 @@ import { slugHeld } from "./workspace-slug";
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);
- *     2. one branch (named after the academy) and the plan record — a 15-day trial on Pro, no card
- *        (owner decision 2026-10-03; the plan is chosen later, `POST /tenancy/plan/choose`);
+ *     2. one branch (named after the academy) and the plan record — no card, no checkout:
+ *        while founding places remain (ACA-2135, `foundingOffer.places`) a founding academy, on the
+ *        offer's plan with its free months running from now (a trial to the end of them, never
+ *        read-only inside them); once they are used up, the standard 15-day trial on Pro (owner
+ *        decision 2026-10-03). The place is claimed under the offer's lock (claimFoundingPlace),
+ *        so two sign-ups never both take the last one. The card is asked for only before the
+ *        first charge (founding-notice.ts); without one the trial rule makes it read-only;
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
@@ -160,7 +172,10 @@ interface CreateAcademyRequest {
   dataRegion?: string;
   /** Optional ad attribution from the sign-up page; ignored without `advertising: true`. */
   attribution?: SignupAttribution;
-  /** Operator-issued invitation code; required while sign-up is invite-only. */
+  /**
+   * Operator-issued invitation code: required while sign-up is by invitation only (the Ops setting
+   * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
+   */
   inviteCode?: string;
   userAgent?: Header<"User-Agent">;
 }
@@ -266,12 +281,12 @@ export async function foundAcademy(
 
   const country = req.country as SignupCountry;
   const name = req.name.trim();
-  // A code is consumed once, atomically, before anything is created; it is given back if
-  // provisioning fails (nothing exists yet, so a retry with the same code works). Invite-only mode
-  // (signupOpen false) refuses a missing or bad code. With sign-up open (every environment,
-  // ACA-2170) a given, usable code is still redeemed, so the grant it carries is attached; a bad
-  // code is ignored and never fails the sign-up.
-  const invite = !envConfig().signupOpen
+  // Invite-only (the Ops setting `signup.inviteOnly`, ACA-2135): the code is consumed once,
+  // atomically, before anything is created; it is given back if provisioning fails (nothing exists
+  // yet, so a retry with the same code works). With sign-up open a code is optional: one that is
+  // given and usable is redeemed (its founding offer, if any, is granted); one that is not is
+  // ignored, since nobody needs it to sign up.
+  const invite = (await identity.signupPolicy()).inviteOnly
     ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email)
     : req.inviteCode
       ? await redeemAcademyInvite(req.inviteCode, a.userID, account.email).catch(() => null)
@@ -305,6 +320,12 @@ export async function foundAcademy(
   // L13: the grant made at redemption names its academy at once (L13 re-review), before any other
   // founding write can fail and leave a place held by no academy.
   if (invite?.offer) await attachGrantToTenant(invite.id, t.tenantId);
+  const now = new Date();
+  // ACA-2135: founding is automatic while places remain, for a new self-serve academy (a new
+  // organization; an organization adding another academy is not a new founding academy). The place
+  // is claimed under the offer's lock, the count and the grant in one transaction.
+  const terms = await foundingTerms();
+  const founding = await foundingOf(t.tenantId, a.userID, invite, opts.organizationId, terms, now);
 
   // The founder, bound to the new tenant by the server (never by a body).
   const founder = authAs({
@@ -316,8 +337,7 @@ export async function foundAcademy(
   founder.personID = account.personId;
 
   const orm = await getOrm();
-  const now = new Date();
-  // The trial's length and the founding offer's terms: the catalogue in force, taken once.
+  // The standard trial's length: the catalogue in force, taken once.
   const cat = await billingCatalogue(now);
   // A new organization is the founder's alone: they own it.
   if (!opts.organizationId)
@@ -333,23 +353,27 @@ export async function foundAcademy(
       });
       await em.flush();
     });
+  // The plan record: a founding academy's free months as a trial on the offer's plan (no card,
+  // never read-only inside them); anyone else the standard 15-day trial.
+  const trial = founding.offer ? foundingTrial(founding.offer, terms, now) : newTrial(now, cat);
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     const existing = await em.findOne(TenantPlanRow, {});
     // L13 confirming read: a plan row already made by provisioning still receives the offer, so a
     // granted place never belongs to an academy whose plan does not hold it.
-    if (existing && invite?.offer) {
-      existing.offer = invite.offer;
+    if (existing && founding.offer) {
+      em.assign(existing, trial);
+      existing.offer = founding.offer;
       existing.offerGrantedAt = now;
       existing.updatedAt = now;
     }
     if (!existing)
       em.create(TenantPlanRow, {
         tenantId: parseId("tenant", t.tenantId),
-        ...newTrial(now, cat),
+        ...trial,
         source: "self_serve",
-        // L13: the founding offer the invite carried, priced by billing's checkout.
-        offer: invite?.offer ?? null,
-        offerGrantedAt: invite?.offer ? now : null,
+        // L13 / ACA-2135: the founding offer (from the invite, or claimed at sign-up).
+        offer: founding.offer,
+        offerGrantedAt: founding.offer ? now : null,
         startedAt: now,
         updatedAt: now,
       });
@@ -392,10 +416,10 @@ export async function foundAcademy(
   });
   // L13 confirming read: the founding audit names the monthly amount the offer gives this academy's
   // market (book and currency), or none when the market has no founding price.
-  const offerPrice = invite?.offer
+  const offerPrice = founding.offer
     ? await withTenant(orm, { tenantID: t.tenantId }, async (em) =>
         offerPriceFor(
-          foundingOffer(invite.offer, cat.foundingOffers),
+          foundingOffer(founding.offer, terms),
           await pricingQuoteOf(em, await subscriptionRow(em)),
         ),
       )
@@ -405,10 +429,13 @@ export async function foundAcademy(
     scopePath: t.rootPath,
     target: { type: "settings", id: `${t.tenantId}:plan`, label: "Plan" },
     changes: [
-      { field: "plan", after: TRIAL_PLAN, class: "public" },
+      { field: "plan", after: trial.plan, class: "public" },
       { field: "status", after: "trialing", class: "public" },
-      // L13 review (finding 3): the founding offer the invite granted, or why it was not granted.
-      ...(invite?.offer ? [{ field: "offer", after: invite.offer, class: "public" as const }] : []),
+      { field: "trialEndsAt", after: trial.trialEndsAt.toISOString(), class: "public" },
+      // L13 review (finding 3): the founding offer granted, or why it was not granted.
+      ...(founding.offer
+        ? [{ field: "offer", after: founding.offer, class: "public" as const }]
+        : []),
       ...(offerPrice
         ? [
             {
@@ -419,17 +446,19 @@ export async function foundAcademy(
             { field: "currency", after: offerPrice.currency, class: "public" as const },
           ]
         : []),
-      ...(invite?.offerRefused
+      ...(founding.refused
         ? [
             {
               field: "offerNotGranted",
-              after: `${invite.offerRefused.key}: ${invite.offerRefused.reason}`,
+              after: `${founding.refused.key}: ${founding.refused.reason}`,
               class: "public" as const,
             },
           ]
         : []),
     ],
-    reason: `Self-serve sign-up: ${cat.trial.days}-day trial`,
+    reason: founding.offer
+      ? `Self-serve sign-up: founding academy, ${terms.lockMonths} months free on ${trial.plan}, no card`
+      : `Self-serve sign-up: ${cat.trial.days}-day trial`,
   });
 
   // Enter the new academy on this session (membership-checked by identity). A caller without a
@@ -464,6 +493,49 @@ export async function foundAcademy(
     plan,
     conversionEventId: conversion?.eventId ?? null,
   };
+}
+
+/**
+ * The plan record of a founding academy (ACA-2135): a trial on the offer's plan that runs to the
+ * end of its free months, so it is never read-only inside them and no card is asked for at sign-up.
+ * The existing trial rule (plans.ts `trialSweep`) applies at its end: without a paid plan the
+ * academy is read-only, and nothing is charged.
+ */
+export function foundingTrial(offer: string, terms: FoundingOffer, now: Date) {
+  return {
+    plan: (foundingOffer(offer, terms) ?? terms).plan,
+    status: "trialing" as const,
+    trialEndsAt: offerLockedUntil(terms, now),
+    trialReminderDay: null,
+  };
+}
+
+/**
+ * The founding offer a new academy holds: the one its invite granted; else, for a self-serve
+ * sign-up (a new organization) while places remain, one claimed now (claimFoundingPlace, under
+ * the offer's lock). `refused` says why an offer was not granted (the founding audit records it).
+ */
+async function foundingOf(
+  tenantId: string,
+  userId: string,
+  invite: {
+    offer: FoundingOfferKey | null;
+    offerRefused: { key: string; reason: OfferGrantRefusal } | null;
+  } | null,
+  organizationId: string | null,
+  terms: FoundingOffer,
+  now: Date,
+): Promise<{
+  offer: FoundingOfferKey | null;
+  refused: { key: string; reason: OfferGrantRefusal } | null;
+}> {
+  if (invite?.offer) return { offer: invite.offer, refused: null };
+  if (organizationId || !autoFoundingOn(appMeta().environment.type === "test"))
+    return { offer: null, refused: invite?.offerRefused ?? null };
+  const claim = await claimFoundingPlace(tenantId, userId, terms, now);
+  return claim.offer
+    ? { offer: claim.offer, refused: null }
+    : { offer: null, refused: { key: FOUNDING_OFFER_KEY, reason: claim.refused } };
 }
 
 export type WelcomeSend = (req: {

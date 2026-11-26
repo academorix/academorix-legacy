@@ -24,6 +24,8 @@ import {
   type PriceQuote,
   foundingOffer,
   offerActive,
+  offerFirstChargeAt,
+  offerIsFree,
   offeredPeriodMinor,
   offerLockedUntil,
   offerPriceFor,
@@ -49,6 +51,7 @@ import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { publishAccountNotice } from "./account-notices";
 import { trialReminder } from "./events";
+import { foundingTerms } from "./founding-terms";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
 import { billingCatalogue } from "./billing-catalogue";
@@ -84,8 +87,10 @@ export interface PlanState {
   trialEndsAt: Date | null;
   /** L13: the founding offer key from the invite, or null. */
   offer?: string | null;
-  /** When the offer was granted (the lock runs from here); null without one. */
+  /** When the offer was granted (the free months run from here); null without one. */
   offerGrantedAt?: Date | null;
+  /** ACA-2135: when the first-charge notice went out; null until it has. */
+  offerNoticeSentAt?: Date | null;
 }
 
 /**
@@ -108,6 +113,7 @@ export async function planRecordOf(
       trialEndsAt: row.trialEndsAt ?? null,
       offer: row.offer ?? null,
       offerGrantedAt: row.offerGrantedAt ?? null,
+      offerNoticeSentAt: row.offerNoticeSentAt ?? null,
     },
     unknownPlan: false,
   };
@@ -307,8 +313,15 @@ export interface AcademyPlanWire {
     plan: string;
     monthly: { amountMinor: number; currency: string } | null;
     yearly: { amountMinor: number; currency: string } | null;
+    /** Months free (or at the offer price) from the start date (`foundingOffer.freeMonths`). */
     lockMonths: number;
     lockedUntil: string | null;
+    /** ACA-2135: true when the offer charges nothing during its months (the default). */
+    free: boolean;
+    /** When the first charge at list price falls (ISO), or null without a start date. */
+    firstChargeAt: string | null;
+    /** Days of notice before that charge (`foundingOffer.noticeDays`). */
+    noticeDays: number;
     applies: boolean;
     notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;
@@ -391,7 +404,17 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
         }
       : null,
     billingStatus: sub?.status ?? null,
-    offer: offerWire(s?.offer ?? null, quote, s?.offerGrantedAt ?? null, now, cat),
+    offer: offerWire(
+      s?.offer ?? null,
+      quote,
+      s?.offerGrantedAt ?? null,
+      now,
+      await foundingTerms(),
+      {
+        noticeSentAt: s?.offerNoticeSentAt ?? null,
+        trialEnd: sub?.status === "trialing" ? (sub.trial_end ?? null) : null,
+      },
+    ),
     pricing: {
       billingCountry: quote.billingCountry,
       priceBook: quote.book,
@@ -414,44 +437,56 @@ export interface AcademyPlanForCaller extends AcademyPlanWire {
 
 /**
  * The founding offer that prices a charge for this academy now (L13), or null: held, still in the
- * catalogue, and inside its lock. Checkout, the country guard and the operator re-quote all use it,
- * so a move between price books keeps the founding price of the target book.
+ * catalogue, and inside its months. Checkout, the country guard and the operator re-quote all use
+ * it. The terms are the Ops-global settings in force (ACA-2135).
  */
 export async function activeOfferOf(
   em: EntityManager,
   now = new Date(),
 ): Promise<FoundingOffer | null> {
   const s = await planOf(em, now);
-  const { foundingOffers } = await billingCatalogue(now);
-  const o = foundingOffer(s?.offer ?? null, foundingOffers);
+  const o = foundingOffer(s?.offer ?? null, await foundingTerms());
   return o && offerActive(o, s?.offerGrantedAt ?? null, now) ? o : null;
 }
 
-/** The plan wire's founding offer (L13); null without one or for a key no longer in the catalogue. */
+/**
+ * The plan wire's founding offer (L13, ACA-2135); null without one or for a key no longer in the
+ * catalogue. `firstChargeAt` is the subscription's own trial end once it has one (Stripe charges
+ * then), else the end of the free months, never sooner than the notice period allows.
+ */
 export function offerWire(
   key: string | null,
   market: OfferMarket,
   grantedAt: Date | null,
   now: Date,
-  cat: BillingCatalogue = CODE_BILLING_CATALOGUE,
+  terms: FoundingOffer,
+  extra: { noticeSentAt?: Date | null; trialEnd?: Date | string | null } = {},
 ): AcademyPlanWire["offer"] {
-  const o = foundingOffer(key, cat.foundingOffers);
+  const o = foundingOffer(key, terms);
   if (!o || !key) return null;
   const price = offerPriceFor(o, market);
   const lockedUntil = grantedAt ? offerLockedUntil(o, grantedAt) : null;
   const active = offerActive(o, grantedAt, now);
+  const firstChargeAt = extra.trialEnd
+    ? new Date(extra.trialEnd)
+    : grantedAt
+      ? offerFirstChargeAt(o, grantedAt, { noticeSentAt: extra.noticeSentAt ?? null })
+      : null;
   return {
     key,
     plan: o.plan,
     monthly: price ? { amountMinor: price.monthlyPriceMinor, currency: price.currency } : null,
     yearly: price
       ? {
-          amountMinor: offeredPeriodMinor(o, o.plan, "year", market) ?? 0,
+          amountMinor: offerIsFree(o) ? 0 : (offeredPeriodMinor(o, o.plan, "year", market) ?? 0),
           currency: price.currency,
         }
       : null,
     lockMonths: o.lockMonths,
     lockedUntil: lockedUntil ? lockedUntil.toISOString() : null,
+    free: offerIsFree(o),
+    firstChargeAt: firstChargeAt ? firstChargeAt.toISOString() : null,
+    noticeDays: o.noticeDays,
     applies: !!price && active,
     notApplicable: !price ? "no_price_for_market" : !active ? "lock_ended" : null,
   };

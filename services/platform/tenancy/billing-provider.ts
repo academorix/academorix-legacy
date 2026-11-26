@@ -107,6 +107,8 @@ export interface BillingProvider {
      * plan starts on the day it is bought and renews a year later (review, 2026-11-14).
      */
     anchorOnFirst?: boolean;
+    /** ACA-2135: an operator's coupon (`coupon()`) waiting for the first subscription; applied by Checkout. */
+    couponRef?: string | null;
     successUrl: string;
     cancelUrl: string;
     idempotencyKey: string;
@@ -148,6 +150,24 @@ export interface BillingProvider {
     description: string;
     idempotencyKey: string;
   }): Promise<string>;
+  /**
+   * ACA-2135: an operator's coupon (ops console, audited): `percentOff` off the subscription for
+   * `months` months (Stripe `duration: repeating`). Returns the coupon id; the same idempotency key
+   * returns the same coupon.
+   */
+  coupon(p: {
+    percentOff: number;
+    months: number;
+    name: string;
+    tenantId: string;
+    idempotencyKey: string;
+  }): Promise<string>;
+  /** ACA-2135: put a coupon on a running subscription (it replaces any discount it had). */
+  applyCoupon(p: {
+    subscriptionRef: string;
+    couponRef: string;
+    idempotencyKey: string;
+  }): Promise<void>;
   /**
    * A one-time Checkout payment for an AI top-up pack (row 20.32). `paid` is true when the
    * provider settled it at once (the fake); Stripe reports it by `checkout.session.completed`.
@@ -236,6 +256,10 @@ export const fakeBillingProvider: BillingProvider = {
   async credit(p) {
     return fakeId("cbtxn", p.idempotencyKey);
   },
+  async coupon(p) {
+    return fakeId("coupon", p.idempotencyKey);
+  },
+  async applyCoupon() {},
   async topUpCheckout(p) {
     return { url: p.successUrl, sessionRef: fakeId("cs", p.idempotencyKey), paid: true };
   },
@@ -336,6 +360,8 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
+    // ACA-2135: an operator's coupon waiting for the first subscription.
+    "discounts[0][coupon]": p.couponRef ?? undefined,
     // Monthly plans without a trial only. No note above the pay button: Checkout's `custom_text`
     // is one fixed string, while the page picks its language from the browser, so the console
     // says it in the academy's language before Checkout opens (`console.plan.page.firstCharge*`).
@@ -556,6 +582,30 @@ function stripeBilling(key: string): BillingProvider {
         p.idempotencyKey,
       );
       return t.id;
+    },
+    async coupon(p) {
+      const c = await req<{ id: string }>(
+        "POST",
+        "coupons",
+        {
+          percent_off: p.percentOff,
+          duration: "repeating",
+          duration_in_months: p.months,
+          name: p.name.slice(0, 40),
+          "metadata[tenant_id]": p.tenantId,
+          "metadata[source]": "ops",
+        },
+        p.idempotencyKey,
+      );
+      return c.id;
+    },
+    async applyCoupon(p) {
+      await req<StripeSub>(
+        "POST",
+        `subscriptions/${encodeURIComponent(p.subscriptionRef)}`,
+        { "discounts[0][coupon]": p.couponRef },
+        p.idempotencyKey,
+      );
     },
     async topUpCheckout(p) {
       const s = await req<{ id: string; url: string }>(

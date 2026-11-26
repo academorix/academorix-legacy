@@ -22259,7 +22259,7 @@
   "ops.invites.noteLabel": "نوٹ",
   "ops.invites.noteLong": "نوٹ 200 حروف سے کم رکھیں۔",
   "ops.invites.offer": "بانی پیشکش",
-  "ops.invites.offer.label": "{plan} ماہانہ {price} پر، {months} ماہ کے لیے لاک",
+  "ops.invites.offer.label": "{plan}: {months} ماہ مفت، پھر فہرست کی قیمت",
   "ops.invites.offer.none": "کوئی نہیں (فہرست کی قیمت)",
   "ops.invites.offerHint": "اس دعوت سے قائم ہونے والی اکیڈمی سے اس پلان کے لیے یہی قیمت لی جاتی ہے۔ فہرست کی قیمت کے لیے اسے “کوئی نہیں” پر رہنے دیں۔",
   "ops.invites.release": "بانی جگہ خالی کریں",

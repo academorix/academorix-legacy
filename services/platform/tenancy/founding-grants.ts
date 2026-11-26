@@ -1,9 +1,10 @@
 import { uuidv7, withGlobal, withTenant } from "@academorix/db";
 import {
-  FOUNDING_OFFERS,
+  FOUNDING_OFFER_KEY,
   foundingOffer,
   offerGrantRefusal,
   type FoundingOffer,
+  type FoundingOfferKey,
   type OfferGrantRefusal,
 } from "@academorix/domain";
 import { coded } from "../../lib/errors";
@@ -14,20 +15,24 @@ import { TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * Founding offer grants (L13 review, finding 2). The cap (`maxGrants`) counts the academies that hold
- * an offer plus open, unexpired invites carrying it; nothing is granted after `grantableUntil`. Every
- * check-and-write runs in one transaction under an advisory lock per offer, so two operators (or a
- * redemption and an issue) can never both take the last place.
+ * Founding offer grants (L13 review, finding 2; ACA-2135). The places (`foundingOffer.places`, an
+ * Ops-global setting, default 10) count the academies that hold the offer plus open, unexpired
+ * invites carrying it. There is no closing date: Ops can grant while places remain, and a grant
+ * past the places is refused with `tenancy_founding_offer_places_full`. Every check-and-write runs
+ * in one transaction under an advisory lock per offer, so two operators (or a redemption and an
+ * issue) can never both take the last place.
  */
+
+/** The coded error a grant past the places answers (its message says the rule). */
+export const PLACES_FULL_CODE = "tenancy_founding_offer_places_full";
 
 export type GrantTx = Awaited<ReturnType<typeof db.begin>>;
 
 let clock: () => Date = () => new Date();
 
 /**
- * The time the grant rules (cap and deadline) are judged at. A test seam only (provider-fakes
- * brief, like `overrideHeicDecoder`): tests that cover the deadline set it instead of moving the
- * process clock, so they never silently skip once the real date passes the deadline.
+ * The time offer rules (the months, the notice) are judged at. A test seam only (provider-fakes
+ * brief, like `overrideHeicDecoder`): tests set it instead of moving the process clock.
  */
 export const offerNow = (): Date => clock();
 
@@ -73,31 +78,31 @@ export async function offersHeld(
 export function offerRefusalMessage(
   key: string,
   refusal: OfferGrantRefusal,
-  offers: Readonly<Record<string, FoundingOffer>> = FOUNDING_OFFERS,
+  terms?: FoundingOffer,
 ): string {
-  const o = foundingOffer(key, offers);
+  const o = foundingOffer(key, terms);
   if (refusal === "unknown_offer" || !o) return "unknown founding offer";
-  if (refusal === "offer_closed")
-    return `The ${key} offer could be granted until ${o.grantableUntil.slice(0, 10)} (end of day, Gulf Standard Time). It is closed now.`;
-  return `All ${o.maxGrants} places on the ${key} offer are taken: academies holding it plus open invites carrying it. Revoke an open offer invite, or clear the offer from an academy that has not paid yet, to free a place.`;
+  return `All ${o.maxGrants} founding academy places are taken: academies holding the offer plus open invites carrying it. Revoke an open offer invite, clear the offer from an academy that has not subscribed yet, or raise the places setting (foundingOffer.places) to grant another.`;
 }
 
-/** Refuse (failed_precondition, the rule in words) unless one more grant is allowed now. */
+/**
+ * Refuse unless one more grant is allowed now: `failed_precondition` with
+ * `tenancy_founding_offer_places_full` (places used up) or the unknown-offer code, the rule in words.
+ */
 export async function assertGrantable(
   tx: GrantTx,
   key: string,
-  now: Date,
+  terms: FoundingOffer,
   exclude: { inviteId?: string | null; tenantId?: string | null } = {},
-): Promise<string> {
-  // The cap and the deadline are the catalogue's (the stored version in force, else the code's).
-  const { foundingOffers } = await billingCatalogue(now);
-  const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), now, foundingOffers);
+): Promise<FoundingOfferKey> {
+  const refusal = offerGrantRefusal(key, await offersHeld(tx, key, exclude), terms);
   if (refusal)
     throw coded.failedPrecondition(
-      "tenancy_founding_grants_failed_precondition",
-      offerRefusalMessage(key, refusal, foundingOffers),
+      refusal === "offer_full" ? PLACES_FULL_CODE : "tenancy_founding_grants_failed_precondition",
+      offerRefusalMessage(key, refusal, terms),
     );
-  return key;
+  // offerGrantRefusal answers `unknown_offer` for any other key, so this one is the offer's.
+  return key as FoundingOfferKey;
 }
 
 /** Record a grant (redemption: `inviteId`; operator: `tenantId`). Returns the grant id. */
@@ -118,6 +123,48 @@ export async function recordGrant(
     VALUES (${id}, ${g.key}, ${g.tenantId ?? null}, ${g.inviteId ?? null}, ${g.by},
             COALESCE(${g.at ?? null}::timestamptz, now()))`;
   return id;
+}
+
+/**
+ * ACA-2135: a new self-serve academy claims a founding place automatically while places remain.
+ * The count and the grant row are written in ONE transaction under the offer's advisory lock (the
+ * same lock operator grants, invites and redemptions take), so two concurrent sign-ups for the last
+ * place are serialised: the first commits its grant, the second counts it and gets none. Answers the
+ * offer key and the grant time on success; null (with the reason) when the places are used up, in
+ * which case the academy starts the standard trial.
+ */
+export async function claimFoundingPlace(
+  tenantId: string,
+  by: string,
+  terms: FoundingOffer,
+  at: Date,
+): Promise<
+  | { offer: FoundingOfferKey; grantedAt: Date; refused: null }
+  | { offer: null; grantedAt: null; refused: OfferGrantRefusal }
+> {
+  const key = FOUNDING_OFFER_KEY;
+  return withOfferLock(key, async (tx) => {
+    const refusal = offerGrantRefusal(key, await offersHeld(tx, key, { tenantId }), terms);
+    if (refusal) return { offer: null, grantedAt: null, refused: refusal };
+    await recordGrant(tx, { key, by, tenantId, at });
+    return { offer: key, grantedAt: at, refused: null };
+  });
+}
+
+let autoFounding: boolean | null = null;
+
+/**
+ * Test seam (`encore test` only): whether sign-up claims founding places automatically. In
+ * production code it always does; `encore test` runs it off unless a test turns it on, so the many
+ * suites that found academies never take (or race for) the shared places they don't test.
+ */
+export function overrideAutoFounding(on: boolean | null): void {
+  autoFounding = on;
+}
+
+/** Whether a self-serve sign-up claims a founding place now (always, outside `encore test`). */
+export function autoFoundingOn(isTest: boolean): boolean {
+  return autoFounding ?? !isTest;
 }
 
 /** Founding finished: the grant made at redemption now names its academy. */

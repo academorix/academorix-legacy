@@ -185,6 +185,9 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
   const priceOf = (id: AcademyPlanId) => {
     const figure = figureOf(id);
     if (figure === null) return "—";
+    // ACA-2135: a free founding offer reads "Free", never "AED 0.00 a month".
+    if (figure.source === "offer" && figure.amountMinor === 0)
+      return t("console.plan.page.offerFree");
     const price = formatMoney(money(figure.amountMinor, figure.currency), locale);
     return interval === "year"
       ? t("console.plan.page.perYear", { price })

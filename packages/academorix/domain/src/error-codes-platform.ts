@@ -703,9 +703,19 @@ export const PLATFORM_ERROR_CODES = [
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",
   "support_type_academy_name_exactly_to_confirm",
+  "support_founding_offer_not_found",
   "tenancy_academy_founding_offer_changed_while_this_checkout",
   "tenancy_vat_number_not_valid",
   "tenancy_founding_grants_failed_precondition",
+  // ACA-2135: a founding offer grant past the places (`foundingOffer.places`).
+  "tenancy_founding_offer_places_full",
+  // ACA-2135: an operator's coupon outside 1-100 % or 1-24 months.
+  "support_coupon_out_of_bounds",
+  "tenancy_coupon_out_of_bounds",
+  // ACA-2135: a coupon refused during a free trial (or the founding free months), or while a
+  // checkout is open without it.
+  "tenancy_coupon_during_free_trial",
+  "tenancy_coupon_checkout_open",
   "tenancy_founding_offer_ops_failed_precondition",
   "tenancy_is_not_settings_page",
   "tenancy_not_invite_id",

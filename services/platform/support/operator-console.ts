@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
-import { maskAccount } from "@academorix/domain";
+import { maskAccount, opsCouponProblem } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
@@ -20,7 +20,7 @@ import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
 import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
-import { logOperatorAction } from "./trail";
+import { logOperatorAction, trailPlacesRefusal } from "./trail";
 import type {
   OperatorFlagWire,
   OperatorFoundingOfferWire,
@@ -432,9 +432,10 @@ export const changeTenantPlan = api(
  * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
  * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
  * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
- * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
- * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
- * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+ * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key and the
+ * places (`foundingOffer.places`, ACA-2135) under the offer's lock, and never restarts the free
+ * months when the same key is set again (a no-op, not audited). A grant refused because the places
+ * are used up is recorded in the operator trail with the reason. The client sends a key only.
  */
 export const setTenantFoundingOffer = api(
   {
@@ -473,14 +474,15 @@ export const setTenantFoundingOffer = api(
             "founding_offer.requested",
             `${req.offer ? `Set the ${req.offer} founding offer` : "Clear the founding offer"}: ${reason}`,
           );
-          const r = await tenancy.opsSetFoundingOffer({
-            id: t.id,
-            offer: req.offer ?? null,
-            operatorId: a.userID,
-          });
+          const r = await tenancy
+            .opsSetFoundingOffer({ id: t.id, offer: req.offer ?? null, operatorId: a.userID })
+            .catch(async (e: unknown) => {
+              await trailPlacesRefusal(a, t.id, e, reason);
+              throw e;
+            });
           // `plan.changed` (catalogued in @academorix/audit) with the `offer` field: set or cleared.
-          // L13 confirming read: a set offer also records the monthly amount it gives the academy's
-          // market (book and currency), when that market has a founding price.
+          // L13 confirming read: a set offer also records the monthly amount during the offer
+          // (0 while it is free) and the currency.
           if (r.changed)
             await recordAction(
               a,
@@ -532,6 +534,54 @@ export const applyTenantCredit = api(
             after: `${r.amountMinor} ${r.currency}`,
           });
           return { amountMinor: r.amountMinor, currency: r.currency };
+        },
+      );
+    }),
+);
+
+/**
+ * ACA-2135: apply a coupon to one academy — `percentOff` (1–100) off its Academorix subscription
+ * for `months` (1–24) months, a Stripe coupon made through tenancy's billing adapter. Operator with
+ * the roster's `billing` capability and the second factor, a reason of 10 to 500 characters,
+ * idempotent, audited (`billing.coupon_applied`) in the academy's log and the operator trail. A
+ * running subscription gets it now; an academy without one (no card yet) on its first checkout.
+ */
+export const applyTenantCoupon = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/coupon" },
+  async (
+    req: TenantAction & { percentOff: number; months: number },
+  ): Promise<{ percentOff: number; months: number; appliesTo: "subscription" | "checkout" }> =>
+    guard(async () => {
+      const a = await operatorWith("billing", { stepUp: true });
+      const reason = await reasonOf(req.reason);
+      const problem = opsCouponProblem(req.percentOff, req.months);
+      if (problem) throw coded.invalidArgument("support_coupon_out_of_bounds", problem);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `applyCoupon:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsApplyCoupon({
+            id: req.id,
+            percentOff: req.percentOff,
+            months: req.months,
+            key: req.idempotencyKey,
+          });
+          await recordAction(
+            a,
+            req.id,
+            "billing.coupon_applied",
+            reason,
+            req.idempotencyKey,
+            { field: "coupon", before: null, after: `${r.percentOff}% for ${r.months} months` },
+            [{ field: "appliesTo", after: r.appliesTo, class: "public" }],
+          );
+          return { percentOff: r.percentOff, months: r.months, appliesTo: r.appliesTo };
         },
       );
     }),

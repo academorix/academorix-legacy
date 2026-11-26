@@ -477,6 +477,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/tenancy",
   },
   {
+    name: "tenancy-founding-notice-sweep",
+    title: "Founding academies: notice of the first charge before the free months end",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-org-owner-backfill",
     title: "Organisations with no member: the user owning every academy becomes owner",
     schedule: "every 6h",

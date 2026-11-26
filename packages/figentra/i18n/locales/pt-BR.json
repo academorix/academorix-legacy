@@ -23816,7 +23816,7 @@
   "theming.handover.by": "por",
   "ops.invites.offer": "Oferta fundadora",
   "ops.invites.offer.none": "Nenhuma (preço de tabela)",
-  "ops.invites.offer.label": "{plan} a {price} por mês, travado por {months} meses",
+  "ops.invites.offer.label": "{plan}: {months} meses grátis, depois o preço de tabela",
   "ops.invites.offerHint": "A academia fundada com este convite paga este preço por esse plano. Deixe em Nenhuma para o preço de tabela.",
   "ops.detail.offer.title": "Oferta fundadora",
   "ops.detail.offer.none": "Sem oferta fundadora. A academia paga o preço de tabela.",

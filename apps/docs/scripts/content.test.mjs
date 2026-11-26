@@ -249,7 +249,43 @@ test("help home cards each carry a guide frame, with one video placeholder", () 
   assert.equal((home.match(/<GuideFrame name="/g) ?? []).length, cards, "a frame in every card");
   assert.equal((home.match(/<GuideFrame [^>]*\bvideo\b/g) ?? []).length, 1);
   const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
-  assert.match(frame, /aspect-video/);
+  assert.match(frame, /help-frame/);
+  assert.match(
+    readFileSync(join(app, "styles", "globals.css"), "utf8"),
+    /\.help-frame \{[^}]*aspect-ratio: 16 \/ 9/,
+  );
   assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
-  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame,/);
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame: /);
+});
+
+// ACA-2351: the visual list (lib/guides.ts) names real guides and real brand illustrations, and
+// every page type carries a frame: home lists, section pages, article leads and steps, search.
+test("the guide visual list names real guides and drawings, and every page type shows frames", () => {
+  const guides = readFileSync(join(app, "lib", "guides.ts"), "utf8");
+  const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(listed.length > 20, "the list names guides");
+  for (const path of listed)
+    assert.ok(paths.has(path), `lib/guides.ts names ${path}, not an article`);
+  const art = readFileSync(
+    join(root, "packages", "academorix", "brand", "illustrations.ts"),
+    "utf8",
+  );
+  for (const [, name] of guides.matchAll(/picture: "([a-z-]+)"/g))
+    assert.match(art, new RegExp(`^  "?${name}"?: `, "m"), `${name} is not a brand illustration`);
+  const sections = readdirSync(content).filter((n) => statSync(join(content, n)).isDirectory());
+  for (const s of sections)
+    assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
+  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(page, /SectionPage/);
+  assert.match(page, /size="lead"/);
+  assert.match(
+    readFileSync(join(app, "components", "help-home.tsx"), "utf8"),
+    /POPULAR[\s\S]*newGuides/,
+  );
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /size="step"/);
+  for (const f of ["search-dialog.tsx", "search-page.tsx"])
+    assert.match(readFileSync(join(app, "components", f), "utf8"), /size="thumb"/, f);
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal((copy.match(/popular: "/g) ?? []).length, 3, "Popular in en, ar and ru");
+  assert.equal((copy.match(/videoSoon: "/g) ?? []).length, 3, "video label in en, ar and ru");
 });

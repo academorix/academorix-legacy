@@ -1157,7 +1157,8 @@ already loading, so it never blocks. Under reduced motion there is no scale or m
 
 The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
 confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
-only, never hex), thrown from the top centre, falling and fading within about 1.8 s (transform and
+only, never hex; half of them `accent`), each piece the brand's slanted speed bar (the mark's bars and the
+slash pattern, `SPEED_BAR_CLIP`), never a generic dot or square (ACA-2333), thrown from the top centre, falling and fading within about 1.8 s (transform and
 opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
 and removes itself. It plays only when the run completed in this session (the person pressed the last
 step's Continue or Skip), never when the finish page is opened again, and never twice for one run.

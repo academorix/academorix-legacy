@@ -31,7 +31,18 @@ export interface ConfettiPiece {
   tone: "accent" | "success" | "warning" | "foreground";
 }
 
-const TONES = ["accent", "success", "warning", "foreground"] as const;
+/**
+ * Accent-led (ACA-2333): half the pieces are the accent (Academorix lime, or the academy's own
+ * accent), the rest the other brand tokens ui.md 5c allows.
+ */
+const TONES = ["accent", "success", "accent", "warning", "accent", "foreground"] as const;
+
+/**
+ * A piece is the brand's slanted speed bar (the mark's bars, the slash-field pattern: a bar about
+ * 11 degrees off upright), never a generic dot or square: a parallelogram as a CSS clip path over
+ * a 2 : 5 box. Shared with the test so the shape cannot drift.
+ */
+export const SPEED_BAR_CLIP = "polygon(38% 0, 100% 0, 62% 100%, 0 100%)";
 
 /** `count` pieces spread evenly either side of the centre, the same every time. */
 export function confettiPieces(count = 28): ConfettiPiece[] {

@@ -64,6 +64,14 @@ describe("workspace slugs", () => {
     }
   });
 
+  it("no academy can take the mail, preview, staging or build hosts (ACA-952)", () => {
+    for (const s of ["send", "bounce", "preview", "staging", "turbo"]) {
+      expect(RESERVED_WORKSPACE_SLUGS.has(s)).toBe(true);
+      expect(workspaceSlugProblem(s)).toBe("reserved");
+    }
+    expect(workspaceSlugProblem("send-fc")).toBe(null);
+  });
+
   it("no academy can take the internal staging hosts 360 and pitch", () => {
     // 360.academorix.online and pitch.academorix.online are internal sites behind Access.
     for (const s of ["360", "pitch", "PITCH"]) {

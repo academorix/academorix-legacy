@@ -53,6 +53,7 @@ import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
+import { workspaceHostGuardPlugin } from "./workspace-host-guard";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
@@ -514,6 +515,9 @@ function create(
     plugins: [
       // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
       siteOriginGuardPlugin(),
+      // ACA-952 (PL-2): a `<slug>.` host the wildcard admits signs in only once tenancy confirms
+      // an academy or organization holds that slug; reserved hosts (`send.`, `bounce.` …) never.
+      workspaceHostGuardPlugin(authTrustedOrigins),
       // L.6: per-address limits on the email and phone routes (`rateLimit` above is the per-network one). Before the
       // password policy, so a refused request costs no breach lookup (ACA-2197).
       // The typed code has no per-address rule (CN-7): `signInCodePlugin` counts its tries per browser-bound code.

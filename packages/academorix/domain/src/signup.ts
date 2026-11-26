@@ -65,6 +65,14 @@ export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
   "sites",
   "sites-staging",
   "sso",
+  // ACA-952 (PL-2): hosts of the domain that are never an academy. `send.` and `bounce.` are the
+  // mail provider's sending and bounce (return-path) hosts of the sending domains; `preview.` and
+  // `turbo.` are build hosts (pull-request previews, the build cache). `staging` is below.
+  // Migration tenancy/46 checks no academy or organization holds one.
+  "send",
+  "bounce",
+  "preview",
+  "turbo",
   "tenants",
   "webhooks",
   "ws",

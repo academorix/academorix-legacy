@@ -18,7 +18,8 @@
     position: relative !important;
     height: auto !important;
     transform: none !important;
-    zoom: tan(atan2(100cqw, 390px));
+    /* measured (kit/fit-scale.tsx writes --fit-box-w): Safari miscomputes the CSS trig form */
+    zoom: calc(var(--fit-box-w, 390) / 390);
     padding: 24px 16px 0;
     background: var(--surface-secondary);
     box-shadow:

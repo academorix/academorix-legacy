@@ -35,6 +35,7 @@ import type {
 
 import { Eyebrow, Head, Title } from "../../../kit/base";
 import { LoopStage } from "../../../kit/loop-stage";
+import { FitBox } from "../../../kit/fit-scale";
 import { Roll } from "../../../kit/motion";
 import { Shot } from "../../../kit/shot";
 import type { SectionProps } from "../../types";
@@ -223,7 +224,11 @@ function PitchScene({
   events: AoVideoHeroSection["events"];
 }) {
   return (
-    <div className={cn("ao-va-scene", kind)} style={{ "--w": scene.w, "--h": scene.h } as Vars}>
+    <div
+      className={cn("ao-va-scene", kind)}
+      data-fit-in=""
+      style={{ "--w": scene.w, "--h": scene.h } as Vars}
+    >
       <svg
         className="ao-va-pitch"
         height={scene.h}
@@ -296,14 +301,24 @@ export function VideoHero({ section: s, site }: SectionProps<AoVideoHeroSection>
   return (
     <AddOnHeroShell
       bg={
-        <div aria-label={s.alt} className="ao-va-stage" role="img">
+        <FitBox
+          aria-label={s.alt}
+          className="ao-va-stage"
+          // the upright scene's `--k` (stage width / 390, at most 1.35) and the wide scene's cover
+          // scale (`--shot-scale`), measured: Safari miscomputes their CSS forms
+          fit={[
+            { prop: "--k", w: TALL.w, max: 1.35 },
+            { w: WIDE.w, h: WIDE.h },
+          ]}
+          role="img"
+        >
           <div aria-hidden="true" className="contents">
             <span className="ao-va-glow" />
             <PitchScene events={s.events} kind="wide" scene={WIDE} />
             <PitchScene events={s.events} kind="tall" scene={TALL} />
             <span className="ao-va-scrim" />
           </div>
-        </div>
+        </FitBox>
       }
       className="ao-va-hero ao-night dark"
       section={s}

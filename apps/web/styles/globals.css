@@ -88,6 +88,9 @@
 @import "./land/states-forms.css";
 /* The ONE selected and hover look of every landing menu, sub-nav, sidebar and selectable list (ACA-2286). */
 @import "./land/selection.css";
+/* A drawing scaled to its box, measured (components/land/kit/fit-scale.tsx): live shots, role
+   pictures, the trust scene, the video analysis pitch; Safari miscomputes the CSS trig form. */
+@import "./land/fit.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */

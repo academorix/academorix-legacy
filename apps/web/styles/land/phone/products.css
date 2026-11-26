@@ -44,10 +44,12 @@
   [data-shot="tours-run/pay-hero"] {
     aspect-ratio: 340 / var(--pay-ledger-h) !important;
     --pay-ledger-w: 340px;
+    --pay-ledger-n: 340;
     --pay-ledger-h: 460;
   }
   [data-shot="tours-run/pay-hero"] > .axl {
-    transform: scale(tan(atan2(100cqw, var(--pay-ledger-w)))) !important;
+    /* measured (kit/fit-scale.tsx writes --fit-box-w): Safari miscomputes the CSS trig form */
+    transform: scale(calc(var(--fit-box-w, 340) / var(--pay-ledger-n))) !important;
   }
   [data-shot="tours-run/pay-hero"] .axl :is(.pm-phcard, .pay-card, .hx-toast) {
     display: none;

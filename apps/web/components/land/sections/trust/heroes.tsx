@@ -21,6 +21,7 @@ import type {
 
 import { Bars, Cap, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { FitBox } from "../../kit/fit-scale";
 import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";

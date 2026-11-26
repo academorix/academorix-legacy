@@ -42526,6 +42526,7 @@ export namespace support {
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
             this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
+            this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -42538,6 +42539,8 @@ export namespace support {
             this.operatorPayments = this.operatorPayments.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
+            this.operatorRequirement = this.operatorRequirement.bind(this)
+            this.operatorRequirementsQueue = this.operatorRequirementsQueue.bind(this)
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
@@ -43057,6 +43060,34 @@ export namespace support {
 }
         }
 
+        public async operatorDecideRequirement(itemId: string, params: {
+    idempotencyKey: string
+    /**
+     * approve | ask_again | reject
+     */
+    decision: string
+
+    /**
+     * Required to ask again or reject (3 to 500 characters); the academy reads it.
+     */
+    reason?: string
+}): Promise<tenancy.OpsRequirementDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/requirements/${encodeURIComponent(itemId)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as tenancy.OpsRequirementDetailWire
+        }
+
         public async operatorErasure(id: string): Promise<OperatorErasureStatusWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/erasure`)
@@ -43191,6 +43222,47 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tickets/${encodeURIComponent(id)}/messages`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketMessageWire
+        }
+
+        public async operatorRequirement(itemId: string): Promise<tenancy.OpsRequirementDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements/${encodeURIComponent(itemId)}`)
+            return await resp.json() as tenancy.OpsRequirementDetailWire
+        }
+
+        public async operatorRequirementsQueue(params: {
+    /**
+     * Default `in_review`; any status lists what was decided.
+     */
+    status?: string
+
+    key?: string
+    /**
+     * Part of the academy's name.
+     */
+    search?: string
+
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: tenancy.OpsRequirementRowWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                key:    params.key,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                search: params.search,
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/requirements`, undefined, {query})
+            return await resp.json() as {
+    items: tenancy.OpsRequirementRowWire[]
+    nextCursor: string | null
+}
         }
 
         public async operatorResolveTicket(id: string, params: {
@@ -44123,6 +44195,34 @@ export namespace tenancy {
         }[]
     }
 
+    export interface AcceptAgreementRequest {
+        idempotencyKey: string
+        /**
+         * terms | dpa | founding_agreement | privacy_notice
+         */
+        kind: string
+
+        /**
+         * The version the signer was shown.
+         */
+        version: string
+
+        /**
+         * The language of the text the signer was shown (en | ar).
+         */
+        locale: string
+
+        /**
+         * The SHA-256 of that text, as the page displayed it.
+         */
+        documentSha256: string
+
+        /**
+         * The signer's full name, typed.
+         */
+        signerName: string
+    }
+
     export interface AddMemberRequest {
         email: string
         name: string
@@ -44207,6 +44307,57 @@ export namespace tenancy {
         cutoff: string
         minAge: number | null
         maxAge: number
+    }
+
+    export interface AgreementAcceptanceWire {
+        kind: src.AgreementKind
+        version: string
+        locale: src.LegalLocale
+        documentSha256: string
+        signerName: string
+        signerRole: string
+        acceptedAt: string
+        /**
+         * The founding agreement is signed as an order form.
+         */
+        orderForm: boolean
+    }
+
+    /**
+     * One displayed document: the hash covers exactly the text the signer saw in this locale.
+     */
+    export interface AgreementDocumentWire {
+        locale: src.LegalLocale
+        sha256: string
+        /**
+         * The public page that shows the text.
+         */
+        path: string
+    }
+
+    export interface AgreementWire {
+        kind: src.AgreementKind
+        status: src.RequirementStatus
+        /**
+         * The version accepted now; null while it cannot be (the founding agreement before it is published).
+         */
+        version: string | null
+
+        available: boolean
+        /**
+         * The documents of that version, one per language.
+         */
+        documents: AgreementDocumentWire[]
+
+        /**
+         * The acceptance of the current version; null = to do (an older version's acceptance does not count).
+         */
+        acceptance: AgreementAcceptanceWire | null
+
+        /**
+         * Signed as an order form (the founding agreement).
+         */
+        orderForm: boolean
     }
 
     export interface AiTopUpPackOffer {
@@ -44434,6 +44585,19 @@ export namespace tenancy {
         status: string
         closingAt: string | null
         eraseAfter: string | null
+    }
+
+    export type CoachVerificationReason = "background_check_missing" | "background_check_expired" | "academy_not_verified"
+
+    export interface CoachVerificationWire {
+        staffId: string
+        name: string
+        /**
+         * Background check in date AND the academy's own verification approved.
+         */
+        verified: boolean
+
+        reason: CoachVerificationReason | null
     }
 
     export interface CopyToLiveWire {
@@ -44863,6 +45027,88 @@ export namespace tenancy {
         teamsSkipped: number
     }
 
+    export interface OpsRequirementDetailWire {
+        item: {
+            itemId: string
+            tenantId: string
+            academyName: string
+            kind: src.RequirementsKind
+            key: src.ReviewKey
+            status: src.RequirementStatus
+            /**
+             * Submissions so far.
+             */
+            attempt: number
+
+            submittedAt: string | null
+            decidedAt: string | null
+            /**
+             * An identity number as the reviewer sees it: dots and the last four.
+             */
+            maskedNumber: string | null
+
+            /**
+             * The SMS sender name or the signatory's name, as typed.
+             */
+            text: string | null
+
+            /**
+             * The reason given at the last decision.
+             */
+            reason: string | null
+        }
+        academy: {
+            id: string
+            name: string
+            kind: src.RequirementsKind
+            verified: boolean
+        }
+        documents: OpsRequirementDocumentWire[]
+        trail: OpsRequirementTrailWire[]
+    }
+
+    export interface OpsRequirementDocumentWire {
+        fileId: string
+        /**
+         * A signed link, 5 minutes; null while the file is not ready (still being checked) and in a decision's answer.
+         */
+        url: string | null
+
+        expiresAt: string | null
+    }
+
+    export interface OpsRequirementRowWire {
+        itemId: string
+        tenantId: string
+        academyName: string
+        kind: src.RequirementsKind
+        key: src.ReviewKey
+        status: src.RequirementStatus
+        /**
+         * Submissions so far.
+         */
+        attempt: number
+
+        submittedAt: string | null
+        decidedAt: string | null
+    }
+
+    export interface OpsRequirementTrailWire {
+        action: "submitted" | src.ReviewDecision
+        attempt: number
+        /**
+         * The academy member who submitted, or the reviewer.
+         */
+        actorUserId: string
+
+        /**
+         * The reviewer's words, shown to the academy.
+         */
+        reason: string | null
+
+        at: string
+    }
+
     export interface OpsResetRequest {
         /**
          * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
@@ -45174,6 +45420,83 @@ export namespace tenancy {
         codeTtlMinutes: number
 
         canManage: boolean
+    }
+
+    export type RequirementDetailWire = {
+        kind: "payout"
+        state: "not_started" | "onboarding" | "restricted" | "active"
+        dueCount: number
+    } | {
+        kind: "background_checks"
+        total: number
+        valid: number
+        expired: number
+        missing: number
+    } | {
+        kind: "safeguarding_lead"
+        leadCount: number | null
+    }
+
+    export interface RequirementItemWire {
+        key: src.RequirementKey
+        source: src.RequirementSource
+        /**
+         * Counts toward the go-live gate.
+         */
+        gates: boolean
+
+        status: src.RequirementStatus
+        /**
+         * The reviewer's reason on an asked-again or rejected item, as written; null otherwise.
+         */
+        reason: string | null
+
+        submittedAt: string | null
+        decidedAt: string | null
+        /**
+         * Submissions so far (review items).
+         */
+        attempt: number
+
+        /**
+         * The submitted documents' ids (`fil_…`), to open each through the document link; never names or bytes.
+         */
+        fileIds: string[]
+
+        fileCount: number
+        /**
+         * An identity number as the academy and the reviewer see it: dots and the last four.
+         */
+        maskedNumber: string | null
+
+        /**
+         * The SMS sender name or the signatory's name, as typed.
+         */
+        text: string | null
+
+        /**
+         * Derived items: the facts behind the status, counts and words only.
+         */
+        detail: RequirementDetailWire | null
+    }
+
+    export interface RequirementsWire {
+        kind: src.RequirementsKind
+        /**
+         * "Verified academy": every verification item its kind needs is approved.
+         */
+        verified: boolean
+
+        verifiedAt: string | null
+        /**
+         * A founding offer applies: the founding agreement is on the list, signed as an order form.
+         */
+        foundingOffer: boolean
+
+        gate: src.GoLiveGate
+        items: RequirementItemWire[]
+        agreements: AgreementWire[]
+        coaches: CoachVerificationWire[]
     }
 
     /**
@@ -45693,7 +46016,7 @@ export namespace tenancy {
         idempotencyKey: string
     }
 
-    export type StepId = "companyInfo" | "profile" | "plan" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
+    export type StepId = "companyInfo" | "profile" | "plan" | "verification" | "agreements" | "safeguardingLead" | "team" | "coach" | "athletes" | "families" | "payments" | "payouts" | "sampleData" | "domain"
 
     export type StepState = "not_started" | "in_progress" | "done" | "blocked"
 
@@ -45707,6 +46030,24 @@ export namespace tenancy {
         athletes: string
         coach: string
         season: string
+    }
+
+    export interface SubmitRequirementRequest {
+        idempotencyKey: string
+        /**
+         * The documents: the caller's own clean `requirement_document` uploads (`fil_…`), at most five.
+         */
+        fileIds?: string[]
+
+        /**
+         * Identity items: the last four characters of the document's number; never the whole number.
+         */
+        numberLast4?: string
+
+        /**
+         * The SMS sender name, or the authorised signatory's name.
+         */
+        text?: string
     }
 
     export interface SubscribeRequest {
@@ -45988,6 +46329,7 @@ export namespace tenancy {
             this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
+            this.acceptAgreement = this.acceptAgreement.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
@@ -46039,6 +46381,7 @@ export namespace tenancy {
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
+            this.getRequirements = this.getRequirements.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
@@ -46060,6 +46403,7 @@ export namespace tenancy {
             this.replyToVerification = this.replyToVerification.bind(this)
             this.requestEntityVerification = this.requestEntityVerification.bind(this)
             this.requestStaffTransfer = this.requestStaffTransfer.bind(this)
+            this.requirementDocumentUrl = this.requirementDocumentUrl.bind(this)
             this.resetDemo = this.resetDemo.bind(this)
             this.reviewStaffPhoto = this.reviewStaffPhoto.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
@@ -46098,6 +46442,7 @@ export namespace tenancy {
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
+            this.submitRequirement = this.submitRequirement.bind(this)
             this.subscribeAcademyPlan = this.subscribeAcademyPlan.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
@@ -46149,6 +46494,33 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
             return await resp.json() as AcademyPlanForCaller
+        }
+
+        /**
+         * `POST /tenancy/agreements/accept` — record an in-app acceptance. The server looks the document up
+         * itself (`checkAcceptance`): a version that is no longer current, or a hash that differs from the
+         * text the signer saw, is `tenancy_requirements_document_changed` (reload and read it again), and a
+         * founding agreement nobody published is `tenancy_requirements_agreement_unavailable`. Accepting the
+         * version already accepted is a replay and records nothing. Owners and admins only.
+         */
+        public async acceptAgreement(params: AcceptAgreementRequest): Promise<RequirementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                documentSha256: params.documentSha256,
+                kind:           params.kind,
+                locale:         params.locale,
+                signerName:     params.signerName,
+                version:        params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/agreements/accept`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementsWire
         }
 
         /**
@@ -47361,6 +47733,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /tenancy/requirements` — the list, the agreements, the go-live gate and the coach verification.
+         */
+        public async getRequirements(): Promise<RequirementsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/requirements`)
+            return await resp.json() as RequirementsWire
+        }
+
+        /**
          * `POST /tenancy/go-live` — leave setup mode: families and athletes start receiving things.
          */
         public async goLive(params: {
@@ -47705,6 +48086,23 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/staff/${encodeURIComponent(staffId)}/transfers`, JSON.stringify(body), {headers})
             return await resp.json() as StaffAssignmentsWire
+        }
+
+        /**
+         * `GET /tenancy/requirements/:key/documents/:fileId` — a signed link (5 minutes) to a document the
+         * academy submitted, for its owners and admins. The item must list the file; platform/files signs only
+         * a file this item owns under the `requirement_document` purpose. Each open is audited (ids only).
+         */
+        public async requirementDocumentUrl(key: string, fileId: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/requirements/${encodeURIComponent(key)}/documents/${encodeURIComponent(fileId)}`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         public async resetDemo(params: OpsResetRequest): Promise<DemoRunQueued> {
@@ -48449,6 +48847,30 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/staff/me/photo`, JSON.stringify(body), {headers})
             return await resp.json() as MyStaffPhotoWire
+        }
+
+        /**
+         * `POST /tenancy/requirements/:key/submit` — send an item for review (or send it again after Academorix
+         * asked for changes or rejected it). The documents must be the caller's own clean `requirement_document`
+         * uploads: they are attached to the item (one item for good) and the ones a resubmission drops are
+         * deleted. The item moves to `in_review` and the trail records the submission. Owners and admins only.
+         */
+        public async submitRequirement(key: string, params: SubmitRequirementRequest): Promise<RequirementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileIds:     params.fileIds,
+                numberLast4: params.numberLast4,
+                text:        params.text,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/requirements/${encodeURIComponent(key)}/submit`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementsWire
         }
 
         /**
@@ -54883,6 +55305,11 @@ export namespace src {
     export type AddOnId = "basic_look" | "e_signatures" | "own_domain" | "white_label" | "email_sender" | "whatsapp_number" | "payroll" | "live_streaming" | "developer_api" | "branded_app" | "ads_connector" | "extra_academy" | "extra_branch" | "extra_staff_login" | "premium_support" | "guided_onboarding" | "identity_checks" | "background_checks" | "wearables" | "sms_sender_ae" | "sms_sender_sa"
 
     /**
+     * The agreement an item records (the item's key is the agreement's kind).
+     */
+    export type AgreementKind = "terms" | "dpa" | "founding_agreement" | "privacy_notice"
+
+    /**
      * The AI part of a member's awareness (ADR 0039): where their AI is working, in board metres,
      * and the ids of the elements it is drafting on. Ephemeral like the cursor; never persisted,
      * never a draft's content.
@@ -55120,6 +55547,28 @@ export namespace src {
     }
 
     /**
+     * The three groups the go-live gate names.
+     */
+    export type GateGroup = "verification" | "agreements" | "safeguardingLead"
+
+    export interface GoLiveGate {
+        /**
+         * Every gating item is done.
+         */
+        open: boolean
+
+        /**
+         * The groups still open, in the order they are shown.
+         */
+        blocked: GateGroup[]
+
+        /**
+         * The first gating item that is not done, for the deep link.
+         */
+        firstOpen: RequirementKey | null
+    }
+
+    /**
      * ISO-8601 timestamp (UTC).
      */
     export type Iso = string
@@ -55130,6 +55579,8 @@ export namespace src {
     export type IsoDate = string
 
     export type JourneyId = "personal" | "academy" | "arrival"
+
+    export type LegalLocale = "en" | "ar"
 
     /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
@@ -55364,6 +55815,30 @@ export namespace src {
      * Which of an authority's addresses a host is (the Oversight contract's `HostSurface`).
      */
     export type RealmSurface = "console" | "officials" | "register" | "portal"
+
+    export type RequirementKey = "terms" | "dpa" | "founding_agreement" | "privacy_notice" | "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "payout_details" | "sms_sender_name" | "staff_background_checks" | "safeguarding_lead"
+
+    export type RequirementSource = "agreement" | "review" | "derived"
+
+    /**
+     * Status of one item. `todo` until the academy acts; `in_review` while it waits for a person;
+     * `changes_requested` (ask again) and `rejected` both carry the reviewer's reason and let the
+     * academy submit again; `done` is final until something is withdrawn.
+     */
+    export type RequirementStatus = "todo" | "in_review" | "changes_requested" | "rejected" | "done"
+
+    /**
+     * * The key unions are written out (not `(typeof LIST)[number]`): Encore's parser reads these types
+     * * when a service's API signature names them and does not resolve an indexed access on a const.
+     */
+    export type RequirementsKind = "academy" | "single_coach" | "school"
+
+    export type ReviewDecision = "approve" | "ask_again" | "reject"
+
+    /**
+     * The items a person at Academorix reviews: what the academy uploads or types.
+     */
+    export type ReviewKey = "trade_licence" | "owner_identity" | "coach_identity" | "signatory_authority" | "sms_sender_name"
 
     export type RunStatus = "not_started" | "in_progress" | "complete"
 

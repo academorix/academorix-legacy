@@ -196,7 +196,7 @@ describe("emailFor", () => {
       ar,
     );
     expect(trial.subject).toContain("Academorix");
-    expect(trial.html).toContain("wordmark-en-dark-2x.png"); // Academorix's own frame
+    expect(trial.html).toContain("https://academorix.com/apple-touch-icon.png"); // Academorix's own frame: the app icon
   });
 
   it("never puts the child's name or the report into an incident email", async () => {

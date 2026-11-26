@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  AUTO_BOARD_MAX_COLUMNS,
+  autoBoard,
+  autoCalendar,
   BOARD_OTHER,
   boardColumns,
   boardIsReadOnly,
@@ -171,5 +174,57 @@ describe("splitName", () => {
   it("keeps the old last name for a single word, and refuses nothing typed", () => {
     assert.deepEqual(splitName("Omar", old), { firstName: "Omar", lastName: "van Dijk" });
     assert.equal(splitName("   ", old), null);
+  });
+});
+
+describe("the layouts every list gets (autoBoard, autoCalendar)", () => {
+  interface Row {
+    name: string;
+    status: string;
+    team: string;
+    joined: string | null;
+    fee: number;
+  }
+  const rows: Row[] = [
+    { name: "A", status: "Active", team: "U10", joined: "2026-03-01", fee: 100 },
+    { name: "B", status: "Paused", team: "U10", joined: null, fee: 200 },
+    { name: "C", status: "Active", team: "U12", joined: "2026-04-11T09:00:00Z", fee: 0 },
+  ];
+  const cols = [
+    { id: "name", isPrimary: true, value: (r: Row) => r.name, group: (r: Row) => r.name },
+    { id: "team", value: (r: Row) => r.team, group: (r: Row) => r.team },
+    { id: "status", card: "status", value: (r: Row) => r.status, group: (r: Row) => r.status },
+    { id: "fee", value: (r: Row) => r.fee },
+    { id: "joined", value: (r: Row) => r.joined },
+  ];
+
+  it("boards by the status column first, columns in the order they appear", () => {
+    const b = autoBoard(cols, rows);
+    assert.equal(b?.groupBy, "status");
+    assert.deepEqual(b?.columns, ["Active", "Paused"]);
+    assert.equal(b?.groupOf(rows[1]!), "Paused");
+  });
+  it("never boards by the title column, and needs 2 to 8 groups", () => {
+    assert.equal(autoBoard([cols[0]!], rows), null);
+    const one = rows.map((r) => ({ ...r, status: "Active", team: "U10" }));
+    assert.equal(autoBoard(cols, one), null);
+    const many = Array.from({ length: AUTO_BOARD_MAX_COLUMNS + 1 }, (_, i) => ({
+      ...rows[0]!,
+      status: `s${i}`,
+    }));
+    assert.equal(autoBoard([cols[2]!], many), null);
+  });
+  it("finds the date column by its values, skipping numbers and empty values", () => {
+    const c = autoCalendar(cols, rows);
+    assert.equal(c?.dateField, "joined");
+    assert.equal(c?.dateOf(rows[2]!), "2026-04-11T09:00:00Z");
+  });
+  it("prefers a column that says it is a date, and finds none when no row has a day", () => {
+    const declared = [...cols, { id: "due", date: () => "2026-01-01" }];
+    assert.equal(autoCalendar(declared, rows)?.dateField, "due");
+    const noDays = rows.map((r) => ({ ...r, joined: null }));
+    assert.equal(autoCalendar(cols, noDays), null);
+    const mixed = [...rows, { ...rows[0]!, joined: "soon" }];
+    assert.equal(autoCalendar(cols, mixed), null);
   });
 });

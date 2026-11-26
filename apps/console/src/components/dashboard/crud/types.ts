@@ -45,6 +45,11 @@ export interface ResourceColumn<T> {
    * label ("Active", "U10 Boys"). Absent = the list cannot be grouped by this column.
    */
   group?: (row: T) => string;
+  /**
+   * The day this column holds, as `YYYY-MM-DD` or a date-time (R1-34): the list can then be drawn
+   * as a calendar on it. Absent, a column whose value is a day on every row is found by itself.
+   */
+  date?: (row: T) => string | null | undefined;
   /** Editable in place (R1-34): Enter or double-click opens it, Esc cancels, Undo in the toast. */
   edit?: InPlaceEdit<T>;
 }

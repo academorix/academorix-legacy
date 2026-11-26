@@ -422,6 +422,8 @@ export interface PlatformStorySection extends SectionBase {
   title: string;
   chaptersLabel: string;
   chapters: PlatformChapter[];
+  /** The phone's accessible name ("The app, sample screens"). */
+  phoneLabel?: string;
   /** The checks list's accessible name. */
   checksLabel: string;
   checks: PlatformCard[];

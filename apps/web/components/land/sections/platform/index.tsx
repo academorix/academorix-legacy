@@ -18,6 +18,7 @@ import { PlatformIntroHero } from "./intro";
 import { PlatformNumbers } from "./numbers";
 import { PlatformChecklist, PlatformGroup, PlatformSays } from "./overview";
 import { PlatformPicture } from "./picture";
+import { PlatformStory } from "./story";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   platformHero: PlatformHero as ComponentType<SectionProps<never>>,
@@ -29,4 +30,5 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   platformNumbers: PlatformNumbers as ComponentType<SectionProps<never>>,
   platformDay: PlatformDay as ComponentType<SectionProps<never>>,
   platformBento: PlatformBento as ComponentType<SectionProps<never>>,
+  platformStory: PlatformStory as ComponentType<SectionProps<never>>,
 };

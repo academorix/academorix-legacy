@@ -575,6 +575,9 @@ export const platformStory = defineSection(
       [str("title", req), text("body", { required: true, rows: 2 }), phoneScreen("screen")],
       { required: true, max: 4, preview: { select: { title: "title" } } },
     ),
+    str("phoneLabel", {
+      description: "The phone's accessible name (\"The family's app, sample\").",
+    }),
     str("checksLabel", { required: true, description: "The checks list's accessible name." }),
     platformCards("checks"),
   ],

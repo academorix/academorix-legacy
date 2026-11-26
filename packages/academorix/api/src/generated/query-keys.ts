@@ -1973,6 +1973,13 @@ export const endpointSpecs = {
       invalidates: ["academyClosure"],
       idempotent: true,
     },
+    /** `GET /tenancy/close/certificate` (tenancy.closureCertificate) */
+    closureCertificateLink: {
+      resource: "academyClosure",
+      op: "get",
+      method: "GET",
+      key: ["academyClosure", "certificate"],
+    },
     /** `GET /tenancy/close` (tenancy.closureStatus) */
     academyClosure: {
       resource: "academyClosure",
@@ -3010,6 +3017,7 @@ export const endpointKeys = {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
   tenancy: {
+    closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),

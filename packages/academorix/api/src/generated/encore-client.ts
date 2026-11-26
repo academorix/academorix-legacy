@@ -43774,10 +43774,35 @@ export namespace tenancy {
         academyName: string
     }
 
+    export interface ClosureReceiptWire {
+        service: string
+        handledAt: string
+        /**
+         * Tables the service kept as statutory carve-outs (names only).
+         */
+        retained: string[]
+    }
+
     export interface ClosureWire {
         status: string
         closingAt: string | null
         eraseAfter: string | null
+        /**
+         * Each service's erasure receipt so far (`erasing` / `erased`); empty before.
+         */
+        receipts: ClosureReceiptWire[]
+
+        /**
+         * How many services report a receipt.
+         */
+        expectedServices: number
+
+        /**
+         * The certificate of erasure, for the owner recorded at closing only (ACA-854).
+         */
+        certificateFileId: string | null
+
+        certificateIssuedAt: string | null
     }
 
     export interface CopyToLiveWire {
@@ -45314,6 +45339,7 @@ export namespace tenancy {
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
+            this.closureCertificate = this.closureCertificate.bind(this)
             this.closureStatus = this.closureStatus.bind(this)
             this.confirmReplyTo = this.confirmReplyTo.bind(this)
             this.context = this.context.bind(this)
@@ -46260,6 +46286,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close`, JSON.stringify(body), {headers})
             return await resp.json() as ClosureWire
+        }
+
+        /**
+         * `GET /tenancy/close/certificate`: a five-minute download link for the certificate, for the
+         * owner recorded at closing only. Anyone else, or an academy with no certificate, gets not found.
+         */
+        public async closureCertificate(): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/close/certificate`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         /**

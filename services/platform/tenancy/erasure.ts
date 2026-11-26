@@ -2,20 +2,22 @@ import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { RETENTION_WINDOWS } from "@academorix/domain";
 import { LockMode } from "@mikro-orm/core";
 import { api, type Header } from "encore.dev/api";
-import { info } from "encore.dev/log";
+import { info, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { settings } from "~encore/clients";
+import { iam, settings } from "~encore/clients";
 
-import { requirePermission, tenantCaller } from "../../lib/authz";
+import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireFreshSecondFactor } from "../../lib/step-up";
 import { systemAuditMessage } from "../../lib/system-audit";
+import { authAs } from "../../lib/synthetic-auth";
 import { parseVatPeriod } from "../../lib/vat-period";
 import { auditRecorded } from "../audit/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { TenantRow, type Tenant } from "./entities";
+import { erasureReceiptsOf, issueErasureCertificate } from "./erasure-certificate";
 import { ERASURE_SERVICES } from "./erasure-services";
 import { anonymiseErasedTenantGrant } from "./founding-grants";
 import { retentionWindowDays } from "./retention-window";
@@ -57,10 +59,24 @@ export const GRACE_DAYS = RETENTION_WINDOWS["retention.academy.erasureGraceDays"
 export const RETENTION_FLOORS = { financial: 5, safeguarding: 7, audit: 7 } as const;
 const DAY_MS = 86_400_000;
 
+export interface ClosureReceiptWire {
+  service: string;
+  handledAt: string;
+  /** Tables the service kept as statutory carve-outs (names only). */
+  retained: string[];
+}
+
 export interface ClosureWire {
   status: string;
   closingAt: string | null;
   eraseAfter: string | null;
+  /** Each service's erasure receipt so far (`erasing` / `erased`); empty before. */
+  receipts: ClosureReceiptWire[];
+  /** How many services report a receipt. */
+  expectedServices: number;
+  /** The certificate of erasure, for the owner recorded at closing only (ACA-854). */
+  certificateFileId: string | null;
+  certificateIssuedAt: string | null;
 }
 
 interface CloseRequest {
@@ -69,19 +85,61 @@ interface CloseRequest {
   academyName: string;
 }
 
-const wire = (t: Tenant): ClosureWire => ({
-  status: t.status,
-  closingAt: t.closingAt?.toISOString() ?? null,
-  eraseAfter: t.eraseAfter?.toISOString() ?? null,
-});
+const wire = (
+  t: Tenant,
+  receipts: ClosureReceiptWire[] = [],
+  reader: string | null = null,
+): ClosureWire => {
+  const mayRead = !!reader && (t.closureOwnerUserId as string | null) === reader;
+  return {
+    status: t.status,
+    closingAt: t.closingAt?.toISOString() ?? null,
+    eraseAfter: t.eraseAfter?.toISOString() ?? null,
+    receipts,
+    expectedServices: ERASURE_SERVICES.length,
+    certificateFileId: mayRead ? ((t.erasureCertificateFileId as string | null) ?? null) : null,
+    certificateIssuedAt: mayRead ? (t.erasureCertificateIssuedAt?.toISOString() ?? null) : null,
+  };
+};
+
+/**
+ * The academy's owner when an operator starts the closure (ACA-854): the holder of
+ * `settings.ownership.transfer`, read inside the tenant; the first by id when there are several.
+ * A failed lookup records no owner (logged, class only): the closure itself never waits on it.
+ */
+async function currentOwner(tenantId: string): Promise<string | null> {
+  try {
+    const { holders } = await iam.permissionHolders(
+      { permission: "settings.ownership.transfer" },
+      { authData: authAs({ tenantID: tenantId, name: "Academy closure" }) },
+    );
+    return [...new Set(holders.map((h) => h.userId))].sort()[0] ?? null;
+  } catch (e) {
+    warn("tenancy: closure owner not resolved", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+    return null;
+  }
+}
+
+/** The owner check for a closure read: the owner role, or the owner recorded at closing. */
+function mayReadClosure(a: ReturnType<typeof tenantCaller>, t: Tenant): boolean {
+  return (
+    can(a, "settings.ownership.transfer", null) ||
+    (!!t.closureOwnerUserId && (t.closureOwnerUserId as string) === a.userID)
+  );
+}
 
 /** Move an academy into `closing`. Repeating it while closing is a no-op returning the state. */
 export async function beginClosing(
   tenantId: string,
   source: "owner" | "operator",
   reason: string | null,
+  /** The owner closing it; null for an operator closure (the academy's owner is looked up). */
+  ownerUserId: string | null = null,
 ): Promise<{ closure: ClosureWire; changed: boolean }> {
   const orm = await getOrm();
+  const owner = ownerUserId ?? (await currentOwner(tenantId));
   // Stored on the academy (`erase_after`) when it starts closing, so a later change never moves it.
   const graceDays = await retentionWindowDays("retention.academy.erasureGraceDays");
   const out = await withGlobal(orm, async (em) => {
@@ -99,6 +157,7 @@ export async function beginClosing(
     t.eraseAfter = new Date(now.getTime() + graceDays * DAY_MS);
     t.closureSource = source;
     t.closureReason = reason;
+    t.closureOwnerUserId = owner as never;
     await em.flush();
     return { t, changed: true };
   });
@@ -121,12 +180,19 @@ export const closureStatus = api(
   async (): Promise<ClosureWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "settings.ownership.transfer", null);
       const t = await withTenant(await getOrm(), a, (em) =>
         em.findOne(TenantRow, { id: a.tenantID as never }),
       );
       if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
-      return wire(t);
+      // The owner role, or the owner recorded at closing (its grants go with the erasure).
+      if (!mayReadClosure(a, t))
+        throw coded.permissionDenied(
+          "tenancy_only_the_owner_can_see_the_closure",
+          "Only the academy owner can see the closure",
+        );
+      const receipts =
+        t.status === "erasing" || t.status === "erased" ? await erasureReceiptsOf(a.tenantID) : [];
+      return wire(t, receipts, a.userID);
     }),
 );
 
@@ -158,7 +224,7 @@ export const closeAcademy = api(
               "tenancy_type_academy_name_exactly_to_confirm",
               "Type the academy's name exactly to confirm",
             );
-          const { closure, changed } = await beginClosing(a.tenantID, "owner", null);
+          const { closure, changed } = await beginClosing(a.tenantID, "owner", null, a.userID);
           if (changed)
             await recordAudit(a, a.tenantID, {
               action: "tenant.closure_requested",
@@ -212,6 +278,7 @@ export const cancelClosing = api(
             row.eraseAfter = null;
             row.closureSource = null;
             row.closureReason = null;
+            row.closureOwnerUserId = null;
             await em.flush();
             return { t: row, closingAt: was };
           });
@@ -234,7 +301,7 @@ export const cancelClosing = api(
               idempotencyKey: req.idempotencyKey,
             });
           }
-          return wire(t);
+          return wire(t, [], a.userID);
         },
       );
     }),
@@ -407,6 +474,16 @@ export async function flipIfComplete(tenantId: string): Promise<boolean> {
       dedupeKey: `erasure:${tenantId}:erased`,
     }),
   );
+  // The certificate of erasure (ACA-854). A failure here never undoes the flip: the daily
+  // certificate sweep issues any certificate a lost run missed.
+  try {
+    await issueErasureCertificate(tenantId);
+  } catch (e) {
+    warn("tenant-erasure: certificate not issued, the daily sweep retries", {
+      tenantId,
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+  }
   return true;
 }
 

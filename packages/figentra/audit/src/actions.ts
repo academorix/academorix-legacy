@@ -1185,6 +1185,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
+  "erasure_certificate.issued": a(
+    "Certificate of erasure issued",
+    "settings",
+    "settings",
+    "create",
+  ),
+  "erasure_certificate.deleted": a(
+    "Certificate of erasure deleted",
+    "settings",
+    "settings",
+    "delete",
+  ),
   // a Platform Operator suspended / reinstated the academy (row 2.41), with a reason
   "tenant.suspended": a("Academy suspended", "settings", "settings", "transition"),
   "tenant.reinstated": a("Academy reinstated", "settings", "settings", "transition"),

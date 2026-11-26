@@ -759,6 +759,17 @@
           "op": "get",
           "hooks": [{ "name": "useAcademyClosure", "call": "academyClosure", "gate": true }]
         },
+        "tenancy.closureCertificate": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useClosureCertificateLink",
+              "call": "closureCertificate",
+              "key": ["academyClosure", "certificate"],
+              "gate": true
+            }
+          ]
+        },
         "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
         "tenancy.cancelClosing": {
           "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]

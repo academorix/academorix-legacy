@@ -115,6 +115,16 @@ export const cancelClosingFixture: Res<tenancy.ServiceClient, "cancelClosing"> =
   status: "status",
   closingAt: null,
   eraseAfter: null,
+  receipts: [
+    {
+      service: "service",
+      handledAt: "handledAt",
+      retained: ["retained"],
+    },
+  ],
+  expectedServices: 1,
+  certificateFileId: null,
+  certificateIssuedAt: null,
 };
 
 /** `POST /tenancy/close` (tenancy.closeAcademy) */
@@ -122,6 +132,22 @@ export const closeAcademyFixture: Res<tenancy.ServiceClient, "closeAcademy"> = {
   status: "status",
   closingAt: null,
   eraseAfter: null,
+  receipts: [
+    {
+      service: "service",
+      handledAt: "handledAt",
+      retained: ["retained"],
+    },
+  ],
+  expectedServices: 1,
+  certificateFileId: null,
+  certificateIssuedAt: null,
+};
+
+/** `GET /tenancy/close/certificate` (tenancy.closureCertificate) */
+export const closureCertificateFixture: Res<tenancy.ServiceClient, "closureCertificate"> = {
+  url: "url",
+  expiresAt: "expiresAt",
 };
 
 /** `GET /tenancy/close` (tenancy.closureStatus) */
@@ -129,6 +155,16 @@ export const closureStatusFixture: Res<tenancy.ServiceClient, "closureStatus"> =
   status: "status",
   closingAt: null,
   eraseAfter: null,
+  receipts: [
+    {
+      service: "service",
+      handledAt: "handledAt",
+      retained: ["retained"],
+    },
+  ],
+  expectedServices: 1,
+  certificateFileId: null,
+  certificateIssuedAt: null,
 };
 
 /** `GET /tenancy/context` (tenancy.context) */
@@ -440,6 +476,7 @@ export const tenancyFixtures = {
   "tenancy.assignStaff": { method: "POST", path: "/tenancy/staff/:staffId/assignments", response: assignStaffFixture },
   "tenancy.cancelClosing": { method: "POST", path: "/tenancy/close/cancel", response: cancelClosingFixture },
   "tenancy.closeAcademy": { method: "POST", path: "/tenancy/close", response: closeAcademyFixture },
+  "tenancy.closureCertificate": { method: "GET", path: "/tenancy/close/certificate", response: closureCertificateFixture },
   "tenancy.closureStatus": { method: "GET", path: "/tenancy/close", response: closureStatusFixture },
   "tenancy.context": { method: "GET", path: "/tenancy/context", response: contextFixture },
   "tenancy.decideStaffTransfer": { method: "PUT", path: "/tenancy/staff-transfers/:transferId/decision", response: decideStaffTransferFixture },

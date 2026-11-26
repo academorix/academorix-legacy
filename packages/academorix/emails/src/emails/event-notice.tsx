@@ -20,6 +20,7 @@ export const EVENT_NOTICE_KINDS = [
   "closure_cancelled",
   "account_deletion_requested",
   "account_erased",
+  "erasure_certificate_issued",
   "role_granted",
   "role_changed",
   "role_revoked",
@@ -119,6 +120,13 @@ const en: Table = {
     subject: "Your account was erased",
     eyebrow: "Privacy",
     body: "Your Academorix account and personal details were erased, as you asked. Records an academy must keep (attendance, invoices) stay without your name.",
+  },
+  erasure_certificate_issued: {
+    subject: "Your academy's certificate of erasure",
+    eyebrow: "Privacy",
+    body: "Every service has reported the erasure of your academy's data. The certificate lists the dates, each service's receipt and the records kept for their legal periods. The link works for 7 days; the certificate is kept until the date below, then deleted.",
+    detailLabel: "Kept until",
+    cta: "Download the certificate",
   },
   role_granted: {
     subject: "You were given access",
@@ -254,6 +262,13 @@ const ar: Table = {
     eyebrow: "الخصوصية",
     body: "مُحي حسابك في Academorix وبياناتك الشخصية كما طلبت. تبقى السجلات التي يجب أن تحتفظ بها الأكاديمية (الحضور والفواتير) دون اسمك.",
   },
+  erasure_certificate_issued: {
+    subject: "شهادة محو بيانات أكاديميتك",
+    eyebrow: "الخصوصية",
+    body: "أبلغت كل الخدمات عن محو بيانات أكاديميتك. تذكر الشهادة التواريخ وإيصال كل خدمة والسجلات المحفوظة طوال مدتها القانونية. يعمل الرابط 7 أيام، وتُحفظ الشهادة حتى التاريخ أدناه ثم تُحذف.",
+    detailLabel: "محفوظة حتى",
+    cta: "تنزيل الشهادة",
+  },
   role_granted: {
     subject: "مُنحت صلاحية وصول",
     eyebrow: "الوصول",
@@ -387,6 +402,13 @@ const ru: Table = {
     subject: "Ваш аккаунт удалён",
     eyebrow: "Конфиденциальность",
     body: "Ваш аккаунт Academorix и личные данные удалены, как вы просили. Записи, которые академия обязана хранить (посещаемость, счета), остаются без вашего имени.",
+  },
+  erasure_certificate_issued: {
+    subject: "Сертификат удаления данных вашей академии",
+    eyebrow: "Конфиденциальность",
+    body: "Все сервисы сообщили об удалении данных вашей академии. В сертификате указаны даты, подтверждение каждого сервиса и записи, которые хранятся в течение установленных законом сроков. Ссылка действует 7 дней; сертификат хранится до указанной ниже даты, затем удаляется.",
+    detailLabel: "Хранится до",
+    cta: "Скачать сертификат",
   },
   role_granted: {
     subject: "Вам предоставили доступ",

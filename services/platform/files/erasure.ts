@@ -105,6 +105,9 @@ export async function onTenantErasure(
   await removeObjects(msg.tenantId);
   return handleTenantErasure((m) => tenantErasureHandled.publish(m), "files", await getOrm(), msg, {
     globalTables: { scan_queue: "tenant_id" },
+    // The certificate of erasure is made after this run and kept for retention.audit.years
+    // (ACA-854, erasure-certificate.ts): a redelivered `due` must not take it.
+    retained: ["erasure_certificates"],
   });
 }
 

@@ -78,6 +78,7 @@ import { RecordPresence } from "../presence/record-presence";
 import { MembershipChip } from "../status";
 import { ErrorNote, DetailSkeleton } from "../ui";
 import { CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
+import { AthleteCharacterPanel } from "./character-picker";
 import { InvoiceKpis, InvoiceRows } from "./billing-panel";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
@@ -788,6 +789,9 @@ function OverviewTab({
             : []),
         ]}
       />
+
+      {/* The family's own choice (AC-6): shown only where the server says this member may pick. */}
+      <AthleteCharacterPanel athleteId={d.athlete.id} />
 
       <DrawerSection title={t("console.athletes.profile.currentEnrollment")}>
         {d.eligibility.placements.length === 0 ? (

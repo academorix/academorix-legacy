@@ -651,6 +651,7 @@ export function createFixtureClient(
     operatorAcademyAiHealth: (...args) => run("operatorAcademyAiHealth", args),
     operatorAcademyInvites: (...args) => run("operatorAcademyInvites", args),
     operatorAnnouncement: (...args) => run("operatorAnnouncement", args),
+    operatorAssistant: (...args) => run("operatorAssistant", args),
     operatorChangeHistory: (...args) => run("operatorChangeHistory", args),
     operatorFlags: (...args) => run("operatorFlags", args),
     operatorGrants: (...args) => run("operatorGrants", args),

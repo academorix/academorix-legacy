@@ -2,7 +2,8 @@
 # persona picker (2+ personas, spec 054 OD-2), the
 # personal journey (spec 045 1.1), then the persona's arrival journey (spec 057 §6.3). Put each
 # off so a journey starts on the persona root: the current academy, then "Finish later" on both
-# journeys. Spec 050, criterion 11.2. Label: mobile.onb.finishLater ("Finish later").
+# journeys. Spec 050, criterion 11.2. Button: `onboarding.finishLater` / `arrival.finishLater`
+# (components/onboarding/journey-frame.tsx); the waits keep the label so either journey matches.
 appId: app.academorix.mobile
 ---
 - extendedWaitUntil:
@@ -32,18 +33,22 @@ appId: app.academorix.mobile
           timeout: 30000
 - runFlow:
     when:
-      visible: "Finish later"
+      visible:
+        id: "(onboarding|arrival)\\.finishLater"
     commands:
-      - tapOn: "Finish later"
+      - tapOn:
+          id: "(onboarding|arrival)\\.finishLater"
 # The arrival journey opens next when the personal one is put off.
 - extendedWaitUntil:
     visible: "Finish later|Home|Today"
     timeout: 30000
 - runFlow:
     when:
-      visible: "Finish later"
+      visible:
+        id: "(onboarding|arrival)\\.finishLater"
     commands:
-      - tapOn: "Finish later"
+      - tapOn:
+          id: "(onboarding|arrival)\\.finishLater"
 # After a password sign-in the app offers a passkey once, over home
 # (components/auth/passkey-nudge.tsx). "Don't ask again" so it never covers a journey.
 - extendedWaitUntil:

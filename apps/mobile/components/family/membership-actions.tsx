@@ -8,6 +8,7 @@ import { ChevronRight, Settings2 } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { useSheetAnnouncement } from "@/lib/announce";
 import { useToast } from "@/lib/toast";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -93,6 +94,10 @@ export function MembershipActions({
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<MembershipAction | null>(null);
+  const sheetTitle = picked
+    ? t(COPY[picked].heading)
+    : t("mobile.family.membership.menuTitle", { name: childName });
+  useSheetAnnouncement(open, sheetTitle);
   const actions = availableActions(membership);
   if (actions.length === 0) return null;
 
@@ -151,9 +156,7 @@ export function MembershipActions({
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1 gap-1">
                   <BottomSheet.Title className="font-heading-semibold text-xl">
-                    {c
-                      ? t(c.heading)
-                      : t("mobile.family.membership.menuTitle", { name: childName })}
+                    {sheetTitle}
                   </BottomSheet.Title>
                   {c ? (
                     <Text className="font-body text-sm text-muted">

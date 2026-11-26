@@ -27,6 +27,7 @@ import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
 import { Rise } from "@/components/ui/rise";
 import { Eyebrow } from "@/components/ui/typography";
+import { useSheetAnnouncement } from "@/lib/announce";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
 import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
@@ -78,6 +79,7 @@ export function AssistantSheet({
   openedAt: number;
 }) {
   const { t } = useI18n();
+  useSheetAnnouncement(isOpen, t("mobile.ai.name"));
   const online = useIsOnline();
   const prompts = suggestedPrompts(t, context);
   const can = capabilities(t, context.persona);

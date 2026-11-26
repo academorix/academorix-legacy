@@ -17,6 +17,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useSheetAnnouncement } from "@/lib/announce";
 import { Pill } from "@/components/ui/pill";
 import { PressableScale } from "@/components/ui/press";
 import * as Haptics from "@/lib/haptics";
@@ -87,6 +88,7 @@ export function LanguageList({
 export function LanguageButton({ testID = "welcome.language" }: { testID?: string }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
+  useSheetAnnouncement(open, t("mobile.settings.language"));
   const current = ACADEMORIX_LOCALES.get(locale);
   return (
     <>

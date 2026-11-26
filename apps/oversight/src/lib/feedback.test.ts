@@ -23,12 +23,20 @@ test("the shared region: bottom centre, three at most, mounted once", () => {
   assert.doesNotMatch(app, /Toast\.Provider/);
 });
 
-test("the toast look is the shared recipe of the theming layer, word for word", () => {
+test("the toast look is the shared recipe of the theming layer, imported, not copied", () => {
   const roles = read("../../../../packages/figentra/theming/css/roles.css");
-  const start = roles.indexOf("  /* Toasts: each variant tints");
-  const end = roles.indexOf("  /* Cards: children may shrink");
-  assert.ok(start > 0 && end > start, "roles.css still carries the toast recipe");
-  assert.ok(read("../styles.css").includes(roles.slice(start, end).trimEnd()));
+  assert.ok(
+    roles.includes("  /* Toasts: each variant tints"),
+    "roles.css still carries the toast recipe",
+  );
+  const styles = read("../styles.css");
+  // ACA-1021: Oversight takes the theme layer whole, after theme.css, like the console and Ops.
+  const theme = styles.indexOf('@import "@academorix/theming/theme.css";');
+  const layer = ["roles.css", "controls.css", "controls-rows.css", "surfaces.css"].map((file) =>
+    styles.indexOf(`@import "@academorix/theming/${file}";`),
+  );
+  assert.ok(theme >= 0 && layer.every((at, n) => at > (n === 0 ? theme : layer[n - 1]!)));
+  assert.doesNotMatch(styles, /\.toast--success \{/, "no private copy of the toast recipe");
 });
 
 test("no file but notify raises a HeroUI toast", () => {

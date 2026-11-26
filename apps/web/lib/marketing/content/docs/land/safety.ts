@@ -145,10 +145,20 @@ const SHOTS = {
     frame: "browser",
     theme: "dark",
     tray: true,
-    flush: ["r", "b"],
     src: "/shots/safety/roll-call.webp",
     width: 1600,
-    height: 748,
+    height: 771,
+    alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
+    caption: "Every family answers; the roll-call fills in as they do.",
+  },
+  /* The same roll-call composed for a phone: the sessions one under another, nothing cut (ACA-2283). */
+  rollCallPhone: {
+    frame: "browser",
+    theme: "dark",
+    tray: true,
+    src: "/shots/safety/roll-call-phone.webp",
+    width: 1080,
+    height: 2370,
     alt: "The emergency roll-call: 47 of 54 people have acknowledged, one guardian needs help, and each session lists who is safe and who is still waiting.",
     caption: "Every family answers; the roll-call fills in as they do.",
   },
@@ -464,6 +474,7 @@ const SAFETY: PageDoc = {
       lede: "Lightning, heat or a closed venue: one alert reaches every family on the affected sessions. Each family answers, and staff watch the roll-call fill in.",
       shot: SHOTS.rollCall,
       shotWidth: 708,
+      phoneShot: SHOTS.rollCallPhone,
       points: [
         {
           icon: "bolt",

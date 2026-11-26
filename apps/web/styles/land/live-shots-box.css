@@ -1276,7 +1276,36 @@
   border-bottom: 0;
 }
 .axl.axb .drawer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: 560px;
+  background: var(--overlay);
   color: var(--foreground);
+  box-shadow: var(--overlay-shadow);
+  display: flex;
+  flex-direction: column;
+}
+.axl.axb .drawer.lg {
+  width: 760px;
+}
+.axl.axb .ov-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--separator);
+  flex: none;
+}
+.axl.axb .ov-b {
+  padding: 20px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 .axl.axb .ov-f {
   display: flex;
@@ -1437,6 +1466,23 @@
 .axl.axb .chart text {
   fill: var(--muted);
   font: 500 10px var(--font-endorse);
+}
+.axl.axb .lg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.axl.axb .lg i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--mark);
+  margin-inline-end: 6px;
+  transform: skewX(var(--lean));
+  vertical-align: -1px;
 }
 .axl.axb .ev {
   position: absolute;
@@ -2275,6 +2321,9 @@
 .axl.axb :is(.sheet-2, .tbl tr.hov, .tbl tr.foc) .sp-vm {
   --vm-ring: var(--surface-secondary);
 }
+.axl.axb :is(.dialog, .drawer, .toast, .inverted, .pop, .menu, .vm-pop, .hc) .sp-vm {
+  --vm-ring: var(--overlay);
+}
 .axl.axb .avs .sp-pv > img {
   box-shadow: 0 0 0 2px var(--surface);
 }
@@ -2594,6 +2643,9 @@
   --ld-header-h: 60px;
 }
 .axl.axb .ld-page {
+  color: var(--foreground);
+}
+.axl.axb .ld-band {
   color: var(--foreground);
 }
 .axl.axb .ld-hero {
@@ -4400,8 +4452,14 @@
   .sp-vm {
   --vm-ring: var(--surface);
 }
+.axl.axb :is(.dialog, .drawer, .toast, .inverted, .pop, .menu, .vm-pop, .hc) .sp-vm {
+  --vm-ring: var(--overlay);
+}
 .axl.axb:where(.lvb11, .lvb12, .lvb13, .lvb14, .lvb15, .lvb16, .lvb17, .lvb18, .lvb19, .lvb20)
   .ld-page {
+  color: var(--foreground);
+}
+.axl.axb .ld-band {
   color: var(--foreground);
 }
 .axl.axb:where(.lvb11, .lvb14, .lvb15)

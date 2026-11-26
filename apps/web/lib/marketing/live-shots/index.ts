@@ -299,6 +299,7 @@ export const LIVE_SHOTS: Readonly<Record<string, () => Promise<{ default: LiveSh
   "safety/pickup-code-lift": () => import("./generated/safety/pickup-code-lift"),
   "safety/pickup-desk": () => import("./generated/safety/pickup-desk"),
   "safety/roll-call": () => import("./generated/safety/roll-call"),
+  "safety/roll-call-phone": () => import("./generated/safety/roll-call-phone"),
   "safety/safeguarding": () => import("./generated/safety/safeguarding"),
   "safety/who-viewed": () => import("./generated/safety/who-viewed"),
   "safety/who-viewed-lift": () => import("./generated/safety/who-viewed-lift"),

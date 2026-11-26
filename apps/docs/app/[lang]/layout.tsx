@@ -7,7 +7,9 @@ import type { ReactNode } from "react";
 import "@/styles/globals.css";
 
 import { Logo } from "@/components/logo";
+import { HelpLanguageSelect, HelpLanguageSelectText } from "@/components/language-select";
 import HelpSearchDialog from "@/components/search-dialog";
+import { HelpThemeSwitch } from "@/components/theme-switch";
 import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
 import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
 import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
@@ -98,7 +100,13 @@ export default async function LangLayout({ children, params }: Props) {
               title: <Logo label={copy.title} lang={lang} />,
               url: langPath("/", lang),
             }}
-            themeSwitch={{ mode: "light-dark-system" }}
+            // The theme switch is our own, at full width in the sidebar foot (desktop and drawer):
+            // Fumadocs' slot sits in a bordered icon-link row that stayed as an empty box (ACA-2350).
+            sidebar={{ footer: <HelpThemeSwitch lang={lang} /> }}
+            slots={{
+              languageSelect: { root: HelpLanguageSelect, text: HelpLanguageSelectText },
+              themeSwitch: false,
+            }}
             tree={source.getPageTree(lang)}
           >
             {children}

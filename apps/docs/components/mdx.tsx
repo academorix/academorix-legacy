@@ -6,6 +6,8 @@ import type { AnchorHTMLAttributes } from "react";
 
 import { localiseHref, type Lang } from "@/lib/i18n";
 
+import { GuideFrame } from "./guide-frame";
+
 /**
  * The components an article may use: Fumadocs' defaults (Callout, Cards, Card, tables …), with
  * links between articles kept in the reader's language (articles write `/getting-started/roles`;
@@ -22,6 +24,7 @@ export function getMDXComponents(lang: Lang, components?: MDXComponents): MDXCom
         <DefaultLink href={href} {...props} />
       ),
     Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
+    GuideFrame,
     ...components,
   };
 }

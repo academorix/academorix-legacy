@@ -3543,6 +3543,9 @@
   --field-border: var(--ink);
   --separator: color-mix(in oklch, var(--ink) 22%, transparent);
   --default: color-mix(in oklch, var(--ink) 12%, transparent);
+  /* the flat secondary button's face is the surface (theming controls.css C1): white with an ink edge
+     on the lime in both themes; the dark surface made it a near-black key with ink type (1.1:1) */
+  --surface: var(--white);
   --focus: var(--ink);
   background: var(--volt);
   color: var(--ink);

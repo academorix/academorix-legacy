@@ -615,14 +615,10 @@ const PRESS: PageDoc = {
       note: "ZIP · {mb} MB · updated {date}",
       noteFile: "full",
       kit: {
-        label: "The press kit: the wordmark on light and dark grounds, and the files inside",
-        title: "Academorix press kit",
-        updated: "Updated {date}",
-        grounds: ["light", "dark"],
-        files: [
-          { label: "Logo pack", format: "ZIP · {mb} MB", icon: "picture", file: "logos" },
-          { label: "Brand guide", format: "Page", icon: "file" },
-          { label: "Fact sheet", format: "Page", icon: "file" },
+        label: "The Academorix wordmark on paper and on night, the two grounds the brand allows",
+        grounds: [
+          { ground: "light", caption: "Paper" },
+          { ground: "dark", caption: "Night" },
         ],
       },
     },

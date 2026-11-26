@@ -135,20 +135,13 @@ export interface CompanyHeroSection extends SectionBase {
     form: ContactFormCopy;
     place: { title: string; body: string };
   };
+  /**
+   * Press: the wordmark on the two grounds the brand allows (LOGO.md: paper and night), side by
+   * side on the slash field (the hero's stage), each named under it.
+   */
   kit?: {
     label: string;
-    title: string;
-    /** The chip beside the title ("Updated {date}", the kit's date). */
-    updated: string;
-    /** The grounds the brand allows the wordmark on (LOGO.md: paper and night). */
-    grounds: ("light" | "dark")[];
-    files: {
-      label: string;
-      /** "ZIP · {mb} MB" (from `file`) or "Page". */
-      format: string;
-      icon?: CompanyIconKey;
-      file?: PressFileKey;
-    }[];
+    grounds: { ground: "light" | "dark"; caption: string }[];
   };
 }
 

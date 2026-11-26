@@ -126,31 +126,57 @@
     width: 22px;
     height: 22px;
   }
-  /* the press kit's preview: the wordmark on each ground the brand allows, then the files */
-  .co-hx-tiles {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 10px;
+  /* ── the press kit's stage: the wordmark on paper and on night, the slash field faded behind ── */
+  .co-kit {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
+      0 16px 32px -8px color-mix(in oklch, var(--foreground) 9%, transparent),
+      0 40px 80px -24px color-mix(in oklch, var(--foreground) 13%, transparent);
   }
-  .co-hx-tile {
+  .co-kit-grounds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .co-kit-ground {
+    position: relative;
     display: grid;
     place-items: center;
-    height: 76px;
-    border-radius: 12px;
-    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
+    min-width: 0;
+    aspect-ratio: 13 / 12;
+    padding: 24px 16px;
+    background: var(--background);
+    color: var(--foreground);
   }
-  .co-hx-file {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-top: 1px solid var(--separator);
-    font: 500 14px / 1.3 var(--font-sans);
+  .co-kit-field {
+    position: absolute;
+    inset: 0;
+    background-size: 96px auto;
+    opacity: 0.55;
+    mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
   }
-  .co-hx-file small {
-    font: 400 13px / 1 var(--font-mono, var(--font-sans));
+  .co-kit-mark {
+    position: relative;
+    width: 88%;
+    min-width: 96px;
+    max-width: 220px;
+    height: auto;
+  }
+  .co-kit-cap {
+    position: absolute;
+    inset-inline-start: 14px;
+    bottom: 12px;
+    font: 500 12px / 1 var(--font-sans);
     color: var(--muted);
+  }
+  @media (max-width: 479px) {
+    .co-kit-ground {
+      aspect-ratio: 1;
+      padding: 16px 10px;
+    }
   }
   /* where we are: a small drawn map with the pin */
   .co-hx-map {

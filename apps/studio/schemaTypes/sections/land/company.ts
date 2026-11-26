@@ -151,26 +151,23 @@ export const companyHero = defineSection(
     obj(
       "kit",
       [
-        str("label", { required: true }),
-        str("title", { required: true }),
-        str("updated", {
-          required: true,
-          description: "{date}: the kit's date, read from the ZIPs.",
-        }),
-        strList("grounds", { list: ["light", "dark"], description: "LOGO.md: paper and night." }),
+        str("label", { required: true, description: "What the stage shows, read out." }),
         objList(
-          "files",
-          "companyHeroKitFile",
+          "grounds",
+          "companyHeroKitGround",
           [
-            str("label", { required: true }),
-            str("format", { required: true, description: '"ZIP · {mb} MB" or "Page".' }),
-            companyIcon(),
-            pressFile("The ZIP whose size fills {mb}."),
+            str("ground", {
+              required: true,
+              list: ["light", "dark"],
+              radio: true,
+              description: "LOGO.md: paper and night.",
+            }),
+            str("caption", { required: true, description: '"Paper", "Night".' }),
           ],
-          { max: 6, preview: { select: { title: "label", subtitle: "format" } } },
+          { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
         ),
       ],
-      { description: "Press: the kit's preview." },
+      { description: "Press: the wordmark on its two grounds, on the slash field." },
     ),
   ],
   { requireTitle: true },

@@ -180,9 +180,6 @@ export const STRINGS: Record<string, string> = {
   "Download the full kit": "Скачать весь комплект",
   "Contact the press team": "Связаться с пресс-службой",
   "ZIP · {mb} MB · updated {date}": "ZIP · {mb} МБ · обновлено {date}",
-  "The press kit: the wordmark on light and dark grounds, and the files inside":
-    "Пресс-кит: словесный знак на светлом и тёмном фоне и файлы внутри",
-  "Academorix press kit": "Пресс-кит Academorix",
   "Logo pack": "Набор логотипов",
   "ZIP · {mb} MB": "ZIP · {mb} МБ",
   "Brand guide": "Руководство по бренду",
@@ -274,6 +271,9 @@ export const STRINGS: Record<string, string> = {
     "Подождите минуту и повторите. Ваш текст сохранён.",
   "Try again in {time}": "Повторить через {time}",
   "Sending your message": "Отправляем сообщение",
+  "The Academorix wordmark on paper and on night, the two grounds the brand allows":
+    "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
+  Night: "Ночь",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

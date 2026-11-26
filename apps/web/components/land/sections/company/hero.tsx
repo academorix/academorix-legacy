@@ -6,7 +6,7 @@
  * - `mission` (About): the line in display type and the team by role, with two tags;
  * - `values` (Careers): what we value, four rows;
  * - `contact` (Contact): the form (a client island) and where we are, with a small map;
- * - `kit` (Press): the kit's preview, the wordmark on its grounds and the files inside.
+ * - `kit` (Press): the stage, the wordmark on paper and night on the slash field.
  *
  * Server component; every word is content.
  */
@@ -20,8 +20,9 @@ import { fill } from "@/lib/marketing/copy";
 import { pressValues } from "@/lib/marketing/press-kit";
 
 import { Wordmark } from "../../brand/wordmark";
-import { Eyebrow, More, Status, Title } from "../../kit/base";
+import { Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { Wipe } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 import type { SectionProps } from "../types";
 import { ContactForm } from "./contact-form";
@@ -121,36 +122,32 @@ function ValuesCard({ values }: { values: NonNullable<CompanyHeroSection["values
   );
 }
 
-function KitCard({ kit, locale }: { kit: NonNullable<CompanyHeroSection["kit"]>; locale: Locale }) {
+/**
+ * The press kit's stage: the wordmark on paper and on night side by side, the slash field faded
+ * behind it (a stage: the one place the slash field belongs), each ground named in its corner.
+ * The speed bars wipe across it once when it comes into view; reduced motion shows it still.
+ */
+function KitStage({
+  kit,
+  locale,
+}: {
+  kit: NonNullable<CompanyHeroSection["kit"]>;
+  locale: Locale;
+}) {
   return (
-    <div aria-label={kit.label} className="co-hx-card co-hx-pad flex flex-col gap-4" role="img">
-      <span className="flex flex-wrap items-center justify-between gap-2">
-        <b className="text-base font-semibold">{kit.title}</b>
-        <Status kind="ok">{fill(kit.updated, pressValues(locale))}</Status>
-      </span>
-      <span className="co-hx-tiles" aria-hidden="true">
+    <Wipe bg="var(--background)" className="co-kit">
+      <div aria-label={kit.label} className="co-kit-grounds" role="img">
         {kit.grounds.map((g) => (
-          <span
-            key={g}
-            className={cn(
-              "co-hx-tile text-foreground",
-              g === "dark" ? "dark bg-background" : "light bg-background",
-            )}
-          >
-            <Wordmark className="h-auto w-[70%] max-w-[150px]" locale={locale} />
+          <span key={g.ground} className={cn("co-kit-ground", g.ground)} data-theme={g.ground}>
+            <span aria-hidden="true" className="co-kit-field brand-pattern-slash-field" />
+            <Wordmark className="co-kit-mark" locale={locale} />
+            <span aria-hidden="true" className="co-kit-cap">
+              {g.caption}
+            </span>
           </span>
         ))}
-      </span>
-      <span className="flex flex-col">
-        {kit.files.map((f) => (
-          <span key={f.label} className="co-hx-file">
-            <CompanyPicto className="size-8! [&_svg]:size-4.5!" icon={f.icon} />
-            <span className="min-w-0 flex-1">{f.label}</span>
-            <small>{fill(f.format, pressValues(locale, f.file))}</small>
-          </span>
-        ))}
-      </span>
-    </div>
+      </div>
+    </Wipe>
   );
 }
 
@@ -176,7 +173,7 @@ export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>)
       </div>
     </>
   ) : section.kit ? (
-    <KitCard kit={section.kit} locale={site.locale} />
+    <KitStage kit={section.kit} locale={site.locale} />
   ) : null;
   return (
     <section

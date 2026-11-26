@@ -1804,79 +1804,10 @@ export type CompanyHeroContact = {
 
 export type Kit = {
   label: string;
-  title: string;
-  updated: string;
-  grounds?: Array<string>;
-  files?: Array<{
-    label: string;
-    format: string;
-    icon?:
-      | "bell"
-      | "calendar"
-      | "chart"
-      | "chartLine"
-      | "check"
-      | "card"
-      | "globe"
-      | "heartPulse"
-      | "layers"
-      | "megaphone"
-      | "personsLock"
-      | "qr"
-      | "shield"
-      | "shieldAlert"
-      | "stopwatch"
-      | "receipt"
-      | "medal"
-      | "branches"
-      | "persons"
-      | "person"
-      | "console"
-      | "eye"
-      | "eyeOff"
-      | "lock"
-      | "server"
-      | "database"
-      | "clock"
-      | "warning"
-      | "alert"
-      | "search"
-      | "sparkles"
-      | "mic"
-      | "comments"
-      | "mail"
-      | "file"
-      | "book"
-      | "video"
-      | "phone"
-      | "flag"
-      | "bolt"
-      | "key"
-      | "fingerprint"
-      | "cloud"
-      | "briefcase"
-      | "home"
-      | "pin"
-      | "graduation"
-      | "checklist"
-      | "gear"
-      | "wallet"
-      | "code"
-      | "target"
-      | "rocket"
-      | "bulb"
-      | "tag"
-      | "pulse"
-      | "heart"
-      | "question"
-      | "pencil"
-      | "picture"
-      | "display"
-      | "list"
-      | "accessible"
-      | "download";
-    file?: "full" | "logos" | "pictures";
-    _type: "companyHeroKitFile";
+  grounds: Array<{
+    ground: "light" | "dark";
+    caption: string;
+    _type: "companyHeroKitGround";
     _key: string;
   }>;
 };

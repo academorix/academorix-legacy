@@ -177,9 +177,6 @@ export const STRINGS: Record<string, string> = {
   "Download the full kit": "نزّل المجموعة كاملة",
   "Contact the press team": "تواصل مع فريق الصحافة",
   "ZIP · {mb} MB · updated {date}": "ZIP · {mb} MB · حُدّث في {date}",
-  "The press kit: the wordmark on light and dark grounds, and the files inside":
-    "الملف الصحفي: الشعار النصي على خلفيتين فاتحة وداكنة، والملفات التي بداخله",
-  "Academorix press kit": "الملف الصحفي لـ Academorix",
   "Logo pack": "حزمة الشعارات",
   "ZIP · {mb} MB": "ZIP · {mb} MB",
   "Brand guide": "دليل الهوية",
@@ -269,6 +266,9 @@ export const STRINGS: Record<string, string> = {
     "انتظر دقيقة ثم حاول مرة أخرى. رسالتك محفوظة.",
   "Try again in {time}": "حاول مرة أخرى بعد {time}",
   "Sending your message": "جارٍ إرسال رسالتك",
+  "The Academorix wordmark on paper and on night, the two grounds the brand allows":
+    "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
+  Night: "ليلي",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

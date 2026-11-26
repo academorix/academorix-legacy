@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "157v6rz";
+export const SETTINGS_REGISTRY_FINGERPRINT = "40jetn";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -230,6 +230,8 @@ export type SettingKey =
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
+  | "ops.reason.maxLength"
+  | "ops.reason.minLength"
   | "pages.billing"
   | "pages.calendar"
   | "pages.documents"
@@ -260,6 +262,7 @@ export type SettingKey =
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
+  | "platform.trademarks"
   | "policies.starterTemplates"
   | "pricing.residents.discounts"
   | "pricing.residents.enabled"
@@ -553,6 +556,8 @@ export interface SettingValues {
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+  "ops.reason.maxLength": number;
+  "ops.reason.minLength": number;
   "pages.billing": unknown;
   "pages.calendar": unknown;
   "pages.documents": unknown;
@@ -583,6 +588,7 @@ export interface SettingValues {
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
+  "platform.trademarks": unknown;
   "policies.starterTemplates": boolean;
   "pricing.residents.discounts": unknown;
   "pricing.residents.enabled": boolean;
@@ -6720,7 +6726,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "number",
     "customPage": null,
     "options": [],
-    "min": 8,
+    "min": 13,
     "max": 18,
     "unit": "setting.unit.years",
     "surfaces": [
@@ -9132,6 +9138,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "ops.reason.maxLength": {
+    "key": "ops.reason.maxLength",
+    "module": "config",
+    "type": "integer",
+    "default": 500,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ops.reason.maxLength",
+    "description": "setting.ops.reason.maxLength.description",
+    "keywords": [
+      "reason",
+      "operator",
+      "trail",
+      "audit"
+    ],
+    "page": "platform",
+    "group": "operators",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "ops.reason.minLength": {
+    "key": "ops.reason.minLength",
+    "module": "config",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ops.reason.minLength",
+    "description": "setting.ops.reason.minLength.description",
+    "keywords": [
+      "reason",
+      "operator",
+      "trail",
+      "audit"
+    ],
+    "page": "platform",
+    "group": "operators",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "pages.billing": {
     "key": "pages.billing",
     "module": "tenancy",
@@ -10233,6 +10309,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "status",
     "order": 2,
     "control": "textarea",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "platform.trademarks": {
+    "key": "platform.trademarks",
+    "module": "tenancy",
+    "type": "json",
+    "default": {
+      "records": []
+    },
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.platform.trademarks",
+    "description": "setting.platform.trademarks.description",
+    "keywords": [
+      "trademark",
+      "trade mark",
+      "brand",
+      "registered",
+      "certificate",
+      "symbol"
+    ],
+    "page": "platform",
+    "group": "brand",
+    "order": 1,
+    "control": "custom",
     "customPage": null,
     "options": [],
     "min": null,
@@ -13611,9 +13726,22 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "brand",
+        "keys": [
+          "platform.trademarks"
+        ]
+      },
+      {
         "id": "domains",
         "keys": [
           "domains.connect.providers"
+        ]
+      },
+      {
+        "id": "operators",
+        "keys": [
+          "ops.reason.minLength",
+          "ops.reason.maxLength"
         ]
       },
       {
@@ -14257,6 +14385,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",
   "setting.notifications.weeklyDigest.day.description",
+  "setting.ops.reason.maxLength",
+  "setting.ops.reason.maxLength.description",
+  "setting.ops.reason.minLength",
+  "setting.ops.reason.minLength.description",
   "setting.option.aiLanguage.auto",
   "setting.option.aiLength.detailed",
   "setting.option.aiLength.short",
@@ -14454,6 +14586,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
+  "setting.platform.trademarks",
+  "setting.platform.trademarks.description",
   "setting.policies.starterTemplates",
   "setting.policies.starterTemplates.description",
   "setting.pricing.residents.discounts",

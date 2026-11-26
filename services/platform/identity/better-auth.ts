@@ -347,6 +347,9 @@ function create(
           await db.exec`
             UPDATE "user" SET "emailVerified" = true, "updatedAt" = now()
              WHERE id = ${user.id} AND "emailVerified" = false`;
+          // Plain SQL skips the user.update.after hook: release memberships waiting on the
+          // verification now, not at the hourly reconcile.
+          await activatePendingMemberships(toPublicId("user", user.id));
         }
         const at = new Date();
         await sendAuthEmail({

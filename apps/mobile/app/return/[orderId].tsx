@@ -20,6 +20,7 @@ import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { defaultReturnLineId } from "@/components/commerce/refund-return-model";
 import { Callout } from "@/components/safety/callout";
+import { Empty } from "@/components/ui/empty";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { FormScreen } from "@/components/ui/form-screen";
 import { MediaStage } from "@/components/ui/media-stage";
@@ -115,7 +116,7 @@ export default function RequestReturn() {
           {t("mobile.return.item")}
         </Text>
         {kit.length === 0 ? (
-          <Text className="font-body text-sm text-muted">{t("mobile.return.noKit")}</Text>
+          <Empty compact pictogram="invoice" title={t("mobile.return.noKit")} />
         ) : (
           <RadioButtonGroup
             className="gap-2"

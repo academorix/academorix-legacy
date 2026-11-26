@@ -280,7 +280,7 @@ cinematic. What changed (`scroll-journey.tsx`, `field.ts` `scrub()`):
   illustration (chapter words) → each step's picture (step words) → in the vision chapter the match
   frame forms out of the bars before the photo and its tracking boxes appear.
 - **Cinema:** the band is dark in both themes; the site header follows the site's headroom rule over
-  the pin (hides on scroll down, returns on any scroll up: `html[data-head]`, `useHeadroom`, nothing
+  the pin (hides on scroll down, returns on any scroll up: `html[data-head]`, the top stack in `shell/top-stack.tsx`, nothing
   of its own on this page); the stage grows with the screen (up to 1120 px); a lime glow under the brightest bars
   where the canvas supports filters; an AI scan sweeps the picture on each change.
 - **Words and addresses:** every block (section, 6 chapters, 23 steps) is in the page in order

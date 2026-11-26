@@ -224,6 +224,10 @@ export function WorkflowRunsSettingsPage() {
               view === "stuck"
                 ? t("console.settings.workflows.emptyStuck")
                 : t("console.settings.workflows.emptyRecent"),
+            description:
+              view === "stuck"
+                ? t("console.settings.workflows.emptyStuckWhy")
+                : t("console.settings.workflows.emptyRecentWhy"),
           }}
           filters={[
             {

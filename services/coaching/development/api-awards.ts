@@ -57,6 +57,7 @@ import type {
   CertificateWire,
 } from "./wire";
 import { renderCertificatesPdf } from "./pdf/certificates-pdf";
+import type { ActionContext } from "../../lib/kit/action";
 
 const canManageAwards = (a: Caller) => mayHave(a, "awards.manage");
 
@@ -173,28 +174,26 @@ async function visibleAward(em: Em, v: Viewer, id: string): Promise<AwardRec> {
 
 // --- endpoints ----------------------------------------------------------------------------------
 
-export const awardTemplates = api(
-  { expose: true, auth: true, method: "GET", path: "/development/award-templates" },
-  async (): Promise<{ templates: AwardTemplateViewWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!isStaffView(a))
-        throw coded.permissionDenied(
-          "development_award_templates_are_for_academy_staff",
-          "Award templates are for academy staff",
-        );
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(AwardTemplateRow, {}, { orderBy: { name: "asc" } });
-        const live = await em.find(AwardRow, { revokedAt: null });
-        return {
-          templates: rows.map((t) =>
-            templateWire(t, live.filter((x) => x.templateId === t.id).length),
-          ),
-        };
-      });
-    }),
-);
+/** Input checks of `awardTemplates`: the generated wrapper runs them after the permission check. */
+export function prepareAwardTemplates(a: ActionContext["a"]) {
+  if (!isStaffView(a))
+    throw coded.permissionDenied(
+      "development_award_templates_are_for_academy_staff",
+      "Award templates are for academy staff",
+    );
+}
+
+/** The body of `awardTemplates`: the generated wrapper does the session, the permission, the transaction. */
+export async function awardTemplatesHandler(
+  { em }: ActionContext,
+  _prepared: ReturnType<typeof prepareAwardTemplates>,
+): Promise<{ templates: AwardTemplateViewWire[] }> {
+  const rows = await em.find(AwardTemplateRow, {}, { orderBy: { name: "asc" } });
+  const live = await em.find(AwardRow, { revokedAt: null });
+  return {
+    templates: rows.map((t) => templateWire(t, live.filter((x) => x.templateId === t.id).length)),
+  };
+}
 
 interface SaveTemplateRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -528,42 +527,34 @@ export const revokeAward = api(
     }),
 );
 
-/** The shareable certificate — `failed_precondition` for a minor without photo consent. */
-export const shareAward = api(
-  { expose: true, auth: true, method: "GET", path: "/development/awards/:awardId/share" },
-  async ({ awardId }: { awardId: string }): Promise<AwardShareWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        const x = await visibleAward(em, v, awardId);
-        if (x.revokedAt)
-          throw coded.failedPrecondition(
-            "development_this_award_was_revoked",
-            "This award was revoked",
-          );
-        const athlete = await athleteOr404(em, x.athleteId);
-        const t = (await em.findOne(AwardTemplateRow, { id: x.templateId as never }))!;
-        const d = shareDecision(athlete);
-        if (!d.allowed)
-          throw coded.failedPrecondition("development_api_awards_not_allowed_now", d.reason);
-        const cert = shareableCertificate(
-          certificateOf(t, x, athlete, await academyName(em)),
-          athlete,
-          d,
-        );
-        return {
-          certificate: cert as CertificateViewWire,
-          text: [
-            cert.title,
-            cert.body,
-            `${cert.academyName} · ${cert.issuedOn} · #${cert.code}`,
-          ].join("\n"),
-        };
-      });
-    }),
-);
+/** The body of `shareAward`: the generated wrapper does the session, the permission, the transaction. */
+export async function shareAwardHandler(
+  { a, em }: ActionContext,
+  req: { awardId: string },
+): Promise<AwardShareWire> {
+  const { awardId } = req;
+
+  const v = await loadViewer(em, a);
+  const x = await visibleAward(em, v, awardId);
+  if (x.revokedAt)
+    throw coded.failedPrecondition("development_this_award_was_revoked", "This award was revoked");
+  const athlete = await athleteOr404(em, x.athleteId);
+  const t = (await em.findOne(AwardTemplateRow, { id: x.templateId as never }))!;
+  const d = shareDecision(athlete);
+  if (!d.allowed)
+    throw coded.failedPrecondition("development_api_awards_not_allowed_now", d.reason);
+  const cert = shareableCertificate(
+    certificateOf(t, x, athlete, await academyName(em)),
+    athlete,
+    d,
+  );
+  return {
+    certificate: cert as CertificateViewWire,
+    text: [cert.title, cert.body, `${cert.academyName} · ${cert.issuedOn} · #${cert.code}`].join(
+      "\n",
+    ),
+  };
+}
 
 // --- Match Day milestones (plan ai-full-scope §16) ------------------------------------------------
 

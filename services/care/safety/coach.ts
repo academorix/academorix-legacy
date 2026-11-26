@@ -1,6 +1,7 @@
 import {
   CONCERN_CATEGORIES,
   INCIDENT_KIND_LABELS,
+  RTP_STAGES,
   SESSION_STAGE_LABELS,
   advanceRtp as advanceRtpPlan,
   assignmentBlockedMessage,
@@ -12,10 +13,13 @@ import {
   currentStage,
   decidePickup,
   incidentReportedIntents,
+  isRtpStage,
   medicalAccess,
   medicalWindow,
   pickupBlockedIntents,
   pickupCompletedIntents,
+  rtpStaleAdvance,
+  rtpStaleAdvanceMessage,
   sessionStageIntents,
   staffIntents,
   validateConcern,
@@ -26,7 +30,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { files } from "~encore/clients";
-import { api, type Header } from "encore.dev/api";
+import { api, type APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
@@ -1056,6 +1060,12 @@ async function incidentStaffIntents(
   }
 }
 
+/** Adds one field detail beside the stable code (the client reads `rtpStage` to name the stage). */
+function withDetail(e: APIError, d: { field: string; message: string }): APIError {
+  const prev = (e.details ?? {}) as { fields?: unknown[] };
+  return e.withDetails({ ...prev, fields: [...(prev.fields ?? []), d] });
+}
+
 export const advanceRtp = api(
   {
     expose: true,
@@ -1067,10 +1077,21 @@ export const advanceRtp = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
+    /**
+     * The stage the caller saw in progress when they confirmed (CN-24). When the plan has moved
+     * since, the advance is refused (`aborted`, `safety_rtp_already_moved`, naming where the plan
+     * is now) instead of skipping a stage. Older clients that send none keep the plain advance.
+     */
+    fromStage?: string;
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      let step: { recordId: string; athleteId: string } | null = null;
+      if (req.fromStage !== undefined && !isRtpStage(req.fromStage))
+        throw coded.invalidArgument(
+          "safety_rtp_unknown_stage",
+          `fromStage is one of ${RTP_STAGES.map((s) => s.stage).join(", ")}`,
+        );
+      let step: { recordId: string; athleteId: string; cleared: boolean } | null = null;
       const out = await write(a, "advanceRtp", req.idempotencyKey, async (em) => {
         const { i, x } = await incidentOr404(em, a, req.incidentId);
         if (!(await coachesAthlete(em, a, x.id)) && !can(a, "safety.manage", null))
@@ -1083,6 +1104,14 @@ export const advanceRtp = api(
             "safety_this_incident_has_no_return",
             "This incident has no return-to-play plan",
           );
+        if (req.fromStage !== undefined && isRtpStage(req.fromStage)) {
+          const stale = rtpStaleAdvance(i.rtp, req.fromStage, new Date());
+          if (stale)
+            throw withDetail(
+              coded.aborted("safety_rtp_already_moved", rtpStaleAdvanceMessage(stale)),
+              { field: "rtpStage", message: stale.cleared ? "cleared" : stale.now },
+            );
+        }
         try {
           i.rtp = advanceRtpPlan(i.rtp, a.userID as never, new Date());
         } catch (e) {
@@ -1098,15 +1127,24 @@ export const advanceRtp = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
-        step = { recordId: `${i.id}:${i.rtp.completed.length}`, athleteId: x.id as string };
+        step = {
+          recordId: `${i.id}:${i.rtp.completed.length}`,
+          athleteId: x.id as string,
+          // The server's clear flag: this advance completed the protocol.
+          cleared: i.rtp.completed.length >= RTP_STAGES.length,
+        };
         return (await incidentViews(em, a, [i]))[0]!;
       });
-      // After the step committed: guardians and coaches hear a status word, nothing more.
-      if (step)
+      // After the step committed: guardians and coaches hear a status word, nothing more; the
+      // last step tells them the athlete is cleared to play.
+      if (step) {
+        const done = step as { recordId: string; athleteId: string; cleared: boolean };
         await notifyRtp(a, {
-          ...(step as { recordId: string; athleteId: string }),
-          status: "step",
+          recordId: done.recordId,
+          athleteId: done.athleteId,
+          status: done.cleared ? "cleared" : "step",
         });
+      }
       return out;
     }),
 );

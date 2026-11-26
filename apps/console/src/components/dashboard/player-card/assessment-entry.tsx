@@ -1,16 +1,13 @@
 import { useT } from "@/lib/i18n";
 import { useTenantContext, useUpdateAttributes } from "@academorix/api/react";
 import {
-  activeAttributes,
   buildPlayerCard,
   detectEvolution,
   formatSwimTime,
   parseSwimTime,
-  sport,
   type AttributeDef,
   type AttributeValues,
   type Id,
-  type TenantSport,
 } from "@academorix/domain";
 import { Button, Input, Label, NumberField, Switch, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +15,7 @@ import { useBlocker } from "react-router";
 
 import { ConfirmDialog } from "../crud";
 import { useDiscardSpec, useOptionalOverlayLayer } from "../drawer";
+import { orderedFields } from "../development/rounds-fields";
 import { notify } from "@/components/platform/notify";
 import { PlayerCardPreview } from "./player-card-preview";
 import { EnumCombobox } from "../pickers";
@@ -40,32 +38,6 @@ export interface AssessmentEnrollment {
   sportKey: string;
   attributes: AttributeValues;
   team: { name: string };
-}
-
-/**
- * Field order: the card's own stats first (in card order), then the grade, then the chips,
- * then anything else in the attribute set — all read from `SportConfig.card` + the attribute
- * set, never from a branch on the sport. Only the academy's active subset (`overlay`) is offered.
- */
-function orderedFields(sportKey: string, overlay?: readonly TenantSport[]): AttributeDef[] {
-  const cfg = sport(sportKey);
-  const defs = activeAttributes(cfg.key, overlay);
-  const keys = [
-    ...cfg.card.stats.filter((s) => s.source === "attribute").map((s) => s.key),
-    ...(cfg.card.grade ? [cfg.card.grade.attribute, cfg.card.grade.stripesAttribute] : []),
-    ...(cfg.card.position ? [cfg.card.position] : []),
-    ...cfg.card.meta,
-  ];
-  const seen = new Set<string>();
-  const out: AttributeDef[] = [];
-  for (const k of [...keys, ...defs.map((d) => d.key)]) {
-    const d = defs.find((x) => x.key === k);
-    if (d && !seen.has(k)) {
-      seen.add(k);
-      out.push(d);
-    }
-  }
-  return out;
 }
 
 /**
@@ -229,7 +201,9 @@ export function AssessmentEntry({
           ) : null}
           {badTimes.length ? (
             <p className="type-small text-danger" role="alert">
-              Times look like 31.42 or 1:04.10 — check {badTimes.map((f) => f.label).join(", ")}.
+              {t("console.development.assessments.badTimes", {
+                fields: badTimes.map((f) => f.label).join(", "),
+              })}
             </p>
           ) : null}
         </div>

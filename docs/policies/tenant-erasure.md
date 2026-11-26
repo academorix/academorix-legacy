@@ -8,8 +8,12 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 
 | Initiator | Requirement |
 | --- | --- |
-| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. |
-| Platform operator | On the support roster, a written reason; audited. |
+| Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. The code emailed to the member's own address (`POST /identity/me/step-up/code`, board EditorStepUp) is NOT accepted for closing the academy (recorded 17 Nov 2026, check finding): it confirms only the site editor's steps (take the site offline, back to the classic site, revoke a widget key). Closing needs a factor from an authenticator app, a backup code or a passkey; a member with none is refused with `step_up_authenticator_required` ("turn on an authenticator app or a passkey first"). An operator never confirms by email either. No ownership-transfer endpoint exists yet: when one is built it must call `requireFreshStrongSecondFactor` as closing does. |
+| Platform operator | On the support roster with the `support` capability, a fresh second factor, a written reason and the academy name typed exactly (`POST /support/operator/tenants/:id/erasure`, `services/platform/support/erasure-ops.ts`); written to the operator trail and audited as `tenant.closure_requested`. `GET` on the same path shows the state, the dates and which services have reported. |
+
+### Exit at the end of an agreement (pilot agreement v1.3 clause 9.3, ACA-2110)
+
+When an academy's agreement ends and it does not continue, the operator starts erasure with `endedAt`, the day the agreement ended. Clause 9.3 promises deletion, backups included, within 90 days of that day. Tenancy then brings `erase_after` forward to at most 60 days after `endedAt` (`exitEraseAfter`), leaving 30 days for every service's run and for backups to roll off (14-day point-in-time recovery), never later than the usual 30-day grace and never sooner than one day from the request (the owner can still cancel a mistaken one). The answer shows the 90-day deadline. Files' objects (private and public buckets, derived variants, video-job outputs) are removed first by `services/platform/files/erasure.ts`, as for any erasure.
 
 ## Lifecycle
 

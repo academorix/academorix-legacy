@@ -343,7 +343,8 @@ describe("with video.trialDay on", () => {
       expect(o.outcomes[0]).toMatchObject({ consentValid: false, consentState: "ask_again" });
       // Hidden: no clips, no stats, no link shown.
       const one = await video_analysis.trialistVideo({ candidateId: kid }, desk());
-      expect(one.trialist).toMatchObject({ consent: "missing", clips: [], stats: [] });
+      // Staff see the actual state, not "missing" (ACA-2158).
+      expect(one.trialist).toMatchObject({ consent: "ask_again", clips: [], stats: [] });
       // The daily purge keeps everything (the retention date is far off).
       await runTrialRetention(new Date());
       const after = await rows();

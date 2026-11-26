@@ -273,9 +273,10 @@ test("slug hosts under academorix.com reach this Worker, not the console's wildc
     /\{\s*"pattern":\s*"\*\.sites\.academorix\.com\/\*",\s*"zone_name":\s*"academorix\.com"\s*\}/,
   );
   // Staging slug hosts come through the edge Worker (ACA-2088): it owns the route and reaches this
-  // Worker by service binding, so staging declares no route of its own.
-  assert.match(read("../edge/src/owned.ts"), /"\*\.sites-staging\.academorix\.com\/\*"/);
-  assert.equal(/"\*\.sites-staging\.academorix\.com\/\*"/.test(wrangler), false);
+  // Worker by service binding, so staging declares no route of its own. ACA-2171: the single-level
+  // `<slug>-sites-staging.academorix.com` (Universal SSL covers it), never the two-level host.
+  assert.match(read("../edge/src/owned.ts"), /"\*-sites-staging\.academorix\.com\/\*"/);
+  assert.equal(/"\*[.-]sites-staging\.academorix\.com\/\*"/.test(wrangler), false);
   // staging-aws: its own zone, never production's or staging's.
   assert.match(
     wrangler,

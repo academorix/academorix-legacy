@@ -477,6 +477,7 @@ export const replayDelivery = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the delivery's own existence.
           const copy = await withTenant(await getOrm(), a, async (em) => {
             const d = await em.findOne(WebhookDeliveryRow, { id: req.id as never });
             if (!d) throw coded.notFound("webhook_delivery_not_found", "delivery not found");

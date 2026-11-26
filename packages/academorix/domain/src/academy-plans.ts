@@ -570,7 +570,8 @@ export function planLimitFailure(
   if (used + adding <= max) return null;
   const [one, many] = NOUN[kind];
   const noun = max === 1 ? one : many;
+  // ACA-2135: a founding academy's free months are a trial too, so the wording names no length.
   return trial
-    ? `The ${TRIAL_DAYS}-day trial includes ${max} ${noun}. Choose a plan to add more.`
+    ? `The free trial includes ${max} ${noun}. Choose a plan to add more.`
     : `The ${def.name} plan includes ${max} ${noun}. Upgrade to add more.`;
 }

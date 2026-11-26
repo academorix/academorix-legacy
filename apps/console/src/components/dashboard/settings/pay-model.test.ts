@@ -7,6 +7,8 @@ import {
   failureOf,
   figuresOf,
   matchOf,
+  payoutBankShown,
+  payoutRowBank,
   scheduleParts,
   setupSteps,
   statementAddsUp,
@@ -232,5 +234,44 @@ describe("figuresOf with a statement", () => {
     const f = figuresOf({ ...balance, statement: { closingMinor: 1 } }, "ok");
     assert.equal(f.availableMinor, 8_000);
     assert.equal(f.fromStatement, false);
+  });
+});
+
+describe("payout bank (ACA-1067, CN-17)", () => {
+  const bank = { last4: "4321", bankName: "Emirates NBD" };
+  it("words all four payoutRead states for the status", () => {
+    assert.deepEqual(payoutBankShown({ payoutBank: bank, payoutRead: "read" }), {
+      kind: "bank",
+      ...bank,
+    });
+    assert.deepEqual(payoutBankShown({ payoutBank: null, payoutRead: "read" }), { kind: "none" });
+    assert.deepEqual(payoutBankShown({ payoutBank: null, payoutRead: "failed" }), {
+      kind: "failed",
+    });
+    assert.deepEqual(payoutBankShown({ payoutBank: null, payoutRead: "withheld" }), {
+      kind: "withheld",
+    });
+    assert.deepEqual(payoutBankShown({ payoutBank: null, payoutRead: "not_read" }), {
+      kind: "notRead",
+    });
+  });
+
+  it("a failed or withheld read never shows a bank or 'none'", () => {
+    assert.equal(payoutBankShown({ payoutBank: bank, payoutRead: "failed" }).kind, "failed");
+    assert.equal(payoutBankShown({ payoutBank: bank, payoutRead: "withheld" }).kind, "withheld");
+  });
+
+  it("an older server without payoutRead shows the bank it sent", () => {
+    assert.equal(payoutBankShown({ payoutBank: bank }).kind, "bank");
+    assert.equal(payoutBankShown({ payoutBank: null }).kind, "notRead");
+    assert.equal(payoutBankShown(undefined).kind, "notRead");
+  });
+
+  it("each payout row shows its own currency's bank, or why there is none", () => {
+    assert.deepEqual(payoutRowBank({ bank }, "read"), { kind: "bank", ...bank });
+    assert.equal(payoutRowBank({ bank: null }, "read").kind, "none");
+    assert.equal(payoutRowBank({ bank: null }, "failed").kind, "failed");
+    assert.equal(payoutRowBank({ bank: null }, "withheld").kind, "withheld");
+    assert.equal(payoutRowBank({}, "not_read").kind, "notRead");
   });
 });

@@ -278,9 +278,51 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/marketing",
   },
   {
+    name: "marketing-site-downloads-sweep",
+    title: "Website downloads: delete PDFs no website document has used for 30 days",
+    schedule: "every 1h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-forms-sweep",
+    title: "Website forms: delete unconfirmed requests after 24 hours, batch the staff notice",
+    schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-images-sweep",
+    title: "Website pictures: re-read photo consent, delete withdrawn and long-unused pictures",
+    schedule: "every 1h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-post-check",
+    title: "Website: mark social post cards whose post is gone",
+    schedule: "30 3 * * *",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-site-schedules",
+    title: "Website: publish what was scheduled for now",
+    schedule: "every 1m",
+    service: "comms/marketing",
+  },
+  {
     name: "marketing-website-leads-retry",
     title: "Email website form submissions the landing could not deliver (retry + 30-day purge)",
     schedule: "every 5m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-widget-connect-sweep",
+    title: "Website widget connect: delete requests that ended a day ago",
+    schedule: "every 24h",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-widget-keys-sweep",
+    title: "Website widget keys: delete keys stopped 90 days ago and old usage counts",
+    schedule: "every 24h",
     service: "comms/marketing",
   },
   {
@@ -359,6 +401,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
       "Republish athlete snapshots (photo consent, name, status) that were committed but not published",
     schedule: "every 2m",
     service: "academy/people",
+  },
+  {
+    name: "people-website-leads-purge",
+    title: "Delete unconverted website leads after 12 months",
+    schedule: "30 2 * * *",
+    service: "academy/people/crm",
   },
   {
     name: "person-registry-link-expiry",
@@ -453,9 +501,15 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/support",
   },
   {
+    name: "tenancy-custom-domain-health",
+    title: "Check that live custom domains still have their records and certificate",
+    schedule: "0 2 * * *",
+    service: "platform/tenancy",
+  },
+  {
     name: "tenancy-custom-domain-sweep",
     title: "Re-check custom domains that aren't live yet",
-    schedule: "every 10m",
+    schedule: "every 5m",
     service: "platform/tenancy",
   },
   {
@@ -473,6 +527,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "tenancy-erasure-sweep",
     title: "Publish erasure `due` once a closing academy's grace period ends",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-founding-notice-sweep",
+    title: "Founding academies: notice of the first charge before the free months end",
     schedule: "every 1h",
     service: "platform/tenancy",
   },

@@ -172,7 +172,7 @@ function GroupDisclosure({
           <ChevronRight
             aria-hidden
             className={clsx(
-              "size-3.5 shrink-0 transition-transform duration-[var(--motion-quick,140ms)] motion-reduce:transition-none rtl:-scale-x-100",
+              "size-3.5 shrink-0 transition-transform duration-(--motion-collapse) ease-collapse motion-reduce:transition-none rtl:-scale-x-100",
               open && "rotate-90 rtl:rotate-90",
             )}
           />
@@ -180,7 +180,7 @@ function GroupDisclosure({
       </h2>
       <div
         className={clsx(
-          "grid transition-[grid-template-rows] duration-[var(--motion-quick,140ms)] motion-reduce:transition-none",
+          "grid transition-[grid-template-rows] duration-(--motion-collapse) ease-collapse motion-reduce:transition-none",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
         id={panel}

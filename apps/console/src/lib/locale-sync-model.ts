@@ -13,7 +13,26 @@ export interface LocaleSyncState {
 }
 
 /** Valid Academorix locales (matches ACADEMORIX_LOCALES definitions) */
-const VALID_LOCALES = new Set(["en", "ar", "ru", "qaa", "qab", "qac"]);
+const VALID_LOCALES = new Set([
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+  "qaa",
+  "qab",
+  "qac",
+]);
 const QA_LOCALES = new Set(["qaa", "qab", "qac"]);
 
 /**

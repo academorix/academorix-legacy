@@ -58,7 +58,16 @@ const NOW = new Date("2026-11-11T10:00:00.000Z"); // 14:00 in Dubai: outside qui
 const all = (): NotificationIntent[] => [
   trialEndedIntent({ recipientUserId: U1, tenantKey: "ten_1", endedAt: AT }),
   subscriptionPaymentFailedIntent({ recipientUserId: U1, unpaidSince: AT }),
-  ...(["trial_extended", "plan_changed", "credit_applied", "went_live"] as const).map((action) =>
+  ...(
+    [
+      "trial_extended",
+      "plan_changed",
+      "credit_applied",
+      "went_live",
+      "requirement_approved",
+      "requirement_changes",
+    ] as const
+  ).map((action) =>
     operatorActionIntent({
       recipientUserId: U1,
       dedupeKey: `${action}:1`,
@@ -281,6 +290,30 @@ describe("gap intents: copy and privacy", () => {
         at: AT,
       }),
     ).toHaveLength(1);
+  });
+
+  it("a requirement decision names the item from its key and carries no reviewer text", () => {
+    const approved = operatorActionIntent({
+      recipientUserId: U1,
+      dedupeKey: "requirement:1",
+      action: "requirement_approved",
+      requirement: "trade_licence",
+      at: AT,
+    });
+    expect(approved.body).toBe("Academorix approved your trade licence.");
+    expect(approved.data).toMatchObject({
+      action: "requirement_approved",
+      requirement: "trade_licence",
+    });
+    const changes = operatorActionIntent({
+      recipientUserId: U1,
+      dedupeKey: "requirement:2",
+      action: "requirement_changes",
+      requirement: "owner_identity",
+      at: AT,
+    });
+    expect(changes.body).toContain("owner identity");
+    expect(Object.keys(changes.data as object).sort()).toEqual(["action", "requirement"]);
   });
 
   it("the operator credit names the amount; the role notice names the role key only", () => {

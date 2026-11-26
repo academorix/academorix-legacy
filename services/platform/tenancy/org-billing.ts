@@ -18,6 +18,7 @@ import { api } from "encore.dev/api";
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { AccountMemberRow, ScopeRow, TenantRow } from "./entities";
+import { foundingTerms } from "./founding-terms";
 import { getOrm } from "./orm";
 import { billingCatalogue } from "./billing-catalogue";
 import { planOf, planUsageCounts, pricingQuoteOf } from "./plans";
@@ -178,7 +179,7 @@ export const organizationBilling = api(
       }
       // L13 review (finding 4): the founding offer prices the plan while it applies, as at checkout.
       const cat = await billingCatalogue();
-      const offer = foundingOffer(active.state?.offer, cat.foundingOffers);
+      const offer = foundingOffer(active.state?.offer, await foundingTerms());
       const offerOn = offerActive(offer, active.state?.offerGrantedAt ?? null, new Date());
       const planPeriod =
         (offerOn ? offeredPeriodMinor(offer, plan, interval, active.quote) : null) ??

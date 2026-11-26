@@ -30,7 +30,7 @@ import {
   Play,
   Xmark,
 } from "@gravity-ui/icons";
-import { Button, ToggleButton } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
@@ -115,7 +115,7 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
-  const { running } = useDemoInView(wrap);
+  useDemoInView(wrap);
   usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);
@@ -367,20 +367,16 @@ export function ResidencyMap({
           <Keyboard aria-hidden="true" />
           {map.hint}
         </span>
-        <ToggleButton
-          className="motion-reduce:hidden"
-          isSelected={paused}
-          size="sm"
-          variant="ghost"
-          onChange={togglePause}
-        >
+        {/* The name says what pressing does, so this is a plain button, not a pressed toggle
+            ("Play, pressed" contradicts itself). WEB-T26. */}
+        <Button className="motion-reduce:hidden" size="sm" variant="ghost" onPress={togglePause}>
           {paused ? (
             <Play aria-hidden="true" className="size-4" />
           ) : (
             <Pause aria-hidden="true" className="size-4" />
           )}
           {paused ? map.play : map.pause}
-        </ToggleButton>
+        </Button>
       </div>
     </div>
   );

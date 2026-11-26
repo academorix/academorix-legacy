@@ -8,7 +8,13 @@ import type { IntKeyspace } from "encore.dev/storage/cache";
 import { describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
-import { hit, RATE_LIMITED, WORKER_EGRESS_FACTOR, type RateLimitKey } from "../../lib/rate-limit";
+import {
+  hit,
+  RATE_LIMITED,
+  rateLimitKey,
+  WORKER_EGRESS_FACTOR,
+  type RateLimitKey,
+} from "../../lib/rate-limit";
 import { testSlug } from "../../lib/testing";
 import {
   AUTH_EMAIL_LIMITS,
@@ -586,6 +592,49 @@ describe("per-user caps on /phone-number/send-otp (ACA-2221)", () => {
       const d = await consumePhoneSend(failingCounter(buckets), "u1", anyNumber());
       expect(d.allowed, String(buckets)).toBe(false);
       expect(d.allowed === false && d.retryAfter, String(buckets)).toBeGreaterThan(0);
+    }
+  });
+
+  it("a cache error mid-decision does not leave the number refused for the day (ACA-2231)", async () => {
+    const limits = {
+      ...PHONE_SEND_USER_LIMITS,
+      codes: { ...PHONE_SEND_USER_LIMITS.codes, max: 1000 },
+    };
+    const now = Date.UTC(2026, 10, 26, 9, 0);
+    // The cache fails once on the step named, right after the pair was counted, then recovers.
+    function flakyOnce(step: "numbers" | "admit") {
+      const inner = memoryCounter();
+      let failed = false;
+      const counter = {
+        async increment(k: RateLimitKey, by: number) {
+          const trip =
+            step === "numbers"
+              ? k.bucket === limits.numbers.bucket && by === 1
+              : k.bucket === limits.seen.bucket && by === PHONE_PAIR_ADMITTED;
+          if (trip && !failed) {
+            failed = true;
+            throw new Error("cache unavailable");
+          }
+          return inner.increment(k, by);
+        },
+        async delete(...keys: RateLimitKey[]) {
+          return inner.delete(...keys);
+        },
+      } as unknown as IntKeyspace<RateLimitKey>;
+      return { counter, inner };
+    }
+    for (const step of ["numbers", "admit"] as const) {
+      const { counter, inner } = flakyOnce(step);
+      const number = anyNumber();
+      expect(await consumePhoneSend(counter, "u1", number, limits, now), step).toMatchObject({
+        allowed: false,
+        cap: "unavailable",
+      });
+      // The next try decides afresh and passes, and a resend after it passes too.
+      expect((await consumePhoneSend(counter, "u1", number, limits, now)).allowed, step).toBe(true);
+      expect((await consumePhoneSend(counter, "u1", number, limits, now)).allowed, step).toBe(true);
+      // The failed attempt gave its daily slot back: one number counted, not two.
+      expect(await inner.increment(rateLimitKey(limits.numbers, "u1", now), 0), step).toBe(1);
     }
   });
 

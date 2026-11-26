@@ -80,6 +80,7 @@ import type {
   TestSessionDetailWire,
   TestSessionRowWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 // --- helpers ----------------------------------------------------------------------------------
 
@@ -193,67 +194,57 @@ export async function suggestionViews(
 
 // --- endpoints ----------------------------------------------------------------------------------
 
-/** The tests a team's sport runs at its age group. Staff over the team only. */
-export const testBattery = api(
-  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/battery" },
-  async ({ teamId }: { teamId: string }): Promise<TestBatteryViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const team = await readableTeam(em, a, teamId);
-        return {
-          team: teamRef(team),
-          age: ageFromAgeGroup(team.ageGroup),
-          tests: batteryOf(team).map(testDefWire),
-        };
-      });
-    }),
-);
+/** The body of `testBattery`: the generated wrapper does the session, the permission, the transaction. */
+export async function testBatteryHandler(
+  { a, em }: ActionContext,
+  req: { teamId: string },
+): Promise<TestBatteryViewWire> {
+  const { teamId } = req;
 
-/** Test sessions of the teams the caller may read, newest first. */
-export const testSessions = api(
-  { expose: true, auth: true, method: "GET", path: "/development/test-sessions" },
-  async (req: { teamId?: Query<"teamId"> }): Promise<{ sessions: TestSessionRowWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const where: Record<string, unknown> = {};
-        if (req.teamId) where.teamId = req.teamId;
-        const rows = await em.find(TestSessionRow, where, {
-          orderBy: { testedOn: "desc", createdAt: "desc" },
-          limit: 300,
-        });
-        const teams = await teamsById(
-          em,
-          rows.map((s) => s.teamId),
-        );
-        const visible = rows.filter((s) => {
-          const t = teams.get(s.teamId);
-          return !!t && canReadTeam(a, t);
-        });
-        return { sessions: await sessionRows(em, visible) };
-      });
-    }),
-);
+  const team = await readableTeam(em, a, teamId);
+  return {
+    team: teamRef(team),
+    age: ageFromAgeGroup(team.ageGroup),
+    tests: batteryOf(team).map(testDefWire),
+  };
+}
 
-export const testSession = api(
-  { expose: true, auth: true, method: "GET", path: "/development/test-sessions/:id" },
-  async ({ id }: { id: string }): Promise<TestSessionDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const s = await em.findOne(TestSessionRow, { id: id as never });
-        if (!s) throw coded.notFound("development_session_not_found", "session not found");
-        await readableTeam(em, a, s.teamId).catch(() => {
-          throw coded.notFound("development_session_not_found", "session not found");
-        });
-        return sessionDetail(em, a, s);
-      });
-    }),
-);
+/** The body of `testSessions`: the generated wrapper does the session, the permission, the transaction. */
+export async function testSessionsHandler(
+  { a, em }: ActionContext,
+  req: { teamId?: Query<"teamId"> },
+): Promise<{ sessions: TestSessionRowWire[] }> {
+  const where: Record<string, unknown> = {};
+  if (req.teamId) where.teamId = req.teamId;
+  const rows = await em.find(TestSessionRow, where, {
+    orderBy: { testedOn: "desc", createdAt: "desc" },
+    limit: 300,
+  });
+  const teams = await teamsById(
+    em,
+    rows.map((s) => s.teamId),
+  );
+  const visible = rows.filter((s) => {
+    const t = teams.get(s.teamId);
+    return !!t && canReadTeam(a, t);
+  });
+  return { sessions: await sessionRows(em, visible) };
+}
+
+/** The body of `testSession`: the generated wrapper does the session, the permission, the transaction. */
+export async function testSessionHandler(
+  { a, em }: ActionContext,
+  req: { id: string },
+): Promise<TestSessionDetailWire> {
+  const { id } = req;
+
+  const s = await em.findOne(TestSessionRow, { id: id as never });
+  if (!s) throw coded.notFound("development_session_not_found", "session not found");
+  await readableTeam(em, a, s.teamId).catch(() => {
+    throw coded.notFound("development_session_not_found", "session not found");
+  });
+  return sessionDetail(em, a, s);
+}
 
 interface RecordTestResultsRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -367,133 +358,124 @@ export const recordTestResults = api(
     }),
 );
 
-/** Latest result per battery test per athlete, with band, percentile and trend. */
-export const teamTestBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/test-board" },
-  async ({ teamId }: { teamId: string }): Promise<TeamTestBoardWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const team = await readableTeam(em, a, teamId);
-        const tests = batteryOf(team);
-        const roster = await rosterOf(em, team.id);
-        const results = roster.length
-          ? await em.find(
-              TestResultRow,
-              { athleteId: { $in: roster.map((r) => r.athlete.id) as never[] } },
-              { orderBy: { recordedAt: "asc" } },
-            )
-          : [];
-        const norms = await loadNormOverrides(em);
-        return {
-          team: teamRef(team),
-          tests: tests.map(testDefWire),
-          rows: roster.map(({ athlete }) => {
-            const cells: Record<string, TeamTestCellWire> = {};
-            for (const test of tests) {
-              const mine = results.filter(
-                (r) => r.athleteId === athlete.id && r.testKey === test.key,
-              );
-              const last = mine[mine.length - 1];
-              const view = last ? resultView(last, athlete, norms) : null;
-              cells[test.key] = {
-                latest: last?.value ?? null,
-                formatted: formatTestValue(test, last?.value),
-                percentile: view?.percentile ?? null,
-                band: view?.band ?? null,
-                trend: trendOf(
-                  test,
-                  mine.map((r) => ({
-                    testKey: r.testKey,
-                    value: r.value,
-                    recordedAt: r.recordedAt.toISOString(),
-                  })),
-                ).direction,
-              };
-            }
-            return { ...rosterRow(athlete), cells };
-          }),
-        };
-      });
-    }),
-);
+/** The body of `teamTestBoard`: the generated wrapper does the session, the permission, the transaction. */
+export async function teamTestBoardHandler(
+  { a, em }: ActionContext,
+  req: { teamId: string },
+): Promise<TeamTestBoardWire> {
+  const { teamId } = req;
 
-/** One athlete's tests: coach / staff over a placement, a guardian, or the athlete. */
-export const athletePerformance = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/performance" },
-  async ({ athleteId }: { athleteId: string }): Promise<AthletePerformanceWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const athlete = await athleteOr404(em, athleteId);
-        const ens = await activeEnrollments(em, [athlete.id]);
-        const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, athlete.id, ens))
-          throw coded.notFound("development_athlete_not_found", "athlete not found");
-        const age = ageOn(athlete.dateOfBirth);
-        const mine = await em.find(
-          TestResultRow,
-          { athleteId: athlete.id as never },
-          { orderBy: { recordedAt: "asc" } },
-        );
-        const teams = await teamsById(
-          em,
-          ens.map((e) => e.teamId),
-        );
-        const keys = new Set<string>();
-        for (const t of teams.values()) for (const d of batteryOf(t)) keys.add(d.key);
-        for (const r of mine) keys.add(r.testKey);
-        const norms = await loadNormOverrides(em);
-        return {
-          athleteId: athlete.id,
-          athleteName: nameOf(athlete),
-          age,
-          gender: genderOf(athlete),
-          sports: [...new Set(ens.map((e) => e.sportKey))],
-          tests: [...keys].map((key) => {
-            const test = performanceTest(key);
-            const rs = mine.filter((r) => r.testKey === key);
-            const last = rs[rs.length - 1] ?? null;
-            const best = rs.reduce<number | null>(
-              (b, r) =>
-                b === null || (test.lowerIsBetter ? r.value < b : r.value > b) ? r.value : b,
-              null,
-            );
-            return {
-              test: testDefWire(test),
-              latest: last ? resultView(last, athlete, norms) : null,
-              best,
-              bestFormatted: formatTestValue(test, best),
-              history: rs.map((r) => ({
-                value: r.value,
-                recordedAt: r.recordedAt.toISOString(),
-                pb: r.pb,
-              })),
-              trend: trendOf(
-                test,
-                rs.map((r) => ({
-                  testKey: r.testKey,
-                  value: r.value,
-                  recordedAt: r.recordedAt.toISOString(),
-                })),
-              ),
-              median:
-                isPerformanceTestKey(key) && athlete.gender
-                  ? formatTestValue(test, normFor(key, genderOf(athlete), age, norms).p50)
-                  : null,
-            };
-          }),
-          personalBests: mine
-            .filter((r) => r.pb)
-            .reverse()
-            .slice(0, 10)
-            .map((r) => resultView(r, athlete, norms)),
+  const team = await readableTeam(em, a, teamId);
+  const tests = batteryOf(team);
+  const roster = await rosterOf(em, team.id);
+  const results = roster.length
+    ? await em.find(
+        TestResultRow,
+        { athleteId: { $in: roster.map((r) => r.athlete.id) as never[] } },
+        { orderBy: { recordedAt: "asc" } },
+      )
+    : [];
+  const norms = await loadNormOverrides(em);
+  return {
+    team: teamRef(team),
+    tests: tests.map(testDefWire),
+    rows: roster.map(({ athlete }) => {
+      const cells: Record<string, TeamTestCellWire> = {};
+      for (const test of tests) {
+        const mine = results.filter((r) => r.athleteId === athlete.id && r.testKey === test.key);
+        const last = mine[mine.length - 1];
+        const view = last ? resultView(last, athlete, norms) : null;
+        cells[test.key] = {
+          latest: last?.value ?? null,
+          formatted: formatTestValue(test, last?.value),
+          percentile: view?.percentile ?? null,
+          band: view?.band ?? null,
+          trend: trendOf(
+            test,
+            mine.map((r) => ({
+              testKey: r.testKey,
+              value: r.value,
+              recordedAt: r.recordedAt.toISOString(),
+            })),
+          ).direction,
         };
-      });
+      }
+      return { ...rosterRow(athlete), cells };
     }),
-);
+  };
+}
+
+/** The body of `athletePerformance`: the generated wrapper does the session, the permission, the transaction. */
+export async function athletePerformanceHandler(
+  { a, em }: ActionContext,
+  req: { athleteId: string },
+): Promise<AthletePerformanceWire> {
+  const { athleteId } = req;
+
+  const athlete = await athleteOr404(em, athleteId);
+  const ens = await activeEnrollments(em, [athlete.id]);
+  const v = await loadViewer(em, a);
+  if (!canSeeAthlete(v, athlete.id, ens))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
+  const age = ageOn(athlete.dateOfBirth);
+  const mine = await em.find(
+    TestResultRow,
+    { athleteId: athlete.id as never },
+    { orderBy: { recordedAt: "asc" } },
+  );
+  const teams = await teamsById(
+    em,
+    ens.map((e) => e.teamId),
+  );
+  const keys = new Set<string>();
+  for (const t of teams.values()) for (const d of batteryOf(t)) keys.add(d.key);
+  for (const r of mine) keys.add(r.testKey);
+  const norms = await loadNormOverrides(em);
+  return {
+    athleteId: athlete.id,
+    athleteName: nameOf(athlete),
+    age,
+    gender: genderOf(athlete),
+    sports: [...new Set(ens.map((e) => e.sportKey))],
+    tests: [...keys].map((key) => {
+      const test = performanceTest(key);
+      const rs = mine.filter((r) => r.testKey === key);
+      const last = rs[rs.length - 1] ?? null;
+      const best = rs.reduce<number | null>(
+        (b, r) => (b === null || (test.lowerIsBetter ? r.value < b : r.value > b) ? r.value : b),
+        null,
+      );
+      return {
+        test: testDefWire(test),
+        latest: last ? resultView(last, athlete, norms) : null,
+        best,
+        bestFormatted: formatTestValue(test, best),
+        history: rs.map((r) => ({
+          value: r.value,
+          recordedAt: r.recordedAt.toISOString(),
+          pb: r.pb,
+        })),
+        trend: trendOf(
+          test,
+          rs.map((r) => ({
+            testKey: r.testKey,
+            value: r.value,
+            recordedAt: r.recordedAt.toISOString(),
+          })),
+        ),
+        median:
+          isPerformanceTestKey(key) && athlete.gender
+            ? formatTestValue(test, normFor(key, genderOf(athlete), age, norms).p50)
+            : null,
+      };
+    }),
+    personalBests: mine
+      .filter((r) => r.pb)
+      .reverse()
+      .slice(0, 10)
+      .map((r) => resultView(r, athlete, norms)),
+  };
+}
 
 const ACADEMY_NORM_SOURCE = "Academy norms (edited by the academy)";
 

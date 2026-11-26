@@ -36,4 +36,33 @@
   .tm-map .tm-home {
     transform: translate(calc(-100% + 16px), -50%);
   }
+
+  /* ── /security · the hero keeps the access log desktop shows beside the layers (every staff
+     read of a child's sensitive records), under them, with its note under the screen ── */
+  .tr-logw {
+    display: block;
+    height: auto;
+    margin-block-start: 8px;
+    padding: 0;
+  }
+  .tr-logw-lift {
+    position: relative;
+    inset: auto;
+    max-width: none;
+    margin-block-start: 12px;
+  }
+
+  /* ── /oversight · the hero's audience (licensing offices, inspectors, federations …) and what each
+     does, which the phone board left out: one column under the title ── */
+  .ov-aud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  /* ── /enterprise · the hero's label says its whole line ("… groups, federations and authorities"),
+     wrapping under the strong words ── */
+  .en-hero .en-label > span {
+    display: inline;
+  }
 }

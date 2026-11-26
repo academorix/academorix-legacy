@@ -17,6 +17,8 @@ import { forgetOperatorSession } from "./operator-session";
 import {
   ENROL_START_PATHS,
   enrolmentDecision,
+  enrolmentUpgradeFactor,
+  operatorSignInPlugin,
   enrolmentDecisionFor,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
@@ -381,6 +383,29 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, enrolUntil: soon })).toBe("not_invited");
     // A session that proved a factor may add another.
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
+  });
+
+  it("only a confirmed authenticator upgrades the session; a passkey registration never does (ACA-2432)", () => {
+    expect(enrolmentUpgradeFactor("/two-factor/verify-totp")).toBe("totp");
+    // A registration is an attestation of a NEW key, not a proof with one: the page asks for one
+    // assertion with it instead (/passkey/verify-authentication, stamped by the session hook).
+    expect(enrolmentUpgradeFactor("/passkey/verify-registration")).toBeNull();
+    expect(enrolmentUpgradeFactor("/passkey/generate-register-options")).toBeNull();
+    expect(enrolmentUpgradeFactor("/two-factor/enable")).toBeNull();
+    expect(enrolmentUpgradeFactor("/two-factor/verify-backup-code")).toBeNull();
+    expect(enrolmentUpgradeFactor(undefined)).toBeNull();
+    // The plugin's own after-hook matches exactly that: nothing on the passkey routes.
+    const plugin = operatorSignInPlugin({
+      opsOrigin: () => OPS,
+      counter: signupAttempts,
+      limits: false,
+      clientIp: () => "unknown",
+    });
+    const matches = (path: string) =>
+      plugin.hooks.after.some((h) => h.matcher({ path } as Parameters<typeof h.matcher>[0]));
+    expect(matches("/two-factor/verify-totp")).toBe(true);
+    expect(matches("/passkey/verify-registration")).toBe(false);
+    expect(matches("/passkey/verify-authentication")).toBe(false);
   });
 
   describe("a Bearer header names a session: the guard may read it, the stamp may not (verdict O1)", () => {

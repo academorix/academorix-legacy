@@ -48,10 +48,14 @@ import { sendAuthEmail } from "./mailer";
  *   operator with `roster` when they invite or reset; seven days). So someone who only controls
  *   the inbox of an established operator cannot enrol a factor of their own.
  *
- *   Enrolment upgrade (`operatorEnrolmentUpgrade`): finishing an enrolment proves possession
- *   (a WebAuthn registration with user verification; a TOTP confirmed with a code), so the
- *   session that just did it — and only one the guard above let through — is stamped with the
- *   factor. The operator goes straight to Ops, with no sign-out round trip.
+ *   Enrolment upgrade (`enrolmentUpgradeFactor`): confirming a new authenticator with its first
+ *   code (`/two-factor/verify-totp`, a code Better Auth checked against the new secret) stamps
+ *   the session that did it — and only one the guard above let through — with "totp". A passkey
+ *   REGISTRATION stamps nothing (ACA-2432): a registration is an attestation of a new key, not a
+ *   proof with one, so the session is upgraded only by a real WebAuthn ASSERTION afterwards
+ *   (`/passkey/verify-authentication`, checked by Better Auth against the stored public key and
+ *   a fresh challenge; the session hook records "passkey", second-factor.ts). Either way the
+ *   operator goes straight to Ops, with no sign-out round trip.
  *
  * Limits (shared cache, hashed keys): requests 1 per 45 s and 5 per 15 min per address, 20 per
  * 15 min per network; link and code attempts 10 per 15 min per address and 30 per network.
@@ -211,6 +215,16 @@ export async function redeemOperatorCode(
 }
 
 // --- enrolment rules ----------------------------------------------------------------------------
+
+/**
+ * The factor a FINISHED enrolment proves for the session that made it, by Better Auth route, or
+ * null. Only an authenticator confirmed with its first code: a passkey registration is not a
+ * proof of possession for this purpose (ACA-2432), so it upgrades nothing and the page asks for
+ * one assertion with the new passkey instead.
+ */
+export function enrolmentUpgradeFactor(path: string | null | undefined): "totp" | null {
+  return path === "/two-factor/verify-totp" ? "totp" : null;
+}
 
 /** Better Auth routes that start or finish adding a second factor to the signed-in account. */
 export const ENROL_START_PATHS: readonly string[] = [
@@ -528,13 +542,13 @@ export function operatorSignInPlugin(opts: {
       ],
       after: [
         {
-          // A finished enrolment proves possession: stamp the session that just did it. The
-          // `before` guard above already refused anyone who may not enrol.
-          matcher: (ctx) =>
-            ctx.path === "/passkey/verify-registration" || ctx.path === "/two-factor/verify-totp",
+          // A confirmed authenticator proves possession: stamp the session that just did it. The
+          // `before` guard above already refused anyone who may not enrol. Never a passkey
+          // registration (`enrolmentUpgradeFactor`): that session is upgraded by an assertion.
+          matcher: (ctx) => enrolmentUpgradeFactor(ctx.path) !== null,
           handler: createAuthMiddleware(async (ctx) => {
             const returned = ctx.context.returned as
-              | { statusCode?: unknown; user?: { id?: string }; userId?: string }
+              | { statusCode?: unknown; user?: { id?: string } }
               | undefined;
             if (returned instanceof Error || typeof returned?.statusCode === "number") return;
             // Only a session the library verified: this hook WRITES, so a Bearer header the library did not
@@ -543,17 +557,14 @@ export function operatorSignInPlugin(opts: {
             // A sign-in's own verify step has no session yet (it creates one, stamped by the
             // session hook); a session that already has a factor needs nothing.
             if (!s || s.secondFactor) return;
-            // The code or passkey that was just proven must be the SESSION'S OWN person's. A request can carry
+            // The code that was just proven must be the SESSION'S OWN person's. A request can carry
             // somebody's session (a link session, a Bearer header) and finish its own two-factor sign-in with its own
             // correct code: the answer then names that other person, not the session's, and nothing is stamped.
-            const provenFor =
-              ctx.path === "/passkey/verify-registration" ? returned?.userId : returned?.user?.id;
-            if (provenFor !== s.userId) return;
+            const factor = enrolmentUpgradeFactor(ctx.path);
+            if (!factor || returned?.user?.id !== s.userId) return;
             if (!(await onRoster(s.userId))) return;
-            const factor = ctx.path === "/passkey/verify-registration" ? "passkey" : "totp";
-            const f = await factorsOf(s.userId);
             // Only when the factor really is on the account now.
-            if (factor === "passkey" ? f.passkeys === 0 : !f.totp) return;
+            if (!(await factorsOf(s.userId)).totp) return;
             await db.exec`
               UPDATE session SET "secondFactor" = ${factor}, "secondFactorAt" = now()
               WHERE id = ${s.id} AND "impersonationId" IS NULL`;

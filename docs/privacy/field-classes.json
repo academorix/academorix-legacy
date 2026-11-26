@@ -11,14 +11,14 @@
  "summary": {
   "services": 40,
   "servicesWithClasses": 4,
-  "entities": 351,
-  "fields": 4042,
-  "classed": 306,
+  "entities": 353,
+  "fields": 4070,
+  "classed": 333,
   "missing": 0,
   "unknown": 0,
   "byClass": {
-   "public": 2,
-   "internal": 261,
+   "public": 6,
+   "internal": 284,
    "personal": 13,
    "special": 28,
    "secret": 2
@@ -212,6 +212,28 @@
      "missing": [],
      "unknown": []
     },
+    "HireExtraRow": {
+     "table": "hire_extras",
+     "fields": {
+      "active": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "kind": "public",
+      "name": "public",
+      "priceMinor": "public",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "spaceIds": "internal",
+      "tenantId": "internal",
+      "unit": "public",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
     "HireSeriesRow": {
      "table": "facility_hire_series",
      "fields": {
@@ -236,6 +258,25 @@
       "status": "internal",
       "tenantId": "internal",
       "title": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "HireTermsRow": {
+     "table": "hire_terms",
+     "fields": {
+      "ending": "internal",
+      "leadMaxDays": "internal",
+      "leadMinHours": "internal",
+      "maxMinutes": "internal",
+      "minMinutes": "internal",
+      "resourceId": "internal",
+      "scopeId": "internal",
+      "scopePath": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "updatedBy": "internal",
       "version": "internal"
      },
      "missing": [],
@@ -477,7 +518,7 @@
   "comms/community": {
    "file": null,
    "entities": 14,
-   "fields": 175
+   "fields": 176
   },
   "comms/marketing": {
    "file": null,

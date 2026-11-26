@@ -1380,6 +1380,13 @@
     "path": "/tenancy/staff/:staffId/assignments",
     "resource": "staffAssignments"
   },
+  "tenancy.staffTransferInbox": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff-transfers/inbox",
+    "resource": "staffAssignments"
+  },
   "tenancy.updateRegion": {
     "expose": true,
     "auth": true,

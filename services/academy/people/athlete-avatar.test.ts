@@ -127,4 +127,34 @@ describe("PATCH /people/athletes/:id/avatar", () => {
     expect(row?.avatar).toMatchObject({ hair: "afro" });
     expect(fromPublicId("athlete", c.athleteId)).toBeTruthy();
   });
+
+  it("a guardian picks a ready-made character: stored, shown everywhere, and only a listed id", async () => {
+    const c = await child();
+    const r = await save(c.athleteId, { character: "salma" }, c.guardian);
+    expect(r.avatar).toMatchObject({ character: "salma", extras: [] });
+    const profile = await people.athleteProfile({ id: c.athleteId }, { authData: c.guardian });
+    expect(profile.athlete.avatar).toEqual(r.avatar);
+    const fam = await people.family({ authData: c.guardian });
+    expect(fam.children.find((x) => x.athlete.id === c.athleteId)?.athlete.avatar).toEqual(
+      r.avatar,
+    );
+    const list = await people.listAthletes({}, { authData: A.owner });
+    expect(list.items.find((x) => x.athlete.id === c.athleteId)?.athlete.avatar).toEqual(r.avatar);
+    for (const bad of [{ character: "nobody" }, { character: "char-lib-salma" }, { character: 7 }])
+      expect(await code(save(c.athleteId, bad, c.guardian)), JSON.stringify(bad)).toBe(
+        "invalid_argument",
+      );
+    // staff still may not change it; the stored choice is untouched by the refusals
+    expect(await code(save(c.athleteId, { character: "omar" }, A.coach))).toBe("permission_denied");
+    const again = await people.athleteProfile({ id: c.athleteId }, { authData: c.guardian });
+    expect(again.athlete.avatar).toMatchObject({ character: "salma" });
+    // picking again replaces it; a reset clears it
+    expect((await save(c.athleteId, { character: "omar" }, c.guardian)).avatar).toMatchObject({
+      character: "omar",
+    });
+    await save(c.athleteId, null, c.guardian);
+    expect(
+      (await people.athleteProfile({ id: c.athleteId }, { authData: c.guardian })).athlete.avatar,
+    ).toBeNull();
+  });
 });

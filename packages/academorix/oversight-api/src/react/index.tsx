@@ -122,6 +122,7 @@ export {
   useCorrectiveActions,
   useDecideCorrectiveAction,
   useInspectionRoute,
+  useInspectorDeviceKey,
   useInspectorHome,
   useRecordFinding,
   useSendRouteToPhone,

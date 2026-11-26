@@ -13,7 +13,7 @@
  */
 import { ArrowRight, FileText, Magnifier, Xmark } from "@gravity-ui/icons";
 import { Label, SearchField, Tag, TagGroup } from "@heroui/react";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 

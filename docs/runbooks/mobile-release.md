@@ -272,6 +272,19 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
    EAS increments remotely. `TODO(verify)` the remote counter advances for `--local` builds (builds 12 to 14 suggest yes).
 2. **Gate.** Clean, up-to-date `main`; `pnpm verify`; `pnpm --filter @academorix/mobile doctor`;
    backend and the API the build points at must already be deployed (production: `api.academorix.com`).
+   **Spec 050 release gate:** a green Mobile E2E run on **this commit** (every journey, `en` then
+   `ar`, iPhone 17 Pro and iPad Pro 13"), and a signed copy of
+   [`docs/standards/device-checklist.md`](../standards/device-checklist.md) in `docs/releases/`.
+   - Cloud: `eas workflow:run .eas/workflows/e2e.yml` (in `apps/mobile`); `production.yml`'s
+     `require_e2e` job refuses to build unless that run on the same commit is `SUCCESS`.
+   - Local build (EAS credits out): nothing stops the build, so the person releasing checks it: a
+     green EAS `e2e.yml` run on the commit, or a green `mobile-e2e` GitHub run with suite `full` on
+     the same commit (Actions, `macos-15`; values from Infisical `/ci`). Note the run link in the
+     signed checklist.
+   - Values the runs need, set by a human only: EAS `preview` environment secrets
+     `MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA`; Infisical `/ci`
+     (staging) `DEMO_PASSWORD`, `EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA`, `HEROUI_AUTH_TOKEN`,
+     `UNIWIND_AUTH_TOKEN`.
 3. **Build.**
    - Cloud: `eas workflow:run .eas/workflows/production.yml` (builds iOS and Android, TestFlight job, Android submit job).
    - Local iOS (used for builds 12 to 14): `export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 && eas build -p ios --profile production --local --output ./dist/academorix.ipa` (needs Xcode 26, CocoaPods, fastlane 2.241; answer the Apple login prompts, regenerate the profile, reuse the certificate).

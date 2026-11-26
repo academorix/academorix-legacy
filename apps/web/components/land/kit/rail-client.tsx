@@ -12,7 +12,8 @@
  * comes into view, then one every 4 s, back to the start after the last; it waits while hovered,
  * focused, off screen or in a hidden tab, and a new round starts again from the first card); any
  * other row nudges once on its first arrival (a hint that it scrolls), never again. Both stop for
- * good when the visitor moves the row themself, and neither runs under reduced motion.
+ * good when the visitor moves the row themself (a sideways drag, swipe or wheel, the arrows, the
+ * keys: never the page scrolled up or down over it), and neither runs under reduced motion.
  */
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
@@ -36,6 +37,8 @@ const NUDGE_OUT_MS = 260;
 const NUDGE_BACK_MS = 1050;
 /** Picture rows: one card every 4 s. */
 const AUTOPLAY_MS = 4000;
+/** How far a finger moves (px) before its direction counts. */
+const TOUCH_SLOP_PX = 10;
 
 export function RailClient({
   children,
@@ -104,19 +107,40 @@ export function RailClient({
     if (first) ends.observe(first);
     if (last && last !== first) ends.observe(last);
 
-    const touch = () => {
-      touched.current = true;
+    // Only a sideways move is the visitor moving the row: the page scrolled up or down with the
+    // pointer or a finger on the row (a trackpad's wheel, a swipe on a phone) is not.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) touched.current = true;
     };
-    row.addEventListener("wheel", touch, { passive: true });
-    row.addEventListener("touchstart", touch, { passive: true });
-    row.addEventListener("pointerdown", touch);
+    let touchAt: { x: number; y: number } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      touchAt = t ? { x: t.clientX, y: t.clientY } : null;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!touchAt || !t) return;
+      const dx = Math.abs(t.clientX - touchAt.x);
+      const dy = Math.abs(t.clientY - touchAt.y);
+      if (Math.max(dx, dy) < TOUCH_SLOP_PX) return;
+      touchAt = null;
+      if (dx > dy) touched.current = true;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") touched.current = true;
+    };
+    row.addEventListener("wheel", onWheel, { passive: true });
+    row.addEventListener("touchstart", onTouchStart, { passive: true });
+    row.addEventListener("touchmove", onTouchMove, { passive: true });
+    row.addEventListener("pointerdown", onPointerDown);
 
     sync();
     return () => {
       ends.disconnect();
-      row.removeEventListener("wheel", touch);
-      row.removeEventListener("touchstart", touch);
-      row.removeEventListener("pointerdown", touch);
+      row.removeEventListener("wheel", onWheel);
+      row.removeEventListener("touchstart", onTouchStart);
+      row.removeEventListener("touchmove", onTouchMove);
+      row.removeEventListener("pointerdown", onPointerDown);
     };
   }, []);
 

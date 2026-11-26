@@ -101,21 +101,66 @@ function Mark({ ctx }: { ctx: V2Ctx }) {
   );
 }
 
-export function V2Header({ ctx, otherLocale }: { ctx: V2Ctx; otherLocale: SiteLocale | null }) {
+/** A line icon of the frame: decorative, the words beside it carry the meaning. */
+function Ic({ d, className }: { d: string; className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      focusable="false"
+      height="16"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="16"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+const GLOBE =
+  "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20M2 12h20M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20";
+const CHECK = "M20 6 9 17l-5-5";
+
+/** A language name is written in its own script and direction (ui.md "Language switcher", Row). */
+const dirOf = (l: SiteLocale) => (l === "ar" ? "rtl" : "ltr");
+
+/**
+ * The rows of a pick menu (ui.md "Language switcher", "Stacked items never touch"): links with
+ * the native name in its own `lang` and `dir`; the current one has `aria-current`, a check at the
+ * end and the slanted bar at the start, never colour alone. The branch switcher takes the same
+ * classes (`v2-pick`, `v2-pick-list`) when a site gets one.
+ */
+function LanguageRows({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] }) {
+  return (
+    <ul className="v2-pick-list">
+      {languages.map((l) => (
+        <li key={l}>
+          <a
+            aria-current={l === ctx.locale ? "true" : undefined}
+            href={localizeHref(ctx.page.path, l, ctx.fallback)}
+            hrefLang={l}
+            lang={l}
+          >
+            <span dir={dirOf(l)}>{LANGUAGE_NAMES[l]}</span>
+            {l === ctx.locale ? <Ic className="v2-pick-check" d={CHECK} /> : null}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function V2Header({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale[] }) {
   const { doc, page } = ctx;
   const a = doc.announcement;
   const isCurrent = (href: string) =>
     !ctx.missing && href.split("#")[0] === page.path && !href.includes("#");
-  const lang = otherLocale ? (
-    <a
-      className="v2-lang"
-      href={localizeHref(page.path, otherLocale, ctx.fallback)}
-      hrefLang={otherLocale}
-      lang={otherLocale}
-    >
-      {LANGUAGE_NAMES[otherLocale]}
-    </a>
-  ) : null;
+  // A choice only when there is one: a site in one language shows no language menu.
+  const langs = languages.length > 1 ? languages : null;
   const links = doc.header.links.map((l, i) => (
     <li key={i}>
       <V2Link ctx={ctx} current={isCurrent(l.href)} link={l} />
@@ -135,30 +180,52 @@ export function V2Header({ ctx, otherLocale }: { ctx: V2Ctx; otherLocale: SiteLo
             <Mark ctx={ctx} />
             <span className="v2-brand-name">{ctx.academy.name}</span>
           </a>
-          {links.length || lang ? (
+          {links.length ? (
             <nav aria-label={ctx.labels.headerNav} className="v2-nav">
-              <ul>
-                {links}
-                {lang ? <li>{lang}</li> : null}
-              </ul>
+              <ul>{links}</ul>
             </nav>
           ) : null}
           <div className="v2-header-tools">
+            {langs ? (
+              // The quiet trigger: a globe and the current language in its own name, never the
+              // brand fill; the list floats below it, lined up with its end edge.
+              <details className="v2-pick v2-langmenu">
+                <summary>
+                  <Ic d={GLOBE} />
+                  <span className="v2-visually-hidden">{ctx.labels.languages} </span>
+                  <span dir={dirOf(ctx.locale)} lang={ctx.locale}>
+                    {LANGUAGE_NAMES[ctx.locale]}
+                  </span>
+                </summary>
+                <nav aria-label={ctx.labels.languages}>
+                  <LanguageRows ctx={ctx} languages={langs} />
+                </nav>
+              </details>
+            ) : null}
             <V2Link className="v2-btn v2-btn--brand" ctx={ctx} link={doc.header.button} />
-            {links.length || lang ? (
+            {links.length || langs || doc.header.button ? (
               <details className="v2-menu">
                 <summary>{ctx.v2.menu}</summary>
-                <nav aria-label={ctx.labels.headerNav}>
-                  <ul>
-                    {links}
-                    {lang ? <li>{lang}</li> : null}
-                    {doc.header.button ? (
-                      <li>
-                        <V2Link ctx={ctx} link={doc.header.button} />
-                      </li>
-                    ) : null}
-                  </ul>
-                </nav>
+                {/* Phones get no floating menu: the languages are a group inside the phone menu. */}
+                <div className="v2-menu-panel">
+                  {links.length || doc.header.button ? (
+                    <nav aria-label={ctx.labels.headerNav}>
+                      <ul>
+                        {links}
+                        {doc.header.button ? (
+                          <li>
+                            <V2Link ctx={ctx} link={doc.header.button} />
+                          </li>
+                        ) : null}
+                      </ul>
+                    </nav>
+                  ) : null}
+                  {langs ? (
+                    <nav aria-label={ctx.labels.languages}>
+                      <LanguageRows ctx={ctx} languages={langs} />
+                    </nav>
+                  ) : null}
+                </div>
               </details>
             ) : null}
           </div>
@@ -201,7 +268,8 @@ export function V2Footer({ ctx, languages }: { ctx: V2Ctx; languages: SiteLocale
                       hrefLang={l}
                       lang={l}
                     >
-                      {LANGUAGE_NAMES[l]}
+                      <span dir={dirOf(l)}>{LANGUAGE_NAMES[l]}</span>
+                      {l === ctx.locale ? <Ic className="v2-pick-check" d={CHECK} /> : null}
                     </a>
                   </li>
                 ))}

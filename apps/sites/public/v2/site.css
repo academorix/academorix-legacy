@@ -325,9 +325,6 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
 .v2-nav a[aria-current="page"] {
   border-block-end-color: var(--v2-brand);
 }
-.v2-nav .v2-lang {
-  color: var(--v2-muted);
-}
 .v2-header-tools {
   display: flex;
   align-items: center;
@@ -357,15 +354,25 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
   .v2-menu {
     display: block;
   }
-  .v2-menu[open] ul {
+  .v2-langmenu {
+    display: none;
+  }
+  .v2-menu[open] .v2-menu-panel {
     position: absolute;
     inset-inline: 0;
     z-index: 5;
-    flex-direction: column;
-    align-items: stretch;
     padding: 8px 16px 16px;
     background: var(--v2-ground);
     border-block-end: 1px solid var(--v2-line);
+  }
+  .v2-menu-panel ul {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .v2-menu-panel nav + nav {
+    margin-block-start: 8px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--v2-line-soft);
   }
   .v2-header {
     position: relative;
@@ -376,6 +383,98 @@ html[data-site="v2"]:lang(ar) .v2-brand-name {
   .v2-brand-name {
     font-size: 18px;
   }
+}
+
+/* pick menus: the language menu, and the branch switcher when a site has one (ui.md "Language
+   switcher", "Where a menu opens", "Stacked items never touch"). A quiet trigger (a globe and the
+   current language in its own name; never the brand fill), the list below it with an 8 px gap,
+   lined up with its end edge; the surface, one fine edge, the overlay shadow, 6 px round the rows
+   and 4 px between them. The current row: aria-current, a check at the end and the slanted bar at
+   the start, never colour alone; hover is only the lighter ground. On phones it is a group in the
+   phone menu (no floating menus). */
+.v2-pick {
+  position: relative;
+}
+.v2-pick summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 12px 14px;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius-control);
+  color: var(--v2-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v2-pick summary::-webkit-details-marker {
+  display: none;
+}
+.v2-pick summary svg {
+  flex: none;
+  color: var(--v2-muted);
+}
+.v2-pick summary:hover,
+.v2-pick[open] summary {
+  background: var(--v2-ground-2);
+}
+.v2-pick > nav {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 6;
+  min-width: max(100%, 200px);
+  padding: 6px;
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.v2-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.v2-pick-list a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding-inline: 16px 12px;
+  border: 0;
+  border-radius: var(--v2-radius-control);
+  color: var(--v2-ink);
+  font-weight: 400;
+  text-decoration: none;
+}
+.v2-pick-list a:hover {
+  background: var(--v2-ground-2);
+}
+.v2-pick-list a[aria-current="true"] {
+  font-weight: 600;
+}
+.v2-pick-list a[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 5px;
+  inset-block: 12px;
+  width: 4px;
+  background: var(--v2-link);
+  transform: skewX(-12deg);
+}
+html[data-site="v2"][dir="rtl"] .v2-pick-list a[aria-current="true"]::before {
+  transform: skewX(12deg);
+}
+.v2-pick-check {
+  flex: none;
+  color: var(--v2-link);
 }
 
 /* ---- sections -------------------------------------------------------------------------------- */
@@ -857,7 +956,15 @@ html[data-site="v2"] .v2-footer a {
 .v2-footer li a {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
+}
+/* The footer's language links: link-style, the current one bold with the check (not colour). */
+.v2-footer li a[aria-current="true"] {
+  font-weight: 600;
+}
+.v2-footer .v2-pick-check {
+  color: inherit;
 }
 .v2-footer-bottom {
   display: flex;

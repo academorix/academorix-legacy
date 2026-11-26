@@ -452,3 +452,53 @@ test("cards take the common look: the surface, one fine edge, no shadow, 20/16 p
   // Cards are not links: no hover, press or lift of their own.
   assert.doesNotMatch(body, /\.v2-(?:card|trial)[^{,]*:(?:hover|active)/);
 });
+
+test("language menus take the common look: quiet trigger, rows that never touch, a marked current", () => {
+  const css = read("public", "v2", "site.css");
+  const site = read("components", "v2", "site.tsx");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The trigger: a globe and the current language in its own name, quiet (never the brand fill).
+  assert.match(site, /<details className="v2-pick v2-langmenu">/);
+  assert.match(site, /<Ic d=\{GLOBE\} \/>/);
+  assert.match(site, /lang=\{ctx\.locale\}>\s*\{LANGUAGE_NAMES\[ctx\.locale\]\}/);
+  const trigger = rule(".v2-pick summary");
+  assert.match(trigger, /min-height: 44px;/);
+  assert.match(trigger, /border: 1px solid var\(--v2-line\);/);
+  assert.doesNotMatch(trigger, /--v2-(?:fill|brand)/);
+  // The panel floats below with an 8 px gap, lined up with the end edge, on the surface.
+  const panel = rule(".v2-pick > nav");
+  assert.match(panel, /inset-block-start: calc\(100% \+ 8px\);/);
+  assert.match(panel, /inset-inline-end: 0;/);
+  assert.match(panel, /padding: 6px;/);
+  assert.match(panel, /background: var\(--v2-surface\);/);
+  assert.match(panel, /border: 1px solid var\(--v2-line\);/);
+  // Stacked rows keep 4 px apart, 44 px tall; the current has a check and the slanted bar.
+  assert.match(rule(".v2-pick-list"), /flex-direction: column;\s*gap: 4px;/);
+  assert.match(rule(".v2-pick-list a"), /min-height: 44px;/);
+  assert.match(rule('.v2-pick-list a[aria-current="true"]::before'), /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-pick-list a\[aria-current="true"\]::before \{\s*transform: skewX\(12deg\);/,
+  );
+  assert.match(site, /aria-current=\{l === ctx\.locale \? "true" : undefined\}/);
+  assert.equal(
+    site.match(/l === ctx\.locale \? <Ic className="v2-pick-check" d=\{CHECK\} \/>/g)?.length,
+    2,
+  );
+  // Every language name keeps its own lang and dir; all of the site's languages are offered.
+  assert.match(site, /<span dir=\{dirOf\(l\)\}>\{LANGUAGE_NAMES\[l\]\}<\/span>/);
+  assert.doesNotMatch(site, /otherLocale/);
+  for (const f of ["page.tsx", "not-found.tsx"]) {
+    assert.match(read("components", "v2", f), /<V2Header ctx=\{ctx\} languages=\{/);
+  }
+  // Phones: no floating menu, the languages are a group in the phone menu.
+  assert.match(css, /@media \(max-width: 860px\) \{[\s\S]*?\.v2-langmenu \{\s*display: none;/);
+  assert.match(
+    site,
+    /<div className="v2-menu-panel">[\s\S]*?<LanguageRows ctx=\{ctx\} languages=\{langs\} \/>/,
+  );
+});

@@ -364,6 +364,20 @@ holds the detail; the section wins if a line here reads differently.
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast |
 
+### Help centre visuals
+
+- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/docs/components/guide-frame.tsx`):
+  16:9, the 6 px surface corner, the illustration panel behind it, its content fitted inside and never cropped or
+  stretched (ACA-2290, ACA-2303). Three kinds: a plain picture (a section or a concept), a console frame (a browser,
+  for guides done in the console) and a phone frame (for guides done in the app); a short video adds a play disc.
+  Only the width changes: a 96 px search thumbnail, a card, a 176 px step, a 640 px article lead.
+- **MUST** Until a real capture exists the frame shows the guide's brand illustration; no word is drawn inside a picture
+  (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
+  never a real child, family or staff member, one per language and theme.
+- **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
+  (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
+  analytics), "New" leaves the list 60 days after its date.
+
 ## 3. Choosing a component (stop at the first that fits)
 
 1. A platform primitive already in the app (`components/platform`, `components/dashboard/{crud,drawer,layout,flows}`; mobile `components/`).
@@ -2321,6 +2335,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |
+| 26 Nov 2026 | Help centre visuals: one 16:9 guide frame (picture, console, phone, play disc) on every help page type; the visual list and Popular / New in one data file (2 "Help centre visuals", ACA-2351) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
 | 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |

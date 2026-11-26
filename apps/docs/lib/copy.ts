@@ -1,5 +1,6 @@
 import type { Translations } from "fumadocs-ui/i18n";
 
+import type { SectionSlug } from "./guides";
 import type { Lang } from "./i18n";
 
 /**
@@ -30,6 +31,25 @@ export interface HelpCopy {
   notFoundTitle: string;
   notFoundBody: string;
   backHome: string;
+  /** Guide visuals and lists (ACA-2351). `{len}` is a video's length, `{n}` a count. */
+  guides: {
+    popular: string;
+    latest: string;
+    newChip: string;
+    tourTitle: string;
+    clipCaption: string;
+    screenshotSoon: string;
+    video: string;
+    /** Spoken after a video placeholder that has no caption beside it. */
+    videoSoon: string;
+    inSection: string;
+    /** "{n} guides", per plural category of the language (Intl.PluralRules). */
+    count: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+    needHelpTitle: string;
+    needHelpBody: string;
+  };
+  /** Each section's one line (its home card and its own page). */
+  sections: Record<SectionSlug, string>;
 }
 
 export const COPY: Record<Lang, HelpCopy> = {
@@ -54,6 +74,31 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Page not found",
     notFoundBody: "This page doesn't exist or has moved. Search the Help Centre instead.",
     backHome: "Back to the Help Centre",
+    guides: {
+      popular: "Popular guides",
+      latest: "New guides",
+      newChip: "New",
+      tourTitle: "The two-minute tour",
+      clipCaption: "Short video, {len}. Coming soon.",
+      screenshotSoon: "Screenshots coming soon.",
+      video: "Video",
+      videoSoon: "Video coming soon",
+      inSection: "Guides in this section",
+      count: { one: "{n} guide", other: "{n} guides" },
+      needHelpTitle: "Still need help?",
+      needHelpBody: "Our support team can help with anything these guides don't cover.",
+    },
+    sections: {
+      "getting-started": "First steps for academy owners and staff: setup, roles and signing in.",
+      "academy-setup": "Branches, seasons, teams, sports and settings.",
+      "people-and-families": "Athletes, registrations, guardians and staff.",
+      "schedule-and-attendance": "Sessions, registers, check-in and bookings.",
+      "payments-and-invoices": "Invoices, payments, refunds, memberships and pricing.",
+      safety: "What staff can and can't see, and how to raise a concern.",
+      "mobile-app": "The app for families, coaches and athletes.",
+      "privacy-and-data": "Where data is stored, AI features and your choices.",
+      troubleshooting: "Sign-in problems, missing messages and how to reach support.",
+    },
   },
   ar: {
     title: "مركز المساعدة",
@@ -75,6 +120,38 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "هذه الصفحة غير موجودة أو نُقلت. ابحث في مركز المساعدة بدلاً من ذلك.",
     backHome: "العودة إلى مركز المساعدة",
+    guides: {
+      popular: "الأدلة الشائعة",
+      latest: "أدلة جديدة",
+      newChip: "جديد",
+      tourTitle: "جولة في دقيقتين",
+      clipCaption: "فيديو قصير، {len}. قريباً.",
+      screenshotSoon: "صور الشاشة قريباً.",
+      video: "فيديو",
+      videoSoon: "الفيديو قريباً",
+      inSection: "أدلة هذا القسم",
+      count: {
+        zero: "لا توجد أدلة",
+        one: "دليل واحد",
+        two: "دليلان",
+        few: "{n} أدلة",
+        many: "{n} دليلًا",
+        other: "{n} دليل",
+      },
+      needHelpTitle: "هل ما زلت بحاجة إلى مساعدة؟",
+      needHelpBody: "يستطيع فريق الدعم مساعدتك في كل ما لا تغطيه هذه الأدلة.",
+    },
+    sections: {
+      "getting-started": "الخطوات الأولى لمالكي الأكاديميات وطاقمها: الإعداد والأدوار وتسجيل الدخول.",
+      "academy-setup": "الفروع والمواسم والفرق والرياضات والإعدادات.",
+      "people-and-families": "الرياضيون والتسجيلات وأولياء الأمور والطاقم.",
+      "schedule-and-attendance": "الحصص وسجلات الحضور وتسجيل الوصول والحجوزات.",
+      "payments-and-invoices": "الفواتير والمدفوعات والمبالغ المستردة والعضويات والأسعار.",
+      safety: "ما يمكن للطاقم رؤيته وما لا يمكنه، وكيف تُبلغ عن مخاوف تتعلق بحماية الطفل.",
+      "mobile-app": "التطبيق للعائلات والمدربين والرياضيين.",
+      "privacy-and-data": "أين تُخزَّن البيانات، وميزات الذكاء الاصطناعي، وخياراتك.",
+      troubleshooting: "مشكلات تسجيل الدخول، والرسائل التي لا تصل، وكيف تتواصل مع الدعم.",
+    },
   },
   ru: {
     title: "Справочный центр",
@@ -97,8 +174,50 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Страница не найдена",
     notFoundBody: "Такой страницы нет или она перемещена. Попробуйте поиск по Справочному центру.",
     backHome: "Вернуться в Справочный центр",
+    guides: {
+      popular: "Популярные руководства",
+      latest: "Новые руководства",
+      newChip: "Новое",
+      tourTitle: "Обзор за две минуты",
+      clipCaption: "Короткое видео, {len}. Скоро появится.",
+      screenshotSoon: "Снимки экрана скоро появятся.",
+      video: "Видео",
+      videoSoon: "Видео скоро появится",
+      inSection: "Руководства раздела",
+      count: {
+        one: "{n} руководство",
+        few: "{n} руководства",
+        many: "{n} руководств",
+        other: "{n} руководства",
+      },
+      needHelpTitle: "Остались вопросы?",
+      needHelpBody: "Команда поддержки поможет со всем, чего нет в этих руководствах.",
+    },
+    sections: {
+      "getting-started":
+        "Первые шаги для владельцев академий и сотрудников: настройка, роли и вход.",
+      "academy-setup": "Филиалы, сезоны, команды, виды спорта и настройки.",
+      "people-and-families": "Спортсмены, регистрации, опекуны и сотрудники.",
+      "schedule-and-attendance": "Занятия, журналы посещаемости, отметка о приходе и бронирования.",
+      "payments-and-invoices": "Счета, платежи, возвраты, абонементы и цены.",
+      safety: "Что сотрудники видят и чего не видят, и как сообщить о тревожном случае.",
+      "mobile-app": "Приложение для семей, тренеров и спортсменов.",
+      "privacy-and-data": "Где хранятся данные, функции ИИ и ваш выбор.",
+      troubleshooting: "Проблемы со входом, не пришедшие сообщения и как связаться с поддержкой.",
+    },
   },
 };
+
+/** "{n} guides" in `lang`, with the language's plural form. */
+export function guideCount(copy: HelpCopy, lang: Lang, n: number): string {
+  const rule = new Intl.PluralRules(lang).select(n);
+  return (copy.guides.count[rule] ?? copy.guides.count.other).replace("{n}", String(n));
+}
+
+/** A video caption with its length filled in. */
+export function clipCaption(copy: HelpCopy, len: string): string {
+  return copy.guides.clipCaption.replace("{len}", len);
+}
 
 type UiWords = Partial<Translations> & { displayName: string };
 

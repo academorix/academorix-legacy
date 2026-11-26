@@ -34,7 +34,8 @@ const flag = (key: string, value: boolean | null) =>
     { authData: operator },
   );
 
-let audit: ReturnType<typeof vi.spyOn<typeof auditRecorded, "publish">>;
+const spyAudit = () => vi.spyOn(auditRecorded, "publish");
+let audit: ReturnType<typeof spyAudit>;
 /** The audit lines recorded under one idempotency key: [action, target type]. */
 const auditOf = (key: string) =>
   audit.mock.calls
@@ -46,7 +47,7 @@ const keys = (o: object) => Object.keys(o).sort();
 
 beforeAll(async () => {
   w = await world("decl");
-  audit = vi.spyOn(auditRecorded, "publish");
+  audit = spyAudit();
   for (const k of ["match.eventLog", "match.live", "match.fairMinutes"]) await flag(k, true);
 });
 afterAll(async () => {

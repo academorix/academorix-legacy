@@ -44946,6 +44946,49 @@ export namespace tenancy {
         subtitle: string | null
     }
 
+    export interface StaffTransferInboxItemWire {
+        staffName: string
+        /**
+         * The caller may approve or reject it (structure.edit on the target branch).
+         */
+        canDecide: boolean
+
+        /**
+         * The caller may cancel it (the requester, or structure.edit on either branch).
+         */
+        canCancel: boolean
+
+        id: string
+        staffId: string
+        fromAssignmentId: string
+        fromBranchScopeId: string
+        fromBranchName: string
+        toBranchScopeId: string
+        toBranchName: string
+        role: src.StaffAssignmentRole
+        effectiveOn: string
+        reason: string
+        status: src.TransferStatus
+        requestedBy: string
+        requestedAt: string
+        decidedBy: string | null
+        decidedAt: string | null
+        decisionNote: string | null
+        completedAt: string | null
+    }
+
+    export interface StaffTransferInboxWire {
+        /**
+         * Waiting for a decision, oldest request first.
+         */
+        requested: StaffTransferInboxItemWire[]
+
+        /**
+         * Approved and waiting for their date, soonest first.
+         */
+        approved: StaffTransferInboxItemWire[]
+    }
+
     export interface StaffTransferWire {
         id: string
         staffId: string
@@ -45388,6 +45431,7 @@ export namespace tenancy {
             this.staffAssignments = this.staffAssignments.bind(this)
             this.staffPhotoLinks = this.staffPhotoLinks.bind(this)
             this.staffPhotoQueue = this.staffPhotoQueue.bind(this)
+            this.staffTransferInbox = this.staffTransferInbox.bind(this)
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
@@ -47635,6 +47679,18 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff/photos`, undefined, {query})
             return await resp.json() as StaffPhotoQueueWire
+        }
+
+        /**
+         * `GET /tenancy/staff-transfers/inbox` — the academy's staff transfer approvals inbox (row 2.13):
+         * open requests and approved moves waiting for their date, narrowed to transfers that touch a
+         * branch the caller holds `structure.edit` on (or that they requested). Staff who left and
+         * archived target branches still show, so a stale request can be cancelled.
+         */
+        public async staffTransferInbox(): Promise<StaffTransferInboxWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff-transfers/inbox`)
+            return await resp.json() as StaffTransferInboxWire
         }
 
         /**

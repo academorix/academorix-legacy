@@ -11,7 +11,7 @@ const entries = [
 describe("in-app help links (ACA-2124)", () => {
   it("defaults the Help Centre address to empty", () => {
     expect(supportSettingDefs["support.helpCentre.url"].default).toBe("");
-    expect(supportSettingDefs["support.helpCentre.url"].validate!("")).toBeNull();
+    expect(supportSettingDefs["support.helpCentre.url"].validate!("", { parent: null })).toBeNull();
   });
 
   it("sends no link and no article list while the address is empty", () => {

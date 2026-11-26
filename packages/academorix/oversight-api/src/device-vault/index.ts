@@ -1,0 +1,295 @@
+import type { InspectorDeviceKey } from "../contracts/field";
+
+/*
+ * The inspector's offline outbox, encrypted at rest (IN-7, spec "Offline").
+ *
+ * What the device keeps while it has no connection (answers, findings, notes, the report) is
+ * sealed one entry at a time with AES-256-GCM under the key the server gives the signed-in official
+ * (`getInspectorDeviceKey`). The key is imported non-extractable and held in memory only; storage
+ * sees ciphertext and the few fields needed to sort it (id, key id, official id, when it was
+ * sealed). Those fields are bound into the seal as additional data, so changing any of them makes
+ * the entry unreadable rather than someone else's.
+ *
+ * A shared tablet may hold entries another official sealed. They stay sealed (this official's key
+ * cannot open them) and wait for their owner to sign in and send them, but never longer than
+ * `OTHER_OFFICIAL_MAX_AGE_DAYS`: past it a sweep deletes them.
+ *
+ * Plain WebCrypto (`crypto.subtle`): the browser, the native webview and Node 20+.
+ */
+
+/** The envelope's version, part of the additional data. */
+export const DEVICE_VAULT_VERSION = 1;
+/** How long an entry sealed by another official is kept on this device. */
+export const OTHER_OFFICIAL_MAX_AGE_DAYS = 14;
+/** The storage key the outbox is kept under. */
+export const DEVICE_OUTBOX_STORAGE_KEY = "academorix.oversight.outbox.v1";
+
+const DAY_MS = 86_400_000;
+const AAD_PREFIX = "academorix.oversight.outbox";
+
+/** One entry as storage holds it: ciphertext and the fields that sort it, never the content. */
+export interface SealedEntry {
+  v: typeof DEVICE_VAULT_VERSION;
+  id: string;
+  keyId: string;
+  officialId: string;
+  /** ISO time it was sealed; the age limit for another official's entries counts from it. */
+  sealedAt: string;
+  /** 12 random bytes, base64url. */
+  iv: string;
+  /** AES-GCM ciphertext with its tag, base64url. */
+  data: string;
+}
+
+/** The server's key, imported for this session. The raw bytes are not kept. */
+export interface DeviceKey {
+  readonly keyId: string;
+  readonly officialId: string;
+  readonly expiresAt: string;
+  readonly cryptoKey: CryptoKey;
+}
+
+export type DeviceVaultErrorCode =
+  /** The entry was sealed under another key or by another official. */
+  | "other_key"
+  /** The entry was changed, cut short or is not an entry at all. */
+  | "unreadable"
+  /** The platform has no WebCrypto. Nothing is kept unencrypted instead. */
+  | "no_crypto";
+
+export class DeviceVaultError extends Error {
+  readonly code: DeviceVaultErrorCode;
+  constructor(code: DeviceVaultErrorCode, message: string) {
+    super(message);
+    this.name = "DeviceVaultError";
+    this.code = code;
+  }
+}
+
+/** The part of `Storage` the outbox needs (localStorage, or a map in tests). */
+export interface VaultStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function subtle(): SubtleCrypto {
+  const s = (globalThis as { crypto?: Crypto }).crypto?.subtle;
+  if (!s) throw new DeviceVaultError("no_crypto", "This device cannot encrypt its outbox.");
+  return s;
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
+  if (!/^[A-Za-z0-9_-]*$/.test(text)) throw new DeviceVaultError("unreadable", "Not base64url.");
+  const pad = text.length % 4 === 0 ? "" : "=".repeat(4 - (text.length % 4));
+  const bin = atob(text.replaceAll("-", "+").replaceAll("_", "/") + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function additionalData(e: Pick<SealedEntry, "id" | "keyId" | "officialId" | "sealedAt">) {
+  return new TextEncoder().encode(
+    [AAD_PREFIX, `v${DEVICE_VAULT_VERSION}`, e.id, e.keyId, e.officialId, e.sealedAt].join("|"),
+  );
+}
+
+/** Imports the server's key for this session: AES-GCM, non-extractable, encrypt and decrypt only. */
+export async function importDeviceKey(given: InspectorDeviceKey): Promise<DeviceKey> {
+  const raw = fromBase64Url(given.key);
+  if (raw.length !== 32)
+    throw new DeviceVaultError("unreadable", "The device key is not 32 bytes.");
+  const cryptoKey = await subtle().importKey("raw", raw, { name: "AES-GCM" }, false, [
+    "encrypt",
+    "decrypt",
+  ]);
+  raw.fill(0);
+  return {
+    keyId: given.keyId,
+    officialId: given.officialId,
+    expiresAt: given.expiresAt,
+    cryptoKey,
+  };
+}
+
+/** Seals one entry under the session's key. */
+export async function sealEntry(
+  key: DeviceKey,
+  id: string,
+  value: unknown,
+  now: Date = new Date(),
+): Promise<SealedEntry> {
+  const iv = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(iv);
+  const head = { id, keyId: key.keyId, officialId: key.officialId, sealedAt: now.toISOString() };
+  const plain = new TextEncoder().encode(JSON.stringify(value));
+  const cipher = await subtle().encrypt(
+    { name: "AES-GCM", iv, additionalData: additionalData(head) },
+    key.cryptoKey,
+    plain,
+  );
+  return {
+    v: DEVICE_VAULT_VERSION,
+    ...head,
+    iv: toBase64Url(iv),
+    data: toBase64Url(new Uint8Array(cipher)),
+  };
+}
+
+/** Whether this session's key is the one an entry was sealed under. */
+export const isOwnEntry = (key: DeviceKey, entry: SealedEntry) =>
+  entry.keyId === key.keyId && entry.officialId === key.officialId;
+
+/** Opens one entry. `other_key` for another key or official, `unreadable` for a changed entry. */
+export async function openEntry<T = unknown>(key: DeviceKey, entry: SealedEntry): Promise<T> {
+  if (!isSealedEntry(entry)) throw new DeviceVaultError("unreadable", "Not an outbox entry.");
+  if (!isOwnEntry(key, entry))
+    throw new DeviceVaultError("other_key", "The entry was sealed under another key.");
+  let plain: ArrayBuffer;
+  try {
+    plain = await subtle().decrypt(
+      { name: "AES-GCM", iv: fromBase64Url(entry.iv), additionalData: additionalData(entry) },
+      key.cryptoKey,
+      fromBase64Url(entry.data),
+    );
+  } catch (error) {
+    if (error instanceof DeviceVaultError && error.code === "no_crypto") throw error;
+    throw new DeviceVaultError("unreadable", "The entry was changed or cut short.");
+  }
+  return JSON.parse(new TextDecoder().decode(plain)) as T;
+}
+
+/** The shape check of a stored entry (storage is not trusted to hold what was written). */
+export function isSealedEntry(value: unknown): value is SealedEntry {
+  if (!value || typeof value !== "object") return false;
+  const e = value as Record<string, unknown>;
+  return (
+    e.v === DEVICE_VAULT_VERSION &&
+    ["id", "keyId", "officialId", "sealedAt", "iv", "data"].every(
+      (k) => typeof e[k] === "string" && (e[k] as string).length > 0,
+    ) &&
+    !Number.isNaN(Date.parse(e.sealedAt as string))
+  );
+}
+
+/**
+ * Sorts stored entries for the signed-in official: entries another official sealed more than
+ * `OTHER_OFFICIAL_MAX_AGE_DAYS` ago are dropped, as is anything that is not an entry. The
+ * official's own entries are never dropped by age (they are the visit's record until sent).
+ */
+export function sweepEntries(
+  entries: readonly unknown[],
+  officialId: string,
+  now: Date = new Date(),
+): { kept: SealedEntry[]; dropped: number } {
+  const cutoff = now.getTime() - OTHER_OFFICIAL_MAX_AGE_DAYS * DAY_MS;
+  const kept: SealedEntry[] = [];
+  let dropped = 0;
+  for (const e of entries) {
+    if (!isSealedEntry(e)) dropped += 1;
+    else if (e.officialId !== officialId && Date.parse(e.sealedAt) < cutoff) dropped += 1;
+    else kept.push(e);
+  }
+  return { kept, dropped };
+}
+
+/** The outbox on this device for the signed-in official. */
+export interface DeviceOutbox {
+  /** Seals and keeps an entry; an entry with the same id is replaced. */
+  put(id: string, value: unknown): Promise<void>;
+  /** The official's own entries, opened, oldest first. An entry that will not open is dropped. */
+  list<T = unknown>(): Promise<{ id: string; sealedAt: string; value: T }[]>;
+  /** Removes an entry once the server has it. */
+  remove(id: string): void;
+  /** How many entries of another official wait sealed on this device. */
+  othersWaiting(): number;
+  /** Whether the entries reach storage (false: blocked storage, they last for this page). */
+  readonly persisted: boolean;
+  /** Deletes the whole outbox from the device (the account's erase, a reset of the device). */
+  forget(): void;
+}
+
+/**
+ * Opens the outbox kept in `storage` with the session's key. Each open sweeps entries of another
+ * official past the age limit. With no storage (or blocked storage) entries live in memory only;
+ * nothing is ever written unencrypted.
+ */
+export function openDeviceOutbox(
+  storage: VaultStorage | null,
+  key: DeviceKey,
+  options: { now?: () => Date; storageKey?: string } = {},
+): DeviceOutbox {
+  const now = options.now ?? (() => new Date());
+  const storageKey = options.storageKey ?? DEVICE_OUTBOX_STORAGE_KEY;
+  let persisted = storage !== null;
+  let memory: SealedEntry[] = [];
+
+  const read = (): SealedEntry[] => {
+    if (!persisted) return memory;
+    try {
+      const raw = storage!.getItem(storageKey);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? sweepEntries(parsed, key.officialId, now()).kept : [];
+    } catch {
+      return [];
+    }
+  };
+  const write = (entries: SealedEntry[]) => {
+    memory = entries;
+    if (!persisted) return;
+    try {
+      if (entries.length) storage!.setItem(storageKey, JSON.stringify(entries));
+      else storage!.removeItem(storageKey);
+    } catch {
+      persisted = false; // blocked or full storage: keep them for this page
+    }
+  };
+
+  // Sweep once on open, so another official's old entries go even if nothing is written.
+  write(read());
+
+  return {
+    async put(id, value) {
+      const sealed = await sealEntry(key, id, value, now());
+      write([...read().filter((e) => !(e.id === id && isOwnEntry(key, e))), sealed]);
+    },
+    async list<T>() {
+      const out: { id: string; sealedAt: string; value: T }[] = [];
+      const broken = new Set<SealedEntry>();
+      const all = read();
+      for (const e of all) {
+        if (!isOwnEntry(key, e)) continue;
+        try {
+          out.push({ id: e.id, sealedAt: e.sealedAt, value: await openEntry<T>(key, e) });
+        } catch {
+          broken.add(e);
+        }
+      }
+      if (broken.size) write(all.filter((e) => !broken.has(e)));
+      return out.sort((a, b) => a.sealedAt.localeCompare(b.sealedAt));
+    },
+    remove(id) {
+      write(read().filter((e) => !(e.id === id && isOwnEntry(key, e))));
+    },
+    othersWaiting() {
+      return read().filter((e) => !isOwnEntry(key, e)).length;
+    },
+    get persisted() {
+      return persisted;
+    },
+    forget() {
+      memory = [];
+      try {
+        storage?.removeItem(storageKey);
+      } catch {
+        /* blocked storage held nothing */
+      }
+    },
+  };
+}

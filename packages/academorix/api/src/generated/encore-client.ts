@@ -36931,6 +36931,27 @@ export namespace identity {
         }[]
     }
 
+    export interface SendStepUpCodeRequest {
+        idempotencyKey: string
+    }
+
+    export interface SendStepUpCodeResponse {
+        /**
+         * The member's own address with the middle hidden ("s•••@example.com").
+         */
+        sentTo: string
+
+        /**
+         * How long the code works.
+         */
+        expiresInMinutes: number
+
+        /**
+         * Asking again sooner than this sends nothing new.
+         */
+        resendAfterSeconds: number
+    }
+
     export interface SignInEventWire {
         /**
          * ISO time of the sign-in.
@@ -37179,6 +37200,7 @@ export namespace identity {
             this.saveOrganizationSso = this.saveOrganizationSso.bind(this)
             this.scimApi = this.scimApi.bind(this)
             this.seedAuthority = this.seedAuthority.bind(this)
+            this.sendStepUpCode = this.sendStepUpCode.bind(this)
             this.signOutDesktop = this.signOutDesktop.bind(this)
             this.signupAvailability = this.signupAvailability.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
@@ -38032,6 +38054,24 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-authority`, JSON.stringify(params))
             return await resp.json() as SeededAuthority
+        }
+
+        /**
+         * `POST /identity/me/step-up/code` — email a 6-digit code to the member's own address, for
+         * `stepUp({ code })` to accept for 10 minutes. See the header above for the rules. An operator is
+         * refused (permission_denied: an operator confirms with the authenticator or a passkey), and so is
+         * a caller whose realm's second factor is due or who is an authority principal
+         * (`step_up_authenticator_required`).
+         */
+        public async sendStepUpCode(params: SendStepUpCodeRequest): Promise<SendStepUpCodeResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/code`, undefined, {headers})
+            return await resp.json() as SendStepUpCodeResponse
         }
 
         /**

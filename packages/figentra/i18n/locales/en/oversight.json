@@ -7193,6 +7193,8 @@
   "oversight.mobile.record.approximate": "The academy gave an address and no pin, so the place is shown at the centre of its {area}.",
   "oversight.mobile.record.showOnMap": "Show on the map",
   "oversight.mobile.record.showOnMapHint": "Opens the map on this place",
+  "oversight.mobile.record.placeOnMap": "{place}, show on the map",
+  "oversight.mobile.record.showOnMapShort": "On the map",
   "oversight.mobile.record.goneTitle": "This is no longer here",
   "oversight.mobile.record.goneBody": "It may have left your reach. Go back to the list.",
   "oversight.mobile.settings.general": "General",

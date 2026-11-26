@@ -7193,6 +7193,8 @@
   "oversight.mobile.record.approximate": "أرسلت الأكاديمية عنوانًا دون تحديد على الخريطة، لذا يظهر المكان في وسط {area}.",
   "oversight.mobile.record.showOnMap": "اعرض على الخريطة",
   "oversight.mobile.record.showOnMapHint": "يفتح الخريطة على هذا المكان",
+  "oversight.mobile.record.placeOnMap": "{place}، اعرضه على الخريطة",
+  "oversight.mobile.record.showOnMapShort": "على الخريطة",
   "oversight.mobile.record.goneTitle": "لم يعد هذا موجودًا",
   "oversight.mobile.record.goneBody": "ربما خرج من نطاقك. عُد إلى القائمة.",
   "oversight.mobile.settings.general": "عام",

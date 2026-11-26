@@ -94,6 +94,11 @@ function PinCard({ pin, stop }: { pin: MapPin; stop?: number }) {
             ? text(pin.name)
             : `${isolate(pin.time)} · ${td(`oversight.visit.kind.${pin.visitKind}`, pin.visitKind)}`}
         </Text>
+        {stop !== undefined ? (
+          <Text className="font-body text-xs text-muted">
+            {t("oversight.mobile.map.stopOf", { stop })}
+          </Text>
+        ) : null}
       </View>
       <View className="flex-row flex-wrap gap-2">
         {pin.kind === "branch" ? (
@@ -123,11 +128,6 @@ function PinCard({ pin, stop }: { pin: MapPin; stop?: number }) {
           )}
         </Button.Label>
       </Button>
-      {stop !== undefined ? (
-        <Text className="font-body text-xs text-muted">
-          {t("oversight.mobile.map.stopOf", { stop })}
-        </Text>
-      ) : null}
     </Surface>
   );
 }

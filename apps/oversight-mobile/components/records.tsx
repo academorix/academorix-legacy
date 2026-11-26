@@ -1,8 +1,10 @@
 import { Button, Separator, Surface, useThemeColor } from "heroui-native";
 import { useRouter } from "expo-router";
-import { Map as MapIcon } from "lucide-react-native";
+import { Map as MapIcon, MapPin } from "lucide-react-native";
 import { Fragment, type ReactNode } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+
+import { ForwardChevron } from "@/components/icons";
 
 import { SectionLabel } from "@/components/screen";
 import { BandChip, LicenceChip, VisitStatusChip } from "@/components/status-chips";
@@ -77,9 +79,45 @@ function ShowOnMap({ focus }: { focus: string }) {
   );
 }
 
+/**
+ * The academy's published places, one row each: a press opens the map on that place. A row says
+ * the place's name, never its coordinates (a reader cannot use them; the map shows where it is).
+ */
+function PlaceRows({ branches }: { branches: AcademyItem["branches"] }) {
+  const { t, text } = useI18n();
+  const router = useRouter();
+  const muted = useThemeColor("muted");
+  return (
+    <Surface className="gap-0 p-0" variant="default">
+      {branches.map((branch, i) => (
+        <Fragment key={branch.id}>
+          {i > 0 ? <Separator /> : null}
+          <Pressable
+            accessibilityHint={t("oversight.mobile.record.showOnMapHint")}
+            accessibilityLabel={t("oversight.mobile.record.placeOnMap", {
+              place: text(branch.name),
+            })}
+            accessibilityRole="button"
+            className="min-h-12 flex-row items-center gap-3 px-4 py-3 active:bg-default"
+            onPress={() => router.navigate({ pathname: "/map", params: { focus: branch.id } })}
+          >
+            <MapPin color={muted} size={18} />
+            <Text className="flex-1 font-body-medium text-sm text-foreground" numberOfLines={2}>
+              {text(branch.name)}
+            </Text>
+            <Text className="font-body text-xs text-muted">
+              {t("oversight.mobile.record.showOnMapShort")}
+            </Text>
+            <ForwardChevron color={muted} size={16} />
+          </Pressable>
+        </Fragment>
+      ))}
+    </Surface>
+  );
+}
+
 export function AcademyRecord({ item }: { item: AcademyItem }) {
   const { t, text, format } = useI18n();
-  const first = item.branches[0];
   return (
     <RecordFrame title={text(item.academy.name)}>
       <View className="flex-row flex-wrap gap-2">
@@ -100,13 +138,7 @@ export function AcademyRecord({ item }: { item: AcademyItem }) {
         ]}
       />
       <SectionLabel>{t("oversight.mobile.record.branchesSection")}</SectionLabel>
-      <Facts
-        rows={item.branches.map((b) => ({
-          label: text(b.name),
-          value: `${format.number(b.at[1], { maximumFractionDigits: 4 })}, ${format.number(b.at[0], { maximumFractionDigits: 4 })}`,
-        }))}
-      />
-      {first ? <ShowOnMap focus={first.id} /> : null}
+      <PlaceRows branches={item.branches} />
     </RecordFrame>
   );
 }

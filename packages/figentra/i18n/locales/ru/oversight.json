@@ -212,6 +212,8 @@
   "oversight.mobile.record.approximate": "Академия указала адрес без отметки на карте, поэтому место показано приблизительно, в центре своей территории.",
   "oversight.mobile.record.showOnMap": "Показать на карте",
   "oversight.mobile.record.showOnMapHint": "Открывает карту на этом месте",
+  "oversight.mobile.record.placeOnMap": "{place}, показать на карте",
+  "oversight.mobile.record.showOnMapShort": "На карте",
   "oversight.mobile.record.goneTitle": "Этого здесь больше нет",
   "oversight.mobile.record.goneBody": "Возможно, это вышло из вашей зоны. Вернитесь к списку.",
   "oversight.mobile.settings.general": "Общие",

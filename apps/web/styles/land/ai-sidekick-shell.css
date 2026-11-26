@@ -53,7 +53,14 @@
   }
 
   /* ── the stage ────────────────────────────────────────────────────────────────────────────── */
+  /* One height from the first frame (ACA-2386): `--aisk-h` is the views' row, set per breakpoint
+     from the tallest finished demo (Vision with its three clips, numbers and the full conversation;
+     the family's phone): 600 px on desktop and tablet, 720 px on a phone. Every view sits in one
+     grid cell; the demos never size it (`contain: size`: they fill it and scroll inside), so no
+     phase, role or language changes it. The intro (always fully rendered, only faded) may only make
+     it taller, and does so from the first frame. */
   .aisk-stage {
+    --aisk-h: 600px;
     --aisk-raise: var(--surface-secondary);
     --aisk-line: var(--separator);
     position: relative;
@@ -78,8 +85,26 @@
     pointer-events: none;
   }
 
+  /* the stage's grid: the bar's row, then the views' row (`--aisk-h`); every view in that one cell,
+     the intro over both rows (the bar is hidden and inert while it shows) */
+  .aisk-tabs-root.aisk-tabs-root {
+    position: relative;
+    display: grid;
+    grid-template-areas:
+      "bar"
+      "view";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--aisk-h), auto);
+    gap: 8px 0;
+  }
+  .aisk-views {
+    display: contents;
+  }
+
   /* the bar: tabs, then Replay and Skip; hidden while the intro shows (it is inert then) */
   .aisk-bar {
+    grid-area: bar;
+    align-self: start;
     position: relative;
     z-index: 4;
     display: flex;
@@ -114,16 +139,13 @@
   }
 
   /* the views: one cell, the one on screen fades in over the others */
-  .aisk-views {
-    position: relative;
-    display: grid;
-    block-size: 600px;
+  .aisk-tabs-root > .aisk-views > .aisk-view {
+    grid-area: view;
+    margin: 0;
   }
   .aisk-view {
-    grid-area: 1 / 1;
     min-inline-size: 0;
     min-block-size: 0;
-    margin: 0;
     padding: 0;
     opacity: 0;
     visibility: hidden;
@@ -143,8 +165,19 @@
       transform var(--motion-sweep) var(--ease-burst),
       visibility 0s;
   }
+  /* a demo fills the cell and never sizes it: what it adds as it plays scrolls inside it */
+  .aisk-panel.aisk-panel {
+    contain: size;
+    padding: 0;
+  }
   .aisk-panel > * {
     block-size: 100%;
+  }
+  /* the intro covers the bar's row too, so its cards sit centred in the whole stage */
+  .aisk-tabs-root > .aisk-views > .aisk-intro {
+    grid-area: auto;
+    grid-row: bar / view;
+    grid-column: 1;
   }
   .aisk-panel:focus-visible {
     outline: 2px solid var(--focus, var(--accent));
@@ -494,11 +527,10 @@
       margin-block-end: 28px;
     }
     .aisk-stage {
+      /* a phone: the Vision demo stacks its video, clips, numbers and conversation */
+      --aisk-h: 720px;
       padding: 10px;
       border-radius: 20px;
-    }
-    .aisk-views {
-      block-size: 720px;
     }
     .aisk-intro {
       gap: 28px;

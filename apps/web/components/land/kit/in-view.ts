@@ -8,7 +8,9 @@
  * - **Leave:** when no part of it is on screen. Coming back starts a new round (`round` + 1), so a
  *   looped demo restarts and a counter resets.
  * - **Pause:** while the pointer or keyboard focus is on it (`hold`, on by default), while the tab is
- *   hidden, and while it is off screen. Resuming after a pause keeps the round.
+ *   hidden, and while it is off screen. Hover and focus are kept apart: it waits while either one
+ *   holds it, and one letting go (the pointer leaving, a blur) never releases the other (WEB-T29).
+ *   Resuming after a pause keeps the round.
  * - **Reduced motion:** `reduced` is true on the server and under `prefers-reduced-motion`, and then
  *   `running` is never true: the demo shows its settled frame.
  *
@@ -137,7 +139,8 @@ export function useDemoInView(
   const reduced = useReducedMotion();
   const hidden = useTabHidden();
   const [inView, setInView] = useState(false);
-  const [held, setHeld] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [round, setRound] = useState(0);
   const enter = useRef(onEnter);
   const leave = useRef(onLeave);
@@ -174,29 +177,30 @@ export function useDemoInView(
   useEffect(() => {
     const el = ref.current;
     if (!el || !hold) return;
-    const on = () => setHeld(true);
-    const off = (e: Event) => {
+    const enterPointer = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") setHovered(true);
+    };
+    const leavePointer = () => setHovered(false);
+    const focusIn = () => setFocused(true);
+    const focusOut = (e: FocusEvent) => {
       // focus moving inside the element keeps it held
-      const to = (e as FocusEvent).relatedTarget;
-      if (e.type === "focusout" && to instanceof Node && el.contains(to)) return;
-      if (e.type === "pointerleave" && el.contains(document.activeElement)) return;
-      setHeld(false);
+      const to = e.relatedTarget;
+      if (to instanceof Node && el.contains(to)) return;
+      setFocused(false);
     };
-    const onPointer = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") on();
-    };
-    el.addEventListener("pointerenter", onPointer as EventListener);
-    el.addEventListener("pointerleave", off);
-    el.addEventListener("focusin", on);
-    el.addEventListener("focusout", off);
+    el.addEventListener("pointerenter", enterPointer as EventListener);
+    el.addEventListener("pointerleave", leavePointer);
+    el.addEventListener("focusin", focusIn);
+    el.addEventListener("focusout", focusOut as EventListener);
     return () => {
-      el.removeEventListener("pointerenter", onPointer as EventListener);
-      el.removeEventListener("pointerleave", off);
-      el.removeEventListener("focusin", on);
-      el.removeEventListener("focusout", off);
+      el.removeEventListener("pointerenter", enterPointer as EventListener);
+      el.removeEventListener("pointerleave", leavePointer);
+      el.removeEventListener("focusin", focusIn);
+      el.removeEventListener("focusout", focusOut as EventListener);
     };
   }, [ref, hold]);
 
+  const held = hold && (hovered || focused);
   const running = inView && !hidden && !held && !reduced;
 
   useEffect(() => {

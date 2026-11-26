@@ -16,17 +16,20 @@ import {
 
 import type { HomeSportCardsSection } from "@/lib/marketing/content";
 
-import { useDemoInView, useLoop } from "../../kit/in-view";
+import { useDemoInView } from "../../kit/in-view";
 import { PlayerCardStageContext, type PlayerCardStage } from "../../kit/player-card-client";
+import { TabProgress, tabProgressState } from "../../util/tab-progress";
 
 type Labels = HomeSportCardsSection["labels"];
 
-/** How long a sport holds the stage, and the wipe's two halves (the Player Card Lab's timings). */
-const HOLD = 3500;
+/**
+ * How long a sport holds the stage: ui.md 5g.11, a showcase changes every 5 to 7 s (WEB-T29,
+ * ACA-1347; it held 3.5 s before). With the wipe's first half a change comes every 5.95 s.
+ */
+const HOLD = 5500;
+/** The wipe's two halves (the Player Card Lab's timings). */
 const HALF = 450;
 const SETTLE = 520;
-/** From one change of sport to the next: the hold plus the wipe. */
-const EVERY = HOLD + HALF + SETTLE;
 
 /** Fetch and decode a card's picture ahead of its first showing (ACA-2382), at low priority. */
 function warm(src: string) {
@@ -74,6 +77,40 @@ interface Play {
 }
 const PlayContext = createContext<Play | null>(null);
 
+interface Progress {
+  /** The sport on the stage. */
+  index: number;
+  /** The stage goes round on its own (playing, motion allowed, more than one sport). */
+  looping: boolean;
+  /** It may move now (in view, tab visible, not held by the pointer or focus). */
+  run: boolean;
+  /** A new round fills the line again from empty. */
+  round: number;
+  /** The line of the sport on the stage is full: the wipe to the next one starts. */
+  done: () => void;
+}
+const ProgressContext = createContext<Progress | null>(null);
+
+/**
+ * The progress line under shelf card `at` (ui.md 5g.11 "progress tied to tabs", WEB-T29): the card on
+ * the stage fills over the hold, the ones already shown are full, the ones to come empty. It stops
+ * while the stage is held and carries on from where it was; when it ends the next sport comes, so the
+ * line and the change are one event. Not rendered once the stage has stopped or under reduced motion.
+ */
+export function ShelfProgress({ at }: { at: number }) {
+  const p = useContext(ProgressContext);
+  if (!p || !p.looping) return null;
+  return (
+    <TabProgress
+      key={p.round}
+      holdMs={HOLD}
+      run={p.run}
+      state={tabProgressState(at, p.index)}
+      onDone={p.done}
+    />
+  );
+}
+
 /**
  * The pause control that sits in the shelf's bar: "Pause" while the shelf plays, "Play" once it has
  * stopped or rested. Its state is the stage's. The name says what pressing does, so it is a plain
@@ -104,11 +141,12 @@ export function PauseControl({ labels }: { labels: Labels }) {
 /**
  * The stage of "Every sport, one card": the shelf (server-rendered, in the kit's Rail) and the
  * large card. It goes round the ten sports for as long as it is on screen (the landing's loop rule,
- * kit/in-view.ts, ACA-2384): the first change 1.2 s after it comes into view, then one every 3.5 s
- * plus the wipe; the lime ring on the shelf card, the shelf scrolling to keep it in view, and the
- * large card changing with the tier-up wipe. It pauses while the pointer is over it, a control has
- * focus or the tab is hidden; off screen it goes back to the first sport, so it starts its round
- * again on return. It stops for good when the visitor drags, scrolls, uses the arrows or the keys
+ * kit/in-view.ts, ACA-2384): when it comes into view the progress line under the first shelf card
+ * starts to fill, and each time a line is full (5.5 s) the next sport comes with the wipe; the lime
+ * ring on the shelf card, the shelf scrolling to keep it in view, and the large card changing with
+ * the tier-up wipe. It pauses while the pointer is over it or a control has focus (each on its own,
+ * WEB-T29) and while the tab is hidden; off screen it goes back to the first sport, so it starts
+ * its round again on return. It stops for good when the visitor drags, scrolls, uses the arrows or the keys
  * on the shelf, picks a card, turns the large card or presses pause. With reduced motion it never
  * plays. Once the stage is in view the cards' pictures are fetched and decoded while the browser is
  * idle, so the first switch to a card never waits for its picture (ACA-2382).
@@ -165,7 +203,9 @@ export function SportStage({
       follow(0, true);
     },
   });
-  const { reduced, entered } = demo;
+  const { reduced, entered, round, markChange } = demo;
+  const looping = on && !reduced && keys.length > 1;
+  const run = looping && demo.running;
 
   const stop = useCallback(() => {
     setOn(false);
@@ -194,15 +234,21 @@ export function SportStage({
     return whenIdle(() => setMounted((m) => new Set([...m, next])));
   }, [entered, keys, mounted]);
 
-  // The loop: each step starts the wipe out of the card on the stage; the wipe's two halves follow.
-  useLoop(
-    { ...demo, running: demo.running && on && keys.length > 1 },
-    {
-      every: EVERY,
-      onStep: () => {
-        setWipe((w) => w ?? { key: keys[index] ?? "", half: "out" });
-      },
-    },
+  // The line starting to fill is the demo's first visible change (the motion check).
+  useEffect(() => {
+    if (run) markChange();
+  }, [run, markChange]);
+
+  // The loop: a full line starts the wipe out of the card on the stage; the wipe's two halves follow.
+  const progress = useMemo<Progress>(
+    () => ({
+      index,
+      looping,
+      run,
+      round,
+      done: () => setWipe((w) => w ?? { key: keys[index] ?? "", half: "out" }),
+    }),
+    [index, looping, run, round, keys],
   );
   useEffect(() => {
     if (!wipe) return;
@@ -260,57 +306,59 @@ export function SportStage({
   return (
     <PlayerCardStageContext.Provider value={ctx}>
       <PlayContext.Provider value={play}>
-        <div
-          ref={box}
-          className="hsc-body"
-          onKeyDownCapture={(e) => {
-            if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && fromShelf(e.target)) stop();
-          }}
-          onPointerDownCapture={(e) => {
-            if (fromShelf(e.target)) stop();
-          }}
-          onTouchStartCapture={(e) => {
-            if (fromShelf(e.target)) stop();
-          }}
-          onWheelCapture={(e) => {
-            if (fromShelf(e.target)) stop();
-          }}
-        >
-          <div className="hsc-shelf">{shelf}</div>
-          <div className="hsc-big">
-            <div className="hsc-card">
-              {stage.map((node, i) =>
-                i === index || mounted.has(i) ? (
-                  <StageCard key={keys[i] ?? i} node={node} shown={i === index} />
-                ) : null,
-              )}
-            </div>
-            {cap ? (
-              <p key={index} className="hsc-cap">
-                <b>{cap.name}</b>
-                <span>{cap.what}</span>
-              </p>
-            ) : null}
-            <div className="hsc-ctrl">
-              <Button
-                className="whitespace-nowrap"
-                size="sm"
-                variant="secondary"
-                onPress={() => {
-                  setBack((b) => !b);
-                  stop();
-                }}
-              >
-                <ArrowsRotateRight aria-hidden="true" className="size-4" />
-                {back ? labels.showFront : labels.showBack}
-              </Button>
-              <p className="ld-small hsc-hint text-muted">
-                <span className="hsc-hint-hover">{labels.hint}</span>
-                <span className="hsc-hint-touch">{labels.hintTouch}</span>
-              </p>
+        <ProgressContext.Provider value={progress}>
+          <div
+            ref={box}
+            className="hsc-body"
+            onKeyDownCapture={(e) => {
+              if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && fromShelf(e.target)) stop();
+            }}
+            onPointerDownCapture={(e) => {
+              if (fromShelf(e.target)) stop();
+            }}
+            onTouchStartCapture={(e) => {
+              if (fromShelf(e.target)) stop();
+            }}
+            onWheelCapture={(e) => {
+              if (fromShelf(e.target)) stop();
+            }}
+          >
+            <div className="hsc-shelf">{shelf}</div>
+            <div className="hsc-big">
+              <div className="hsc-card">
+                {stage.map((node, i) =>
+                  i === index || mounted.has(i) ? (
+                    <StageCard key={keys[i] ?? i} node={node} shown={i === index} />
+                  ) : null,
+                )}
+              </div>
+              {cap ? (
+                <p key={index} className="hsc-cap">
+                  <b>{cap.name}</b>
+                  <span>{cap.what}</span>
+                </p>
+              ) : null}
+              <div className="hsc-ctrl">
+                <Button
+                  className="whitespace-nowrap"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => {
+                    setBack((b) => !b);
+                    stop();
+                  }}
+                >
+                  <ArrowsRotateRight aria-hidden="true" className="size-4" />
+                  {back ? labels.showFront : labels.showBack}
+                </Button>
+                <p className="ld-small hsc-hint text-muted">
+                  <span className="hsc-hint-hover">{labels.hint}</span>
+                  <span className="hsc-hint-touch">{labels.hintTouch}</span>
+                </p>
+              </div>
             </div>
           </div>
-        </div>
+        </ProgressContext.Provider>
       </PlayContext.Provider>
     </PlayerCardStageContext.Provider>
   );

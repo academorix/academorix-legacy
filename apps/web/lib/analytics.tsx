@@ -37,6 +37,12 @@ import {
   watchHistoryNavigation,
   type GuardedDestination,
 } from "@/lib/analytics-private-guard";
+import {
+  drainPrivateCta,
+  PRIVATE_CTA_AREA,
+  tallyPrivateCta,
+  type TallyStorage,
+} from "@/lib/analytics-private-cta";
 import { isPrivatePath, maskClickHref, maskPrivatePath } from "@/lib/recognition/private-path";
 import { isTokenPage } from "@/lib/recognition/token-pages";
 
@@ -76,6 +82,15 @@ import { isTokenPage } from "@/lib/recognition/token-pages";
  */
 const onPrivatePath = () =>
   typeof window !== "undefined" && isPrivatePath(window.location.pathname);
+/** This tab's sessionStorage, or nothing when it is blocked (private window, blocked site data). */
+const tabStorage = (): TallyStorage | undefined => {
+  try {
+    return typeof window === "undefined" ? undefined : window.sessionStorage;
+  } catch {
+    return undefined;
+  }
+};
+const analyticsOn = (s: ConsentState) => s.status === "set" && s.choices.analytics;
 const metaPixelId = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID;
 const googleAdsSignupLabel = process.env.NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL;
@@ -191,6 +206,10 @@ function PageViews() {
  * CTA clicks, by delegation: any element with `data-cta="<id>"` (CtaLink sets it) sends a
  * `click` when activated — links fire `click` on Enter too, so keyboard use counts. One
  * listener instead of wrapping every CTA in a client component inside server-rendered pages.
+ *
+ * On a private page nothing is tracked (WEB-T10, lead ruling 19 Nov: privacy over measurement):
+ * with analytics on, the click is only counted by its CTA id in this tab (`analytics-private-cta.ts`)
+ * and `PrivateCtaTally` sends the count from the next public page, with no page, href or area.
  */
 function CtaClicks() {
   const analytics = useAnalytics();
@@ -199,6 +218,10 @@ function CtaClicks() {
     const onClick = (e: MouseEvent) => {
       const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-cta]");
       if (!el) return;
+      if (onPrivatePath()) {
+        if (analyticsOn(analytics.consent.get())) tallyPrivateCta(tabStorage(), el.dataset.cta);
+        return;
+      }
       const href = el.getAttribute("href");
       // An internal address only, through the same masking as the page path: a pay link or a join
       // link is a credential in the path (and `?redirect_status=` a query we never send).
@@ -214,6 +237,29 @@ function CtaClicks() {
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });
   }, [analytics]);
+  return null;
+}
+
+/**
+ * Sends the private-page CTA tally (see `CtaClicks`) once the visitor is on a public page with
+ * analytics on: one `click` per counted click, `area` `private_page`, no href. Rendered after
+ * `PrivatePathGuard`, so the destinations are synced for the new path before it sends. Nothing is
+ * sent (and the tally is kept) while the path is private or analytics is off.
+ */
+function PrivateCtaTally() {
+  const analytics = useAnalytics();
+  const path = usePathname();
+  useEffect(() => {
+    if (!analytics || path === undefined) return;
+    const flush = (s: ConsentState) => {
+      if (onPrivatePath() || !analyticsOn(s)) return;
+      for (const { target, count } of drainPrivateCta(tabStorage()))
+        for (let i = 0; i < count; i += 1)
+          analytics.track("click", { target, area: PRIVATE_CTA_AREA });
+    };
+    flush(analytics.consent.get());
+    return analytics.consent.subscribe(flush);
+  }, [analytics, path]);
   return null;
 }
 
@@ -287,6 +333,7 @@ function TrackedLanding({ children }: { children: ReactNode }) {
       <PrivatePathGuard guards={guards} />
       <PageViews />
       <CtaClicks />
+      <PrivateCtaTally />
       <AdAttributionCookies />
       {children}
       <LandConsent

@@ -37,6 +37,8 @@ const { maskPrivatePath, maskClickHref, isPrivatePath } =
   await import("../lib/recognition/private-path.ts");
 const { guardDestination, enforcePrivatePath, watchHistoryNavigation, gtagOptOut, adsOptOut } =
   await import("../lib/analytics-private-guard.ts");
+const { tallyPrivateCta, drainPrivateCta, privateCtaId, PRIVATE_CTA_KEY, PRIVATE_CTA_CAP } =
+  await import("../lib/analytics-private-cta.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -500,6 +502,71 @@ describe("analytics only after consent", () => {
     target.addEventListener("click", () => seen.push("cta"), { capture: true });
     target.dispatchEvent(new Event("click", { cancelable: true }));
     assert.deepEqual(seen, ["guard", "cta"]);
+  });
+
+  it("WEB-T10: a CTA click on a private page is never tracked there, only counted by its id and sent later from a public page", () => {
+    const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+    // The CTA listener returns on a private path before any track(), and counts only with analytics on.
+    const cta = src.slice(
+      src.indexOf("function CtaClicks"),
+      src.indexOf("function PrivateCtaTally"),
+    );
+    assert.ok(cta.indexOf("if (onPrivatePath())") > 0, "the CTA listener checks the private path");
+    assert.ok(
+      cta.indexOf("if (onPrivatePath())") < cta.indexOf("analytics.track("),
+      "the private check comes before any track",
+    );
+    assert.match(cta, /analyticsOn\(analytics\.consent\.get\(\)\)\) tallyPrivateCta\(/);
+    // The flush sends from a public page only, with the fixed area and no href.
+    const flush = src.slice(
+      src.indexOf("function PrivateCtaTally"),
+      src.indexOf("let arrivalGclid"),
+    );
+    assert.match(flush, /if \(onPrivatePath\(\) \|\| !analyticsOn\(s\)\) return;/);
+    assert.match(flush, /analytics\.track\("click", \{ target, area: PRIVATE_CTA_AREA \}\)/);
+    assert.ok(!/href/.test(flush.replace(/\/\*[\s\S]*?\*\//g, "")), "no href in the flush");
+    assert.ok(src.indexOf("<PrivatePathGuard") < src.indexOf("<PrivateCtaTally />"));
+
+    // The tally: ids and counts only, capped, cleared on drain, safe on bad or blocked storage.
+    const mem = new Map();
+    const store = {
+      getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+      setItem: (k, v) => mem.set(k, String(v)),
+      removeItem: (k) => mem.delete(k),
+    };
+    tallyPrivateCta(store, "pay.start-trial");
+    tallyPrivateCta(store, "pay.start-trial");
+    tallyPrivateCta(store, "/pay/Xk3_aB9-LmN0");
+    tallyPrivateCta(store, undefined);
+    assert.deepEqual(JSON.parse(mem.get(PRIVATE_CTA_KEY)), { "pay.start-trial": 2, cta: 2 });
+    assert.equal(privateCtaId("a@b.co"), "cta");
+    for (let i = 0; i < PRIVATE_CTA_CAP + 5; i += 1) tallyPrivateCta(store, "hero.demo");
+    assert.deepEqual(drainPrivateCta(store), [
+      { target: "cta", count: 2 },
+      { target: "hero.demo", count: PRIVATE_CTA_CAP },
+      { target: "pay.start-trial", count: 2 },
+    ]);
+    assert.equal(mem.has(PRIVATE_CTA_KEY), false, "drained once");
+    assert.deepEqual(drainPrivateCta(store), []);
+    mem.set(PRIVATE_CTA_KEY, '{"/pay/abc":3,"ok":"x","fine":1}');
+    assert.deepEqual(drainPrivateCta(store), [{ target: "fine", count: 1 }]);
+    mem.set(PRIVATE_CTA_KEY, "not json");
+    assert.deepEqual(drainPrivateCta(store), []);
+    const blocked = {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    };
+    tallyPrivateCta(blocked, "x");
+    assert.deepEqual(drainPrivateCta(blocked), []);
+    tallyPrivateCta(undefined, "x");
+    assert.deepEqual(drainPrivateCta(undefined), []);
   });
 
   it("guardDestination: an advertising destination follows the advertising answer", () => {

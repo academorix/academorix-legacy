@@ -252,7 +252,7 @@ export const STRINGS: Record<string, string> = {
   "Apps marketplace with meters and caps": "Маркетплейс приложений со счётчиками и лимитами",
   "Branded store app on your own accounts": "Фирменное приложение в магазинах на ваших аккаунтах",
   "ZATCA e-invoices for Saudi Arabia": "Электронные счета ZATCA для Саудовской Аравии",
-  "Android production listing": "Публикация в Android",
+  "Android app on Google Play, in review": "Приложение для Android в Google Play, на проверке",
   "Built in everywhere": "Встроено везде",
   "Made for sport, the region and children": "Создано для спорта, региона и детей",
   "Made for every sport": "Для любого вида спорта",
@@ -279,6 +279,152 @@ export const STRINGS: Record<string, string> = {
   "See your academy in it": "Увидьте в нём свою академию",
   "Book a demo and we will set up a practice academy with your teams, your times and your sport's words.":
     "Запишитесь на демо, и мы подготовим учебную академию с вашими командами, временем занятий и словами вашего спорта.",
+  /* The redesigned overview (ACA-2306, 25 Nov): its bands, captions and the index. */
+  "What it replaces": "Что он заменяет",
+  "Booking tool": "Сервис бронирования",
+  "Payments tool": "Сервис платежей",
+  "WhatsApp group": "Группа в WhatsApp",
+  Spreadsheet: "Таблица",
+  "One record, sample data": "Одна запись, пример данных",
+  U12: "U12",
+  "U12 Girls · sample athlete": "Девочки U12 · пример спортсменки",
+  Present: "Присутствует",
+  "Term 1 fees": "Оплата за 1-й семестр",
+  "Code sent": "Код отправлен",
+  "The six areas of the platform": "Шесть разделов платформы",
+  "Run the academy": "Управление академией",
+  "People and safety": "Люди и безопасность",
+  Coaching: "Тренировочный процесс",
+  "Families and growth": "Семьи и рост",
+  "Scale and platform": "Масштаб и платформа",
+  "Thursday, 17:00": "Четверг, 17:00",
+  "Who is in, who owes what and who is collecting whom, read from the same record.":
+    "Кто пришёл, кто сколько должен и кто кого забирает, всё из одной записи.",
+  "Sample data from an invented academy.": "Пример данных вымышленной академии.",
+  "The platform in numbers": "Платформа в цифрах",
+  "sports built in, each with its own words": "видов спорта встроено, у каждого свои слова",
+  "languages in the app: Arabic right to left, English and Russian":
+    "языка в приложении: арабский справа налево, английский и русский",
+  "plans by capacity, no VAT charged": "тарифа по вместимости, без НДС",
+  "day free trial, no card needed": "дней бесплатного пробного периода, без карты",
+  "places where the Assistant works, with sources":
+    "мест, где работает Ассистент, со ссылками на источники",
+  "One calendar, registers that work offline":
+    "Один календарь и журналы, которые работают без сети",
+  "Clash checks, make-ups and match call-ups. The register is taken at the pitch side and the parents' app knows at once.":
+    "Проверка накладок, отработки и вызовы на матчи. Посещаемость отмечают у поля, и приложение родителей узнаёт сразу.",
+  "8 of 8": "8 из 8",
+  "The busiest ten minutes of the day": "Самые загруженные десять минут дня",
+  "Check-in, visitors, walk-ins and a cashier till at the door.":
+    "Отметка прихода, посетители, гости без записи и касса у входа.",
+  "Walk-in, trial session": "Без записи, пробное занятие",
+  "From enquiry to registered": "От заявки до зачисления",
+  "The day's numbers are waiting": "Цифры дня уже готовы",
+  "Also here": "Также здесь",
+  "Term 1 fees by family, sample data: Due, Reminded and Paid; the Rahman family moves to Paid at 16:52":
+    "Оплата за 1-й семестр по семьям, пример данных: к оплате, напомнили и оплачено; семья Рахман переходит в «Оплачено» в 16:52",
+  Due: "К оплате",
+  "Saleh family": "Семья Салех",
+  "Due today": "Срок сегодня",
+  Reminded: "Напомнили",
+  "Al Zaabi family": "Семья Аз-Заби",
+  "Reminder sent": "Напоминание отправлено",
+  "Paid 16:52": "Оплачено 16:52",
+  "Haddad family": "Семья Хаддад",
+  "Khalil family": "Семья Халил",
+  "Nasser family": "Семья Насер",
+  "Qasimi family": "Семья Аль-Касими",
+  "Khoury family": "Семья Хури",
+  "Mansour family": "Семья Мансур",
+  "Paid 14:10": "Оплачено 14:10",
+  "Paid 11:25": "Оплачено 11:25",
+  "plans by capacity, no VAT charged, and a card fee that falls as you grow.":
+    "тарифа по вместимости, без НДС, и комиссия за карту, которая снижается по мере роста.",
+  "Sell team kit and equipment from your academy site and the app. Orders are paid with the rest of the family's account, and the front desk gets a pick-up list.":
+    "Продавайте командную форму и инвентарь на сайте академии и в приложении. Заказы оплачиваются вместе с остальным счётом семьи, а ресепшен получает список выдачи.",
+  "The shop's items list: a match shirt for U10 Boys football, a swim cap and a karate gi, each with its sizes":
+    "Список товаров магазина: игровая футболка для футбольной команды мальчиков U10, шапочка для плавания и кимоно для карате, у каждого свои размеры",
+  "Three moments of safety": "Три момента безопасности",
+  "The app, sample screens": "Приложение, примеры экранов",
+  "At the gate": "У ворот",
+  "Only named people, with a one-time code.": "Только названные люди, с одноразовым кодом.",
+  "Used once": "Использован один раз",
+  "Pickup code 4 8 2 7": "Код для забора 4 8 2 7",
+  Code: "Код",
+  Photo: "Фото",
+  Released: "Передан",
+  "Gate log": "Журнал ворот",
+  "Released 18:04": "Передан 18:04",
+  "Share code": "Поделиться кодом",
+  "In the medical room": "В медкабинете",
+  "Medical notes only for the coach on duty.": "Медицинские заметки только для дежурного тренера.",
+  "Medical card · on duty": "Медицинская карта · дежурный",
+  Clearance: "Допуск",
+  "Clinical notes": "Клинические заметки",
+  "Medical staff only": "Только для медперсонала",
+  "Open from 30 minutes before the session to 30 minutes after.":
+    "Открыта с 30 минут до занятия до 30 минут после.",
+  "In the log": "В журнале",
+  "Every look is logged, and the family can see it.": "Каждый просмотр записан, и семья это видит.",
+  "Who viewed": "Кто смотрел",
+  "Coach on duty · medical card": "Дежурный тренер · медицинская карта",
+  "Front desk · pickup list": "Ресепшен · список забирающих",
+  "Medical staff · profile": "Медперсонал · профиль",
+  "The family sees this list in the app.": "Семья видит этот список в приложении.",
+  "Also in people and safety": "Ещё в разделе «Люди и безопасность»",
+  "Staff and verification": "Сотрудники и проверка",
+  "Credentials with expiry dates, one approved official photo, verified coach and academy marks.":
+    "Документы со сроками действия, одно утверждённое официальное фото, отметки проверенного тренера и академии.",
+  "A guardian copied on every thread with a child.": "Опекун в копии каждой переписки с ребёнком.",
+  "Show it in a sport": "Показать в виде спорта",
+  Midfield: "Полузащита",
+  Freestyle: "Вольный стиль",
+  "Right-handed": "Правша",
+  "A sample player card, no name": "Пример карточки игрока, без имени",
+  "Coach notes, shared with the family": "Заметки тренера, видны семье",
+  "Goals for this term, assessment history and awards sit on the back of the card.":
+    "Цели на этот семестр, история оценок и награды на обороте карточки.",
+  Goals: "Цели",
+  Awards: "Награды",
+  "Turn the card": "Перевернуть карточку",
+  "A Coach Studio board for the chosen sport, with player tokens":
+    "Доска Студии тренера для выбранного спорта, с фишками игроков",
+  "The family's app, sample screen": "Приложение семьи, пример экрана",
+  Thursday: "Четверг",
+  "Training · 16:30": "Тренировка · 16:30",
+  "An academy's own site for the sample Elite Sports Academy: its programmes, this week's timetable and a free trial form":
+    "Собственный сайт академии на примере Elite Sports Academy: её программы, расписание на неделю и форма бесплатного пробного занятия",
+  "New lead": "Новая заявка",
+  "A trial form sent from the site arrives in Enrolment as a lead, ready to book a trial.":
+    "Форма пробного занятия с сайта попадает в Зачисление как заявка, готовая к записи на пробное.",
+  "Leads 12 → 13": "Заявки 12 → 13",
+  "Families, athletes, coaches and staff, in Arabic, English and Russian.":
+    "Семьи, спортсмены, тренеры и сотрудники, на арабском, английском и русском.",
+  "Campaigns and automations, sent only on a recorded yes.":
+    "Кампании и автоматизации, только по записанному согласию.",
+  "Referrals, reviews and live streaming": "Рекомендации, отзывы и трансляции",
+  "Refer a friend, a reviews inbox, and live sessions behind a signed privacy assessment.":
+    "«Приведи друга», входящие отзывы и прямые трансляции после подписанной оценки конфиденциальности.",
+  "Organization and branches": "Организация и филиалы",
+  "One academy with three branches, sample": "Одна академия с тремя филиалами, пример",
+  "A scope tree, a branch switcher, branch-scoped roles and roll-ups. An organization above academies for groups.":
+    "Дерево уровней, переключатель филиалов, роли в рамках филиала и сводные цифры. Для групп есть организация над академиями.",
+  "API and webhooks": "API и вебхуки",
+  "Underneath everything": "В основе всего",
+  "Personal data hosted in Doha, Qatar. See where each kind of data lives.":
+    "Персональные данные размещены в Дохе, Катар. Посмотрите, где хранится каждый вид данных.",
+  "A child, a coach and a payment are written once and read everywhere":
+    "Ребёнок, тренер и платёж записываются один раз и видны везде",
+  "Terms, card fields and boards follow your sport":
+    "Термины, поля карточки и доски следуют вашему спорту",
+  "UAE PASS sign-in and a WPS file for UAE payroll":
+    "Вход через UAE PASS и файл WPS для зарплат в ОАЭ",
+  "Pickup, medical and safeguarding are never switched off by billing":
+    "Забор детей, медицина и защита детей никогда не отключаются из-за оплаты",
+  "Every capability": "Все возможности",
+  "Open any one on its own page": "Откройте любую на её странице",
+  "Every part of Academorix, by area.": "Все части Academorix по разделам.",
+  "Filter by area": "Фильтр по разделу",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

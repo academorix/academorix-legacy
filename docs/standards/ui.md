@@ -1922,6 +1922,32 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   cannot be translated). **MAY** add a muted loop only under 1 MB, with its poster painted first, and never under
   reduced motion or data saver.
 
+**Landing band patterns** (ACA-2306, the `/product` overview; components in
+`apps/web/components/land/sections/platform/`). A page of many bands gives each band its own shape, and two
+neighbouring bands never share a layout. These four are offered to any landing page; the motion rules are 5g.11.
+
+- **Constellation hero.** A split hero: the words on the reading-start side, and on the far side one sample record
+  card with the page's areas as linked nodes around it. Each node is an anchor link to its band, so the
+  constellation is also the page's "On this page" navigation. **MUST** be real links in the server render; the lines
+  are decoration (`aria-hidden`). Motion: the nodes pop 80 ms apart and one mark-colour pulse runs from the card to
+  each node, ONCE on view (`useDemoInView`); never a loop. On a phone the nodes are a 2 × 3 grid under the card and
+  the lines are hidden.
+- **Bento.** A grid of linked tiles, 4 columns on a wide screen, 2 on a tablet, 1 on a phone, tiles spanning one to
+  three columns and one or two rows. Each tile is one card link with a title, a line and a small real sample (a
+  board, a chart, masked rows, a captured shot, a figure); never an empty placeholder block. Status chips carry a
+  word and an icon. Motion: one main move per bento (a card gliding to its column), once on view; none on a phone
+  or under reduced motion.
+- **Layered stack.** Full-width layers, one under the other: the layer's name on the reading-start side, its
+  content on the end side (a tree, a sample line, provider tiles, links). It shows what sits above or below what.
+  On a phone the name goes above the content. Motion: the layers rise 80 ms apart, once on view.
+- **Module index.** Every capability of the page as plain link rows in ruled columns, one column per area, the
+  column's count in its head; plan, add-on and beta chips only. **MUST** be complete and server-rendered with every
+  column visible; an area filter (`ToggleButtonGroup`, one choice) is a progressive enhancement that only hides
+  columns. No motion besides hover.
+- **The one showcase.** A page has at most one auto-advancing showcase (for the overview: the tabbed day). It
+  follows the carousel rules of 5g.11 on HeroUI `Tabs`, through `useDemoInView` and `useLoop`
+  (`components/land/kit/in-view.ts`); every other demo on the page runs once on view and then rests.
+
 **Density.** The person's preference, never the page's (section 4 "Radius ... Density"; spec 051 D14).
 
 - **MUST** Every list, form, menu and settings page works in comfortable, compact and dense. HeroUI sizes map

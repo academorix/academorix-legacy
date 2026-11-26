@@ -6,6 +6,10 @@
  * opens its listing when the build has one (`STORE_URLS`), else the public beta (TestFlight /
  * Google Play testing, `TESTING_URLS`); with neither it goes to the beta form on this page and
  * ticks that device there. Styled in-house: the official badges need the stores' artwork.
+ *
+ * Android is the exception (owner, 25 Nov 2026): the Google Play build is in review, so its badge is
+ * never a link, whatever `STORE_URLS` / `TESTING_URLS` hold: the store's name with the word "In
+ * review" (`inReviewWord`). It becomes a link again when the owner says the listing is live.
  */
 import { LogoApple, LogoGooglePlay } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -28,6 +32,7 @@ const pick = (platform: string) => () =>
 export interface StoreLinks {
   /** The App Store listing or TestFlight link, when there is one. */
   appStore?: string;
+  /** Not used while the Android build is in review: its badge is never a link. */
   googlePlay?: string;
   /** True when the link is the store listing itself (not the public beta). */
   appStoreListed: boolean;
@@ -87,16 +92,50 @@ function Badge({
   );
 }
 
+/** A store whose app is not on sale yet: the badge's picture without a link or a press state. */
+function PendingBadge({
+  icon,
+  line,
+  name,
+  size,
+}: {
+  icon: ReactNode;
+  /** The word that says why it is not a link ("In review"). */
+  line: string;
+  name: string;
+  size: keyof typeof BADGE_SIZE;
+}) {
+  const z = BADGE_SIZE[size];
+  return (
+    <span
+      className={cn(
+        "inline-flex cursor-default items-center gap-2.5 rounded-(--radius) bg-night text-chalk ring-1 ring-chalk/15",
+        z.box,
+      )}
+      data-status="review"
+    >
+      {icon}
+      <span className="flex flex-col gap-px text-start leading-tight">
+        <span className={cn("font-semibold", z.line)}>{line}</span>
+        <span className={cn("font-semibold", z.name)}>{name}</span>
+      </span>
+    </span>
+  );
+}
+
 /** Both store buttons, or one of them (`only`). */
 export function StoreBadges({
   links,
   labels,
+  inReview,
   only,
   size = "md",
   className,
 }: {
   links: StoreLinks;
   labels: UiLabels["store"];
+  /** `inReviewWord(settings.land.status.review, locale)`: the Android badge's word. */
+  inReview: string;
   only?: "ios" | "android";
   /** `lg`: the bigger buttons of the "Get the Academorix app" band. */
   size?: "md" | "lg";
@@ -121,16 +160,13 @@ export function StoreBadges({
         />
       )}
       {only === "ios" ? null : (
-        <Badge
-          href={links.googlePlay ?? BETA_ANCHOR}
+        <PendingBadge
           icon={
             <LogoGooglePlay aria-hidden="true" className={size === "lg" ? "size-6" : "size-5"} />
           }
-          label={links.googlePlayListed ? labels.playLabel : labels.playBetaLabel}
-          line={labels.playLine}
+          line={inReview}
           name={labels.googlePlay}
           size={size}
-          onPress={links.googlePlay ? undefined : pick("android")}
         />
       )}
     </div>

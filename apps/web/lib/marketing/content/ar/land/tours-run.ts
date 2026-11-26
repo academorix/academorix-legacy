@@ -444,8 +444,8 @@ export const STRINGS: Record<string, string> = {
     "أسبوع العائلة بالعربية بجانب الشاشة نفسها بالإنجليزية",
   "One app for every role, in Arabic, English and Russian. Items marked Coming follow the first release. The Android listing on Google Play follows too.":
     "تطبيق واحد لكل دور، بالعربية والإنجليزية والروسية. العناصر الموسومة بـ «قريباً» تأتي بعد الإصدار الأول. وتأتي بعده أيضاً صفحة Android على Google Play.",
-  "One app for every role, in Arabic, English and Russian. The Android listing on Google Play follows the first release.":
-    "تطبيق واحد لكل دور، بالعربية والإنجليزية والروسية. وتأتي صفحة Android على Google Play بعد الإصدار الأول.",
+  "One app for every role, in Arabic, English and Russian. The Android app on Google Play is in review.":
+    "تطبيق واحد لكل دور، بالعربية والإنجليزية والروسية. تطبيق Android على Google Play قيد المراجعة.",
   "Every child's week in one list": "أسبوع كل طفل في قائمة واحدة",
   "RSVP and absence report in two taps": "تأكيد الحضور وبلاغ الغياب بنقرتين",
   "Calendar feeds for the whole family": "تقاويم مشتركة للعائلة كلها",
@@ -482,8 +482,8 @@ export const STRINGS: Record<string, string> = {
   "The notification list on a family phone, with Layla's pass ready at the gate and a receipt for term 2 beside it":
     "قائمة الإشعارات على هاتف عائلة، مع بطاقة ليلى جاهزة عند البوابة وإيصال الفصل 2 بجانبها",
   "Get the app on your phone": "احصل على التطبيق على هاتفك",
-  "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is coming.":
-    "تنزّل العائلات والمدرّبون تطبيق Academorix ويسجّلون الدخول إلى أكاديميتهم. وهو على App Store الآن، وتطبيق Android على Google Play قادم.",
+  "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is in review.":
+    "تنزّل العائلات والمدرّبون تطبيق Academorix ويسجّلون الدخول إلى أكاديميتهم. وهو على App Store الآن، وتطبيق Android على Google Play قيد المراجعة.",
   "Arabic and English, laid out right to left where it should be":
     "العربية والإنجليزية، والتصميم من اليمين إلى اليسار حيث ينبغي",
   "A membership pass for Apple Wallet, scanned at the gate":

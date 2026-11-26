@@ -96,6 +96,14 @@ export interface ChromeCopy {
 export interface PreferencesCopy {
   /** Visible heading of the language picker's panel and its accessible name. */
   languageLabel: string;
+  /** `{language}`: the accessible name of the language control, e.g. "Language: English". */
+  languageCurrent: string;
+  /** The search field of the language list (placeholder and accessible name). */
+  languageSearch: string;
+  /** `{query}`: the language list's empty search. */
+  languageNoMatches: string;
+  /** The line beside the Beta chip in the language list (ui.md "Picker"). */
+  languageBetaNote: string;
   /** Visible heading of the currency picker's panel and its accessible name. */
   currencyLabel: string;
   /** `id` = ISO 4217 code the pricing tables carry (`PricingCurrency`); `label` = its name. */
@@ -575,6 +583,11 @@ export interface LandCopy {
     module: string;
     sample: string;
     new: string;
+    /**
+     * "In review": handed to a store, waiting for its review (the Android app). Optional until the
+     * dataset is re-imported: `inReviewWord` (lib/marketing/status-words.ts) answers without it.
+     */
+    review?: string;
   };
   /** Plural names of the people a part of the platform is for ("Owners", "Front desk"). */
   roles: Record<RoleKey, string>;

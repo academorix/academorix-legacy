@@ -3,22 +3,22 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1601,
-  "sourceLines": 335060,
-  "testFiles": 921,
-  "testLines": 187234,
-  "endpoints": 2020
+  "sourceFiles": 1613,
+  "sourceLines": 337093,
+  "testFiles": 928,
+  "testLines": 188846,
+  "endpoints": 2034
  },
  "casts": {
   "services": {
    "asAny": 3,
-   "asNever": 3321,
+   "asNever": 3324,
    "asUnknownAs": 85
   },
   "workspaces": {
    "apps/console": {
     "asAny": 0,
-    "asNever": 71,
+    "asNever": 70,
     "asUnknownAs": 22
    },
    "apps/docs": {
@@ -33,7 +33,7 @@
    },
    "apps/mobile": {
     "asAny": 2,
-    "asNever": 24,
+    "asNever": 25,
     "asUnknownAs": 6
    },
    "apps/operator": {
@@ -175,20 +175,20 @@
  },
  "ceremony": {
   "apiError": 359,
-  "can": 372,
-  "coded": 3378,
+  "can": 381,
+  "coded": 3404,
   "defineEndpoint": 0,
-  "fromPublicId": 1436,
-  "guard": 1712,
-  "idempotent": 491,
-  "recordAudit": 462,
-  "recordSystemAudit": 55,
-  "requirePermission": 287,
-  "tenantCaller": 920,
-  "withTenant": 1434
+  "fromPublicId": 1442,
+  "guard": 1726,
+  "idempotent": 497,
+  "recordAudit": 467,
+  "recordSystemAudit": 58,
+  "requirePermission": 297,
+  "tenantCaller": 931,
+  "withTenant": 1448
  },
  "handlers": {
-  "endpoints": 2020,
+  "endpoints": 2034,
   "unmeasured": 0,
   "median": 32,
   "p90": 89,
@@ -206,8 +206,8 @@
    },
    {
     "key": "tenancy.subscribeAcademyPlan",
-    "lines": 301,
-    "source": "services/platform/tenancy/billing.ts:259"
+    "lines": 303,
+    "source": "services/platform/tenancy/billing.ts:260"
    },
    {
     "key": "competition.importPastMatches",
@@ -249,19 +249,19 @@
  "duplication": {
   "audit-publish.ts": {
    "files": 38,
-   "lines": 799,
-   "sharedLines": 216,
+   "lines": 800,
+   "sharedLines": 213,
    "sharedShare": 41
   },
   "cache.ts": {
    "files": 45,
-   "lines": 1103,
+   "lines": 1108,
    "sharedLines": 182,
    "sharedShare": 38
   },
   "db.ts": {
    "files": 41,
-   "lines": 153,
+   "lines": 160,
    "sharedLines": 0,
    "sharedShare": 0
   },
@@ -279,27 +279,27 @@
   },
   "erasure.ts": {
    "files": 40,
-   "lines": 2016,
+   "lines": 2019,
    "sharedLines": 422,
    "sharedShare": 37
   },
   "isolation.test.ts": {
    "files": 40,
-   "lines": 9058,
-   "sharedLines": 2228,
+   "lines": 9162,
+   "sharedLines": 2255,
    "sharedShare": 29
   },
   "migrations.test.ts": {
    "files": 41,
-   "lines": 2140,
+   "lines": 2142,
    "sharedLines": 568,
    "sharedShare": 33
   },
   "orm.ts": {
    "files": 41,
-   "lines": 398,
-   "sharedLines": 153,
-   "sharedShare": 89
+   "lines": 401,
+   "sharedLines": 152,
+   "sharedShare": 88
   },
   "support-recorder.ts": {
    "files": 30,
@@ -397,11 +397,11 @@
    }
   },
   "attendance": {
-   "sourceLines": 3533,
-   "testLines": 2702,
+   "sourceLines": 3611,
+   "testLines": 2739,
    "casts": {
     "asAny": 0,
-    "asNever": 71,
+    "asNever": 73,
     "asUnknownAs": 0
    },
    "ceremony": {
@@ -410,17 +410,17 @@
     "coded": 64,
     "defineEndpoint": 0,
     "fromPublicId": 8,
-    "guard": 21,
+    "guard": 22,
     "idempotent": 1,
     "recordAudit": 8,
     "recordSystemAudit": 0,
     "requirePermission": 0,
-    "tenantCaller": 18,
-    "withTenant": 12
+    "tenantCaller": 19,
+    "withTenant": 13
    },
    "handlers": {
-    "endpoints": 25,
-    "median": 45,
+    "endpoints": 26,
+    "median": 43,
     "p90": 99,
     "max": 222
    }
@@ -484,8 +484,8 @@
    }
   },
   "commerce": {
-   "sourceLines": 37247,
-   "testLines": 20389,
+   "sourceLines": 37455,
+   "testLines": 20538,
    "casts": {
     "asAny": 1,
     "asNever": 305,
@@ -503,7 +503,7 @@
     "recordSystemAudit": 0,
     "requirePermission": 1,
     "tenantCaller": 21,
-    "withTenant": 44
+    "withTenant": 45
    },
    "handlers": {
     "endpoints": 207,
@@ -572,7 +572,7 @@
   },
   "config": {
    "sourceLines": 2682,
-   "testLines": 2234,
+   "testLines": 2236,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -658,8 +658,8 @@
    }
   },
   "facilities": {
-   "sourceLines": 5673,
-   "testLines": 2931,
+   "sourceLines": 6439,
+   "testLines": 3547,
    "casts": {
     "asAny": 0,
     "asNever": 40,
@@ -667,22 +667,22 @@
    },
    "ceremony": {
     "apiError": 0,
-    "can": 9,
-    "coded": 73,
+    "can": 15,
+    "coded": 87,
     "defineEndpoint": 0,
     "fromPublicId": 2,
-    "guard": 34,
-    "idempotent": 17,
-    "recordAudit": 15,
+    "guard": 41,
+    "idempotent": 22,
+    "recordAudit": 20,
     "recordSystemAudit": 0,
-    "requirePermission": 29,
-    "tenantCaller": 34,
-    "withTenant": 32
+    "requirePermission": 38,
+    "tenantCaller": 41,
+    "withTenant": 39
    },
    "handlers": {
-    "endpoints": 38,
-    "median": 43,
-    "p90": 121,
+    "endpoints": 45,
+    "median": 47,
+    "p90": 110,
     "max": 159
    }
   },
@@ -716,8 +716,8 @@
    }
   },
   "finance": {
-   "sourceLines": 5591,
-   "testLines": 2534,
+   "sourceLines": 5597,
+   "testLines": 2554,
    "casts": {
     "asAny": 0,
     "asNever": 109,
@@ -890,7 +890,7 @@
    }
   },
   "marketing": {
-   "sourceLines": 11551,
+   "sourceLines": 11576,
    "testLines": 7063,
    "casts": {
     "asAny": 1,
@@ -1006,8 +1006,8 @@
    }
   },
   "ocr": {
-   "sourceLines": 1283,
-   "testLines": 681,
+   "sourceLines": 1400,
+   "testLines": 912,
    "casts": {
     "asAny": 0,
     "asNever": 15,
@@ -1412,32 +1412,32 @@
    }
   },
   "tenancy": {
-   "sourceLines": 37261,
-   "testLines": 17551,
+   "sourceLines": 38041,
+   "testLines": 17934,
    "casts": {
     "asAny": 0,
-    "asNever": 131,
+    "asNever": 132,
     "asUnknownAs": 3
    },
    "ceremony": {
     "apiError": 34,
-    "can": 29,
-    "coded": 395,
+    "can": 32,
+    "coded": 407,
     "defineEndpoint": 0,
-    "fromPublicId": 203,
-    "guard": 206,
-    "idempotent": 71,
+    "fromPublicId": 209,
+    "guard": 212,
+    "idempotent": 72,
     "recordAudit": 62,
-    "recordSystemAudit": 1,
-    "requirePermission": 68,
-    "tenantCaller": 125,
-    "withTenant": 200
+    "recordSystemAudit": 4,
+    "requirePermission": 69,
+    "tenantCaller": 128,
+    "withTenant": 205
    },
    "handlers": {
-    "endpoints": 227,
+    "endpoints": 233,
     "median": 32,
-    "p90": 81,
-    "max": 301
+    "p90": 82,
+    "max": 303
    }
   },
   "verification": {
@@ -1529,7 +1529,7 @@
   },
   "wearables": {
    "sourceLines": 3409,
-   "testLines": 710,
+   "testLines": 784,
    "casts": {
     "asAny": 0,
     "asNever": 82,
@@ -1646,8 +1646,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 11812,
-   "testLines": 6100,
+   "sourceLines": 11865,
+   "testLines": 6200,
    "casts": {
     "asAny": 0,
     "asNever": 0,

@@ -8,7 +8,7 @@ import {
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
 import { brandAssets, careFiles, variantKey } from "./bucket";
-import { VARIANTS } from "./derive";
+import { SITE_IMAGE_VARIANTS, VARIANTS } from "./derive";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { removePrefix, videoJobsPrefix } from "./video-job-files";
@@ -17,13 +17,16 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-stor
 /*
  * files' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, the erased
  * academy's objects go first — every `files` row's key in the private `care-files` bucket, its
- * derived variants, and the same key in the public `brand-assets` bucket when a logo was
+ * derived variants (every width of every purpose: a website picture has five), and the same key in the public `brand-assets` bucket when a logo was
  * promoted there — then every tenant-owned row and the global `scan_queue` keys. Keys come from
  * the academy's own rows (read inside withTenant); the one listing is the academy's own
  * `<tenant uuid>/video-jobs/` prefix, where AWS Batch video jobs write outputs that have no row
  * (video-job-files.ts). A missing object on a redelivery is ignored, so the whole pass is
  * idempotent. `requested` / `cancelled` change nothing.
  */
+/** Every width a purpose can have: the standard two and the website picture's five (Y11). */
+const ALL_VARIANTS = [...new Set<string>([...VARIANTS, ...SITE_IMAGE_VARIANTS])];
+
 async function removeObjects(tenantId: string): Promise<number> {
   const orm = await getOrm();
   const keys = await withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -41,10 +44,11 @@ async function removeObjects(tenantId: string): Promise<number> {
         .remove(key, Number(row.size_bytes), FAKE_PART_BYTES)
         .catch(() => undefined);
     await careFiles.remove(key).catch(() => undefined);
-    for (const v of VARIANTS) await careFiles.remove(variantKey(key, v)).catch(() => undefined);
+    for (const v of ALL_VARIANTS) await careFiles.remove(variantKey(key, v)).catch(() => undefined);
     // A promoted brand logo is copied under the same key in the public bucket.
     await brandAssets.remove(key).catch(() => undefined);
-    for (const v of VARIANTS) await brandAssets.remove(variantKey(key, v)).catch(() => undefined);
+    for (const v of ALL_VARIANTS)
+      await brandAssets.remove(variantKey(key, v)).catch(() => undefined);
   }
   // Video job outputs (results, any clip) have no files row: the academy's whole prefix goes.
   const jobObjects = await removePrefix(videoJobsPrefix(tenantId));

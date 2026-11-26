@@ -23,9 +23,9 @@
 #   workflow_dispatch  → action=deploy (the same as a push; `restart` rolls the services) or drift
 #
 # AWS access is GitHub OIDC only, to fixed role names made by AcademorixInfraCi (no stored keys).
-# The repository uses GitHub's immutable OIDC subject; the deploy roles also pin job_workflow_ref to
-# THIS file on main (runbook §3 has the one-time sub customisation):
-#   academorix-infra-plan               PRs and main; read-only (diff, drift, discovery, secret metadata)
+# The repository uses GitHub's immutable OIDC subject; every role also pins job_workflow_ref to THIS
+# file (the deploy roles on main; runbook §3 has the one-time sub customisation):
+#   academorix-infra-plan               this file on PRs and main; read-only (diff, drift, discovery, secret metadata)
 #   academorix-infra-deploy-staging     Environment `staging`, this workflow on main
 #   academorix-infra-deploy-production  Environment `production`, this workflow on main
 #

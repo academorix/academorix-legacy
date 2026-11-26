@@ -394,6 +394,7 @@ export const SERVICE_ERROR_CODES = [
   "finance_choose",
   "finance_choose_currency",
   "finance_choose_file_uploaded_as_expense",
+  "finance_claim_for_yourself_only",
   "finance_code_lowercase_letters_and_2_40",
   "finance_date_cannot_be",
   "finance_describe_adjustment",

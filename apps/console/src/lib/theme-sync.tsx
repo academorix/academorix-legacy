@@ -1,14 +1,16 @@
 import { useTrack } from "@academorix/analytics/react";
 import {
+  useLoadedMemberConfig,
   useLogoUrl,
   useMemberAppearance,
   useMemberTheme,
   useSaveMyAppearance,
 } from "@academorix/api/react";
 import { pickAppearance } from "@academorix/domain";
-import { readAppearance, readTenantTheme, type AppearancePreference } from "@academorix/theming";
+import { readAppearance, type AppearancePreference } from "@academorix/theming";
 import { useEffect, useRef } from "react";
 
+import { academyThemeInput } from "./academy-theme";
 import { appearanceChangedAt, useTheme } from "./theme";
 
 /*
@@ -28,6 +30,8 @@ export function ThemeSync({ persist = true }: { persist?: boolean } = {}) {
     local.current = appearance;
   }, [appearance]);
   const tenant = useMemberTheme();
+  // ACA-2145: what the saved theme leaves empty comes from the academy's public branding.
+  const branding = useLoadedMemberConfig()?.academy?.branding ?? null;
   const mine = useMemberAppearance();
   const save = useSaveMyAppearance();
   const track = useTrack();
@@ -36,8 +40,8 @@ export function ThemeSync({ persist = true }: { persist?: boolean } = {}) {
 
   useEffect(() => {
     if (!tenant) return;
-    feed({ tenantId: tenant.tenantId, tenantInput: readTenantTheme(tenant.theme) });
-  }, [tenant, feed]);
+    feed({ tenantId: tenant.tenantId, tenantInput: academyThemeInput(tenant.theme, branding) });
+  }, [tenant, branding, feed]);
 
   // The academy's tab icon (row 12.33): appended last so it wins over index.html's product icons;
   // removed again when the academy has none or the member signs out (ThemeSync unmounts).

@@ -41,6 +41,7 @@ import {
   workspaceFromHost,
 } from "@/lib/workspace-host";
 import { landingUrl } from "@/lib/landing";
+import { bootstrapSeed, inviteBrandToken, pendingInvite } from "@/lib/invite-flow";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
@@ -88,10 +89,18 @@ const subscribeVisibility = (onChange: (foreground: boolean) => void) => {
   return () => document.removeEventListener("visibilitychange", h);
 };
 
-/** The invite token on `/invite/accept?token=…` — a branding hint only. */
+/**
+ * The invite token that brands this page — a branding hint only: `/invite/accept?token=…`, and
+ * (ACA-2145) the sign-in and sign-up pages an invitee passes through on the way to accepting it
+ * (`inviteBrandToken`), so they keep the inviting academy's brand instead of turning Academorix.
+ */
 export function inviteHint(): string | null {
-  if (typeof window === "undefined" || window.location.pathname !== "/invite/accept") return null;
-  return new URLSearchParams(window.location.search).get("token");
+  if (typeof window === "undefined") return null;
+  return inviteBrandToken(
+    window.location,
+    pendingInvite(),
+    !!(currentWorkspaceHint() || currentCustomDomainHint()),
+  );
 }
 
 export function ConfigGate({ children }: { children: ReactNode }) {
@@ -112,7 +121,9 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   );
   const [cached] = useState(cachedBootstrap);
   const [mountedAt] = useState(() => Date.now());
-  const q = useBootstrapConfig(input, cached);
+  const invited = !!input.hint?.invite;
+  const [seed] = useState(() => bootstrapSeed(cached, invited));
+  const q = useBootstrapConfig(input, seed);
   useConfigForeground(subscribeVisibility);
 
   const live = q.isFetchedAfterMount && q.status === "success";
@@ -143,8 +154,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   const tracked = useRef<string | null>(null);
   useEffect(() => {
     if (!q.data || !live) return;
-    storeBootstrap(q.data);
-  }, [q.data, live]);
+    storeBootstrap(invited ? { ...q.data, academy: null } : q.data);
+  }, [q.data, live, invited]);
   useEffect(() => {
     const outcome = live ? "network" : failed ? source.source : null;
     if (!outcome || tracked.current === outcome) return;

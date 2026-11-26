@@ -107036,7 +107036,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:381"
+   "source": "services/academy/facilities/venues.ts:382"
   },
   {
    "service": "facilities",
@@ -107522,7 +107522,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:489"
+   "source": "services/academy/facilities/venues.ts:490"
   },
   {
    "service": "facilities",
@@ -107678,7 +107678,7 @@
     ],
     "name": "VenueModelWire"
    },
-   "source": "services/academy/facilities/venues.ts:579"
+   "source": "services/academy/facilities/venues.ts:580"
   },
   {
    "service": "facilities",
@@ -107756,7 +107756,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/venues.ts:327"
+   "source": "services/academy/facilities/venues.ts:328"
   },
   {
    "service": "facilities",

@@ -1,7 +1,8 @@
-import { ERROR_CODE_FIELD } from "@academorix/domain";
 import { zodIssuesToFieldErrors } from "@academorix/forms";
 import { APIError } from "encore.dev/api";
 import type { z } from "zod";
+
+import { withCode } from "../errors";
 
 /*
  * One input schema per write (platform foundations F20): the declaration's `meta.input` names a
@@ -33,7 +34,9 @@ export function inputFieldErrors(
 export function validateInput(schema: z.ZodType, req: unknown): void {
   const fields = inputFieldErrors(schema, req);
   if (!fields) return;
-  throw APIError.invalidArgument(fields[0]!.message).withDetails({
-    fields: [...fields, { field: ERROR_CODE_FIELD, message: "invalid_input" }],
-  });
+  // The coded shape every platform 4xx uses: withCode appends the stable code field after the field errors.
+  throw withCode(
+    APIError.invalidArgument(fields[0]!.message).withDetails({ fields }),
+    "invalid_input",
+  );
 }

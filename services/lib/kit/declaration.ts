@@ -371,7 +371,7 @@ export interface ServiceDeclaration {
   gate?: ExportRef;
   /**
    * `true`: encore.service.ts registers the proof of the client IP our own Workers forward
-   * (`secret("EdgeWorkerSharedSecret")`, `registerEdgeProof(() => readAppSecret(...))`, the block 13
+   * (the EdgeWorkerSharedSecret secret bound to a const, `registerEdgeProof(() => readAppSecret(...))`, the block 13
    * services share). It names the secret and never a value: a human sets it.
    */
   edgeProof?: true;

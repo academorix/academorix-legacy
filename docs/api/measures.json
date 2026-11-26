@@ -4,21 +4,21 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1546,
-  "sourceLines": 321629,
+  "sourceLines": 321687,
   "testFiles": 844,
-  "testLines": 169674,
-  "endpoints": 1983
+  "testLines": 169725,
+  "endpoints": 1984
  },
  "casts": {
   "services": {
    "asAny": 2,
-   "asNever": 3315,
+   "asNever": 3316,
    "asUnknownAs": 83
   },
   "workspaces": {
    "apps/console": {
     "asAny": 0,
-    "asNever": 59,
+    "asNever": 60,
     "asUnknownAs": 20
    },
    "apps/docs": {
@@ -63,7 +63,7 @@
    },
    "packages/academorix/api": {
     "asAny": 0,
-    "asNever": 29,
+    "asNever": 31,
     "asUnknownAs": 21
    },
    "packages/academorix/brand": {
@@ -176,10 +176,10 @@
  "ceremony": {
   "apiError": 345,
   "can": 361,
-  "coded": 3307,
+  "coded": 3310,
   "defineEndpoint": 0,
   "fromPublicId": 1402,
-  "guard": 1684,
+  "guard": 1685,
   "idempotent": 485,
   "recordAudit": 457,
   "recordSystemAudit": 51,
@@ -188,7 +188,7 @@
   "withTenant": 1407
  },
  "handlers": {
-  "endpoints": 1983,
+  "endpoints": 1984,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
@@ -285,8 +285,8 @@
   },
   "isolation.test.ts": {
    "files": 40,
-   "lines": 8969,
-   "sharedLines": 2210,
+   "lines": 8992,
+   "sharedLines": 2217,
    "sharedShare": 29
   },
   "migrations.test.ts": {
@@ -484,20 +484,20 @@
    }
   },
   "commerce": {
-   "sourceLines": 35730,
-   "testLines": 18120,
+   "sourceLines": 35770,
+   "testLines": 18143,
    "casts": {
     "asAny": 1,
-    "asNever": 296,
+    "asNever": 297,
     "asUnknownAs": 7
    },
    "ceremony": {
     "apiError": 29,
     "can": 4,
-    "coded": 394,
+    "coded": 397,
     "defineEndpoint": 0,
     "fromPublicId": 291,
-    "guard": 171,
+    "guard": 172,
     "idempotent": 0,
     "recordAudit": 0,
     "recordSystemAudit": 0,
@@ -506,7 +506,7 @@
     "withTenant": 44
    },
    "handlers": {
-    "endpoints": 200,
+    "endpoints": 201,
     "median": 38,
     "p90": 91,
     "max": 242
@@ -774,8 +774,8 @@
    }
   },
   "frontdesk": {
-   "sourceLines": 4586,
-   "testLines": 3358,
+   "sourceLines": 4587,
+   "testLines": 3369,
    "casts": {
     "asAny": 0,
     "asNever": 41,
@@ -978,7 +978,7 @@
   },
   "notifications": {
    "sourceLines": 16710,
-   "testLines": 10471,
+   "testLines": 10474,
    "casts": {
     "asAny": 0,
     "asNever": 50,
@@ -1123,7 +1123,7 @@
   },
   "presence": {
    "sourceLines": 785,
-   "testLines": 726,
+   "testLines": 740,
    "casts": {
     "asAny": 0,
     "asNever": 0,
@@ -1646,7 +1646,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 10119,
+   "sourceLines": 10136,
    "testLines": 4843,
    "casts": {
     "asAny": 0,

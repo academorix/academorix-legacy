@@ -27,11 +27,11 @@
  *   facts keep hello@, Mac and Windows, and no size.
  *
  * The "Who we are" wording stays in step with the legal pages and the footer's legal notice
- * (Figentra Technologies FZ-LLC, Ras Al Khaimah, UAE). No price or count is typed here.
+ * (Figentra Technologies LLC, United Arab Emirates; `COMPANY_FACTS`, ACA-2113). No price or count is typed here.
  */
 import { TRIAL_DAYS } from "@academorix/domain";
 
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
 
@@ -203,12 +203,9 @@ const ABOUT: PageDoc = {
       company: {
         heading: "Who we are",
         paragraphs: [
-          "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed in a free zone in the United Arab Emirates.",
+          "Academorix is a brand of Figentra Technologies LLC, a software company in the United Arab Emirates.",
         ],
-        details: [
-          { label: "Company", value: "Figentra Technologies FZ-LLC" },
-          { label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" },
-        ],
+        details: [{ label: "Company", value: LEGAL_ENTITY.legalName }, ...REGISTERED_IN],
       },
       regions: {
         heading: "Where we operate",
@@ -331,8 +328,8 @@ const CONTACT: PageDoc = {
           },
         },
         place: {
-          title: "Ras Al Khaimah, United Arab Emirates",
-          body: "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.",
+          title: "United Arab Emirates",
+          body: "Figentra Technologies LLC. Visits by appointment, replies Sunday to Thursday.",
         },
       },
     },
@@ -424,7 +421,7 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Who we are",
-          body: "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.",
+          body: "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.",
           icon: "pin",
           link: { label: "About us", href: "/about" },
         },
@@ -766,7 +763,7 @@ const PRESS: PageDoc = {
       title: "Academorix in short",
       facts: [
         { label: "Product", value: "Academorix, software that runs sports academies" },
-        { label: "Company", value: "Figentra Technologies FZ-LLC, United Arab Emirates" },
+        { label: "Company", value: "Figentra Technologies LLC, United Arab Emirates" },
         {
           label: "Sports built in",
           value: `${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`,

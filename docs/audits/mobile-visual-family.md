@@ -1,6 +1,6 @@
 # Mobile visual audit: Family (row 4.24)
 
-Tour: `.maestro/generated/tour-family.yaml`. Screenshot folders: `docs/audits/screenshots/family/before` and `.../after`
+Tour: `apps/mobile/.maestro/generated/tour-family.yaml`. Screenshot folders: `docs/audits/screenshots/family/before` and `.../after`
 (captured from a simulator run of the tour; not captured in this pass, see "Open").
 
 ## Checklist

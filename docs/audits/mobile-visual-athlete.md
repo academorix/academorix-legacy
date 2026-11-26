@@ -1,6 +1,6 @@
 # Mobile visual audit: Athlete (row 4.24)
 
-Tour: `.maestro/generated/tour-athlete.yaml`. Screenshot folders: `docs/audits/screenshots/athlete/before` and `.../after`
+Tour: `apps/mobile/.maestro/generated/tour-athlete.yaml`. Screenshot folders: `docs/audits/screenshots/athlete/before` and `.../after`
 (captured from a simulator run of the tour; not captured in this pass, see "Open").
 
 ## Checklist

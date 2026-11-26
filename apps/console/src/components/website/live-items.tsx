@@ -90,7 +90,16 @@ function TrialChoices(props: LiveItemsProps) {
 function PlanChoices(props: LiveItemsProps) {
   const q = useAdminPlans();
   const price = usePriceText();
-  const options = useMemo(() => (q.data ? planOptions(q.data, price) : []), [q.data, price]);
+  const options = useMemo(
+    () =>
+      q.data
+        ? planOptions(
+            q.data.filter((p) => p.active),
+            price,
+          )
+        : [],
+    [q.data, price],
+  );
   return <ChoiceEditor {...props} options={options} query={q} />;
 }
 

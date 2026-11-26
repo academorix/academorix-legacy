@@ -8,6 +8,7 @@ import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import { withCode } from "./errors";
+import { assertFakesAllowed } from "./provider-mode";
 
 /*
  * Fixed-window rate limits for public (no sign-in) endpoints, over a service's own IntKeyspace
@@ -201,6 +202,22 @@ export const skipIp = (ip: string) => ip === "unknown" && appMeta().environment.
 
 export const hashed = (bucket: string, value: string) =>
   createHash("sha256").update(`${bucket}:${value}`).digest("hex").slice(0, 32);
+
+let clockOverride: (() => number) | null = null;
+
+/** The time a rate-limit window is counted at: the real clock, or the one a test set. */
+export const rateLimitNow = (): number => (clockOverride ? clockOverride() : Date.now());
+
+/**
+ * Tests only (`encore test`, previews): count windows at `now()`; null restores the real clock.
+ * Refused anywhere else, so no running environment's limits can be moved. A fixed-window limit
+ * read from the wall clock is flaky by construction when a test's calls straddle a boundary
+ * (ACA-2172), and mocking `Date` does not reliably reach a handler: the test pins this instead.
+ */
+export function overrideRateLimitClock(now: (() => number) | null): void {
+  if (now) assertFakesAllowed("overrideRateLimitClock");
+  clockOverride = now;
+}
 
 /** The counter key `value` is counted under for `rule` at `now` (exported for tests). */
 export function rateLimitKey(rule: RateLimitRule, value: string, now = Date.now()): RateLimitKey {

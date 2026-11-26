@@ -320,6 +320,11 @@ export const MONEY_ROUTES: HttpRoutes = {
           .invoices,
       ),
   },
+  adminInvoice: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/invoices/:id",
+    impl: (c) => async (id) => wire(await c.enc.commerce.adminInvoice(id)),
+  },
   issueInvoice: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices",
@@ -416,6 +421,24 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/products",
     impl: (c) => async () => wire((await c.enc.commerce.adminProducts()).products),
+  },
+  createMembershipPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    impl: (c) => (i) => wire(c.enc.commerce.upsertPlan(w(i) as never)),
+  },
+  createSessionPack: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/products",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.upsertProduct({
+          ...w(i),
+          kind: "session_pack",
+          returnWindowDays: null,
+          variants: [],
+        } as never),
+      ),
   },
   quoteOrder: {
     service: "commerce",
@@ -547,6 +570,19 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "POST /commerce/admin/discounts",
     impl: (c) => (i) => wire(c.enc.commerce.upsertDiscount(w(i))),
+  },
+  upsertPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    // The contract carries a Money price; the endpoint takes flat priceMinor + currency.
+    impl: (c) => (i) => {
+      const { price, ...rest } = i;
+      return wire(
+        c.enc.commerce.upsertPlan(
+          w({ ...rest, priceMinor: price.amountMinor, currency: price.currency }),
+        ),
+      );
+    },
   },
   setDiscountsActive: {
     service: "commerce",

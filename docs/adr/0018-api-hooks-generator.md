@@ -1,6 +1,6 @@
 # 0018 — Generate the client glue (TanStack hooks, query keys, Refine provider, fixtures) from the endpoint registry
 
-- Status: Proposed (accept with rows 14.1–14.8)
+- Status: Proposed; superseded in part by ADR 0050
 - Superseded by: ADR 0050 in part (the generator reads the catalogue, not a hand registry), 2026-11-16
 - Date: 2026-10-17
 - Deciders: owner (to accept); drafted by Claude

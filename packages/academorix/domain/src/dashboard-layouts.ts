@@ -45,8 +45,10 @@ export const WIDGET_CONFIG_KEYS_MAX = 8;
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
+// Widget ids are the console's registry keys, and several are camelCase ("academy.sessionFill",
+// "coach.byTeam"): an id with a capital is valid, or Customise could never save those widgets.
 const isId = (s: unknown): s is string =>
-  typeof s === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(s);
+  typeof s === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(s);
 
 const isConfig = (c: unknown): c is WidgetConfig =>
   isObj(c) &&

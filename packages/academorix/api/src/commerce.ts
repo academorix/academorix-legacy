@@ -1,4 +1,5 @@
 import type {
+  Cadence,
   DeskPaymentMethod,
   ImportJobFields,
   BusinessEntity,
@@ -30,6 +31,7 @@ import type {
   LedgerTxnKind,
   ManualPaymentMethod,
   Membership,
+  MembershipPlan,
   Money,
   Order,
   OrderId,
@@ -1096,6 +1098,12 @@ export interface ZatcaPreview {
 
 export type DiscountDraft = Omit<Discount, "id" | "redemptions" | "createdAt">;
 
+/** A membership (fee) plan as the console manages it: the plan plus whether it can be chosen. */
+export type FeePlan = MembershipPlan & { active: boolean };
+
+/** What the fee plans form sends. The price is whole minor units in the plan's currency. */
+export type FeePlanDraft = Omit<FeePlan, "id">;
+
 export interface CommerceBulkResult {
   ok: readonly string[];
   failed: readonly { id: string; message: string }[];
@@ -1239,6 +1247,28 @@ export interface CommerceApi {
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminOrderRow[]>;
   adminProducts(): Promise<readonly Product[]>;
+  /** A new membership plan on the academy's price list (discounts.manage); prices change by version. */
+  createMembershipPlan(
+    input: Idempotent & {
+      name: string;
+      cadence: Cadence;
+      priceMinor: number;
+      currency: string;
+      description: string;
+      active: boolean;
+    },
+  ): Promise<MembershipPlan>;
+  /** A new session pack: a catalogue product of kind `session_pack` with its credits (discounts.manage). */
+  createSessionPack(
+    input: Idempotent & {
+      name: string;
+      description: string;
+      priceMinor: number;
+      currency: string;
+      sessions: number;
+      active: boolean;
+    },
+  ): Promise<Product>;
   /** `q` matches payer name, email or a child's name; `limit` at most 500. */
   adminPayers(query?: { q?: string; limit?: number }): Promise<readonly PayerOption[]>;
   quoteOrder(draft: OrderDraft): Promise<OrderQuote>;
@@ -1394,6 +1424,10 @@ export interface CommerceApi {
   // console: discounts & promo codes
   adminDiscounts(): Promise<readonly Discount[]>;
   upsertDiscount(input: Idempotent & DiscountDraft & { id?: DiscountId }): Promise<Discount>;
+
+  // console: fee (membership) plans — `POST /commerce/admin/plans` (discounts.manage). The list is
+  // `adminPlans` (it answers every plan, active or not, to staff who manage them).
+  upsertPlan(input: Idempotent & FeePlanDraft & { id?: Id<"plan"> }): Promise<FeePlan>;
   setDiscountsActive(
     input: Idempotent & { ids: readonly DiscountId[]; active: boolean },
   ): Promise<CommerceBulkResult>;

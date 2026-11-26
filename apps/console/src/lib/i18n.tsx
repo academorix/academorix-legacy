@@ -1,4 +1,5 @@
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
+import { bindMoneyLocale } from "@academorix/domain";
 import { tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import {
   ACADEMORIX_LOCALES,
@@ -272,6 +273,8 @@ function AriaLocale({ children }: { children: ReactNode }) {
   const { formatLocale } = useI18n();
   // The shared date/number formatters are module state: set before children render.
   setFormatLocale(formatLocale);
+  // Money follows the language and digits too (ACA-2127): the currency symbol is the language's.
+  bindMoneyLocale(formatLocale);
   return <AriaI18nProvider locale={formatLocale}>{children}</AriaI18nProvider>;
 }
 

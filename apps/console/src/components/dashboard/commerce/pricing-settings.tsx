@@ -10,7 +10,9 @@ import {
   useArchivePolicyVersion,
   useArchivePriceVersion,
   useCommerceSettings,
+  useCreateMembershipPlan,
   useCreatePaygRate,
+  useCreateSessionPack,
   useCreditRules,
   useBookingPolicyVersions,
   usePriceVersions,
@@ -96,6 +98,7 @@ export function PricingSettingsPage() {
   const [timeline, setTimeline] = useState<PricingOffer | null>(null);
   const [schedule, setSchedule] = useState<PricingOffer | null>(null);
   const [newRate, setNewRate] = useState(false);
+  const [newOffer, setNewOffer] = useState<"plan" | "pack" | null>(null);
   const [rule, setRule] = useState<{ ruleId: string | null; units: number } | null>(null);
   const title = t("console.pricing.title");
 
@@ -129,7 +132,11 @@ export function PricingSettingsPage() {
                 <Button size="sm" variant="secondary" onPress={() => setNewRate(true)}>
                   {t("console.pricing.rate.add")}
                 </Button>
-              ) : null
+              ) : (
+                <Button size="sm" variant="secondary" onPress={() => setNewOffer(k)}>
+                  {t(`console.pricing.${k}.add`)}
+                </Button>
+              )
             }
             helper={t(`console.pricing.kind.${k}.helper`)}
             title={t(`console.pricing.kind.${k}.title`)}
@@ -161,6 +168,7 @@ export function PricingSettingsPage() {
       <TimelineDrawer offer={timeline} onClose={() => setTimeline(null)} />
       <ScheduleDrawer currency={currency} offer={schedule} onClose={() => setSchedule(null)} />
       <RateDrawer isOpen={newRate} onClose={() => setNewRate(false)} />
+      <NewOfferDrawer currency={currency} kind={newOffer} onClose={() => setNewOffer(null)} />
       <RuleDrawer rule={rule} onClose={() => setRule(null)} />
     </SettingsPage>
   );
@@ -570,6 +578,143 @@ function RateForm() {
             setErrors({});
           }}
         />
+      </OverlayForm>
+    </ResourceDrawer>
+  );
+}
+
+const CADENCES = ["monthly", "termly", "annual"] as const;
+
+function NewOfferDrawer({
+  kind,
+  currency,
+  onClose,
+}: {
+  kind: "plan" | "pack" | null;
+  currency: string;
+  onClose: () => void;
+}) {
+  const t = useT();
+  return (
+    <OverlaySheet
+      ariaLabel={kind ? t(`console.pricing.${kind}.add`) : ""}
+      isOpen={kind !== null}
+      size="md"
+      onOpenChange={(o) => !o && onClose()}
+    >
+      {kind ? <NewOfferForm currency={currency} kind={kind} /> : null}
+    </OverlaySheet>
+  );
+}
+
+/** Settings › Pricing › New plan / New pack: the server checks the permission and the values. */
+function NewOfferForm({ kind, currency }: { kind: "plan" | "pack"; currency: string }) {
+  const t = useT();
+  const layer = useOverlayLayer();
+  const createPlan = useCreateMembershipPlan();
+  const createPack = useCreateSessionPack();
+  const pending = kind === "plan" ? createPlan.isPending : createPack.isPending;
+  const { errorText } = useCommerceToasts();
+  const [values, setValues] = useState<FormValues>({
+    name: "",
+    cadence: "monthly",
+    priceMinor: 0,
+    sessions: null,
+    description: "",
+    active: true,
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (name: string, v: FieldValue) => {
+    setValues((x) => ({ ...x, [name]: v }));
+    setErrors((e) => ({ ...e, [name]: "" }));
+  };
+  const fields: FormField<FormValues>[] = [
+    {
+      name: "name",
+      label: t(`console.pricing.${kind}.name`),
+      kind: "text",
+      required: true,
+      wide: true,
+    },
+    ...(kind === "plan"
+      ? ([
+          {
+            name: "cadence",
+            label: t("console.pricing.plan.cadence"),
+            kind: "select",
+            options: CADENCES.map((c) => ({
+              id: c,
+              label: t(`console.pricing.plan.cadence.${c}`),
+            })),
+          },
+        ] as FormField<FormValues>[])
+      : ([
+          {
+            name: "sessions",
+            label: t("console.pricing.pack.sessions"),
+            kind: "number",
+            min: 1,
+            max: 500,
+            required: true,
+          },
+        ] as FormField<FormValues>[])),
+    {
+      name: "priceMinor",
+      label: t("console.pricing.form.price"),
+      kind: "money",
+      currency,
+      required: true,
+    },
+    {
+      name: "description",
+      label: t("console.pricing.new.description"),
+      kind: "textarea",
+      wide: true,
+    },
+    { name: "active", label: t("console.pricing.new.active"), kind: "switch", wide: true },
+  ];
+  const save = async () => {
+    const e: Record<string, string> = {};
+    const name = String(values.name ?? "").trim();
+    if (!name) e.name = t(`console.pricing.${kind}.nameRequired`);
+    const price = typeof values.priceMinor === "number" ? values.priceMinor : -1;
+    if (price < 0) e.priceMinor = t("console.pricing.form.priceRequired");
+    const sessions = typeof values.sessions === "number" ? values.sessions : 0;
+    if (kind === "pack" && sessions < 1) e.sessions = t("console.pricing.pack.sessionsRequired");
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    const common = {
+      name,
+      priceMinor: price,
+      currency,
+      description: String(values.description ?? "").trim(),
+      active: values.active !== false,
+    };
+    try {
+      if (kind === "plan")
+        await createPlan.mutateAsync({
+          ...common,
+          cadence: CADENCES.find((c) => c === values.cadence) ?? "monthly",
+        });
+      else await createPack.mutateAsync({ ...common, sessions });
+      notify.success(t(`console.pricing.${kind}.added`));
+      layer.forceClose();
+    } catch (err) {
+      notify.danger(t("console.pricing.toast.failed"), { description: errorText(err) });
+    }
+  };
+  return (
+    <ResourceDrawer
+      primary={{
+        label: t(`console.pricing.${kind}.add`),
+        onPress: () => void save(),
+        isPending: pending,
+      }}
+      title={t(`console.pricing.${kind}.add`)}
+    >
+      <OverlayForm id="pricing-new-offer" isDirty={!!values.name} onSubmit={() => void save()}>
+        <p className="type-small mb-4 text-muted">{t(`console.pricing.${kind}.hint`)}</p>
+        <SettingsFields errors={errors} fields={fields} values={values as never} onChange={set} />
       </OverlayForm>
     </ResourceDrawer>
   );

@@ -62,6 +62,18 @@ export function useDeskCan(permission: AcademorixPermission): DeskAllowed {
   };
 }
 
+/**
+ * Who may open the arrivals board: the desk (`reception.use`) or a head coach, who holds
+ * `reception.checkin` on their own teams. `desk` is true only for the desk: the walk-in search
+ * (every athlete and guardian), the check-in station, visitors and the idle sign-out are the
+ * desk's. The server decides what the board holds for a head coach (`canSeeSession`, ACA-2207).
+ */
+export function useBoardAccess(): DeskAllowed & { desk: boolean } {
+  const desk = useDeskCan("reception.use");
+  const checkIn = useDeskCan("reception.checkin");
+  return { can: desk.can || checkIn.can, reason: desk.can ? "" : checkIn.reason, desk: desk.can };
+}
+
 type Tone = "default" | "accent" | "success" | "warning" | "danger";
 
 const ARRIVAL_TONE: Record<ArrivalState, { tone: Tone; icon: typeof Check }> = {

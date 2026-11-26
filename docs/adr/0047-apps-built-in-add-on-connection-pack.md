@@ -1,6 +1,6 @@
 # 0047 — Apps: built in, add-on, connection, pack; one catalogue, one entitlement gate
 
-- Status: Proposed. The owner decided the vocabulary, the add-on test, the never-gated list, the own-domain
+- Status: Proposed; sections 4 to 6 superseded by ADR 0053. The owner decided the vocabulary, the add-on test, the never-gated list, the own-domain
   price and the two new add-ons on 2026-11-15 (sections 1 to 3, 7 and 8). The catalogue index and the gate
   (sections 4 to 6) are a design; nothing in them is built.
 - Superseded by: ADR 0053 (sections 4 to 6), 2026-11-16

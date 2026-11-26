@@ -483,6 +483,8 @@ export const useUpdateCase = () => useCommerceWrite("updateCase");
 export const useAssignCases = () => useCommerceWrite("assignCases");
 export const useAdjustWallet = () => useCommerceWrite("adjustWallet");
 export const useUpsertDiscount = () => useCommerceWrite("upsertDiscount");
+/** Create or edit a fee (membership) plan; the plan list and the memberships refresh. */
+export const useUpsertPlan = () => useCommerceWrite("upsertPlan");
 export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive");
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
@@ -562,6 +564,9 @@ export const useBookingPolicyVersions = (opts?: { enabled?: boolean }) => {
 export const usePublishPriceVersion = () => useCommerceWrite("publishPriceVersion");
 export const useArchivePriceVersion = () => useCommerceWrite("archivePriceVersion");
 export const useCreatePaygRate = () => useCommerceWrite("createPaygRate");
+/** Settings › Pricing: a new membership plan / session pack (discounts.manage); prices then change by version. */
+export const useCreateMembershipPlan = () => useCommerceWrite("createMembershipPlan");
+export const useCreateSessionPack = () => useCommerceWrite("createSessionPack");
 export const useArchivePaygRate = () => useCommerceWrite("archivePaygRate");
 export const usePublishCreditRule = () => useCommerceWrite("publishCreditRule");
 export const useArchiveCreditRule = () => useCommerceWrite("archiveCreditRule");

@@ -105,6 +105,7 @@ test.describe("commerce (owner)", () => {
       const grid = page.getByRole("grid", { name: "Invoices" });
       await expect(grid.getByRole("row").nth(1)).toBeVisible();
 
+      let number = "";
       await test.step("issue: New invoice → review → issued", async () => {
         await page.getByRole("button", { name: "New invoice" }).click();
         const flow = page.getByRole("dialog", { name: "New invoice" });
@@ -121,15 +122,17 @@ test.describe("commerce (owner)", () => {
         await flow.getByRole("button", { name: "Continue" }).click();
         await commitFlow(flow);
         await expect(flow).toBeHidden();
-        await expect(toast(page, /issued/)).toBeVisible();
+        const issued = toast(page, /Invoice INV-\d+ issued/);
+        await expect(issued).toBeVisible();
+        number = /INV-\d+/.exec((await issued.textContent()) ?? "")?.[0] ?? "";
+        expect(number, "the issued invoice's number, from its toast").not.toBe("");
       });
 
       await test.step("record payment: a transfer needs its reference, then settles the invoice", async () => {
-        const open = grid
-          .getByRole("row")
-          .filter({ has: page.getByRole("button", { name: /^Actions for / }) })
-          .filter({ hasText: /Due|Overdue/ })
-          .first();
+        // The invoice this test issued, not "the first open row": the list refreshes after the
+        // toast, and an older row (an order's invoice can't be voided) must not be picked.
+        const open = grid.getByRole("row").filter({ hasText: number });
+        await expect(open).toBeVisible();
         await open.getByRole("button", { name: /^Actions for / }).click();
         await page.getByRole("menuitem", { name: "Void" }).click();
         const dialog = page
@@ -141,9 +144,7 @@ test.describe("commerce (owner)", () => {
         await dialog.getByRole("textbox", { name: /Reason/ }).fill("E2E: duplicate invoice");
         await dialog.getByRole("button", { name: "Void invoice" }).click();
         await expect(dialog).toBeHidden();
-        await expect(
-          grid.getByRole("gridcell", { name: "Void", exact: true }).first(),
-        ).toBeVisible();
+        await expect(open.getByRole("gridcell", { name: "Void", exact: true })).toBeVisible();
       });
     });
 

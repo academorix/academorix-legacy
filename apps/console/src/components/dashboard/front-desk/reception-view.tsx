@@ -30,7 +30,7 @@ import { ModuleChip } from "../crud";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
-import { ArrivalPill, timeOf, useDeskCan } from "./kit";
+import { ArrivalPill, timeOf, useBoardAccess, useDeskCan } from "./kit";
 import { TillPanel } from "./till-panel";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDeskIdleSignOut } from "@/lib/desk-idle";
@@ -50,7 +50,7 @@ import { PickupSheet, type PickupTarget } from "./pickup-sheet";
 const PHASE_ORDER: readonly SessionPhase[] = ["arriving", "live", "upcoming", "finished"];
 export function ReceptionView() {
   const t = useT();
-  const allowed = useDeskCan("reception.use");
+  const allowed = useBoardAccess();
   const navigate = useNavigate();
   // The press that opens the station is recorded for this member in this academy (lib/kiosk-lock.ts).
   const owner = stationOwner(useConsoleSession().me);
@@ -59,8 +59,8 @@ export function ReceptionView() {
   const desk = useDeskBranch(selectable, allowed.can);
   const board = useReceptionBoard(undefined, allowed.can && desk.ready, desk.branchId);
   // An unused desk signs out after the academy's (or this branch's) kiosk time.
-  const idleMinutes = useKioskAutoSignOutMinutes(desk.branchId, allowed.can);
-  const idle = useDeskIdleSignOut(idleMinutes, allowed.can);
+  const idleMinutes = useKioskAutoSignOutMinutes(desk.branchId, allowed.desk);
+  const idle = useDeskIdleSignOut(idleMinutes, allowed.desk);
   const [q, setQ] = useState("");
   // The check-in station and the schedule are windows of their own (desktop) or a page / tab (browser).
   const openWindow = (open: () => Promise<void>) =>
@@ -83,7 +83,7 @@ export function ReceptionView() {
           <ModuleChip module="M9" status="live" />
           <DeskBranchSelect desk={desk} />
           {/* Browser-only for launch: the desktop shell does not confine the station yet. */}
-          {!isDesktop() ? (
+          {allowed.desk && !isDesktop() ? (
             <Button
               variant="secondary"
               onPress={() =>
@@ -120,12 +120,16 @@ export function ReceptionView() {
           ? `${formatWeekday(new Date(`${b.date}T12:00:00`))} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
           : t("console.rest.reception.description")
       }
-      search={{
-        value: q,
-        onChange: setQ,
-        label: t("console.rest.reception.findWalkIn"),
-        placeholder: t("console.rest.reception.findWalkInPlaceholder"),
-      }}
+      search={
+        allowed.desk
+          ? {
+              value: q,
+              onChange: setQ,
+              label: t("console.rest.reception.findWalkIn"),
+              placeholder: t("console.rest.reception.findWalkInPlaceholder"),
+            }
+          : undefined
+      }
       title={t("console.rest.reception.title")}
       variant="list"
     >
@@ -142,10 +146,10 @@ export function ReceptionView() {
                   ? t("console.rest.reception.visitorAlerts", { count: b.visitorAlerts })
                   : undefined
               }
-              href="/front-desk/visitors"
+              href={allowed.desk ? "/front-desk/visitors" : undefined}
               label={t("console.rest.reception.visitorsOnSite")}
               tone={b.visitorAlerts ? "danger" : undefined}
-              value={b.visitorsOnSite}
+              value={allowed.desk ? b.visitorsOnSite : null}
             />
             <MetricKpi
               href={b.can.approvals ? "/front-desk/approvals" : undefined}

@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavItem, NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
+import { LEGAL_ENTITY } from "@/lib/marketing/site";
 
 import { Wordmark } from "../brand/wordmark";
 import { More, Status } from "../kit/base";
@@ -25,7 +26,7 @@ import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
-const COMPANY = "Figentra Technologies FZ-LLC";
+const COMPANY = LEGAL_ENTITY.legalName;
 
 /** The copyright line with the company name isolated: a Latin name inside Arabic keeps its order. */
 function Copyright({ text }: { text: string }) {

@@ -9,7 +9,7 @@ import { NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
 import { DeskBranchSelect } from "../front-desk/desk-settings";
 import { ArrivalsBoard } from "../front-desk/reception-view";
-import { useDeskCan } from "../front-desk/kit";
+import { useBoardAccess } from "../front-desk/kit";
 import { PageShell } from "../layout";
 import { CredentialsPanel } from "./credentials-panel";
 import { Panel } from "../ui";
@@ -25,7 +25,7 @@ import { useT } from "@/lib/i18n";
 export function CheckInView() {
   const t = useT();
   const navigate = useNavigate();
-  const allowed = useDeskCan("reception.use");
+  const allowed = useBoardAccess();
   // The same default branch as Reception (`frontDesk.defaultBranch`); the picker saves a change.
   const { selectable } = useActiveScope();
   const desk = useDeskBranch(selectable, allowed.can);
@@ -49,12 +49,16 @@ export function CheckInView() {
         </>
       }
       description={t("console.attendance.checkIn.description")}
-      search={{
-        value: q,
-        onChange: setQ,
-        label: t("console.rest.reception.findWalkIn"),
-        placeholder: t("console.rest.reception.findWalkInPlaceholder"),
-      }}
+      search={
+        allowed.desk
+          ? {
+              value: q,
+              onChange: setQ,
+              label: t("console.rest.reception.findWalkIn"),
+              placeholder: t("console.rest.reception.findWalkInPlaceholder"),
+            }
+          : undefined
+      }
       title={t("nav.item.check-in")}
       variant="list"
     >
@@ -74,17 +78,19 @@ export function CheckInView() {
 
         <ArrivalsBoard board={board} q={q} />
 
-        <Panel
-          action={
-            <Button size="sm" variant="tertiary" onPress={() => void navigate("/health/pickup")}>
-              {t("console.attendance.checkIn.pickupRules")}
-            </Button>
-          }
-          description={t("console.attendance.checkIn.credentialsDescription")}
-          title={t("console.attendance.checkIn.credentialsTitle")}
-        >
-          <CredentialsPanel />
-        </Panel>
+        {allowed.desk ? (
+          <Panel
+            action={
+              <Button size="sm" variant="tertiary" onPress={() => void navigate("/health/pickup")}>
+                {t("console.attendance.checkIn.pickupRules")}
+              </Button>
+            }
+            description={t("console.attendance.checkIn.credentialsDescription")}
+            title={t("console.attendance.checkIn.credentialsTitle")}
+          >
+            <CredentialsPanel />
+          </Panel>
+        ) : null}
       </div>
     </PageShell>
   );

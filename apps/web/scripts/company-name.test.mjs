@@ -1,54 +1,331 @@
 /**
- * Guardrail (ACA-2108): the registered company is "Figentra Technologies FZ-LLC" (RAKEZ free zone;
- * the owner's decision, and the name the legal text v1.0 uses). Nothing the website ships, and no
- * document of the Sanity change set, names it another way ("Figentra Technologies LLC",
- * "… L.L.C.", "… FZE"):
+ * Guardrail (ACA-2113, flipping ACA-2108's): the company is "Figentra Technologies LLC"
+ * (`@academorix/domain` `COMPANY_FACTS`). No file we ship, and no document of the Sanity change
+ * set, names it another way ("… FZ-LLC", "… FZE", "… L.L.C.") or prints the former free-zone
+ * licence (its authority, numbers, registered address or emirate). The rule, its scope and its
+ * allowlist live in `company-name-rule.mjs` (the Studio seed's `--check` uses the same):
  *
- *   1. every text file of `apps/web` (content, dictionaries, the twelve JSON languages, components,
- *      tests, public files);
- *   2. `apps/studio/seed/change-legal-v1.ndjson` when the seed has written it (it is not committed;
- *      `seed.ts --check` holds the same rule for every document it builds).
+ *   1. every tracked text file of every app, every package, the services, docs, .github, LICENSE,
+ *      README.md, AGENTS.md and REMAINING-TASKS.md;
+ *   2. `apps/studio/seed/change-legal-v1.ndjson` when the seed has written it (it is not committed).
+ *
+ * Legal text v1.0 is the one exception (it changes with v1.0.1, ACA-2138), by path and by exact
+ * string only: see `ALLOWLIST`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const CHANGE_SET = resolve(WEB, "../studio/seed/change-legal-v1.ndjson");
-const OLD_NAME = /Figentra Technologies(?! FZ-LLC)/;
-const TEXT = /\.(ts|tsx|mts|mjs|js|cjs|json|md|mdx|txt|css|html|xml|svg|yml|yaml|webmanifest)$/;
-const SKIP = new Set(["node_modules", ".next", ".open-next", ".turbo", ".wrangler", "out", "dist"]);
-const SELF = fileURLToPath(import.meta.url);
+import {
+  ALLOWLIST,
+  COMPANY_NAME,
+  FORBIDDEN,
+  LEGAL_TEXT_PATHS,
+  SCOPE,
+  TEXT,
+  documentViolations,
+  holdsLegalText,
+  isAllowlisted,
+  isLegalTextDocument,
+  legalTextStrings,
+  violations,
+} from "./company-name-rule.mjs";
 
-const files = (dir) =>
-  readdirSync(dir).flatMap((f) => {
-    if (SKIP.has(f)) return [];
-    const p = join(dir, f);
-    return statSync(p).isDirectory() ? files(p) : TEXT.test(f) && p !== SELF ? [p] : [];
-  });
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const CHANGE_SET = resolve(ROOT, "apps/studio/seed/change-legal-v1.ndjson");
+const I18N = resolve(ROOT, "apps/web/public/i18n");
+const SKIP = new Set([
+  "node_modules",
+  ".next",
+  ".open-next",
+  ".turbo",
+  ".wrangler",
+  "out",
+  "dist",
+  "seed",
+  "target",
+]);
+const LEGAL = legalTextStrings();
+/** A sentence of legal text v1.0 that names the former company (until v1.0.1). */
+const V1_SENTENCE = [...LEGAL].find((s) => /FZ-LLC/.test(s) && !s.includes('"'));
+/** The /legal hub's cards for the three v1.0 documents (`legalCardSummary`, `docs/legal.ts`). */
+const CARD_SUMMARIES = [
+  "The agreement between Academorix and the academies that use it.",
+  "How personal data — including children's data — is collected, used and protected.",
+  "The data processing terms between Academorix (processor) and your academy (controller).",
+];
 
-const hits = (text, where) =>
-  text.split("\n").flatMap((line, i) => (OLD_NAME.test(line) ? [`${where}:${i + 1}`] : []));
+/** The tracked files in scope (git), or a walk of the same folders when git is not there. */
+function scopeFiles() {
+  try {
+    return execFileSync("git", ["ls-files", "-z", "--", ...SCOPE], { cwd: ROOT, encoding: "utf8" })
+      .split("\0")
+      .filter(Boolean);
+  } catch {
+    const walk = (p) =>
+      !existsSync(p)
+        ? []
+        : statSync(p).isDirectory()
+          ? readdirSync(p).flatMap((f) => (SKIP.has(f) ? [] : walk(join(p, f))))
+          : [relative(ROOT, p)];
+    return SCOPE.flatMap((s) => walk(resolve(ROOT, s)));
+  }
+}
 
-test("the pattern tells the old name from the registered one", () => {
-  assert.match("Figentra Technologies LLC", OLD_NAME);
-  assert.match("Figentra Technologies L.L.C.", OLD_NAME);
-  assert.match("Figentra Technologies FZE", OLD_NAME);
-  assert.doesNotMatch("Figentra Technologies FZ-LLC", OLD_NAME);
+test("the pattern tells the company's name from the former forms and licence details", () => {
+  for (const bad of [
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies L.L.C.",
+    "Figentra Technologies FZE",
+    "Figentra Technologies",
+    "FIGENTRA TECHNOLOGIES FZ-LLC",
+    "figentra technologies fz-llc",
+    "Figentra Technologies FZ LLC",
+    "Figentra Technologies LLC-FZ",
+    "Figentra Technologies LLC (FZ)",
+    "a free zone company registered with RAKEZ",
+    "registered with rakez",
+    "registered in the RAK free zone",
+    "licensed in a free zone",
+    "a Free-Zone company",
+    "licence 47034892",
+    "registration 0000004092655",
+    "VUNE3340, Compass Building, Al Hulaila",
+    "Renamed Holdings FZ-LLC",
+    "Example L.L.C",
+    // Ras Al Khaimah as the site's languages write it.
+    "Ras Al Khaimah, United Arab Emirates",
+    "RAS AL KHAIMAH",
+    "Ras al-Khaimah",
+    "l'émirat de Ras el Khaïmah",
+    "Ras al-Chaima",
+    "Рас-эль-Хайма",
+    "رأس الخيمة",
+    "المنطقة الاقتصادية لرأس الخيمة (راكز)",
+    "فيجينترا تكنولوجيز ش.م.ح-ذ.م.م",
+    "امارت رأس‌الخیمه",
+    "امارتِ راس الخیمہ",
+    "রাস আল খাইমাহ",
+    "रास अल खैमा",
+    "റാസ് അൽ ഖൈമയിൽ",
+    "റാസൽഖൈമ എമിറേറ്റിൽ",
+    "哈伊马角酋长国",
+  ])
+    assert.match(bad, FORBIDDEN, bad);
+  for (const good of [
+    COMPANY_NAME,
+    `© 2026 ${COMPANY_NAME}. All rights reserved.`,
+    `Academorix is a brand of ${COMPANY_NAME}, United Arab Emirates.`,
+    `${COMPANY_NAME}-এর`,
+    `${COMPANY_NAME}'nin`,
+    "FZE1Ab+c", // base64 text inside a word
+    "للصالات ومراكز الأنشطة", // مراكز: "centres", not راكز
+    "Dubai, United Arab Emirates",
+    "a zone free of clutter",
+  ])
+    assert.doesNotMatch(good, FORBIDDEN, good);
 });
 
-test("apps/web names the company only as Figentra Technologies FZ-LLC", () => {
-  const found = files(WEB).flatMap((f) => hits(readFileSync(f, "utf8"), f.slice(WEB.length + 1)));
+test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file, by exact key", () => {
+  assert.ok(V1_SENTENCE, "legal text v1.0 still names the former company (until v1.0.1)");
+  const translated = `translated ${COMPANY_NAME.replace("LLC", "FZ-LLC")}`;
+  const entry = `  ${JSON.stringify(V1_SENTENCE)}:\n    ${JSON.stringify(translated)},`;
+  const inline = `    ${JSON.stringify(V1_SENTENCE)}: ${JSON.stringify(translated)},`;
+  for (const path of [
+    "apps/web/public/i18n/de.json",
+    "apps/web/lib/marketing/content/ru/legal.ts",
+  ]) {
+    assert.equal(holdsLegalText(path), true, path);
+    assert.deepEqual(violations(entry, LEGAL, path), [], path);
+    assert.deepEqual(violations(inline, LEGAL, path), [], path);
+  }
+  // A key that is only part of a v1.0 sentence is not exempt, even in a dictionary.
+  const part = V1_SENTENCE.slice(0, V1_SENTENCE.indexOf("FZ-LLC") + "FZ-LLC".length);
+  assert.deepEqual(
+    violations(`    ${JSON.stringify(part)}: "x",`, LEGAL, "apps/web/public/i18n/de.json"),
+    [1],
+  );
+  assert.deepEqual(
+    violations(
+      `  "Academorix is a brand of Figentra Technologies FZ-LLC.": "x",`,
+      LEGAL,
+      "apps/web/public/i18n/de.json",
+    ),
+    [1],
+  );
+});
+
+test("a v1.0 sentence outside the legal text paths fails", () => {
+  // How finding 1 got through: a hub card (or any page) reusing a v1.0 summary.
+  for (const path of [
+    "apps/web/lib/marketing/content/docs/pages.ts",
+    "apps/web/lib/marketing/content/docs/land/library.ts",
+    "apps/web/lib/marketing/facts.ts",
+    "apps/console/src/pages/legal.tsx",
+    undefined,
+  ]) {
+    assert.equal(holdsLegalText(path), false, String(path));
+    assert.deepEqual(violations(`  body: ${JSON.stringify(V1_SENTENCE)},`, LEGAL, path), [1]);
+    assert.deepEqual(violations(`  ${JSON.stringify(V1_SENTENCE)}: "x",`, LEGAL, path), [1]);
+  }
+});
+
+test("planted regression: a 'Registered in' row naming the former emirate in about.ts fails", () => {
+  const path = "apps/web/lib/marketing/content/docs/about.ts";
+  const about = readFileSync(resolve(ROOT, path), "utf8");
+  assert.deepEqual(violations(about, LEGAL, path), [], "about.ts as committed");
+  const planted = about.replace(
+    "...REGISTERED_IN]",
+    '{ label: "Registered in", value: "Ras Al Khaimah, United Arab Emirates" }]',
+  );
+  assert.notEqual(planted, about, "about.ts still lists REGISTERED_IN");
+  assert.equal(violations(planted, LEGAL, path).length, 1);
+});
+
+test("in Sanity, only the terms, privacy and DPA documents may hold legal text v1.0, exactly", () => {
+  const settings = (legalEntity) => ({
+    _type: "siteSettings",
+    _id: "siteSettings-en",
+    legalEntity,
+  });
+  for (const legalEntity of [
+    { legalName: "Figentra Technologies FZ-LLC", addressCountry: "AE" },
+    { legalName: COMPANY_NAME, authority: "RAKEZ", addressCountry: "AE" },
+    { legalName: COMPANY_NAME, streetAddress: "VUNE3340, Compass Building", addressCountry: "AE" },
+    { legalName: COMPANY_NAME, addressLocality: "Ras Al Khaimah", addressCountry: "AE" },
+  ])
+    assert.equal(
+      documentViolations(settings(legalEntity), LEGAL).length,
+      1,
+      JSON.stringify(legalEntity),
+    );
+  // Even when the string is a part of legal text v1.0 (no substring exemption).
+  assert.ok(V1_SENTENCE.includes("Figentra Technologies FZ-LLC"));
+  // A page (the /legal hub) never holds a v1.0 sentence, whole or in part.
+  const hub = {
+    _type: "page",
+    _id: "page-legal-de",
+    sections: [{ _type: "linkGrid", items: [{ body: V1_SENTENCE }] }],
+  };
+  assert.equal(isLegalTextDocument(hub), false);
+  assert.deepEqual(documentViolations(hub, LEGAL), [V1_SENTENCE]);
+  // The v1.0 documents themselves, in any language: exact strings of the text only.
+  for (const _id of ["legal-terms", "legal-privacy-de", "drafts.legal-dpa-zh-hans"]) {
+    const doc = { _type: "legal", _id, summary: V1_SENTENCE };
+    assert.equal(isLegalTextDocument(doc), true, _id);
+    assert.deepEqual(documentViolations(doc, LEGAL), [], _id);
+    const edited = { ...doc, summary: `${V1_SENTENCE} Licence 47034892.` };
+    assert.equal(documentViolations(edited, LEGAL).length, 1, _id);
+  }
+  // The draft documents (cookies, delete account) are held to the rule in full.
+  const cookies = { _type: "legal", _id: "legal-cookies", summary: V1_SENTENCE };
+  assert.equal(isLegalTextDocument(cookies), false);
+  assert.equal(documentViolations(cookies, LEGAL).length, 1);
+});
+
+test("the allowlists give a reason for every path and keep legal v1.0 and the pilot agreement out", () => {
+  for (const [path, reason] of [...Object.entries(ALLOWLIST), ...Object.entries(LEGAL_TEXT_PATHS)])
+    assert.ok(reason.length > 20, path);
+  assert.equal(isAllowlisted("docs/legal/v1.0/CHANGES.md"), true);
+  assert.equal(isAllowlisted("docs/legal/v1.0/terms.en.md"), true);
+  assert.equal(isAllowlisted("docs/legal/pilot-agreement.md"), true);
+  assert.equal(isAllowlisted("docs/legal/company-facts.md"), false);
+  assert.equal(isAllowlisted("apps/web/lib/marketing/content/docs/about.ts"), false);
+  for (const s of [
+    "apps",
+    "packages",
+    "services",
+    "docs",
+    ".github",
+    "README.md",
+    "AGENTS.md",
+    "LICENSE",
+  ])
+    assert.ok(SCOPE.includes(s), s);
+  for (const f of [
+    "a.sql",
+    "a.toml",
+    "Info.plist",
+    "a.strings",
+    "a.swift",
+    "a.kt",
+    "a.rs",
+    "LICENSE",
+  ])
+    assert.match(f, TEXT, f);
+});
+
+test("the /legal hub's cards and llms.txt name no former form, in all 15 languages", () => {
+  const pages = readFileSync(resolve(ROOT, "apps/web/lib/marketing/content/docs/pages.ts"), "utf8");
+  const library = readFileSync(
+    resolve(ROOT, "apps/web/lib/marketing/content/docs/land/library.ts"),
+    "utf8",
+  );
+  const legal = readFileSync(resolve(ROOT, "apps/web/lib/marketing/content/docs/legal.ts"), "utf8");
+  const facts = readFileSync(resolve(ROOT, "apps/web/lib/marketing/facts.ts"), "utf8");
+  // Both hubs use the card text, never a document's v1.0 summary.
+  for (const src of [pages, library]) {
+    assert.match(src, /body: legalCardSummary\(l\)/);
+    assert.equal(/body: l\.summary/.test(src), false);
+  }
+  for (const s of CARD_SUMMARIES) {
+    assert.ok(legal.includes(JSON.stringify(s)), s);
+    assert.doesNotMatch(s, FORBIDDEN);
+  }
+  // llms.txt and the facts page sum up a legal document by its hub card.
+  assert.match(
+    facts,
+    /legal: legal\.filter\(visible\)\.map\(\(d\) => docLink\(d, legalCard\(d\)\)\)/,
+  );
+  // Every language has the cards, and no translation names a former form.
+  const files = readdirSync(I18N).filter((f) => f.endsWith(".json"));
+  assert.equal(files.length, 14, "14 dictionaries + English");
+  for (const f of files) {
+    const { strings } = JSON.parse(readFileSync(resolve(I18N, f), "utf8"));
+    for (const s of CARD_SUMMARIES) {
+      assert.equal(typeof strings[s], "string", `${f}: ${s}`);
+      assert.doesNotMatch(strings[s], FORBIDDEN, `${f}: ${s}`);
+    }
+  }
+});
+
+test(`the repository names the company only as ${COMPANY_NAME}`, () => {
+  const files = scopeFiles().filter((f) => TEXT.test(f.split("/").pop()) && !isAllowlisted(f));
+  assert.ok(files.length > 5000, `read ${files.length} files`);
+  const found = files.flatMap((f) => {
+    const p = resolve(ROOT, f);
+    if (!existsSync(p)) return [];
+    return violations(readFileSync(p, "utf8"), LEGAL, f).map((n) => `${f}:${n}`);
+  });
   assert.deepEqual(found, []);
 });
 
-test("the change set names the company only as Figentra Technologies FZ-LLC", (t) => {
+test(`the change set names the company only as ${COMPANY_NAME}`, (t) => {
   if (!existsSync(CHANGE_SET)) return t.skip("not written (run the Studio seed)");
   const text = readFileSync(CHANGE_SET, "utf8");
-  assert.ok(text.includes("Figentra Technologies FZ-LLC"));
-  assert.deepEqual(hits(text, "change-legal-v1.ndjson"), []);
+  assert.ok(text.includes(COMPANY_NAME));
+  const docs = text
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const found = docs.flatMap((doc) =>
+    documentViolations(doc, LEGAL).map((s) => `${doc._id}: ${s.slice(0, 80)}`),
+  );
+  assert.deepEqual(found, []);
+  // The /legal hub in every language: its cards (what /llms.txt reads) name no former form.
+  const hubs = docs.filter((d) => /^page-legal(-[a-z-]+)?$/.test(d._id));
+  assert.equal(hubs.length, 15, hubs.map((d) => d._id).join(", "));
+  for (const hub of hubs) {
+    const cards = hub.sections
+      .filter((s) => s._type === "linkGrid")
+      .flatMap((s) => s.items)
+      .filter((i) => /\/legal\/(terms|privacy|dpa)$/.test(i.href));
+    assert.equal(cards.length, 3, hub._id);
+    for (const c of cards) assert.doesNotMatch(c.body, FORBIDDEN, `${hub._id}: ${c.body}`);
+  }
 });

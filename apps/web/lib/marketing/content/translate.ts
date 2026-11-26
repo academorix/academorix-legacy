@@ -192,8 +192,10 @@ export function isTechnical(key: string | undefined, value: string): boolean {
   // Sanity system fields (`_id`, `_rev`, `_updatedAt`…) and array keys are never text.
   if (key.startsWith("_") || TECHNICAL_KEYS.has(key)) return true;
   // `email` holds an address (never translated) or, in a form's words, the field's label ("Work
-  // email"), which is prose: only a value with an `@` or no space is an address.
-  if (key === "email" && (value.includes("@") || !/\s/.test(value))) return true;
+  // email", "Email") or its error note ("Enter an email address, like name@example.com."), which
+  // are prose: only an `@` with no space, or a lowercase identifier, is an address.
+  if (key === "email" && ((value.includes("@") && !/\s/.test(value)) || IDENTIFIER.test(value)))
+    return true;
   // A flag's ISO code (`US`, `EU`, `AE`) is an option-list value, never text: `"US"` is also a map
   // label the dictionary translates, so the code is told apart by the field, not by the value.
   if ((key === "flag" || key === "country") && ISO_CODE.test(value)) return true;

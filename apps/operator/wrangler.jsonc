@@ -21,7 +21,10 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
   },
-  "vars": { "API_ORIGIN": "https://api.academorix.com" },
+  // ACA-2141: ACCESS_MODE "enforce" = the Worker verifies the Cloudflare Access token (worker/access.ts); the
+  // AUD tag and team domain (CF_ACCESS_AUD_OPS, CF_ACCESS_TEAM_DOMAIN) are Worker secrets synced from
+  // Infisical (tools/scripts/secrets/sync-to-worker.sh operator <env> [wrangler-env]). Missing = 503, never open.
+  "vars": { "API_ORIGIN": "https://api.academorix.com", "ACCESS_MODE": "enforce" },
   "routes": [{ "pattern": "ops.academorix.com", "custom_domain": true }],
   "env": {
     // Staging (Encore Cloud staging): staging.ops.academorix.com, behind Access.
@@ -30,7 +33,7 @@
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "API_ORIGIN": "https://staging.api.academorix.com" },
+      "vars": { "API_ORIGIN": "https://staging.api.academorix.com", "ACCESS_MODE": "enforce" },
       "routes": [{ "pattern": "staging.ops.academorix.com", "custom_domain": true }],
     },
     // staging-aws (UAE): the production host map on academorix.online (owner direction
@@ -42,7 +45,7 @@
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "API_ORIGIN": "https://api.academorix.online" },
+      "vars": { "API_ORIGIN": "https://api.academorix.online", "ACCESS_MODE": "enforce" },
       "routes": [{ "pattern": "ops.academorix.online/*", "zone_name": "academorix.online" }],
     },
     // Dev (tracks integrate/launch): NO public address since ACA-2140. The former
@@ -54,7 +57,7 @@
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "workers_dev": false,
       "preview_urls": false,
-      "vars": { "API_ORIGIN": "https://dev-academorix-xt52.encr.app" },
+      "vars": { "API_ORIGIN": "https://dev-academorix-xt52.encr.app", "ACCESS_MODE": "off" },
       "routes": [],
     },
   },

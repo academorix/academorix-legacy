@@ -9,14 +9,14 @@ Staging, dev and previews default to Bedrock with Anthropic second. This replace
 assignment line "Bedrock GLM-5 default"; the 23 Nov brief was right and is what is built. CODE ONLY:
 no production config and no secret.
 
-Branch `fix/aca-2132-ai-provider-default-2026-11-24`, from hub main `6fa19ad922`.
+Branch `fix/aca-2132-ai-provider-default-2026-11-26`, restacked on 26 Nov onto `origin/development` `da9cbfc63c` (clean cherry-pick of the three commits; the 24 Nov branch of the same name stays on the hub as the earlier copy).
 
 ## Pieces
 
 | | Piece | Where | State |
 |---|---|---|---|
-| P2 | the platform provider default follows the Encore environment while `ai.provider.default` is unset; an explicit value is Ops' choice; a typo is the Claude API | `services/platform/ai/provider-policy.ts` (`environmentDefaultProvider`, `defaultProviderFrom`), `api.ts` `providerFlags()`, `provider-policy.test.ts` | commit `ad57c8cb5e` |
-| P4 | runbook: provider per environment, Ops flag steps, owner steps for the `AnthropicApiKey` sync (`env=production-gcp`) and Anthropic credit before production `ai.engine` goes on | `docs/runbooks/ai-launch-switch-on.md` | commit `4227c771a8` |
+| P2 | the platform provider default follows the Encore environment while `ai.provider.default` is unset; an explicit value is Ops' choice; a typo is the Claude API | `services/platform/ai/provider-policy.ts` (`environmentDefaultProvider`, `defaultProviderFrom`), `api.ts` `providerFlags()`, `provider-policy.test.ts` | commit `343efcc7ab` |
+| P4 | runbook: provider per environment, Ops flag steps, owner steps for the `AnthropicApiKey` sync (`env=production-gcp`) and Anthropic credit before production `ai.engine` goes on | `docs/runbooks/ai-launch-switch-on.md` | commit `b6f25163bc` |
 | P1 | the US$ 200 cap counts both providers (one ledger, `ai_usage.cost_micros`) | test `platform-spend.test.ts` on `feat/ai-day1-2026-11-18` (commit `7c124be9fa`): the cap code is only on that branch, not on main | test written, not run |
 | P5 | staging unchanged (Bedrock default) | none | covered by P2's test |
 

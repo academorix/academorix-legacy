@@ -212,5 +212,5 @@
 | `/verify-email` | — | — | ResendVerification |
 | `/wallet-pass/[athleteId]` | Athlete, WalletPasses | financeOps | IssueWalletPass, RevokeWalletPass |
 | `/wallet` | AssistantAvailability, Event, Family, MyEntitlements, MyExtras, StaffPhoto, Wallet, WalletPasses | financeOps | — |
-| `/welcome` | — | — | SignupAvailability |
+| `/welcome` | BootstrapConfig | — | SignupAvailability |
 | `/whats-new` | — | — | — |

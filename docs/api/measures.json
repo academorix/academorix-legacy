@@ -59,7 +59,7 @@
    "apps/web": {
     "asAny": 3,
     "asNever": 4,
-    "asUnknownAs": 25
+    "asUnknownAs": 26
    },
    "packages/academorix/api": {
     "asAny": 0,
@@ -99,7 +99,7 @@
    "packages/figentra/analytics": {
     "asAny": 0,
     "asNever": 0,
-    "asUnknownAs": 0
+    "asUnknownAs": 1
    },
    "packages/figentra/audit": {
     "asAny": 0,

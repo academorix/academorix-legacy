@@ -39,6 +39,7 @@ export const CHECKS = [
   { id: "queries-guard", command: ["node", "tools/scripts/guard-queries.mjs"] },
   { id: "structure", command: ["node", "tools/scripts/check-package-shape.mjs"] },
   { id: "tidy", module: "./checks/tidy.mjs" },
+  { id: "write-permissions", module: "./checks/write-permissions.mjs" },
 ];
 
 /** Findings of an existing script: none when it exits 0, else one per output line (capped). */

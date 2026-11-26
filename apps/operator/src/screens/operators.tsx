@@ -357,7 +357,7 @@ function InviteOperatorDialog({ onClose }: { onClose: () => void }) {
               </Button>
             ) : (
               <>
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="secondary">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button isPending={invite.isPending} variant="primary" onPress={send}>

@@ -823,7 +823,7 @@ function ProviderEditor({
       footer={
         canEdit ? (
           <>
-            <Button variant="tertiary" onPress={onClose}>
+            <Button variant="secondary" onPress={onClose}>
               {c("cancel")}
             </Button>
             <Button isDisabled={!input} isPending={set.isPending} variant="primary" onPress={save}>

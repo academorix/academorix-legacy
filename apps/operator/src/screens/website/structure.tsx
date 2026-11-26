@@ -945,7 +945,7 @@ function PageDrawer({
       eyebrow={w("drawerEyebrow", { group: group.label })}
       footer={
         <>
-          <Button variant="tertiary" onPress={onClose}>
+          <Button variant="secondary" onPress={onClose}>
             {w("cancel")}
           </Button>
           <Button

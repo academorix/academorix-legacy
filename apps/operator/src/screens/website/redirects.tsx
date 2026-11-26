@@ -903,7 +903,7 @@ function EditDialog({
             <WriteError error={update.error} />
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="tertiary" onPress={onClose}>
+            <Button variant="secondary" onPress={onClose}>
               {w("cancel")}
             </Button>
             <Button
@@ -1217,7 +1217,7 @@ function ImportDialog({
             <WriteError error={run.error} />
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="tertiary" onPress={onClose}>
+            <Button variant="secondary" onPress={onClose}>
               {w("cancel")}
             </Button>
             <Button

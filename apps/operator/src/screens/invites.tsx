@@ -641,7 +641,7 @@ function ReleaseDialog({
               </Button>
             ) : (
               <>
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="secondary">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button

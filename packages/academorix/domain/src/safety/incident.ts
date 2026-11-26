@@ -146,7 +146,20 @@ export interface RtpStatus {
   cleared: boolean;
   /** When the current stage's minimum time is up. */
   nextEligibleAt: Iso;
+  /**
+   * The stage the athlete moves to on the next advance (the confirm names it), or null when the
+   * next advance is the last one or the plan is complete.
+   */
+  nextStage: RtpStage | null;
+  /**
+   * The next advance completes the protocol and clears the athlete to play (CN-24): the server's
+   * flag, so the confirm says "cleared" and who is told without counting stages on the client.
+   */
+  clearsOnAdvance: boolean;
 }
+
+/** Who hears a return-to-play step or a clearance (a status word only; see safety rtp-notices). */
+export const RTP_NOTICE_AUDIENCE = ["guardians", "team_coaches"] as const;
 
 export function rtpStatus(p: RtpPlan, now: Date): RtpStatus {
   const index = Math.min(p.completed.length, RTP_STAGES.length - 1);
@@ -169,7 +182,47 @@ export function rtpStatus(p: RtpPlan, now: Date): RtpStatus {
     blockedReason,
     cleared,
     nextEligibleAt,
+    nextStage: cleared ? null : (RTP_STAGES[index + 1]?.stage ?? null),
+    clearsOnAdvance: !cleared && index === RTP_STAGES.length - 1,
   };
+}
+
+export function isRtpStage(v: string): v is RtpStage {
+  return RTP_STAGES.some((s) => s.stage === v);
+}
+
+/** Where a plan stands now, for a refused stale advance. */
+export interface RtpStaleAdvance {
+  /** The stage in progress now (the last stage when `cleared`). */
+  now: RtpStage;
+  cleared: boolean;
+}
+
+/**
+ * A stale advance (lead ruling 20 Nov, CN-24): the caller confirmed moving the athlete on from
+ * `fromStage`, but someone else moved the plan first. Answers where the plan stands now, or null
+ * when the caller's view is still current. Two coaches pressing "advance" on the same screen must
+ * never skip a stage between them.
+ */
+export function rtpStaleAdvance(
+  p: RtpPlan,
+  fromStage: RtpStage,
+  now: Date,
+): RtpStaleAdvance | null {
+  const s = rtpStatus(p, now);
+  if (!s.cleared && s.current === fromStage) return null;
+  return { now: s.current, cleared: s.cleared };
+}
+
+/**
+ * The refusal's words (lead ruling 20 Nov: name the stage; when the plan is complete, say the
+ * athlete is cleared). English server copy; clients show their own translation by code.
+ */
+export function rtpStaleAdvanceMessage(x: RtpStaleAdvance): string {
+  if (x.cleared)
+    return "Another coach already cleared this child to play; refresh to see the latest.";
+  const label = RTP_STAGES.find((s) => s.stage === x.now)?.label ?? x.now;
+  return `Another coach already moved this child to "${label}"; refresh to see the latest.`;
 }
 
 export function advanceRtp(p: RtpPlan, by: Id<"user">, now: Date): RtpPlan {

@@ -631,9 +631,10 @@ export function VisionDemo({
   };
 
   /* ---- the conversation ---- */
-  /* The conversation keeps its newest line in sight (its own scroll box, never the page). */
+  /* The conversation keeps its newest line in sight (its own scroll box of a fixed height, never
+   * the page): every change that adds to it pins it to the bottom again. */
   const logRef = useRef<HTMLDivElement>(null);
-  const logSig = `${frame.asked}.${frame.stepsShown}.${frame.words}.${frame.action}.${decision}`;
+  const logSig = `${run}.${frame.asked}.${frame.stepsShown}.${frame.stepsDone}.${frame.words}.${frame.action}.${decision}`;
   const scrolledSig = useRef("");
   useEffect(() => {
     const log = logRef.current;
@@ -792,28 +793,42 @@ export function VisionDemo({
               <span>{copy.clips.title}</span>
               <span className="aisv-mono">{copy.clips.match}</span>
             </h4>
-            {clipsReady ? (
-              <div aria-label={copy.clips.label} className="aisv-clips" role="group">
-                {CLIPS.map((c, i) => (
-                  <button
-                    aria-pressed={clip === c.kind}
-                    className="aisv-clip ld-press"
-                    key={c.kind}
-                    style={{ "--i": i } as React.CSSProperties}
-                    type="button"
-                    onClick={() => seek(c.kind, c.at)}
-                  >
-                    <span aria-hidden="true" className="aisv-clip-i">
-                      {CLIP_ICON[c.kind]}
-                    </span>
-                    <span className="aisv-clip-k">{copy.clips[c.kind]}</span>
-                    <span className="aisv-mono">{mmss(c.at)}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="aisv-empty">{copy.clips.empty}</p>
-            )}
+            {/* the three rows are always there: empty slots of the same size until the clips land */}
+            <div className="aisv-clipbox">
+              {clipsReady ? (
+                <div aria-label={copy.clips.label} className="aisv-clips" role="group">
+                  {CLIPS.map((c, i) => (
+                    <button
+                      aria-pressed={clip === c.kind}
+                      className="aisv-clip ld-press"
+                      key={c.kind}
+                      style={{ "--i": i } as React.CSSProperties}
+                      type="button"
+                      onClick={() => seek(c.kind, c.at)}
+                    >
+                      <span aria-hidden="true" className="aisv-clip-i">
+                        {CLIP_ICON[c.kind]}
+                      </span>
+                      <span className="aisv-clip-k">{copy.clips[c.kind]}</span>
+                      <span className="aisv-mono">{mmss(c.at)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div aria-hidden="true" className="aisv-clips">
+                    {CLIPS.map((c) => (
+                      <span className="aisv-clip is-slot" key={c.kind}>
+                        <span className="aisv-clip-i" />
+                        <span className="aisv-clip-k">{"\u00a0"}</span>
+                        <span className="aisv-mono">{"\u00a0"}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="aisv-empty">{copy.clips.empty}</p>
+                </>
+              )}
+            </div>
           </div>
           <div className="aisv-card" data-ready={statsReady ? "" : undefined}>
             <h4 className="aisv-card-h">

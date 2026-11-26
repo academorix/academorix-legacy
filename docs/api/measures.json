@@ -4,9 +4,9 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1601,
-  "sourceLines": 335011,
+  "sourceLines": 335060,
   "testFiles": 921,
-  "testLines": 187115,
+  "testLines": 187234,
   "endpoints": 2020
  },
  "casts": {
@@ -176,7 +176,7 @@
  "ceremony": {
   "apiError": 359,
   "can": 372,
-  "coded": 3376,
+  "coded": 3378,
   "defineEndpoint": 0,
   "fromPublicId": 1436,
   "guard": 1712,
@@ -242,7 +242,7 @@
    {
     "key": "safety.verifyPickup",
     "lines": 222,
-    "source": "services/care/safety/coach.ts:667"
+    "source": "services/care/safety/coach.ts:671"
    }
   ]
  },
@@ -658,7 +658,7 @@
    }
   },
   "facilities": {
-   "sourceLines": 5672,
+   "sourceLines": 5673,
    "testLines": 2931,
    "casts": {
     "asAny": 0,
@@ -1065,7 +1065,7 @@
   },
   "people": {
    "sourceLines": 19642,
-   "testLines": 9132,
+   "testLines": 9227,
    "casts": {
     "asAny": 1,
     "asNever": 407,
@@ -1180,7 +1180,7 @@
    }
   },
   "safety": {
-   "sourceLines": 10285,
+   "sourceLines": 10327,
    "testLines": 6861,
    "casts": {
     "asAny": 0,
@@ -1190,7 +1190,7 @@
    "ceremony": {
     "apiError": 2,
     "can": 11,
-    "coded": 105,
+    "coded": 107,
     "defineEndpoint": 0,
     "fromPublicId": 60,
     "guard": 71,
@@ -1499,8 +1499,8 @@
    }
   },
   "wallet": {
-   "sourceLines": 693,
-   "testLines": 325,
+   "sourceLines": 699,
+   "testLines": 349,
    "casts": {
     "asAny": 0,
     "asNever": 10,

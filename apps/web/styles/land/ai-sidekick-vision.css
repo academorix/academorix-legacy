@@ -38,9 +38,11 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-rows: minmax(0, 1fr);
     gap: 12px;
+    /* the stage's cell (ai-sidekick-shell.css, --aisk-h): the video takes what the clips, the
+       numbers and the panel leave, and none of them grows as the answer arrives */
     block-size: 100%;
-    min-block-size: 600px;
     min-inline-size: 0;
     color: var(--foreground);
   }
@@ -408,9 +410,15 @@
     font-size: 12px;
   }
 
+  /* The clips always take their three rows: before the match is read, three empty slots of the
+   * same size hold the place, with the "clips appear here" line over them. */
+  .aisv-clipbox {
+    position: relative;
+  }
+
   .aisv-clips {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: repeat(3, auto);
     gap: 6px;
   }
 
@@ -449,6 +457,22 @@
 
   .aisv-clip-k {
     flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .aisv-clip.is-slot {
+    border-color: var(--border);
+    border-style: dashed;
+    background: transparent;
+    cursor: default;
+    animation: none;
+  }
+
+  .aisv-clip.is-slot .aisv-clip-i {
+    background: var(--surface-secondary);
   }
 
   .aisv-clip .aisv-mono {
@@ -473,10 +497,16 @@
   }
 
   .aisv-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
     margin: 0;
-    padding-block: 6px;
+    padding-inline: 12px;
     color: var(--muted);
     font-size: 13px;
+    line-height: 1.35;
+    text-align: center;
   }
 
   .aisv-stats {
@@ -492,7 +522,9 @@
     white-space: nowrap;
   }
 
+  /* the value's line keeps its height whether it shows "—" or the number */
   .aisv-stat dd {
+    block-size: 1.25em;
     margin: 0;
     color: var(--foreground);
     font-size: 19px;
@@ -584,6 +616,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+    contain: size;
   }
 
   /* The conversation scrolls; its lines keep their own height (the approval card clips its
@@ -919,6 +953,14 @@
   }
 
   /* ── the toast ─────────────────────────────────────────────────────────────────────────────── */
+  /* The live region lies over the demo, out of the grid: as a grid item it made a third, empty row
+   * whose share of the stage's height showed as a dark band under the demo. */
+  .aisv-toast-slot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
   .aisv-toast {
     position: absolute;
     z-index: 10;
@@ -1002,14 +1044,21 @@
       margin-block-end: 6px;
     }
 
+    /* three tiles in one row: the kind beside its mark, the time under it */
     .aisv-clips {
-      flex-direction: row;
-      flex-wrap: wrap;
+      grid-template-rows: none;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
     .aisv-clip {
-      flex: 1 1 auto;
-      inline-size: auto;
+      display: grid;
+      grid-template-columns: 20px minmax(0, 1fr);
+      gap: 2px 6px;
+      padding: 6px 8px;
+    }
+
+    .aisv-clip-i {
+      grid-row: span 2;
     }
   }
 
@@ -1018,7 +1067,6 @@
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr);
       gap: 10px;
-      min-block-size: 720px;
     }
 
     .aisv-left {
@@ -1044,10 +1092,6 @@
 
     .aisv-time {
       display: none;
-    }
-
-    .aisv-sk {
-      min-block-size: 300px;
     }
   }
 

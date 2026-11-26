@@ -161,7 +161,7 @@ export const issuePass = api(
           const face = {
             passId: row.id as string,
             token,
-            memberName: passMemberName(athlete),
+            memberName: passMemberName(athlete, locale),
             academyName: tenants[0]?.name ?? "",
             locale,
           };

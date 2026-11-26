@@ -292,6 +292,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | iPhone frames show the iOS 26 chrome: floating liquid glass tab bar, collapsing large title, system glass sheets; plain under reduced transparency; Android uses Material 3 bars, no glass | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Every product picture on the landing, captured or hand-built, answers a press (segments and tabs switch, switches flip, rows open their detail, other pressables show the example note); local state only; resets after 20 s idle; a picture that cannot answer is drawn without controls | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
 | SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
@@ -1561,6 +1562,14 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
+  site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
+  detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;
+  resets after 20 s idle. A picture that cannot answer is drawn without controls. Captured screens get this from the
+  frame layer (`components/land/kit/live-frame-client.ts`); a hand-built picture uses the kit's pieces
+  (`components/land/kit/example-press.tsx`: `ExamplePress`, `useExampleNote`, `ExampleNote`, `useIdleReset`) and React
+  Aria or HeroUI controls, never a clickable `div`, with every state of 5e. It holds while the pointer or the focus is on
+  it and starts nothing on mount (5g.11); its labels and the note come in every copy language.
 - Motion inside a frame (auto-scrolling screen, a tap sequence) is allowed, stops on hover or focus, and
   is still under reduced motion.
 - Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
@@ -2384,6 +2393,7 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 | Hover and press colour | `motion-quick` (140 ms) | colour, background and shadow only (owner decision 14 Nov, on recommendation) |
 | Small moves (an arrow nudge, a dot) | `motion-quick` | |
 | Opening and closing (a chevron, a menu, an overlay arriving) | `motion-snap` (200 ms), `ease-burst` | |
+| Collapsing and expanding (the sidebar or rail to its strip, a nav or settings group, a docked panel, the side panel) | `motion-collapse` (= snap, 200 ms), `ease-collapse` (= burst) | the named collapse motion (THEME-C, ACA-970); in the console HeroUI Pro's `--sidebar-duration` / `--sidebar-ease` and `--app-layout-aside-duration` read it |
 | Drawers, stage transitions | `motion-sprint` (280 ms), `ease-drive`; exits at `exit-ratio` (0.7) | slide from the inline end |
 | Long sweeps | `motion-sweep` (420 ms), `ease-sweep` | the AI edge sweep uses its own `--ai-sweep-*` |
 | Press | `ease-press` and `--press-scale` (0.97) | (owner decision 14 Nov, on recommendation) |
@@ -2400,7 +2410,8 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 
 **One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
 420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
-`@academorix/brand/tokens.css` (with its reduced-motion block); no other stylesheet defines them again. On the landing the
+`@academorix/brand/tokens.css` (with its reduced-motion block; the collapse pair, `--motion-collapse` and
+`--ease-collapse`, are aliases of snap and burst there and follow them); no other stylesheet defines them again. On the landing the
 other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's `--duration-fast` → quick and
 `--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
 `--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
@@ -2732,6 +2743,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |
+| 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
 | 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |

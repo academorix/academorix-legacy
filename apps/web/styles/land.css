@@ -2032,7 +2032,7 @@
     align-items: center;
     height: 22px;
     padding: 0 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--accent);
     color: var(--accent-foreground);
     font: 700 12px/1 var(--font-sans);
@@ -2314,7 +2314,7 @@
     align-items: center;
     height: 20px;
     padding: 0 6px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: color-mix(in oklch, var(--ink) 72%, transparent);
     color: var(--white);
     font: 600 12px/1 var(--font-sans);

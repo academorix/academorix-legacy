@@ -1335,7 +1335,7 @@
     inline-size: 220px;
     max-inline-size: 100%;
     padding: 22px 20px 26px;
-    border-radius: var(--radius-sm, 6px);
+    border-radius: var(--radius-mark);
     background: oklch(0.985 0.008 85);
     color: var(--ink);
     text-align: center;

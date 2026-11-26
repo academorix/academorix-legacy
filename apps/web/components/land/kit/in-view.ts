@@ -8,7 +8,9 @@
  * - **Leave:** when no part of it is on screen. Coming back starts a new round (`round` + 1), so a
  *   looped demo restarts and a counter resets.
  * - **Pause:** while the pointer or keyboard focus is on it (`hold`, on by default), while the tab is
- *   hidden, and while it is off screen. Resuming after a pause keeps the round.
+ *   hidden, and while it is off screen. Resuming after a pause keeps the round. A demo's own play /
+ *   pause control is marked `data-demo-free`: pressing or focusing it never holds the demo (a visitor
+ *   who presses Play wants it to play), and it lets go of a hold the pointer set.
  * - **Reduced motion:** `reduced` is true on the server and under `prefers-reduced-motion`, and then
  *   `running` is never true: the demo shows its settled frame.
  *
@@ -174,25 +176,33 @@ export function useDemoInView(
   useEffect(() => {
     const el = ref.current;
     if (!el || !hold) return;
-    const on = () => setHeld(true);
+    // the demo's own play / pause control never holds it
+    const free = (n: unknown) => n instanceof Element && n.closest("[data-demo-free]") !== null;
     const off = (e: Event) => {
       // focus moving inside the element keeps it held
       const to = (e as FocusEvent).relatedTarget;
-      if (e.type === "focusout" && to instanceof Node && el.contains(to)) return;
-      if (e.type === "pointerleave" && el.contains(document.activeElement)) return;
+      if (e.type === "focusout" && to instanceof Node && el.contains(to) && !free(to)) return;
+      const active = document.activeElement;
+      if (e.type === "pointerleave" && el.contains(active) && !free(active)) return;
       setHeld(false);
     };
+    const onFocus = (e: Event) => setHeld(!free(e.target));
     const onPointer = (e: PointerEvent) => {
-      if (e.pointerType === "mouse") on();
+      if (e.pointerType === "mouse") setHeld(true);
+    };
+    const onPress = (e: Event) => {
+      if (free(e.target)) setHeld(false);
     };
     el.addEventListener("pointerenter", onPointer as EventListener);
     el.addEventListener("pointerleave", off);
-    el.addEventListener("focusin", on);
+    el.addEventListener("pointerdown", onPress);
+    el.addEventListener("focusin", onFocus);
     el.addEventListener("focusout", off);
     return () => {
       el.removeEventListener("pointerenter", onPointer as EventListener);
       el.removeEventListener("pointerleave", off);
-      el.removeEventListener("focusin", on);
+      el.removeEventListener("pointerdown", onPress);
+      el.removeEventListener("focusin", onFocus);
       el.removeEventListener("focusout", off);
     };
   }, [ref, hold]);

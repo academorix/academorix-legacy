@@ -7,8 +7,10 @@ import type { HomeHeroSection } from "@/lib/marketing/content";
 import { Eyebrow, Marked } from "../../kit/base";
 import { Cta } from "../../kit/cta";
 import { BrowserFrame, Lift } from "../../kit/frames";
+import { liveShotKey } from "../../kit/live-shot";
 import { Land, LiveMoment, MotionRuntime, Stagger, WipeBars, motion } from "../../kit/motion";
 import type { SectionProps } from "../types";
+import { HERO_BOARD_SHOT, HeroBoardShot } from "./hero-board";
 import { ShotScreen } from "./shot-parts";
 import { StickyBar } from "./sticky-bar";
 
@@ -26,6 +28,12 @@ const clauses = (title: string) => title.split(/(?<=[,\u060C])\s+/);
  * "collecting?", the buttons rise, the screen wipes in behind the speed bars; then, in a loop that
  * runs only while the stage is the frame most in view, the three callouts arrive in turn and the
  * three figures on the screen roll as theirs arrives (styles/land/home.css, `.hhc-big`).
+ *
+ * The screen answers a press (owner, 26 Nov; ui.md "Frames": every product picture answers): when it
+ * is the designed `home/hero-today` it is the working board (./hero-board-client: venues switch, rows
+ * open their detail, local state only, back to its first state after 20 s untouched), never a
+ * picture of one. The lifted callouts are decoration (`aria-hidden`, no pointer): the board says the
+ * same in words and can be pressed under them.
  *
  * The announcement bar is the shell's (above the header); the phone's sticky "Book a demo" appears
  * once the hero's actions have scrolled away.
@@ -89,12 +97,22 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
         <LiveMoment also={["wipe"]} className="hh-stage" duration={6000}>
           <div className="hh-fr">
             <BrowserFrame flush="b" theme={section.shot.theme} tray url={section.shot.url}>
-              <ShotScreen priority shot={section.shot} sizes="(max-width: 767px) 1040px, 1200px" />
+              {liveShotKey(section.shot.src) === HERO_BOARD_SHOT ? (
+                <HeroBoardShot theme={section.shot.theme} />
+              ) : (
+                <ShotScreen
+                  priority
+                  shot={section.shot}
+                  sizes="(max-width: 767px) 1040px, 1200px"
+                />
+              )}
             </BrowserFrame>
           </div>
           {(section.lifts ?? []).map((l) => (
             <Lift key={l.place} className={cn("hh-lift", `hh-lift-${l.place}`)}>
-              <ShotScreen shot={l.shot} sizes="370px" />
+              <div aria-hidden="true">
+                <ShotScreen shot={l.shot} sizes="370px" />
+              </div>
             </Lift>
           ))}
           <WipeBars />

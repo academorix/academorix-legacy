@@ -9,8 +9,13 @@ import {
   MIDDLEWARES,
   OP_PLACEHOLDER,
   SCOPE_ANY_GRANTED,
+  WORKFLOW_ENGINE,
+  WORKFLOW_EXPORTS,
   servicesPrefix,
+  workflowNames,
 } from "./registry.mjs";
+import { supersedesOf } from "./topic-versions.mjs";
+import { workflowOptions } from "./workflows.mjs";
 
 const q = (s) => JSON.stringify(s);
 const WIDTH = 100;
@@ -451,9 +456,48 @@ export function topics(d, list = d.generated.topics) {
   const decls = list.map((t) => {
     for (const ti of t.typeImports ?? [])
       for (const n of ti.names) im.add(ti.from, n, { type: true });
-    return `export const ${t.export} = new Topic<${t.payload}>(${q(t.name)}, {\n  deliveryGuarantee: ${q(t.delivery ?? "at-least-once")},\n});`;
+    return `${topicTag(t)}export const ${t.export} = new Topic<${t.payload}>(${q(t.name)}, {\n  deliveryGuarantee: ${q(t.delivery ?? "at-least-once")},\n});`;
   });
   return join(im.render(), ...decls);
+}
+
+/**
+ * The JSDoc tag event-versions.mjs reads above a topic (G22): `@internal-job` for an internal job topic,
+ * `@supersedes <name> [removed]` for a version 2 or later; nothing otherwise, so a v1 topic is written as before.
+ */
+function topicTag(t) {
+  if (t.internalJob === true)
+    return "/** @internal-job — only this service publishes and subscribes. */\n";
+  const s = supersedesOf(t);
+  return s ? `/** @supersedes ${s.name}${s.removed ? " removed" : ""} */\n` : "";
+}
+
+/**
+ * `workflow-triggers.ts` (`workflows: true`, G23): the durable workflow engine's two triggers, as the
+ * hand-written tenancy and notifications services write them. The engine is `workflows()` in ./workflows.
+ */
+export function workflowTriggers(d) {
+  const w = workflowOptions(d.workflows);
+  const n = workflowNames(d.name);
+  const X = WORKFLOW_EXPORTS;
+  const engine = WORKFLOW_ENGINE.export;
+  const im = imports();
+  im.add("encore.dev/api", "api");
+  im.add("encore.dev/cron", "CronJob");
+  im.add("encore.dev/pubsub", "Subscription");
+  im.add("encore.dev/pubsub", "Topic");
+  im.add(WORKFLOW_ENGINE.file, engine);
+  return join(
+    im.render(),
+    blockComment(
+      `Durable workflows (BL 14.15): the engine's two triggers, written for \`workflows: true\`. The engine\nis \`${engine}()\` in ${WORKFLOW_ENGINE.file}.\n\n  ${n.topic}  topic and subscription: a poke when a request could not drive its own run\n  ${n.cron}  cron, every ${w.every}: timers, retries, crashed-worker leases, outbox leftovers`,
+    ),
+    `${docComment(`\`${n.topic}\`: a poke for this service's workflow engine. No payload beyond the time; a lost poke only delays the work to the cron.`)}\nexport interface ${X.payload} {\n  version: 1;\n  at: string;\n}`,
+    `/** @internal-job — only ${d.name} publishes and subscribes. */\nexport const ${X.topic} = new Topic<${X.payload}>(${q(n.topic)}, {\n  deliveryGuarantee: "at-least-once",\n});`,
+    `export const ${X.subscription} = new Subscription(${X.topic}, ${q(n.subscription)}, {\n  handler: async () => {\n    await (await ${engine}()).tickUntilIdle();\n  },\n  maxConcurrency: ${Number(w.maxConcurrency)},\n});`,
+    `/** Internal: the workflow sweeper — runs every due step, timer, timeout and retry. */\nexport const ${X.endpoint} = api(\n  { expose: false, method: "POST", path: ${q(n.path)} },\n  async (): Promise<{ handled: number }> => ({\n    handled: await (await ${engine}()).tickUntilIdle(),\n  }),\n);`,
+    `export const ${X.cron} = new CronJob(${q(n.cron)}, {\n  title: ${q(w.title)},\n  every: ${q(w.every)},\n  endpoint: ${X.endpoint},\n});`,
+  );
 }
 
 export function subscriptions(d) {
@@ -504,5 +548,6 @@ export function emitAll(d, id) {
   for (const [name, list] of topicFiles(d)) out.push([name, topics(d, list)]);
   if (d.generated?.subscriptions?.length) out.push([FILES.subscriptions, subscriptions(d)]);
   if (d.generated?.crons?.length) out.push([FILES.cron, cron(d)]);
+  if (workflowOptions(d.workflows)) out.push([FILES.workflows, workflowTriggers(d)]);
   return out;
 }

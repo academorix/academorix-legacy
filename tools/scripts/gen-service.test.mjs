@@ -5377,7 +5377,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
   // ---- (d) generated.topics[].file --------------------------------------------------------------
 
   const topic = (name, exp, fileName) =>
-    `      { name: "${name}", export: "${exp}", payload: "ThingWire", typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName)}`} },`;
+    `      { name: "${name}", export: "${exp}", payload: "ThingWire", version: 1, typeImports: [{ from: "./wire", names: ["ThingWire"] }]${fileName === undefined ? "" : `, file: ${JSON.stringify(fileName)}`} },`;
   const TOPICS =
     (...list) =>
     (t) =>
@@ -5483,7 +5483,7 @@ describe("task G: new-service needs (keyless writes, internal endpoints, tags, t
       rejects(
         (t) =>
           TOPICS(
-            `      { name: "thing-changed", export: "thingChanged", payload: "ThingWire", typeImports: [{ from: "./wire", names: ["ThingWire"] }], file: ${bad} },`,
+            `      { name: "thing-changed", export: "thingChanged", payload: "ThingWire", version: 1, typeImports: [{ from: "./wire", names: ["ThingWire"] }], file: ${bad} },`,
           )(t),
         "file is",
         "shape",

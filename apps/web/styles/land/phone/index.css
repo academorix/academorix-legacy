@@ -4,3 +4,4 @@
  * unlayered kit rules loaded before it, without editing them. Desktop is never changed here.
  */
 @import "./home.css";
+@import "./home-lower.css";

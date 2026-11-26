@@ -28194,6 +28194,19 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    export interface RefundAsPaidRequest {
+        orderId?: string | null
+        invoiceId?: string | null
+        /**
+         * Integer minor units; omitted = everything still refundable (a full refund).
+         */
+        amountMinor?: number | null
+
+        reason: string
+        note: string
+        idempotencyKey: string
+    }
+
     /**
      * Where a refund goes. `card` returns money to the card (only up to what was captured by card on the
      * invoice); `wallet` is credit; `cash`, `bank_transfer` and `card_terminal` are paid out BY THE
@@ -28266,6 +28279,39 @@ export namespace commerce {
             paidOutAt: string | null
             reference: string | null
         } | null
+    }
+
+    /**
+     * N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`).
+     */
+    export interface RefundRouteWire {
+        /**
+         * Paid on the invoice, less what a card dispute took back.
+         */
+        paid: Money
+
+        /**
+         * Paid less every refund that is not rejected or failed.
+         */
+        refundable: Money
+
+        ways: RefundWayWire[]
+        /**
+         * Where a full refund the way it was paid goes, or why it can't and what is allowed instead.
+         */
+        fullRefund: {
+            destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal" | null
+            problem: string | null
+            alternatives: RefundWayWire[]
+        }
+    }
+
+    /**
+     * N6-7: one way an invoice was paid and what it can still give back.
+     */
+    export interface RefundWayWire {
+        destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal"
+        left: Money
     }
 
     export interface RegionPriceJson {
@@ -28819,6 +28865,8 @@ export namespace commerce {
             this.publishPriceVersion = this.publishPriceVersion.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
             this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
+            this.refundAsPaid = this.refundAsPaid.bind(this)
+            this.refundRouteAsPaidEndpoint = this.refundRouteAsPaidEndpoint.bind(this)
             this.remindInvoices = this.remindInvoices.bind(this)
             this.removePaymentMethod = this.removePaymentMethod.bind(this)
             this.replyToCase = this.replyToCase.bind(this)
@@ -31000,6 +31048,49 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments`, JSON.stringify(body), {headers})
             return await resp.json() as AdminInvoiceRowWire
+        }
+
+        /**
+         * `POST /commerce/admin/refunds/as-paid` — a staff refund back the way it was paid (N6-7). Refused,
+         * with the ways that are allowed instead, when no single way it was paid can take the amount; over
+         * the threshold it waits for a second person, as every staff refund does.
+         */
+        public async refundAsPaid(params: RefundAsPaidRequest): Promise<RefundOutWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                invoiceId:   params.invoiceId,
+                note:        params.note,
+                orderId:     params.orderId,
+                reason:      params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds/as-paid`, JSON.stringify(body), {headers})
+            return await resp.json() as RefundOutWire
+        }
+
+        /**
+         * `GET /commerce/admin/refunds/as-paid` — what can go back the way it was paid, by way (N6-7).
+         */
+        public async refundRouteAsPaidEndpoint(params: {
+    orderId?: string
+    invoiceId?: string
+}): Promise<RefundRouteWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                invoiceId: params.invoiceId,
+                orderId:   params.orderId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/refunds/as-paid`, undefined, {query})
+            return await resp.json() as RefundRouteWire
         }
 
         /**

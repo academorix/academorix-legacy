@@ -24,6 +24,8 @@ import {
   type CreditSource,
   type DiscountTarget,
   type RefundDestinationRequest,
+  planRefundAsPaid,
+  providerAmountProblem,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -80,8 +82,10 @@ import {
 } from "./orders";
 import {
   createRefund,
+  createRefundAsPaid,
   decideRefund,
   markRefundPaidOut,
+  refundRouteAsPaid,
   refundView,
   settleCancelledOrderInvoice,
   targetOf,
@@ -156,6 +160,7 @@ import type {
   PayerRefWire,
   ProductWire,
   QuotedLineWire,
+  RefundRouteWire,
 } from "./wire";
 
 /*
@@ -796,6 +801,137 @@ export const issueRefund = api(
             reason: req.reason,
             note: req.note,
             requestedBy: "staff",
+          });
+          await tx.em.flush();
+          return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));
+        },
+      );
+      const [out] = await presentRefunds(a, async () => [done]);
+      return out!;
+    }),
+);
+
+/**
+ * The record a refund is for, checked BEFORE any idempotent write (N6-7): it must be in the
+ * caller's academy (RLS) and inside their grants (else `not_found`, no existence leak), and the
+ * caller needs `refunds.request` at its scope. A replayed key is answered only after this passes.
+ */
+async function refundScopeFor(
+  a: Caller,
+  orderId: string | null,
+  invoiceId: string | null,
+): Promise<string> {
+  const path = await read(a, async (em) => {
+    const { o, inv } = await targetOf(em, orderId, invoiceId);
+    return (o ?? inv)!.scopePath;
+  });
+  if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`)))
+    throw coded.notFound("commerce_order_not_found", "order not found");
+  staff(a, "refunds.request", path);
+  return path;
+}
+
+/** `GET /commerce/admin/refunds/as-paid` — what can go back the way it was paid, by way (N6-7). */
+export const refundRouteAsPaidEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/refunds/as-paid",
+  },
+  async (req: {
+    orderId?: Query<"orderId">;
+    invoiceId?: Query<"invoiceId">;
+  }): Promise<RefundRouteWire> =>
+    guard(async () => {
+      const a = await paymentsCaller();
+      staff(a, "refunds.request");
+      await refundScopeFor(a, req.orderId ?? null, req.invoiceId ?? null);
+      return read(a, async (em) => {
+        const { o, inv } = await targetOf(em, req.orderId ?? null, req.invoiceId ?? null);
+        const route = await refundRouteAsPaid(em, o, inv);
+        const full = planRefundAsPaid({
+          amountMinor: route.refundableMinor,
+          refundableMinor: route.refundableMinor,
+          channelLeft: route.channelLeft,
+          currency: route.currency,
+          cardAmountProblem: providerAmountProblem(route.refundableMinor, route.currency),
+        });
+        const m = (minor: number) => money(minor, route.currency);
+        return {
+          paid: m(route.paidMinor),
+          refundable: m(route.refundableMinor),
+          ways: route.ways.map((w) => ({ destination: w.destination, left: m(w.leftMinor) })),
+          fullRefund: full.ok
+            ? { destination: full.destination, problem: null, alternatives: [] }
+            : {
+                destination: null,
+                problem: full.problem,
+                alternatives: full.alternatives.map((w) => ({
+                  destination: w.destination,
+                  left: m(w.leftMinor),
+                })),
+              },
+        };
+      });
+    }),
+);
+
+interface RefundAsPaidRequest extends Idem {
+  orderId?: string | null;
+  invoiceId?: string | null;
+  /** Integer minor units; omitted = everything still refundable (a full refund). */
+  amountMinor?: number | null;
+  reason: string;
+  note: string;
+}
+
+/**
+ * `POST /commerce/admin/refunds/as-paid` — a staff refund back the way it was paid (N6-7). Refused,
+ * with the ways that are allowed instead, when no single way it was paid can take the amount; over
+ * the threshold it waits for a second person, as every staff refund does.
+ */
+export const refundAsPaid = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/refunds/as-paid",
+    tags: ["financial", "read-only-exempt"],
+  },
+  async (req: RefundAsPaidRequest): Promise<RefundOutWire> =>
+    guard(async () => {
+      const a = await paymentsCaller();
+      staff(a, "refunds.request");
+      const amountMinor = req.amountMinor ?? null;
+      if (amountMinor !== null && (!Number.isSafeInteger(amountMinor) || amountMinor <= 0))
+        throw coded.invalidArgument(
+          "commerce_refund_amount_must_be_positive_minor_units",
+          "Enter a positive amount in whole minor units",
+        );
+      requireMaxLength(req.reason, 64, "reason");
+      const orderId = req.orderId ?? null;
+      const invoiceId = req.invoiceId ?? null;
+      await refundScopeFor(a, orderId, invoiceId);
+      const done = await writeOp(
+        userActor(a),
+        {
+          op: "refundAsPaid",
+          key: req.idempotencyKey,
+          request: { orderId, invoiceId, amountMinor, reason: req.reason, note: req.note },
+        },
+        async (tx) => {
+          // Checked again inside the write: the record is read under this transaction.
+          const { o, inv } = await targetOf(tx.em, orderId, invoiceId);
+          const path = (o ?? inv)!.scopePath;
+          staff(a, "refunds.request", path);
+          const s = await loadSettings(tx.em);
+          const r = await createRefundAsPaid(tx, s, {
+            orderId,
+            invoiceId,
+            amountMinor,
+            reason: req.reason,
+            note: req.note,
           });
           await tx.em.flush();
           return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));

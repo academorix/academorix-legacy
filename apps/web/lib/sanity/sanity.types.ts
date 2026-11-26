@@ -425,7 +425,7 @@ export type Regions = {
   details?: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "aboutRegionDetail";
     _key: string;
   }>;
@@ -780,6 +780,7 @@ export type Form = {
   privacyNote: string;
   privacy: LinkRef;
   close: string;
+  noMatches: string;
 };
 
 export type Success = {
@@ -1486,7 +1487,7 @@ export type ResidencyHeroMap = {
     name: string;
     body: string;
     chip?: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     happens?: string;
     providerRegion?: string;
     facts?: Array<string>;
@@ -1498,7 +1499,7 @@ export type ResidencyHeroMap = {
   legend: Array<{
     key?: string;
     name: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     chip?: string;
     body?: string;
     _type: "residencyLegendLine";
@@ -1796,11 +1797,6 @@ export type Values = {
   }>;
 };
 
-export type CompanyHeroContact = {
-  form?: ContactForm;
-  place?: Place;
-};
-
 export type Kit = {
   label: string;
   title: string;
@@ -1878,6 +1874,135 @@ export type Kit = {
     _type: "companyHeroKitFile";
     _key: string;
   }>;
+};
+
+export type Place = {
+  title: string;
+  body?: string;
+  zone?: string;
+};
+
+export type Notice = {
+  text: string;
+  link?: LinkRef;
+};
+
+export type ContactHeroPicker = {
+  label: string;
+  hint?: string;
+  foot?: string;
+  audiences: Array<{
+    id: "owner" | "staff" | "family" | "press" | "privacy" | "child";
+    label: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    route: string;
+    lead?: string;
+    also?: Array<string>;
+    topic?: string;
+    tone?: "warning";
+    _type: "contactAudience";
+    _key: string;
+  }>;
+};
+
+export type ContactDeskForm = {
+  title: string;
+  reply: string;
+  name: string;
+  namePlaceholder?: string;
+  email: string;
+  emailPlaceholder?: string;
+  topic: string;
+  topics?: Array<{
+    id: string;
+    label: string;
+    _type: "contactTopic";
+    _key: string;
+  }>;
+  message: string;
+  messagePlaceholder?: string;
+  submit: string;
+  alternative: string;
+  alternativeEmail: string;
+  successTitle: string;
+  successBody: string;
+  errors?: FormErrors;
+  states?: FormStates;
+  presetNote?: string;
+  childNote?: string;
+};
+
+export type Always = {
+  anchor?: string;
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  copy: string;
+  copied: string;
 };
 
 export type Empty = {
@@ -4918,29 +5043,14 @@ export type Site = {
   powered: string;
 };
 
-export type ContactForm = {
-  title: string;
-  reply: string;
-  name: string;
-  namePlaceholder?: string;
-  email: string;
-  emailPlaceholder?: string;
-  topic: string;
-  topics?: Array<{
-    id: string;
-    label: string;
-    _type: "contactTopic";
+export type Week = {
+  label: string;
+  days?: Array<{
+    name: string;
+    on?: boolean;
+    _type: "companyWeekDay";
     _key: string;
   }>;
-  message: string;
-  messagePlaceholder?: string;
-  submit: string;
-  alternative: string;
-  alternativeEmail: string;
-  successTitle: string;
-  successBody: string;
-  errors?: FormErrors;
-  states?: FormStates;
 };
 
 export type FormErrors = {
@@ -4959,11 +5069,6 @@ export type FormStates = {
   limitBody: string;
   retryIn: string;
   sending: string;
-};
-
-export type Place = {
-  title: string;
-  body?: string;
 };
 
 export type Salary = {
@@ -8439,7 +8544,7 @@ export type PressFacts = {
   facts: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "pressFact";
     _key: string;
   }>;
@@ -8627,6 +8732,120 @@ export type HelpChatBand = {
   note?: string;
   status?: "shipped" | "beta" | "coming";
   shot?: ProductShot;
+};
+
+export type ContactDesk = {
+  _type: "contactDesk";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  yourRoute: string;
+  everyRoute: string;
+  everyHint: string;
+  pinnedHint: string;
+  routes: Array<{
+    id: string;
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    action?: LinkRef;
+    links?: Array<{
+      label: string;
+      href: string;
+      status?: "shipped" | "beta" | "coming";
+      _type: "contactDeskRouteLink";
+      _key: string;
+    }>;
+    email?: string;
+    notice?: string;
+    pinned?: boolean;
+    _type: "contactDeskRoute";
+    _key: string;
+  }>;
+  form?: ContactDeskForm;
+  always?: Always;
+};
+
+export type ContactHero = {
+  _type: "contactHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  reply: string;
+  notice?: Notice;
+  picker?: ContactHeroPicker;
 };
 
 export type ContactRoutes = {
@@ -8885,7 +9104,8 @@ export type CompanyFacts = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  layout?: "strip" | "columns";
+  layout?: "strip" | "columns" | "place";
+  place?: Place;
   items: Array<{
     title: string;
     body: string;
@@ -8956,6 +9176,7 @@ export type CompanyFacts = {
       | "accessible"
       | "download";
     link?: LinkRef;
+    week?: Week;
     _type: "companyFact";
     _key: string;
   }>;
@@ -9047,7 +9268,6 @@ export type CompanyHero = {
   bottom?: "tight" | "short";
   mission?: Mission;
   values?: Values;
-  contact?: CompanyHeroContact;
   kit?: Kit;
 };
 
@@ -9266,7 +9486,7 @@ export type AiConsent = {
   }>;
   whereLabel: string;
   regions: Array<{
-    flag: "ae" | "us" | "eu";
+    flag: "qa" | "ae" | "us" | "eu";
     name: string;
     body: string;
     kind: "stored" | "processed";
@@ -9507,7 +9727,7 @@ export type RegionCells = {
     name: string;
     chip: string;
     status?: "live" | "coming";
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;
     _type: "regionCell";
@@ -9720,7 +9940,7 @@ export type SubProcessorTable = {
       purpose: string;
       data: string;
       location: string;
-      country?: "AE" | "SA" | "US" | "EU";
+      country?: "AE" | "QA" | "SA" | "US" | "EU";
       provider: string;
       _type: "subProcessorRow";
       _key: string;
@@ -12231,7 +12451,7 @@ export type FoundingBenefits = {
       | "heart";
     title: string;
     body: string;
-    uae?: boolean;
+    hostingFlag?: boolean;
     _type: "foundingBenefit";
     _key: string;
   }>;
@@ -17039,6 +17259,7 @@ export type Legal = {
   slug: Slug;
   summary: string;
   updated: string;
+  translationFinal?: Array<string>;
   seo: Seo;
   translationPending?: boolean;
   sections: Array<
@@ -17612,6 +17833,12 @@ export type Legal = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -18511,6 +18738,12 @@ export type Resource = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -19445,6 +19678,12 @@ export type Solution = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -20384,6 +20623,12 @@ export type Sport = {
       } & ContactRoutes)
     | ({
         _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
+    | ({
+        _key: string;
       } & HelpChatBand)
     | ({
         _key: string;
@@ -21282,6 +21527,12 @@ export type Page = {
       } & ContactRoutes)
     | ({
         _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
+    | ({
+        _key: string;
       } & HelpChatBand)
     | ({
         _key: string;
@@ -21803,8 +22054,12 @@ export type AllSanitySchemaTypes =
   | WlAppsTable
   | Mission
   | Values
-  | CompanyHeroContact
   | Kit
+  | Place
+  | Notice
+  | ContactHeroPicker
+  | ContactDeskForm
+  | Always
   | Empty
   | Dos
   | Donts
@@ -22055,10 +22310,9 @@ export type AllSanitySchemaTypes =
   | WlPlaceRowCard
   | WlPlaceRowLift
   | Site
-  | ContactForm
+  | Week
   | FormErrors
   | FormStates
-  | Place
   | Salary
   | Related
   | Band
@@ -22223,6 +22477,8 @@ export type AllSanitySchemaTypes =
   | CareersHiring
   | CareersRoles
   | HelpChatBand
+  | ContactDesk
+  | ContactHero
   | ContactRoutes
   | CareersBand
   | AboutTeam
@@ -22480,6 +22736,7 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -22723,6 +22980,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -23622,6 +23885,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & Comparison)
           | ({
               _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
+          | ({
+              _key: string;
             } & ContactRoutes)
           | ({
               _key: string;
@@ -24518,6 +24787,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -25451,6 +25726,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -26387,6 +26668,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -27052,6 +27339,7 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -27295,6 +27583,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -28194,6 +28488,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Comparison)
           | ({
               _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
+          | ({
+              _key: string;
             } & ContactRoutes)
           | ({
               _key: string;
@@ -29090,6 +29390,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -30023,6 +30329,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -30959,6 +31271,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)

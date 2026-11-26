@@ -53,6 +53,7 @@ import type { Locale } from "@/lib/i18n/locale";
 import { formatPrice } from "@/lib/marketing/prices/money";
 import type {
   PlatformAmount,
+  PlatformCard,
   PlatformChip,
   PlatformIcon,
   PlatformLine,
@@ -63,8 +64,9 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Status } from "../../kit/base";
-import { Roll } from "../../kit/motion";
+import { Roll, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
+import { SmartLink } from "../../util/smart-link";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -411,5 +413,27 @@ export function Lines({
         </span>
       ))}
     </span>
+  );
+}
+
+/**
+ * A band's other capabilities under its picture: a row of compact linked cards (4 / 2 / 1 columns),
+ * the title with its chip, then the line. They rise 60 ms apart once in view.
+ */
+export function CardRow({ cards }: { cards: readonly PlatformCard[] }) {
+  return (
+    <ul className="pf-row4" {...motion("stagger")}>
+      {cards.map((c) => (
+        <li key={c._key ?? c.title}>
+          <SmartLink className="ld-feat pf-r4" href={c.href} icon={false}>
+            <span className="pf-r4-h">
+              <h3 className="pf-t">{c.title}</h3>
+              {c.chip ? <Chip chip={c.chip} /> : null}
+            </span>
+            <span className="pf-p">{c.body}</span>
+          </SmartLink>
+        </li>
+      ))}
+    </ul>
   );
 }

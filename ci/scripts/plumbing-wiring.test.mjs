@@ -54,6 +54,16 @@ test("the image tag is read without `head` (a pipe closed early fails under GitH
   assert.doesNotMatch(line, /\|\s*head\b/);
 });
 
+test("a binary without the tag reaches the :18 fallback (grep's no-match exit is caught under pipefail)", () => {
+  // grep exits 1 when it finds nothing (2 when the binary is missing); under GitHub's `bash -eo pipefail` the
+  // assignment then stops the step before the fallback line can run, so the read ends in `|| true`.
+  const line = testJob()
+    .split("\n")
+    .find((l) => l.includes("encoredotdev/postgres:[0-9]"));
+  assert.ok(line, "the pre-pull step reads the tag from the encore binary");
+  assert.match(line, /\|\|\s*true\)\s*$/);
+});
+
 test("the encore-cli action still starts the shared daemon", () => {
   assert.match(action, /ensure-daemon\.sh/);
 });

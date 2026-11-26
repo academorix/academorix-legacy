@@ -43,6 +43,7 @@
     "@expo-google-fonts/roboto-condensed": "catalog:",
     "@expo-google-fonts/tajawal": "catalog:",
     "@expo/metro-runtime": "catalog:",
+    "@expo/ui": "catalog:",
     "@gorhom/bottom-sheet": "catalog:",
     "@internationalized/date": "catalog:",
     "@internationalized/number": "catalog:",
@@ -110,7 +111,7 @@
     "react-native-webview": "catalog:",
     "react-native-worklets": "catalog:",
     "tailwind-merge": "catalog:",
-    "tailwind-variants": "catalog:",
+    "tailwind-variants": "catalog:heroui-native",
     "tailwindcss": "catalog:",
     "uniwind": "catalog:",
     "victory-native": "catalog:"

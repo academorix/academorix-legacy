@@ -168,7 +168,7 @@
 | `/security/two-factor` | MySecurity | — | — |
 | `/settings` | AssistantAvailability, DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyReferral, MySecurity, MyVerificationChecks, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
 | `/share-academy` | — | — | — |
-| `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | — |
+| `/sign-in` | BootstrapConfig, DemoAccounts, LogoUrl | — | SignupAvailability |
 | `/staff/approval/[id]` | Approvals, DecideApprovals | frontDesk | — |
 | `/staff/athlete/[id]` | AdminAthlete | — | — |
 | `/staff/athletes` | AdminAthleteInfinite | — | — |
@@ -204,5 +204,5 @@
 | `/tours` | AssistantAvailability | — | SavedGuides |
 | `/verify-email` | — | — | ResendVerification |
 | `/wallet` | AssistantAvailability, Event, MyEntitlements, MyExtras, Wallet | financeOps | — |
-| `/welcome` | — | — | — |
+| `/welcome` | — | — | SignupAvailability |
 | `/whats-new` | — | — | — |

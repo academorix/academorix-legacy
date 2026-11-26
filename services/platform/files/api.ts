@@ -108,6 +108,12 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
+  // tenancy (ACA-2165): a document an academy sends Academorix for review on its Requirements page
+  // (trade licence, owner / coach identity, a signatory's authority letter). Private, scanned. Tenancy
+  // attaches it to the requirement item; the uploader and, once attached, the academy's owners / admins
+  // read it, and tenancy signs the reviewer's links as the academy (`ownedFileUrl`, the file's owner and
+  // purpose must match). Never public, never a variant, deleted with the item.
+  "requirement_document",
 ] as const;
 
 /**
@@ -582,6 +588,11 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     (f.purpose === "entity_document" &&
       f.ownerId !== null &&
       can(a, "settings.tenant.view", null)) ||
+    // A requirement document (ACA-2165: licence, identity, authority letter), once tenancy attached
+    // it to the requirement item: the academy's owners / admins who see its Requirements page.
+    (f.purpose === "requirement_document" &&
+      f.ownerId !== null &&
+      can(a, "settings.tenant.view", null)) ||
     // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
     // across the academy — rosters, the family app's coach card, the front desk — so any
     // member of the tenant may read it (`withTenant` above already bounds the tenant).
@@ -703,6 +714,8 @@ export const fileStatus = api(
 const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
+  // An identity or licence document belongs to one requirement item for good (ACA-2165).
+  "requirement_document",
 ]);
 
 /**

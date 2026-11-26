@@ -29,6 +29,10 @@ describe("tenancy migrations", () => {
       "staff_transfers",
       // staff official photos (2026-11-14, migration 44)
       "staff_official_photos",
+      // self-service requirements (ACA-2165, migration 46)
+      "agreement_acceptances",
+      "requirement_items",
+      "requirement_reviews",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",

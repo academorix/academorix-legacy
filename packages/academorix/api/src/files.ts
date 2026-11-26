@@ -61,6 +61,9 @@ export const UPLOAD_PURPOSES = [
   "community_media",
   // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
   "staff_official_photo",
+  // tenancy (ACA-2165): a document sent to Academorix for review on the Requirements page
+  // (trade licence, owner / coach identity, authority letter); read through tenancy's signed links.
+  "requirement_document",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

@@ -31,6 +31,8 @@ export const EVENT_NOTICE_KINDS = [
   "organization_added",
   "organization_removed",
   "lead_received",
+  "requirement_approved",
+  "requirement_changes",
 ] as const;
 export type EventNoticeKind = (typeof EVENT_NOTICE_KINDS)[number];
 
@@ -189,6 +191,20 @@ const en: Table = {
     eyebrow: "Contact",
     body: "Thanks for getting in touch. We'll reply by email soon.",
   },
+  requirement_approved: {
+    subject: "A requirement was approved",
+    eyebrow: "Setup",
+    body: "Academorix reviewed what you sent and approved it. Open Requirements to see what is left before you go live.",
+    detailLabel: "Approved",
+    cta: "Open Requirements",
+  },
+  requirement_changes: {
+    subject: "A requirement needs your attention",
+    eyebrow: "Setup",
+    body: "Academorix reviewed what you sent and needs changes before it can be approved. The reviewer's note is on the Requirements page.",
+    detailLabel: "Needs changes",
+    cta: "Open Requirements",
+  },
 };
 
 const ar: Table = {
@@ -323,6 +339,20 @@ const ar: Table = {
     eyebrow: "التواصل",
     body: "شكراً لتواصلك معنا. سنرد عليك بالبريد قريباً.",
   },
+  requirement_approved: {
+    subject: "تمت الموافقة على أحد المتطلبات",
+    eyebrow: "الإعداد",
+    body: "راجعت Academorix ما أرسلته ووافقت عليه. افتح صفحة المتطلبات لترى ما تبقى قبل الإطلاق.",
+    detailLabel: "تمت الموافقة",
+    cta: "فتح المتطلبات",
+  },
+  requirement_changes: {
+    subject: "أحد المتطلبات يحتاج إلى انتباهك",
+    eyebrow: "الإعداد",
+    body: "راجعت Academorix ما أرسلته وتحتاج إلى تعديلات قبل الموافقة عليه. ملاحظة المراجع في صفحة المتطلبات.",
+    detailLabel: "يحتاج إلى تعديل",
+    cta: "فتح المتطلبات",
+  },
 };
 
 const ru: Table = {
@@ -456,6 +486,20 @@ const ru: Table = {
     subject: "Мы получили ваше сообщение",
     eyebrow: "Контакты",
     body: "Спасибо, что написали. Скоро ответим по почте.",
+  },
+  requirement_approved: {
+    subject: "Требование одобрено",
+    eyebrow: "Настройка",
+    body: "Academorix проверила отправленное вами и одобрила его. Откройте «Требования», чтобы увидеть, что осталось до запуска.",
+    detailLabel: "Одобрено",
+    cta: "Открыть «Требования»",
+  },
+  requirement_changes: {
+    subject: "Требование нужно доработать",
+    eyebrow: "Настройка",
+    body: "Academorix проверила отправленное вами, и перед одобрением нужны изменения. Комментарий проверяющего — на странице «Требования».",
+    detailLabel: "Нужны изменения",
+    cta: "Открыть «Требования»",
   },
 };
 

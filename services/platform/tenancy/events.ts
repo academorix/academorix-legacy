@@ -239,15 +239,20 @@ export interface AccountNoticeV1 {
   /** One notice per occurrence (`trial-ended:<tenant>`, `operator:<action>:<key>`, …). */
   dedupeKey: string;
   tenantId: string;
-  audience: "billing" | "owners";
+  /** `admins`: owners and admins, the holders of `settings.tenant.edit` (requirement decisions). */
+  audience: "billing" | "owners" | "admins";
   kind:
     | "trial_ended"
     | "payment_failed"
     | "trial_extended"
     | "plan_changed"
     | "credit_applied"
-    | "went_live";
+    | "went_live"
+    | "requirement_approved"
+    | "requirement_changes";
   plan?: string;
+  /** A requirement key (`trade_licence` …) for `requirement_*` notices: a system word, never the reviewer's reason. */
+  requirement?: string;
   trialEndsAt?: string;
   amountMinor?: number;
   currency?: string;

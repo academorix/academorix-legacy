@@ -18,6 +18,7 @@ export * from "./guardian-import";
 export * from "./history-import";
 export * from "./past-matches-import";
 export * from "./entities";
+export * from "./requirements";
 export * from "./gap-intents";
 export * from "./notification-policy";
 export * from "./notifications";

@@ -882,6 +882,17 @@ export function eventNoticeOf(
           path: "/settings/billing",
           mandatory: true,
         };
+      // ACA-2165: a requirement was decided; the detail is the item's name from a fixed key, never
+      // the reviewer's reason, and the button opens that item on the Requirements page.
+      if (action === "requirement_approved" || action === "requirement_changes") {
+        const requirement = str(d.requirement);
+        return {
+          kind: action === "requirement_approved" ? "requirement_approved" : "requirement_changes",
+          detail: requirement ? requirement.replace(/_/g, " ") : null,
+          path: `/settings/requirements${requirement ? `#${requirement}` : ""}`,
+          mandatory: true,
+        };
+      }
       return { kind: "went_live", detail: null, path: "/", mandatory: true };
     }
     case "account.closure_update":

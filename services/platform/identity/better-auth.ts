@@ -5,7 +5,7 @@ import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
-import { info } from "encore.dev/log";
+import { info, warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
 
@@ -22,7 +22,7 @@ import {
   capPhoneSend,
   type PhoneSendUserLimits,
 } from "./auth-rate-limit";
-import { phoneSendUserAttempts, signupAttempts } from "./cache";
+import { codeTriesDaily, phoneSendUserAttempts, signupAttempts } from "./cache";
 import {
   SIGNUP_CLOSED_MESSAGE,
   accountExists,
@@ -60,6 +60,14 @@ import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
+import {
+  bindCodeToBrowser,
+  issueSignInCode,
+  markAskingBrowser,
+  retireSibling,
+  signInCodePlugin,
+} from "./sign-in-code";
+import { DISABLED_CODE_PATHS } from "./sign-in-code-rule";
 import {
   claimOwnVerification,
   clearOwnVerification,
@@ -303,7 +311,8 @@ function create(
     database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
     trustedOrigins: authTrustedOrigins(),
     // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
-    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS],
+    // ACA-2246: of the email-code plugin only the sign-in route is wanted (identity/sign-in-code.ts).
+    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS, ...DISABLED_CODE_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -428,10 +437,12 @@ function create(
               },
             };
           },
-          after: async (session) => {
+          after: async (session, ctx) => {
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // A sign-in with the typed code retires the address's links (a link sign-in retires nothing).
+            await retireSibling(session.userId, ctx?.path);
             // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
             await recordSecurityEvent({
               action: "sign_in.succeeded",
@@ -505,7 +516,8 @@ function create(
       siteOriginGuardPlugin(),
       // L.6: per-address limits on the email and phone routes (`rateLimit` above is the per-network one). Before the
       // password policy, so a refused request costs no breach lookup (ACA-2197).
-      emailRateLimitPlugin(signupAttempts, limits),
+      // The typed code's rolling daily cap counts in its own two-day store (ACA-2246).
+      emailRateLimitPlugin(signupAttempts, limits, codeTriesDaily),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
@@ -556,13 +568,20 @@ function create(
       magicLink({
         expiresIn: 15 * 60,
         sendMagicLink: async ({ email, url, token }, ctx) => {
-          // Delivered by notifications (Resend); never logged — the link is a credential. A
-          // magic link for a new address also creates the account, already verified.
+          // Delivered by notifications (Resend); never logged — the link and the code are
+          // credentials. A magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
+          // F46 (ACA-2246): a browser's request (it has an Origin; the native app sends none and
+          // has no code step) gets its cookie, set for every address before anything is decided,
+          // so the answer's cookies say nothing about accounts (identity/sign-in-code.ts).
+          const browser =
+            ctx?.request && ctx.headers?.get("origin") ? markAskingBrowser(ctx) : null;
+          // One lookup for both rules below, whatever the answer.
+          const exists = await accountExists(email);
           // Only while sign-up is closed (invite-only: staging and production):
           // an unknown address gets no link (and no account); the caller still sees the neutral
           // "sent" answer, so nothing says whether the address has an account.
-          if (!signupAllowed() && !(await accountExists(email))) return;
+          if (!signupAllowed() && !exists) return;
           // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
           // enforcement is on, a link to an address with no VERIFIED account counts against the
           // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
@@ -573,13 +592,34 @@ function create(
             if (policy.enforce && !(await verifiedAccountExists(email)))
               if (!(await takeNativeMagicLinkSlot(policy))) return;
           }
+          // The typed code (identity/sign-in-code.ts, ACA-2246) rides in the SAME email, for an
+          // existing account only and only for a browser request (it works only in the browser
+          // that asked): the code signs in, it never creates an account. Any earlier code of the
+          // address is replaced. If the code can't be stored the link still goes out alone.
+          let code: string | undefined;
+          if (exists && ctx && browser) {
+            try {
+              const issued = await issueSignInCode(ctx.context.internalAdapter, email);
+              await bindCodeToBrowser(ctx.context.internalAdapter, email, browser);
+              code = issued;
+            } catch (e) {
+              warn("sign-in code not issued", {
+                emailDomain: email.split("@")[1] ?? "",
+                error: e instanceof Error ? e.name : "unknown",
+              });
+            }
+          }
           await sendAuthEmail({
             to: email,
             kind: "magic_link",
             url: magicLinkURL({ url, token }, envConfig().siteUrl),
+            ...(code ? { code } : {}),
           });
         },
       }),
+      // Sign-in by the code that same email carries (the plugin and its rules: sign-in-code.ts).
+      // Mounted after the per-address limits (`emailRateLimitPlugin`), which count every try.
+      signInCodePlugin(),
       // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
       // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
       // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists

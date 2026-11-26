@@ -17,6 +17,7 @@ import {
   type RateLimitRule,
 } from "../../lib/rate-limit";
 import { isE164 } from "./phone-verify";
+import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
 
 /*
  * Better Auth's own limiter (`/auth/*`: sign-in, magic link, 2FA, passkeys, social) on the
@@ -62,6 +63,8 @@ export function stampClientIp(headers: IncomingHttpHeaders): void {
 }
 
 const FIFTEEN_MIN = 15 * 60_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 /**
  * Per-address limits on Better Auth's email routes, on top of its per-network limiter: a
@@ -71,11 +74,23 @@ const FIFTEEN_MIN = 15 * 60_000;
 export type AddressRule = RateLimitRule & {
   /** The body field this route's address comes from; email unless said otherwise. */
   field?: "phoneNumber";
+  /** Refuse while the cache is down instead of letting the request through (ACA-2246: the typed code). */
+  failClosed?: boolean;
 };
 
 export const AUTH_EMAIL_LIMITS: Record<string, AddressRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  // The typed code from the same mail (sign-in-code.ts, ACA-2246): every try counts, right or wrong, so one address
+  // gets at most 10 in 15 minutes whatever networks they come from (a code also dies after 5 wrong tries). Six digits
+  // are a million values, so this one fails CLOSED: with the cache down no try is let through unmetered. The magic
+  // link's own rule above limits how many codes can be asked for. The rolling daily cap is `CODE_TRIES_PER_DAY`.
+  [CODE_SIGN_IN_PATH]: {
+    bucket: "auth-code-email",
+    max: 10,
+    windowMs: FIFTEEN_MIN,
+    failClosed: true,
+  },
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -139,6 +154,51 @@ export function addressKeyFor(rule: AddressRule, body: Record<string, unknown>):
   return typeof body.email === "string" ? normalizeEmail(body.email) : "";
 }
 
+/**
+ * A rolling 24-hour cap per address on tries of the typed sign-in code (the lead's CR2, ACA-2246), on top of the 10
+ * per 15 minutes above (which alone allows about 960 a day). Every try counts, right or wrong: a right one ends the
+ * sign-in, so in practice the count is of wrong ones. Counted in `codeTriesDaily` (cache.ts), kept for two windows.
+ */
+export const CODE_TRIES_PER_DAY: RateLimitRule = {
+  bucket: "auth-code-email-day",
+  max: 30,
+  windowMs: DAY,
+};
+
+/**
+ * Count one hit on `value` and decide over a ROLLING window: the current fixed window's count plus the previous
+ * window's, weighted by the share of it that still falls inside the last `windowMs` (the usual two-window estimate).
+ * Fails CLOSED when the cache errors on the count (the typed code must never run unmetered); a failed read of the
+ * previous window counts it as empty.
+ */
+export async function consumeRolling(
+  counter: IntKeyspace<RateLimitKey>,
+  rule: RateLimitRule,
+  value: string,
+  now = Date.now(),
+): Promise<{ allowed: boolean; retryAfter: number }> {
+  let current: number;
+  try {
+    current = await counter.increment(rateLimitKey(rule, value, now), 1);
+  } catch (err) {
+    warn("rate limit: cache unavailable, request refused", {
+      bucket: rule.bucket,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return { allowed: false, retryAfter: secondsLeft(rule, now) };
+  }
+  let previous = 0;
+  try {
+    previous = (await counter.get(rateLimitKey(rule, value, now - rule.windowMs))) ?? 0;
+  } catch {
+    previous = 0; // a miss: nothing counted in the previous window
+  }
+  const elapsed = (now % rule.windowMs) / rule.windowMs;
+  const estimate = previous * (1 - elapsed) + current;
+  if (estimate <= rule.max) return { allowed: true, retryAfter: 0 };
+  return { allowed: false, retryAfter: secondsLeft(rule, now) };
+}
+
 /** The backend's stable 429 body (answered with `Retry-After`). */
 const tooManyBody = () => ({
   code: "resource_exhausted",
@@ -159,6 +219,8 @@ const tooManyBody = () => ({
 export function emailRateLimitPlugin(
   counter: IntKeyspace<RateLimitKey>,
   enabled: boolean,
+  /** The typed code's rolling daily cap: kept two days (cache.ts `codeTriesDaily`), never the 2-hour store. */
+  dayCounter: IntKeyspace<RateLimitKey> = counter,
 ): BetterAuthPlugin {
   const disabled = new Set<string>(PHONE_PASSWORD_RESET_PATHS);
   return {
@@ -190,20 +252,25 @@ export function emailRateLimitPlugin(
               throw new APIError("BAD_REQUEST", INVALID_PHONE_NUMBER);
             const key = addressKeyFor(rule, fields);
             if (!key) return;
-            const d = await consume(counter, rule, key);
+            const d = await consume(counter, rule, key, Date.now(), rule.failClosed ?? false);
             if (!d.allowed)
               throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
                 "retry-after": String(d.retryAfter),
               });
+            // The typed code also has a rolling 24-hour cap per address (ACA-2246).
+            if (ctx.path === CODE_SIGN_IN_PATH) {
+              const day = await consumeRolling(dayCounter, CODE_TRIES_PER_DAY, key);
+              if (!day.allowed)
+                throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
+                  "retry-after": String(day.retryAfter),
+                });
+            }
           }),
         },
       ],
     },
   };
 }
-
-const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
 
 /**
  * Per-user caps on `/phone-number/send-otp` for a signed-in caller (ACA-2221). A session may ask for a code to ANY

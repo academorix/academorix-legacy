@@ -19,22 +19,31 @@ import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { GOOGLE_CLIENT_ID, useGoogleOneTap } from "@/components/auth/google-one-tap";
 import { ChooseAcademyStep, FindAcademyStep } from "@/components/auth/sign-in/academy-steps";
-import { LinkSentStep } from "@/components/auth/sign-in/code-step";
+import { CodeStep } from "@/components/auth/sign-in/code-step";
 import { EmailStep } from "@/components/auth/sign-in/email-step";
 import { FactorStep } from "@/components/auth/sign-in/factor-step";
 import { MethodStep } from "@/components/auth/sign-in/method-step";
-import { afterLookup, methodPlan, type Chosen, type Step } from "@/components/auth/sign-in/model";
+import {
+  afterLookup,
+  codeComplete,
+  codeFailure,
+  methodPlan,
+  type Chosen,
+  type Step,
+} from "@/components/auth/sign-in/model";
 import { PasskeyOffer, passkeyOfferDue } from "@/components/auth/sign-in/passkey-offer";
 import type { CodeStatus } from "@/components/platform";
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { isDesktop } from "@/lib/desktop-env";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
+import { holdsConsoleSession } from "@/lib/session-status";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 import { isNetworkFailure } from "@/lib/network-error";
+import { pendingInvite } from "@/lib/invite-flow";
 import { markUaePassSession } from "@/lib/uae-pass-session";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
 import {
@@ -61,10 +70,10 @@ const DevTools = import.meta.env.DEV
  *                   whether an account exists: every address moves on
  *   2. workspace  → pick one (skipped with exactly one, or when the subdomain /
  *                   `?workspace=` hint names one you belong to)
- *   3. method     → "Email me a link" · password (a normal option, always) · passkey ·
+ *   3. method     → "Email me a link and a code" · password (a normal option, always) · passkey ·
  *                   Google / Apple where configured · UAE PASS where switched on
- *   3b. link sent → "Check your email": the link opens its page, whose button signs in (ACA-2199).
- *                   The typed code (R1-07) is not offered on launch (ACA-2246).
+ *   3b. code      → the emailed six digits (10 minutes, 5 tries, only in this browser), or the
+ *                   link, whose page signs in with a button (ACA-2199). ACA-1259.
  *   4. two-factor → a TOTP or a backup code, when the account has two-step verification on
  *   5. session    → the active tenant comes from the SESSION after a membership check,
  *                   never from the host; then back to `?next=`.
@@ -378,7 +387,10 @@ function WebSignInPage() {
     await enter(target, true);
   }
 
-  /** One email: the sign-in link (its page confirms by a POST, ACA-2199). */
+  /**
+   * One email: the sign-in link (its page confirms by a POST, ACA-2199) and, for an existing
+   * account, the six-digit code that works only in this browser (identity sign-in-code.ts).
+   */
   async function sendCode(target: Chosen<Workspace>) {
     setError(null);
     setAppOnly(null);
@@ -411,6 +423,62 @@ function WebSignInPage() {
       // A token is single use: ask the widget for a new one (a no-op while it is off).
       if (captcha === "on") setTurnstileReset((n) => n + 1);
     }
+  }
+
+  /**
+   * The typed code signs this browser in (the same session as opening the link). Every refusal
+   * reads the same. A signed-in account that holds no console role is signed out again, and only
+   * then does the page say it uses the mobile app. The console then opens with a full load, like
+   * after the link, so its session starts from the new cookie.
+   */
+  async function verifyEmailCode(target: Chosen<Workspace>, value: string) {
+    if (!codeComplete(value) || busy === "verify") return;
+    setBusy("verify");
+    setError(null);
+    setCodeStatus("verifying");
+    try {
+      await identity.signInWithEmailCode({ email: target.email, code: value });
+    } catch (e) {
+      step$("magic_sent", "magic_link", "failure");
+      const kind = codeFailure({
+        rateLimited: isIdentityError(e, "rate_limited"),
+        network: isNetworkFailure(e),
+      });
+      setCodeStatus(kind === "network" ? "idle" : "invalid");
+      setError(
+        t(
+          kind === "network"
+            ? "auth.error.network"
+            : kind === "rate_limited"
+              ? "console.signIn.codeRateLimited"
+              : "console.signIn.codeWrong",
+        ),
+      );
+      setBusy(null);
+      return;
+    }
+    try {
+      const me = await api.me();
+      if (!pendingInvite() && !holdsConsoleSession(me)) {
+        await identity.signOut().catch(() => undefined);
+        setCodeStatus("idle");
+        setCode("");
+        setAppOnly(me.user.firstName);
+        setBusy(null);
+        return;
+      }
+    } catch (e) {
+      // Signed in, but no academy yet: finish sign-up instead of a dead end.
+      if (isApiError(e, "permission_denied")) {
+        window.location.assign("/sign-up?step=academy");
+        return;
+      }
+      // The session exists: the load below shows what is wrong, if anything.
+    }
+    setCodeStatus("valid");
+    clearDeviceStationSignOutNote();
+    step$("magic_sent", "magic_link", "success");
+    window.location.assign(afterSignInUrl(next) ?? next);
   }
 
   async function signInSocial(provider: SocialProvider) {
@@ -568,16 +636,24 @@ function WebSignInPage() {
       workspaces: step.workspaces,
     };
     return frame(
-      <LinkSentStep
+      <CodeStep
         appOnly={appOnly}
+        code={code}
         email={step.email}
         error={error}
         sentAt={step.sentAt}
+        status={codeStatus}
         turnstile={linkTurnstile}
+        onCode={(v) => {
+          setCode(v);
+          setError(null);
+          setCodeStatus("idle");
+        }}
         onResend={() => {
           if (busy !== "code") void sendCode(chosen);
         }}
         onUsePassword={() => backTo({ kind: "method", ...chosen })}
+        onVerify={(v) => void verifyEmailCode(chosen, v)}
       />,
     );
   }

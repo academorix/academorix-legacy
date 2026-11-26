@@ -508,10 +508,11 @@ export const signupOutbox = api(
     const e = devOutboxEntry(normalizeEmail(req.email ?? ""));
     return {
       entry:
-        e && (e.kind === "verify_email" || e.kind === "magic_link")
+        e && e.kind === "verify_email"
           ? { kind: e.kind, url: e.url }
-          : e && e.kind === "operator_sign_in"
-            ? { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
+          : e && (e.kind === "magic_link" || e.kind === "operator_sign_in")
+            ? // A magic link of an existing account carries the typed sign-in code too (ACA-2246).
+              { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
             : null,
     };
   },

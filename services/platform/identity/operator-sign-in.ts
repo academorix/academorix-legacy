@@ -19,6 +19,7 @@ import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
 
 /*
  * Passwordless sign-in to Ops (owner decision 2026-11-13: "link or manual code"; no password in
@@ -629,12 +630,21 @@ export const OPS_REFUSED_PATHS: readonly string[] = [
   "/sign-in/username",
   "/sign-in/phone-number",
   "/sign-in/magic-link",
+  // The console's typed code (sign-in-code.ts): from the Ops origin it would mint a session outside the operator
+  // flow's own protections (the lead's CR3; ACA-1259). Refused whatever the flag says (`OPS_ALWAYS_REFUSED_PATHS`).
+  CODE_SIGN_IN_PATH,
   "/sign-in/social",
   "/sign-up/email",
   "/request-password-reset",
   "/forget-password",
   "/reset-password",
 ];
+
+/**
+ * Of `OPS_REFUSED_PATHS`, the routes closed to the Ops origin even while `identity.operatorSignIn` is off: Ops never
+ * had the console's typed code, so the kill switch gives nothing back by opening it.
+ */
+export const OPS_ALWAYS_REFUSED_PATHS: readonly string[] = [CODE_SIGN_IN_PATH];
 
 /** Pure: whether a Better Auth route is closed to a request from `origin`. */
 export function refusedOnOps(
@@ -789,9 +799,11 @@ export function operatorSignInPlugin(opts: {
         {
           matcher: (ctx) =>
             refusedOnOps(ctx.path, ctx.headers?.get("origin") ?? null, opts.opsOrigin()),
-          handler: createAuthMiddleware(async () => {
-            // Flag off (or unreadable): Ops keeps its password sign-in and reset exactly as before.
-            if (!(await operatorSignInEnabled())) return;
+          handler: createAuthMiddleware(async (ctx) => {
+            // Flag off (or unreadable): Ops keeps its password sign-in and reset exactly as before;
+            // the console's typed code stays closed to it either way.
+            if (!OPS_ALWAYS_REFUSED_PATHS.includes(ctx.path) && !(await operatorSignInEnabled()))
+              return;
             throw new AuthAPIError("FORBIDDEN", {
               code: "OPS_IS_PASSWORDLESS",
               message: "sign in to Ops with a passkey or an email link",

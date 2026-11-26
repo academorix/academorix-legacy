@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { autoPasskeyFallback, gatePlanFor } from "./confirm.ts";
 import { enrolStart, tileState } from "./enrol.ts";
-import { LINK_PATH, linkPlan } from "./passwordless.ts";
+import { LINK_PATH, linkPlan, takeLinkFragment } from "./passwordless.ts";
 import { passkeyFallback } from "./sign-in.ts";
 
 /* ACA-2432: Ops sign-in, second-step set-up and the passkey prompt. */
@@ -60,4 +60,23 @@ test("the emailed link: redeemed only with this tab's verifier, never without a 
   assert.deepEqual(linkPlan("", pending, now), { kind: "none" });
   assert.deepEqual(linkPlan("#t=<script>", pending, now), { kind: "none" });
   assert.equal(LINK_PATH, "/sign-in/link");
+});
+
+test("the link's token leaves the address as the page loads, before the session is read", () => {
+  const calls: string[] = [];
+  const history = {
+    state: { idx: 0 },
+    replaceState: (_s: unknown, _u: string, url: string) => calls.push(url),
+  };
+  const token = "A".repeat(43);
+  assert.equal(
+    takeLinkFragment({ pathname: LINK_PATH, hash: `#t=${token}` }, history),
+    `#t=${token}`,
+  );
+  // The path stays (the page still knows it came from the link); the fragment is gone.
+  assert.deepEqual(calls, [LINK_PATH]);
+  // Anywhere else, or with no fragment, the address is left alone.
+  assert.equal(takeLinkFragment({ pathname: "/tenants", hash: `#t=${token}` }, history), "");
+  assert.equal(takeLinkFragment({ pathname: LINK_PATH, hash: "" }, history), "");
+  assert.deepEqual(calls, [LINK_PATH]);
 });

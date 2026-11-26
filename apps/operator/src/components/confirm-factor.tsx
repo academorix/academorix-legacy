@@ -20,8 +20,10 @@ import { createSubmitGuard } from "@/lib/submit-guard";
  * operator proves one in place instead of setting up another. The server decides: a code goes to
  * `POST /identity/me/step-up`, which verifies it and upgrades this session; a passkey is one real
  * WebAuthn assertion (Better Auth's `/passkey/verify-authentication` checks it against the stored
- * key, offering only this account's passkeys, and the session it makes records the factor). On
- * success the queries are refetched and the gate opens, with no sign-out.
+ * key, and the session it makes records the factor). The options list only this account's
+ * passkeys, so the BROWSER offers only those; the server's check signs in whoever owns the passkey
+ * used, so the list is a convenience, not a control. On success the queries are refetched and the
+ * gate opens, with no sign-out.
  *
  * With a passkey the browser's prompt opens by itself when this shows (ACA-2432). A browser that
  * wants a click first (or a prompt that was closed) leaves the passkey button, with no spinner and

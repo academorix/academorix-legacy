@@ -70,6 +70,22 @@ export const LINK_PATH = "/sign-in/link";
 /** Where the page goes once the link's fragment is read: the plain sign-in address. */
 export const SIGN_IN_PATH = "/sign-in";
 
+/**
+ * Take the emailed link's fragment out of the address before anything else runs (ACA-2432): the
+ * page loads, the session is read, and a failure there (an error screen) must not leave the token
+ * in the address bar or the history. On the link page only; returns the fragment it took ("" when
+ * none). The path stays, so the page still knows it was opened from the link.
+ */
+export function takeLinkFragment(
+  location: { pathname: string; hash: string },
+  history: { state: unknown; replaceState(state: unknown, unused: string, url: string): void },
+): string {
+  if (location.pathname !== LINK_PATH || !location.hash) return "";
+  const hash = location.hash;
+  history.replaceState(history.state, "", LINK_PATH);
+  return hash;
+}
+
 export type LinkPlan =
   /** No usable token in the address: the ordinary sign-in. */
   | { kind: "none" }

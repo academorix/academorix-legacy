@@ -21,7 +21,7 @@ import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
-import { LINK_PATH, SIGN_IN_PATH } from "./lib/passwordless";
+import { LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
@@ -170,6 +170,10 @@ const WEBSITE_ROUTES = [
   },
 ];
 
+// The sign-in email's link token (`/sign-in/link#t=…`) leaves the address bar and the history as
+// the page loads, before the session is read: an error screen there never shows it (ACA-2432).
+const linkFragment = takeLinkFragment(window.location, window.history);
+
 const router = createBrowserRouter([
   {
     element: <Shell />,
@@ -267,7 +271,7 @@ function Shell() {
   if (!session.data)
     // The sign-in email's button lands on /sign-in/link#t=… (`screens/sign-in-link.tsx`).
     return pathname === LINK_PATH ? (
-      <SignInLink end={end} onSignedIn={signedInNow} />
+      <SignInLink end={end} fragment={linkFragment} onSignedIn={signedInNow} />
     ) : (
       <SignIn end={end} onSignedIn={signedInNow} />
     );

@@ -16,9 +16,10 @@ import { SignIn } from "@/screens/sign-in";
 
 /*
  * The sign-in email's button: `<ops>/sign-in/link#t=<token>` (identity operator-sign-in.ts). The
- * token rides in the fragment, which a browser never sends to a server, a log or a Referer. This
- * page reads it once, takes it out of the address and the history at once (`replaceState`), and
- * finishes the sign-in with the verifier this tab kept when it asked: a link opened in another
+ * token rides in the fragment, which a browser never sends to a server, a log or a Referer. The
+ * app takes it out of the address and the history as it loads, before the session is even read
+ * (`takeLinkFragment`, app.tsx); this page uses it once and finishes the sign-in with the
+ * verifier this tab kept when it asked: a link opened in another
  * browser (or a forwarded one) cannot sign anyone in, and the page says to type the code there.
  * The token is never stored, logged or put anywhere else. Anything that is not a usable link
  * shows the ordinary sign-in.
@@ -37,18 +38,26 @@ const REFUSAL_COPY = {
   generic: "ops.signIn.linkRefused",
 } as const satisfies Record<EmailSignInProblem, string>;
 
-export function SignInLink({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () => void }) {
+export function SignInLink({
+  fragment,
+  end,
+  onSignedIn,
+}: {
+  /** The link's fragment, already out of the address (`takeLinkFragment`, app.tsx). */
+  fragment: string;
+  end: SessionEnd;
+  onSignedIn: () => void;
+}) {
   const t = useT();
   const [state, setState] = useState<State>({ kind: "working" });
-  // Once per opened link, React's development double effect included: the token works once,
-  // and the second run would find the address already cleared.
+  // Once per opened link, React's development double effect included: the token works once.
   const started = useRef(false);
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    // Read once; then the token leaves the address bar and the back button before anything else.
-    const plan = linkPlan(window.location.hash, pendingStore.getString(PENDING_KEY), Date.now());
+    const plan = linkPlan(fragment, pendingStore.getString(PENDING_KEY), Date.now());
+    // The address reads as the plain sign-in from here on.
     window.history.replaceState(window.history.state, "", SIGN_IN_PATH);
     if (plan.kind !== "redeem") {
       setState({ kind: "refused", problem: plan.kind === "none" ? "none" : "other_browser" });

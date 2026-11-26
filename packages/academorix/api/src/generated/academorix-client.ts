@@ -772,6 +772,7 @@ export const CONTRACT_METHODS = {
   operatorAcademyAiHealth: { part: "AiCreditsApi", service: "support", endpoint: "GET /support/operator/tenants/:id/ai-health", encore: ["support.operatorAcademyAiHealth"], idempotent: false, resource: null, sensitive: false },
   operatorAcademyInvites: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/academy-invites", encore: ["support.operatorAcademyInvites"], idempotent: false, resource: null, sensitive: false },
   operatorAnnouncement: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/announcement", encore: ["support.operatorAnnouncement"], idempotent: false, resource: null, sensitive: false },
+  operatorAssistant: { part: "AiCreditsApi", service: "support", endpoint: "POST /support/operator/assistant", encore: ["support.operatorAssistant"], idempotent: false, resource: null, sensitive: false },
   operatorChangeHistory: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/change-history", encore: ["support.operatorChangeHistory"], idempotent: false, resource: null, sensitive: false },
   operatorFlags: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/flags", encore: ["support.operatorFlags"], idempotent: false, resource: null, sensitive: false },
   operatorGrants: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/grants", encore: ["support.operatorGrants"], idempotent: false, resource: null, sensitive: false },

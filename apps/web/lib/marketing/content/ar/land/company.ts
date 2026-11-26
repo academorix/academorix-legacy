@@ -3,6 +3,15 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+
+/** The title of the About facts' sport count: "10 رياضات" (the registry's count, Arabic number agreement). */
+function arSports(n: number): string {
+  if (n === 1) return "رياضة واحدة";
+  if (n === 2) return "رياضتان";
+  return n % 100 >= 3 && n % 100 <= 10 ? `${n} رياضات` : `${n} رياضة`;
+}
+
 export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق Academorix حسب الدور",
@@ -268,9 +277,187 @@ export const STRINGS: Record<string, string> = {
     "انتظر دقيقة ثم حاول مرة أخرى. رسالتك محفوظة.",
   "Try again in {time}": "حاول مرة أخرى بعد {time}",
   "Sending your message": "جارٍ إرسال رسالتك",
+  // About as a story (ACA-2336). DRAFT for a native read; the parents' wording waits for the owner.
+  "As parents, we felt it first": "شعرنا بها أولاً لأننا أولياء أمور",
+  "Before Academorix was software, it was something every academy family knows: the message you missed, the pickup you weren't sure about, the payment you couldn't trace. We built the place we wanted as parents, and then for everyone who runs the session.":
+    "قبل أن تصبح Academorix برنامجاً، كانت شيئاً تعرفه كل عائلة في أكاديمية رياضية: رسالة فاتتك، واستلام لم تكن متأكداً منه، ودفعة لم تعرف إن وصلت. بنينا المكان الذي تمنّيناه كأولياء أمور، ثم لكل من يدير الحصة.",
+  "Read the story": "اقرأ القصة",
+  "Our mission, in six chapters": "مهمتنا في ستة فصول",
+  "Front desk and finance": "الاستقبال والمالية",
+  "The problem": "المشكلة",
+  "One academy, five tools and a group chat": "أكاديمية واحدة، وخمس أدوات، ومجموعة دردشة",
+  "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices.":
+    "تُدار الأكاديميات اليوم بجداول بيانات ومجموعات دردشة وروابط دفع متفرقة. وينجح ذلك إلى أن يحدث الخطأ: طفل لم يُستلم في موعده، أو ملاحظة طبية ضاعت، أو فصل كامل من الفواتير غير المدفوعة.",
+  "Before: five places to look": "قبل: خمسة أماكن للبحث",
+  "Group chat": "مجموعة الدردشة",
+  "Is training still on today?": "هل التدريب قائم اليوم؟",
+  "Spreadsheet · Term fees": "جدول البيانات · رسوم الفصل",
+  "Row 48: paid?": "الصف 48: هل دُفع؟",
+  "Who is collecting the U10s?": "من سيستلم فريق تحت 10 سنوات؟",
+  "Payment link": "رابط الدفع",
+  "Did it go through?": "هل تمّت الدفعة؟",
+  "No receipt": "لا إيصال",
+  "Paper form": "نموذج ورقي",
+  "Medical note, filed somewhere": "ملاحظة طبية، محفوظة في مكان ما",
+  "With Academorix: one place": "مع Academorix: مكان واحد",
+  "Today · Thursday": "اليوم · الخميس",
+  "U12 Volleyball, 5:30 pm": "الكرة الطائرة تحت 12 سنة، 17:30",
+  "Hall A": "القاعة A",
+  Confirmed: "مؤكّدة",
+  "Approved people only": "الأشخاص المعتمدون فقط",
+  "Term fees": "رسوم الفصل",
+  "Card payment": "دفع بالبطاقة",
+  "Coach on duty only": "المدرّب المناوب فقط",
+  Protected: "محمية",
+  "Sample academy and data.": "أكاديمية وبيانات نموذجية.",
+  "Why we started": "لماذا بدأنا",
+  "The worry was never the sport": "لم يكن القلق يوماً من الرياضة",
+  "It was everything around it. We knew that side as parents. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.":
+    "بل من كل ما يحيط بها. عرفنا هذا الجانب كأولياء أمور. ووراء كل وليّ أمر قلق مدرّبٌ وموظف استقبال وصاحب أكاديمية يمسكون الطرف الآخر من المشكلة نفسها.",
+  "It was everything around it. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.":
+    "بل من كل ما يحيط بها. ووراء كل وليّ أمر قلق مدرّبٌ وموظف استقبال وصاحب أكاديمية يمسكون الطرف الآخر من المشكلة نفسها.",
+  "So we wrote down the pain of each person at the academy, one seat at a time, and built for it. The six chapters below are that list: the pain, what we built, and where you can see it in the product today.":
+    "لذلك كتبنا وجع كل شخص في الأكاديمية، دوراً بعد دور، وبنينا له. الفصول الستة أدناه هي تلك القائمة: الوجع، وما بنيناه، وأين تراه في المنتج اليوم.",
+  "As parents, we felt this ourselves.": "كأولياء أمور، عشنا هذا بأنفسنا.",
+  "Six seats, six pains": "ستة أدوار، ستة أوجاع",
+  "Each person at the academy carries a different load": "كل شخص في الأكاديمية يحمل عبئاً مختلفاً",
+  "The pain of each seat, what we built for it, and where it shows in the product.":
+    "وجع كل دور، وما بنيناه له، وأين يظهر في المنتج.",
+  "What we built": "ما بنيناه",
+  "Families and guardians": "العائلات وأولياء الأمور",
+  "Where is the session, who is collecting, and did the payment go through?":
+    "أين الحصة؟ من سيستلم طفلي؟ وهل وصلت الدفعة؟",
+  "The answers live in a group chat, a payment link and a paper form, and a parent at work can't check any of them quickly.":
+    "الإجابات موزّعة بين مجموعة دردشة ورابط دفع ونموذج ورقي، ووليّ الأمر في عمله لا يستطيع التحقق من أيٍّ منها بسرعة.",
+  "One free account for all your children: the week, one-tap replies and payments":
+    "حساب مجاني واحد لكل أطفالك: الأسبوع، والردّ بلمسة واحدة، والمدفوعات",
+  "A one-time pickup code for whoever collects, checked at the gate":
+    "رمز استلام لمرة واحدة لمن يستلم الطفل، يُتحقَّق منه عند البوابة",
+  "A log of every staff member who opened your child's data": "سجلّ بكل موظف فتح بيانات طفلك",
+  "The family app on a phone: a notification that Zayd was collected by an approved person, and a one-time pickup code, 731 594, that works once and expires in 3 hours 12 minutes. Sample data.":
+    "تطبيق العائلة على الهاتف: إشعار بأن زيد استلمه شخص معتمد، ورمز استلام لمرة واحدة، 731 594، يعمل مرة واحدة وتنتهي صلاحيته بعد 3 ساعات و12 دقيقة. بيانات نموذجية.",
+  "The family app, with a one-time pickup code. Sample academy and people.":
+    "تطبيق العائلة، مع رمز استلام لمرة واحدة. أكاديمية وأشخاص نموذجيون.",
+  "Collected by an approved person": "استلمه شخص معتمد",
+  "Zayd · Orange belts · 6:05 pm": "زيد · الأحزمة البرتقالية · 18:05",
+  "Pickup code for today": "رمز الاستلام لليوم",
+  "Pickup code 7 3 1 5 9 4": "رمز الاستلام 7 3 1 5 9 4",
+  "Works once": "يعمل مرة واحدة",
+  "Expires in 3 h 12 min": "تنتهي صلاحيته بعد 3 س 12 د",
+  "The register is on paper, the plan is in your head, and the questions arrive during the warm-up":
+    "الحضور على الورق، والخطة في رأسك، والأسئلة تصل أثناء الإحماء",
+  "Coaching time leaks into admin: chasing replies, copying lists, answering the same message twice.":
+    "وقت التدريب يتسرّب إلى الأعمال الإدارية: ملاحقة الردود، ونسخ القوائم، والإجابة عن الرسالة نفسها مرتين.",
+  "A register that works offline and sends once the phone is back online":
+    "سجلّ حضور يعمل دون اتصال ويُرسَل حين يعود الهاتف إلى الإنترنت",
+  "Session plans drawn once in Coach Studio": "خطط الحصص تُرسم مرة واحدة في Coach Studio",
+  "A player card shaped by each sport": "بطاقة لاعب تتشكّل حسب كل رياضة",
+  "The U12 Volleyball register at 5:30 pm in hall A: Layla and Lina present, Hana late, 12 of 14 marked, saved on the phone and waiting to send. Sample data.":
+    "سجل الكرة الطائرة تحت 12 سنة عند 17:30 في القاعة A: ليلى ولينا حاضرتان، وهناء متأخرة، و12 من 14 مسجَّلون، محفوظ على الهاتف وينتظر الإرسال. بيانات نموذجية.",
+  "A coach's register, working offline. Sample academy and people.":
+    "سجلّ حضور المدرّب، يعمل دون اتصال. أكاديمية وأشخاص نموذجيون.",
+  "U12 Volleyball · Hall A": "الكرة الطائرة تحت 12 سنة · القاعة A",
+  "5:30 pm": "17:30",
+  Present: "حضور",
+  Late: "تأخّر",
+  "12 of 14 marked": "12 من 14 مسجَّلون",
+  "Saved on the phone": "محفوظ على الهاتف",
+  "You find out on Friday what went wrong on Monday": "تعرف يوم الجمعة ما الذي تعطّل يوم الاثنين",
+  "An empty slot, a register nobody took, a term of unpaid fees: by the time the spreadsheet shows it, the week has gone.":
+    "موعد شاغر، وسجلّ حضور لم يأخذه أحد، وفصل من الرسوم غير المدفوعة: حين يُظهرها جدول البيانات يكون الأسبوع قد مضى.",
+  "One screen, live from the registers, the front desk and the family app":
+    "شاشة واحدة، مباشرة من سجلات الحضور والاستقبال وتطبيق العائلة",
+  "Every sport and every venue run the same way": "كل رياضة وكل منشأة تُدار بالطريقة نفسها",
+  "Branches, and an organization above them, when you grow": "فروع، ومؤسسة فوقها، حين تكبر",
+  "The console's schedule for Thursday 7 January: Squad swim at 4:30 pm in lane 3 and Orange belts at 5:00 pm in the dojo, registers taken; U12 Volleyball at 5:30 pm in hall A still open. Sample data.":
+    "جدول لوحة التحكم ليوم الخميس 7 يناير: سباحة الفريق عند 16:30 في المسار 3 والأحزمة البرتقالية عند 17:00 في قاعة الدوجو، وقد سُجّل حضورهما؛ والكرة الطائرة تحت 12 سنة عند 17:30 في القاعة A لا يزال سجلها مفتوحاً. بيانات نموذجية.",
+  "The console's day, live from the registers. Sample academy.":
+    "يوم لوحة التحكم، مباشرة من سجلات الحضور. أكاديمية نموذجية.",
+  "console.academorix.com": "console.academorix.com",
+  "Thursday 7 January": "الخميس 7 يناير",
+  "3 registers": "3 سجلات حضور",
+  "4:30 pm · Lane 3": "16:30 · المسار 3",
+  Taken: "سُجّل",
+  "5:00 pm · Dojo": "17:00 · الدوجو",
+  "U12 Volleyball": "الكرة الطائرة تحت 12 سنة",
+  "5:30 pm · Hall A": "17:30 · القاعة A",
+  "Still open": "لا يزال مفتوحاً",
+  "Month end means chasing fees one message at a time":
+    "نهاية الشهر تعني ملاحقة الرسوم رسالةً تلو الأخرى",
+  "Payments arrive by link, by transfer and in cash, and payroll lives in yet another spreadsheet.":
+    "تصل المدفوعات عبر رابط وتحويل ونقداً، والرواتب في جدول بيانات آخر.",
+  "Family invoices in AED, SAR or USD, following each academy's own VAT status":
+    "فواتير العائلات بالدرهم أو الريال أو الدولار، وفق وضع ضريبة القيمة المضافة لكل أكاديمية",
+  "Payroll, with bank and WPS files, from the same records":
+    "الرواتب، مع ملفات البنك وWPS، من السجلات نفسها",
+  "For the front desk": "لموظفي الاستقبال",
+  "Closing time on Thursday: AED 3,375.00 overdue across 11 invoices, with a button to send polite reminders. Below, one invoice of AED 450.00 goes from due, to reminded, to paid. Sample data.":
+    "وقت الإغلاق يوم الخميس: AED 3,375.00 متأخرة عبر 11 فاتورة، مع زر لإرسال تذكيرات لطيفة. وفي الأسفل فاتورة واحدة بقيمة AED 450.00 تنتقل من مستحقة، إلى مُذكَّر بها، إلى مدفوعة. بيانات نموذجية.",
+  "Overdue fees with one reminder button. Sample academy and amounts.":
+    "رسوم متأخرة وزر تذكير واحد. أكاديمية ومبالغ نموذجية.",
+  "Closing time, Thursday": "وقت الإغلاق، الخميس",
+  "{amount} overdue across 11 invoices": "{amount} متأخرة عبر 11 فاتورة",
+  "Send polite reminders": "أرسل تذكيرات لطيفة",
+  "Invoice 0142 · Term 2": "الفاتورة 0142 · الفصل 2",
+  Due: "مستحقة",
+  Reminded: "مُذكَّر بها",
+  "You train all term, and nobody can show you what changed":
+    "تتدرّب طوال الفصل، ولا أحد يريك ما الذي تغيّر",
+  "Progress lives in a coach's memory, so a good term feels the same as a great one.":
+    "التقدّم محفوظ في ذاكرة المدرّب، فيبدو الفصل الجيد مثل الفصل الممتاز.",
+  "A player card laid out for each sport, with assessments and goals":
+    "بطاقة لاعب مصمّمة لكل رياضة، مع التقييمات والأهداف",
+  "Coach notes, shared when the coach chooses": "ملاحظات المدرّب، تُشارَك حين يختار المدرّب",
+  "Free to use, in English, Arabic or Russian": "مجاني الاستخدام، بالإنجليزية أو العربية أو الروسية",
+  "Noura's basketball player card, laid out by the sport, with her ratings on the front and her personal bests on the back. Sample data.":
+    "بطاقة نورة في كرة السلة، مصمّمة حسب الرياضة، تقييماتها على الوجه وأفضل أرقامها الشخصية على الظهر. بيانات نموذجية.",
+  "A player card, shaped by the sport. Sample athlete.":
+    "بطاقة لاعب تتشكّل حسب الرياضة. رياضية نموذجية.",
+  "A concern arrives as a word in the corridor, and nobody is sure who has seen it":
+    "يصل البلاغ كلمةً في الممر، ولا أحد يعرف من اطّلع عليه",
+  "In a chat or an inbox, it can be forwarded, lost or read by the wrong person.":
+    "في دردشة أو بريد وارد، قد يُعاد توجيهه أو يضيع أو يقرؤه الشخص الخطأ.",
+  "Staff, guardians and older athletes raise a concern in two taps":
+    "الموظفون وأولياء الأمور والرياضيون الأكبر سناً يرفعون البلاغ بلمستين",
+  "It goes straight to the Designated Safeguarding Lead and the people they add":
+    "يصل مباشرة إلى مسؤول الحماية المعيَّن والأشخاص الذين يضيفهم",
+  "Every read is logged, and notifications never carry a child's name or detail":
+    "كل اطّلاع مسجَّل، والإشعارات لا تحمل أبداً اسم طفل أو أي تفصيل",
+  "Safety and safeguarding": "السلامة وحماية الأطفال",
+  "How a concern travels: raised in two taps, sent only to the safeguarding lead rota, and the notification says a new concern needs attention with no name or detail. The person who raised it can't read it back, and every read is logged.":
+    "مسار البلاغ: يُرفع بلمستين، ويُرسَل فقط إلى مناوبي مسؤولي الحماية، ويقول الإشعار إن بلاغاً جديداً يحتاج إلى الاهتمام دون اسم أو تفصيل. ولا يستطيع رافع البلاغ قراءته مجدداً، وكل اطّلاع مسجَّل.",
+  "How a concern reaches the right person. No real case shown.":
+    "كيف يصل البلاغ إلى الشخص المناسب. لا تُعرض أي حالة حقيقية.",
+  "Concern raised": "رُفع البلاغ",
+  "Two taps, from the app": "بلمستين، من التطبيق",
+  "Sent to the safeguarding lead rota": "أُرسل إلى مناوبي مسؤولي الحماية",
+  "And the people they add, nobody else": "والأشخاص الذين يضيفونهم، لا أحد غيرهم",
+  "“A new concern needs your attention”": "«بلاغ جديد يحتاج إلى اهتمامك»",
+  "No child's name, no detail": "لا اسم طفل، ولا تفصيل",
+  "The person who raised it can't read it back · every read is logged":
+    "رافع البلاغ لا يستطيع قراءته مجدداً · كل اطّلاع مسجَّل",
+  "What we have built so far": "ما أنجزناه حتى الآن",
+  "Where Academorix stands today": "أين تقف Academorix اليوم",
+  "Building with our first academies in the Gulf.": "نبني المنصة مع أولى أكاديمياتنا في الخليج.",
+  // The sport count is the registry's (../../sport-counts.ts), so the title follows it.
+  [`${REGISTRY_SPORT_COUNT} sports`]: arSports(REGISTRY_SPORT_COUNT),
+  "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.":
+    "مبرمجة في سجل الرياضات، لكلٍّ منها مصطلحاتها. وأي رياضة أخرى تعمل على الملف العام.",
+  "English · العربية · Русский": "English · العربية · Русский",
+  "Web, desktop, phone": "الويب وسطح المكتب والهاتف",
+  QA: "QA",
+  "Four promises shape every screen": "أربعة التزامات تشكّل كل شاشة",
+  Licence: "الرخصة",
+  "RAKEZ licence 47034892": "رخصة راكز رقم 47034892",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Building with our first academies in the Gulf": "الخليج",
+  "As parents, we felt it first": "أولياء أمور",
+  "One academy, five tools and a group chat": "مجموعة دردشة",
+  "The worry was never the sport": "الرياضة",
+  "Each person at the academy carries a different load": "عبئاً مختلفاً",
+  "Where Academorix stands today": "اليوم",
+  "Four promises shape every screen": "كل شاشة",
 };

@@ -516,7 +516,7 @@ function buildFlow(t: Translate, L: Labels, server: ServerErrors, edit: boolean)
               stacksWithSibling: v.stacksWithSibling,
               active: v.active,
               weekdays: v.appliesTo.includes("payg") ? v.paygWeekdays.map(Number) : [],
-              moreRules: hasOtherEligibility(d.existing?.sessionEligibility),
+              moreRules: hasOtherEligibility(d.existing?.sessionEligibility ?? ANY_ELIGIBILITY),
             },
             {
               value:

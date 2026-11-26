@@ -73,5 +73,6 @@
   "apps/web/components/land/kit/provider.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts",
   "apps/web/components/land/kit/motion.tsx": "the landing's animated attendance line, drawn from its values (data)",
   "apps/web/components/land/sections/addons/e-signatures/sign-mark.tsx": "to be replaced by a brand illustration, owed by the design lane",
-  "apps/web/components/land/sections/addons/video-analysis/index.tsx": "to be replaced by a brand illustration, owed by the design lane"
+  "apps/web/components/land/sections/addons/video-analysis/index.tsx": "to be replaced by a brand illustration, owed by the design lane",
+  "apps/web/components/land/sections/home/hero-board-client.tsx": "the captured console screen's small UI glyphs (check, alert, chevron) in the live-shot .ic style, not illustrations"
 }

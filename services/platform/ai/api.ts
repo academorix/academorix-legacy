@@ -28,6 +28,8 @@ import {
 import {
   bedrockModelFrom,
   bedrockModelRefused,
+  bedrockOffered,
+  bedrockOfferRefused,
   bedrockRegionFrom,
   bedrockRegionRefused,
 } from "./bedrock-policy";
@@ -158,7 +160,7 @@ async function providerFlags(): Promise<{
   };
 }
 
-/** The Bedrock Region (`ai.bedrock.region`): eu-north-1 only; anything else is refused. */
+/** The Bedrock Region (`ai.bedrock.region`): an offered Region only (bedrock-policy.ts). */
 async function bedrockRegion(): Promise<string> {
   const value = (await flags.capabilityText({ key: "ai.bedrock.region" })).value;
   const region = bedrockRegionFrom(value);
@@ -196,7 +198,7 @@ export async function routedModel(p: AiProvider, tier: ModelTier): Promise<strin
     ).value;
     id = pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
   }
-  // Bedrock runs GLM-5 only (bedrock-policy.ts): any other id from a flag is refused, never run.
+  // Bedrock runs allow-listed models only (bedrock-policy.ts): any other id is refused, never run.
   if (p === "bedrock" && bedrockModelFrom(id) === null)
     throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockModelRefused(id));
   return id;
@@ -227,6 +229,9 @@ export async function pickProvider(
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
   const model = await routedModel(provider, tier);
   const region = provider === "bedrock" ? await bedrockRegion() : null;
+  // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
+  if (region !== null && !bedrockOffered(model, region))
+    throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockOfferRefused(model, region));
   if (!providerConfigured(provider))
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
@@ -1161,7 +1166,10 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
             features: featureNotes(id),
             // A refused Bedrock model or Region can't be called: say so instead of "Ready".
             modelStatus:
-              id === "bedrock" && (bedrockModelFrom(model) === null || region === null)
+              id === "bedrock" &&
+              (bedrockModelFrom(model) === null ||
+                region === null ||
+                !bedrockOffered(model, region))
                 ? ("not_callable" as const)
                 : await modelStatusOf(id, model),
           };
@@ -1377,13 +1385,16 @@ export interface ModelCheckWire {
  */
 async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResult> {
   const model = await modelIdFor(provider);
-  // Bedrock: GLM-5 in eu-north-1 only; a refused flag value is never called.
+  // Bedrock: an allow-listed model in a Region that offers it; anything refused is never called.
   const region =
     provider === "bedrock"
       ? bedrockRegionFrom((await flags.capabilityText({ key: "ai.bedrock.region" })).value)
       : null;
   let out: ModelCheckResult;
-  if (provider === "bedrock" && (bedrockModelFrom(model) === null || region === null))
+  if (
+    provider === "bedrock" &&
+    (bedrockModelFrom(model) === null || region === null || !bedrockOffered(model, region))
+  )
     out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
   else if (!providerConfigured(provider))
     out = { provider, model, status: "not_configured", httpStatus: 0, errorType: null };

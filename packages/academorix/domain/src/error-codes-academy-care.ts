@@ -283,6 +283,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_keep_reason_under_characters",
   "people_lead_not_found",
   "people_limit_is_1_100",
+  "people_medical_notes_need_medical_staff",
   "people_missing_permission_athletes_enroll",
   "people_missing_permission_athletes_view",
   "people_missing_permission_guardians_manage",

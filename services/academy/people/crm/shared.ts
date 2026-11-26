@@ -571,7 +571,16 @@ export async function registrationViews(
       channel: r.channel,
       status: r.status,
       submittedAt: r.submittedAt.toISOString(),
-      child: { ...r.child },
+      // The note the guardian typed on the form is special category: it goes back to that
+      // guardian, and to staff only with the restricted `medical.profile.read` (never through
+      // `registrations.review` or `leads.manage`, which the desk and branch managers hold).
+      child: {
+        ...r.child,
+        medicalNotes:
+          r.guardian.userId === a.userID || can(a, "medical.profile.read", r.scopePath)
+            ? (r.child.medicalNotes ?? null)
+            : null,
+      },
       athleteId: (r.athleteId as string | null) ?? null,
       guardian: { ...r.guardian },
       sportKey: r.sportKey,

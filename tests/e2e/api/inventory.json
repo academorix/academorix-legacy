@@ -194883,7 +194883,7 @@
     ],
     "name": "ArchiveResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1547"
+   "source": "services/academy/people/athletes.ts:1592"
   },
   {
    "service": "people",
@@ -197605,7 +197605,7 @@
     ],
     "name": "AthleteProfileWire"
    },
-   "source": "services/academy/people/athletes.ts:315"
+   "source": "services/academy/people/athletes.ts:346"
   },
   {
    "service": "people",
@@ -197761,7 +197761,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:993"
+   "source": "services/academy/people/athletes.ts:1037"
   },
   {
    "service": "people",
@@ -197830,7 +197830,7 @@
      "entries"
     ]
    },
-   "source": "services/academy/people/athletes.ts:365"
+   "source": "services/academy/people/athletes.ts:397"
   },
   {
    "service": "people",
@@ -198899,7 +198899,7 @@
     ],
     "name": "AdminAthleteDetailWire"
    },
-   "source": "services/academy/people/athletes.ts:237"
+   "source": "services/academy/people/athletes.ts:267"
   },
   {
    "service": "people",
@@ -199073,7 +199073,7 @@
     ],
     "name": "AthleteWire"
    },
-   "source": "services/academy/people/athletes.ts:792"
+   "source": "services/academy/people/athletes.ts:824"
   },
   {
    "service": "people",
@@ -199172,7 +199172,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1046"
+   "source": "services/academy/people/athletes.ts:1091"
   },
   {
    "service": "people",
@@ -200087,7 +200087,7 @@
     ],
     "name": "ImportResultWire"
    },
-   "source": "services/academy/people/athletes.ts:1181"
+   "source": "services/academy/people/athletes.ts:1226"
   },
   {
    "service": "people",
@@ -201048,7 +201048,7 @@
     ],
     "name": "AdminAthletePageWire"
    },
-   "source": "services/academy/people/athletes.ts:148"
+   "source": "services/academy/people/athletes.ts:151"
   },
   {
    "service": "people",
@@ -201732,7 +201732,7 @@
     ],
     "name": "CreateAthleteResultWire"
    },
-   "source": "services/academy/people/athletes.ts:600"
+   "source": "services/academy/people/athletes.ts:632"
   },
   {
    "service": "people",

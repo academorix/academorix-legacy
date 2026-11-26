@@ -7,7 +7,7 @@ import { authAs } from "../../lib/testing";
 import { auditRecorded } from "../../platform/audit/events";
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, letters, linkFamily, type TestWorld } from "./testing";
 import { timelineOf, type Bundle } from "./views";
 
 /*
@@ -1027,7 +1027,8 @@ describe("athlete's own login (self)", () => {
     expect(staff.guardians.map((g) => g.user.email).every((e) => e !== "")).toBe(true);
     expect(staff.guardians[0]!.communication.channels.length).toBeGreaterThan(0);
     expect(Object.keys(staff.guardians[0]!.consentLog).length).toBeGreaterThan(0);
-    expect(staff.athlete.medicalNotes).toBe("Asthma: inhaler in bag");
+    // Medical notes are not part of "staff": athletes.view (and the owner's "*") never reach them.
+    expect(staff.athlete.medicalNotes).toBeNull();
     expect(staff.documents.length).toBeGreaterThan(0);
   });
 
@@ -1172,6 +1173,150 @@ describe("athlete's own login (self)", () => {
     const full = JSON.stringify(timelineOf(b, "ath_x"));
     for (const w of ["Parents separated", "Private pending reason", "Private status"])
       expect(full).toContain(w);
+  });
+
+  it("athlete medical notes reach medical staff and the family only (ACA-2208), and a read is logged", async () => {
+    const r = await createS({
+      athlete: {
+        firstName: "Rashid",
+        lastName: `Notes${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "male",
+        medicalNotes: "Severe nut allergy: two pens in the bag",
+      },
+    });
+    const id = r.athlete.id;
+    const NOTE = "Severe nut allergy: two pens in the bag";
+    const viewed = vi.spyOn(auditRecorded, "publish");
+    const notesIn = async (as: typeof S.owner) => ({
+      detail: (await people.getAthlete({ id }, { authData: as })).athlete.medicalNotes,
+      profile: (await people.athleteProfile({ id }, { authData: as })).athlete.medicalNotes,
+    });
+    // Everyone who reads the athlete without medical.profile.read: no notes, on either page.
+    for (const [role, as] of [
+      ["front desk", S.frontDesk],
+      ["finance", S.finance],
+      ["branch manager", S.branchManager],
+      ["admin", S.admin],
+      ["owner", S.owner],
+    ] as const) {
+      expect([role, await notesIn(as)]).toEqual([role, { detail: null, profile: null }]);
+    }
+    expect(JSON.stringify(viewed.mock.calls)).not.toContain("record.viewed");
+    // A coach of the team (on duty or not: the on-duty window belongs to the medical card, never
+    // to this free text) reads status words, not the notes.
+    const coach = await people.athleteProfile({ id }, { authData: S.coach });
+    expect([coach.viewer, coach.athlete.medicalNotes]).toEqual(["coach", null]);
+    expect(
+      (await people.getAthlete({ id }, { authData: S.coach })).athlete.medicalNotes,
+    ).toBeNull();
+    // Writing as the desk does not echo the stored notes back.
+    const edited = await people.updateAthlete(
+      {
+        idempotencyKey: idem(),
+        id,
+        patch: { firstName: "Rashed" },
+        expectedVersion: r.athlete.version,
+      } as never,
+      { authData: S.frontDesk },
+    );
+    expect(edited.medicalNotes).toBeNull();
+    // The create answer withholds them from the desk too.
+    expect(r.athlete.medicalNotes).toBeNull();
+    expect(
+      (
+        await people.setAthleteStatus(
+          { idempotencyKey: idem(), id, action: "suspend", reason: "Kit misuse" },
+          { authData: S.owner },
+        )
+      ).medicalNotes,
+    ).toBeNull();
+    await people.setAthleteStatus(
+      { idempotencyKey: idem(), id, action: "reactivate" },
+      { authData: S.owner },
+    );
+    // Naming the notes needs the card's edit permission: the desk (which cannot read them) cannot
+    // overwrite them, and neither can the owner; a caller holding both can.
+    for (const as of [S.frontDesk, S.owner, S.admin])
+      expect(
+        await code(
+          people.updateAthlete(
+            { idempotencyKey: idem(), id, patch: { medicalNotes: "Replaced" } } as never,
+            { authData: as },
+          ),
+        ),
+      ).toBe("permission_denied");
+    const NEW_NOTE = "Updated: carries two pens and an inhaler";
+    const changed = await people.updateAthlete(
+      { idempotencyKey: idem(), id, patch: { medicalNotes: NEW_NOTE } } as never,
+      { authData: S.medicalEditor },
+    );
+    expect(changed.medicalNotes).toBe(NEW_NOTE);
+    // The audit of that change says the field changed, never the text, old or new.
+    const auditText = JSON.stringify(viewed.mock.calls);
+    expect(auditText).toContain("medicalNotes");
+    expect(auditText).not.toContain(NEW_NOTE);
+    expect(auditText).not.toContain(NOTE);
+    viewed.mockClear();
+    // Medical staff and the child's guardian read them; every staff read is logged, on the detail
+    // and on the mobile profile alike, and reaches the family's access log.
+    expect(await notesIn(S.medical)).toEqual({ detail: NEW_NOTE, profile: NEW_NOTE });
+    const logged = viewed.mock.calls.filter((c) =>
+      JSON.stringify(c[0]).includes("record.viewed"),
+    ).length;
+    expect(logged).toBe(2);
+    const guardian = S.guardianAuth(r.guardians[0]!.userId);
+    const family = await people.athleteProfile({ id }, { authData: guardian });
+    expect([family.viewer, family.athlete.medicalNotes]).toEqual(["guardian", NEW_NOTE]);
+    // The family's own read is not a staff read: no further log line.
+    expect(
+      viewed.mock.calls.filter((c) => JSON.stringify(c[0]).includes("record.viewed")).length,
+    ).toBe(logged);
+  });
+
+  it("a staff member who is also the child's guardian keeps the notes of their own child (ACA-2208)", async () => {
+    const NOTE = "Asthma: blue inhaler in the kit bag";
+    const mine = await createS({
+      athlete: {
+        firstName: "Layla",
+        lastName: `Own${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "female",
+        medicalNotes: NOTE,
+      },
+    });
+    const other = await createS({
+      athlete: {
+        firstName: "Omar",
+        lastName: `Other${letters()}`,
+        dateOfBirth: "2017-03-02",
+        gender: "male",
+        medicalNotes: NOTE,
+      },
+    });
+    // The desk and the owner are parents of Layla only.
+    await linkFamily(S.tenantId, S.frontDesk.userID, [mine.athlete.id]);
+    await linkFamily(S.tenantId, S.owner.userID, [mine.athlete.id]);
+    for (const as of [S.frontDesk, S.owner]) {
+      const detail = await people.getAthlete({ id: mine.athlete.id }, { authData: as });
+      const profile = await people.athleteProfile({ id: mine.athlete.id }, { authData: as });
+      expect([detail.athlete.medicalNotes, profile.athlete.medicalNotes]).toEqual([NOTE, NOTE]);
+      // Another child at the same academy stays withheld from the same person.
+      const o = await people.getAthlete({ id: other.athlete.id }, { authData: as });
+      const op = await people.athleteProfile({ id: other.athlete.id }, { authData: as });
+      expect([o.athlete.medicalNotes, op.athlete.medicalNotes]).toEqual([null, null]);
+    }
+    // The desk's write answers keep the parent's own child's notes too.
+    const edited = await people.updateAthlete(
+      {
+        idempotencyKey: idem(),
+        id: mine.athlete.id,
+        patch: { firstName: "Laila" },
+        expectedVersion: mine.athlete.version,
+      } as never,
+      { authData: S.frontDesk },
+    );
+    expect(edited.medicalNotes).toBe(NOTE);
   });
 
   it("a coach's view of a child is unchanged: custody note, contacts, documents, no medical notes", async () => {

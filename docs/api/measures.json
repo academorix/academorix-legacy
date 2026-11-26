@@ -1067,19 +1067,19 @@
    "sourceLines": 19404,
    "testLines": 8737,
    "casts": {
-    "asAny": 0,
+    "asAny": 1,
     "asNever": 407,
     "asUnknownAs": 6
    },
    "ceremony": {
     "apiError": 14,
-    "can": 69,
-    "coded": 240,
+    "can": 72,
+    "coded": 241,
     "defineEndpoint": 0,
     "fromPublicId": 107,
     "guard": 124,
     "idempotent": 61,
-    "recordAudit": 55,
+    "recordAudit": 56,
     "recordSystemAudit": 8,
     "requirePermission": 40,
     "tenantCaller": 108,
@@ -1088,7 +1088,7 @@
    "handlers": {
     "endpoints": 129,
     "median": 51,
-    "p90": 101,
+    "p90": 102,
     "max": 302
    }
   },

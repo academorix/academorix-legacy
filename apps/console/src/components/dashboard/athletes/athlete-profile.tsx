@@ -24,7 +24,7 @@ import {
   validateAthleteDraft,
   WEARABLE_PROVIDERS,
 } from "@academorix/domain";
-import { useTenant } from "@academorix/tenancy";
+import { useCan, useTenant } from "@academorix/tenancy";
 import {
   Archive,
   ArrowRightArrowLeft,
@@ -148,7 +148,9 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const navigate = useNavigate();
   const { tenant } = useTenant();
   const stack = useStackedOverlay();
-  const editFlow = useMemo(() => makeEditFlow(tr), [tr]);
+  // The notes are medical staff's to read and change (the server's answer); others never see the field.
+  const editNotes = useCan("medical.profile.edit", null);
+  const editFlow = useMemo(() => makeEditFlow(tr, editNotes), [tr, editNotes]);
   const update = useUpdateAthlete();
   const [editSession, setEditSession] = useState(0);
   // The athlete as the edit form loaded it: a save sends only what differs from this, with its
@@ -530,7 +532,7 @@ interface EditValues {
   medicalNotes: string;
 }
 
-const makeEditFlow = (t: Translate<AcademorixMessageKey>) =>
+const makeEditFlow = (t: Translate<AcademorixMessageKey>, editNotes: boolean) =>
   defineCreateFlow<EditValues, AdminAthleteDetail>({
     id: "m2.edit-athlete",
     resource: "athletes",
@@ -581,11 +583,15 @@ const makeEditFlow = (t: Translate<AcademorixMessageKey>) =>
               { id: "male", label: t("console.athletes.gender.male") },
             ],
           },
-          {
-            name: "medicalNotes",
-            label: t("console.athletes.field.medicalNotes"),
-            kind: "textarea",
-          },
+          ...(editNotes
+            ? [
+                {
+                  name: "medicalNotes",
+                  label: t("console.athletes.field.medicalNotes"),
+                  kind: "textarea" as const,
+                },
+              ]
+            : []),
         ],
         validate: (v) =>
           mapErrors(

@@ -314,47 +314,156 @@
     min-height: 64px;
   }
 
-  /* ── the press kit's pictures: a part of a screen on a pale tile, cut by its bottom edge ──── */
+  /* ── the press kit's pictures: each in its frame on a pale tile that cuts it, caption under ── */
+  .co-pics {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .co-pics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 900px) {
+    .co-pics {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .co-pic.is-big {
+      grid-column: span 2;
+    }
+  }
   .co-pic {
-    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     min-width: 0;
-    height: 300px;
+  }
+  .co-pic-tile {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    max-height: 220px;
+    padding: 20px 20px 0;
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: color-mix(in oklab, var(--accent-soft) 60%, var(--surface));
   }
-  .co-pic-frame {
-    position: absolute;
-    inset-inline: 24px;
-    top: 24px;
+  @media (min-width: 900px) {
+    .co-pic.is-big .co-pic-tile {
+      max-height: 320px;
+    }
   }
-  .co-pic-frame .ld-shot {
-    margin: 0;
+  .co-pic-screen,
+  .co-pic-tablet {
+    width: 100%;
+    max-width: 560px;
   }
   .co-pic-phone {
-    position: absolute;
-    inset-inline-start: 20px;
-    top: 20px;
-    width: min(344px, calc(100% - 40px));
+    width: 62%;
+    max-width: 230px;
   }
   .co-pic-phone .lk-crop {
     --crop-w: 100% !important;
   }
   .co-pic-cap {
-    position: absolute;
-    inset-inline-start: 12px;
-    bottom: 12px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: calc(100% - 24px);
-    min-height: 26px;
     margin: 0;
-    padding: 4px 10px;
-    border-radius: var(--radius);
-    background: color-mix(in oklch, var(--background) 90%, transparent);
     color: var(--foreground);
-    font: 500 12px / 1.35 var(--font-sans);
+    font: 500 14px / 1.4 var(--font-sans);
+  }
+
+  /* ── the press kit's files: the full kit leads as the night card, the rest follow ── */
+  .co-dl {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .co-dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .co-dl-full {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .co-dl {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .co-dl-full {
+      grid-column: auto;
+      grid-row: span 2;
+    }
+  }
+  .co-dl-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      box-shadow var(--motion-quick) ease-out,
+      transform var(--motion-quick) ease-out;
+  }
+  .co-dl-card:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  .co-dl-card:active {
+    transform: scale(0.97);
+  }
+  .co-dl-card:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-dl-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-block-start: auto;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--separator);
+    font-size: 14px;
+  }
+  .co-dl-full .co-dl-card {
+    padding: 24px;
+    background: var(--night);
+    color: var(--chalk);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--chalk) 14%, transparent);
+  }
+  .co-dl-full .co-dl-card .ld-h4 {
+    font-size: 24px;
+  }
+  .co-dl-full .ld-picto {
+    background: var(--volt);
+  }
+  .co-dl-full.dark .ld-picto svg {
+    color: var(--graphite);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .co-dl-card {
+      transition: none;
+    }
+    .co-dl-card:active {
+      transform: none;
+    }
   }
 
   /* ── the brand guide: colours (ACA-2340). A swatch is the brand's fixed colour in both themes;

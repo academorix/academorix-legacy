@@ -362,6 +362,13 @@ export const STRINGS: Record<string, string> = {
   "The AI mark": "علامة الذكاء الاصطناعي",
   "One mark, in brand lime. Never a sparkle, purple or a glow.":
     "علامة واحدة باللون الليموني. لا نجوم لامعة ولا بنفسجي ولا توهج.",
+  // Press kit pictures, downloads and closing band (ACA-2340).
+  "The full kit": "الحزمة الكاملة",
+  "The logo pack and the product pictures in one file, {files} files in all.":
+    "حزمة الشعارات وصور المنتج في ملف واحد، {files} ملفاً في المجموع.",
+  "Writing a story?": "تكتب قصة؟",
+  "For an interview, a picture or a fact, write to us and a person answers within one working day.":
+    "لمقابلة أو صورة أو معلومة، راسلنا ويرد عليك شخص خلال يوم عمل واحد.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

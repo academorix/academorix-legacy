@@ -3,6 +3,10 @@
  * a value pill, the sample amount formatter and the small product moments a hero tile draws
  * (LandProductOverview, canvas v43). Light, sample data from the invented academy; every word
  * comes from the section's content. Server components.
+ *
+ * A moment answers a press where it is not inside a link (ui.md "Frames", ACA-2302): `live` swaps its
+ * rows, flow, toggles and site button for the working parts of ./moment-live-client, inside the
+ * caller's `MomentRegion`. A hero tile is one link, so its moment stays drawn (the tile answers).
  */
 import {
   ArrowUpFromSquare,
@@ -67,6 +71,7 @@ import { Status } from "../../kit/base";
 import { Roll, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 import { SmartLink } from "../../util/smart-link";
+import { LiveFlow, LiveRows, LiveSite, LiveToggles } from "./moment-live-client";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -196,19 +201,34 @@ function Figure({ text = "" }: { text?: string }) {
  * The drawn moment of a hero tile. `still` draws it without anything that looks pressable (ui.md
  * "Frames": a picture that cannot answer is drawn without controls), for a moment inside a link
  * tile: the site's button is a plain accent bar and a toggle is its state mark (a tick when on, an
- * empty ring when off), never a switch.
+ * empty ring when off), never a switch. `live` (a moment never inside a link: the day's panels, a
+ * bento card) makes it answer a press: rows open their detail, a flow's stages are chosen, toggles
+ * flip and the site's button answers with the note.
  */
 export function Moment({
   moment,
   locale,
   still,
+  live,
 }: {
   moment: PlatformMoment;
   locale: Locale;
   still?: boolean;
+  live?: boolean;
 }) {
   switch (moment.kind) {
     case "rows":
+      if (live)
+        return (
+          <LiveRows
+            rows={moment.rows.map((r) => ({
+              key: r._key ?? r.label,
+              time: r.time,
+              label: r.label,
+              end: <Pill pill={r.end} />,
+            }))}
+          />
+        );
       return (
         <>
           {moment.rows.map((r) => (
@@ -241,6 +261,20 @@ export function Moment({
         </>
       );
     case "flow":
+      if (live)
+        return (
+          <LiveFlow
+            first={Math.max(
+              0,
+              moment.steps.findIndex((s) => s.on),
+            )}
+            steps={moment.steps.map((s) => ({
+              key: s._key ?? s.label,
+              value: s.value,
+              label: s.label,
+            }))}
+          />
+        );
       return (
         <span className="pf-flow">
           {moment.steps.map((s, i) => (
@@ -337,6 +371,7 @@ export function Moment({
         </>
       );
     case "site":
+      if (live && !still) return <LiveSite button={moment.button} />;
       return (
         <span aria-hidden="true" className="pf-site">
           <i />
@@ -381,6 +416,16 @@ export function Moment({
         </span>
       );
     case "toggles":
+      if (live && !still)
+        return (
+          <LiveToggles
+            toggles={moment.toggles.map((t) => ({
+              key: t._key ?? t.label,
+              label: t.label,
+              on: t.on,
+            }))}
+          />
+        );
       return (
         <span className={cn("pf-tog", still && "still")}>
           {moment.toggles.map((t) => (

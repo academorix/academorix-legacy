@@ -707,9 +707,15 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
 
 /**
  * Purposes whose `removeOwnedFiles` reports a failed object deletion instead of logging it and
- * dropping the row (other purposes keep their best-effort removal, unchanged).
+ * dropping the row (other purposes keep their best-effort removal, unchanged): a staff official
+ * photo, and a pickup person's photo (special category; account erasure removes the erased
+ * guardian's own one, so a bucket failure must roll the erasure back for a retry instead of
+ * leaving the photo in the bucket with no row pointing at it — task list 0.17, ACA-826).
  */
-const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set(["staff_official_photo"]);
+const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
+  "staff_official_photo",
+  "pickup_photo",
+]);
 
 /** Remove one object; already gone counts as removed, anything else throws. */
 async function removeObjectStrict(key: string) {

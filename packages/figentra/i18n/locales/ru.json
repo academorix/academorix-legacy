@@ -27845,5 +27845,6 @@
   "error.code.identity_turnstile_failed": "Не удалось подтвердить проверку. Обновите страницу и повторите попытку.",
   "error.code.identity_turnstile_unavailable": "Проверка, защищающая регистрацию, сейчас недоступна. Повторите попытку через несколько минут.",
   "error.code.identity_signup_must_be_json": "Отправьте регистрацию со страницы регистрации Academorix.",
-  "error.code.identity_signup_origin_refused": "Эта регистрация пришла не со страницы Academorix. Откройте страницу регистрации и повторите попытку."
+  "error.code.identity_signup_origin_refused": "Эта регистрация пришла не со страницы Academorix. Откройте страницу регистрации и повторите попытку.",
+  "console.home.needs.action.pay": "Оплатить"
 }

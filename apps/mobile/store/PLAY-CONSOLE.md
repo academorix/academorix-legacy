@@ -158,6 +158,25 @@ no payments, loans, banking or crypto.)
 exist, but they are record-keeping for the academy, not health or medical functionality. If Google
 pushes back, tick "Health and fitness → Medical record management".
 
+## 9a. Child safety standards
+
+Google Play's Child Safety Standards policy asks apps in the Social and Dating categories for a
+declaration; the app is in **Sports**, so Play Console may not show the form. If it does (App content
+→ **Child safety standards**), answer (ACA-971):
+
+- Published standards against child sexual abuse and exploitation (CSAE):
+  `https://academorix.com/legal/child-safety` (public, names CSAE and CSAM, Academorix and Figentra
+  Technologies LLC; a draft for counsel review, so it carries the "Pending legal review" notice).
+- In-app reporting: **Yes**. Press and hold a message → "Report to the safeguarding lead" (and Report
+  on a community post or comment where an academy has the community on).
+- Addressing CSAM: **Yes** (removal, account suspension, reporting to the authorities; §5 of the page).
+- Compliance with child safety laws: **Yes** (§7 of the page).
+- Child safety point of contact: the address in §8 of the page (`legal@academorix.com` until the owner
+  names a dedicated one: change `CHILD_SAFETY_EMAIL` in `apps/web/lib/marketing/content/docs/legal.ts`
+  and the Arabic and Russian sentences that name it).
+
+Owner: confirm the contact, then enter the URL and the contact in Play Console.
+
 ## 10. Store settings
 
 - App category: **Sports** (Apps). Tags: Sports, Education.

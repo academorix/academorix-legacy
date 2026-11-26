@@ -225,6 +225,11 @@ export const MODULE_FLAGS = {
   },
   reports: { label: "Reports & exports", pilot: true },
   frontDesk: { label: "Front desk", pilot: true },
+  workforce: {
+    label: "Workforce (duty rota, swaps, leave, clocking)",
+    pilot: false,
+    note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
+  },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
@@ -234,7 +239,8 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
  * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
- * before. Staging keeps them on (bar `globalIds` / `wearables`) so testers still see them. Each entry
+ * before; `workforce` (server only for now) joins them. Staging keeps them on (bar `globalIds` /
+ * `wearables`) so testers still see them. Each entry
  * here must be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
@@ -258,6 +264,7 @@ export const PILOT_OFF_MODULES = [
   "community",
   "globalIds",
   "identityDocuments",
+  "workforce",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];
@@ -688,6 +695,13 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
+   * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a
+   * hirer's contact details are involved, so it is off everywhere until the owner launches Hire. Off: every
+   * hire-income endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.hireIncome": offEverywhere("Venue income: hire endings, extras and quotes", true),
   /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,

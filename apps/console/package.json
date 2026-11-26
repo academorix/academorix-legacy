@@ -43,6 +43,7 @@
     "@academorix/logic": "workspace:^",
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
+    "@academorix/ui": "workspace:^",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
     "@dnd-kit/utilities": "catalog:",

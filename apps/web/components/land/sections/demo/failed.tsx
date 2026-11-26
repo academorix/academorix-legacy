@@ -109,7 +109,7 @@ export const DemoFailed = forwardRef<
     <section
       ref={ref}
       aria-labelledby={`${formId}-failed`}
-      className="ld-form min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] gap-5! focus:outline-none"
+      className="ld-form min-w-0 scroll-mt-[calc(var(--ld-stack-h,72px)+24px)] gap-5! focus:outline-none"
       tabIndex={-1}
     >
       <div className="flex flex-col gap-1">

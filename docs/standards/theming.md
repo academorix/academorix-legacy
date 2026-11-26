@@ -65,7 +65,7 @@ tests hold them equal. What is not right:
 | 3 | The run time writes `--radius`, `--field-radius`, the field edge and the fonts inline | for a branded academy the console's field edge disappears, and the Arabic font override is likely lost |
 | 4 | The console redefines `--surface-hover`, a variable HeroUI calculates | the name means one thing in HeroUI and another here |
 | 5 | Variables of ours live in an app: `--warning-text`, `--surface-selected`, `--brand-mark`, `--density-*`, `--certificate-*`, `--settings-accent-*` | not available to Ops or mobile; medal colours already differ between web and mobile |
-| 6 | The brand file's `--radius-sm` and `--radius-lg` use Tailwind's token names with fixed values | `rounded-lg` and `var(--radius-lg)` give two different sizes |
+| 6 | The brand file's `--radius-lg` uses Tailwind's token name with a fixed value (`--radius-sm` is now `var(--radius)`, the 2 px corner is `--radius-mark`: ACA-1014) | `rounded-lg` and `var(--radius-lg)` give two different sizes |
 | 7 | Fonts are declared again in the console, Ops, the landing and the Help Centre | four stacks to keep equal |
 | 8 | The same cursor block is copied into five stylesheets | five places to change |
 | 9 | Web and mobile differ: button corner 24px and 8px, card 24px and 12px, a keyline on the primary button only on mobile | one product, two looks |

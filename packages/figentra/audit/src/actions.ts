@@ -139,6 +139,9 @@ export type AuditTargetType =
   | "facility_hire_series"
   // Venue in 3D: a venue's shape (ADR 0058)
   | "venue"
+  // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
+  | "hire_extra"
+  | "hire_quote"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -180,6 +183,13 @@ export type AuditTargetType =
   | "site"
   | "webhook_endpoint"
   | "form_definition"
+  // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
+  | "workforce_shift"
+  | "workforce_swap"
+  | "workforce_availability"
+  | "workforce_leave"
+  | "workforce_leave_balance"
+  | "workforce_clock"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -303,6 +313,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
   venue: "Venue",
+  hire_extra: "Hire extra",
+  hire_quote: "Hire quote",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -336,6 +348,12 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   site: "Website",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
+  workforce_shift: "Duty shift",
+  workforce_swap: "Shift swap",
+  workforce_availability: "Availability",
+  workforce_leave: "Leave request",
+  workforce_leave_balance: "Leave entitlement",
+  workforce_clock: "Clock event",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -1332,6 +1350,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
+  "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
+  "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),
+  "hire.extra_created": a("Hire extra added", "facilities", "hire_extra", "create"),
+  "hire.extra_updated": a("Hire extra changed", "facilities", "hire_extra", "update"),
+  "hire.extra_switched": a("Hire extra switched on or off", "facilities", "hire_extra", "update"),
+  "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
+  "hire.quote_status": a(
+    "Hire quote status changed",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.quote_replaced": a(
+    "Hire quote replaced by a new version",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
   // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
   "venue.draft_suggested": a(
     "Venue plan draft suggested by the Assistant",
@@ -2218,6 +2257,52 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "delete",
   ),
   "form_definition.assigned": a("Form use changed", "settings", "form_definition", "update"),
+  // Workforce (services/academy/workforce): ids, states, kinds, flags and counts only. Never a
+  // coordinate, a note's text or a leave reason.
+  "workforce_shift.created": a("Duty shift created", "scheduling", "workforce_shift", "create"),
+  "workforce_shift.assigned": a("Duty shift assigned", "scheduling", "workforce_shift", "update"),
+  "workforce_shift.confirmed": a(
+    "Duty shift confirmed",
+    "scheduling",
+    "workforce_shift",
+    "transition",
+  ),
+  "workforce_shift.cancelled": a(
+    "Duty shift cancelled",
+    "scheduling",
+    "workforce_shift",
+    "transition",
+  ),
+  "workforce_swap.asked": a("Shift swap asked", "scheduling", "workforce_swap", "create"),
+  "workforce_swap.accepted": a("Shift swap accepted", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.declined": a("Shift swap declined", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.cancelled": a(
+    "Shift swap cancelled",
+    "scheduling",
+    "workforce_swap",
+    "transition",
+  ),
+  "workforce_swap.approved": a("Shift swap approved", "scheduling", "workforce_swap", "transition"),
+  "workforce_swap.rejected": a("Shift swap rejected", "scheduling", "workforce_swap", "transition"),
+  "workforce_availability.saved": a(
+    "Availability saved",
+    "scheduling",
+    "workforce_availability",
+    "update",
+  ),
+  "workforce_leave.requested": a("Leave requested", "scheduling", "workforce_leave", "create"),
+  "workforce_leave.approved": a("Leave approved", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave.declined": a("Leave declined", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave.cancelled": a("Leave cancelled", "scheduling", "workforce_leave", "transition"),
+  "workforce_leave_balance.set": a(
+    "Leave entitlement set",
+    "scheduling",
+    "workforce_leave_balance",
+    "update",
+  ),
+  "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
+  // A member's account erased: their link on workforce records cleared (ids and counts only).
+  "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

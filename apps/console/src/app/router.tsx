@@ -483,6 +483,7 @@ const Goals = named(development, "GoalsView");
 const Progress = named(development, "ProgressView");
 const AthleteProgress = named(development, "AthleteProgressRoute");
 const Assessments = named(development, "AssessmentsView");
+const CoachNotes = named(development, "CoachNotesView");
 const DevelopmentOverview = named(development, "DevelopmentOverviewView");
 const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const Gradings = named(development, "GradingsView");
@@ -1070,6 +1071,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.assessments", <Assessments />),
             children: [{ path: ":athleteId", element: <AthleteAssessments /> }],
           },
+          { path: "development/notes", element: page("nav.item.coach-notes", <CoachNotes />) },
           {
             path: "development/drills",
             element: (

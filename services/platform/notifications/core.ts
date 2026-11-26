@@ -2208,7 +2208,7 @@ export function digestText(
 export async function sendDigests(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
   let afterCommit = null as (() => Promise<void>) | null;
-  const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+  const digests = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     // Locked (ACA-2211): a member erasure that cancels these rows first is waited for and its
     // rows drop out; one that comes later waits for this send and then clears what it wrote.
     const due = await em.find(
@@ -2331,7 +2331,7 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
   });
   // Committed: the notices a digest's send handed on (ACA-2272).
   if (afterCommit) await afterCommit();
-  return sent;
+  return digests;
 }
 
 export async function knownTenants(): Promise<string[]> {

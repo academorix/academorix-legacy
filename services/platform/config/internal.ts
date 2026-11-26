@@ -17,11 +17,7 @@ import { community, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import {
-  OPERATOR_REASON_MAX_BOUNDS,
-  OPERATOR_REASON_MIN,
-  validOperatorReason,
-} from "../../lib/operator-authority";
+import { reasonRule, validOperatorReason } from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -305,13 +301,29 @@ export const listFlagOverrides = api(
     }),
 );
 
+/*
+ * The operator's reason on the two platform writes below. Their only caller is the support
+ * service's Ops endpoints (`setOperatorRelease` in support/ops-platform.ts calls
+ * `setReleasePolicy`; `setAnnouncement` in support/operator-console.ts calls `setPlatformStatus`),
+ * which read the live platform rule `ops.reason.minLength` / `.maxLength` (support
+ * `operatorReasonRule`) and send it with the request. Config applies the same rule again rather
+ * than reading the Settings Service itself (settings already calls config). `reasonRule`
+ * re-applies the bounds, so a rule sent here never takes the shortest reason below 10; a call
+ * without one gets the defaults, 10–500.
+ */
+function callerReasonRule(req: { reasonRule?: { min: number; max: number } }) {
+  return reasonRule(req.reasonRule?.min, req.reasonRule?.max);
+}
+
 export interface ReleasePolicyRequest extends Idem {
   platform: ConfigPlatform;
   minimumVersion: string;
   forceUpdateBelow: string;
   updateUrl: string | null;
-  /** Why (10–500 characters): kept in `platform_change_history`. */
+  /** Why (the live operator reason rule, 10–500 by default): kept in `platform_change_history`. */
   reason: string;
+  /** The live `ops.reason.*` rule the caller checked `reason` against (see `callerReasonRule`). */
+  reasonRule?: { min: number; max: number };
 }
 
 export const setReleasePolicy = api(
@@ -321,13 +333,7 @@ export const setReleasePolicy = api(
   ): Promise<{ policy: ReleasePolicy; before: ReleasePolicy | null }> =>
     guard(async () => {
       const a = operator();
-      // These internal endpoints are reached through the Settings Service, which has already
-      // applied the live platform rule (`ops.reason.*`); here only the widest rule that rule can
-      // ever be is applied, so a raised or extended rule is never refused a second time.
-      const reason = validOperatorReason(req.reason, {
-        min: OPERATOR_REASON_MIN,
-        max: OPERATOR_REASON_MAX_BOUNDS.max,
-      });
+      const reason = validOperatorReason(req.reason, callerReasonRule(req));
       if (!isPlatform(req.platform))
         throw coded.invalidArgument("config_unknown_platform", "unknown platform");
       if (!isVersion(req.minimumVersion) || !isVersion(req.forceUpdateBelow))
@@ -370,8 +376,10 @@ export interface PlatformStatusRequest extends Idem {
   state: "operational" | "maintenance";
   message: string | null;
   until: string | null;
-  /** Why (10–500 characters): kept in `platform_change_history`. */
+  /** Why (the live operator reason rule, 10–500 by default): kept in `platform_change_history`. */
   reason: string;
+  /** The live `ops.reason.*` rule the caller checked `reason` against (see `callerReasonRule`). */
+  reasonRule?: { min: number; max: number };
 }
 
 export const setPlatformStatus = api(
@@ -381,13 +389,7 @@ export const setPlatformStatus = api(
   ): Promise<{ status: PlatformStatus; before: PlatformStatus | null }> =>
     guard(async () => {
       const a = operator();
-      // These internal endpoints are reached through the Settings Service, which has already
-      // applied the live platform rule (`ops.reason.*`); here only the widest rule that rule can
-      // ever be is applied, so a raised or extended rule is never refused a second time.
-      const reason = validOperatorReason(req.reason, {
-        min: OPERATOR_REASON_MIN,
-        max: OPERATOR_REASON_MAX_BOUNDS.max,
-      });
+      const reason = validOperatorReason(req.reason, callerReasonRule(req));
       if (req.state !== "operational" && req.state !== "maintenance")
         throw coded.invalidArgument(
           "config_state_must_be_operational_or_maintenance",

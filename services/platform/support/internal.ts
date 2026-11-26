@@ -26,8 +26,8 @@ import {
   requireOperatorFlag,
   rootPathOf,
   selfLockout,
-  validReason,
 } from "./policy";
+import { operatorReason } from "./settings-read";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 
@@ -329,7 +329,7 @@ export async function rosterAdd(
 ): Promise<{ userId: string; capabilities: string[] }> {
   fromPublicId("user", req.userId);
   const capabilities = validCapabilities(req.capabilities);
-  const reason = validReason(req.reason);
+  const reason = await operatorReason(req.reason);
   if (by && selfLockout(by, req.userId, capabilities))
     throw coded.failedPrecondition(
       "support_you_cannot_remove_roster_from_yourself",
@@ -370,7 +370,7 @@ export async function rosterRemove(
   by: string | null,
   req: RosterChange,
 ): Promise<{ removed: boolean }> {
-  const reason = validReason(req.reason);
+  const reason = await operatorReason(req.reason);
   if (by && selfLockout(by, req.userId, null))
     throw coded.failedPrecondition(
       "support_you_cannot_remove_yourself_from_roster",

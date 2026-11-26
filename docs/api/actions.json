@@ -21086,8 +21086,8 @@
    },
    "input": {
     "type": "PlatformStatusRequest",
-    "fields": 5,
-    "hash": "cb41b629e6d3"
+    "fields": 6,
+    "hash": "ea4edeec45e7"
    },
    "output": {
     "type": null,
@@ -21128,8 +21128,8 @@
    },
    "input": {
     "type": "ReleasePolicyRequest",
-    "fields": 6,
-    "hash": "09af8254216e"
+    "fields": 7,
+    "hash": "52f0bcf049d2"
    },
    "output": {
     "type": null,

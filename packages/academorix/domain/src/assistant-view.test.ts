@@ -415,4 +415,34 @@ describe("the refusal list reads Arabic too (lead F68)", () => {
     expect(isSensitiveAssistantText("Omar – injury update")).toBe(true);
     expect(isSensitiveAssistantText("Casey and Showcase")).toBe(false);
   });
+
+  it("a long run of Arabic prefix letters cannot stall the gate (the pattern is bounded, check-2 must-fix)", () => {
+    const timed = (text: string) => {
+      const started = performance.now();
+      const hit = isSensitiveAssistantText(text);
+      return { hit, ms: performance.now() - started };
+    };
+    // Before the bound, 42 "ل" then a letter that does not match took about 39 seconds.
+    for (const run of [
+      "ل".repeat(42) + "x",
+      "ل".repeat(60) + "x",
+      "ول".repeat(40) + "ز",
+      "ب".repeat(500) + "ز",
+    ]) {
+      const { hit, ms } = timed(run);
+      expect(hit).toBe(false);
+      expect(ms, run.slice(0, 8)).toBeLessThan(50);
+    }
+    // A long ordinary Arabic text is read in linear time, and a listed word at its end is still found.
+    const long = "ذهبنا إلى الملعب اليوم ".repeat(1500);
+    const plain = timed(long);
+    expect(plain.hit).toBe(false);
+    expect(plain.ms).toBeLessThan(500);
+    expect(isSensitiveAssistantText(`${long} عن الإصابات`)).toBe(true);
+  });
+
+  it("two or three stacked prefixes still read as the word (the bound does not lose real forms)", () => {
+    for (const w of ["وبالإصابات", "وللطبيب", "فبالمستشفى", "والإصابة"])
+      expect(isSensitiveAssistantText(`عن ${w} اليوم`), w).toBe(true);
+  });
 });

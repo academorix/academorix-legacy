@@ -336,12 +336,14 @@ export function normaliseArabic(text: string): string {
 const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F]/;
 
 /**
- * Ordinary Arabic prefixes (and, so, with, for, like, the) and suffixes: a plural or dual ending (ات ون
+ * Ordinary Arabic prefixes (and, so, with, for, like, the) and suffixes (the prefixes are BOUNDED at four: the
+ * alternatives overlap, so an unbounded run of them backtracks exponentially on text that then fails to match;
+ * a real word stacks at most two or three, "وبالإصابات" is و + بال): a plural or dual ending (ات ون
  * ين ان) and then a pronoun or ending, each optional, so "إصاباتهم" (their injuries) and "بلاغاتها" (her
  * reports) read like "إصابات" and "إصابتهم".
  */
 const AR_PREFIX =
-  "(?:\u0648\u0627\u0644|\u0628\u0627\u0644|\u0641\u0627\u0644|\u0643\u0627\u0644|\u0644\u0644|\u0627\u0644|\u0648|\u0641|\u0628|\u0644|\u0643)*";
+  "(?:\u0648\u0627\u0644|\u0628\u0627\u0644|\u0641\u0627\u0644|\u0643\u0627\u0644|\u0644\u0644|\u0627\u0644|\u0648|\u0641|\u0628|\u0644|\u0643){0,4}";
 const AR_SUFFIX =
   "(?:\u0627\u062A|\u0648\u0646|\u064A\u0646|\u0627\u0646)?(?:\u062A\u0647\u0627|\u062A\u0647\u0645|\u062A\u0643\u0645|\u062A\u0646\u0627|\u062A\u0643|\u062A\u064A|\u0647\u0627|\u0647\u0645|\u0647\u0646|\u0643\u0645|\u0646\u0627|\u0647|\u0643|\u064A|\u0627|\u062A)?";
 

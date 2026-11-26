@@ -876,6 +876,32 @@ export function validateDeclaration(d, ctx) {
       if (names.has(e.name)) no("G5", `${p}.name`, `two endpoints are called ${e.name}`);
       names.set(e.name, i);
     }
+    // `permission: "none"`: no caller at all. It belongs to an internal endpoint with no session
+    // (`expose: false`, `auth` false or absent: a cron target) and nothing in it can be decided without a
+    // caller: no prepare, before, afterCommit or finish (they take the caller), no meta (the app gate and
+    // the input check sit after the permission), and for a write no key and no audit line.
+    if (e.permission === "none") {
+      if (!isObj(e.http) || e.http.expose !== false || e.http.auth === true)
+        no(
+          "G4",
+          `${p}.permission`,
+          `${label}: permission "none" (no caller) is for an internal endpoint: http.expose false with auth false or absent`,
+        );
+      for (const k of ["prepare", "before", "afterCommit", "finish", "meta"])
+        if (e[k] !== undefined)
+          no("G4", `${p}.${k}`, `${label}: permission "none" has no caller, so ${k} is refused`);
+      if (e.kind === "action" && (e.idempotency !== null || e.audit !== null))
+        no(
+          "G1",
+          `${p}.permission`,
+          `${label}: a write with permission "none" has idempotency: null and audit: null (no caller to key or to record)`,
+        );
+    } else if (isObj(e.http) && e.http.expose === false && e.http.auth !== true)
+      no(
+        "G4",
+        `${p}.http`,
+        `${label}: an internal endpoint with no session (auth false or absent) has no caller: declare permission: "none", or auth: true`,
+      );
     // kind rules (G1, G2)
     const perm = e.permission;
     const keyOk = isObj(perm) && isStr(perm.key);
@@ -948,11 +974,11 @@ export function validateDeclaration(d, ctx) {
       const noKey = e.idempotency === null;
       if (!noKey) hasKeyed = true;
       // "member": no check before the replay; the rule stays in the handler (it reads the row).
-      if (!keyOk && perm !== "member")
+      if (!keyOk && perm !== "member" && perm !== "none")
         no(
           "G1",
           `${p}.permission`,
-          `${label}: a write must have permission.key (a permission) or "member" (the rule is in the handler)`,
+          `${label}: a write must have permission.key (a permission), "member" (the rule is in the handler) or "none" (no caller: an internal endpoint)`,
         );
       if (noKey) {
         if (e.audit !== null)
@@ -1059,11 +1085,11 @@ export function validateDeclaration(d, ctx) {
           `${label}: a write's request must include Idem (the Idempotency-Key header), be one imported interface that declares idempotencyKey: Header<"Idempotency-Key">, or be a type literal that declares it (optional or not); a key that is a plain body field is declared with idempotency.key: "body"`,
         );
     } else {
-      if (!(keyOk || perm === "member"))
+      if (!(keyOk || perm === "member" || perm === "none"))
         no(
           "shape",
           `${p}.permission`,
-          `${label}: a query has permission { key, scope: null } or "member"`,
+          `${label}: a query has permission { key, scope: null }, "member" or "none" (no caller: an internal endpoint)`,
         );
       // `postReason`: a read whose request travels in a body (a filter object): POST, with the
       // reason written down. It changes nothing in the wrapper; it only lifts the G2 refusal.

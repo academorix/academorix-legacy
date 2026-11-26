@@ -199,12 +199,13 @@ export function api(d, id) {
   const im = imports();
   im.add("encore.dev/api", "api");
   im.add(`${lib}errors`, "guard");
-  im.add(`${lib}authz`, "tenantCaller");
-  // a service whose every read is `db: false` and that has no write opens no transaction at all
-  if (d.endpoints.some(usesDb)) {
+  if (d.endpoints.some((e) => !noCaller(e))) im.add(`${lib}authz`, "tenantCaller");
+  // a service whose every read is `db: false` and that has no write opens no transaction at all; an
+  // endpoint with no caller opens `withGlobal` (no tenant is set), the others `withTenant` unless global
+  if (d.endpoints.some((e) => usesDb(e) && !noCaller(e)))
     im.add("@academorix/db", isGlobal(d) ? "withGlobal" : "withTenant");
-    im.add("./orm", "getOrm");
-  }
+  if (d.endpoints.some((e) => usesDb(e) && noCaller(e))) im.add("@academorix/db", "withGlobal");
+  if (d.endpoints.some(usesDb)) im.add("./orm", "getOrm");
   if (d.gate) im.add(d.gate.file, d.gate.export);
   if (d.endpoints.some((e) => anyGranted(e) || orKeys(e).length)) {
     im.add(`${lib}authz`, "can");
@@ -215,7 +216,7 @@ export function api(d, id) {
   if (idemAlias || texts.some((t) => /\bHeader\b/.test(t)))
     im.add("encore.dev/api", "Header", { type: true });
   if (texts.some((t) => /\bQuery\b/.test(t))) im.add("encore.dev/api", "Query", { type: true });
-  if (d.endpoints.some((e) => e.permission !== "member" && !anyGranted(e) && !orKeys(e).length))
+  if (d.endpoints.some((e) => hasPermissionKey(e) && !anyGranted(e) && !orKeys(e).length))
     im.add(`${lib}authz`, "requirePermission");
   // a write with no key (`idempotency: null`) needs no replay, no keyspace
   if (d.endpoints.some((e) => e.kind === "action" && e.idempotency !== null)) {
@@ -261,7 +262,11 @@ export function api(d, id) {
 /** `database.access: "global"`: no tenant is set; the wrapper opens `withGlobal(orm, ...)`. */
 const isGlobal = (d) => d.database?.access === "global";
 /** `permission.scope: "anyGranted"`: the permission is held on any granted path, own stable code. */
-const anyGranted = (e) => e.permission !== "member" && e.permission.scope === SCOPE_ANY_GRANTED;
+const anyGranted = (e) => hasPermissionKey(e) && e.permission.scope === SCOPE_ANY_GRANTED;
+/** `permission: "none"`: no caller at all (an internal endpoint or a cron target, `expose: false`, no session). */
+const noCaller = (e) => e.permission === "none";
+/** A permission with a key (not the literals "member" and "none"). */
+const hasPermissionKey = (e) => typeof e.permission === "object" && e.permission !== null;
 /** The service's own code for it: `<service>_missing_permission_<key>`, dots and dashes as `_`. */
 const anyGrantedCode = (d, key) =>
   `${d.name.replace(/-/g, "_")}_missing_permission_${key.replace(/\./g, "_")}`;
@@ -269,10 +274,10 @@ const anyGrantedCode = (d, key) =>
 /** `db: false` (a read): the handler opens no transaction, the wrapper no `getOrm()` / `withTenant`. */
 const usesDb = (e) => e.db !== false;
 /** `permission.or`: the other keys that are enough besides `permission.key` (a read open to two roles). */
-const orKeys = (e) => (e.permission !== "member" ? (e.permission.or ?? []) : []);
+const orKeys = (e) => (hasPermissionKey(e) ? (e.permission.or ?? []) : []);
 
 /** The scope helper of an endpoint's permission (`{ from }`), or null (scope null, or "member"). */
-const scopeOf = (e) => (e.permission !== "member" ? (e.permission.scope?.from ?? null) : null);
+const scopeOf = (e) => (hasPermissionKey(e) ? (e.permission.scope?.from ?? null) : null);
 
 /** `revoke:{req.id}` -> the template literal `revoke:${req.id}`; a plain op stays a string literal. */
 const opExpr = (op) => (op.includes("{") ? `\`${op.replace(OP_PLACEHOLDER, "${$1}")}\`` : q(op));
@@ -293,6 +298,18 @@ function endpoint(e, d) {
   const lines = [];
   // the gate answers before the session is read (a switched-off service says so to everyone)
   if (d.gate) lines.push(`${d.gate.export}();`);
+  if (noCaller(e)) {
+    // no session, no tenant, no permission, no key, no audit (the declaration refuses all of them): the
+    // handler gets `{ em }` from one global transaction, or `{}` when it opens no transaction (`db: false`)
+    if (e.db === false)
+      lines.push(`return ${e.handler.export}({}${e.request === null ? "" : ", req"});`);
+    else
+      lines.push(
+        `const orm = await getOrm();`,
+        `return withGlobal(orm, (em) => ${e.handler.export}({ em }${e.request === null ? "" : ", req"}));`,
+      );
+    return endpointText(e, options, param, lines);
+  }
   lines.push(`const a = tenantCaller();`);
   const scope = scopeOf(e);
   const preparedFirst = e.prepare?.phase === "beforePermission";
@@ -313,7 +330,7 @@ function endpoint(e, d) {
     lines.push(
       `if (${[e.permission.key, ...or].map((k) => `!can(a, ${q(k)}, null)`).join(" && ")}) throw coded.permissionDenied(${q(anyGrantedCode(d, e.permission.key))}, ${q(`missing permission ${e.permission.key}`)});`,
     );
-  else if (e.permission !== "member")
+  else if (hasPermissionKey(e))
     lines.push(`requirePermission(a, ${q(e.permission.key)}, ${scope ? "scope" : "null"});`);
   // the handler's extra arguments, in this order, each only when declared: prepare, then before
   const extra = `${e.prepare ? ", prepared" : ""}${e.before ? ", early" : ""}`;
@@ -398,6 +415,11 @@ function endpoint(e, d) {
   },
 );`);
   }
+  return endpointText(e, options, param, lines);
+}
+
+/** The exported `api()` of an endpoint: its doc, the options, the guard around the body lines. */
+function endpointText(e, options, param, lines) {
   const body = lines.join("\n");
   return `${e.doc === null ? "" : `${docComment(e.doc)}\n`}export const ${e.name} = api(
   ${options},

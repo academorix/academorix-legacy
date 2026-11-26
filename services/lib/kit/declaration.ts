@@ -160,8 +160,8 @@ interface LegacyEndpointBase {
 /** The inline format: a read, `(ctx, req?) => Promise<Res>`. No idempotency, no audit. */
 export interface LegacyQueryDeclaration extends LegacyEndpointBase {
   kind: "query";
-  /** A permission, or "member" for any member of the tenant. */
-  permission: PermissionDeclaration | "member";
+  /** A permission, "member" for any member of the tenant, or "none": no caller (an internal endpoint with no session). */
+  permission: PermissionDeclaration | "member" | "none";
   /**
    * A read that is a POST because its request is a body (a filter object): the one sentence that says
    * why. Only with `http.method: "POST"` (a POST read without it, and a PUT / PATCH / DELETE read, are
@@ -231,7 +231,7 @@ export type LegacyActionDeclaration = LegacyActionBase & ActionRecording;
 interface LegacyActionBase extends LegacyEndpointBase {
   kind: "action";
   /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
-  permission: PermissionDeclaration | "member";
+  permission: PermissionDeclaration | "member" | "none";
   /**
    * `false`: the write opens no transaction (it queues a job through another service and touches
    * no row of its own); the wrapper writes no `getOrm()` and no `withTenant`, and the handler is
@@ -311,8 +311,8 @@ interface EndpointFileBase {
 
 /** A read, in its own `<name>.query.ts`: `(ctx, req?) => Promise<Res>`. */
 export interface QueryFile extends EndpointFileBase {
-  /** A permission, or "member" for any member of the tenant. */
-  permission: PermissionDeclaration | "member";
+  /** A permission, "member" for any member of the tenant, or "none": no caller (an internal endpoint with no session). */
+  permission: PermissionDeclaration | "member" | "none";
   /** Runs after the permission check and before the transaction; its answer is the handler's third argument. */
   prepare?: PrepareDeclaration;
   /** Runs after the transaction has closed, outside it (see `LegacyQueryDeclaration.finish`). */
@@ -333,7 +333,7 @@ export type ActionFile = ActionFileBase & ActionRecording;
 
 interface ActionFileBase extends EndpointFileBase {
   /** "member": no check before the replay; the rule stays in the handler (it reads the row). */
-  permission: PermissionDeclaration | "member";
+  permission: PermissionDeclaration | "member" | "none";
   /** Runs after the permission check and before the replay (see `LegacyActionDeclaration.prepare`). */
   prepare?: PrepareDeclaration;
   /** Runs inside the replay, first, before `getOrm` (a call to another service). */

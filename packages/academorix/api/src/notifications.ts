@@ -265,6 +265,8 @@ export interface DeliveryLogQuery {
   status?: DeliveryStatus;
   channel?: NotificationChannel;
   category?: NotificationCategory;
+  /** One announcement's sends only; the totals then count that announcement's sends (ACA-2134). */
+  announcementId?: string;
   /** Recipient name or title contains. */
   q?: string;
   cursor?: string;

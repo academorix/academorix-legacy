@@ -610,6 +610,13 @@ const hi: Table = {
     eyebrow: "गोपनीयता",
     body: "आपके कहे अनुसार आपका Academorix खाता और निजी विवरण मिटा दिए गए हैं। जो रिकॉर्ड अकादमी को रखने ज़रूरी हैं (उपस्थिति, इनवॉइस), वे आपके नाम के बिना बने रहते हैं।",
   },
+  erasure_certificate_issued: {
+    subject: "आपकी अकादमी का डेटा मिटाने का प्रमाणपत्र",
+    eyebrow: "गोपनीयता",
+    body: "हर सेवा ने आपकी अकादमी का डेटा मिटाए जाने की सूचना दे दी है। प्रमाणपत्र में तारीख़ें, हर सेवा की रसीद और उनकी कानूनी अवधि तक रखे गए रिकॉर्ड दिए गए हैं। लिंक 7 दिन तक काम करता है; प्रमाणपत्र नीचे दी गई तारीख़ तक रखा जाता है, फिर हटा दिया जाता है।",
+    detailLabel: "इस तारीख़ तक रखा जाएगा",
+    cta: "प्रमाणपत्र डाउनलोड करें",
+  },
   role_granted: {
     subject: "आपको एक्सेस दिया गया है",
     eyebrow: "एक्सेस",
@@ -743,6 +750,13 @@ const ur: Table = {
     subject: "آپ کا اکاؤنٹ مٹا دیا گیا",
     eyebrow: "رازداری",
     body: "آپ کی درخواست کے مطابق آپ کا Academorix اکاؤنٹ اور ذاتی تفصیلات مٹا دی گئیں۔ جو ریکارڈ اکیڈمی کو رکھنے ضروری ہیں (حاضری، انوائس) وہ آپ کے نام کے بغیر رہتے ہیں۔",
+  },
+  erasure_certificate_issued: {
+    subject: "آپ کی اکیڈمی کے ڈیٹا کو مٹانے کا سرٹیفکیٹ",
+    eyebrow: "رازداری",
+    body: "ہر سروس نے آپ کی اکیڈمی کا ڈیٹا مٹائے جانے کی اطلاع دے دی ہے۔ سرٹیفکیٹ میں تاریخیں، ہر سروس کی رسید اور ان کی قانونی مدت تک رکھے گئے ریکارڈ درج ہیں۔ لنک 7 دن تک کام کرتا ہے؛ سرٹیفکیٹ نیچے دی گئی تاریخ تک رکھا جاتا ہے، پھر حذف کر دیا جاتا ہے۔",
+    detailLabel: "اس تاریخ تک رکھا جائے گا",
+    cta: "سرٹیفکیٹ ڈاؤن لوڈ کریں",
   },
   role_granted: {
     subject: "آپ کو رسائی دی گئی ہے",
@@ -878,6 +892,13 @@ const bn: Table = {
     eyebrow: "গোপনীয়তা",
     body: "আপনার অনুরোধ অনুযায়ী আপনার Academorix অ্যাকাউন্ট ও ব্যক্তিগত তথ্য মুছে ফেলা হয়েছে। যে রেকর্ড একাডেমিকে রাখতেই হয় (উপস্থিতি, ইনভয়েস) সেগুলো আপনার নাম ছাড়া থেকে যায়।",
   },
+  erasure_certificate_issued: {
+    subject: "আপনার একাডেমির তথ্য মুছে ফেলার সনদ",
+    eyebrow: "গোপনীয়তা",
+    body: "প্রতিটি পরিষেবা আপনার একাডেমির তথ্য মুছে ফেলার কথা জানিয়েছে। সনদে তারিখগুলো, প্রতিটি পরিষেবার রসিদ এবং আইনি মেয়াদ পর্যন্ত রাখা রেকর্ডগুলোর তালিকা আছে। লিংকটি 7 দিন কাজ করবে; সনদটি নিচের তারিখ পর্যন্ত রাখা হবে, তারপর মুছে ফেলা হবে।",
+    detailLabel: "যে তারিখ পর্যন্ত রাখা হবে",
+    cta: "সনদ ডাউনলোড করুন",
+  },
   role_granted: {
     subject: "আপনাকে অ্যাক্সেস দেওয়া হয়েছে",
     eyebrow: "অ্যাক্সেস",
@@ -1011,6 +1032,13 @@ const ml: Table = {
     subject: "നിങ്ങളുടെ അക്കൗണ്ട് മായ്ച്ചു",
     eyebrow: "സ്വകാര്യത",
     body: "നിങ്ങൾ ആവശ്യപ്പെട്ടതുപോലെ നിങ്ങളുടെ Academorix അക്കൗണ്ടും വ്യക്തിഗത വിവരങ്ങളും മായ്ച്ചു. അക്കാദമി സൂക്ഷിക്കേണ്ട രേഖകൾ (ഹാജർ, ഇൻവോയ്സുകൾ) നിങ്ങളുടെ പേരില്ലാതെ നിലനിൽക്കും.",
+  },
+  erasure_certificate_issued: {
+    subject: "നിങ്ങളുടെ അക്കാദമിയുടെ ഡാറ്റ മായ്ച്ചതിന്റെ സർട്ടിഫിക്കറ്റ്",
+    eyebrow: "സ്വകാര്യത",
+    body: "നിങ്ങളുടെ അക്കാദമിയുടെ ഡാറ്റ മായ്ച്ചതായി എല്ലാ സേവനങ്ങളും അറിയിച്ചു. തീയതികൾ, ഓരോ സേവനത്തിന്റെയും രസീത്, നിയമപരമായ കാലയളവിലേക്ക് സൂക്ഷിക്കുന്ന രേഖകൾ എന്നിവ സർട്ടിഫിക്കറ്റിലുണ്ട്. ലിങ്ക് 7 ദിവസം പ്രവർത്തിക്കും; താഴെയുള്ള തീയതി വരെ സർട്ടിഫിക്കറ്റ് സൂക്ഷിക്കും, തുടർന്ന് ഇല്ലാതാക്കും.",
+    detailLabel: "സൂക്ഷിക്കുന്നത് വരെ",
+    cta: "സർട്ടിഫിക്കറ്റ് ഡൗൺലോഡ് ചെയ്യുക",
   },
   role_granted: {
     subject: "നിങ്ങൾക്ക് ആക്‌സസ് നൽകി",
@@ -1146,6 +1174,13 @@ const fil: Table = {
     eyebrow: "Privacy",
     body: "Binura na ang iyong Academorix account at personal na detalye, gaya ng hiniling mo. Ang mga record na kailangang itago ng akademya (attendance, invoice) ay mananatili nang wala ang iyong pangalan.",
   },
+  erasure_certificate_issued: {
+    subject: "Ang sertipiko ng pagbura ng iyong academy",
+    eyebrow: "Privacy",
+    body: "Nag-ulat na ang bawat serbisyo na nabura na ang data ng iyong academy. Nakalista sa sertipiko ang mga petsa, ang resibo ng bawat serbisyo at ang mga rekord na itinatago ayon sa kanilang legal na panahon. Gumagana ang link sa loob ng 7 araw; itinatago ang sertipiko hanggang sa petsa sa ibaba, saka ito buburahin.",
+    detailLabel: "Itatago hanggang",
+    cta: "I-download ang sertipiko",
+  },
   role_granted: {
     subject: "Binigyan ka ng access",
     eyebrow: "Access",
@@ -1279,6 +1314,13 @@ const fa: Table = {
     subject: "حساب شما پاک شد",
     eyebrow: "حریم خصوصی",
     body: "طبق درخواست شما، حساب Academorix و اطلاعات شخصی‌تان پاک شد. سوابقی که آکادمی باید نگه دارد (حضور و غیاب، فاکتورها) بدون نام شما باقی می‌ماند.",
+  },
+  erasure_certificate_issued: {
+    subject: "گواهی پاک‌سازی داده‌های آکادمی شما",
+    eyebrow: "حریم خصوصی",
+    body: "همهٔ سرویس‌ها پاک‌سازی داده‌های آکادمی شما را گزارش کرده‌اند. در گواهی، تاریخ‌ها، رسید هر سرویس و سوابقی که تا پایان مدت قانونی‌شان نگه داشته می‌شوند آمده است. پیوند 7 روز کار می‌کند؛ گواهی تا تاریخ زیر نگه داشته می‌شود و سپس حذف می‌شود.",
+    detailLabel: "نگهداری تا",
+    cta: "دانلود گواهی",
   },
   role_granted: {
     subject: "به شما دسترسی داده شد",
@@ -1414,6 +1456,13 @@ const zhHans: Table = {
     eyebrow: "隐私",
     body: "按照你的要求，你的 Academorix 账户和个人信息已被清除。学院必须保留的记录（出勤、发票）会保留，但不再包含你的姓名。",
   },
+  erasure_certificate_issued: {
+    subject: "您学院的数据清除证明",
+    eyebrow: "隐私",
+    body: "所有服务均已报告清除您学院的数据。证明列出了相关日期、每项服务的回执，以及在法定期限内保留的记录。链接 7 天内有效；证明保留至下方日期，之后删除。",
+    detailLabel: "保留至",
+    cta: "下载证明",
+  },
   role_granted: {
     subject: "你已获得访问权限",
     eyebrow: "访问权限",
@@ -1547,6 +1596,13 @@ const fr: Table = {
     subject: "Votre compte a été effacé",
     eyebrow: "Confidentialité",
     body: "Votre compte Academorix et vos données personnelles ont été effacés, comme demandé. Les registres qu'une académie doit conserver (présences, factures) restent, sans votre nom.",
+  },
+  erasure_certificate_issued: {
+    subject: "Le certificat d’effacement de votre académie",
+    eyebrow: "Confidentialité",
+    body: "Chaque service a confirmé l’effacement des données de votre académie. Le certificat indique les dates, l’accusé de chaque service et les dossiers conservés pendant leur durée légale. Le lien fonctionne 7 jours ; le certificat est conservé jusqu’à la date ci-dessous, puis supprimé.",
+    detailLabel: "Conservé jusqu’au",
+    cta: "Télécharger le certificat",
   },
   role_granted: {
     subject: "Un accès vous a été accordé",
@@ -1682,6 +1738,13 @@ const es: Table = {
     eyebrow: "Privacidad",
     body: "Tu cuenta de Academorix y tus datos personales se han borrado, como pediste. Los registros que una academia debe conservar (asistencia, facturas) se mantienen sin tu nombre.",
   },
+  erasure_certificate_issued: {
+    subject: "El certificado de borrado de tu academia",
+    eyebrow: "Privacidad",
+    body: "Todos los servicios han confirmado el borrado de los datos de tu academia. El certificado recoge las fechas, el comprobante de cada servicio y los registros que se conservan durante sus plazos legales. El enlace funciona durante 7 días; el certificado se conserva hasta la fecha indicada abajo y después se elimina.",
+    detailLabel: "Se conserva hasta",
+    cta: "Descargar el certificado",
+  },
   role_granted: {
     subject: "Te han dado acceso",
     eyebrow: "Acceso",
@@ -1815,6 +1878,13 @@ const ptBR: Table = {
     subject: "Sua conta foi apagada",
     eyebrow: "Privacidade",
     body: "Sua conta da Academorix e seus dados pessoais foram apagados, como você pediu. Os registros que uma academia precisa manter (frequência, faturas) continuam, sem o seu nome.",
+  },
+  erasure_certificate_issued: {
+    subject: "O certificado de exclusão da sua academia",
+    eyebrow: "Privacidade",
+    body: "Todos os serviços confirmaram a exclusão dos dados da sua academia. O certificado traz as datas, o comprovante de cada serviço e os registros mantidos pelos prazos legais. O link funciona por 7 dias; o certificado fica guardado até a data abaixo e depois é excluído.",
+    detailLabel: "Guardado até",
+    cta: "Baixar o certificado",
   },
   role_granted: {
     subject: "Você recebeu acesso",
@@ -1950,6 +2020,13 @@ const de: Table = {
     eyebrow: "Datenschutz",
     body: "Ihr Academorix-Konto und Ihre persönlichen Daten wurden wie gewünscht gelöscht. Aufzeichnungen, die eine Akademie aufbewahren muss (Anwesenheit, Rechnungen), bleiben ohne Ihren Namen erhalten.",
   },
+  erasure_certificate_issued: {
+    subject: "Die Löschbescheinigung Ihrer Akademie",
+    eyebrow: "Datenschutz",
+    body: "Alle Dienste haben die Löschung der Daten Ihrer Akademie gemeldet. Die Bescheinigung nennt die Daten, die Bestätigung jedes Dienstes und die Unterlagen, die für ihre gesetzliche Frist aufbewahrt werden. Der Link funktioniert 7 Tage; die Bescheinigung wird bis zum unten genannten Datum aufbewahrt und dann gelöscht.",
+    detailLabel: "Aufbewahrt bis",
+    cta: "Bescheinigung herunterladen",
+  },
   role_granted: {
     subject: "Sie haben Zugriff erhalten",
     eyebrow: "Zugriff",
@@ -2083,6 +2160,13 @@ const tr: Table = {
     subject: "Hesabınız silindi",
     eyebrow: "Gizlilik",
     body: "İsteğiniz üzerine Academorix hesabınız ve kişisel bilgileriniz silindi. Bir akademinin saklaması gereken kayıtlar (yoklama, faturalar) adınız olmadan kalır.",
+  },
+  erasure_certificate_issued: {
+    subject: "Akademinizin silme sertifikası",
+    eyebrow: "Gizlilik",
+    body: "Tüm hizmetler akademinizin verilerinin silindiğini bildirdi. Sertifikada tarihler, her hizmetin makbuzu ve yasal süreleri boyunca saklanan kayıtlar yer alır. Bağlantı 7 gün çalışır; sertifika aşağıdaki tarihe kadar saklanır, ardından silinir.",
+    detailLabel: "Saklanacağı tarih",
+    cta: "Sertifikayı indir",
   },
   role_granted: {
     subject: "Size erişim verildi",

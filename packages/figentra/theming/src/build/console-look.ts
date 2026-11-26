@@ -221,7 +221,7 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
   width: 0.625rem;
   height: 0.625rem;
   flex: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-mark);
   background-color: var(--accent);
 }
 .sidebar[data-state="expanded"] .rail-pinned .sidebar__menu-item-content {

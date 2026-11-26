@@ -2,8 +2,8 @@
  * Section components of the "pricing" area: section `_type` → component. The registry
  * (`../registry.tsx`) spreads this map; a type listed here replaces the earlier component.
  *
- * Pricing maths, plan limits and the display-currency store are copied unchanged from the earlier
- * tree (`./pricing-math.ts`, `./plan-limits.ts`, `./currency.ts`), so `scripts/pricing-catalogue.test.mjs`
+ * Pricing maths and the display-currency store are copied unchanged from the earlier
+ * tree (`./pricing-math.ts`, `./currency.ts`; `./plan-limits.ts` had no user and was removed), so `scripts/pricing-catalogue.test.mjs`
  * can import them from here once that tree is removed.
  */
 import type { ComponentType } from "react";

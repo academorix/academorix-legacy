@@ -65,6 +65,120 @@ const copy = bilingual({
       `Привет, ${name}! Вот ${count === 1 ? "1 обновление" : `${count} обновлений`} за ${date}.`,
     cta: "Открыть входящие",
   },
+
+  hi: {
+    subject: (p: DigestEmailProps) => `${p.academy.name} से आपका दैनिक अपडेट`,
+    preview: (count: number, date: string) => `${date} के लिए ${count} अपडेट`,
+    eyebrow: "दैनिक सारांश",
+    title: (academy: string) => `${academy} में आपका दिन`,
+    intro: (name: string, count: number, date: string) =>
+      `नमस्ते ${name}, ${date} के ${count} अपडेट यहाँ हैं।`,
+    cta: "इनबॉक्स खोलें",
+  },
+  ur: {
+    subject: (p: DigestEmailProps) => `${p.academy.name} کی جانب سے آپ کی روزانہ اپ ڈیٹ`,
+    preview: (count: number, date: string) => `${date} کے لیے ${count} اپ ڈیٹ`,
+    eyebrow: "روزانہ خلاصہ",
+    title: (academy: string) => `${academy} میں آپ کا دن`,
+    intro: (name: string, count: number, date: string) =>
+      `السلام علیکم ${name}، ${date} کی ${count} اپ ڈیٹ یہ ہیں۔`,
+    cta: "ان باکس کھولیں",
+  },
+  bn: {
+    subject: (p: DigestEmailProps) => `${p.academy.name} থেকে আপনার দৈনিক আপডেট`,
+    preview: (count: number, date: string) => `${date}-এর ${count}টি আপডেট`,
+    eyebrow: "দৈনিক সারসংক্ষেপ",
+    title: (academy: string) => `${academy}-এ আপনার দিন`,
+    intro: (name: string, count: number, date: string) =>
+      `নমস্কার ${name}, ${date}-এর ${count}টি আপডেট এখানে।`,
+    cta: "ইনবক্স খুলুন",
+  },
+  ml: {
+    subject: (p: DigestEmailProps) => `${p.academy.name}-ൽ നിന്നുള്ള നിങ്ങളുടെ ദിവസേനയുള്ള അപ്ഡേറ്റ്`,
+    preview: (count: number, date: string) => `${date}-ലെ ${count} അപ്ഡേറ്റുകൾ`,
+    eyebrow: "ദിവസ സംഗ്രഹം",
+    title: (academy: string) => `${academy}-ലെ നിങ്ങളുടെ ദിവസം`,
+    intro: (name: string, count: number, date: string) =>
+      `നമസ്കാരം ${name}, ${date}-ലെ ${count} അപ്ഡേറ്റുകൾ ഇതാ.`,
+    cta: "ഇൻബോക്സ് തുറക്കുക",
+  },
+  fil: {
+    subject: (p: DigestEmailProps) =>
+      `Ang iyong pang-araw-araw na update mula sa ${p.academy.name}`,
+    preview: (count: number, date: string) => `${count} update para sa ${date}`,
+    eyebrow: "Pang-araw-araw na buod",
+    title: (academy: string) => `Ang iyong araw sa ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Kumusta, ${name}! Narito ang ${count} update mula ${date}.`,
+    cta: "Buksan ang inbox",
+  },
+  fa: {
+    subject: (p: DigestEmailProps) => `گزارش روزانه شما از ${p.academy.name}`,
+    preview: (count: number, date: string) => `${count} به‌روزرسانی برای ${date}`,
+    eyebrow: "خلاصه روزانه",
+    title: (academy: string) => `روز شما در ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `سلام ${name}، ${count} به‌روزرسانی از ${date} اینجاست.`,
+    cta: "باز کردن صندوق ورودی",
+  },
+  "zh-Hans": {
+    subject: (p: DigestEmailProps) => `来自 ${p.academy.name} 的每日更新`,
+    preview: (count: number, date: string) => `${date} 的 ${count} 条更新`,
+    eyebrow: "每日摘要",
+    title: (academy: string) => `你在 ${academy} 的一天`,
+    intro: (name: string, count: number, date: string) =>
+      `${name}，你好：这是 ${date} 的 ${count} 条更新。`,
+    cta: "打开收件箱",
+  },
+  fr: {
+    subject: (p: DigestEmailProps) => `Votre point quotidien de ${p.academy.name}`,
+    preview: (count: number, date: string) =>
+      `${count} mise${count === 1 ? "" : "s"} à jour · ${date}`,
+    eyebrow: "Résumé du jour",
+    title: (academy: string) => `Votre journée à ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Bonjour ${name}, voici ${count === 1 ? "1 mise à jour" : `${count} mises à jour`} du ${date}.`,
+    cta: "Ouvrir la boîte de réception",
+  },
+  es: {
+    subject: (p: DigestEmailProps) => `Tu resumen diario de ${p.academy.name}`,
+    preview: (count: number, date: string) =>
+      `${count} ${count === 1 ? "novedad" : "novedades"} · ${date}`,
+    eyebrow: "Resumen diario",
+    title: (academy: string) => `Tu día en ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Hola, ${name}: ${count === 1 ? "esta es la novedad" : `estas son las ${count} novedades`} del ${date}.`,
+    cta: "Abrir la bandeja de entrada",
+  },
+  "pt-BR": {
+    subject: (p: DigestEmailProps) => `Sua atualização diária de ${p.academy.name}`,
+    preview: (count: number, date: string) =>
+      `${count} ${count === 1 ? "atualização" : "atualizações"} · ${date}`,
+    eyebrow: "Resumo diário",
+    title: (academy: string) => `Seu dia em ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Olá, ${name}! ${count === 1 ? "Aqui está 1 atualização" : `Aqui estão ${count} atualizações`} de ${date}.`,
+    cta: "Abrir a caixa de entrada",
+  },
+  de: {
+    subject: (p: DigestEmailProps) => `Ihr täglicher Überblick von ${p.academy.name}`,
+    preview: (count: number, date: string) =>
+      `${count} ${count === 1 ? "Neuigkeit" : "Neuigkeiten"} · ${date}`,
+    eyebrow: "Tagesübersicht",
+    title: (academy: string) => `Ihr Tag bei ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Hallo ${name}, hier ${count === 1 ? "ist 1 Neuigkeit" : `sind ${count} Neuigkeiten`} vom ${date}.`,
+    cta: "Posteingang öffnen",
+  },
+  tr: {
+    subject: (p: DigestEmailProps) => `${p.academy.name} günlük güncellemeniz`,
+    preview: (count: number, date: string) => `${date} için ${count} güncelleme`,
+    eyebrow: "Günlük özet",
+    title: (academy: string) => `${academy} ile gününüz`,
+    intro: (name: string, count: number, date: string) =>
+      `Merhaba ${name}, ${date} tarihine ait ${count} güncelleme burada.`,
+    cta: "Gelen kutusunu aç",
+  },
 });
 
 export const subject = (p: DigestEmailProps) => copy(p.locale).subject(p);

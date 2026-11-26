@@ -251,7 +251,9 @@ export interface AccountNoticeV1 {
     | "credit_applied"
     | "went_live"
     | "requirement_approved"
-    | "requirement_changes";
+    | "requirement_changes"
+    /** ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge. */
+    | "founding_first_charge";
   plan?: string;
   /** A requirement key (`trade_licence` …) for `requirement_*` notices: a system word, never the reviewer's reason. */
   requirement?: string;

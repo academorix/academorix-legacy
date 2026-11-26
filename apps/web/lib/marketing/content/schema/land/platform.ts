@@ -502,7 +502,7 @@ export type PlatformLayer = { _key?: string; label: string } & (
       body: string;
       links: (LinkRef & { _key?: string })[];
     }
-  | { kind: "ai"; text: string; chip: PlatformPill; body: string; link: LinkRef }
+  | { kind: "ai"; text: string; pill: PlatformPill; body: string; link: LinkRef }
   | {
       kind: "providers";
       providers: { _key?: string; name: string; chip?: PlatformChip }[];

@@ -17,7 +17,6 @@ import {
   anchorHref,
   anchorId,
   classicShell,
-  coursesLd,
   dateBlock,
   daysLine,
   directionsUrl,
@@ -132,12 +131,6 @@ test("live items: null when the data didn't come, empty when the section has non
 test("JSON-LD only from complete data", () => {
   assert.equal(faqLd([{ question: "Q", answer: "" }]).length, 0);
   assert.equal(faqLd([{ question: "Q", answer: "A" }])[0]["@type"], "FAQPage");
-  const provider = { name: "Falcons", id: "https://x/#organization", url: "https://x/" };
-  assert.equal(coursesLd([{ name: "Minis", description: "" }], provider).length, 0);
-  assert.equal(
-    coursesLd([{ name: "Minis", description: "Ball mastery" }], provider)[0]["@type"],
-    "Course",
-  );
   assert.equal(placesLd([{ name: "Barsha", address: "", location: null }], { id: "o" }).length, 0);
   const place = placesLd(
     [{ name: "Barsha", address: "Street 12", location: { lat: 25.1, lng: 55.2 } }],
@@ -540,4 +533,30 @@ test("the stylesheet build: a comma inside :is(), :not(), brackets or a string n
     /\.ax :is\(\.st-hero-brand,[^()]*\) \.st-btn-ghost:hover\{/,
     "the brand band hover rule is whole",
   );
+});
+
+test("status chips and tags take the common look: pill vs control corner, 28 px, wrap, forced colours", () => {
+  const css = read("public", "v2", "site.css");
+  const rule = (sel) => {
+    const at = css.lastIndexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  const shared = rule(".v2-chip,\n.v2-tag");
+  assert.match(shared, /min-height: 28px;/);
+  assert.match(shared, /max-width: 100%;/);
+  assert.match(shared, /overflow-wrap: anywhere;/);
+  assert.doesNotMatch(shared, /white-space: nowrap/);
+  // A chip (state) is a pill with a dot; a tag (kind) takes the control corner; they never swap.
+  assert.match(rule(".v2-chip"), /border-radius: var\(--v2-radius-chip\);/);
+  assert.match(rule(".v2-chip::before"), /content: "";/);
+  assert.match(rule(".v2-tag"), /border-radius: var\(--v2-radius-control\);/);
+  const forced = css.slice(css.indexOf("@media (forced-colors: active)"));
+  assert.match(forced, /\.v2-chip,\s*\.v2-tag \{\s*border: 1px solid CanvasText;/);
+  // The page: places and booking are chips, a branch's sports are tags.
+  const view = read("components", "v2", "site.tsx");
+  assert.match(view, /<span className="v2-chip" data-tone=\{item\.availability\}>/);
+  assert.match(view, /<span className="v2-chip">\{ctx\.v2\.bookable\}<\/span>/);
+  assert.match(view, /className="v2-tags">[\s\S]*?<li className="v2-tag" key=\{n\}>/);
+  assert.doesNotMatch(view, /v2-chips/);
 });

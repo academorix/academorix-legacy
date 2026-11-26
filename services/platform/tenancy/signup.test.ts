@@ -10,7 +10,7 @@ import { fakeEmail } from "../notifications/providers/fake-email";
 import { signupCounters } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
-import { RULES, sendWelcome } from "./signup";
+import { RULES, sendWelcome, welcomeDay } from "./signup";
 
 /*
  * Self-serve sign-up, the academy half: a verified account founds an academy on a 15-day Pro
@@ -236,7 +236,7 @@ describe("POST /signup/academy", () => {
       { field: PLAN_LIMIT_FIELD, message: "branches" },
       { field: "code", message: "plan_limit_reached" },
     ]);
-    expect((e as Error).message).toMatch(/15-day trial includes 2 branches\. Choose a plan/);
+    expect((e as Error).message).toMatch(/The free trial includes 2 branches\. Choose a plan/);
     // Renaming a branch is not adding one.
     const branch = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
       em.findOneOrFail(ScopeRow, { type: "branch", name: "Al Noor Academy" }),
@@ -390,5 +390,28 @@ describe("the founder's welcome email (notification gaps, item 2)", () => {
       }),
     ).resolves.toBe(false);
     await expect(sendWelcome(who, async () => ({ status: "sent" }))).resolves.toBe(true);
+  });
+
+  it("ACA-2135: the welcome email names a founding academy's free months and their end, never the 15-day trial", async () => {
+    const who = {
+      tenantId: "ten_1",
+      academyName: "Al Noor Academy",
+      to: "founder@example.test",
+      founderName: "Layla Haddad",
+      language: "en",
+    };
+    const textOf = async (input: typeof who & { foundingUntil?: string | null }) => {
+      let text = "";
+      await sendWelcome(input, async (r) => {
+        text = r.text.replace(/\s+/g, " ");
+        return { status: "sent" };
+      });
+      return text;
+    };
+    const founding = await textOf({ ...who, foundingUntil: "2027-11-20T09:00:00.000Z" });
+    expect(founding).toMatch(/founding academy: free until 20 November 2027/);
+    expect(founding).not.toMatch(/15-day/);
+    expect(await textOf({ ...who, foundingUntil: null })).toMatch(/your 15-day trial has started/);
+    expect(welcomeDay("2027-11-20T09:00:00.000Z", "ru")).toMatch(/^20 ноября 2027/);
   });
 });

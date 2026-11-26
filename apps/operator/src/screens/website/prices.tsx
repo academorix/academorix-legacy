@@ -86,13 +86,7 @@ import {
   type VersionPhase,
 } from "@/lib/website/prices";
 import { pricesStrings } from "@/lib/website/prices-strings";
-import {
-  amountsText,
-  dubaiDate,
-  dubaiDateTime,
-  dubaiDayTime,
-  minorAmountText,
-} from "@/lib/website/values";
+import { amountsText, dubaiDate, dubaiDayTime, minorAmountText } from "@/lib/website/values";
 import {
   Choice,
   Facts,
@@ -777,13 +771,14 @@ function TrialPanel({ book }: { book: PriceBook }) {
       value: prices.join(" · ") || "—",
       changed: touched(cells.changes, `foundingOffers.${key}.`),
     });
-    rows.push({
-      id: `${key}-closes`,
-      label: w("foundingCloses"),
-      note: w("foundingClosesNote"),
-      value: dubaiDateTime(offer.grantableUntil, formatLocale),
-      changed: false,
-    });
+    if (typeof offer.noticeDays === "number")
+      rows.push({
+        id: `${key}-notice`,
+        label: w("foundingNotice"),
+        note: w("foundingNoticeNote"),
+        value: w("foundingNoticeDays", { days: offer.noticeDays }),
+        changed: false,
+      });
   }
   const columns: SummaryColumn<TrialRow>[] = [
     {

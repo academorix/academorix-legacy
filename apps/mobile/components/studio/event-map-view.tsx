@@ -7,16 +7,19 @@ import {
   type Point,
 } from "@academorix/domain";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Button } from "heroui-native";
+import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from "react-native-svg";
 
-import { mapMargin, tapToEventPoint } from "@/lib/event-tagging";
+import { mapMargin, tapToEventPoint, zoneCentre } from "@/lib/event-tagging";
 
 import { EVENT_PAINT, GROUND_PAINT, RUNOFF } from "./palette";
 
 /**
  * The shot & event map in metres, target end at the top (ACA-315) — the native twin of the
- * console's EventMapSvg. With `onTap`, a tap marks where it happened (first of two taps).
+ * console's EventMapSvg. With `onTap`, a tap marks where it happened (first of two taps). A
+ * screen reader can't aim a tap, so the map also offers one accessibility action per zone, and a
+ * "Pick a zone" row of buttons sets the point to the zone's centre (the sport's own zones).
  */
 export function EventMapView({
   config,
@@ -24,6 +27,8 @@ export function EventMapView({
   pending,
   label,
   hint,
+  pickZoneLabel,
+  zoneActionLabel,
   onTap,
 }: {
   config: EventMapConfig;
@@ -32,6 +37,10 @@ export function EventMapView({
   label: string;
   /** Read after the label when tapping is on ("tap where it happened"). */
   hint?: string;
+  /** The heading of the zone buttons ("Pick a zone"); no buttons without it. */
+  pickZoneLabel?: string;
+  /** The words of one zone's accessibility action ("Mark in Paint"). */
+  zoneActionLabel?: (zone: string) => string;
   onTap?: (p: Point) => void;
 }) {
   const [width, setWidth] = useState(0);
@@ -91,7 +100,15 @@ export function EventMapView({
     </Svg>
   );
 
-  return (
+  // Zones the map can point at (each has a centre inside it), for screen-reader tagging.
+  const zones = onTap
+    ? config.zones.flatMap((z) => {
+        const at = zoneCentre(config, z.key);
+        return at ? [{ key: z.key, label: z.label, at }] : [];
+      })
+    : [];
+
+  const map = (
     <View
       style={{ aspectRatio: vw / vh }}
       className="w-full overflow-hidden rounded-md"
@@ -102,6 +119,14 @@ export function EventMapView({
           accessibilityRole="button"
           accessibilityLabel={label}
           accessibilityHint={hint}
+          accessibilityActions={zones.map((z) => ({
+            name: `zone:${z.key}`,
+            label: zoneActionLabel ? zoneActionLabel(z.label) : z.label,
+          }))}
+          onAccessibilityAction={(e) => {
+            const z = zones.find((x) => `zone:${x.key}` === e.nativeEvent.actionName);
+            if (z) onTap?.(z.at);
+          }}
           className="flex-1"
           onPress={(e) =>
             width > 0 &&
@@ -115,6 +140,35 @@ export function EventMapView({
           {svg}
         </View>
       )}
+    </View>
+  );
+
+  if (!onTap || !pickZoneLabel || !zones.length) return map;
+  return (
+    <View className="gap-3">
+      {map}
+      <View className="gap-2">
+        <Text
+          accessibilityRole="header"
+          className="px-1 font-body-semibold text-sm text-foreground"
+        >
+          {pickZoneLabel}
+        </Text>
+        <View className="flex-row flex-wrap gap-2 px-1">
+          {zones.map((z) => (
+            <Button
+              key={z.key}
+              size="sm"
+              variant="secondary"
+              className="min-h-11"
+              accessibilityLabel={zoneActionLabel ? zoneActionLabel(z.label) : z.label}
+              onPress={() => onTap(z.at)}
+            >
+              <Button.Label>{z.label}</Button.Label>
+            </Button>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }

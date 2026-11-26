@@ -94,6 +94,9 @@ export function isConsoleOrigin(
   if (url.hostname === `console.${apex}`) return true;
   if (!url.hostname.endsWith(`.${apex}`)) return false;
   const label = url.hostname.slice(0, -(apex.length + 1));
+  // `<slug>-staging` is never a workspace (the domain reserves the whole family), and
+  // `<slug>-sites-staging` is a staging academy site (ACA-2171): neither frames a preview.
+  if (label.endsWith("-staging")) return false;
   return /^[a-z0-9-]+$/.test(label) && WORKSPACE_SLUG.test(label) && !NOT_CONSOLE.has(label);
 }
 

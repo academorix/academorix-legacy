@@ -186,24 +186,23 @@ export const STRINGS: Record<string, string> = {
     "Цены в динарах и риалах показаны с тремя знаками после запятой, как и списываются",
 
   // Founding offer
-  "Pro at {{price:founding.founding_2026.month}} for your first year":
-    "Pro за {{price:founding.founding_2026.month}} в первый год",
-  "The first ten academies join by invitation, on Pro at a founding price that stays the same for 12 months, then the list price of {{price:founding.founding_2026.list}} with 30 days' notice. No VAT charged.":
-    "Первые десять академий присоединяются по приглашению, на тарифе Pro по учредительской цене, которая не меняется 12 месяцев, затем по прайсу {{price:founding.founding_2026.list}} с уведомлением за 30 дней. НДС не взимается.",
-  "Locked for 12 months from the day you create your academy":
-    "Цена фиксируется на 12 месяцев со дня создания академии",
-  "Monthly billing, with the 15-day free trial first":
-    "Помесячная оплата, сначала 15 дней бесплатно",
-  "Invitations close on 31 December 2026, UAE time":
-    "Приглашения закрываются 31 декабря 2026 года по времени ОАЭ",
+  "{months} months free on {plan} for founding academies":
+    "{months} месяцев {plan} бесплатно для академий-основателей",
+  "The first {places} academies to sign up are founding academies, with {months} months of {plan} free and no card. Then the list price of {{price:founding.founding_2026.list}} a month: we ask for a card {noticeDays} days before the first charge. No VAT charged.":
+    "Первые {places} академий, которые зарегистрируются, становятся академиями-основателями: {months} месяцев {plan} бесплатно и без карты. Затем по прайсу {{price:founding.founding_2026.list}} в месяц: карту мы попросим за {noticeDays} дней до первого списания. НДС не взимается.",
+  "Free for {months} months from the day you create your academy":
+    "Бесплатно {months} месяцев со дня создания академии",
+  "No card to start, and none until the first charge": "Без карты на старте и до первого списания",
+  "Automatic while places remain, with no closing date":
+    "Автоматически, пока есть места, без даты закрытия",
   "Apply to be a founding academy": "Подать заявку на участие в числе первых академий",
   "Read the plain terms": "Прочитать условия простыми словами",
-  "Founding price": "Цена для первых академий",
-
-  "List price {{price:founding.founding_2026.list}}. Locked for 12 months, no VAT charged.":
-    "Прайс {{price:founding.founding_2026.list}}. Фиксируется на 12 месяцев, НДС не взимается.",
+  "{months}": "{months}",
+  "months free": "месяцев бесплатно",
+  "Then {{price:founding.founding_2026.list}} a month, with {noticeDays} days' notice. No VAT charged.":
+    "Затем {{price:founding.founding_2026.list}} в месяц, с уведомлением за {noticeDays} дней. НДС не взимается.",
   Joining: "Вступление",
-  "By invitation": "По приглашению",
+  "Sign up, no card": "Регистрация, без карты",
 
   // Questions
   "Before you choose": "Прежде чем выбрать",

@@ -220,7 +220,7 @@ export function RailClient({
             aria-label={labels.previous}
             className="ld-rail-arrow"
             isDisabled={edges.start}
-            size="sm"
+            size="lg"
             variant="ghost"
             onPress={() => go(-1)}
           >
@@ -232,7 +232,7 @@ export function RailClient({
             aria-label={labels.next}
             className="ld-rail-arrow"
             isDisabled={edges.end}
-            size="sm"
+            size="lg"
             variant="ghost"
             onPress={() => go(1)}
           >

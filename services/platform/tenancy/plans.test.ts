@@ -10,7 +10,7 @@ import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { onTrialReminder, trialReminderCopy } from "../notifications/trial";
 import { ScopeRow, TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
-import { dueReminder, planOf, planRecordOf, planStatusWire } from "./plans";
+import { dueReminder, planOf, planRecordOf, planStatusWire, trialKindOf } from "./plans";
 import { UNKNOWN_PLAN_STATUS } from "../../lib/app-gate";
 
 /*
@@ -181,6 +181,15 @@ describe("trial reminders", () => {
     expect(dueReminder(end, null, day14)).toBe(14);
     expect(dueReminder(end, null, new Date(now.getTime() - DAY))).toBeNull(); // day 9
     expect(dueReminder(end, null, end)).toBeNull(); // ended
+  });
+
+  it("ACA-2135: the trial kind is the server's: founding while a held offer's free months run, else the 15-day trial", () => {
+    expect(trialKindOf({ status: "trialing", offer: "founding_2026" })).toBe("founding");
+    expect(trialKindOf({ status: "trialing", offer: null })).toBe("trial");
+    expect(trialKindOf({ status: "trialing" })).toBe("trial");
+    expect(trialKindOf({ status: "active", offer: "founding_2026" })).toBeNull();
+    expect(trialKindOf({ status: "read_only", offer: "founding_2026" })).toBeNull();
+    expect(trialKindOf(null)).toBeNull();
   });
 
   it("the sweep records the reminder once per day, and notifications delivers it", async () => {

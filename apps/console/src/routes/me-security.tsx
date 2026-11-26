@@ -29,7 +29,7 @@ import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
 import {
@@ -48,7 +48,7 @@ import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboar
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -175,6 +175,20 @@ function Section({
 /** The passkeys card, which two-step points to when the account has no password. */
 const PASSKEYS_CARD = "security-passkeys";
 
+/**
+ * ACA-2437: sign out, then sign in again with a factor and come back to Security. The cards also
+ * render in onboarding, outside the console's session and router (ACA-2143), so no hook here
+ * requires either; the page reloads into sign-in.
+ */
+function useSignInAgain() {
+  const session = useOptionalConsoleSession();
+  return () => {
+    void (session ? session.signOut() : identity.signOut()).finally(() => {
+      window.location.assign(`/sign-in?next=${encodeURIComponent("/me/security")}`);
+    });
+  };
+}
+
 // Desktop app only: its words load with it.
 const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
 
@@ -203,14 +217,11 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   // ACA-2437: an account that has a second factor changes its passkeys only from a session that
   // proved one. The server refuses otherwise; "Confirm it's you" proves it, then the change runs again.
   const security = useMySecurity().data;
-  const session = useConsoleSession();
-  const navigate = useNavigate();
   const [stepUp, setStepUp] = useState<{ reason: string; retry: () => Promise<void> } | null>(null);
+  const signOutToSecurity = useSignInAgain();
   const signInAgain = () => {
     setStepUp(null);
-    void session.signOut().finally(() => {
-      void navigate(`/sign-in?next=${encodeURIComponent("/me/security")}`, { replace: true });
-    });
+    signOutToSecurity();
   };
 
   async function register(passkeyName: string): Promise<void> {
@@ -398,14 +409,11 @@ export function TwoFactorCard() {
   const [busy, setBusy] = useState(false);
   // ACA-2437: turning the authenticator on or off and new backup codes need a session that proved
   // a factor once the account has one. The server refuses otherwise; prove it, then run it again.
-  const consoleSession = useConsoleSession();
-  const navigate = useNavigate();
   const [stepUp, setStepUp] = useState<{ reason: string; retry: () => Promise<void> } | null>(null);
+  const signOutToSecurity = useSignInAgain();
   const signInAgain = () => {
     setStepUp(null);
-    void consoleSession.signOut().finally(() => {
-      void navigate(`/sign-in?next=${encodeURIComponent("/me/security")}`, { replace: true });
-    });
+    signOutToSecurity();
   };
 
   useEffect(() => {

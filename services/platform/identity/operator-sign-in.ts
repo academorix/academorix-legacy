@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
@@ -18,6 +18,7 @@ import * as z from "zod";
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { codeHash, same, sha256, verifyEmailCode } from "./verify-email-code";
 
 /*
  * Passwordless sign-in to Ops (owner decision 2026-11-13: "link or manual code"; no password in
@@ -72,15 +73,6 @@ export const OPERATOR_SIGN_IN_LIMITS = {
   attemptEmail: { bucket: "ops-signin-attempt-email", max: 10, windowMs: 15 * MIN },
   attemptIp: { bucket: "ops-signin-attempt-ip", max: 30, windowMs: 15 * MIN },
 } as const satisfies Record<string, RateLimitRule>;
-
-const sha256 = (v: string) => createHash("sha256").update(v).digest("base64url");
-/** The code's hash, salted with its request (a code means nothing outside its row). */
-const codeHash = (requestId: string, code: string) => sha256(`${requestId}:${code}`);
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A SHA-256 in base64url: what the browser sends as its challenge. */
@@ -196,17 +188,19 @@ export async function redeemOperatorCode(
     WHERE u.email = ${email} AND r.used_at IS NULL AND r.expires_at > now()
       AND r.challenge = ${sha256(verifier)}
     ORDER BY r.created_at DESC LIMIT 1`;
-  // The same work with or without a row, so the answer's timing says nothing about the address.
-  const expected = row ? row.code_hash : codeHash("none", "000000");
-  const ok = same(codeHash(row?.id ?? "none", code), expected) && !!row;
-  if (!row) return { refusal: "invalid" };
-  if (!ok) {
-    await countMiss(row.id);
-    return {
-      refusal: row.attempts + 1 >= OPERATOR_CODE_MAX_ATTEMPTS ? "void" : "invalid",
-    };
+  // The rules (browser binding, tries, constant-time compare, equal work without a row) are pure.
+  const verdict = verifyEmailCode({
+    row,
+    code,
+    verifier,
+    now: new Date(),
+    maxAttempts: OPERATOR_CODE_MAX_ATTEMPTS,
+  });
+  if (!verdict.ok) {
+    if (verdict.countMissOn) await countMiss(verdict.countMissOn);
+    return { refusal: verdict.refusal };
   }
-  const userId = await consumeRow(row.id);
+  const userId = await consumeRow(verdict.requestId);
   return userId ? { userId } : { refusal: "invalid" };
 }
 

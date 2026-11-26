@@ -334,6 +334,35 @@ on in production, the owner decides whether A2 names them. Proposed English addi
   (only with photo consent too),"
 - Arabic and Russian: written after the owner approves the English, then a native read (Qossai).
 
+**Decision taken, 26 Nov 2026 (CTO, "apply all recommendations"; ACA-1419).** A2 and A2a name the
+phase 4 data. The texts below go to counsel and the owner in the AI sign pack
+(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, part C); still not in code. They ship together
+with the "Ask about this match" passage (`draft-video-ask-consent-wording-2026-11-17.md`) as one new
+text version, proposed `AI_CONSENT_TEXT_VERSION = "2026-11-26.1"`. Each is inserted after
+"assessment results," (Arabic: after «ونتائج تقييماته» / «ونتائج تقييماتك»; Russian: after
+«результаты оценок,»).
+
+**A2 addition, guardian**
+
+- English (final for counsel): match minutes, goals and assists, their first name in a team story
+  caption (only with photo consent too),
+- Arabic (DRAFT for native read): ودقائق لعبه في المباريات وأهدافه وتمريراته الحاسمة، واسمه الأول في
+  تعليق على قصة الفريق (فقط إذا وُجدت موافقة على الصور أيضاً)،
+- Russian (DRAFT for native read): минуты на поле в матчах, голы и голевые передачи, имя ребёнка в
+  подписи к истории команды (только при наличии и согласия на фото),
+
+**A2a addition, adult athlete**
+
+- English (final for counsel): your match minutes, goals and assists, your first name in a team story
+  caption (only with photo consent too),
+- Arabic (DRAFT for native read): ودقائق لعبك في المباريات وأهدافك وتمريراتك الحاسمة، واسمك الأول في
+  تعليق على قصة الفريق (فقط إذا وُجدت موافقة على الصور أيضاً)،
+- Russian (DRAFT for native read): ваши минуты на поле в матчах, голы и голевые передачи, ваше имя в
+  подписи к истории команды (только при наличии и согласия на фото),
+
+Earlier yes answers stay in force and the new words show at the family's next Consent Centre visit,
+unless counsel rules that a fresh yes is needed (sign pack part C, question 1).
+
 If the wording changes, the consent ledger should record a text version with each decision first
 (A9), so a guardian's earlier yes can be matched to the words they saw.
 

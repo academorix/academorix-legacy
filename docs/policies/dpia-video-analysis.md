@@ -335,8 +335,20 @@ uploaded from that panel. On the phone the coach steps to a time or a shot (the 
 to the phone).
 
 **"Ask about this match"** (`ai.video.ask`) is a Claude step over the event list and stats, never
-frames: it follows the AI agent addendum (`docs/policies/dpia-ai-agent-addendum.md`, row 12) and is
-for US-region academies only. Video storage and processing stay in me-central-1 on our own models.
+frames: it follows the AI agent addendum (`docs/policies/dpia-ai-agent-addendum.md`, row 12).
+
+> **DRAFT amendment 18 Nov 2026, not signed.** As first written this paragraph said the tool is for
+> US-region academies only, and the code enforced it. The committed behaviour is now: an academy whose
+> data region is the US needs `ai.video.ask` alone; an academy in any other registry region (`uae`,
+> `ksa`, `bhr`) needs `ai.video.ask` **and** the operator's exception switch `ai.video.ask.outsideUs`
+> (off in every environment, set per academy only after the owner's word and the consent wording in
+> `docs/policies/draft-video-ask-consent-wording-2026-11-17.md`); an unknown or unreadable region is
+> refused whatever the switch says. The model step runs where the engine pins `inference_geo`
+> ("us"); the video, the frames and the data stay stored in the UAE. The video summaries
+> (`ai.video.summaries`) have no region rule in code and run under the general exception of
+> addendum section 1a; the owner decides whether they should wait for the same switch.
+
+Video storage and processing stay in me-central-1 on our own models.
 
 ## 14. Player highlight reels (DRAFT, AI scope wave 2, flag `video.highlights`)
 
@@ -450,3 +462,10 @@ the coach; the family sees "Coach checking" rather than a number that counts.
    basketball / handball: bounces, wall passes, cone dribble; volleyball, tennis, padel: keep-ups].
 6. Whether a short video from a skills attempt costs the same allowance unit as a match clip [one
    short video per attempt].
+
+## 17. Sign-off
+
+Counsel and the privacy contact review this assessment in the AI sign pack
+(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, part E, ACA-1419), with the recommended default of
+each section 11 decision taken as the decision (CTO, 26 Nov 2026). The owner signs there; that
+signature is the sign-off of this file. Nothing here goes live before it.

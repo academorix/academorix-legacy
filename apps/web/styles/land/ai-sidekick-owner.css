@@ -403,6 +403,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+    contain: size;
   }
 
   .aiso-greet {

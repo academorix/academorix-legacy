@@ -23632,6 +23632,7 @@
   "settings.fw.notFound": "یہ ترتیبات کا صفحہ موجود نہیں۔",
   "settings.fw.operatorOnly": "صرف Academorix سپورٹ بدلتی ہے",
   "settings.fw.override": "{source} کی ویلیو بدلیں",
+  "settings.fw.overrideDefault": "ڈیفالٹ بدلیں",
   "settings.fw.plan": "{plan} پلان درکار ہے — بدلنے کے لیے اپ گریڈ کریں",
   "settings.fw.reset": "ملی ہوئی ویلیو پر واپس لائیں",
   "settings.fw.resetDone": "سیٹنگ ری سیٹ ہو گئی",

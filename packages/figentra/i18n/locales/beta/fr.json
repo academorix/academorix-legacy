@@ -23632,6 +23632,7 @@
   "settings.fw.notFound": "Cette page de paramètres n'existe pas.",
   "settings.fw.operatorOnly": "Modifié uniquement par le support Academorix",
   "settings.fw.override": "Remplacer la valeur de {source}",
+  "settings.fw.overrideDefault": "Remplacer la valeur par défaut",
   "settings.fw.plan": "Nécessite la formule {plan} — passez à une formule supérieure pour le modifier",
   "settings.fw.reset": "Rétablir la valeur héritée",
   "settings.fw.resetDone": "Paramètre rétabli",

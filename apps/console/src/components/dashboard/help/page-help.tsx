@@ -68,13 +68,31 @@ function useHelpDrawerState() {
   return { isOpen, setOpen, target, open };
 }
 
-export function PageHelpProvider({ children }: { children: ReactNode }) {
+/**
+ * `askAssistant={false}` hides the drawer's "Ask the assistant" footer. The settings window (a
+ * modal) sets it: the assistant panel lives in the shell, outside the dialog's focus scope, so it
+ * cannot open from inside the window (ACA-2373).
+ */
+export function PageHelpProvider({
+  children,
+  askAssistant = true,
+}: {
+  children: ReactNode;
+  askAssistant?: boolean;
+}) {
   const { isOpen, setOpen, target, open } = useHelpDrawerState();
   const value = useMemo(() => ({ open }), [open]);
   return (
     <Ctx.Provider value={value}>
       {children}
-      {target ? <PageHelpDrawer isOpen={isOpen} target={target} onOpenChange={setOpen} /> : null}
+      {target ? (
+        <PageHelpDrawer
+          askAssistant={askAssistant}
+          isOpen={isOpen}
+          target={target}
+          onOpenChange={setOpen}
+        />
+      ) : null}
     </Ctx.Provider>
   );
 }
@@ -158,15 +176,18 @@ function PageHelpDrawer({
   target,
   isOpen,
   onOpenChange,
+  askAssistant = true,
 }: {
   target: PageHelpTarget & { at: number };
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  askAssistant?: boolean;
 }) {
   const { t } = useI18n();
   const placement = useOverlayPlacement();
   const side = placement !== "bottom";
   const assistant = useOptionalAssistant();
+  const canAsk = askAssistant && assistant !== null;
   const spec = PAGE_HELP[target.page];
   const title = t.dynamic(pageTitleKey(target.page), target.page);
   const headingId = `page-help-${target.page}`;
@@ -332,7 +353,7 @@ function PageHelpDrawer({
               </Tabs>
             </div>
           </Drawer.Body>
-          {assistant ? (
+          {canAsk && assistant ? (
             <Drawer.Footer className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Button
                 className="w-full"

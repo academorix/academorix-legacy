@@ -1,4 +1,4 @@
-import { Description, Label, Switch } from "@heroui/react";
+import { Description, Label } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 import {
@@ -11,6 +11,8 @@ import {
   type ShellPrefs,
 } from "@/lib/desktop";
 import { useDesktopT } from "@/lib/desktop-i18n";
+
+import { SettingSwitch } from "./setting-switch";
 
 /**
  * "This computer" in Preferences, in the desktop app only: the same three switches as the
@@ -36,14 +38,7 @@ export function DesktopShellPreferences() {
     void setDesktopShellPrefs(next).then(setPrefs);
   };
   const row = (label: string, on: boolean, onChange: (on: boolean) => void) => (
-    <Switch isSelected={on} onChange={onChange}>
-      <Switch.Content className="flex w-full items-center justify-between gap-4 py-1.5">
-        <Label>{label}</Label>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-      </Switch.Content>
-    </Switch>
+    <SettingSwitch className="py-1.5" isSelected={on} label={label} onChange={onChange} />
   );
 
   return (

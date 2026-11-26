@@ -271,3 +271,14 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   // camera / geolocation stay `self`: the front-desk pickup scan uses them.
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self), payment=(self)",
 };
+
+/**
+ * ACA-2144: the pages an invite or a sign-in passes through send no `Referer` at all, so a link,
+ * a font or an analytics host never learns the address (the invite link `/i/<code>`, the invite
+ * page, sign-in, sign-up and onboarding). Every other page keeps `SECURITY_HEADERS`' policy.
+ */
+const NO_REFERRER = /^\/(?:i\/[^/]+|invite\/accept|sign-in|sign-up|onboarding(?:\/.*)?)\/?$/i;
+
+export function referrerPolicyFor(pathname: string): string {
+  return NO_REFERRER.test(pathname) ? "no-referrer" : SECURITY_HEADERS["Referrer-Policy"]!;
+}

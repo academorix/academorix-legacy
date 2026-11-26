@@ -78,8 +78,9 @@ describe("account emails (React Email)", () => {
         expect(out.subject.length).toBeGreaterThan(5);
         expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
         expect(out.text.length).toBeGreaterThan(20);
-        // Academorix's own frame: the wordmark, never an academy's "on behalf of".
-        expect(out.html).toContain("wordmark-en-dark-2x.png");
+        // Academorix's own frame: the app icon and name in the header, never an academy's "on behalf of".
+        expect(out.html).toContain("https://academorix.com/apple-touch-icon.png");
+        expect(out.html).toContain("Academorix");
         expect(out.html).not.toContain("on behalf of");
       });
 

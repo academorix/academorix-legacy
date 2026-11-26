@@ -20,6 +20,7 @@ import { LandFooter } from "./footer";
 import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
+import { PageNav, PageTransition } from "./page-nav";
 import { ProductBar } from "./product-bar";
 
 /**
@@ -124,9 +125,13 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                   panels={panels}
                   phonePanels={phonePanels}
                 />
+                {/* Page changes and section links (ui.md 5g.3 "Landing navigation"): before <main>,
+                    so the new page is put at its top before the page's own layout effects. */}
+                <PageNav />
                 <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
                   <ProductBar nav={nav} settings={settings} />
-                  {children}
+                  {/* only the page's own content cross-fades; the header and the bar stay */}
+                  <PageTransition>{children}</PageTransition>
                 </main>
                 <LandFooter
                   darkPaths={darkPaths}

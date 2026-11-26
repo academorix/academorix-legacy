@@ -3,7 +3,7 @@
 import { ChevronDown } from "@gravity-ui/icons";
 import { Navbar } from "@heroui-pro/react/navbar";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import {
   useCallback,
   useEffect,

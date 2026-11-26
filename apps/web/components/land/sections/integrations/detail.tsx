@@ -6,7 +6,7 @@
  */
 import { ArrowLeft, ArrowRight, CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { notFound } from "next/navigation";
 
 import type {

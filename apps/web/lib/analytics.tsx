@@ -24,7 +24,7 @@ import {
   useAnalytics,
   useTrackPage,
 } from "@academorix/analytics/web";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 

@@ -5,7 +5,7 @@
  */
 import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
 import type {

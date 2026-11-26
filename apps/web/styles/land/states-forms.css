@@ -8,6 +8,13 @@
  * Only transform and opacity move, and an entrance plays once (PAGE-TYPES 8).
  */
 
+/* ── one control height on the landing (ui.md): fields and buttons that sit together share it ─ */
+:root {
+  --ld-control-sm: 36px;
+  --ld-control-md: 40px;
+  --ld-control-lg: 48px;
+}
+
 /* ── the message under a field: an icon and words ───────────────────────────────────────────── */
 .fs-note {
   display: inline-flex;
@@ -124,17 +131,6 @@
   margin-block-start: 8px;
 }
 
-/* a field at rest while the message goes */
-.rs-form input[type="email"]:disabled,
-.ao-dialog-i:disabled {
-  background: var(--default);
-  color: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--separator);
-  opacity: 0.8;
-}
-.rs-form .rs-err {
-  margin: 0;
-}
 .ao-dialog-err {
   margin: 0;
 }
@@ -295,20 +291,10 @@
     font: 500 15px/1.35 var(--font-sans);
     transition: background-color 140ms;
   }
-  .rs-toc .fs-toc-list a:hover {
-    background: var(--default);
-  }
-  .rs-toc .fs-toc-list a:active {
-    background: var(--default);
-  }
   .rs-toc .fs-toc-list a:focus-visible {
     outline-offset: -2px;
   }
-  .rs-toc .fs-toc-list a[aria-current="true"] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground, var(--foreground));
-    font-weight: 600;
-  }
+  /* hover and the current entry: styles/land/selection.css (ACA-2286) */
   .fs-toc-n {
     display: inline-grid;
     place-items: center;
@@ -368,39 +354,6 @@
 }
 
 /* ── the hub: an empty search ───────────────────────────────────────────────────────────────── */
-.rs-find input[type="search"]::-webkit-search-cancel-button,
-.rs-find input[type="search"]::-webkit-search-decoration {
-  appearance: none;
-  display: none;
-}
-.fs-find-x {
-  display: grid;
-  flex: none;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  margin-inline-end: -8px;
-  border: 0;
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--muted);
-  transition: background-color 140ms;
-}
-.fs-find-x:hover {
-  background: var(--default);
-  color: var(--foreground);
-}
-.fs-find-x:active {
-  scale: 0.98;
-}
-.fs-find-x:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.fs-find-x > svg {
-  inline-size: 14px;
-  block-size: 14px;
-}
 .rs-empty-slot:empty {
   display: none;
 }
@@ -483,7 +436,7 @@
   block-size: 40px;
   padding-inline: 14px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--default);
   color: var(--foreground);
   font: 500 14px/1 var(--font-sans);
@@ -515,8 +468,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .fs-sugg-a:active,
-  .fs-clear:active,
-  .fs-find-x:active {
+  .fs-clear:active {
     scale: 1;
   }
 }

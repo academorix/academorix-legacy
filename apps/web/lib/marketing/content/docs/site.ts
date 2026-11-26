@@ -506,6 +506,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       module: "Module",
       sample: "Sample",
       new: "New",
+      review: "In review",
     },
     roles: {
       owner: "Owners",

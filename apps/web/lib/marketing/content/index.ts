@@ -42,6 +42,7 @@ import { sanityDisabled } from "@/lib/sanity/env";
 import { sanityFetch } from "@/lib/sanity/fetch";
 import { orSnapshot } from "@/lib/sanity/snapshot";
 import { toDoc, toLibraryDoc, toNavigation, toSiteSettings } from "@/lib/sanity/normalize";
+import { withHostingFlag } from "@/lib/marketing/hosting-flag";
 import {
   DOC_BY_SLUG_QUERY,
   DOCS_BY_TYPE_QUERY,
@@ -69,6 +70,7 @@ import {
 } from "@/lib/i18n/locale";
 import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/catalogue";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
+import { resolveRollout } from "@/lib/marketing/regions/rollout";
 
 import { loadDictionary } from "./dictionaries";
 import { dictionaryFor, draftDoc, isLegalDraft, translate, type Dictionary } from "./translate";
@@ -90,11 +92,13 @@ import type {
 
 /**
  * What the website endpoints say over a document: the catalogue's price tables, the add-ons' chips
- * from the Ops status record (only `/pricing...` documents), then the price tokens in its words
- * (after translation, so a dictionary entry carries the same token as its English key).
+ * from the Ops status record (only `/pricing...` documents), then the price tokens and the regions'
+ * opening dates (`{{opens:…}}`, ACA-2318) in its words (after translation, so a dictionary entry
+ * carries the same token as its English key).
  */
 async function withCatalogue<T>(doc: T, locale: Locale): Promise<T> {
-  return withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
+  const priced = await withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
+  return resolveRollout(priced, locale);
 }
 
 /* ---------------------------------------------------------------- REDESIGN DEFAULTS */
@@ -390,7 +394,11 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
     !own && isAssetLocale(locale) ? await draft(toSiteSettings(res), locale) : toSiteSettings(res);
   // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
   if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
-  // Redesign default 1b: the language switcher's words (ACA-2285), until the dataset's document has them.
+  // Redesign default 1c: the hosting flag's name (ACA-2108), until the dataset's `land` has it: the
+  // snapshot's "Flag of Qatar" in this language, from the i18n catalogue (ACA-2137).
+  if (!settings.land.hostingFlag?.trim())
+    settings.land = withHostingFlag(settings.land, (await draft(LOCAL_SITE_SETTINGS, locale)).land);
+  // Redesign default 1b: the language control's words (ACA-2285), until the dataset's document has them.
   if (!settings.preferences.languageSearch) {
     const local = (await draft(LOCAL_SITE_SETTINGS, locale)).preferences;
     settings.preferences = { ...local, ...settings.preferences };

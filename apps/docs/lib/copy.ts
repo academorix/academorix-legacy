@@ -29,7 +29,7 @@ export interface HelpCopy {
   browseTitle: string;
   /** The language button's label, after the visible language name. */
   chooseLanguage: string;
-  /** The theme switch in the sidebar foot: the group's name and the word on each choice. */
+  /** The light / dark / system control in the sidebar foot (ACA-2350): its group name and words. */
   theme: { label: string; light: string; dark: string; system: string };
   searchPlaceholder: string;
   searchTitle: string;
@@ -42,6 +42,23 @@ export interface HelpCopy {
   notFoundTitle: string;
   notFoundBody: string;
   backHome: string;
+  /** Guide visuals and lists (ACA-2351). `{len}` is a video's length, `{n}` a count. */
+  guides: {
+    popular: string;
+    latest: string;
+    newChip: string;
+    tourTitle: string;
+    clipCaption: string;
+    screenshotSoon: string;
+    video: string;
+    /** Spoken after a video placeholder that has no caption beside it. */
+    videoSoon: string;
+    inSection: string;
+    /** "{n} guides", per plural category of the language (Intl.PluralRules). */
+    count: Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+    needHelpTitle: string;
+    needHelpBody: string;
+  };
   /** One line per section (its card on the home), by section folder name. */
   sections: Record<string, string>;
   /** The note under the home's section cards. */
@@ -94,6 +111,20 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Page not found",
     notFoundBody: "This page doesn't exist or has moved. Search the Help Centre instead.",
     backHome: "Back to the Help Centre",
+    guides: {
+      popular: "Popular guides",
+      latest: "New guides",
+      newChip: "New",
+      tourTitle: "The two-minute tour",
+      clipCaption: "Short video, {len}. Coming soon.",
+      screenshotSoon: "Screenshots coming soon.",
+      video: "Video",
+      videoSoon: "Video coming soon",
+      inSection: "Guides in this section",
+      count: { one: "{n} guide", other: "{n} guides" },
+      needHelpTitle: "Still need help?",
+      needHelpBody: "Our support team can help with anything these guides don't cover.",
+    },
     sections: {
       "getting-started": "First steps for academy owners and staff: setup, roles and signing in.",
       "academy-setup": "Branches, seasons, teams, sports and settings.",
@@ -160,6 +191,27 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "الصفحة غير موجودة",
     notFoundBody: "هذه الصفحة غير موجودة أو نُقلت. ابحث في مركز المساعدة بدلاً من ذلك.",
     backHome: "العودة إلى مركز المساعدة",
+    guides: {
+      popular: "الأدلة الشائعة",
+      latest: "أدلة جديدة",
+      newChip: "جديد",
+      tourTitle: "جولة في دقيقتين",
+      clipCaption: "فيديو قصير، {len}. قريباً.",
+      screenshotSoon: "صور الشاشة قريباً.",
+      video: "فيديو",
+      videoSoon: "الفيديو قريباً",
+      inSection: "أدلة هذا القسم",
+      count: {
+        zero: "لا توجد أدلة",
+        one: "دليل واحد",
+        two: "دليلان",
+        few: "{n} أدلة",
+        many: "{n} دليلًا",
+        other: "{n} دليل",
+      },
+      needHelpTitle: "هل ما زلت بحاجة إلى مساعدة؟",
+      needHelpBody: "يستطيع فريق الدعم مساعدتك في كل ما لا تغطيه هذه الأدلة.",
+    },
     sections: {
       "getting-started": "الخطوات الأولى لمالكي الأكاديميات وطاقمها: الإعداد والأدوار وتسجيل الدخول.",
       "academy-setup": "الفروع والمواسم والفرق والرياضات والإعدادات.",
@@ -229,6 +281,25 @@ export const COPY: Record<Lang, HelpCopy> = {
     notFoundTitle: "Страница не найдена",
     notFoundBody: "Такой страницы нет или она перемещена. Попробуйте поиск по Справочному центру.",
     backHome: "Вернуться в Справочный центр",
+    guides: {
+      popular: "Популярные руководства",
+      latest: "Новые руководства",
+      newChip: "Новое",
+      tourTitle: "Обзор за две минуты",
+      clipCaption: "Короткое видео, {len}. Скоро появится.",
+      screenshotSoon: "Снимки экрана скоро появятся.",
+      video: "Видео",
+      videoSoon: "Видео скоро появится",
+      inSection: "Руководства раздела",
+      count: {
+        one: "{n} руководство",
+        few: "{n} руководства",
+        many: "{n} руководств",
+        other: "{n} руководства",
+      },
+      needHelpTitle: "Остались вопросы?",
+      needHelpBody: "Команда поддержки поможет со всем, чего нет в этих руководствах.",
+    },
     sections: {
       "getting-started":
         "Первые шаги для владельцев и сотрудников академии: настройка, роли и вход.",
@@ -283,6 +354,17 @@ export const COPY: Record<Lang, HelpCopy> = {
     },
   },
 };
+
+/** "{n} guides" in `lang`, with the language's plural form. */
+export function guideCount(copy: HelpCopy, lang: Lang, n: number): string {
+  const rule = new Intl.PluralRules(lang).select(n);
+  return (copy.guides.count[rule] ?? copy.guides.count.other).replace("{n}", String(n));
+}
+
+/** A video caption with its length filled in. */
+export function clipCaption(copy: HelpCopy, len: string): string {
+  return copy.guides.clipCaption.replace("{len}", len);
+}
 
 type UiWords = Partial<Translations> & { displayName: string };
 

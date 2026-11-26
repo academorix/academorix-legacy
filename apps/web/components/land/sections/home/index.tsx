@@ -5,6 +5,7 @@
 import type { ComponentType } from "react";
 
 import type { SectionProps } from "../types";
+import { HomeAiSidekick } from "./ai-sidekick";
 import { AppShowcase, HomeApps } from "./apps";
 import {
   AcademyCharts,
@@ -43,6 +44,7 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   homeSportCards: HomeSportCards,
   homeLanguages: HomeLanguages,
   homeWebsites: HomeWebsites,
+  homeAiSidekick: HomeAiSidekick,
   homeSafety: HomeSafety,
   homeFeature: HomeFeature,
   homeDataBand: HomeDataBand,

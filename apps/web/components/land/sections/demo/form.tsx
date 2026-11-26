@@ -4,9 +4,10 @@
  * The demo request's fields, drawn as on the canvas v43 LandDemo board: the heading, the plan
  * notice, the error summary, two columns of fields (name, email, phone, academy, then role, size
  * and country as one-choice pickers), the sports, the message, the consent, the action and the
- * privacy line with the UAE flag. The board draws the sports as toggle chips; the UI standard's
- * picker rule ("several choices: the Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in `./booking-client.tsx`
- * (they survive a failed request); this file only draws them.
+ * privacy line with the flag of the country the copy names (Qatar, beside the Doha line). The
+ * board draws the sports as toggle chips; the UI standard's picker rule ("several choices: the
+ * Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in
+ * `./booking-client.tsx` (they survive a failed request); this file only draws them.
  *
  * Every field state: rest, hover, focus, invalid (danger edge, the message under it with its icon,
  * linked from the summary), disabled while the request is on its way, and submitting (the button's
@@ -24,7 +25,6 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { QA } from "country-flag-icons/react/3x2";
 import type { FormEvent } from "react";
 
 import type { FormsCopy, LabeledOption } from "@/lib/marketing/content";
@@ -32,6 +32,7 @@ import type { DemoBookingCopy } from "@/lib/marketing/content/schema/land/demo";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
 import { SmartLink } from "../../util/smart-link";
+import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
@@ -124,7 +125,7 @@ export function DemoFields({
         {plans.map((p) => (
           <p
             key={p.id}
-            className="hidden items-start gap-2 rounded-(--radius) bg-accent-soft px-3 py-2.5 text-[14px] leading-snug text-accent-soft-foreground"
+            className="hidden items-start gap-2 rounded-(--radius-lg) bg-accent-soft px-3 py-2.5 text-[14px] leading-snug text-accent-soft-foreground"
             data-plan-notice={p.id}
           >
             <CircleInfo aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -138,7 +139,7 @@ export function DemoFields({
       <div aria-live="assertive" className={listed.length || alert ? "contents" : "sr-only"}>
         {listed.length ? (
           <div
-            className="flex items-start gap-2 rounded-(--radius) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
+            className="flex items-start gap-2 rounded-(--radius-lg) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
             role="alert"
           >
             <TriangleExclamation aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -167,7 +168,7 @@ export function DemoFields({
           </div>
         ) : alert ? (
           <p
-            className="flex items-start gap-2 rounded-(--radius) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
+            className="flex items-start gap-2 rounded-(--radius-lg) bg-danger-soft px-3 py-2.5 text-[14px] leading-snug text-danger-soft-foreground"
             role="alert"
           >
             <TriangleExclamation aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -371,9 +372,10 @@ export function DemoFields({
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
-          className="h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)]"
+          className="whitespace-nowrap"
           data-volt=""
           isPending={pending}
+          size="lg"
           type="submit"
         >
           {demo.submit}
@@ -382,9 +384,7 @@ export function DemoFields({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
-        <span className="mt-0.5 block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
-          <QA aria-label={booking.flag} className="block size-full" role="img" />
-        </span>
+        <CountryFlag className="mt-0.5" code="QA" label={booking.flag} size="sm" />
         <span>
           {privacyBefore}
           <SmartLink

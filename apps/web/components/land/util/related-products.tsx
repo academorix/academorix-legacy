@@ -67,16 +67,14 @@ export function RelatedProducts({
   );
 }
 
-/** The related cards of the page at `path` (with or without its locale prefix), in `locale`. */
-export async function RelatedFor({
-  path,
-  locale,
-  id,
-}: {
-  path: string;
-  locale: Locale;
-  id?: string;
-}) {
+type RelatedForProps = { path: string; locale: Locale; id?: string };
+
+/**
+ * The related cards of the page at `path` (with or without its locale prefix), in `locale`; null when
+ * the product bar does not list the page. A plain async function (not a component): a section that
+ * wraps the cards, or draws its own fallback, awaits it. Everything else draws `RelatedFor`.
+ */
+export async function relatedFor({ path, locale, id }: RelatedForProps) {
   const [nav, settings] = await Promise.all([getNavigation(locale), getSiteSettings(locale)]);
   const bars = nav.productBar ?? [];
   const own =
@@ -108,4 +106,9 @@ export async function RelatedFor({
       items={items}
     />
   );
+}
+
+/** The related row as a server component: `<RelatedFor path locale />` at the end of a page. */
+export async function RelatedFor(props: RelatedForProps) {
+  return relatedFor(props);
 }

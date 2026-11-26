@@ -6,14 +6,14 @@
  *               into its top corner, the price capsule floating over its foot. The top email's
  *               sender flips (rotateX) from "Elite Sports Academy via Academorix" to the academy's
  *               own name with a verified tick and its own address, then the row lifts. One slow
- *               loop: a soft ring on the tick, paused off screen. Plays once, rests.
+ *               loop: a soft ring on the tick, paused off screen. Loops while on screen (`LoopStage`).
  *   EmailProof  lime stage, "Open any email. See the proof.": one tall email opens to its header
- *               details; SPF, DKIM and the return path light up one by one. Plays once when seen.
+ *               details; SPF, DKIM and the return path light up one by one. Loops while on screen.
  *   EmailSafe   "A test first, and a safe fallback": the test card and the fallback card.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones.
- * CSS: `styles/land/addons-email-sender.css`, every class `.ao-em-`. Coming add-on: its action is
- * the shell's "Tell me when it is ready"; nothing here claims it is live.
+ * CSS: `styles/land/addons-email-sender.css`, every class `.ao-em-`. Live add-on (day one): its action is
+ * the shell's "Book a demo".
  */
 import { Check, Magnifier } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -26,6 +26,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
@@ -39,7 +40,7 @@ export function EmailHero({ section: s, site }: SectionProps<AoEmailHeroSection>
   const t = i.top;
   return (
     <AddOnHeroShell className="ao-em-hero" section={s} site={site}>
-      <div aria-label={s.alt} className="ao-em-win" role="img">
+      <LoopStage aria-label={s.alt} className="ao-em-win" every={6000} role="img">
         <div aria-hidden="true" className="contents">
           <div className="ao-em-bar">
             <span className="ao-em-search">
@@ -95,7 +96,7 @@ export function EmailHero({ section: s, site }: SectionProps<AoEmailHeroSection>
             ))}
           </div>
         </div>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }
@@ -131,7 +132,7 @@ export function EmailProof({ section: s }: SectionProps<AoEmailProofSection>) {
           </ol>
           <p className="ao-em-sigfine">{s.fine}</p>
         </div>
-        <figure aria-label={m.alt} className="ao-em-mail" role="img">
+        <LoopStage aria-label={m.alt} as="figure" className="ao-em-mail" every={6500} role="img">
           <div aria-hidden="true" className="contents">
             <div className="ao-em-mhead">
               <b>{m.subject}</b>
@@ -198,7 +199,7 @@ export function EmailProof({ section: s }: SectionProps<AoEmailProofSection>) {
             </div>
             <div className="ao-em-mfoot">{m.sent}</div>
           </div>
-        </figure>
+        </LoopStage>
       </div>
     </section>
   );

@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { BrandIllustration } from "@/components/brand-illustration";
+import { HelpBand, HomeLists } from "@/components/help-home";
 import { getMDXComponents } from "@/components/mdx";
 import { COPY } from "@/lib/copy";
 import { SECTION_ICONS } from "@/lib/nav-icons";
@@ -108,6 +109,13 @@ export default async function HelpPage({ params }: Props) {
       <DocsBody data-fallback={fallback || undefined} {...english}>
         {home ? null : <MDX components={getMDXComponents(lang)} />}
       </DocsBody>
+      {/* The editor's Popular and New lists and the "Still need help?" band (ACA-2351). */}
+      {home ? (
+        <>
+          <HomeLists copy={copy} lang={lang} />
+          <HelpBand copy={copy} lang={lang} />
+        </>
+      ) : null}
     </DocsPage>
   );
 }

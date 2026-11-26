@@ -24,6 +24,7 @@ export function Wordmark({
   if (locale === "ar") {
     return (
       <svg
+        // words-ok: the brand name in its Arabic wordmark, the fallback when no title is given
         aria-label={title ?? "أكاديموريكس"}
         className={className}
         role="img"
@@ -41,6 +42,7 @@ export function Wordmark({
   }
   return (
     <svg
+      // words-ok: the brand name, the fallback when no title is given
       aria-label={title ?? "Academorix"}
       className={className}
       role="img"

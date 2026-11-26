@@ -13,7 +13,8 @@ import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
 import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
 import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
 import { shareImage } from "@/lib/seo";
-import { source } from "@/lib/source";
+import { helpTree } from "@/lib/catalog";
+import { DEFAULT_THEME } from "@/lib/theme";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
 export function generateStaticParams() {
@@ -99,7 +100,7 @@ export default async function LangLayout({ children, params }: Props) {
             locales: LANGS.map((l) => ({ locale: l, name: UI_TRANSLATIONS[l].displayName })),
           }}
           search={{ SearchDialog: HelpSearchDialog }}
-          theme={{ attribute: "class", defaultTheme: "system", enableSystem: true }}
+          theme={{ attribute: "class", defaultTheme: DEFAULT_THEME, enableSystem: true }}
         >
           <DocsLayout
             containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
@@ -117,7 +118,7 @@ export default async function LangLayout({ children, params }: Props) {
             // segment. Fumadocs' pickers are off: their bordered icon row stayed an empty box (ACA-2350).
             sidebar={{ footer: <SidebarFoot lang={lang} /> }}
             slots={{ languageSelect: false, themeSwitch: false }}
-            tree={source.getPageTree(lang)}
+            tree={helpTree(lang)}
           >
             {children}
           </DocsLayout>

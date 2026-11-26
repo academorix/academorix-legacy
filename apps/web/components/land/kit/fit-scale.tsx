@@ -71,6 +71,9 @@ export function useFitScale(
         const s = fitScale(width, height, rule);
         el.style.setProperty(rule.prop ?? "--shot-scale", String(Math.round(s * 1e5) / 1e5));
       }
+      // The box width as a plain number, for CSS that scales a part to its own board width:
+      // `scale(calc(var(--fit-box-w, 340) / 340))` (phone layouts of a single card).
+      el.style.setProperty("--fit-box-w", String(Math.round(width * 100) / 100));
       el.setAttribute("data-fit-ready", "");
     };
     // Synchronously, before the first paint after hydration (layout sizes: transforms on the way,

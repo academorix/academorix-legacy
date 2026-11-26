@@ -304,6 +304,7 @@
     --mark: var(--ink);
     --accent: var(--ink);
     --accent-foreground: var(--volt);
+    --key-edge: var(--ink);
     --mo-hl-ink: var(--ink);
     position: relative;
     padding: clamp(52px, 6vw, 88px) var(--ld-gutter);

@@ -18,7 +18,7 @@ import type {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Checks, More, Picto, Title } from "../../kit/base";
+import { Checks, More, Picto, Section, Title } from "../../kit/base";
 import { SiteLink } from "../../kit/link";
 import { TemplateCard } from "./cards";
 import { CutShot, Picture } from "./cover";
@@ -210,10 +210,12 @@ export function TemplatePage({
                       key={d.key}
                       className={cn(
                         String(
-                          buttonVariants({ variant: i === 0 ? "primary" : "outline", size: "lg" }),
+                          buttonVariants({
+                            variant: i === 0 ? "primary" : "secondary",
+                            size: "lg",
+                          }),
                         ),
-                        "fs-fmt h-12 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-                        i === 0 && "shadow-[0_0_0_1.5px_var(--keyline)]",
+                        "fs-fmt whitespace-nowrap",
                       )}
                       data-cta="library.template.download"
                       data-volt={i === 0 ? "" : undefined}
@@ -247,136 +249,139 @@ export function TemplatePage({
         </header>
 
         {pageShots.length ? (
-          <section aria-labelledby="preview-heading" className="ld-sec tight pt-4!" id="preview">
-            <div className="ld-wrap">
-              <div className="rs-sh">
-                <div>
-                  <p className="ld-eyebrow">{t.previewEyebrow}</p>
-                  <Title id="preview-heading" mark={t.previewMark}>
-                    {t.previewTitle}
-                  </Title>
-                  <p className="ld-body">{t.previewBody}</p>
-                </div>
-                <PrintButton className="flex-none" label={t.print} />
+          <Section
+            bare
+            className="pt-4!"
+            head={false}
+            id="preview"
+            labelledBy="preview-heading"
+            tight
+          >
+            <div className="rs-sh">
+              <div>
+                <p className="ld-eyebrow">{t.previewEyebrow}</p>
+                <Title id="preview-heading" mark={t.previewMark}>
+                  {t.previewTitle}
+                </Title>
+                <p className="ld-body">{t.previewBody}</p>
               </div>
-              <div className="rs-desk">
-                <ol className={pageShots.length === 1 ? "rs-pages c1" : "rs-pages"}>
-                  {pageShots.map((p, i) => (
-                    <li key={p._key} className="rs-pg">
-                      <Picture shot={p.shot} sizes="(max-width: 767px) 280px, 360px" />
-                      <small>{fill(t.pageCaption, { n: i + 1, title: p.title })}</small>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+              <PrintButton className="flex-none" label={t.print} />
             </div>
-          </section>
+            <div className="rs-desk">
+              <ol className={pageShots.length === 1 ? "rs-pages c1" : "rs-pages"}>
+                {pageShots.map((p, i) => (
+                  <li key={p._key} className="rs-pg">
+                    <Picture shot={p.shot} sizes="(max-width: 767px) 280px, 360px" />
+                    <small>{fill(t.pageCaption, { n: i + 1, title: p.title })}</small>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </Section>
         ) : null}
 
         {downloads.length ? null : (
           // Until the files are uploaded, the template's own text is the template (the note above
           // says it is below).
-          <section aria-label={doc.title} className="ld-sec tight pt-0!" id="text">
-            <div className="ld-wrap">
-              <div className="rs-text">
-                <RichText locale={locale} newTabLabel={labels.opensInNewTab} value={doc.body} />
-              </div>
+          <Section bare className="pt-0!" head={false} id="text" label={doc.title} tight>
+            <div className="rs-text">
+              <RichText locale={locale} newTabLabel={labels.opensInNewTab} value={doc.body} />
             </div>
-          </section>
+          </Section>
         )}
 
         {inside.items.length ? (
-          <section aria-labelledby="inside-heading" className="ld-sec tight" id="inside">
-            <div className="ld-wrap">
-              <div className="rs-sh">
-                <div>
-                  <p className="ld-eyebrow">{t.insideEyebrow}</p>
-                  <Title id="inside-heading" mark={inside.titleMark}>
-                    {inside.title}
-                  </Title>
-                </div>
+          <Section bare head={false} id="inside" labelledBy="inside-heading" tight>
+            <div className="rs-sh">
+              <div>
+                <p className="ld-eyebrow">{t.insideEyebrow}</p>
+                <Title id="inside-heading" mark={inside.titleMark}>
+                  {inside.title}
+                </Title>
               </div>
-              <ul className="rs-inside">
-                {inside.items.map((item) => (
-                  <li key={item._key} className="rs-in-i">
-                    <Picto icon={item.icon} />
-                    <b>{item.title}</b>
-                    <p>{item.body}</p>
-                  </li>
-                ))}
-              </ul>
             </div>
-          </section>
+            <ul className="rs-inside">
+              {inside.items.map((item) => (
+                <li key={item._key} className="rs-in-i">
+                  <Picto icon={item.icon} />
+                  <b>{item.title}</b>
+                  <p>{item.body}</p>
+                </li>
+              ))}
+            </ul>
+          </Section>
         ) : null}
 
         {extra?.how ? (
-          <section aria-labelledby="how-heading" className="ld-sec tight pt-0!" id="how">
-            <div className="ld-wrap">
-              <div className="rs-sh">
-                <div>
-                  <p className="ld-eyebrow">{t.howEyebrow}</p>
-                  <Title id="how-heading" mark={extra.how.titleMark}>
-                    {extra.how.title}
-                  </Title>
-                </div>
-                {extra.how.link ? (
-                  <More className="flex-none" href={localePath(extra.how.link.href, locale)}>
-                    {extra.how.link.label}
-                  </More>
-                ) : null}
+          <Section bare className="pt-0!" head={false} id="how" labelledBy="how-heading" tight>
+            <div className="rs-sh">
+              <div>
+                <p className="ld-eyebrow">{t.howEyebrow}</p>
+                <Title id="how-heading" mark={extra.how.titleMark}>
+                  {extra.how.title}
+                </Title>
               </div>
-              <ol className="rs-how">
-                {extra.how.steps.map((s, i) => (
-                  <li key={s._key}>
-                    <i aria-hidden="true">{i + 1}</i>
-                    <b>{s.title}</b>
-                    <p>{s.body}</p>
-                  </li>
-                ))}
-              </ol>
+              {extra.how.link ? (
+                <More className="flex-none" href={localePath(extra.how.link.href, locale)}>
+                  {extra.how.link.label}
+                </More>
+              ) : null}
             </div>
-          </section>
+            <ol className="rs-how">
+              {extra.how.steps.map((s, i) => (
+                <li key={s._key}>
+                  <i aria-hidden="true">{i + 1}</i>
+                  <b>{s.title}</b>
+                  <p>{s.body}</p>
+                </li>
+              ))}
+            </ol>
+          </Section>
         ) : null}
 
         {extra?.use ? (
-          <section aria-labelledby="use-heading" className="ld-sec alt overflow-hidden" id="use">
-            <div className="ld-wrap rs-useit">
-              <div className="flex flex-col items-start gap-5">
-                <p className="ld-eyebrow">{t.useEyebrow}</p>
-                <Title id="use-heading" mark={extra.use.titleMark}>
-                  {extra.use.title}
-                </Title>
-                <p className="ld-body text-muted">{extra.use.body}</p>
-                <Checks items={extra.use.checks} />
-                <More href={localePath(extra.use.link.href, locale)}>{extra.use.link.label}</More>
-              </div>
-              <CutShot shot={extra.use.shot} width={900} x={40} y={44} />
+          <Section
+            bare
+            className="overflow-hidden"
+            head={false}
+            id="use"
+            labelledBy="use-heading"
+            tone="muted"
+            wrapClassName="rs-useit"
+          >
+            <div className="flex flex-col items-start gap-5">
+              <p className="ld-eyebrow">{t.useEyebrow}</p>
+              <Title id="use-heading" mark={extra.use.titleMark}>
+                {extra.use.title}
+              </Title>
+              <p className="ld-body text-muted">{extra.use.body}</p>
+              <Checks items={extra.use.checks} />
+              <More href={localePath(extra.use.link.href, locale)}>{extra.use.link.label}</More>
             </div>
-          </section>
+            <CutShot shot={extra.use.shot} width={900} x={40} y={44} />
+          </Section>
         ) : null}
       </article>
 
       {more.length ? (
-        <section aria-labelledby="more-heading" className="ld-sec tight" id="more">
-          <div className="ld-wrap">
-            <div className="rs-sh">
-              <div>
-                <p className="ld-eyebrow">{t.moreEyebrow}</p>
-                <Title id="more-heading" mark={t.moreMark}>
-                  {t.moreTitle}
-                </Title>
-              </div>
-              <More className="flex-none" href={localePath(t.allTemplates.href, locale)}>
-                {t.allTemplates.label}
-              </More>
+        <Section bare head={false} id="more" labelledBy="more-heading" tight>
+          <div className="rs-sh">
+            <div>
+              <p className="ld-eyebrow">{t.moreEyebrow}</p>
+              <Title id="more-heading" mark={t.moreMark}>
+                {t.moreTitle}
+              </Title>
             </div>
-            <div className="rs-shelf rs-more3">
-              {more.map((m) => (
-                <TemplateCard key={m._id} doc={m} kit={kit} locale={locale} />
-              ))}
-            </div>
+            <More className="flex-none" href={localePath(t.allTemplates.href, locale)}>
+              {t.allTemplates.label}
+            </More>
           </div>
-        </section>
+          <div className="rs-shelf rs-more3">
+            {more.map((m) => (
+              <TemplateCard key={m._id} doc={m} kit={kit} locale={locale} />
+            ))}
+          </div>
+        </Section>
       ) : null}
       <Band band={extra?.band} doc={hub} fallback={hubBand ?? fallbackBand} site={site} />
     </>

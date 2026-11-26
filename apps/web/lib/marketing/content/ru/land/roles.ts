@@ -52,6 +52,8 @@ export const STRINGS: Record<string, string> = {
     "Карта, Apple Pay и Google Pay, деньги идут на счёт вашей академии",
   "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month. Overdue by age is coming":
     "Финансовый обзор по всем филиалам за этот месяц: выставлено, получено, просрочено, выручка и прибыль, полученное против выставленного по месяцам. Просрочка по срокам скоро",
+  "The finance overview for all branches this month: billed, collected, overdue, revenue and profit, collected against billed by month.":
+    "Финансовый обзор по всем филиалам за этот месяц: выставлено, получено, просрочено, выручка и прибыль, полученное против выставленного по месяцам.",
   "Billed, collected and overdue for every branch, from one ledger.":
     "Выставлено, получено и просрочено по каждому филиалу, из одной книги.",
   "Places filled per branch and per team, against the capacity you set. Spot the full Saturday session and the empty Tuesday one.":
@@ -302,6 +304,8 @@ export const STRINGS: Record<string, string> = {
     "Переключается между сегодня, этой неделей и объявлениями",
   "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed. Coming":
     "Настенный экран в холле: занятия сейчас и следующие, посещаемость за день 73 процента и объявление, что поле 2 закрыто. Скоро",
+  "A reception wall screen: sessions on now and next, with today's attendance at 73 percent and a notice that Pitch 2 is closed":
+    "Настенный экран в холле: занятия сейчас и следующие, посещаемость за день 73 процента и объявление, что поле 2 закрыто.",
   "Sessions, attendance and notices for families waiting in reception.":
     "Занятия, посещаемость и объявления для семей, ожидающих в холле.",
   "A station only your staff can unlock": "Станция, которую откроет только ваш персонал",
@@ -315,6 +319,8 @@ export const STRINGS: Record<string, string> = {
     "Пять неверных ПИН-кодов блокируют этого сотрудника на станции",
   "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey. Coming":
     "Заблокированная станция регистрации: выберите, кто работает, затем введите шестизначный ПИН-код на цифровой панели или используйте ключ доступа. Скоро",
+  "A locked check-in station: choose who is working, then enter a six-digit PIN on the number pad, or use a passkey":
+    "Заблокированная станция регистрации: выберите, кто работает, затем введите шестизначный ПИН-код на цифровой панели или используйте ключ доступа.",
   "Staff unlock the station with their own PIN or a passkey.":
     "Сотрудники открывают станцию своим ПИН-кодом или ключом доступа.",
   "Check in from the touchline": "Отмечайте у бровки",
@@ -702,6 +708,8 @@ export const STRINGS: Record<string, string> = {
   "Medals, badges and a trophy shelf": "Медали, значки и полка с кубками",
   "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf marked as coming.":
     "Запись в приложении спортсмена: награда, сертификат и аттестация на пояс, полка с кубками отмечена как скоро.",
+  "The athlete app record: an award, a certificate and a belt grading, with the trophy shelf.":
+    "Запись в приложении спортсмена: награда, сертификат и аттестация на пояс, вместе с полкой для кубков.",
   "Your record: an award, a certificate and a grading.":
     "Ваша запись: награда, сертификат и аттестация.",
   "Most improved, October: it stays on your record":
@@ -915,6 +923,8 @@ export const STRINGS: Record<string, string> = {
     "Конструктор периода перечисляет даты, которые создаст: 19 занятий, 4 пропущены из-за каникул, 1 заблокировано арендой поля и 2 предупреждения",
   "Weekly sessions skip the breaks you set. The preview list is coming.":
     "Еженедельные занятия пропускают заданные вами каникулы. Список для просмотра скоро.",
+  "Weekly sessions skip the breaks you set, and the preview list names every blocked date.":
+    "Еженедельные занятия пропускают заданные вами каникулы, а список для просмотра называет каждую заблокированную дату.",
   "Bill the families, and soon the school": "Выставляйте счета семьям, а скоро и школе",
   "After-school clubs are paid by families in the app, with VAT on every invoice. Billing curriculum sessions to the school on its own terms is on the way.":
     "Кружки после уроков оплачивают семьи в приложении, с НДС в каждом счёте. Выставление счетов школе за занятия по программе на её условиях уже в пути.",

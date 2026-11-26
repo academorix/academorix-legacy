@@ -13,8 +13,11 @@
  * point again closes a pinned one and gives focus back to the point. The stored point is open by
  * default on a phone, where the popover sits under the map.
  *
- * Motion: the arcs march and a comet runs along them; it stops under reduced motion and with the
- * pause button (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
+ * Motion (`map-motion.ts`): the map plays once when it comes into view (the land wipes in, "Your
+ * academy" pops, the arcs draw from it one after another and each place pops as its line arrives);
+ * then, only while it is in view and the tab is visible (the kit's `live`), the AI arcs march, a
+ * comet runs along each arc and the live region's ring pulses. All of it shows settled under
+ * reduced motion, and the pause button stops the loops (the arcs stay drawn). The map is geography (`dir="ltr"`, never mirrored); its card,
  * legend and labels' words follow the page's language.
  */
 import {
@@ -27,17 +30,21 @@ import {
   Play,
   Xmark,
 } from "@gravity-ui/icons";
+import { Button, ToggleButton } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 
 import type { TrustResidencyMap } from "@/lib/marketing/content";
 
-import { Flag } from "./flag";
+import { useDemoInView } from "../../kit/in-view";
+import { CountryFlag as Flag } from "../../kit/country-flag";
 import { LegendKey, MapDrawing } from "./map-drawing";
 import { PointPopover } from "./map-popover";
 import { PlaceChip } from "./place-chip";
 import { Where } from "./where";
-import { HOME, MAP_H, MAP_W, PHONE_VIEW, offPhone, type ResolvedPlace } from "./geo";
+import { usePhonePin } from "./use-phone-pin";
+import { HOME, MAP_H, MAP_W, PHONE_VIEW, hasArc, offPhone, type ResolvedPlace } from "./geo";
+import { HOME_MS, LATE_MS, PLACE_MS, PLACE_STEP, arcArrive, delay } from "./map-motion";
 
 const PHONE = "(max-width: 767px)";
 
@@ -73,7 +80,6 @@ export function ResidencyMap({
   map,
   places,
   stores,
-  listId,
 }: {
   map: TrustResidencyMap;
   places: readonly ResolvedPlace[];
@@ -86,6 +92,18 @@ export function ResidencyMap({
   const panelId = `${uid}-card`;
   const hintId = `${uid}-hint`;
   const onMap = places.filter((p) => p.geo);
+  // when each place enters: at the end of its arc, or in turn after the land when it has none
+  const enter = new Map<string, number>(
+    onMap.map((p, i) => {
+      const before = onMap.slice(0, i);
+      return [
+        p.key,
+        hasArc(p)
+          ? arcArrive(before.filter(hasArc).length)
+          : PLACE_MS + PLACE_STEP * before.filter((q) => !hasArc(q)).length,
+      ];
+    }),
+  );
   const first = onMap.find((p) => p.kind === "stored")?.key ?? null;
   const [pinned, setPinned] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -97,10 +115,8 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
-  // The stored point is open by default on a phone (the popover sits under the map there).
-  useEffect(() => {
-    if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
-  }, [first]);
+  const { running } = useDemoInView(wrap);
+  usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);
   const shown = preview ?? pinned;
@@ -137,7 +153,7 @@ export function ResidencyMap({
       focusPop.current = false;
       closeBtn.current?.focus();
     }
-  }, [pinned]);
+  }, [pinned, focusPop, closeBtn]);
 
   // Escape closes; a press outside the map and its popover closes a pinned one.
   useEffect(() => {
@@ -174,11 +190,11 @@ export function ResidencyMap({
 
   return (
     <div className="flex flex-col gap-6">
-      <div ref={wrap} className="relative">
+      <div ref={wrap} className="relative" data-motion="rise live">
         <div
           aria-describedby={hintId}
           aria-label={map.label}
-          className={cn("tm-map", paused && "tm-still")}
+          className={cn("tm-map mp-wipe", paused && "tm-still")}
           dir="ltr"
           role="group"
         >
@@ -186,7 +202,11 @@ export function ResidencyMap({
             <MapDrawing active={shown} id={uid} places={onMap} />
             {onMap.map((p) =>
               p.pill ? (
-                <span key={`${p.key}-pill`} className="ld-st tm-pill" style={at(p.pill)}>
+                <span
+                  key={`${p.key}-pill`}
+                  className="ld-st tm-pill mp-rise"
+                  style={{ ...at(p.pill), ...delay(enter.get(p.key) ?? PLACE_MS) }}
+                >
                   <CircleDashed aria-hidden="true" />
                   {map.arcLabel}
                 </span>
@@ -199,10 +219,10 @@ export function ResidencyMap({
                   key={p.key}
                   aria-controls={panelId}
                   aria-expanded={pinned === p.key}
-                  className="tm-mk"
+                  className="tm-mk mp-pop"
                   data-on={shown === p.key ? "" : undefined}
                   data-place={p.key}
-                  style={at(p.geo)}
+                  style={{ ...at(p.geo), ...delay(enter.get(p.key) ?? PLACE_MS) }}
                   type="button"
                   onBlur={hover(null)}
                   onClick={(e) => press(p.key, e.detail === 0)}
@@ -239,8 +259,8 @@ export function ResidencyMap({
             <button
               aria-controls={panelId}
               aria-expanded={pinned === "home"}
-              className="tm-home"
-              style={at(HOME)}
+              className="tm-home mp-pop"
+              style={{ ...at(HOME), ...delay(HOME_MS) }}
               data-place="home"
               type="button"
               onBlur={hover(null)}
@@ -257,8 +277,9 @@ export function ResidencyMap({
             // states: hover, pressed and focus-visible in styles/land/trust.css (.tm-edge)
             <button
               key={`${p.key}-edge`}
-              className="tm-edge"
+              className="tm-edge mp-rise"
               style={{
+                ...delay(LATE_MS),
                 top: `${Math.min(90, Math.max(10, (((p.geo?.y ?? 0) - PHONE_VIEW.y0) / PHONE_VIEW.h) * 100))}%`,
               }}
               tabIndex={-1}
@@ -290,15 +311,16 @@ export function ResidencyMap({
                   {map.home.label}
                 </p>
                 {map.card ? (
-                  <button
+                  <Button
+                    isIconOnly
                     ref={closeBtn}
                     aria-label={map.card.close}
-                    className="tm-pop-x"
-                    type="button"
-                    onClick={close}
+                    size="sm"
+                    variant="ghost"
+                    onPress={close}
                   >
                     <Xmark aria-hidden="true" />
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               <p className="ld-small mt-2 text-muted">{map.home.body}</p>
@@ -345,11 +367,12 @@ export function ResidencyMap({
           <Keyboard aria-hidden="true" />
           {map.hint}
         </span>
-        <button
-          aria-pressed={paused}
-          className="inline-flex h-9 items-center gap-2 rounded-(--radius) border border-field-border px-3 text-sm font-semibold transition-colors duration-150 hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:bg-surface-tertiary motion-reduce:hidden"
-          type="button"
-          onClick={togglePause}
+        <ToggleButton
+          className="motion-reduce:hidden"
+          isSelected={paused}
+          size="sm"
+          variant="ghost"
+          onChange={togglePause}
         >
           {paused ? (
             <Play aria-hidden="true" className="size-4" />
@@ -357,7 +380,7 @@ export function ResidencyMap({
             <Pause aria-hidden="true" className="size-4" />
           )}
           {paused ? map.play : map.pause}
-        </button>
+        </ToggleButton>
       </div>
     </div>
   );

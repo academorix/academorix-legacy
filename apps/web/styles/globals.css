@@ -6,6 +6,11 @@
 /* THE semantic theme (light + dark), shared 1:1 with the console and the mobile app. Generated
    from packages/figentra/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
 @import "@academorix/theming/theme.css";
+/* The one control look (4 px controls, 6 px surfaces, one 1 px field edge): roles on top of the theme, as in the console. */
+@import "@academorix/theming/roles.css";
+/* The C look (owner, 17 Nov: the ledge on the main action, lit-and-flat choices, one press motion), as in the console. */
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
@@ -34,12 +39,22 @@
 @import "./land/sports.css";
 @import "./land/safety.css";
 @import "./land/trust.css";
+/* How academies are verified: the verification mark and the page (components/land/sections/verification). */
+@import "./land/verification.css";
 @import "./land/ai.css";
+/* The Academorix AI sidekick on the home page (ACA-2386): its shell and its four role demos. */
+@import "./land/ai-sidekick-shell.css";
+@import "./land/ai-sidekick-owner.css";
+@import "./land/ai-sidekick-coach.css";
+@import "./land/ai-sidekick-family.css";
+@import "./land/ai-sidekick-vision.css";
 @import "./land/white-label.css";
 @import "./land/company.css";
 @import "./land/demo.css";
 @import "./land/apps.css";
 @import "./land/library.css";
+/* The template previews on their trays: unlayered, over the live shot's own rules (ACA-2343). */
+@import "./land/library-templates.css";
 @import "./land/flows.css";
 @import "./land/certificate-check.css";
 /* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
@@ -60,13 +75,20 @@
 @import "./land/scripts.css";
 /* The motion primitives and sideways rows (components/land/kit/motion.tsx, rail.tsx). */
 @import "./land/motion.css";
+/* The progress line in a tab of an auto-advancing carousel or rail (components/land/util/tab-progress.tsx). */
+@import "./land/tab-progress.css";
+/* The theme switch: its chosen state (ui 5g.10). */
+@import "./land/theme-switch.css";
 /* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
 @import "./land/enter.css";
+@import "./land/live-frame.css";
 @import "./land/help-chat.css";
 /* Chips, buttons, arrow and external links, frame chrome (components/land/kit, PAGE-TYPES 21 and 22). */
 @import "./land/kit-rules.css";
 /* States, second group: forms, resource states (boards LandFormStates, LandResourceStates). */
 @import "./land/states-forms.css";
+/* The ONE selected and hover look of every landing menu, sub-nav, sidebar and selectable list (ACA-2286). */
+@import "./land/selection.css";
 /* A drawing scaled to its box, measured (components/land/kit/fit-scale.tsx): live shots, role
    pictures, the trust scene, the video analysis pitch; Safari miscomputes the CSS trig form. */
 @import "./land/fit.css";
@@ -74,6 +96,12 @@
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
 @import "./land/live-shots-box.css";
+/* Hand-written, after the generated sheets: every product picture sits on the page's ground (ACA-2304). */
+@import "./land/frame-grounds.css";
+/* Phones (375 to 430 px): the landing's phone layouts, one file per area (ACA-2291). Loaded last
+   and unlayered so a phone rule wins over the desktop rule it replaces; every rule sits inside a
+   max-width 767px query. */
+@import "./land/phone/index.css";
 
 /* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
 @import "./land/frame-content.css";
@@ -300,6 +328,27 @@ body {
 @layer base {
   :root[dir="rtl"] [role="img"] :is(p, span, li, dt, dd, h3, h4, h5, strong, small) {
     unicode-bidi: plaintext;
+  }
+}
+
+/* The one keyboard focus ring (C-25.04). Every focusable element shows a 2px ring in `--focus`
+   (5.7:1 on the light ground, 16:1 on Night, ink on a lime band: all above the 3:1 of WCAG 2.2
+   focus appearance) when the browser says the focus came from the keyboard (`:focus-visible`,
+   never a mouse click). It sits in the base layer at zero specificity (`:where`), so every
+   deliberate state (the kit buttons, HeroUI components, a `.xx:focus-visible` rule, a `focus-visible:`
+   utility) still wins; it only fills the gaps. The offset is 2px and the ring is drawn outside
+   the box, so a parent with `overflow: hidden` is the one thing that can clip it: such a card
+   takes the second rule, which draws the ring on the card itself, inside its edge. */
+@layer base {
+  :where(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* A card with a link (or a stretched link) inside and a clipping edge: the ring goes on the
+     card, inset, while the link inside keeps its own. Opt in with `data-card-focus` on the card. */
+  :where([data-card-focus]):has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
   }
 }
 

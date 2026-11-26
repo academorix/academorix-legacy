@@ -46,8 +46,8 @@ export const STRINGS: Record<string, string> = {
     "Резервные копии создаются автоматически в том же регионе размещения, с восстановлением на любой момент; восстановление мы репетируем, а не предполагаем.",
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "Аккаунты поддерживают двухэтапный вход и ключи доступа, а академия может сделать двухэтапный вход обязательным для каждого администратора.",
-  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) when that environment is ready, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
-    "Данные академий, включая резервные копии, размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1), когда эта среда будет готова, и письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион размещения. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей.",
+  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
+    "Данные академий, включая резервные копии, размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) {{opensOn:uae}} и письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион размещения. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы активности",
   "No silent moves.": "Никаких тихих переносов.",
@@ -280,8 +280,8 @@ export const STRINGS: Record<string, string> = {
     "Загруженные файлы проверяются, прежде чем кто-либо сможет их открыть",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "Банковские реквизиты везде скрыты; полное значение уходит только в выгрузке с записью в журнал",
-  "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в регионе размещения, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
+  "Backups in the console's data settings: automatic backups of databases and files in Doha, Qatar, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
+    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в Дохе, Катар, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
   "sit in the same hosting region as the records, with point-in-time recovery.":
     "находятся в том же регионе размещения, что и записи, с восстановлением на любой момент.",
   "Access control and roles": "Контроль доступа и роли",
@@ -320,13 +320,14 @@ export const STRINGS: Record<string, string> = {
     "Проверка биографии, тренерская лицензия и первая помощь со сроками действия",
   "Assignment warns or blocks when a credential lapses":
     "Назначение предупреждает или блокирует, когда срок документа истёк",
-  "Identity checks for adults are coming as an add-on, {{price:meter.checks.identity}} a check":
-    "Проверки личности взрослых появятся как дополнение, {{price:meter.checks.identity}} за проверку",
-  "UAE background checks follow as an add-on, {{price:meter.checks.background}} a check":
-    "Проверки биографии в ОАЭ появятся позже как дополнение, {{price:meter.checks.background}} за проверку",
+  "Identity checks for adults are an add-on, {{price:meter.checks.identity}} a check":
+    "Проверки личности взрослых доступны как дополнение, {{price:meter.checks.identity}} за проверку",
+  "UAE background checks are an add-on, {{price:meter.checks.background}} a check":
+    "Проверки биографии в ОАЭ доступны как дополнение, {{price:meter.checks.background}} за проверку",
   "Staff record of Omar Haddad, head coach at Downtown Sports Park, with his official photo approved, a valid background check and coaching licence, and first aid expiring on 22 November.":
     "Карточка сотрудника Омара Хаддада, старшего тренера в Downtown Sports Park: официальное фото утверждено, проверка биографии и тренерская лицензия действительны, первая помощь истекает 22 ноября.",
-  "Identity and background checks are Coming.": "Проверки личности и биографии скоро появятся.",
+  "Identity and background checks are an add-on.":
+    "Проверки личности и биографии доступны как дополнение.",
   "Sample staff record.": "Пример карточки сотрудника.",
   "Every opening is on the record": "Каждое открытие записано",
   "The audit log is tamper-evident and written by the server. Personal and special-category values stay masked until someone with permission gives a reason, and that reveal is logged too.":
@@ -422,17 +423,17 @@ export const STRINGS: Record<string, string> = {
   "Send us your security questionnaire": "Пришлите нам свой опросник по безопасности",
   "Data residency: where your children's data lives":
     "Размещение данных: где живут данные ваших детей",
-  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE. What leaves the hosting region, and why.":
-    "Записи академии, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), перенос в AWS в ОАЭ запланирован. Что покидает регион размещения и почему.",
+  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves the hosting region, and why.":
+    "Записи академии, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), перенос в AWS в ОАЭ {{opensOn:uae}}. Что покидает регион размещения и почему.",
   "For procurement and data protection officers": "Для закупок и ответственных за защиту данных",
-  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
-    "Записи, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней. Немногое покидает регион размещения по названной причине, и эта страница называет каждый такой случай.",
+  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
+    "Записи, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) {{opensOn:uae}} с письменным уведомлением не менее чем за 14 дней. Немногое покидает регион размещения по названной причине, и эта страница называет каждый такой случай.",
   "Read the security page": "Читать страницу о безопасности",
-  "A map of where data lives: Doha, Qatar is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on":
-    "Карта того, где живут данные: Доха (Катар) работает, Саудовская Аравия скоро, а Ассистент обрабатывает данные в США или ЕС только когда академия его включает",
+  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on":
+    "Карта того, где живут данные: Доха (Катар) работает, Саудовская Аравия откроется {{opensOn:ksa}}, а Ассистент обрабатывает данные в США или ЕС только когда академия его включает",
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. Записи, файлы, видео и резервные копии.",
-  "Its own cell. Target: December 2026.": "Своя отдельная ячейка. Целевой срок: декабрь 2026.",
+  "Its own cell.": "Своя отдельная ячейка.",
   "The Assistant only, when it is on.": "Только для Ассистента, когда он включён.",
   "The Assistant only, when it is on. Not used to train models.":
     "Только для Ассистента, когда он включён. Не используется для обучения моделей.",
@@ -449,13 +450,13 @@ export const STRINGS: Record<string, string> = {
     "Размещены в Дохе (Катар): записи, файлы, видео, резервные копии и журналы",
   "One exception, switched off by one toggle":
     "Одно исключение, которое выключается одним переключателем",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
-    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в регионе размещения; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Qatar; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
+    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в Катаре; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
   "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
     "Каждая академия видит, где хранится каждый вид её данных; это проверяется каждый день. Демонстрационные данные.",
   "In your settings.": "В ваших настройках.",
-  "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
-    "Ваш регион, охватывает все 3 филиала, выбран владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
+  "Data hosted on Google Cloud in Doha, Qatar, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
+    "Данные размещены в Google Cloud в Дохе, Катар, для всех 3 филиалов; место задано владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
   "Regional cells": "Региональные ячейки",
   "One region per academy, a cell of its own": "Один регион на академию, у каждого своя ячейка",
   "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":
@@ -465,12 +466,13 @@ export const STRINGS: Record<string, string> = {
   "Where new academies are created": "Где создаются новые академии",
   "A cell of its own, so an academy there keeps its records, files and backups in the Kingdom.":
     "Своя отдельная ячейка: академия там хранит записи, файлы и резервные копии внутри Королевства.",
-  "Target: December 2026": "Целевой срок: декабрь 2026",
   "Opens when its storage, outside services and privacy assessment are signed off":
     "Откроется после утверждения хранилища, внешних сервисов и оценки конфиденциальности",
   "ZATCA e-invoices follow with it": "Электронные счета ZATCA появятся вместе с ним",
   "A cell of its own for academies that need to be kept in the EU.":
     "Своя отдельная ячейка для академий, которым нужно оставаться в Европейском союзе.",
+  "Opens {{opensOn:ksa}}": "Откроется {{opensOn:ksa}}",
+  "Opens {{opensOn:eu}}": "Откроется {{opensOn:eu}}",
   "Same design as the Doha cell": "Тот же дизайн, что и у ячейки в Дохе",
   "Academies can ask to be told when it opens": "Академии могут попросить сообщить им об открытии",
   "What leaves the hosting region, and why": "Что покидает регион размещения и почему",
@@ -575,8 +577,10 @@ export const STRINGS: Record<string, string> = {
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "Обработка только для одной задачи: аналитика продукта, с согласия и по обезличенным идентификаторам.",
   "PostHog, European Union": "PostHog, Европейский союз",
-  "Nothing is stored here yet. It opens after its sign-off.":
-    "Здесь пока ничего не хранится. Регион откроется после утверждения.",
+  "Nothing is stored here yet. It opens {{opensOn:ksa}}, after its sign-off.":
+    "Здесь пока ничего не хранится. Регион откроется {{opensOn:ksa}}, после утверждения.",
+  "Nothing is stored here yet. It opens {{opensOn:eu}}, after its sign-off.":
+    "Здесь пока ничего не хранится. Регион откроется {{opensOn:eu}}, после утверждения.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
     "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы действий.",
   "AI processing: Anthropic, through its API.": "Обработка ИИ: Anthropic, через её API.",
@@ -602,11 +606,12 @@ export const STRINGS: Record<string, string> = {
   "Hosted here: Google Cloud, Doha (me-central1)":
     "Размещены здесь: Google Cloud, Доха (me-central1)",
   Planned: "Запланировано",
-  "Nothing is stored here yet. Our planned home for academy data, when that environment is ready.":
-    "Здесь пока ничего не хранится. Это запланированное место для данных академий, когда эта среда будет готова.",
-  "Planned: Amazon Web Services in the UAE (region me-central-1). We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
-    "Запланировано: Amazon Web Services в ОАЭ (регион me-central-1). Мы переносим сюда данные академий только после письменного уведомления не менее чем за 14 дней и удаляем копии в прежнем регионе, включая резервные, в течение 90 дней.",
-  "Planned: Amazon Web Services, me-central-1": "Запланировано: Amazon Web Services, me-central-1",
+  "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.":
+    "Здесь пока ничего не хранится. Это запланированное место для данных академий, открытие {{opensOn:uae}}.",
+  "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
+    "Amazon Web Services в ОАЭ (регион me-central-1), открытие {{opensOn:uae}}. Мы переносим сюда данные академий только после письменного уведомления не менее чем за 14 дней и удаляем копии в прежнем регионе, включая резервные, в течение 90 дней.",
+  "Amazon Web Services, me-central-1, opening {{opensOn:uae}}":
+    "Amazon Web Services, me-central-1, открытие {{opensOn:uae}}",
   "At least 14 days' written notice before any move":
     "Письменное уведомление не менее чем за 14 дней до любого переноса",
   "Copies in the old region, backups included, deleted within 90 days of a move":
@@ -618,7 +623,7 @@ export const STRINGS: Record<string, string> = {
   "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out":
     "Запланированное размещение в его регионе в ОАЭ. Данные академий он получит только после переноса, с уведомлением, предусмотренным нашим соглашением об обработке данных",
   "No academy data until the move": "Данных академий нет до переноса",
-  "UAE · me-central-1 (planned)": "ОАЭ · me-central-1 (запланировано)",
+  "UAE · me-central-1 · {{opens:uae}}": "ОАЭ · me-central-1 · {{opens:uae}}",
   "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
     "Оплата картами и другие онлайн-платежи: оплата тарифов, а для академий, включивших онлайн-платежи, платежи семей и выплаты (Stripe Connect)",
   "Delivery of transactional email": "Доставка транзакционных писем",
@@ -652,12 +657,12 @@ export const STRINGS: Record<string, string> = {
     "Где данные ваших детей? Пока в Дохе (Катар).",
   "Hosting region": "Регион размещения",
   "Doha, Qatar": "Доха (Катар)",
-  "Google Cloud today; AWS in the UAE is the planned move":
-    "Сейчас Google Cloud; запланирован перенос в AWS в ОАЭ",
+  "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}":
+    "Сейчас Google Cloud; перенос в AWS в ОАЭ {{opensOn:uae}}",
   "We give an academy at least 14 days' written notice before its data moves to another region.":
     "Мы письменно уведомляем академию не менее чем за 14 дней до переноса её данных в другой регион.",
-  "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.":
-    "Amazon Web Services, me-central-1: запланированное место для данных академий, когда эта среда будет готова.",
+  "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.":
+    "Amazon Web Services, me-central-1: запланированное место для данных академий, открытие {{opensOn:uae}}.",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   "Data is backed up automatically in the same hosting region.":
     "Резервные копии создаются автоматически в том же регионе размещения.",

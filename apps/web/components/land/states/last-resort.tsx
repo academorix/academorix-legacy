@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Button } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
+import { useSyncExternalStore } from "react";
 
 import {
   copyLocale,
@@ -66,6 +68,20 @@ const NOT_FOUND: Record<CopyLocale, { title: string; body: string }> = {
   },
 };
 
+const subscribe = () => () => {};
+
+/**
+ * The address says which language; the server render (and the hydrating one) uses English until
+ * the client knows.
+ */
+function useAddressLocale(): Locale {
+  return useSyncExternalStore(
+    subscribe,
+    () => localeOfPath(window.location.pathname),
+    () => "en",
+  );
+}
+
 export function LastResort({
   kind,
   digest,
@@ -75,9 +91,7 @@ export function LastResort({
   digest?: string;
   onRetry?: () => void;
 }) {
-  // The address says which language; the server render uses English until the client knows.
-  const [locale, setLocale] = useState<Locale>("en");
-  useEffect(() => setLocale(localeOfPath(window.location.pathname)), []);
+  const locale = useAddressLocale();
   const w = WORDS[copyLocale(locale)];
   const nf = NOT_FOUND[copyLocale(locale)];
   const title = kind === "404" ? nf.title : w.title;
@@ -99,20 +113,14 @@ export function LastResort({
         </p>
       ) : null}
       <p className="ld-actions">
-        <a
-          className="inline-flex h-12 items-center rounded-(--radius) bg-accent px-5 text-base font-semibold text-accent-foreground shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          href={home}
-        >
+        {/* a plain link: this page renders where the router may be gone, so no next/link */}
+        <a className={String(buttonVariants({ variant: "primary", size: "lg" }))} href={home}>
           {w.home}
         </a>
         {onRetry ? (
-          <button
-            className="inline-flex h-12 items-center rounded-(--radius) px-5 text-base font-semibold shadow-[inset_0_0_0_1.5px_var(--field-border)] hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-            type="button"
-            onClick={onRetry}
-          >
+          <Button size="lg" variant="secondary" onPress={onRetry}>
             {locale === "ar" ? "أعد المحاولة" : locale === "ru" ? "Повторить" : "Try again"}
-          </button>
+          </Button>
         ) : null}
       </p>
     </main>

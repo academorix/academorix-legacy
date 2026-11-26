@@ -8,15 +8,18 @@
  * and the saved ticks arrive after; every box keeps its size, so nothing moves.
  */
 import { ArrowRight, Check, CircleCheck, Clock, Printer, ArrowRotateLeft } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button, Checkbox } from "@heroui/react";
+import { cn } from "@heroui/styles";
 import {
   useCallback,
-  useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from "react";
+
+import { Cta } from "../../kit/cta";
+import { browserTicks, NO_TICKS, parseTicks, type Ticks } from "./tick-store";
 
 export interface PlaybookStepView {
   id: string;
@@ -53,21 +56,6 @@ export interface PlaybookWords {
 const f = (t: string, v: Record<string, string | number>) =>
   t.replace(/\{(\w+)\}/g, (m, k: string) => (k in v ? String(v[k]) : m));
 
-const btnCls = (variant: "secondary" | "ghost" | "outline") =>
-  cn(
-    String(buttonVariants({ variant, size: "lg" })),
-    "h-12 gap-2 rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-  );
-
-function read(key: string): Record<string, true> {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(key) ?? "{}") as unknown;
-    return v && typeof v === "object" ? (v as Record<string, true>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export function Playbook({
   slug,
   steps,
@@ -84,23 +72,18 @@ export function Playbook({
   facts: ReactNode;
 }) {
   const key = `academorix.playbook.${slug}`;
-  const [ticks, setTicks] = useState<Record<string, true>>({});
-
-  useEffect(() => {
-    setTicks(read(key));
-  }, [key]);
-
-  const save = useCallback(
-    (next: Record<string, true>) => {
-      setTicks(next);
-      try {
-        window.localStorage.setItem(key, JSON.stringify(next));
-      } catch {
-        // storage blocked: the ticks live until the page closes
-      }
-    },
+  const subscribe = useCallback(
+    (listener: () => void) => browserTicks.subscribe(key, listener),
     [key],
   );
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => browserTicks.getSnapshot(key),
+    () => NO_TICKS,
+  );
+  const ticks = useMemo(() => parseTicks(raw), [raw]);
+
+  const save = useCallback((next: Ticks) => browserTicks.save(key, next), [key]);
 
   const toggle = (task: string, on: boolean) => {
     const next = { ...ticks };
@@ -110,14 +93,12 @@ export function Playbook({
   };
 
   const view = useMemo(() => {
-    let firstOpen = -1;
-    const per = steps.map((s, i) => {
+    const per = steps.map((s) => {
       const done = s.tasks.filter((t) => ticks[t.key]).length;
       const complete = s.tasks.length > 0 && done === s.tasks.length;
-      if (!complete && firstOpen < 0) firstOpen = i;
       return { done, total: s.tasks.length, complete };
     });
-    return { per, firstOpen };
+    return { per, firstOpen: per.findIndex((p) => !p.complete) };
   }, [steps, ticks]);
 
   const totalTasks = steps.reduce((n, s) => n + s.tasks.length, 0);
@@ -161,15 +142,15 @@ export function Playbook({
               {head}
               <div className="rs-pacts flex flex-wrap gap-2.5">
                 {next ? (
-                  <a className={btnCls("secondary")} href={`#${next.id}`}>
+                  <Cta href={`#${next.id}`} size="lg" variant="secondary">
                     {f(doneTasks ? words.continue : words.start, { step: next.kicker })}
                     <ArrowRight aria-hidden="true" className="size-4 rtl:-scale-x-100" />
-                  </a>
+                  </Cta>
                 ) : null}
-                <button className={btnCls("outline")} type="button" onClick={print}>
+                <Button size="lg" variant="secondary" onPress={print}>
                   <Printer aria-hidden="true" className="size-4" />
                   {words.print}
-                </button>
+                </Button>
               </div>
             </div>
             {facts}
@@ -188,15 +169,11 @@ export function Playbook({
                 <i />
               </span>
               <span className="rs-meta">{words.saved}</span>
-              <button
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-(--radius) px-2 text-sm font-medium text-muted transition-colors hover:bg-surface-secondary hover:text-foreground active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                type="button"
-                onClick={() => save({})}
-              >
+              <Button size="sm" variant="ghost" onPress={() => save({})}>
                 {/* rtl-physical: a reset arrow is a rotation, not a direction */}
                 <ArrowRotateLeft aria-hidden="true" className="size-4" />
                 {words.reset}
-              </button>
+              </Button>
             </div>
             <ol className="rs-tl-row">
               {steps.map((s, i) => (
@@ -228,6 +205,7 @@ export function Playbook({
             </div>
             <nav aria-label={words.stepsLabel} className="rs-plist">
               {steps.map((s, i) => (
+                // states: .rs-plist a, library.css
                 <a
                   key={s.id}
                   aria-current={i === view.firstOpen ? "step" : undefined}
@@ -244,10 +222,10 @@ export function Playbook({
                 </a>
               ))}
             </nav>
-            <button className={btnCls("ghost")} type="button" onClick={print}>
+            <Button size="lg" variant="ghost" onPress={print}>
               <Printer aria-hidden="true" className="size-4" />
               {words.printPlaybook}
-            </button>
+            </Button>
             <p className="rs-saved">
               <Clock aria-hidden="true" />
               {words.ticksNote}
@@ -275,17 +253,18 @@ export function Playbook({
                     <ul aria-label={f(words.stepTasks, { step: s.kicker })} className="rs-chk">
                       {s.tasks.map((t) => (
                         <li key={t.key}>
-                          <label>
-                            <input
-                              checked={Boolean(ticks[t.key])}
-                              type="checkbox"
-                              onChange={(e) => toggle(t.key, e.target.checked)}
-                            />
-                            <span aria-hidden="true" className="rs-tick">
-                              <Check />
-                            </span>
-                            <span>{t.node}</span>
-                          </label>
+                          <Checkbox
+                            className="rs-chk-box"
+                            isSelected={Boolean(ticks[t.key])}
+                            onChange={(on) => toggle(t.key, on)}
+                          >
+                            <Checkbox.Content>
+                              <Checkbox.Control>
+                                <Checkbox.Indicator />
+                              </Checkbox.Control>
+                              <span>{t.node}</span>
+                            </Checkbox.Content>
+                          </Checkbox>
                         </li>
                       ))}
                     </ul>

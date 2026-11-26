@@ -291,6 +291,7 @@ export const LIVE_SHOTS: Readonly<Record<string, () => Promise<{ default: LiveSh
   "roles/who-viewed": () => import("./generated/roles/who-viewed"),
   "safety/consents": () => import("./generated/safety/consents"),
   "safety/credentials": () => import("./generated/safety/credentials"),
+  "safety/credentials-phone": () => import("./generated/safety/credentials-phone"),
   "safety/medical-locked": () => import("./generated/safety/medical-locked"),
   "safety/medical-locked-lift": () => import("./generated/safety/medical-locked-lift"),
   "safety/messages": () => import("./generated/safety/messages"),

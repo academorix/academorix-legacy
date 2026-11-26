@@ -3,14 +3,15 @@
  * three phone parts). A Live add-on. Its own parts:
  *
  *   OpsHero  paper stage. The headline (two lines, the second on its own) beside the sentence and the
- *            price capsule, then the week's duty rota on a hatched stage. The signature motion plays
- *            once when the hero is in view and rests on the final board: shift cards snap into their
+ *            price capsule, then the week's duty rota on a hatched stage. The signature motion loops
+ *            while the hero is on screen (`LoopStage`: pauses on hover, focus, a hidden tab;
+ *            restarts on return) and rests on the final board between plays: shift cards snap into their
  *            days column by column (a short drop with a small overshoot, 62 ms apart from 0.4 s), a
  *            counter rolls the shifts placed to 21 in step, then the Friday open shift (Closing
  *            15:00 to 21:00, Al Ain, Free: Omar Haddad) appears in the Open shifts lane, pulses its
  *            warning outline twice and slides up into Omar Haddad's Friday, where his card snaps in;
  *            the open count goes from 1 to 0 and its colour settles. On a phone the rota is one row
- *            a day with compact chips and the same order. No loop. Only transform, opacity and
+ *            a day with compact chips and the same order. Only transform, opacity and
  *            clip-path move.
  *   OpsDesk  the lime stage: tasks (two of six done) and sign-off. Does not move. No inventory here:
  *            stock and equipment are in Inventory, on every plan (owner, 16 Nov, D2).
@@ -27,6 +28,7 @@ import type { AoOpsDeskSection, AoOpsHeroSection } from "@/lib/marketing/content
 
 import { Head } from "../../../kit/base";
 import { Roll } from "../../../kit/motion";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 
@@ -65,7 +67,13 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
   return (
     <AddOnHeroShell className="ao-ops-hero" section={s} site={site}>
       <div className="ao-ops-wrap">
-        <div aria-label={s.alt} className="ao-ops-board light" role="img">
+        <LoopStage
+          aria-label={s.alt}
+          className="ao-ops-board light"
+          every={6500}
+          role="img"
+          scope=".ao-ops-hero"
+        >
           <div aria-hidden="true" className="contents">
             <div className="ao-ops-bh">
               <span className="t">
@@ -161,13 +169,13 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                 {r.legend.leave}
               </li>
             </ul>
-            {/* A phone: one row a day, compact chips, in the same order */}
+            {/* Phones and tablets: one row a day, a line per shift (who, what, when, where), in the same order */}
             <div className="ao-ops-pboard">
               <div className="ao-ops-pbh">
                 <span>
                   <b>{r.title}</b>
                   <br />
-                  <span className="s">{r.sub.split(" · ")[0]}</span>
+                  <span className="s">{r.sub}</span>
                 </span>
                 <span className="ao-ops-pcnts">
                   <span className="ao-ops-cnt">
@@ -213,7 +221,9 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                             style={{ "--i": i } as Vars}
                           >
                             <span className="ao-ops-av">{p.initials}</span>
+                            <b>{c.title}</b>
                             {c.time}
+                            <span className="ao-ops-pp">{c.place}</span>
                           </span>
                         );
                         return c.filled ? (
@@ -231,9 +241,23 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
                   </div>
                 ))}
               </div>
+              {/* who the initials are, and the open-shift lane, as the wide rota shows them */}
+              <ul className="ao-ops-pkey">
+                {r.staff.map((p) => (
+                  <li key={p.name}>
+                    <span className="ao-ops-av">{p.initials}</span>
+                    <b>{p.name}</b>
+                    <small>{p.role}</small>
+                  </li>
+                ))}
+              </ul>
+              <p className="ao-ops-plane">
+                <b>{r.lane.title}</b>
+                <span>{r.lane.none}</span>
+              </p>
             </div>
           </div>
-        </div>
+        </LoopStage>
       </div>
     </AddOnHeroShell>
   );

@@ -237,6 +237,7 @@ export function Kanban({
         </div>
       ) : null}
       <KanbanFlow
+        label={board.label}
         playKey={uid}
         tabs={board.columns.map((c, i) => ({ id: `${uid}-c${i}`, title: c.title, count: c.count }))}
       >

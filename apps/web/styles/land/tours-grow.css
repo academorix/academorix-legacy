@@ -197,14 +197,18 @@
   .tg-split-s {
     min-width: 0;
   }
-  .tg-split-s.is-tray {
-    overflow: hidden;
-    border-radius: 24px;
+  /* no clip on a tray (it would cut the shadows of what stands whole in it, owner W2): the screen rounds
+     its own corners to the tray's radius */
+  .tg-split-s.is-tray,
+  .tg-split-s.is-wide {
+    --tray-r: 24px;
+    border-radius: var(--tray-r);
   }
   .tg-split-s.is-wide {
     margin-top: 48px;
-    overflow: hidden;
-    border-radius: 24px;
+  }
+  :is(.tg-split-s.is-tray, .tg-split-s.is-wide) [data-ld-frame] > .axl {
+    border-radius: var(--tray-r);
   }
   .tg-stack-head {
     display: grid;
@@ -325,6 +329,52 @@
     font-weight: 500;
   }
 
+  /* ── a sample case as a report (the card has `stats`): the figures as whole cards above the
+     screen. The screen's own figure row is a captured crop (its frame runs past the picture), so
+     it is moved out of sight and our cards say it. ── */
+  .tg-case-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 24px 24px 20px;
+  }
+  .tg-case-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+  .tg-case-stats dt {
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--muted);
+  }
+  .tg-case-stats dd {
+    margin: 0;
+  }
+  .tg-case-stat-v {
+    font: italic 900 32px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] .tg-case-stat-v {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+  }
+  .tg-case-stat-n {
+    font: 400 13px/1.35 var(--font-sans);
+    color: var(--muted);
+  }
+  /* the picture's first ~27% is its figure row; the clip shows what follows */
+  .tg-case-pic {
+    overflow: hidden;
+  }
+  .tg-case-pic > * {
+    margin-block-start: -27.5%;
+  }
+
   /* ── numbered steps in a row ─────────────────────────────────────────────────────────────── */
   .tg-flow {
     display: grid;
@@ -364,7 +414,7 @@
   /* ── add-on price table ──────────────────────────────────────────────────────────────────── */
   .tg-book {
     overflow-x: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     transition: box-shadow 140ms ease-out;
   }
   .tg-book:focus-visible {
@@ -509,7 +559,7 @@
     margin: 0;
     padding: 16px;
     overflow-x: auto;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--surface-secondary);
     font: 400 12.5px/1.6 var(--font-mono);
     white-space: pre;
@@ -617,6 +667,17 @@
     }
     .tg-case-dl > div {
       grid-template-columns: 96px minmax(0, 1fr);
+    }
+    .tg-case-stats {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 16px 16px 12px;
+    }
+    .tg-case-stats > div {
+      padding: 12px 14px;
+    }
+    .tg-case-stat-v {
+      font-size: 28px;
     }
     .tg-ww-row {
       gap: 10px;
@@ -967,4 +1028,135 @@
 .axl .chart rect:nth-of-type(n + 7),
 .axl .hx-bars > i:nth-child(n + 7) {
   --bi: 6;
+}
+
+/* ── Sites: the academy site's windows and phones shown whole (ACA-2305, ACA-2308) ────────────────
+   The Websites boards draw the site's browser window flush with the frame's right and bottom edges
+   and the phone running off them (`lk-flush-r` / `lk-flush-b`), so the page showed a window with no
+   right edge, its address and headline cut, and half a phone. On the page every window keeps its four
+   corners and its whole address bar, the site inside is scaled to show its own width, and the phone
+   stands whole, scaled down, inside the frame with room for its shadow. Board px; the screen keeps its
+   own direction (left to right), so these are physical on purpose. */
+[data-shot^="tours-grow/websites-"] .axl .fr-browser.lk-flush-r,
+[data-shot^="tours-grow/websites-"] .axl .lh-win {
+  border-radius: 12px !important;
+}
+[data-shot^="tours-grow/websites-"] .axl .lk-flush-b {
+  border-bottom-left-radius: 12px !important;
+  border-bottom-right-radius: 12px !important;
+}
+/* the sample case: the site's window and the same site on a phone beside it */
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .fr-browser {
+  width: 560px !important;
+  inset-inline-start: 36px !important;
+  top: 36px !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .fr-browser .fr-view {
+  height: 396px !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .fr-browser .fr-canvas {
+  --fr-k: 0.72 !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-cp > .mw-abs {
+  inset-inline-start: 452px !important;
+  top: 34px !important;
+}
+[data-shot="tours-grow/websites-case"] .axl .mw-abs .fr-iphone {
+  --fr-k: 0.5 !important;
+}
+/* the screen stands on the case pane's own ground, so the pane shows no second band under it */
+[data-shot="tours-grow/websites-case"] > .axl,
+[data-shot="tours-grow/websites-case"] .axl .mw-cp {
+  background: transparent;
+}
+/* on the Arabic page the phone's trial button lifts out over the phone's foot, never over the
+   site's headline (the lift is right to left: its start side is cleared, it is placed by its left) */
+[data-shot="tours-grow/websites-case"] .axl .mw-lift {
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  /* rtl-physical: the captured screen is laid out left to right on every page */
+  left: 432px !important;
+  top: 404px !important;
+  width: 248px !important;
+}
+/* own domain: the setup in a whole window, the site on a phone beside it */
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .fr-browser {
+  width: 540px !important;
+  inset-inline-start: 40px !important;
+  top: 40px !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .fr-browser .fr-view {
+  height: 400px !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .fr-browser .fr-canvas {
+  --fr-k: 0.7105 !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-sr > .mw-abs {
+  inset-inline-start: 588px !important;
+  top: 40px !important;
+}
+[data-shot="tours-grow/websites-domain"] .axl .mw-abs .fr-iphone {
+  --fr-k: 0.5 !important;
+}
+/* the phone's programme card lifts out at the phone's foot, clear of the setup's steps and their
+   status words (over the window it hid the last step's status) */
+[data-shot="tours-grow/websites-domain"] .axl .mw-lift {
+  inset-inline-start: auto !important;
+  inset-inline-end: auto !important;
+  /* rtl-physical: the captured screen is laid out left to right on every page */
+  left: 570px !important;
+  top: 340px !important;
+  /* at the phone's width: the card's own layout, a little smaller, so its chips keep their words */
+  transform-origin: 0 0;
+  scale: 0.84;
+}
+/* the window and the phone stand whole inside the band, so the bleed's soft end (kit-rules, for a
+   screen the band cuts) would only grey the phone's edge and the card: no fade here */
+.mod-split-s.is-bleed [data-ld-frame][data-shot="tours-grow/websites-domain"] > .axl::after {
+  background-image: none;
+}
+/* the hero: the site's whole window, its four corners, the whole address bar and the site's own header
+   to its right end (the board shows the left half of the site, zoomed); the scene keeps to the column
+   so the window's right edge and shadow stand inside the page */
+.tg-hero-scene:has([data-shot="tours-grow/websites-hero"]) {
+  margin-inline-end: 0;
+}
+[data-shot="tours-grow/websites-hero"] .axl .lh-win {
+  border-radius: 14px !important;
+}
+[data-shot="tours-grow/websites-hero"] .axl .lh-win .fr-canvas {
+  width: 1160px !important;
+  --fr-k: 0.6897 !important;
+}
+/* the site's hero words start clear of the editor's sections panel, which stands over the window's
+   left side: the headline and its buttons are never under it */
+[data-shot="tours-grow/websites-hero"] .axl .lh-win .ws-hero {
+  padding-inline-start: 168px;
+}
+/* the hero on a phone: the site's phone stands whole across the card (the board draws it wider than
+   the card, cut at the right) */
+[data-shot="tours-grow/websites-hero-phone"] .axl .mw-phcard > div {
+  /* rtl-physical: undoes the board's own physical offset on a left-to-right screen */
+  margin-left: 0 !important;
+  translate: -50% 0;
+}
+[data-shot="tours-grow/websites-hero-phone"] .axl .mw-phcard .fr-iphone {
+  --fr-k: 0.8 !important;
+}
+/* own domain on a phone: the setup's window stands whole in the frame, its page laid out at a
+   narrower width so the steps and their status words keep their full length */
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr > .fr-browser {
+  width: 318px !important;
+}
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr > .fr-browser .fr-view {
+  height: 340px !important;
+}
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr > .fr-browser .fr-canvas {
+  width: 520px !important;
+  height: 556px !important;
+  --fr-k: 0.6115 !important;
+}
+[data-shot="tours-grow/websites-domain-phone"] .axl .mw-sr .mm-sx {
+  width: 520px !important;
+  height: 556px !important;
 }

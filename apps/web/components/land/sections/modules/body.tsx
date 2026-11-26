@@ -9,6 +9,7 @@
  * steps lift in turn while its screen plays; related pages sit on the kit's sideways row; every
  * pressable card sinks 2% (`ld-press`).
  */
+import { Check, CircleDashed } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -27,7 +28,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
-import { MoreLabel, More, Picto, Status } from "../../kit/base";
+import { MoreLabel, More, Picto, Section, Status } from "../../kit/base";
 import { InverseStage } from "../../kit/inverse-stage";
 import { Faq } from "../../kit/faq";
 import { motion, PRESS, Roll, Wipe } from "../../kit/motion";
@@ -35,7 +36,16 @@ import { Rail } from "../../kit/rail";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-import { ANCHOR_CLASS, CheckList, Figure, Label, MarkTitle, momentClass, Scene } from "./parts";
+import {
+  ANCHOR_CLASS,
+  CheckList,
+  Figure,
+  Label,
+  MarkTitle,
+  momentClass,
+  ProviderTile,
+  Scene,
+} from "./parts";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -59,75 +69,43 @@ function HeadWipe({
   );
 }
 
-/** The frame of a template section: anchor (offset for the header and the product bar), tone. */
-function Band({
-  section,
-  className,
-  wrapClassName,
-  children,
-  label,
-}: {
-  section: SectionBase & { look?: ModuleLook };
-  className?: string;
-  wrapClassName?: string;
-  children: ReactNode;
-  /** Accessible name when the section has no title. */
-  label?: string;
-}) {
-  const id = section.anchor ?? section._key;
-  // the page's one night section is its product stage: the inverse of the page (PAGE-TYPES 18)
-  const Frame = section.tone === "night" ? InverseStage : "section";
-  return (
-    <Frame
-      aria-label={section.title ? undefined : label}
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn(
-        "ld-sec mod-sec",
-        ANCHOR_CLASS,
-        section.tone !== "night" && TONE[section.tone ?? "default"],
-        section.look === "bold" && "is-bold",
-        className,
-      )}
-      id={id}
-    >
-      <div className={cn("ld-wrap relative", wrapClassName)}>{children}</div>
-    </Frame>
-  );
-}
+/**
+ * The frame of a template section (a kit `Section` with its own head): anchor (offset for the header
+ * and the product bar), tone; the page's one night section is its product stage, the inverse of the
+ * page (PAGE-TYPES 18). Named by its title or, without one, by `label`.
+ */
+const BAND = {
+  bare: true,
+  head: false,
+  kind: `mod-sec ${ANCHOR_CLASS}`,
+  nightFrame: InverseStage,
+  ownHead: true,
+  wrapKind: "relative",
+} as const;
 
-/** Words the phone board shortens: the phone version where the section has one. */
-type PhoneWords = { phoneTitle?: string; phoneLede?: string };
+/** The bold look's class, before the section's own (the order of the class list is part of the markup). */
+const boldOf = (section: SectionBase & { look?: ModuleLook }) =>
+  section.look === "bold" && "is-bold";
 
-function H2({ section, className }: { section: SectionBase & PhoneWords; className?: string }) {
+/*
+ * Titles and ledes are the same at every width: a phone shows everything desktop says (ACA-2291),
+ * so the shorter phone versions the boards drew (`phoneTitle`, `phoneLede`, `phoneBody`) are not
+ * drawn.
+ */
+function H2({ section, className }: { section: SectionBase; className?: string }) {
   if (!section.title) return null;
   const id = section.anchor ?? section._key;
-  const title = <MarkTitle mark={section.titleMark} title={section.title} />;
   return (
     <h2 className={cn("ld-h2", className)} id={`${id}-heading`}>
-      {section.phoneTitle ? (
-        <>
-          <span className="max-md:hidden">{title}</span>
-          <span className="md:hidden">
-            <MarkTitle mark={section.titleMark} title={section.phoneTitle} />
-          </span>
-        </>
-      ) : (
-        title
-      )}
+      <MarkTitle mark={section.titleMark} title={section.title} />
     </h2>
   );
 }
 
-/** A lede (or body) with its shorter phone version, when the phone board has one. */
-function Lede({ text, phone, className }: { text?: string; phone?: string; className: string }) {
+/** A lede (or body). */
+function Lede({ text, className }: { text?: string; className: string }) {
   if (!text) return null;
-  if (!phone) return <p className={className}>{text}</p>;
-  return (
-    <>
-      <p className={cn(className, "max-md:hidden")}>{text}</p>
-      <p className={cn(className, "md:hidden")}>{phone}</p>
-    </>
-  );
+  return <p className={className}>{text}</p>;
 }
 
 /** Label, title and lede: side by side (title on the start side) or stacked. */
@@ -136,7 +114,7 @@ function ModHead({
   layout = "split",
   after,
 }: {
-  section: SectionBase & PhoneWords;
+  section: SectionBase;
   layout?: "split" | "stack" | "center";
   /** Lines under the lede (a chip, a link). */
   after?: ReactNode;
@@ -150,11 +128,7 @@ function ModHead({
       >
         {label}
         <H2 section={section} />
-        <Lede
-          className="ld-lead text-muted"
-          phone={(section as PhoneWords).phoneLede}
-          text={section.lede}
-        />
+        <Lede className="ld-lead text-muted" text={section.lede} />
         {after}
       </HeadWipe>
     );
@@ -166,11 +140,7 @@ function ModHead({
       </div>
       {section.lede || after ? (
         <div className="flex flex-col gap-4">
-          <Lede
-            className="mod-lede text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
+          <Lede className="mod-lede text-muted" text={section.lede} />
           {after}
         </div>
       ) : null}
@@ -196,7 +166,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
       </>
     ) : null;
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead after={after} layout={section.headLayout} section={section} />
       <div className={cn("mod-figs", `is-${layout}`, section.panel && "is-panel")}>
         {section.figures.map((f, i) => (
@@ -217,7 +187,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
         ))}
       </div>
       {section.footnote ? <p className="ld-cap mt-7">{section.footnote}</p> : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -237,26 +207,22 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
   // the head at the start, the cards stacked beside it (the board's `lm-duo`, 5 to 7)
   if (section.headLayout === "duo")
     return (
-      <Band section={section}>
+      <Section {...BAND} className={boldOf(section) || undefined} section={section}>
         <div className="mod-duo">
           <HeadWipe className="mod-duo-t">
             {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
             <H2 section={section} />
-            <Lede
-              className="ld-lead text-muted"
-              phone={(section as PhoneWords).phoneLede}
-              text={section.lede}
-            />
+            <Lede className="ld-lead text-muted" text={section.lede} />
           </HeadWipe>
           {cards}
         </div>
-      </Band>
+      </Section>
     );
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead layout={section.headLayout} section={section} />
       {cards}
-    </Band>
+    </Section>
   );
 }
 
@@ -282,12 +248,8 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
           <p className="mod-pain">{section.quote}</p>
         )
       ) : null}
-      <Lede
-        className="ld-lead text-muted"
-        phone={(section as PhoneWords).phoneLede}
-        text={section.lede}
-      />
-      <Lede className="mod-p text-muted" phone={section.phoneBody} text={section.body} />
+      <Lede className="ld-lead text-muted" text={section.lede} />
+      <Lede className="mod-p text-muted" text={section.body} />
       {section.points?.length ? (
         <ul className="mod-points">
           {section.points.map((p) => (
@@ -399,7 +361,12 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
 
 export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
   return (
-    <Band className="tight" label={section.items.map((i) => i.title).join(", ")} section={section}>
+    <Section
+      {...BAND}
+      className={cn(boldOf(section), "tight")}
+      label={section.items.map((i) => i.title).join(", ")}
+      section={section}
+    >
       {section.note ? <p className="ld-cap mb-8">{section.note}</p> : null}
       <ul className="mod-says" {...motion("stagger")}>
         {section.items.map((it) => (
@@ -409,7 +376,7 @@ export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
           </li>
         ))}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
@@ -418,7 +385,7 @@ export function ModuleSays({ section }: SectionProps<ModuleSaysSection>) {
 export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>) {
   const extra = section.extra;
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead layout="stack" section={section} />
       <ul className="mod-plans" {...motion("stagger")}>
         {section.plans.map((p) => (
@@ -447,67 +414,70 @@ export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>)
           ) : null}
         </div>
       ) : null}
-    </Band>
+    </Section>
   );
 }
 
 /* ---------------------------------------------------------------------------- checklist */
 
+/**
+ * "Built for how you work" (ACA-2299): ONE design for every capability page. The head (label,
+ * title, lede), then one card per group on the white surface with a fine edge and no shadow: the
+ * group's icon in its tile (its number when the document names no icon), its name and one-line
+ * note, a hairline, then its points behind a tick (or the brand slash, per `marker`). A point not
+ * on sale yet shows a dashed mark and the Coming chip (an icon and the word, never colour alone).
+ * The cards rise in turn through the shared in-view stagger (reduced motion: settled at once).
+ * Columns: one on a phone, two on a tablet, three on a desktop; two or four groups sit two by two
+ * with their points in two columns, so no card is left alone on a row. `layout` is not read.
+ */
 export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistSection>) {
-  const rows = section.layout === "rows";
   const marker = section.marker ?? "slash";
-  if (rows)
-    return (
-      <Band section={section}>
-        <HeadWipe as="header" className="mod-head is-stack">
-          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
-          <H2 section={section} />
-          <Lede
-            className="ld-lead text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
-        </HeadWipe>
-        <div className="mod-ck-rows" {...motion("stagger")}>
-          {section.groups.map((g) => (
-            <div key={g.title} className="mod-ck-row">
-              <h3>
-                <span className="ld-h4">{g.title}</span>
-                {g.note ? <small className="ld-fine">{g.note}</small> : null}
-              </h3>
-              <CheckList
-                className="is-grid"
-                items={g.items}
-                marker={marker}
-                settings={site.settings}
-              />
-            </div>
-          ))}
-        </div>
-      </Band>
-    );
+  const id = section.anchor ?? section._key;
+  const count = section.groups.length;
   return (
-    <Band section={section}>
-      <div className="mod-ck">
-        <HeadWipe className="flex flex-col gap-4">
-          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
-          <H2 section={section} />
-          <Lede
-            className="mod-p text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
-        </HeadWipe>
-        <div className="mod-ck-cols" {...motion("stagger")}>
-          {section.groups.map((g) => (
-            <div key={g.title} className="mod-ck-col">
-              <h3 className="ld-label">{g.title}</h3>
-              <CheckList items={g.items} marker={marker} settings={site.settings} />
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
+      <ModHead layout={section.lede ? "split" : "stack"} section={section} />
+      <div className="mod-ck-grid" data-groups={count} {...motion("stagger")}>
+        {section.groups.map((g, i) => (
+          <div key={g.title} className="mod-ck-card">
+            <div className="mod-ck-card-h">
+              <Picto className="mod-ck-ico" icon={g.icon}>
+                {g.icon ? undefined : (
+                  <span className="mod-ck-n">{String(i + 1).padStart(2, "0")}</span>
+                )}
+              </Picto>
+              <div className="mod-ck-card-t">
+                <h3 id={`${id}-g${i}`}>{g.title}</h3>
+                {g.note ? <p>{g.note}</p> : null}
+              </div>
             </div>
-          ))}
-        </div>
+            <ul aria-labelledby={`${id}-g${i}`} className="mod-ck-list">
+              {g.items.map((it) => (
+                <li key={it.text} className={cn(it.status === "coming" && "is-coming")}>
+                  {it.status === "coming" ? (
+                    <CircleDashed aria-hidden="true" className="mod-ck-mk" />
+                  ) : marker === "check" ? (
+                    <Check aria-hidden="true" className="mod-ck-mk" />
+                  ) : (
+                    <span aria-hidden="true" className="mod-ck-mk is-slash" />
+                  )}
+                  <span className="mod-check-t">
+                    <span>{it.text}</span>
+                    {it.logos?.map((l) => (
+                      <ProviderTile key={l} name={l} />
+                    ))}
+                    {it.plan ? <Status kind="module">{it.plan}</Status> : null}
+                    {it.status === "coming" ? (
+                      <Status kind="coming">{site.settings.land.status.coming}</Status>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
-    </Band>
+    </Section>
   );
 }
 
@@ -517,7 +487,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
   const id = section.anchor ?? section._key;
   const phone = section.phoneShot;
   return (
-    <Band section={section}>
+    <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <HeadWipe as="header" className="mod-stage-h">
         {section.eyebrow ? <Label note={section.eyebrowNote}>{section.eyebrow}</Label> : null}
         <H2 section={section} />
@@ -589,7 +559,7 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
         </div>
       </article>
       {section.footnote ? <p className="ld-cap mod-stage-cap">{section.footnote}</p> : null}
-    </Band>
+    </Section>
   );
 }
 
@@ -597,18 +567,19 @@ export function ModuleCase({ section }: SectionProps<ModuleCaseSection>) {
 
 export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
   return (
-    <Band section={section} wrapClassName="mod-faq">
+    <Section
+      {...BAND}
+      className={boldOf(section) || undefined}
+      section={section}
+      wrapClassName="mod-faq"
+    >
       <HeadWipe as="header" className="flex flex-col gap-4">
         {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
         <H2 section={section} />
-        <Lede
-          className="mod-p text-muted"
-          phone={(section as PhoneWords).phoneLede}
-          text={section.lede}
-        />
+        <Lede className="mod-p text-muted" text={section.lede} />
       </HeadWipe>
       <Faq group={section._key} items={section.items} />
-    </Band>
+    </Section>
   );
 }
 
@@ -630,7 +601,7 @@ export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
   ));
   const sideways = section.previousLabel && section.nextLabel;
   return (
-    <Band className="tight" section={section}>
+    <Section {...BAND} className={cn(boldOf(section), "tight")} section={section}>
       {sideways ? (
         <Rail
           bleed
@@ -667,6 +638,6 @@ export function ModuleRelated({ section }: SectionProps<ModuleRelatedSection>) {
           </ul>
         </>
       )}
-    </Band>
+    </Section>
   );
 }

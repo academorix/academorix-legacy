@@ -5,16 +5,18 @@
  *   DomainHero    paper stage; the address bar is the hero, at display size. elitesports.academorix.com
  *                 is selected (a highlight sweep), deleted, console.elitesports.ae is typed part by
  *                 part (steps), a Checking chip pulses twice, the lock closes with a small bounce
- *                 and turns green, a Verified chip lands. One 6 s timeline, plays once.
+ *                 and turns green, a Verified chip lands. One 6 s timeline, looped while on screen.
  *   DomainThread  night stage, "Three steps, then it checks itself": a sticky 01 / 02 / 03 counter,
  *                 a rail that fills while a pulse travels down it, the records flip from Not found
  *                 yet to Found, Checking resolves to Verified, the four statuses fill, the
- *                 certificate issues itself. Plays once when it comes into view.
+ *                 certificate issues itself. Loops while on screen (`LoopStage`, the heading's
+ *                 marker sweep stays a one-time reveal).
  *   DomainShows   lime stage, where the address shows: console, family sign-up, an email.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones
  * (`../shared`). CSS: `styles/land/addons-own-domain.css`, every class `.ao-od-`. No ambient loop on
- * this page. Reduced motion, no JavaScript and the first paint show the final frame.
+ * this page; the two demos replay on the kit's in-view rule (pause on hover, focus, a hidden tab).
+ * Reduced motion, no JavaScript and the first paint show the final frame.
  */
 import { Check, CircleCheck, Clock, Copy, Lock, LockOpen } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -27,6 +29,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
@@ -51,7 +54,7 @@ export function DomainHero({ section: s, site }: SectionProps<AoDomainHeroSectio
   const to = parts(s.to);
   return (
     <AddOnHeroShell className="ao-od-hero" section={s} site={site}>
-      <div aria-label={s.alt} className="ao-od-field" dir="ltr" role="img">
+      <LoopStage aria-label={s.alt} className="ao-od-field" dir="ltr" every={9000} role="img">
         <div aria-hidden="true" className="contents">
           <span className="ao-od-lock">
             <LockOpen className="ao-od-lo" />
@@ -88,7 +91,7 @@ export function DomainHero({ section: s, site }: SectionProps<AoDomainHeroSectio
             </span>
           </span>
         </div>
-      </div>
+      </LoopStage>
       <p className="ao-od-note">{s.note}</p>
     </AddOnHeroShell>
   );
@@ -106,7 +109,7 @@ export function DomainThread({ section: s }: SectionProps<AoDomainThreadSection>
       data-motion="mark"
       id={s.anchor ?? "how"}
     >
-      <div className="ld-wrap ao-od-grid">
+      <LoopStage className="ld-wrap ao-od-grid" every={10000}>
         <aside aria-hidden="true" className="ao-od-counter">
           <span className="ao-od-clab">{s.stepWord}</span>
           <span className="ao-od-cnum">
@@ -150,7 +153,7 @@ export function DomainThread({ section: s }: SectionProps<AoDomainThreadSection>
             </ol>
           </div>
         </div>
-      </div>
+      </LoopStage>
     </section>
   );
 }

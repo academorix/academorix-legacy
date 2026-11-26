@@ -252,9 +252,53 @@ test("help home cards each carry a guide frame, with one video placeholder", () 
   assert.equal((home.match(/<GuideFrame name="/g) ?? []).length, cards, "a frame in every card");
   assert.equal((home.match(/<GuideFrame [^>]*\bvideo\b/g) ?? []).length, 1);
   const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
-  assert.match(frame, /aspect-video/);
+  assert.match(frame, /help-frame/);
+  assert.match(
+    readFileSync(join(app, "styles", "globals.css"), "utf8"),
+    /\.help-frame \{[^}]*aspect-ratio: 16 \/ 9/,
+  );
   assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
   assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame,/);
+});
+
+// ACA-2351: the visual list (lib/guides.ts) names real guides and real brand illustrations; the home's
+// Popular and New lists and the search results carry its frames. (The help centre's own section pages,
+// article parts and screenshots are the ones above; the guide frame does not replace them.)
+test("the guide visual list names real guides and drawings, and the lists and search show frames", () => {
+  const guides = readFileSync(join(app, "lib", "guides.ts"), "utf8");
+  const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(listed.length > 20, "the list names guides");
+  for (const path of listed)
+    assert.ok(paths.has(path), `lib/guides.ts names ${path}, not an article`);
+  const art = readFileSync(
+    join(root, "packages", "academorix", "brand", "illustrations.ts"),
+    "utf8",
+  );
+  for (const [, name] of guides.matchAll(/picture: "([a-z-]+)"/g))
+    assert.match(art, new RegExp(`^  "?${name}"?: `, "m"), `${name} is not a brand illustration`);
+  const sections = readdirSync(content).filter((n) => statSync(join(content, n)).isDirectory());
+  for (const s of sections)
+    assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
+  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(page, /<HomeLists copy=\{copy\} lang=\{lang\} \/>/);
+  assert.match(
+    readFileSync(join(app, "components", "help-home.tsx"), "utf8"),
+    /POPULAR[\s\S]*newGuides/,
+  );
+  for (const f of ["search-dialog.tsx", "search-page.tsx"])
+    assert.match(readFileSync(join(app, "components", f), "utf8"), /size="thumb"/, f);
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal((copy.match(/popular: "/g) ?? []).length, 3, "Popular in en, ar and ru");
+});
+
+test("the guide frame's play icon and browser bar never mirror in right to left", () => {
+  const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
+  const play = frame.match(/<PlayIcon[^>]*>/)?.[0] ?? "";
+  assert.ok(play, "guide-frame.tsx renders a PlayIcon");
+  assert.doesNotMatch(play, /rtl:|scale-x/, "play is non-directional (ui.md 5g.1)");
+  assert.match(frame, /className="help-frame-bar" dir="ltr"/, "the frame bar stays left to right");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.match(css, /\.help-frame-bar \{[^}]*direction: ltr;/, "the frame bar CSS keeps ltr");
 });
 
 test("screenshots and stills name catalogue shots, and the manifest matches the files", () => {

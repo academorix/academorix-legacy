@@ -23,6 +23,7 @@ import { faqLd } from "@/lib/marketing/ld";
 
 import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import { Faq } from "../../kit/faq";
+import { motion } from "../../kit/motion";
 import { RelatedFor } from "../../util/related-products";
 import { JsonLd } from "../../util/json-ld";
 import type { SectionProps } from "../types";
@@ -40,19 +41,14 @@ export function SafetyRowBlock({ section, site }: SectionProps<SafetyRowSection>
     <SafetyRow
       flip={section.flip}
       media={
-        <>
-          <SafetyShot
-            className={cn(section.phoneShot && "max-md:hidden")}
-            lift={section.lift}
-            liftWidth={section.liftWidth}
-            settings={site.settings}
-            shot={section.shot}
-            width={section.shotWidth}
-          />
-          {section.phoneShot ? (
-            <SafetyShot className="md:hidden" settings={site.settings} shot={section.phoneShot} />
-          ) : null}
-        </>
+        <SafetyShot
+          lift={section.lift}
+          liftWidth={section.liftWidth}
+          phoneShot={section.phoneShot}
+          settings={site.settings}
+          shot={section.shot}
+          width={section.shotWidth}
+        />
       }
       points={section.points}
       section={section}
@@ -92,7 +88,7 @@ export function SafetyChecks({ section }: SectionProps<SafetyChecksSection>) {
           </Title>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </div>
-        <ul className="flex flex-col gap-3.5">
+        <ul className="flex flex-col gap-3.5" {...motion("stagger")}>
           {section.checks.map((c) => (
             <li key={c} className="flex items-start gap-3 text-[16px] leading-[1.4] font-medium">
               <span
@@ -248,7 +244,10 @@ export function DataProtection({ section }: SectionProps<DataProtectionSection>)
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <Points items={section.pillars} />
-          <ul className="grid gap-6 min-[600px]:grid-cols-3 min-[600px]:gap-4">
+          <ul
+            className="grid gap-6 min-[600px]:grid-cols-3 min-[600px]:gap-4"
+            {...motion("stagger")}
+          >
             {section.rights.map((r) => {
               const I = r.kind ? RIGHT_ICON[r.kind] : null;
               return (
@@ -288,7 +287,7 @@ function RecordList({
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {label ? <p className="ld-label">{label}</p> : null}
-      <ul className="flex flex-col">
+      <ul className="flex flex-col" {...motion("stagger")}>
         {items.map((f) => (
           <li
             key={f}

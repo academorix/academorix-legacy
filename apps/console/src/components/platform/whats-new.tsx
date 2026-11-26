@@ -21,19 +21,20 @@ export function WhatsNewHost() {
   const { t, locale } = useI18n();
   // Same rollout switch as the stories, on both surfaces.
   const enabled = useFlag("walkthroughs");
-  const { ready, seen, markSeen } = useConsoleTours();
+  const { ready, seen, markSeen, accountCreatedAt } = useConsoleTours();
   const [note, setNote] = useState<ReleaseNote | null>(null);
 
   useEffect(() => {
     if (!enabled || !ready || note) return;
-    const due = whatsNewDue("console", seen);
+    // A release that shipped before the account was made is not news (ACA-2229).
+    const due = whatsNewDue("console", seen, accountCreatedAt);
     if (!due) return;
     // After a first-visit story has had its chance (it opens at 900 ms).
     const timer = window.setTimeout(() => {
       if (!blocked()) setNote(due);
     }, 1500);
     return () => window.clearTimeout(timer);
-  }, [enabled, ready, seen, note]);
+  }, [enabled, ready, seen, accountCreatedAt, note]);
 
   if (!note) return null;
   const close = () => {

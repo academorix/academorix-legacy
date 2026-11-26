@@ -176,6 +176,19 @@ export function useOperatorAcademyAiHealth() {
   return useMutation({ mutationFn: (id: string) => api.operatorAcademyAiHealth({ id }) });
 }
 
+/**
+ * The Ops assistant (ACA-1048): a reply and suggested actions on the operator's press. A mutation
+ * so a model is called only when asked; it changes nothing. Each suggestion runs only when the
+ * operator confirms its card, through the action's own hook (`useOperatorTenantAction`,
+ * `useSetAcademySuspended`, `useMarkAcademyLive`).
+ */
+export function useOperatorAssistant() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (i: { question: string; academyId?: string }) => api.operatorAssistant(i),
+  });
+}
+
 /** The streaming chat, or null without a realtime connection. */
 export function useAssistantChat() {
   const realtime = useRealtime();

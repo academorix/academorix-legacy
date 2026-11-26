@@ -341,6 +341,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/ocr",
   },
   {
+    name: "ops-bootstrap",
+    title:
+      "Add the first Ops operators from the OpsBootstrapOperators secret (once, on an empty roster)",
+    schedule: "every 10m",
+    service: "platform/support",
+  },
+  {
     name: "people-enrollment-sweep",
     title: "Expire place offers, auto-offer freed places, complete due transfers",
     schedule: "every 5m",

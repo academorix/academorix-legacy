@@ -331,7 +331,7 @@ export function LandHeader({
 
         <div className="ms-auto flex items-center gap-1 md:gap-2">
           <div className="hidden min-[1100px]:block" data-shell-lang="">
-            <LanguageSwitch />
+            <LanguageSwitch variant="header" />
           </div>
           {CONSOLE_AVAILABLE && !signedIn ? (
             <Cta

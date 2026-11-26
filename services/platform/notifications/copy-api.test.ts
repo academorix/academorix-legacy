@@ -114,4 +114,28 @@ describe("notification copy (2.47)", () => {
     await save("removed");
     expect((await sms()).overridden).toBe(false);
   });
+
+  it("the template list says which wording each academy sends (ACA-379, spec 051 §52)", async () => {
+    const a = await notifications.adminNotificationSettings({ authData: A.owner });
+    expect(a.templates.find((t) => t.key === KEY)?.copy).toBe("published");
+    expect(a.templates.filter((t) => t.key !== KEY).every((t) => t.copy === "standard")).toBe(true);
+    // Isolation: A's copy is not B's.
+    const b = await notifications.adminNotificationSettings({ authData: B.owner });
+    expect(b.templates.find((t) => t.key === KEY)?.copy).toBe("standard");
+    // A draft alone reads "draft".
+    await notifications.saveTemplateCopy(
+      {
+        idempotencyKey: idem(),
+        key: KEY,
+        locale: "en",
+        channel: "push",
+        status: "draft",
+        subject: "Moved: {{title}}",
+        body: "Now {{startsAt}}",
+      },
+      { authData: B.owner },
+    );
+    const b2 = await notifications.adminNotificationSettings({ authData: B.owner });
+    expect(b2.templates.find((t) => t.key === KEY)?.copy).toBe("draft");
+  });
 });

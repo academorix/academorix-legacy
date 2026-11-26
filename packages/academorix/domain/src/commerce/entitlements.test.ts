@@ -311,12 +311,11 @@ describe("booking policy", () => {
     expect(attendanceOutcome("absent", false, p)).toBe("none");
   });
 
-  it("an academy cancellation releases and adds a make-up lot or a refund per policy", () => {
-    expect(academyCancelOutcome(p)).toEqual({ release: true, makeUp: true, refund: false });
-    expect(academyCancelOutcome({ ...p, academyCancel: "refund" })).toEqual({
+  it("an academy cancellation releases and adds a make-up lot per policy; money is not a policy choice", () => {
+    expect(academyCancelOutcome(p)).toEqual({ release: true, makeUp: true });
+    expect(academyCancelOutcome({ ...p, academyCancel: "release" })).toEqual({
       release: true,
       makeUp: false,
-      refund: true,
     });
   });
 });

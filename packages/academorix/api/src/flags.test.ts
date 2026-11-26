@@ -55,10 +55,6 @@ const KEPT_OFF_EVERYWHERE = new Set([
   "ai.credits.tokenPriced",
   "ai.publicHelp",
   "studio.layout.v2",
-  // Website control (owner, 16 Nov): the editable price catalogue is built, behind this flag, and goes
-  // on before Oryx, STAGING FIRST, only after "Before the flag" in services/platform/website/README.md
-  // (billing readers on `catalogueInForce`); until then it stays off in every environment.
-  "billing.catalogue.fromRecord",
 ]);
 /** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
 const PILOT_OFF_SET = [

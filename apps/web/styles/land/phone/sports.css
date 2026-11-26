@@ -21,7 +21,7 @@
     /* measured (kit/fit-scale.tsx writes --fit-box-w): Safari miscomputes the CSS trig form */
     zoom: calc(var(--fit-box-w, 390) / 390);
     padding: 24px 16px 0;
-    background: var(--surface-secondary);
+    background: var(--ld-frame-ground, var(--background)); /* ACA-2304: the page's ground */
     box-shadow:
       inset 0 1px 0 var(--separator),
       inset 0 -1px 0 var(--separator);

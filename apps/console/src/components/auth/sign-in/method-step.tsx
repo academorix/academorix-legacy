@@ -1,6 +1,7 @@
 import type { SocialProvider } from "@academorix/identity";
 import { Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
+import type { ReactNode } from "react";
 
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
 import { UaePassButton } from "@/components/auth/uae-pass-button";
@@ -14,7 +15,7 @@ import type { Chosen, MethodPlan } from "./model";
 import { OrDivider, StepCard } from "./parts";
 
 /*
- * Step 2: what this account can use. "Email me a link" leads when the server offers it
+ * Step 2: what this account can use. "Email me a link and a code" leads when the server offers it
  * (the one accent button); the password is a normal option and stays one (owner, 16 Nov); then a
  * passkey, Google and Apple where configured, and UAE PASS only where it is switched on. Without
  * the emailed link the password button is the accent one.
@@ -33,6 +34,7 @@ export function MethodStep({
   onSubmitPassword,
   onPasskey,
   onSocial,
+  turnstile,
 }: {
   chosen: Chosen<Workspace>;
   plan: MethodPlan;
@@ -48,6 +50,8 @@ export function MethodStep({
   onSubmitPassword: () => void;
   onPasskey: () => void;
   onSocial: (provider: SocialProvider) => void;
+  /** The Turnstile check for the sign-in link (ACA-2170), when the server asks for one. */
+  turnstile?: ReactNode;
 }) {
   const t = useT();
   const w = chosen.workspace;
@@ -87,9 +91,10 @@ export function MethodStep({
 
       {plan.code ? (
         <>
+          {turnstile}
           <Button fullWidth isPending={busy === "code"} onPress={onCode}>
             <Envelope aria-hidden className="size-4" />
-            {t("auth.signIn.magicLink")}
+            {t("console.signIn.codeLink")}
           </Button>
           <OrDivider />
         </>

@@ -26,8 +26,8 @@ export const api = createHttpClient({
     },
     onExpired: operatorSessionRefused,
   },
-  // `identity`: the public password-reset endpoints (forgot / reset); the page never calls anything
-  // else there, and the sign-in itself goes through the identity client below.
+  // `identity`: the account's security summary and step-up (`/identity/me/*`); the sign-in itself
+  // goes through the identity client below (Ops is passwordless: no reset here).
   services: ["support", "verification", "identity", "website"],
 });
 

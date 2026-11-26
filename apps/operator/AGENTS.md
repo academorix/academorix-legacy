@@ -28,17 +28,29 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
    module is one entry there plus its screen in `app.tsx`; never hard-code a link list in the shell.
 7. Sign-in has no sign-up, magic link or social buttons (they cannot give an `ops.` session through the
    Worker's cookie proxy). It is a passkey, or a work-email code typed here (`POST /api/auth/operator-sign-in/request`,
-   then `POST /api/auth/sign-in/email-otp`); a password is refused by the server (identity `operator-sign-in.ts`). The roster and second-factor decisions stay server-side (`lib/access.ts` only
+   then `POST /api/auth/operator-sign-in/code`, both bound to this tab by a verifier whose SHA-256 is the request's
+   challenge); a password is refused by the server (identity `operator-sign-in.ts`). The email's button opens
+   `/sign-in/link#t=<token>` (`screens/sign-in-link.tsx`): the page reads the fragment once, clears it with
+   `history.replaceState` before any request, and finishes with `POST /api/auth/operator-sign-in/link` and the same
+   tab's verifier; another browser gets "type the code there". A code is sent once (`lib/submit-guard.ts`); a
+   closed passkey prompt falls back to the emailed code. The roster and second-factor decisions stay server-side (`lib/access.ts` only
    presents `GET /support/session`). Never store, log or put a password, code, token or invite code in
-   storage, a URL or a query key.
+   storage, a URL or a query key. The emailed code, the link, the invite by email and an operator with no password
+   turning two-step on all sit behind the platform flag `identity.operatorSignIn` (ACA-777; ON everywhere from day 1,
+   ACA-1976, a platform kill switch): with it off the three `operator-sign-in` routes answer 404, the invite answers `support_operator_invite_is_off`, a password
+   is no longer refused from this origin, and a passkey still signs in.
 8. Second-factor enrolment (`components/two-step-setup.tsx`) uses the identity client only
    (`/api/auth/two-factor/*`, `/api/auth/passkey/*`). The TOTP secret, its link and the backup codes stay
    in component state: never storage, a URL, a log, a query key or an analytics event. The QR code is drawn
    locally (`lib/qr.ts`, no dependency); it is never requested from a service.
    The gate (`screens/access.tsx`) first reads `GET /identity/me/security`: an account that already has a
    passkey or an authenticator gets "Confirm it's you" (`components/confirm-factor.tsx`: a code goes to
-   `POST /identity/me/step-up`, which verifies it and upgrades the session; a passkey is a sign-in with it);
-   set-up is offered only when the account has none.
+   `POST /identity/me/step-up`, which verifies it and upgrades the session; a passkey is one real assertion,
+   whose prompt opens by itself, with a plain button when the browser wants a click); set-up is offered only
+   when the account has none. Set-up never signs the operator out: an account with no password starts the
+   authenticator without one, and the session is upgraded in place by the authenticator's first code (identity
+   stamps it) or by one assertion with the new passkey (a registration alone upgrades nothing). Every sign-out
+   goes through `lib/session.ts` `endSession` (server, then the cache, then `/sign-in`).
 9. The dashboard shows only what the operator API returns; a number it does not give is not invented.
 10. Website screens (`screens/website/**`), what differs from the other Ops screens and why:
     - A finished write raises a success toast (`toastDone`). A failed write shows the server's reason in
@@ -66,8 +78,9 @@ Read ADR-0015 (`docs/adr/0015-ops-console.md`) and `docs/standards/ui.md` first.
 | Operator notes, action reasons | support `operator_tenant_log` | operators only; free text — never paste member or child data |
 | Verification review cases (17.5): case / academy ids, purpose, country, status, reason codes, attempts, decisions + reviewer notes | verification (read + decide) | `verification_review` reviewers only; ids and codes, never a name, document or image; each case read is audited; notes reviewer-only, never audited; not cached (`gcTime: 0`) |
 | Academy Stripe balance + recent payouts (20.19): amounts, statuses, dates, masked `po_…` / `acct_…` | support → commerce → Stripe (read, on demand) | roster `support` only; no bank account or destination; each read is an operator-trail row; not cached (`gcTime: 0`) |
-| Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token; the only browser storage is the language and light / dark choice |
+| Operator session | host-only `__Host-ops.*` cookies set by the Worker | the page never holds the token; the only browser storage is the language and light / dark choice, plus, while signing in, the request's verifier and address in this tab's session storage (ten minutes; removed on sign-in or "Change email"; never the code) |
 | Support inbox (ACA-505): ticket preview, thread bodies (member free text), academy id, app version, locale | support (read + reply / resolve) | roster `support` only; the member is notified by id, never the body; thread not cached (`gcTime: 0`) |
 | Operator roster + trail (ACA-505): operator names, user ids, capabilities, action reasons | support `operator_roster*`, `operator_tenant_log` | roster `roster` only; platform-wide actions (flags, banner, releases) have no academy |
 | Website control (Ops > Website): promotion words and schedules, price catalogue versions, page / provider statuses, redirects, approval reasons, operator ids in the activity trail | `services/platform/website` (`/website/operator/*`), content from the content engine | roster `website` (writes; reads are open to every operator); no member, child or payment data; reasons are free text — never paste member or child data; catalogue prices are integer minor units; every write is audited server-side; the page keeps nothing in storage |
 | Academy invites (invite-only sign-up): founder email, operator note, issuing operator id, state, expiry | support → tenancy `academy_invites` (read, issue, revoke) | roster `support` only; the code is shown once on issue and never stored, logged, cached (`gcTime: 0`) or put in a URL; the note is free text — never paste member or child data |
+| Ops assistant (ACA-1048): the operator's question, the chosen academy's name / status / plan / trial end, the AI reply and suggested actions | support `POST /support/operator/assistant` → ai `generatePlatform` (operator bucket, no tools) | every operator (flag `ai.operator.assist`); a question naming health, injury or safeguarding is refused before any model call; PII is redacted before the model; nothing is stored (page state only, the call is metered as counts); a suggestion runs only on the operator's confirm, through the action's own endpoint (reason, roster capability, step-up, audit) |

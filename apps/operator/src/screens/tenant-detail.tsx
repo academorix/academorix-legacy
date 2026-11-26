@@ -1,5 +1,6 @@
 import type { OperatorOwner, OperatorPayout, OperatorTenantDetail } from "@academorix/api";
 import { OpsGrid } from "@/components/ops-grid";
+import { useReasonRule } from "@/components/reason-rule";
 import {
   useMarkAcademyLive,
   useOperatorAcademyAiHealth,
@@ -25,7 +26,7 @@ import {
   TextField,
 } from "@heroui/react";
 import { useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { DataRegionName } from "@/components/data-region";
@@ -107,6 +108,9 @@ export function TenantDetailScreen() {
         actions={
           <>
             <RefreshAction isPending={q.isFetching} onRefresh={() => void q.refetch()} />
+            <Link className="button button--secondary button--sm" to={`/tenants/${a.id}/workbench`}>
+              {t("ops.workbench.open")}
+            </Link>
             <Dropdown>
               <Button size="sm" variant="secondary">
                 {t("ops.detail.moreActions")}
@@ -667,7 +671,8 @@ function ActionDialog({
     onClose();
   };
 
-  const reasonOk = reasonValid(reason);
+  const rule = useReasonRule();
+  const reasonOk = reasonValid(reason, rule);
   const daysN = Number(days);
   const daysOk = Number.isInteger(daysN) && daysN >= 1 && daysN <= 90;
   const amountMinor = creditAmountMinor(amount, currency);
@@ -783,9 +788,9 @@ function ActionDialog({
               onChange={setReason}
             >
               <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
+              <TextArea className="w-full" maxLength={rule.max} rows={3} />
               <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
             </TextField>
             <ActionError error={act.error ?? suspend.error ?? markLive.error} />
           </AlertDialog.Body>
@@ -799,7 +804,15 @@ function ActionDialog({
               variant={danger ? "danger" : "primary"}
               onPress={confirm}
             >
-              {kind ? t(`ops.detail.dialog.${kind}.confirm`) : ""}
+              {kind === "credit" && amountMinor && currency
+                ? // The confirm names the exact amount the request carries, read by the shared parser
+                  // and printed from integer minor units with its currency (O3-d, ACA-1141).
+                  t("ops.detail.dialog.credit.confirmAmount", {
+                    amount: format.money({ amountMinor, currency }),
+                  })
+                : kind
+                  ? t(`ops.detail.dialog.${kind}.confirm`)
+                  : ""}
             </Button>
           </AlertDialog.Footer>
         </AlertDialog.Dialog>

@@ -157,7 +157,7 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
       {/* The inviter as a person, only when the account has a real name. */}
       {inviterName ? <Who name={inviterName} line={t.invitedYou} /> : null}
       <Cta href={p.acceptUrl}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.acceptUrl} label={t.cta} />
+      <LinkFallback locale={p.locale} href={p.acceptUrl} />
       <Steps items={t.steps(p)} />
       <Note>{t.note}</Note>
     </Layout>

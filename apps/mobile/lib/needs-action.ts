@@ -73,6 +73,16 @@ export function needsAction(
   ].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt) || a.id.localeCompare(b.id));
 }
 
+/**
+ * The staff Inbox tab's badge (spec 054 D6, "one badge to watch"): how many requests wait for a
+ * decision, capped at "99+"; null while nothing waits (or the lists have not loaded), so the
+ * badge is hidden rather than showing 0.
+ */
+export function needsActionBadge(count: number): string | null {
+  if (!Number.isFinite(count) || count <= 0) return null;
+  return count > 99 ? "99+" : String(Math.floor(count));
+}
+
 export type SlaState = "overdue" | "due_soon" | "on_time";
 
 /** Due soon = inside the last quarter of the SLA. */

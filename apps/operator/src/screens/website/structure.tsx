@@ -38,12 +38,11 @@ import {
   Label,
   Switch,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
 } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { FitSegment } from "@/components/fit-segment";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { useWebsiteT } from "@/lib/website/i18n";
@@ -285,25 +284,18 @@ function StructureBody({
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox label={w("search")} value={search} onChange={setSearch} />
-        <ToggleButtonGroup
-          disallowEmptySelection
-          aria-label={w("viewLabel")}
-          selectedKeys={[view]}
-          selectionMode="single"
-          onSelectionChange={(keys) => {
-            const [next] = [...keys] as View[];
-            if (next) setView(next);
-          }}
-        >
-          <ToggleButton id="tree">{w("viewTree")}</ToggleButton>
-          <ToggleButton id="flat">
-            <ToggleButtonGroup.Separator />
-            {w("viewFlat")}
-          </ToggleButton>
-        </ToggleButtonGroup>
+        <FitSegment<View>
+          ariaLabel={w("viewLabel")}
+          options={[
+            { id: "tree", label: w("viewTree") },
+            { id: "flat", label: w("viewFlat") },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {/* L16: the search box, the switch and this button share one height (36 px). */}
         {view === "tree" && data.groups.length > 0 ? (
           <Button
-            size="sm"
             variant="tertiary"
             onPress={() =>
               setCollapsed(allCollapsed ? new Set() : new Set(data.groups.map((g) => g.key)))

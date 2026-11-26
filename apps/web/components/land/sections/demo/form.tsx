@@ -282,6 +282,19 @@ export function DemoFields({
           value={values.country ? [values.country] : []}
           onChange={(v) => onChange("country", v.at(-1) ?? null)}
         />
+        {booking.time ? (
+          <Picker
+            copy={booking.picker}
+            field="time"
+            isDisabled={pending}
+            label={booking.time.label}
+            mode="single"
+            options={booking.time.options}
+            placeholder={common.chooseOne}
+            value={values.time ? [values.time] : []}
+            onChange={(v) => onChange("time", v.at(-1) ?? null)}
+          />
+        ) : null}
       </div>
 
       <Picker
@@ -330,6 +343,32 @@ export function DemoFields({
         </Checkbox>
         {errors.consent ? <FieldMessage>{errors.consent}</FieldMessage> : null}
       </div>
+
+      {booking.marketing ? (
+        // ACA-2153: a separate, optional opt-in, unticked until the visitor ticks it.
+        <div className="-mt-3 flex flex-col gap-0.5" data-field="marketing">
+          <Checkbox
+            aria-describedby={`${formId}-marketing-hint`}
+            isDisabled={pending}
+            isSelected={values.marketing}
+            name="marketing"
+            variant="secondary"
+            onChange={(on) => onChange("marketing", on)}
+          >
+            <Checkbox.Content className="min-h-11 items-start py-1 text-[14px] leading-snug">
+              <Checkbox.Control className="mt-0.5">
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span>
+                <LabelText>{booking.marketing.label}</LabelText>
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
+          <span className="-mt-2.5 ps-7 text-[13px] text-muted" id={`${formId}-marketing-hint`}>
+            {booking.marketing.hint}
+          </span>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button

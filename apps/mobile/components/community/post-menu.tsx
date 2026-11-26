@@ -9,7 +9,8 @@ import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
 import { Alert } from "react-native";
 
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -21,7 +22,13 @@ export function useBlockMember() {
   const { t } = useI18n();
   const { toast } = useToast();
   const block = useSetBlock();
-  return (userId: Id<"user">, name: string) =>
+  const online = useIsOnline();
+  return (userId: Id<"user">, name: string) => {
+    // A block needs the server: say so instead of starting something that cannot finish.
+    if (!online) {
+      toast.show({ label: t("mobile.offline.needsConnection") });
+      return;
+    }
     Alert.alert(t("mobile.community.block.title", { name }), t("mobile.community.block.body"), [
       { text: t("mobile.community.cancel"), style: "cancel" },
       {
@@ -35,11 +42,11 @@ export function useBlockMember() {
               toast.show({ label: t("mobile.community.block.done") });
             })
             .catch((e: unknown) => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              toast.show({ variant: "danger", label: errorText(t, e) });
+              toastFailure(toast, t("mobile.feedback.wentWrong"), e);
             }),
       },
     ]);
+  };
 }
 
 /**
@@ -55,6 +62,7 @@ export function usePostMenu() {
   const block = useBlockMember();
   const follows = useCommunityFollows();
   const setFollow = useSetFollow();
+  const online = useIsOnline();
 
   const open = (post: CommunityPostView) => {
     const id = post.id;
@@ -84,6 +92,7 @@ export function usePostMenu() {
               key: "delete",
               label: t("mobile.community.menu.delete"),
               destructive: true,
+              disabled: !online,
               run: () =>
                 Alert.alert(t("mobile.community.delete.title"), t("mobile.community.delete.body"), [
                   { text: t("mobile.community.cancel"), style: "cancel" },
@@ -98,8 +107,7 @@ export function usePostMenu() {
                           toast.show({ label: t("mobile.community.delete.done") });
                         })
                         .catch((e: unknown) => {
-                          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                          toast.show({ variant: "danger", label: errorText(t, e) });
+                          toastFailure(toast, t("mobile.feedback.wentWrong"), e);
                         }),
                   },
                 ]),
@@ -127,14 +135,14 @@ export function usePostMenu() {
               label: follows.data.includes(post.audience.scopePath)
                 ? t("mobile.community.menu.unfollow", { audience: post.audience.label })
                 : t("mobile.community.menu.follow", { audience: post.audience.label }),
+              disabled: !online,
               run: () => {
                 const on = !follows.data.includes(post.audience.scopePath);
                 void setFollow
                   .mutateAsync({ scopePath: post.audience.scopePath, on })
                   .then(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
                   .catch((e: unknown) => {
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                    toast.show({ variant: "danger", label: errorText(t, e) });
+                    toastFailure(toast, t("mobile.feedback.wentWrong"), e);
                   });
               },
             },

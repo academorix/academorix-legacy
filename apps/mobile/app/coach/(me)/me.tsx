@@ -1,5 +1,5 @@
-import { MeScreen } from "@/components/shared/me-screen";
+import { CoachMe } from "@/components/coach/coach-me";
 
-export default function CoachMe() {
-  return <MeScreen />;
+export default function CoachMeRoute() {
+  return <CoachMe />;
 }

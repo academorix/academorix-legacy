@@ -19,6 +19,14 @@ export const STRINGS: Record<string, string> = {
   "On the call, we show Academorix with your own questions in mind.":
     "На звонке мы покажем Academorix, отталкиваясь от ваших вопросов.",
   "Rather try it yourself first?": "Хотите сначала попробовать сами?",
+  "Best time for a call, your time (optional)":
+    "Удобное время для звонка, по вашему времени (необязательно)",
+  "Morning, 9:00 – 12:00": "Утро, 9:00 – 12:00",
+  "Afternoon, 12:00 – 16:00": "День, 12:00 – 16:00",
+  "Evening, 16:00 – 19:00": "Вечер, 16:00 – 19:00",
+  "Email me Academorix news and tips now and then (optional)":
+    "Иногда присылать мне новости и советы Academorix (необязательно)",
+  "You can unsubscribe at any time.": "Отписаться можно в любой момент.",
   "Tell us about your academy": "Расскажите о вашей академии",
   "Permission to contact you": "Согласие на связь с вами",
   "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":

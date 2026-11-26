@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
 import { toPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
@@ -12,12 +12,16 @@ import {
 import { setSessionCookie } from "better-auth/cookies";
 import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
-import { support } from "~encore/clients";
+import { config, support } from "~encore/clients";
 import * as z from "zod";
 
+import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { authSecret } from "./secrets";
+import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
+import { codeHash, same, sha256, verifyEmailCode } from "./verify-email-code";
 
 /*
  * Passwordless sign-in to Ops (owner decision 2026-11-13: "link or manual code"; no password in
@@ -48,13 +52,65 @@ import { sendAuthEmail } from "./mailer";
  *   operator with `roster` when they invite or reset; seven days). So someone who only controls
  *   the inbox of an established operator cannot enrol a factor of their own.
  *
- *   Enrolment upgrade (`operatorEnrolmentUpgrade`): finishing an enrolment proves possession
- *   (a WebAuthn registration with user verification; a TOTP confirmed with a code), so the
- *   session that just did it — and only one the guard above let through — is stamped with the
- *   factor. The operator goes straight to Ops, with no sign-out round trip.
+ *   The first authenticator code (`/two-factor/verify-totp` while two-step is off) is judged like
+ *   enrolment too, and `get-totp-uri` is an enrolment route: a set-up started inside an invite
+ *   window cannot be read back or finished after it lapsed.
+ *
+ *   Factor-bound routes (`FACTOR_BOUND_PATHS`, ACA-2432): two-factor runs with
+ *   `allowPasswordless`, so for an account with no password the routes that reveal or replace
+ *   a factor (the TOTP secret, backup codes, turning it off or re-keying it) need only a session,
+ *   and adding or removing a passkey never needed more. For operators and accounts with no
+ *   password, an account that already HAS a factor is refused them unless this session proved
+ *   one; an account with no factor still enrols with no password (turning two-step on needs a
+ *   fresh session, and, by SI-3 below, the roster and the flag). A member with a password keeps
+ *   Better Auth's password check, unchanged.
+ *
+ *   Account routes (`ACCOUNT_CHANGE_PATHS`, ACA-2438): signing the operator out elsewhere, changing
+ *   the address or profile, linking or unlinking a sign-in, attaching a phone number and deleting
+ *   the account need, for an operator, the enrolment answer (`enrolmentDecisionFor`): a session
+ *   that proved a factor, or an invited operator with no factor yet. Members are not affected;
+ *   signing out stays open. `POST /identity/me/deletion` asks an operator for a proven factor too.
+ *
+ *   Every refusing guard judges every session a request names (`sessionRows`, ACA-2438): the
+ *   cookie session the library verified AND the session a correctly signed Bearer header names. The
+ *   bearer plugin swaps the Bearer session in after the before-hooks, and a route that re-reads its
+ *   session (`sensitiveSessionMiddleware`, e.g. `/two-factor/disable`) acts on that one, so a
+ *   member's own cookie must not vouch for an operator's email-only Bearer session.
+ *
+ *   Upgrade after enrolment (ACA-2432): nothing here writes a session's second factor. Turning
+ *   two-step on with its first code (`/two-factor/verify-totp` while it was off) makes Better Auth
+ *   replace the session, and the session hook records "totp" on the new one (second-factor.ts):
+ *   only the request that turned it on does that. A code for an authenticator that was already
+ *   on upgrades nothing (that is `/identity/me/step-up`, a destructive-action check). A passkey
+ *   REGISTRATION upgrades nothing either: it is an attestation of a new key, not a proof with
+ *   one, so the page follows it with a real assertion (`/passkey/verify-authentication`, checked
+ *   by Better Auth against the stored public key and a fresh challenge; the session hook records
+ *   "passkey"). Either way the operator goes straight to Ops, with no sign-out round trip.
+ *
+ *   The flag (ACA-777): all of this sits behind the platform flag `identity.operatorSignIn`, ON in
+ *   every environment from day 1 (owner rule 20 Nov, ACA-1976) with a platform kill switch, read per
+ *   request (a Better Auth plugin is built once at boot). Only a reading from the flag store counts as on; an unreadable store reads "unknown"
+ *   and is never remembered. Off (or unknown): the three routes answer not_found and make no row and
+ *   no email, Ops keeps its password sign-in and reset (no OPS_IS_PASSWORDLESS), and support refuses
+ *   `inviteOperator`. The enrolment, factor-bound and account guards below only REFUSE, so they stay
+ *   on whatever the flag says.
+ *
+ *   Passwordless two-step (verdict SI-3, lead and owner 18 Nov): `allowPasswordless` lets an
+ *   account with no password reach the two-factor routes with a session alone. Only an account on
+ *   the Ops roster may, and only while the flag is on (`passwordlessFactorAllowed`); every other
+ *   account with no password is refused them (OPERATOR_PASSWORDLESS_ROSTER_ONLY) and sets a
+ *   password first. A platform rule only, never an academy setting. Accounts with a password keep
+ *   Better Auth's password check, unchanged.
+ *
+ *   Session lookups in the refusing guards are strict (ACA-777): the library's own lookup answers
+ *   "no session" when its store fails, which a guard would take for "nothing to refuse", while the
+ *   route's own lookup may then work. The guards read the signed cookie themselves and a lookup that
+ *   throws refuses (OPERATOR_SESSION_LOOKUP_FAILED). Two different sessions on one request (a cookie
+ *   and a Bearer header, verdict F60) are both judged (`sessionRows`).
  *
  * Limits (shared cache, hashed keys): requests 1 per 45 s and 5 per 15 min per address, 20 per
- * 15 min per network; link and code attempts 10 per 15 min per address and 30 per network.
+ * 15 min per network; link and code attempts 10 per 15 min per address and 30 per network. The
+ * attempt limits fail closed when the cache cannot count; the request limits fail open.
  * Nothing here logs an address (only its domain), a token, a code or a link.
  */
 
@@ -73,14 +129,20 @@ export const OPERATOR_SIGN_IN_LIMITS = {
   attemptIp: { bucket: "ops-signin-attempt-ip", max: 30, windowMs: 15 * MIN },
 } as const satisfies Record<string, RateLimitRule>;
 
-const sha256 = (v: string) => createHash("sha256").update(v).digest("base64url");
-/** The code's hash, salted with its request (a code means nothing outside its row). */
-const codeHash = (requestId: string, code: string) => sha256(`${requestId}:${code}`);
-const same = (a: string, b: string) => {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-};
+/** The limits that refuse while the shared cache cannot count (`take` in the plugin). */
+const FAIL_CLOSED_RULES: ReadonlySet<RateLimitRule> = new Set([
+  OPERATOR_SIGN_IN_LIMITS.attemptEmail,
+  OPERATOR_SIGN_IN_LIMITS.attemptIp,
+]);
+
+/**
+ * The key of the code's hash (verify-email-code.ts `codeHash`): the Better Auth secret. Six digits
+ * are only a million values, so a plain or merely salted SHA-256 would give the code back in
+ * seconds to anyone who read the table (ID-D12 follow-ups 13, 108; the typed console code is kept
+ * the same way, sign-in-code.ts). A row written before this change no longer matches: it lived ten
+ * minutes, and the operator asks again.
+ */
+const codeKey = () => authSecret() ?? "academorix-local-operator-code-key";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** A SHA-256 in base64url: what the browser sends as its challenge. */
@@ -95,6 +157,64 @@ interface Row {
   challenge: string;
   attempts: number;
 }
+
+/** A successful flag read is reused for this long, so the sign-in path is not one config call per request. */
+const FLAG_CACHE_MS = 5_000;
+let flagCache: { on: boolean; at: number } | null = null;
+
+/** What a read of the flag found: on, off, or "unknown" when the flag store could not be read. */
+export type OperatorSignInReading = boolean | "unknown";
+
+/**
+ * Pure: the reading of one config answer. The config endpoint does not throw when its store is
+ * unreadable: it answers the catalogue default with source "defaults". Only an answer from the
+ * store is a reading; anything else is unknown, whatever `on` says.
+ */
+export function flagReadingOf(answer: { on: boolean; source: string }): OperatorSignInReading {
+  return answer.source === "store" ? answer.on : "unknown";
+}
+
+/** Forget the remembered reading (tests). */
+export function resetOperatorSignInFlagCache(): void {
+  flagCache = null;
+}
+
+/**
+ * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, OFF
+ * everywhere), read per call. Everything that GRANTS acts only on `true`, so "unknown" stays dark.
+ */
+export async function readOperatorSignInFlag(): Promise<OperatorSignInReading> {
+  if (flagCache && Date.now() - flagCache.at < FLAG_CACHE_MS) return flagCache.on;
+  try {
+    const reading = flagReadingOf(
+      await config.platformCapabilityFlag({ key: OPERATOR_SIGN_IN_FLAG }),
+    );
+    if (reading === "unknown") {
+      warn("operator sign-in: the flag store answered with its defaults; the feature stays dark");
+      return "unknown";
+    }
+    // Only a reading from the store is remembered; an unreadable flag is never cached.
+    flagCache = { on: reading, at: Date.now() };
+    return reading;
+  } catch (e) {
+    warn("operator sign-in: flag unreadable; the feature stays dark", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return "unknown";
+  }
+}
+
+/** Where the flag is read; a test switches the feature on in its own process by replacing `read`. */
+export const operatorSignInGate: { read: () => Promise<OperatorSignInReading> } = {
+  read: readOperatorSignInFlag,
+};
+
+/** True only when the flag was read and is on (an unreadable flag is not on). */
+export const operatorSignInEnabled = async (): Promise<boolean> =>
+  (await operatorSignInGate.read()) === true;
+
+/** The answer of the three routes while the flag is off: as if they did not exist. */
+const notThere = () => new AuthAPIError("NOT_FOUND", { code: "NOT_FOUND", message: "not found" });
 
 /** Whether the account is on the operator roster right now (the roster is never cached here). */
 async function onRoster(userUuid: string): Promise<boolean> {
@@ -119,6 +239,7 @@ export async function issueOperatorSignIn(input: {
   locale?: string | null;
   now?: Date;
 }): Promise<{ token: string; code: string; requestId: string } | null> {
+  if (!(await operatorSignInEnabled())) return null;
   const email = normalizeEmail(input.email);
   const user = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
   if (!user || !(await onRoster(user.id))) return null;
@@ -131,7 +252,7 @@ export async function issueOperatorSignIn(input: {
     WHERE user_id = ${user.id} AND used_at IS NULL`;
   await db.exec`
     INSERT INTO operator_sign_in_requests (id, user_id, link_hash, code_hash, challenge, created_at, expires_at)
-    VALUES (${id}, ${user.id}, ${sha256(token)}, ${codeHash(id, code)}, ${input.challenge}, ${now},
+    VALUES (${id}, ${user.id}, ${sha256(token)}, ${codeHash(id, code, codeKey())}, ${input.challenge}, ${now},
             ${new Date(now.getTime() + OPERATOR_LINK_TTL_MS)})`;
   // Housekeeping: lapsed rows are useless; keep the table small.
   await db.exec`DELETE FROM operator_sign_in_requests WHERE expires_at < now() - interval '1 hour'`;
@@ -196,27 +317,159 @@ export async function redeemOperatorCode(
     WHERE u.email = ${email} AND r.used_at IS NULL AND r.expires_at > now()
       AND r.challenge = ${sha256(verifier)}
     ORDER BY r.created_at DESC LIMIT 1`;
-  // The same work with or without a row, so the answer's timing says nothing about the address.
-  const expected = row ? row.code_hash : codeHash("none", "000000");
-  const ok = same(codeHash(row?.id ?? "none", code), expected) && !!row;
-  if (!row) return { refusal: "invalid" };
-  if (!ok) {
-    await countMiss(row.id);
-    return {
-      refusal: row.attempts + 1 >= OPERATOR_CODE_MAX_ATTEMPTS ? "void" : "invalid",
-    };
+  // The rules (browser binding, tries, constant-time compare, equal work without a row) are pure.
+  const verdict = verifyEmailCode({
+    row,
+    code,
+    verifier,
+    key: codeKey(),
+    now: new Date(),
+    maxAttempts: OPERATOR_CODE_MAX_ATTEMPTS,
+  });
+  if (!verdict.ok) {
+    if (verdict.countMissOn) await countMiss(verdict.countMissOn);
+    return { refusal: verdict.refusal };
   }
-  const userId = await consumeRow(row.id);
+  const userId = await consumeRow(verdict.requestId);
   return userId ? { userId } : { refusal: "invalid" };
 }
 
 // --- enrolment rules ----------------------------------------------------------------------------
 
-/** Better Auth routes that start or finish adding a second factor to the signed-in account. */
-export const ENROL_START_PATHS: readonly string[] = [
+/**
+ * Better Auth routes that reveal or replace an account's second factor (ACA-2432): the TOTP
+ * secret, the backup codes, turning two-step off, re-keying it, and adding, renaming (ACA-2438) or
+ * removing a passkey.
+ * With `allowPasswordless` an account with no password reaches the two-factor ones with a session
+ * alone, and the passkey ones never asked for more. For the accounts this covers
+ * (`factorBoundCovers`: operators, and accounts with no password) an account that already has a
+ * factor needs a session that proved one (`factorBoundDecision`). An account with a password keeps
+ * Better Auth's own password check, unchanged (a "Confirm it's you" path for passkeys comes first).
+ * `view-backup-codes` is server-only in Better Auth 1.7; it is listed so a release that exposes it
+ * is covered.
+ */
+export const FACTOR_BOUND_PATHS: readonly string[] = [
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/view-backup-codes",
+  "/two-factor/disable",
   "/two-factor/enable",
   "/passkey/generate-register-options",
   "/passkey/verify-registration",
+  "/passkey/delete-passkey",
+  "/passkey/update-passkey",
+];
+
+/**
+ * Pure: may this session use a factor-bound route? Not covered (a member with a password): yes,
+ * Better Auth asks for the password. An account with no factor: yes (its first enrolment). An
+ * account with one: only a session that proved one.
+ */
+export function factorBoundDecision(a: {
+  covered: boolean;
+  hasFactor: boolean;
+  sessionFactor: string | null;
+}): "allow" | "factor_required" {
+  return !a.covered || !a.hasFactor || a.sessionFactor ? "allow" : "factor_required";
+}
+
+/**
+ * Pure: is a session fresh enough to turn on two-step with no password (ACA-2432)? Better Auth's
+ * own rule (`session.freshAge`, seconds; 0 = off), on when the session was made: an old session
+ * left open somewhere is not enough to bind a new authenticator to an account.
+ */
+export function freshEnough(
+  createdAt: Date | string,
+  freshAgeSeconds: number,
+  now: number,
+): boolean {
+  if (!freshAgeSeconds) return true;
+  return now - new Date(createdAt).getTime() < freshAgeSeconds * 1000;
+}
+
+async function hasPasswordOf(userUuid: string): Promise<boolean> {
+  const row = await db.queryRow<{ yes: boolean }>`
+    SELECT EXISTS (SELECT 1 FROM account WHERE "userId" = ${userUuid}
+                   AND "providerId" = 'credential' AND password IS NOT NULL) AS yes`;
+  return row?.yes === true;
+}
+
+/**
+ * Whom the factor-bound guard covers: an account with no password (the hole `allowPasswordless`
+ * opens), and every operator, on the roster or invited, password or not. The roster is read
+ * fresh; when it can't be read the account is treated as an operator (fail closed).
+ */
+async function factorBoundCovers(userUuid: string, hasPassword: boolean): Promise<boolean> {
+  if (!hasPassword) return true;
+  try {
+    return (await support.isOperator({ userId: toPublicId("user", userUuid) })).operator;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The two-factor routes `allowPasswordless` opens to an account with no password (verdict SI-3):
+ * turning two-step on or off, reading the pending secret, and making or reading backup codes.
+ * `verify-totp` is not here: it is a sign-in's own second step and the proof of a factor already on.
+ */
+export const PASSWORDLESS_TWO_FACTOR_PATHS: readonly string[] = FACTOR_BOUND_PATHS.filter((p) =>
+  p.startsWith("/two-factor/"),
+);
+
+/**
+ * Pure (SI-3): may an account use the two-factor routes that `allowPasswordless` opens? With a
+ * password: yes (Better Auth asks for it). Without one: only on the Ops roster AND with the platform
+ * flag `identity.operatorSignIn` read and on.
+ */
+export function passwordlessFactorDecision(a: {
+  hasPassword: boolean;
+  onRoster: boolean;
+  flagOn: boolean;
+}): boolean {
+  return a.hasPassword || (a.onRoster && a.flagOn);
+}
+
+/** SI-3 for one account, read fresh: the roster unreadable or the flag unknown refuses. */
+export async function passwordlessFactorAllowed(userUuid: string): Promise<boolean> {
+  if (await hasPasswordOf(userUuid)) return true;
+  if (!(await operatorSignInEnabled())) return false;
+  return passwordlessFactorDecision({
+    hasPassword: false,
+    onRoster: await onRoster(userUuid),
+    flagOn: true,
+  });
+}
+
+/**
+ * Better Auth routes that start or finish adding a second factor to the signed-in account.
+ * `get-totp-uri` is here too (ACA-2432): it returns the secret of an authenticator set-up that was
+ * started and never confirmed, which the first code would then turn on. Ops never calls it.
+ */
+export const ENROL_START_PATHS: readonly string[] = [
+  "/two-factor/enable",
+  "/two-factor/get-totp-uri",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+];
+
+/**
+ * Better Auth account routes an operator's session may use only with the enrolment answer
+ * (ACA-2438): a session that proved a factor, or an invited operator with no factor yet. Someone
+ * who holds only an operator's inbox must not sign the operator out elsewhere, change the address
+ * or profile, link or unlink a sign-in, attach a phone number (a phone sign-in outlasts the inbox)
+ * or delete the account. Members are not affected; signing out stays open.
+ */
+export const ACCOUNT_CHANGE_PATHS: readonly string[] = [
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  "/change-email",
+  "/update-user",
+  "/link-social",
+  "/unlink-account",
+  "/delete-user",
+  "/phone-number/verify",
 ];
 
 export type EnrolmentDecision = "allow" | "not_invited";
@@ -313,29 +566,70 @@ const bearerToken = (c: GenericEndpointContext): string | null =>
     c.context.secret,
   );
 
-type SessionRow = { id: string; userId: string; secondFactor: string | null };
+type SessionRow = { id: string; userId: string; secondFactor: string | null; createdAt: Date };
 
 /**
  * The session the library itself verified for this request (a cookie, or a Bearer token its plugin turned into
- * one): the only session a hook that WRITES may act on (the second-factor stamp). A session named by a Bearer
- * header that the library did not accept is never this one.
+ * one). A session named by a Bearer header that the library did not accept is never this one. A lookup that
+ * THROWS reads as "no session" here, which is right only for a hook that writes (it then writes nothing). The
+ * REFUSING guards pass `strict` (ACA-777): the library's own `getSessionFromCtx` logs a failed lookup and answers
+ * null (so does `findSession` failing once and then working for the route's own lookup), which a guard would take
+ * for "no session, nothing to refuse". Strict reads the signed cookie itself, and a lookup that throws refuses
+ * (`OPERATOR_SESSION_LOOKUP_FAILED`, 500: try again).
  */
-async function verifiedSessionRow(c: GenericEndpointContext): Promise<SessionRow | null> {
-  const s = await getSessionFromCtx(c).catch(() => null);
-  if (!s) return null;
-  return db.queryRow<SessionRow>`
-    SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+async function verifiedSessionRow(
+  c: GenericEndpointContext,
+  strict = false,
+): Promise<SessionRow | null> {
+  if (!strict) {
+    const s = await getSessionFromCtx(c).catch(() => null);
+    if (!s) return null;
+    return db.queryRow<SessionRow>`
+      SELECT id, "userId", "secondFactor", "createdAt" FROM session WHERE id = ${s.session.id}`;
+  }
+  const cookieToken = await c
+    .getSignedCookie(c.context.authCookies.sessionToken.name, c.context.secret)
+    .catch(() => null);
+  if (!cookieToken) return null;
+  try {
+    const found = await c.context.internalAdapter.findSession(cookieToken);
+    if (!found) return null;
+    return await db.queryRow<SessionRow>`
+      SELECT id, "userId", "secondFactor", "createdAt" FROM session WHERE id = ${found.session.id}`;
+  } catch {
+    throw lookupFailed();
+  }
 }
 
-/** The session row a REFUSING guard judges: the verified session, else the one a Bearer header names correctly. */
-async function sessionRow(c: GenericEndpointContext): Promise<SessionRow | null> {
-  const verified = await verifiedSessionRow(c);
-  if (verified) return verified;
+const lookupFailed = () =>
+  new AuthAPIError("INTERNAL_SERVER_ERROR", {
+    code: "OPERATOR_SESSION_LOOKUP_FAILED",
+    message: "the session could not be read; try again",
+  });
+
+/**
+ * Every session row a REFUSING guard judges (ACA-2438): the verified session (the cookie) AND the live session a
+ * Bearer header names correctly, once each. A request can carry both: every before-hook sees the original headers
+ * (so the library verifies the cookie), but the bearer plugin then swaps in the Bearer session, and a route that
+ * re-reads its session (`sensitiveSessionMiddleware`, e.g. `/two-factor/disable`) acts on that one. Judging only one
+ * would let a harmless cookie session vouch for someone else's Bearer session: each guard refuses if any is refused.
+ * Empty when the request names no session (Better Auth answers "no session" itself).
+ */
+async function sessionRows(c: GenericEndpointContext): Promise<SessionRow[]> {
+  const rows: SessionRow[] = [];
+  // Strict (ACA-777): a cookie lookup that fails refuses instead of passing as "no session".
+  const verified = await verifiedSessionRow(c, true);
+  if (verified) rows.push(verified);
   const token = bearerToken(c);
-  if (!token) return null;
-  return db.queryRow<SessionRow>`
-    SELECT id, "userId", "secondFactor" FROM session
-    WHERE token = ${token} AND "expiresAt" > now()`;
+  if (token) {
+    const named = await db.queryRow<SessionRow>`
+        SELECT id, "userId", "secondFactor", "createdAt" FROM session
+        WHERE token = ${token} AND "expiresAt" > now()`.catch(() => {
+      throw lookupFailed();
+    });
+    if (named && !rows.some((r) => r.id === named.id)) rows.push(named);
+  }
+  return rows;
 }
 
 /**
@@ -348,12 +642,21 @@ export const OPS_REFUSED_PATHS: readonly string[] = [
   "/sign-in/username",
   "/sign-in/phone-number",
   "/sign-in/magic-link",
+  // The console's typed code (sign-in-code.ts): from the Ops origin it would mint a session outside the operator
+  // flow's own protections (the lead's CR3; ACA-1259). Refused whatever the flag says (`OPS_ALWAYS_REFUSED_PATHS`).
+  CODE_SIGN_IN_PATH,
   "/sign-in/social",
   "/sign-up/email",
   "/request-password-reset",
   "/forget-password",
   "/reset-password",
 ];
+
+/**
+ * Of `OPS_REFUSED_PATHS`, the routes closed to the Ops origin even while `identity.operatorSignIn` is off: Ops never
+ * had the console's typed code, so the kill switch gives nothing back by opening it.
+ */
+export const OPS_ALWAYS_REFUSED_PATHS: readonly string[] = [CODE_SIGN_IN_PATH];
 
 /** Pure: whether a Better Auth route is closed to a request from `origin`. */
 export function refusedOnOps(
@@ -400,7 +703,11 @@ export function operatorSignInPlugin(opts: {
 }) {
   const take = async (rule: RateLimitRule, value: string) => {
     if (!opts.limits) return;
-    const d = await consume(opts.counter, rule, value);
+    // The link and code attempt limits fail CLOSED (ID-D12 follow-up 11): with the cache down a
+    // request limit lets requests through, and every new request is five more guesses, so only
+    // the attempt limits bound guessing then. A cache outage refuses Ops code sign-in instead
+    // (the passkey path is untouched). The request limits stay open, so mail still goes out.
+    const d = await consume(opts.counter, rule, value, Date.now(), FAIL_CLOSED_RULES.has(rule));
     if (!d.allowed) throw tooMany(d.retryAfter);
   };
   const signIn = async (
@@ -431,6 +738,7 @@ export function operatorSignInPlugin(opts: {
           }),
         },
         async (c) => {
+          if (!(await operatorSignInEnabled())) throw notThere();
           const started = Date.now();
           const email = normalizeEmail(c.body.email);
           if (!EMAIL.test(email) || !CHALLENGE.test(c.body.challenge))
@@ -474,6 +782,7 @@ export function operatorSignInPlugin(opts: {
           body: z.object({ token: z.string().max(128), verifier: z.string().max(128) }),
         },
         async (c) => {
+          if (!(await operatorSignInEnabled())) throw notThere();
           const ip = opts.clientIp(c.headers);
           if (ip !== "unknown") await take(OPERATOR_SIGN_IN_LIMITS.attemptIp, ip);
           return signIn(c, await redeemOperatorLink(c.body.token, c.body.verifier));
@@ -490,6 +799,7 @@ export function operatorSignInPlugin(opts: {
           }),
         },
         async (c) => {
+          if (!(await operatorSignInEnabled())) throw notThere();
           const email = normalizeEmail(c.body.email);
           const code = c.body.code.replace(/\s+/g, "");
           const ip = opts.clientIp(c.headers);
@@ -505,7 +815,11 @@ export function operatorSignInPlugin(opts: {
         {
           matcher: (ctx) =>
             refusedOnOps(ctx.path, ctx.headers?.get("origin") ?? null, opts.opsOrigin()),
-          handler: createAuthMiddleware(async () => {
+          handler: createAuthMiddleware(async (ctx) => {
+            // Flag off (or unreadable): Ops keeps its password sign-in and reset exactly as before;
+            // the console's typed code stays closed to it either way.
+            if (!OPS_ALWAYS_REFUSED_PATHS.includes(ctx.path) && !(await operatorSignInEnabled()))
+              return;
             throw new AuthAPIError("FORBIDDEN", {
               code: "OPS_IS_PASSWORDLESS",
               message: "sign in to Ops with a passkey or an email link",
@@ -515,51 +829,105 @@ export function operatorSignInPlugin(opts: {
         {
           matcher: (ctx) => ENROL_START_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
-            const s = await sessionRow(ctx);
-            if (!s) return; // Better Auth answers "no session" itself
-            if ((await enrolmentDecisionFor(s)) === "allow") return;
-            throw new AuthAPIError("FORBIDDEN", {
-              code: "OPERATOR_ENROLMENT_NOT_INVITED",
-              message:
-                "ask an operator with roster access to invite you again before setting up a second factor",
-            });
+            // Every session the request names (none: Better Auth answers "no session" itself).
+            for (const s of await sessionRows(ctx)) {
+              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "OPERATOR_ENROLMENT_NOT_INVITED",
+                message:
+                  "ask an operator with roster access to invite you again before setting up a second factor",
+              });
+            }
           }),
         },
-      ],
-      after: [
         {
-          // A finished enrolment proves possession: stamp the session that just did it. The
-          // `before` guard above already refused anyone who may not enrol.
-          matcher: (ctx) =>
-            ctx.path === "/passkey/verify-registration" || ctx.path === "/two-factor/verify-totp",
+          // The first code of an authenticator turns it on (and Better Auth then issues a session
+          // that counts it): judged like starting one, so a set-up begun inside an invite window
+          // cannot be finished after it lapsed. A code for one already on (step-up) is not this.
+          matcher: (ctx) => ctx.path === "/two-factor/verify-totp",
           handler: createAuthMiddleware(async (ctx) => {
-            const returned = ctx.context.returned as
-              | { statusCode?: unknown; user?: { id?: string }; userId?: string }
-              | undefined;
-            if (returned instanceof Error || typeof returned?.statusCode === "number") return;
-            // Only a session the library verified: this hook WRITES, so a Bearer header the library did not
-            // accept (a wrong signature) must never lead it to some other session.
-            const s = await verifiedSessionRow(ctx);
-            // A sign-in's own verify step has no session yet (it creates one, stamped by the
-            // session hook); a session that already has a factor needs nothing.
-            if (!s || s.secondFactor) return;
-            // The code or passkey that was just proven must be the SESSION'S OWN person's. A request can carry
-            // somebody's session (a link session, a Bearer header) and finish its own two-factor sign-in with its own
-            // correct code: the answer then names that other person, not the session's, and nothing is stamped.
-            const provenFor =
-              ctx.path === "/passkey/verify-registration" ? returned?.userId : returned?.user?.id;
-            if (provenFor !== s.userId) return;
-            if (!(await onRoster(s.userId))) return;
-            const factor = ctx.path === "/passkey/verify-registration" ? "passkey" : "totp";
-            const f = await factorsOf(s.userId);
-            // Only when the factor really is on the account now.
-            if (factor === "passkey" ? f.passkeys === 0 : !f.totp) return;
-            await db.exec`
-              UPDATE session SET "secondFactor" = ${factor}, "secondFactorAt" = now()
-              WHERE id = ${s.id} AND "impersonationId" IS NULL`;
+            // Every session the request names (none: a sign-in's own verify step, no session yet).
+            for (const s of await sessionRows(ctx)) {
+              if ((await factorsOf(s.userId)).totp) continue;
+              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "OPERATOR_ENROLMENT_NOT_INVITED",
+                message:
+                  "ask an operator with roster access to invite you again before setting up a second factor",
+              });
+            }
+          }),
+        },
+        {
+          // Operators and accounts with no password: an existing factor is read, reset, turned off
+          // or joined by another only by a session that proved one (`FACTOR_BOUND_PATHS`); with no
+          // password, turning two-step on needs a fresh session.
+          matcher: (ctx) => FACTOR_BOUND_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            // Every session the request names (none: Better Auth answers "no session" itself).
+            for (const s of await sessionRows(ctx)) {
+              const hasPassword = await hasPasswordOf(s.userId);
+              const covered = await factorBoundCovers(s.userId, hasPassword);
+              if (!covered) continue;
+              const f = await factorsOf(s.userId);
+              const decision = factorBoundDecision({
+                covered,
+                hasFactor: f.passkeys > 0 || f.totp,
+                sessionFactor: s.secondFactor,
+              });
+              if (decision !== "allow")
+                throw new AuthAPIError("FORBIDDEN", {
+                  code: "SECOND_FACTOR_REQUIRED",
+                  message:
+                    "confirm it's you first: sign in again with your authenticator or passkey",
+                });
+              if (
+                ctx.path === "/two-factor/enable" &&
+                !hasPassword &&
+                !freshEnough(s.createdAt, ctx.context.sessionConfig.freshAge, Date.now())
+              )
+                throw new AuthAPIError("FORBIDDEN", {
+                  code: "SESSION_NOT_FRESH",
+                  message: "sign in again to turn on two-step verification",
+                });
+            }
+          }),
+        },
+        {
+          // SI-3: the two-factor routes `allowPasswordless` opens are for an account with no
+          // password only when it is on the Ops roster and the platform flag is on. Judged after
+          // the factor-bound guard (both only refuse), for every session the request names.
+          matcher: (ctx) => PASSWORDLESS_TWO_FACTOR_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            for (const s of await sessionRows(ctx)) {
+              if (await passwordlessFactorAllowed(s.userId)) continue;
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "OPERATOR_PASSWORDLESS_ROSTER_ONLY",
+                message:
+                  "set a password first: an account without one cannot manage two-step verification",
+              });
+            }
+          }),
+        },
+        {
+          // ACA-2438: an operator changes the account (other sessions, address, profile, sign-ins,
+          // phone, deletion) only with the enrolment answer: a session that proved a factor, or an
+          // invited operator with no factor yet. The roster is read fresh and an unreadable roster
+          // refuses (`enrolmentDecisionFor`). Members are not affected; sign-out stays open.
+          matcher: (ctx) => ACCOUNT_CHANGE_PATHS.includes(ctx.path ?? ""),
+          handler: createAuthMiddleware(async (ctx) => {
+            // Every session the request names (none: Better Auth answers "no session" itself).
+            for (const s of await sessionRows(ctx)) {
+              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "SECOND_FACTOR_REQUIRED",
+                message: "confirm it's you first: sign in again with your authenticator or passkey",
+              });
+            }
           }),
         },
       ],
+      // No after-hook writes a session's second factor (ACA-2432): see "Upgrade after enrolment".
     },
   } satisfies BetterAuthPlugin;
 }

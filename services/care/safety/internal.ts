@@ -20,6 +20,7 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 import {
   medicalAccessed,
   medicalStatusChanged,
@@ -489,7 +490,7 @@ export const careContext = api(
           for (const g of await em.find(GuardianRow, { userId: req.guardedBy as never }))
             ids.add(g.athleteId);
           for (const x of await em.find(AthleteRow, { athleteUserId: req.guardedBy as never }))
-            ids.add(x.id);
+            if (ownLoginOf(x.athleteUserId, x.dateOfBirth)) ids.add(x.id);
         }
         if (req.teamIds?.length)
           for (const t of await em.find(AthleteTeamRow, {
@@ -512,7 +513,12 @@ export const careContext = api(
         const consents = await consentEntries(em, aIds);
         const users = new Set(req.userIds ?? []);
         for (const g of guardians.values()) for (const u of g) users.add(u);
-        for (const x of athletes) if (x.athleteUserId) users.add(x.athleteUserId);
+        // G-1: an own login stored while an academy allowed 8 is no contact under 13.
+        const ownLogin = (x: Athlete) => ownLoginOf(x.athleteUserId, x.dateOfBirth);
+        for (const x of athletes) {
+          const own = ownLogin(x);
+          if (own) users.add(own);
+        }
         const dir = users.size
           ? await em.find(DirectoryRow, { userId: { $in: [...users] as never[] } })
           : [];
@@ -554,7 +560,7 @@ export const careContext = api(
             scopePath: x.scopePath,
             photoUrl: x.photoUrl ?? null,
             status: x.status,
-            athleteUserId: x.athleteUserId ?? null,
+            athleteUserId: ownLogin(x),
             guardianUserIds: guardians.get(x.id) ?? [],
             teams: teams
               .filter((t) => t.athleteId === x.id)

@@ -1,5 +1,4 @@
 import {
-  isApiError,
   SETTINGS_FORM,
   SETTINGS_PAGES,
   type EffectiveSettingEntry,
@@ -9,13 +8,15 @@ import {
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/native";
 import * as Haptics from "@/lib/haptics";
-import { ListGroup, Switch } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { Pill } from "@/components/ui/pill";
 import { Eyebrow } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -91,13 +92,7 @@ export function UserSettings({
           });
           onApplied?.[meta.key]?.(value);
         },
-        onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: isApiError(e) ? e.message : tr("settings.fw.loadError"),
-          });
-        },
+        onError: (e) => toastFailure(toast, tr("settings.fw.loadError"), e),
       },
     );
   };
@@ -121,26 +116,15 @@ export function UserSettings({
                   const locked = !entry.editable;
                   if (meta.control === "switch")
                     return [
-                      <ListGroup.Item key={meta.key} accessible={false}>
-                        <ListGroup.ItemContent>
-                          <ListGroup.ItemTitle className="font-body-semibold">
-                            {tr(meta.label)}
-                          </ListGroup.ItemTitle>
-                          {meta.description ? (
-                            <ListGroup.ItemDescription className="font-body">
-                              {tr(meta.description)}
-                            </ListGroup.ItemDescription>
-                          ) : null}
-                        </ListGroup.ItemContent>
-                        <ListGroup.ItemSuffix>
-                          <Switch
-                            accessibilityLabel={tr(meta.label)}
-                            isDisabled={locked || save.isPending}
-                            isSelected={entry.value === true}
-                            onSelectedChange={(on) => write(meta, entry, on)}
-                          />
-                        </ListGroup.ItemSuffix>
-                      </ListGroup.Item>,
+                      <SwitchRow
+                        key={meta.key}
+                        title={tr(meta.label)}
+                        description={meta.description ? tr(meta.description) : undefined}
+                        accessibilityLabel={tr(meta.label)}
+                        disabled={locked || save.isPending}
+                        selected={entry.value === true}
+                        onSelectedChange={(on) => write(meta, entry, on)}
+                      />,
                     ];
                   // enum: one radio row per option
                   return meta.options.map((o) => {

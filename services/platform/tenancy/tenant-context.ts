@@ -60,7 +60,7 @@ export const tenantContext = api(
     guard(async () => {
       const a = tenantCaller();
       return read(a, async (em, x) => {
-        const tenantUuid = fromPublicId("tenant", a.tenantID);
+        fromPublicId("tenant", a.tenantID); // validates the id (throws on a malformed one)
         return {
           tenant: tenantWire(await tenantById(em, a.tenantID)),
           regions: x.regions,

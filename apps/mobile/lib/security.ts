@@ -10,9 +10,21 @@ import { identity } from "./identity";
  */
 
 const PASSKEYS = ["identity", "passkeys"] as const;
+const SESSIONS = ["identity", "sessions"] as const;
 
 export function usePasskeys() {
   return useQuery({ queryKey: PASSKEYS, queryFn: () => identity.listPasskeys() });
+}
+
+/** The member's signed-in devices (identity sessions: coarse device name, last active; never an IP). */
+export function useSessions() {
+  return useQuery({ queryKey: SESSIONS, queryFn: () => identity.listSessions() });
+}
+
+/** Call after a device is signed out: the session list. */
+export function useSessionsChanged() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: SESSIONS });
 }
 
 /** Call after a factor changes: the passkey list and the factor status. */

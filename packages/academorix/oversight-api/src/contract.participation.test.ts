@@ -85,11 +85,9 @@ for (const authorityId of AUTHORITIES) {
       const football = v.bySportAge.rows.find((r) => r.sport === "football")!;
       expect(n(football.total)).toBe(7240);
       // Every row adds up where nothing is hidden.
-      for (const r of v.bySportAge.rows) {
-        const cells = r.cells.map(n);
-        if (cells.every((c) => c !== null))
-          expect(cells.reduce((a, b) => a! + b!, 0)).toBe(n(r.total));
-      }
+      const complete = v.bySportAge.rows.filter((r) => r.cells.map(n).every((c) => c !== null));
+      for (const r of complete)
+        expect(r.cells.map(n).reduce((a, b) => a! + b!, 0)).toBe(n(r.total));
       expect(v.trend).toHaveLength(24);
       expect(n(v.trend.at(-1)!.all)).toBe(18460);
       expect(n(v.trend.at(-1)!.girls!)).toBe(7199);
@@ -118,14 +116,17 @@ for (const authorityId of AUTHORITIES) {
       ]);
       const handball = v.bySportAge.rows.find((r) => r.sport === "handball")!;
       expect(handball.cells[0]).toEqual({ kind: "suppressed", reason: "floor" });
-      if (session.profile.minCount <= 6) {
-        // The board's floor: one cell under it and three hidden with it.
-        expect(v.bySportAge.suppression).toEqual({ underFloor: 1, secondary: 3 });
-        expect(handball.cells[3]).toEqual({ kind: "suppressed", reason: "secondary" });
-      } else {
-        // A higher floor hides more cells under it; none of them is a count.
-        expect(v.bySportAge.suppression.underFloor).toBeGreaterThan(1);
-      }
+      const atBoardFloor = session.profile.minCount <= 6;
+      const boardFloor = [
+        { underFloor: 1, secondary: 3 },
+        { kind: "suppressed", reason: "secondary" },
+      ];
+      // The board's floor: one cell under it and three hidden with it.
+      expect(atBoardFloor ? [v.bySportAge.suppression, handball.cells[3]] : boardFloor).toEqual(
+        boardFloor,
+      );
+      // A higher floor hides more cells under it; none of them is a count.
+      expect(atBoardFloor || v.bySportAge.suppression.underFloor > 1).toBe(true);
       // Its retention rate is "too few to show": 14 joined is under the base of a rate.
       const row = v.retention.rows.find((r) => r.areaId === scope)!;
       expect(row.joined).toEqual({ kind: "value", n: 14 });
@@ -145,15 +146,15 @@ for (const authorityId of AUTHORITIES) {
         t.api.getParticipation({ period: "year", scope: profile.organisation.offices[2]!.id }),
         t.api.getPathway(),
       ]);
-      for (const answer of views)
-        for (const { at, v } of figures(answer)) {
-          if (v.kind === "value" && "n" in v)
-            expect(v.n as number, at).toBeGreaterThanOrEqual(floor);
-          if (v.kind === "value" && "pct" in v)
-            expect(v.base as number, at).toBeGreaterThanOrEqual(profile.rateBase);
-          if (v.kind === "suppressed")
-            expect(v.reason === "floor" || v.reason === "secondary").toBe(true);
-        }
+      const all = views.flatMap((answer) => figures(answer));
+      for (const { at, v } of all.filter((figure) => figure.v.kind === "value" && "n" in figure.v))
+        expect(v.n as number, at).toBeGreaterThanOrEqual(floor);
+      for (const { at, v } of all.filter(
+        (figure) => figure.v.kind === "value" && "pct" in figure.v,
+      ))
+        expect(v.base as number, at).toBeGreaterThanOrEqual(profile.rateBase);
+      for (const { v } of all.filter((figure) => figure.v.kind === "suppressed"))
+        expect(v.reason === "floor" || v.reason === "secondary").toBe(true);
       expect(JSON.stringify(views)).not.toMatch(/"name":\{"en":"[A-Z][a-z]+ [A-Z][a-z]+"\}.*ATH/);
     });
 

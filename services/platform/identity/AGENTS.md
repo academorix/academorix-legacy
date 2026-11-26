@@ -39,6 +39,45 @@
   `authority_members` / `authority_invitations` are global by design; every read filters on the
   caller's own user id or on the authority of the caller's principal.
 
+- **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
+  sandbox environments today). Anyone can register someone else's address with a password of their own; it can't
+  sign in (`requireEmailVerification`), but it must never come alive when the real owner proves the
+  address another way. Rule: an address that becomes verified by anything other than its own
+  verification link keeps no credential and no session from before the proof. Held in three places
+  (`unproven-access.ts`): migration 33's trigger on `"user"."emailVerified"` (every false -> true
+  write purges unless `markOwnVerification` wrote the user's one-time mark from
+  `beforeEmailVerification`, and that only for a click carrying the nonce cookie that
+  `POST /signup/account` set in the browser that made the credential (migration 34; any other click,
+  on any device, purges and the person sets a password later), or for our own server code with no request), Better Auth's magic-link verify (`revokeUnprovenAccountAccess`, pinned by
+  `unproven-access.test.ts`), and `purgeUnprovenAccess` where an unverified account is claimed (an invite
+  in `createUser`, a second sign-up for it in `registerAccount`). Any new route that verifies an address
+  needs a test in `unproven-access.test.ts`; never `UPDATE "user" SET "emailVerified"` without it.
+
+- **The sign-up nonce cookie has limits, and they are intended** (ACA-2430, `unproven-access.ts`): a
+  password survives verification only when the click comes from the browser that signed up. Everything
+  else purges, and the person (still signed in by the link) sets a password with a sign-in link or
+  "Forgot password?". Where that bites: (1) **cross-site hosts** (dev and preview, should sign-up ever be opened there; today it is open only in local and test), where the console (workers.dev) calls
+  the API (encr.app) cross-site, the `SameSite=Lax` cookie is dropped by the browser, so testers there
+  always lose their password at verification (staging and production are same-site: the API and console
+  share `academorix.com` / `academorix.online`, and the production cookie is `Domain=academorix.com`; the
+  cookie name carries the environment so it can't collide with another environment's); (2) the link
+  opened in **another browser** (Chrome to Safari), **another device**, or the **in-app browser of a mail
+  app** (it has its own cookie jar); (3) a user who clears cookies between sign-up and the click. Do not
+  "fix" any of these by trusting more clicks: a click that cannot prove it is the signing-up browser is
+  exactly what an attacker's sign-up produces. `POST /signup/account` also refuses a non-JSON body or an
+  `Origin` that is not ours (login-CSRF: a form from another site must not plant the cookie in a victim's
+  browser), and Better Auth's own `POST /auth/sign-up/email` is closed to HTTP callers (server-side calls
+  only), so no sign-up skips the nonce, Turnstile or the ceiling.
+- **Turnstile and the ceilings** (`turnstile.ts`; policy = settings `security.turnstile.enforce` (default
+  off), `security.signup.newAccountsPerHour`, `security.turnstile.nativeMagicLinksPerHour`, platform scope
+  so each environment is switched on alone). Fail closed: a Settings Service outage with no policy read
+  yet reads as enforcement ON, a cache outage refuses both global ceilings, and enforcement on with no
+  `TurnstileSecretKey` refuses web sign-up and the web sign-in link. So an outage refuses web sign-up
+  rather than opening it. The native apps (no `Origin`) are not asked: their magic links for addresses
+  with no verified account share the hourly ceiling, and once it is spent no link is sent to such an
+  address (same answer, no oracle); verified accounts are never counted. App Attest / Play Integrity is
+  the follow-up that closes the `Origin` bypass.
+
 ## PII
 
 | Data                                                 | Table                      | Class        | Notes                                                               |
@@ -60,7 +99,12 @@
 | Given / family name                                  | `persons`                  | pii          | cross-academy person; read by its user or through a membership      |
 | Memberships (who belongs to which academy, personas) | `memberships`              | internal     | the user and the academy's staff                                    |
 | Sign-up / magic links (local dev outbox)             | memory (local / test only) | secret       | never logged; `GET /dev/signup-outbox` is `not_found` outside local |
+| One-time sign-in values (magic link: the plain address in `value`; typed sign-in code `sign-in-otp-<email>` and its browser binding `sign-in-code-browser:<email>`: the plain address in `identifier`, the code only as a keyed HMAC; reset / delete-account / two-factor trust: the user id; phone code: the number in `identifier`) | `verification` (Better Auth) | secret / pii | live for the link or code's own life (15 min for a magic link, 10 for a typed code); deleted by the daily `identity-purge-sign-in-residue` cron an hour after expiry, and at once by the account erase (`sign-in-residue.ts`, ACA-1450) |
+| Ops sign-in requests (user id, link hash, code as an HMAC keyed with the auth secret, browser challenge) | `operator_sign_in_requests` (migration 27) | secret | operators on the roster only; 10-minute life; deleted an hour after expiry by the same daily cron and by the account erase |
 | Appearance preference (mode, colour preset, text size) — spec 043 | `user_preferences` | internal | global by design (per user, not per academy); read / written only by its own user (`/identity/me/appearance`); no personal data |
+| Sign-up nonces (user id, SHA-256 of a cookie nonce, expiry) | `signup_nonces` | internal | global by design; ties a verification click to the browser that made the password (cookie `academorix-signup-nonce`, httpOnly, SameSite=Lax, 24 h, single use); only the hash is stored; deleted with the user |
+| Sign-in link browser binding (ACA-2233): keyed hash of the asking browser's random cookie value, beside a SHA-256 of the link's token | `verification` (`one-time-link-browser:<hash>`) | secret (hash) / internal | global by design; lives the link's 15 minutes; the value itself is only in the browser's HttpOnly cookie `academorix-link-browser-<env>` (one value per browser, set for every address alike); a confirm from another browser consumes nothing (`one-time-link-browser.ts`); never logged |
+| Own-verification marks (user id, expiry) | `email_verification_marks` | internal | global by design; written for 30 seconds by `beforeEmailVerification` and consumed by the `purge_unproven_access` trigger (migration 33); no personal data beyond the user id; deleted with the user |
 | Sign-up claims (SHA-256 of the claim, user id or email, times) | `signup_claims` | internal / pii (email) | global by design; the raw claim lives only in the signing-up tab; 30-min expiry, swept a day later; answers one bit via `POST /signup/status`, never exchanged for a session |
 | Breached-password re-checks (email, SHA-1 prefix, HMAC of the suffix) | `breach_rechecks` | pii (email) | spec 044: queued only when the k-anonymity lookup missed its 1.5 s deadline; the suffix is stored as an HMAC keyed with `BetterAuthSecret`, never in the clear; the row is deleted once the hourly re-check settles it |
 | Password-range lookups | Have I Been Pwned range API (external) | none | only the first 5 hex characters of the password's SHA-1 leave the service (`Add-Padding: true`); no key, no account data |

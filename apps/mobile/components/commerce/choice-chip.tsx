@@ -1,21 +1,19 @@
-import { useThemeColor } from "heroui-native";
-import { ToggleButton } from "heroui-native-pro";
-import { Check } from "lucide-react-native";
-import { Text, View } from "react-native";
+import type { ReactNode } from "react";
 
-import { Icon } from "@/components/ui/icon";
-import * as Haptics from "@/lib/haptics";
+import { ChoiceChip as SharedChoiceChip } from "@/components/ui/choice-chip";
+import { ChoiceGroup as SharedChoiceGroup } from "@/components/ui/choice-group";
 
 /**
- * A single-choice chip for sheet forms (reason, destination, size) on HeroUI Pro
- * `ToggleButton`. Selected inverts to the foreground and gains a check, and the state is
- * announced — colour is never the only signal. Controlled: the caller owns `selected`.
+ * Kept so the many sheet forms that import it do not change: the piece itself now lives in
+ * `components/ui/choice-chip.tsx` (one chip for the whole app) and `choice-group.tsx`. This is a
+ * single-choice chip (radio) or, with `multiple`, a checkbox chip. 28 px tall with a 44 pt target.
  */
 export function ChoiceChip({
   label,
   selected,
   onPress,
   disabled,
+  disabledReason,
   multiple,
   testID,
 }: {
@@ -23,62 +21,39 @@ export function ChoiceChip({
   selected: boolean;
   onPress: () => void;
   disabled?: boolean;
+  /** Why it cannot be chosen now; read as the accessibility hint while `disabled`. */
+  disabledReason?: string;
   /** One of several that can be on at once (a checkbox, not a radio). */
   multiple?: boolean;
   testID?: string;
 }) {
-  const [foreground, surface] = useThemeColor(["foreground", "surface"]);
   return (
-    <ToggleButton
+    <SharedChoiceChip
+      label={label}
+      selected={selected}
+      onPress={onPress}
+      disabled={disabled}
+      disabledReason={disabledReason}
+      multiple={multiple}
       testID={testID}
-      size="sm"
-      isSelected={selected}
-      isDisabled={disabled}
-      selectedColor={foreground}
-      unselectedColor={surface}
-      accessibilityRole={multiple ? "checkbox" : "radio"}
-      accessibilityState={{ selected, checked: selected, disabled }}
-      accessibilityLabel={label}
-      hitSlop={4}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        onPress();
-      }}
-      className={`gap-1.5 rounded-full border px-3.5 ${
-        selected ? "border-foreground" : "border-border"
-      }`}
-    >
-      {selected ? <Icon as={Check} size={14} color="background" strokeWidth={2.5} /> : null}
-      <ToggleButton.Label
-        className={`font-body-semibold text-sm ${selected ? "text-background" : "text-foreground"}`}
-      >
-        {label}
-      </ToggleButton.Label>
-    </ToggleButton>
+    />
   );
 }
 
-/** A labelled wrap of chips (`radiogroup`). */
+/** A labelled wrap of chips (`radiogroup`), heading shown. Same as `ui/choice-group` with children. */
 export function ChoiceGroup({
   label,
   children,
   multiple,
 }: {
   label: string;
-  children: React.ReactNode;
+  children: ReactNode;
   /** Chips that can be on together (no radiogroup). */
   multiple?: boolean;
 }) {
   return (
-    <View className="gap-2">
-      <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
-      <View
-        className="flex-row flex-wrap gap-2"
-        accessibilityRole={multiple ? undefined : "radiogroup"}
-        accessibilityLabel={label}
-      >
-        {children}
-      </View>
-    </View>
+    <SharedChoiceGroup label={label} showLabel multiple={multiple}>
+      {children}
+    </SharedChoiceGroup>
   );
 }

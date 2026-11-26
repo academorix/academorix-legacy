@@ -52,8 +52,10 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     languageLabel: "Language",
     languageCurrent: "Language: {language}",
     languageSearch: "Search languages",
-    languageNoMatches: "No matches for “{query}”",
-    languageBetaNote: "Translated, being read by native speakers",
+    languageNoMatches: "No matches",
+    languageSuggested: "Suggested",
+    languageAll: "All languages",
+    languageSelected: "selected",
     currencyLabel: "Currency",
     currencies: [
       { id: "USD", label: "US dollar" },

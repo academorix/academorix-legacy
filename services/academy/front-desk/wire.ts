@@ -19,7 +19,10 @@ export interface ArrivalCountsWire {
 export interface ArrivalRowWire {
   athleteId: string;
   name: string;
+  /** Sent only while the child's Photos consent stands (`photoConsent`); null otherwise. */
   photoUrl: string | null;
+  /** The child's Photos consent stands (safety's consent record); false when safety did not answer. */
+  photoConsent: boolean;
   state: string;
   /** "station" when the only arrival recorded was a name search at the check-in station (no member of staff saw the child). */
   source?: string;

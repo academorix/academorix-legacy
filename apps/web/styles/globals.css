@@ -83,6 +83,7 @@
 @import "./land/theme-switch.css";
 /* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
 @import "./land/enter.css";
+@import "./land/live-frame.css";
 @import "./land/help-chat.css";
 /* Chips, buttons, arrow and external links, frame chrome (components/land/kit, PAGE-TYPES 21 and 22). */
 @import "./land/kit-rules.css";
@@ -97,15 +98,22 @@
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
 @import "./land/live-shots-box.css";
+/* Hand-written, after the generated sheets: every product picture sits on the page's ground (ACA-2304). */
+@import "./land/frame-grounds.css";
 /* Phones (375 to 430 px): the landing's phone layouts, one file per area (ACA-2291). Loaded last
    and unlayered so a phone rule wins over the desktop rule it replaces; every rule sits inside a
    max-width 767px query. */
 @import "./land/phone/index.css";
 
+/* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
+@import "./land/frame-content.css";
+
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
    detection skips it behind node_modules). */
 @source "../../../packages/figentra/analytics/src/web";
+/* @academorix/i18n/web — the shared language switcher (header, phone menu, footer). */
+@source "../../../packages/figentra/i18n/src/web";
 /* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
    would otherwise read as arbitrary-value classes and emit invalid CSS. */
 @source not "../.next";

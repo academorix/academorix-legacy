@@ -22,7 +22,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { DESKTOP_AUTHORIZE_NEXT, DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
+import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { invokeShell, isDesktop } from "./desktop-env";
 import {
   endDesktopSession,
@@ -515,21 +515,10 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
-/** The one query string a post-sign-in destination may carry: the invite link's token. */
-const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
-/** …and the custom-domain hand-off's PKCE request (worker/custom-host.ts builds it). */
-const CUSTOM_HOST_NEXT =
-  /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
-
-/** Only same-app dashboard paths are accepted as a post-sign-in destination. */
-export function safeNext(next: string | null | undefined): string {
-  return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) ||
-      INVITE_NEXT.test(next) ||
-      CUSTOM_HOST_NEXT.test(next) ||
-      DESKTOP_AUTHORIZE_NEXT.test(next)) &&
-    !next.startsWith("//") &&
-    next !== "/sign-in"
-    ? next
-    : "/";
+/** The session, or null outside the provider (cards that onboarding also renders, ACA-2143). */
+export function useOptionalConsoleSession(): ConsoleSession | null {
+  return useContext(SessionContext);
 }
+
+/** Only same-app dashboard paths are accepted as a post-sign-in destination (safe-next.ts). */
+export { safeNext } from "./safe-next";

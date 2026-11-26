@@ -40,8 +40,15 @@ tags: [journey, coach, smoke]
     timeout: 20000
 - takeScreenshot: coach-award-02-roster
 
-# Tap the first athlete in the roster (assumes at least one)
-- tapOn: ".*" # athlete row (name pattern)
+# Open the first team, then its first athlete (assumes the seed gives the coach one of each)
+- tapOn:
+    id: "roster.team.*"
+- extendedWaitUntil:
+    visible:
+      id: "team.roster.*"
+    timeout: 20000
+- tapOn:
+    id: "team.roster.*"
 - extendedWaitUntil:
     visible:
       id: "playerCard.award.*"

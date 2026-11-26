@@ -55,7 +55,7 @@ export function DataResidencyLine({
   return (
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
-      <CountryFlag code="QA" label={hostingFlagLabel(settings.land, locale)} size="xs" />
+      <CountryFlag code="QA" label={hostingFlagLabel(settings.land)} size="xs" />
       {settings.land.dataResidency}
     </Link>
   );
@@ -215,7 +215,7 @@ export function LandFooter({
               ))}
             </ul>
             <div className="lk-foot-prefs">
-              <LanguageSwitch variant="secondary" />
+              <LanguageSwitch />
               <CurrencyPicker id={CURRENCY_PICKER_ID} />
               <ThemeSwitch className="max-md:hidden" />
               <ThemeSwitch compact className="ms-auto md:hidden" />

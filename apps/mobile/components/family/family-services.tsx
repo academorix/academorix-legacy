@@ -1,15 +1,9 @@
 import { useBookableFacilities, useMyAcademorixIds } from "@academorix/api/react";
-import { router, type Href } from "expo-router";
+import type { Href } from "expo-router";
 import { ListGroup } from "heroui-native";
-import {
-  CalendarClock,
-  ChevronRight,
-  FingerprintPattern,
-  MapPin,
-  type LucideIcon,
-} from "lucide-react-native";
+import { CalendarClock, FingerprintPattern, MapPin, type LucideIcon } from "lucide-react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
 import { Pill } from "@/components/ui/pill";
 import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
@@ -84,25 +78,12 @@ function Row({
   badge?: string;
 }) {
   return (
-    <ListGroup.Item
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${description}`}
-      onPress={() => router.push(href)}
-    >
-      <ListGroup.ItemPrefix>
-        <Icon as={icon} size={20} color="muted" />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-        <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        {badge ? (
-          <Pill label={badge} tone="warning" />
-        ) : (
-          <Icon as={ChevronRight} mirror size={18} color="muted" />
-        )}
-      </ListGroup.ItemSuffix>
-    </ListGroup.Item>
+    <NavRow
+      icon={icon}
+      title={title}
+      description={description}
+      href={href}
+      suffix={badge ? <Pill label={badge} tone="warning" /> : undefined}
+    />
   );
 }

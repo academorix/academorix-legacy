@@ -227,8 +227,11 @@ describe("ci-context.sh", { timeout: 120_000 }, () => {
     const cred = { "ecr-pullthroughcache/docker-hub": 2 };
     const none = ctxOf(run("ci-context.sh", [], fakeAws(base)).stdout);
     expect([none["registry.rule"], none["registry.ready"]]).toEqual(["false", "false"]);
-    const filled = ctxOf(run("ci-context.sh", [], fakeAws({ ...base, secrets: cred })).stdout);
-    expect([filled["registry.rule"], filled["registry.ready"]]).toEqual(["true", "false"]);
+    const filledInner = ctxOf(run("ci-context.sh", [], fakeAws({ ...base, secrets: cred })).stdout);
+    expect([filledInner["registry.rule"], filledInner["registry.ready"]]).toEqual([
+      "true",
+      "false",
+    ]);
     const verified = fakeAws({
       ...base,
       ssm: { ...base.ssm, "/academorix/infra/registry-verified": "true" },

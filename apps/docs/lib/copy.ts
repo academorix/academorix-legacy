@@ -1,6 +1,5 @@
 import type { Translations } from "fumadocs-ui/i18n";
 
-import type { SectionSlug } from "./guides";
 import type { Lang } from "./i18n";
 
 /**
@@ -9,6 +8,18 @@ import type { Lang } from "./i18n";
  * `support.help.centre`, `console.notFound.title`, `support.help.contact` …); the rest wait for a
  * native review (TRANSLATIONS.md, "Interface").
  */
+/** Who an article is for (the role chip at the top of each article). */
+export type HelpRole =
+  | "owner"
+  | "admin"
+  | "frontDesk"
+  | "finance"
+  | "medical"
+  | "staff"
+  | "coach"
+  | "parent"
+  | "athlete";
+
 export interface HelpCopy {
   title: string;
   description: string;
@@ -48,8 +59,34 @@ export interface HelpCopy {
     needHelpTitle: string;
     needHelpBody: string;
   };
-  /** Each section's one line (its home card and its own page). */
-  sections: Record<SectionSlug, string>;
+  /** One line per section (its card on the home), by section folder name. */
+  sections: Record<string, string>;
+  /** The note under the home's section cards. */
+  homeNote: string;
+  /** The reusable article parts (callouts, role chip, steps, screenshot, video) and section cards. */
+  parts: {
+    tip: string;
+    note: string;
+    warning: string;
+    beforeYouStart: string;
+    whoFor: string;
+    roles: Record<HelpRole, string>;
+    step: string;
+    videoSoon: string;
+    screenshotMissing: string;
+    articles: (count: number) => string;
+  };
+  /** The language switcher (docs: LANGUAGE-SWITCHER-SPEC.md); the theme switch's words are `theme`. */
+  switchers: {
+    languageLabel: string;
+    languageSearch: string;
+    languageSuggested: string;
+    languageAll: string;
+    languageNoMatches: string;
+    languageSelected: string;
+    languageClose: string;
+    languageNames: Record<Lang, string>;
+  };
 }
 
 export const COPY: Record<Lang, HelpCopy> = {
@@ -60,7 +97,7 @@ export const COPY: Record<Lang, HelpCopy> = {
     heroTitle: "How can we help?",
     browseTitle: "Browse by topic",
     chooseLanguage: "Choose a language",
-    theme: { label: "Theme", light: "Light", dark: "Dark", system: "System" },
+    theme: { label: "Appearance", light: "Light", dark: "Dark", system: "System" },
     heroBody:
       "Guides for owners, staff, coaches and families. Search, or start with a section below.",
     searchPlaceholder: "Search the Help Centre",
@@ -98,6 +135,40 @@ export const COPY: Record<Lang, HelpCopy> = {
       "mobile-app": "The app for families, coaches and athletes.",
       "privacy-and-data": "Where data is stored, AI features and your choices.",
       troubleshooting: "Sign-in problems, missing messages and how to reach support.",
+    },
+    homeNote:
+      "Academorix has two parts. Owners and academy staff work in the console, in a web browser or the desktop app. Coaches, families and athletes use the mobile app. Each guide says which one it is about.",
+    parts: {
+      tip: "Tip",
+      note: "Note",
+      warning: "Warning",
+      beforeYouStart: "Before you start",
+      whoFor: "Who this is for",
+      roles: {
+        owner: "Owner",
+        admin: "Admin",
+        frontDesk: "Front desk",
+        finance: "Finance",
+        medical: "Medical staff",
+        staff: "Staff",
+        coach: "Coach",
+        parent: "Parent",
+        athlete: "Athlete",
+      },
+      step: "Step",
+      videoSoon: "Video coming soon",
+      screenshotMissing: "Screenshot not available yet",
+      articles: (n) => (n === 1 ? "1 article" : `${n} articles`),
+    },
+    switchers: {
+      languageLabel: "Language",
+      languageSearch: "Search languages",
+      languageSuggested: "Suggested",
+      languageAll: "All languages",
+      languageNoMatches: "No matches",
+      languageSelected: "selected",
+      languageClose: "Close",
+      languageNames: { en: "English", ar: "Arabic", ru: "Russian" },
     },
   },
   ar: {
@@ -147,20 +218,56 @@ export const COPY: Record<Lang, HelpCopy> = {
       "people-and-families": "الرياضيون والتسجيلات وأولياء الأمور والطاقم.",
       "schedule-and-attendance": "الحصص وسجلات الحضور وتسجيل الوصول والحجوزات.",
       "payments-and-invoices": "الفواتير والمدفوعات والمبالغ المستردة والعضويات والأسعار.",
-      safety: "ما يمكن للطاقم رؤيته وما لا يمكنه، وكيف تُبلغ عن مخاوف تتعلق بحماية الطفل.",
+      safety: "ما يمكن للطاقم رؤيته وما لا يمكنه، وكيف تُبلغ عن مخاوف.",
       "mobile-app": "التطبيق للعائلات والمدربين والرياضيين.",
-      "privacy-and-data": "أين تُخزَّن البيانات، وميزات الذكاء الاصطناعي، وخياراتك.",
-      troubleshooting: "مشكلات تسجيل الدخول، والرسائل التي لا تصل، وكيف تتواصل مع الدعم.",
+      "privacy-and-data": "أين تُحفظ البيانات، وميزات الذكاء الاصطناعي، وخياراتك.",
+      troubleshooting: "مشكلات تسجيل الدخول والرسائل المفقودة وكيفية التواصل مع الدعم.",
+    },
+    homeNote:
+      "لدى Academorix جزآن. يعمل المالكون وطاقم الأكاديمية في لوحة التحكم، في المتصفح أو في تطبيق سطح المكتب. ويستخدم المدربون والعائلات والرياضيون تطبيق الجوال. وكل دليل يوضّح أيهما يخصّه.",
+    parts: {
+      tip: "نصيحة",
+      note: "ملاحظة",
+      warning: "تنبيه",
+      beforeYouStart: "قبل أن تبدأ",
+      whoFor: "لمن هذا الدليل",
+      roles: {
+        owner: "المالك",
+        admin: "المسؤول",
+        frontDesk: "الاستقبال",
+        finance: "المالية",
+        medical: "الطاقم الطبي",
+        staff: "الطاقم",
+        coach: "المدرب",
+        parent: "ولي الأمر",
+        athlete: "الرياضي",
+      },
+      step: "الخطوة",
+      videoSoon: "الفيديو قريبًا",
+      screenshotMissing: "لقطة الشاشة غير متوفرة بعد",
+      articles: (n) =>
+        n === 1 ? "مقالة واحدة" : n === 2 ? "مقالتان" : n <= 10 ? `${n} مقالات` : `${n} مقالة`,
+    },
+    switchers: {
+      languageLabel: "اللغة",
+      languageSearch: "ابحث عن لغة",
+      languageSuggested: "مقترحة",
+      languageAll: "كل اللغات",
+      languageNoMatches: "لا توجد نتائج",
+      languageSelected: "محددة",
+      languageClose: "إغلاق",
+      languageNames: { en: "الإنجليزية", ar: "العربية", ru: "الروسية" },
     },
   },
   ru: {
-    title: "Справочный центр",
+    // Short on purpose: the long form does not fit beside the sidebar toggle at 288 px.
+    title: "Справка",
     description:
       "Руководства Academorix: настройка академии, люди и семьи, расписание, платежи, безопасность и мобильное приложение.",
     heroTitle: "Чем мы можем помочь?",
     browseTitle: "Разделы по темам",
     chooseLanguage: "Выберите язык",
-    theme: { label: "Тема", light: "Светлая", dark: "Тёмная", system: "Системная" },
+    theme: { label: "Оформление", light: "Светлая", dark: "Тёмная", system: "Системная" },
     heroBody:
       "Руководства для владельцев, сотрудников, тренеров и семей. Воспользуйтесь поиском или начните с раздела ниже.",
     searchPlaceholder: "Искать в Справочном центре",
@@ -195,15 +302,55 @@ export const COPY: Record<Lang, HelpCopy> = {
     },
     sections: {
       "getting-started":
-        "Первые шаги для владельцев академий и сотрудников: настройка, роли и вход.",
+        "Первые шаги для владельцев и сотрудников академии: настройка, роли и вход.",
       "academy-setup": "Филиалы, сезоны, команды, виды спорта и настройки.",
       "people-and-families": "Спортсмены, регистрации, опекуны и сотрудники.",
-      "schedule-and-attendance": "Занятия, журналы посещаемости, отметка о приходе и бронирования.",
+      "schedule-and-attendance": "Занятия, журналы, отметка прихода и бронирования.",
       "payments-and-invoices": "Счета, платежи, возвраты, абонементы и цены.",
-      safety: "Что сотрудники видят и чего не видят, и как сообщить о тревожном случае.",
+      safety: "Что могут и не могут видеть сотрудники и как сообщить о проблеме.",
       "mobile-app": "Приложение для семей, тренеров и спортсменов.",
       "privacy-and-data": "Где хранятся данные, функции ИИ и ваш выбор.",
-      troubleshooting: "Проблемы со входом, не пришедшие сообщения и как связаться с поддержкой.",
+      troubleshooting: "Проблемы со входом, пропавшие сообщения и как связаться с поддержкой.",
+    },
+    homeNote:
+      "В Academorix две части. Владельцы и сотрудники академии работают в консоли, в браузере или в приложении для компьютера. Тренеры, семьи и спортсмены пользуются мобильным приложением. В каждом руководстве сказано, о какой части речь.",
+    parts: {
+      tip: "Совет",
+      note: "Примечание",
+      warning: "Внимание",
+      beforeYouStart: "Перед началом",
+      whoFor: "Для кого это руководство",
+      roles: {
+        owner: "Владелец",
+        admin: "Администратор",
+        frontDesk: "Ресепшен",
+        finance: "Финансы",
+        medical: "Медперсонал",
+        staff: "Сотрудник",
+        coach: "Тренер",
+        parent: "Родитель",
+        athlete: "Спортсмен",
+      },
+      step: "Шаг",
+      videoSoon: "Видео скоро",
+      screenshotMissing: "Снимок экрана пока недоступен",
+      articles: (n) => {
+        const m10 = n % 10;
+        const m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return `${n} статья`;
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} статьи`;
+        return `${n} статей`;
+      },
+    },
+    switchers: {
+      languageLabel: "Язык",
+      languageSearch: "Найти язык",
+      languageSuggested: "Предлагаемые",
+      languageAll: "Все языки",
+      languageNoMatches: "Ничего не найдено",
+      languageSelected: "выбрано",
+      languageClose: "Закрыть",
+      languageNames: { en: "английский", ar: "арабский", ru: "русский" },
     },
   },
 };

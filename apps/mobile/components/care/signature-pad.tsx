@@ -1,9 +1,11 @@
-import { useThemeColor } from "heroui-native";
-import { useMemo, useRef, useState } from "react";
-import { PanResponder, Pressable, Text, View, type LayoutChangeEvent } from "react-native";
+import { LinkButton, useThemeColor } from "heroui-native";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { PanResponder, Text, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { useI18n } from "@/lib/i18n";
+
+import { createSignaturePad } from "./signature-model";
 
 /**
  * Drawn signature, captured as SVG path data in a 300×100 box (the same shape the web
@@ -13,33 +15,24 @@ import { useI18n } from "@/lib/i18n";
 export function SignaturePad({ onChange }: { onChange: (path: string) => void }) {
   const { t } = useI18n();
   const ink = useThemeColor("foreground");
-  const [path, setPath] = useState("");
-  const size = useRef({ w: 300, h: 100 });
-  const current = useRef("");
-  const scale = (x: number, y: number) =>
-    `${((x / size.current.w) * 300).toFixed(1)} ${((y / size.current.h) * 100).toFixed(1)}`;
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (e) => {
-          const { locationX, locationY } = e.nativeEvent;
-          current.current = `${current.current} M${scale(locationX, locationY)}`.trim();
-          setPath(current.current);
-        },
-        onPanResponderMove: (e) => {
-          const { locationX, locationY } = e.nativeEvent;
-          current.current = `${current.current} L${scale(locationX, locationY)}`;
-          setPath(current.current);
-        },
-        onPanResponderRelease: () => onChange(current.current),
-      }),
-    [onChange],
+  // The drawing lives in a small store outside React (`signature-model.ts`); the screen subscribes.
+  const [pad] = useState(createSignaturePad);
+  const path = useSyncExternalStore(pad.subscribe, pad.getPath);
+  useEffect(() => {
+    pad.onRelease(onChange);
+  }, [pad, onChange]);
+  const [responder] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => pad.grant(e.nativeEvent.locationX, e.nativeEvent.locationY),
+      onPanResponderMove: (e) => pad.move(e.nativeEvent.locationX, e.nativeEvent.locationY),
+      onPanResponderRelease: () => pad.release(),
+    }),
   );
   const onLayout = (e: LayoutChangeEvent) => {
-    size.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height };
+    pad.setSize(e.nativeEvent.layout.width, e.nativeEvent.layout.height);
   };
   return (
     <View className="gap-2">
@@ -70,21 +63,21 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
           </Text>
         ) : null}
       </View>
-      <Pressable
-        accessibilityRole="button"
+      <LinkButton
+        size="sm"
+        testID="signaturePad.clear"
         accessibilityLabel={t("mobile.care.signature.clearLabel")}
         hitSlop={8}
         onPress={() => {
-          current.current = "";
-          setPath("");
+          pad.clear();
           onChange("");
         }}
-        className="self-end"
+        className="h-auto min-h-11 self-end px-0"
       >
-        <Text className="font-body-semibold text-sm text-link">
+        <LinkButton.Label className="font-body-semibold text-sm text-link">
           {t("settings.fw.secret.clear")}
-        </Text>
-      </Pressable>
+        </LinkButton.Label>
+      </LinkButton>
     </View>
   );
 }

@@ -13,11 +13,13 @@ import { sanityLoader, urlFor } from "@/lib/sanity/image";
 import { Cap, Eyebrow, Picto, Section, Title, type TitleSize } from "../../kit/base";
 import { Lift } from "../../kit/frames";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 
 /**
  * Proof points of a safety section (the board's `lr-pts`): an icon on its pale tile spanning two
- * lines, the point's title (an h3 under the section's h2) and one or two sentences.
+ * lines, the point's title (an h3 under the section's h2) and one or two sentences. The points
+ * rise in 60 ms apart once the list is in view (ACA-2302; settled under reduced motion).
  */
 export function Points({
   items,
@@ -28,7 +30,7 @@ export function Points({
 }) {
   if (!items.length) return null;
   return (
-    <ul className={cn("flex flex-col gap-5 self-stretch", className)}>
+    <ul className={cn("flex flex-col gap-5 self-stretch", className)} {...motion("stagger")}>
       {items.map((p) => (
         <li
           key={p.title}

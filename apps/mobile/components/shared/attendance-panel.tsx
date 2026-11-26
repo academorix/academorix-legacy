@@ -1,10 +1,12 @@
 import type { AthleteDetail } from "@academorix/api";
 import { Text, View } from "react-native";
 
+import { CountUp } from "@/components/ui/count-up";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import { Card } from "@/components/ui/section";
+import { useToneColour } from "@/components/ui/use-tone-colour";
 import { Eyebrow } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
-import { AttendanceRing } from "@/components/viz/attendance-ring";
 import { TrendChart } from "@/components/viz/trend-chart";
 
 type Recent = AthleteDetail["recent"];
@@ -24,17 +26,48 @@ export function attendanceTrend(recent: Recent): number[] {
   });
 }
 
-/** Attendance ring + the trend across recent sessions, written out as well as drawn. */
-export function AttendancePanel({ rate, recent }: { rate: number | null; recent: Recent }) {
+/**
+ * Attendance ring (fills once, the whole percent counts up once) + the trend across recent
+ * sessions, written out as well as drawn. The ring wears the child's programme tone when the
+ * caller knows it; without one it is the accent. Nothing recorded: the track alone and a dash.
+ */
+export function AttendancePanel({
+  rate,
+  recent,
+  programme,
+}: {
+  rate: number | null;
+  recent: Recent;
+  /** A sport key or programme name for the ring's tone; none = the accent. */
+  programme?: string | null;
+}) {
   const t = useT();
+  const colour = useToneColour(programme);
   const trend = attendanceTrend(recent);
   const attended = recent.filter(
     (r) => r.attendance === "present" || r.attendance === "late",
   ).length;
   const recorded = recent.filter((r) => r.attendance !== null && r.attendance !== "excused").length;
+  const pct = rate === null ? null : Math.max(0, Math.min(100, Math.round(rate)));
   return (
     <Card className="flex-row items-center gap-4">
-      <AttendanceRing rate={rate} size={76} />
+      <ProgressRing
+        value={pct ?? 0}
+        color={colour}
+        size={64}
+        label={t("mobile.viz.attendance")}
+        valueHidden={pct === null}
+        testID="progress.attendance.ring"
+      >
+        {pct === null ? (
+          <Text className="font-display text-xl text-muted">—</Text>
+        ) : (
+          <View className="flex-row items-baseline">
+            <CountUp value={pct} className="text-xl leading-6" />
+            <Text className="font-body-bold text-xs text-muted">%</Text>
+          </View>
+        )}
+      </ProgressRing>
       <View className="flex-1 gap-2">
         <Eyebrow>{t("mobile.viz.attendance")}</Eyebrow>
         {trend.length > 1 ? (
@@ -47,11 +80,22 @@ export function AttendancePanel({ rate, recent }: { rate: number | null; recent:
             })}
           />
         ) : null}
-        <Text className="font-body text-sm text-muted">
-          {recorded === 0
-            ? "No sessions recorded yet."
-            : `Attended ${attended} of the last ${recorded} sessions.`}
-        </Text>
+        {recorded === 0 ? (
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.athleteProfile.glance.none")}
+          </Text>
+        ) : (
+          <View
+            accessible
+            accessibilityLabel={t("mobile.athleteProfile.glance.a11y", { attended, recorded })}
+            className="flex-row flex-wrap items-baseline gap-1.5"
+          >
+            <CountUp value={attended} className="text-lg leading-6" />
+            <Text className="flex-shrink font-body text-sm text-muted">
+              {t("mobile.athleteProfile.glance.of", { recorded })}
+            </Text>
+          </View>
+        )}
       </View>
     </Card>
   );

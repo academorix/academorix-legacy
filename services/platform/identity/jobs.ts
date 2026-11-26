@@ -4,6 +4,7 @@ import { breachRecheck } from "./breach-check";
 import { purgeExpiredExportsNow } from "./data-export";
 import { eraseDeletedAccounts } from "./account-erase-job";
 import { pendingReconcile } from "./pending-reconcile";
+import { purgeSignInResidue } from "./sign-in-residue";
 
 /** Breached-password re-checks queued while the lookup was unavailable (spec 044, 5.4). */
 export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
@@ -24,6 +25,13 @@ export const _pendingReconcileHourly = new CronJob("identity-pending-reconcile",
   title: "Re-publish email-verified for pending memberships of verified users",
   schedule: "41 * * * *",
   endpoint: pendingReconcile,
+});
+
+/** ACA-1450: expired sign-in links and codes (`verification`) and Ops request rows are deleted. */
+export const _purgeSignInResidueDaily = new CronJob("identity-purge-sign-in-residue", {
+  title: "Delete expired sign-in links, codes and Ops sign-in requests",
+  schedule: "37 3 * * *",
+  endpoint: purgeSignInResidue,
 });
 
 /** Spec 057 V.30: an account export's file is deleted once its emailed link has expired. */

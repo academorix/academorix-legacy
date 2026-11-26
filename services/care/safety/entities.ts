@@ -400,6 +400,14 @@ export const BroadcastRow = defineEntity({
       .nullable(),
     /** Staff discarded an alert nobody was told about. */
     discardedAt: ts().nullable(),
+    /** The send (or Send again) asked for the hand-off; stored with the alert, so a sweeper finds it. */
+    handoffRequestedAt: ts().nullable(),
+    /** The attempt holding the hand-off now (one per alert); `handoffStartedAt` is its heartbeat. */
+    handoffLease: p.uuid().nullable(),
+    /** Sweeps that ran an idle hand-off again since the last confirmed chunk. */
+    handoffSweeps: p.integer().default(0),
+    /** The sweeper gave up (on-call paged); Send again asks afresh. */
+    handoffGaveUpAt: ts().nullable(),
   },
 });
 
@@ -417,6 +425,8 @@ export const RecipientRow = defineEntity({
     ackAt: ts().nullable(),
     ackStatus: p.text().nullable(),
     ackNote: p.text().nullable(),
+    /** When this recipient was handed off to notifications: they see the alert from then on. */
+    notifiedAt: ts().nullable(),
   },
 });
 

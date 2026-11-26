@@ -4,7 +4,7 @@ import type { AiProviderId } from "./provider-policy";
  * The capability matrix: what each provider path can do, enforced by the engine before any
  * provider is called and shown in Settings → AI. Pure.
  *
- *                 Claude API (Anthropic)   Amazon Bedrock (Converse; Z.ai GLM-5 by default)
+ *                 Claude API (Anthropic)   Amazon Bedrock (Mantle chat; Z.ai GLM-5 by default)
  *   text          yes                      yes
  *   tools         yes (client-side)        yes (client-side tool calling, model card)
  *   streaming     yes                      yes
@@ -14,7 +14,7 @@ import type { AiProviderId } from "./provider-policy";
  *   inferenceGeo  yes (`inference_geo`)    no — the region is the endpoint (`ai.bedrock.region`)
  *
  * Bedrock is held to the GLM-5 column whatever model id is configured: a Claude-on-Bedrock id set
- * later runs text, tools and streaming through the same Converse path, and the rest stays off
+ * later runs text, tools and streaming through the same Mantle path, and the rest stays off
  * until this matrix is widened on purpose. Source for GLM-5: the AWS model card
  * (docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html, read 2026-11-12).
  */

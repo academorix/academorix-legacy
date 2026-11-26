@@ -1,29 +1,40 @@
 import type { Announcement } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { PressableFeedback } from "heroui-native";
 import { ChevronDown, Pin } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { GlassTag, MediaStage } from "@/components/ui/media-stage";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
 import { relativeFromNow } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 
-/** One announcement: pinned flag, author, audience, relative time; tap expands the body. */
+/**
+ * One announcement: pinned flag, author, audience, relative time; tap expands the body.
+ * A picture sits on a stage above the text when the caller has one (`pictureUri`, a signed URL as
+ * the server returned it). Announcements carry no picture field today, so screens pass none and
+ * the card is text only; nothing is drawn in the picture's place.
+ */
 export function AnnouncementCard({
   announcement: a,
   defaultExpanded = false,
+  pictureUri,
+  testID,
 }: {
   announcement: Announcement;
   defaultExpanded?: boolean;
+  pictureUri?: string | null;
+  testID?: string;
 }) {
   const t = useT();
   const [open, setOpen] = useState(defaultExpanded);
   const when = relativeFromNow(a.publishedAt);
 
   return (
-    <PressableFeedback
+    <PressableScale
+      testID={testID ?? `announcement.${a.id}`}
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       accessibilityLabel={t("mobile.announcements.card.a11y", {
@@ -40,35 +51,48 @@ export function AnnouncementCard({
         void Haptics.selectionAsync();
         setOpen((o) => !o);
       }}
-      className={`gap-2 rounded-md border bg-surface p-4 border-border`}
+      className="overflow-hidden rounded-lg border border-border bg-surface"
     >
-      <View className="flex-row items-center gap-2">
-        {a.pinned ? (
-          <View className="flex-row items-center gap-1">
-            <Icon as={Pin} size={13} color="muted" />
-            <Text className="font-body-semibold text-xs uppercase tracking-wider text-muted">
-              {t("mobile.announcements.card.pinned")}
-            </Text>
+      {pictureUri ? (
+        <MediaStage
+          ratio="16:9"
+          label={t("mobile.announcements.card.picture", { title: a.title })}
+          uri={pictureUri}
+          scrim={a.pinned}
+          topStart={
+            a.pinned ? (
+              <GlassTag
+                label={t("mobile.announcements.card.pinned")}
+                leading={<Icon as={Pin} size={12} rawColor="white" />}
+              />
+            ) : undefined
+          }
+        />
+      ) : null}
+      <View className="gap-2 p-4">
+        <View className="flex-row items-center gap-2">
+          {a.pinned && !pictureUri ? (
+            <Pill label={t("mobile.announcements.card.pinned")} icon={Pin} tone="accent" />
+          ) : null}
+          <Text className="flex-1 text-end font-body text-xs text-muted">{when}</Text>
+        </View>
+        <View className="flex-row items-start gap-2">
+          <Text className="flex-1 font-heading-semibold text-base text-foreground">{a.title}</Text>
+          <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
+            <Icon as={ChevronDown} size={18} color="muted" />
           </View>
-        ) : null}
-        <Text className="flex-1 text-right font-body text-xs text-muted">{when}</Text>
-      </View>
-      <View className="flex-row items-start gap-2">
-        <Text className="flex-1 font-heading-semibold text-base text-foreground">{a.title}</Text>
-        <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}>
-          <Icon as={ChevronDown} size={18} color="muted" />
+        </View>
+        <Text
+          numberOfLines={open ? undefined : 2}
+          className="font-body text-sm leading-5 text-foreground/80"
+        >
+          {a.body}
+        </Text>
+        <View className="flex-row flex-wrap items-center gap-2 pt-1">
+          <Text className="font-body-semibold text-xs text-muted">{a.author}</Text>
+          <Pill label={a.audience} />
         </View>
       </View>
-      <Text
-        numberOfLines={open ? undefined : 2}
-        className="font-body text-sm leading-5 text-foreground/80"
-      >
-        {a.body}
-      </Text>
-      <View className="flex-row flex-wrap items-center gap-2 pt-1">
-        <Text className="font-body-semibold text-xs text-muted">{a.author}</Text>
-        <Pill label={a.audience} />
-      </View>
-    </PressableFeedback>
+    </PressableScale>
   );
 }

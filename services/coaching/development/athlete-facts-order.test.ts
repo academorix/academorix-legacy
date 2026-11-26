@@ -1,5 +1,4 @@
-import { withTenant } from "@academorix/db";
-import { newPublicId } from "@academorix/db";
+import { withTenant, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { idem } from "../../lib/testing";

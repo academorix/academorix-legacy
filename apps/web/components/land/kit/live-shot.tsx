@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
 
 import { realFlags } from "./live-shot-flags";
+import { hostedHere } from "./live-shot-hosting";
 import { LIVE_SHOT_FIT } from "./live-shot-fit";
 import { FitBox } from "./fit-scale";
 import { LIVE_SHOT_VARIANTS } from "./live-shot-variants";
@@ -71,7 +72,7 @@ export async function LiveShot({
   const mode = theme ?? shot.theme;
   let html = SAFE_HTML.get(name);
   if (html === undefined) {
-    html = realFlags(characterHeads(inertAnchors(shot.html)));
+    html = realFlags(characterHeads(inertAnchors(hostedHere(name, shot.html))));
     SAFE_HTML.set(name, html);
   }
   // The screen keeps its own direction (the console is left to right even on Arabic pages); the
@@ -86,7 +87,9 @@ export async function LiveShot({
   const box: CSSProperties = {
     aspectRatio: `${boxW} / ${shot.viewH + top + bottom}`,
     containerType: "inline-size",
-  };
+    // the design width, for the one frame scale (frame-content.css)
+    ["--ld-view-w" as string]: `${shot.viewW}px`,
+  } as CSSProperties;
   const screen: CSSProperties = {
     ...shot.rootStyle,
     // the fade layer covers the reach too (styles/land/enter.css)

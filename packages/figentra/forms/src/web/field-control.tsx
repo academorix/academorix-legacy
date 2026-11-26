@@ -26,7 +26,7 @@ import type { FieldDef, FieldOption } from "../core/fields";
 export type WebFieldValue = string | number | boolean | readonly string[] | null;
 
 export interface FieldSlotProps {
-  field: FieldDef<any>;
+  field: FieldDef<never>;
   value: WebFieldValue;
   error?: string;
   onChange: (v: WebFieldValue) => void;
@@ -44,7 +44,7 @@ export interface WebFieldSlots {
 }
 
 export interface FieldControlProps {
-  field: FieldDef<any>;
+  field: FieldDef<never>;
   value: WebFieldValue;
   error?: string;
   onChange: (v: WebFieldValue) => void;
@@ -95,7 +95,7 @@ function ComboControl({
   onChange,
   onBlur,
 }: {
-  f: FieldDef<any>;
+  f: FieldDef<never>;
   options: readonly FieldOption[];
   value: WebFieldValue;
   multiple: boolean;

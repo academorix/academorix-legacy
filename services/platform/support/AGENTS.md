@@ -3,7 +3,9 @@
 - Support power lives only in `operator_roster`. Never derive the Operator Flag from a tenant
   role, never grant it through iam, never add an endpoint that changes the roster from outside
   `internal.ts` (`addOperator` / `removeOperator`, roster capability, logged in
-  `operator_roster_changes`). Capabilities (none implies another; `authority.ts` names what each
+  `operator_roster_changes`). The one exception is `ops-bootstrap.ts` (ACA-2142): the first operators come from the
+  `OpsBootstrapOperators` secret, once, on a roster that is empty and was never used; a request with no caller is
+  always refused. Capabilities (none implies another; `authority.ts` names what each
   carries): `support` (academy notes, suspend / reinstate, go-live, owner email, access request,
   tickets, entering a Support Grant, academy invites, dead-letter retry), `platform_config` (global,
   per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`

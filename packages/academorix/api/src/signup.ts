@@ -49,6 +49,8 @@ export interface RegisterAccountInput {
   locale: SignupLanguage;
   /** Where the emailed link lands — a console URL (a trusted origin server-side). */
   callbackURL: string;
+  /** The Cloudflare Turnstile token (action `signup`); needed only while `captcha` is on. */
+  turnstileToken?: string;
 }
 
 export interface RegisterAccountResult {
@@ -61,6 +63,11 @@ export interface RegisterAccountResult {
    * is never exchanged for a session.
    */
   claim: string;
+  /**
+   * The `Set-Cookie` header of the response (a nonce cookie for the browser that created the
+   * password, or an expired no-op). The browser stores it; never read it, log it or keep it.
+   */
+  setCookie: string;
 }
 
 /** How long a sign-up claim answers (and how long the verify step polls). */
@@ -404,8 +411,8 @@ export interface SignupApi {
    * `failed_precondition` there.
    */
   verifyAccount(input: { token: string }): Promise<{ token: string }>;
-  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only. */
-  signupAvailability(): Promise<{ open: boolean }>;
+  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only; `captcha` when Turnstile is enforced. */
+  signupAvailability(): Promise<{ open: boolean; captcha: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
   /** `GET /signup/data-regions` — the cell's data region and whether the choice is shown. */

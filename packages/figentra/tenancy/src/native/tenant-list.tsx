@@ -38,7 +38,7 @@ export function TenantList({ describe, onSwitched, onError, confirmSwitch }: Ten
             accessibilityHint={current ? undefined : "Switches the app to this academy"}
             accessibilityState={{ selected: current, busy, disabled: switching }}
             disabled={switching}
-            className={`flex-row items-center gap-3 rounded-md border border-border p-3 ${current ? "bg-surface-secondary" : "bg-surface"} ${switching && !busy ? "opacity-60" : ""}`}
+            className={`flex-row items-center gap-3 rounded-md border border-border p-3 active:opacity-70 ${current ? "bg-surface-secondary" : "bg-surface"} ${switching && !busy ? "opacity-60" : ""}`}
             onPress={async () => {
               if (current) return onSwitched?.(m.tenant.id);
               if (confirmSwitch && !(await confirmSwitch(m.tenant.id))) return;

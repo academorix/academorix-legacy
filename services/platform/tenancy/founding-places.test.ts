@@ -17,8 +17,7 @@ describe("foundingPlaces", () => {
     expect(r.maxGrants).toBe(offer.maxGrants);
     expect(r.open).toBe(offerNow().getTime() <= new Date(offer.grantableUntil).getTime());
     expect(r.held).toBeGreaterThanOrEqual(0);
-    if (r.open) expect(r.left).toBe(Math.max(0, offer.maxGrants - r.held!));
-    else expect(r.left).toBeNull();
+    expect(r.left).toBe(r.open ? Math.max(0, offer.maxGrants - r.held!) : null);
   });
 
   it("an unknown offer has no number at all", async () => {

@@ -6,19 +6,22 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Label, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Info } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure } from "@/components/commerce/feedback";
+import { NeedsConnection } from "@/components/ai/read-failed";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { FormField } from "@/components/ui/form-field";
 
 const MESSAGE_MIN = 10;
 const MESSAGE_MAX = 5000;
@@ -40,6 +43,7 @@ export default function ContactSupport() {
   const params = useLocalSearchParams<{ route?: string }>();
   const route = params.route && params.route.startsWith("/") ? params.route : "/help";
   const create = useCreateSupportTicket();
+  const online = useIsOnline();
   const track = useTrack();
   const { toast } = useToast();
   const [category, setCategory] = useState<SupportTicketCategory>("question");
@@ -72,62 +76,57 @@ export default function ContactSupport() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Title>{t("support.ticket.title")}</Title>
+    <FormScreen>
+      <Title>{t("support.ticket.title")}</Title>
 
-        <ChoiceGroup label={t("support.ticket.category")}>
-          {SUPPORT_TICKET_CATEGORIES.map((c) => (
-            <ChoiceChip
-              key={c}
-              label={t(`support.ticket.category.${c}`)}
-              selected={category === c}
-              onPress={() => setCategory(c)}
-            />
-          ))}
-        </ChoiceGroup>
-
-        <TextField isRequired isInvalid={submitted && tooShort}>
-          <Label>{t("support.ticket.message")}</Label>
-          <TextArea
-            value={message}
-            onChangeText={setMessage}
-            placeholder={t("support.ticket.messageHint")}
-            numberOfLines={6}
-            maxLength={MESSAGE_MAX}
-            accessibilityHint={t("support.ticket.messageHint")}
+      <ChoiceGroup label={t("support.ticket.category")}>
+        {SUPPORT_TICKET_CATEGORIES.map((c) => (
+          <ChoiceChip
+            key={c}
+            label={t(`support.ticket.category.${c}`)}
+            selected={category === c}
+            onPress={() => setCategory(c)}
           />
-          <FieldError>{t("support.mobile.ticket.tooShort")}</FieldError>
-        </TextField>
+        ))}
+      </ChoiceGroup>
 
-        <View
-          accessible
-          accessibilityLabel={t("support.ticket.noScreenshot")}
-          className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3"
-        >
-          <Icon as={Info} size={16} color="muted" />
-          <Text className="flex-1 font-body text-sm text-muted">
-            {t("support.ticket.noScreenshot")}
-          </Text>
-        </View>
+      <FormField
+        label={t("support.ticket.message")}
+        required
+        multiline
+        rows={6}
+        invalid={submitted && tooShort}
+        error={t("support.mobile.ticket.tooShort")}
+        value={message}
+        onChangeText={setMessage}
+        placeholder={t("support.ticket.messageHint")}
+        inputProps={{
+          accessibilityHint: t("support.ticket.messageHint"),
+          maxLength: MESSAGE_MAX,
+        }}
+      />
 
-        <Button
-          size="lg"
-          isDisabled={create.isPending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("support.ticket.send")}
-        >
-          {create.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">{t("support.ticket.send")}</Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <View
+        accessible
+        accessibilityLabel={t("support.ticket.noScreenshot")}
+        className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3"
+      >
+        <Icon as={Info} size={16} color="muted" />
+        <Text className="flex-1 font-body text-sm text-muted">
+          {t("support.ticket.noScreenshot")}
+        </Text>
+      </View>
+
+      <Button
+        size="lg"
+        isDisabled={create.isPending || !online}
+        onPress={() => void submit()}
+        accessibilityLabel={t("support.ticket.send")}
+      >
+        {create.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">{t("support.ticket.send")}</Button.Label>
+      </Button>
+      {!online ? <NeedsConnection testID="help-contact-offline" /> : null}
+    </FormScreen>
   );
 }

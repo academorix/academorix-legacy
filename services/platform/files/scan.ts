@@ -21,6 +21,7 @@ import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 import {
+  GCP_OVERDUE_CHECK,
   GCP_SCANNER_BY_ENV_NAME,
   gcpScannerFor,
   gcpScanProvider,
@@ -253,6 +254,17 @@ export const SCANNING_UNAVAILABLE_MESSAGE =
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */
 export const OVERDUE_MINUTES = 15;
+
+/** The overdue-scan alert's "what to check" on AWS (GuardDuty Malware Protection for S3). */
+export const GUARDDUTY_OVERDUE_CHECK =
+  "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it";
+
+/** What the overdue alert tells the on-call to check, in the words of the provider that scans (ACA-2150). */
+export function overdueCheck(provider: ScanProvider["name"]): string {
+  if (provider === "clamav") return GCP_OVERDUE_CHECK;
+  if (provider === "guardduty") return GUARDDUTY_OVERDUE_CHECK;
+  return "the in-process scan (local / test / preview) did not settle the file: check the files service logs";
+}
 
 // --- queue -------------------------------------------------------------------------------------------
 
@@ -529,8 +541,7 @@ export async function sweepScans(
         minutes: Math.round(age / 60_000),
         provider: provider.name,
         error: scanError,
-        check:
-          "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it",
+        check: overdueCheck(provider.name),
       });
     }
     await withGlobal(await getOrm(), (em) =>
@@ -585,6 +596,12 @@ export async function refuseStuckScans(
   const more = rows.length > STUCK_BATCH;
   const files: StuckScan[] = [];
   let refused = 0;
+  // ACA-2222: one notice per affected record. A file attached to a record (`ownerId`) shares its
+  // record's notice; a file without one is its own record.
+  const records = new Map<
+    string,
+    { tenantId: string; fileId: string; purpose: string; uploaders: Set<string> }
+  >();
   for (const r of rows.slice(0, STUCK_BATCH)) {
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
@@ -617,8 +634,53 @@ export async function refuseStuckScans(
     });
     await dequeueScan(r.object_key);
     refused++;
+    const recordKey = `${tenantId}:${f.ownerId ? `${f.purpose}:${f.ownerId}` : `file:${fileId}`}`;
+    const rec = records.get(recordKey);
+    if (rec) rec.uploaders.add(f.uploadedBy);
+    else
+      records.set(recordKey, {
+        tenantId,
+        fileId,
+        purpose: f.purpose,
+        uploaders: new Set([f.uploadedBy]),
+      });
   }
+  await notifyRefusedRecords([...records.values()]);
   return { files, refused, more, scannerConfigured };
+}
+
+/**
+ * Tell the uploader and the record's owners (the academy's `audit.view` holders, as for a
+ * quarantined upload) once per affected record (ACA-2222). Ids only: the notice carries no file
+ * name and no child name. A failed publish is logged; the files stay refused either way.
+ */
+async function notifyRefusedRecords(
+  records: { tenantId: string; fileId: string; purpose: string; uploaders: Set<string> }[],
+): Promise<void> {
+  const viewers = new Map<string, string[]>();
+  for (const rec of records) {
+    if (!viewers.has(rec.tenantId)) viewers.set(rec.tenantId, await auditViewers(rec.tenantId));
+    const [uploadedBy] = rec.uploaders;
+    try {
+      await fileQuarantined.publish({
+        version: 1,
+        dedupeKey: `file-refused-no-scanner:${rec.fileId}`,
+        tenantId: rec.tenantId,
+        fileId: rec.fileId,
+        purpose: rec.purpose,
+        verdict: "unscannable",
+        reason: "no_scanner",
+        uploadedBy: uploadedBy!,
+        recipientUserIds: [...new Set([...rec.uploaders, ...viewers.get(rec.tenantId)!])],
+        occurredAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      error("files: refused-file notice not sent", {
+        fileId: rec.fileId,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
 }
 
 /**
@@ -634,6 +696,16 @@ export const refuseStuckScanFiles = api(
     tenantId?: string;
   }): Promise<{ files: StuckScan[]; refused: number; more: boolean; scannerConfigured: boolean }> =>
     refuseStuckScans({ dryRun: req.dryRun, tenantId: req.tenantId }),
+);
+
+/**
+ * Whether this environment accepts uploads at all (`scanAvailable`, ACA-2222). The demo-world
+ * seed asks before its file steps and skips them, with a logged count, where it answers false
+ * (staging-gcp until its scanner is deployed), so staging can be reseeded. Internal only.
+ */
+export const uploadsAvailable = api(
+  { expose: false, method: "GET", path: "/internal/files/uploads-available" },
+  async (): Promise<{ available: boolean }> => ({ available: scanAvailable() }),
 );
 
 export const _scanSweep = new CronJob("files-scan-sweep", {

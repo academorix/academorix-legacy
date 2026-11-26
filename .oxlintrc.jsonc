@@ -202,6 +202,7 @@
         // not motion (ACA-2385 reviewed): scroll spies and sticky-bar watches, which read where the
         // page is rather than play anything, and a form's countdown against a fixed end time
         "apps/web/components/land/sections/addons/shared/subnav.tsx",
+        "apps/web/components/land/sections/company/chapter-rail.tsx",
         "apps/web/components/land/sections/home/capability-strip.tsx",
         "apps/web/components/land/sections/library/article-client.tsx",
         "apps/web/components/land/sections/sticky-watch.ts",

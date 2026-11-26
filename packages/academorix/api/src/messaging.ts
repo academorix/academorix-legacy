@@ -15,6 +15,7 @@
  * thread in scope, each read logged). Tenant and sender come from the session.
  */
 import type {
+  AvatarConfigWire,
   BroadcastAudience,
   DeliveryState,
   FileDraft,
@@ -41,7 +42,7 @@ export interface ThreadMemberView {
   /** "Adam's guardian", "Head coach · U10 Boys". */
   detail: string;
   /** The member's character avatar (preset ids); absent / null = their default. */
-  avatar?: import("@academorix/domain").AvatarConfigWire | null;
+  avatar?: AvatarConfigWire | null;
 }
 
 export interface ThreadSummary {

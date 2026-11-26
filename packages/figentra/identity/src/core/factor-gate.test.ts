@@ -64,6 +64,8 @@ describe("Property 2: the factor gate takes the strictest policy and is monotone
   it("random membership sets: never enrol_required with a factor; adding a policy never relaxes", () => {
     const r = rng(2026);
     const rank = { none: 0, challenge: 0, grace: 1, enrol_required: 2 } as const;
+    const withFactor: string[] = [];
+    const comparisons: [after: number, before: number][] = [];
     for (let i = 0; i < 400; i++) {
       const ms: GateMembership[] = Array.from({ length: Math.floor(r() * 3) }, () => ({
         roles: [r() < 0.5 ? "owner" : "coach"],
@@ -72,7 +74,7 @@ describe("Property 2: the factor gate takes the strictest policy and is monotone
       }));
       const factors = { totp: r() < 0.3, passkeys: r() < 0.3 ? 1 : 0 };
       const res = factorRequirement(ms, factors, now);
-      if (factors.totp || factors.passkeys) expect(res.kind).toBe("challenge");
+      if (factors.totp || factors.passkeys) withFactor.push(res.kind);
       else {
         const extra: GateMembership = {
           roles: ["owner"],
@@ -80,8 +82,12 @@ describe("Property 2: the factor gate takes the strictest policy and is monotone
           firstSignInAfterPolicy: null,
         };
         const more = factorRequirement([...ms, extra], factors, now);
-        expect(rank[more.kind]).toBeGreaterThanOrEqual(rank[res.kind]);
+        comparisons.push([rank[more.kind], rank[res.kind]]);
       }
     }
+    expect(withFactor.length).toBeGreaterThan(0);
+    expect(withFactor.filter((kind) => kind !== "challenge")).toEqual([]);
+    expect(comparisons.length).toBeGreaterThan(0);
+    expect(comparisons.filter(([after, before]) => after < before)).toEqual([]);
   });
 });

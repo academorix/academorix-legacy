@@ -2,7 +2,7 @@ import type { LanguageModel } from "ai";
 
 import type { AiProvider } from "./config";
 import type { InferenceGeo } from "./inference-geo";
-import { NOT_WITH_PROVIDER } from "./provider-features";
+import { CAPABILITY_MATRIX, NOT_WITH_PROVIDER } from "./provider-features";
 import { redactPii } from "./redact";
 
 /*
@@ -44,8 +44,8 @@ const TURN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** A refused step call: always `invalid_argument` with a fixed message (never the input). */
 export class StepCallError extends Error {
   readonly code = "invalid_argument";
-  constructor(message: string) {
-    super(message);
+  constructor(messageInner: string) {
+    super(messageInner);
     this.name = "StepCallError";
   }
 }
@@ -240,13 +240,24 @@ export function checkTurnFrame(turnId: unknown, step: unknown): { turnId: string
 export interface TurnBudget {
   /** The last step that ran. */
   steps: number;
-  /** Input + output tokens of the steps so far. */
+  /** The budget tokens of the steps so far (`turnBudgetOf`: cache reads at a tenth). */
   tokens: number;
+  /** Every input + output token the provider counted, no discount: the hard ceiling's measure. */
+  realTokens: number;
 }
 
 export const TURN_BUDGET_SPENT = "This question used its AI budget";
 
-/** Whether `step` may run: steps come in order, at most 6, while the tokens are under the cap. */
+/**
+ * The hard ceiling (ACA-2435): whatever the discounts, a question's real input + output tokens
+ * stay under this many times the cap, so the cap stays a bound on cost.
+ */
+export const TURN_REAL_TOKEN_FACTOR = 3;
+
+/**
+ * Whether `step` may run: steps come in order, at most 6, while the budget tokens are under the
+ * cap and the real tokens under `TURN_REAL_TOKEN_FACTOR` times it.
+ */
 export function admitStep(
   b: TurnBudget | undefined,
   step: number,
@@ -256,6 +267,8 @@ export function admitStep(
   if (step !== last + 1) return { ok: false, message: "steps must come in order" };
   if (step > STEP_MAX_STEPS) return { ok: false, message: TURN_BUDGET_SPENT };
   if ((b?.tokens ?? 0) >= tokenCap) return { ok: false, message: TURN_BUDGET_SPENT };
+  if ((b?.realTokens ?? 0) >= tokenCap * TURN_REAL_TOKEN_FACTOR)
+    return { ok: false, message: TURN_BUDGET_SPENT };
   return { ok: true };
 }
 
@@ -447,6 +460,67 @@ export function assembleStep(
 export function budgetTokens(u: StepUsage): number {
   const read = Math.max(0, Math.min(u.cacheReadTokens, u.inputTokens));
   return u.inputTokens - read + Math.ceil(read / 10) + u.outputTokens;
+}
+
+/** One metered step of a question, as `ai_usage` holds it (`turn_id`, `step`, token counts). */
+export interface MeteredStep {
+  step: number;
+  /** The provider that ran the step (`ai_usage.provider`): "anthropic", "bedrock", "test" … */
+  provider: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+}
+
+/**
+ * The providers with no prompt cache: the capability matrix's `promptCaching: no` (today only
+ * Bedrock). Only their steps get the re-sent discount in `turnBudgetOf`.
+ */
+export const NO_PROMPT_CACHE_PROVIDERS: readonly string[] = Object.entries(CAPABILITY_MATRIX)
+  .filter(([, features]) => !features.promptCaching)
+  .map(([provider]) => provider);
+
+/**
+ * The question's budget so far from its metered steps (C17, ACA-2435). Each step counts as
+ * `budgetTokens` does, with one addition for a provider that has no prompt cache
+ * (`NO_PROMPT_CACHE_PROVIDERS`): the loop sends the whole conversation again on every step, so
+ * such a step, after a loop step on the same provider whose input it re-sent (its input is at
+ * least that step's), counts the repeated part as a cache read (a tenth), as the same step on a
+ * provider with a cache would. A provider that has a cache gets no discount when it reports no
+ * cache reads (caching off, a prompt under the cache minimum, an expired cache): it counts in
+ * full. Step 0 (a side task such as the help classifier) is never the previous step, and a
+ * smaller step (the title call) re-sent nothing. `realTokens` adds every token with no discount,
+ * for the hard ceiling (`admitStep`). Pure.
+ */
+export function turnBudgetOf(rows: readonly MeteredStep[]): TurnBudget | undefined {
+  if (!rows.length) return undefined;
+  const ordered = [...rows].sort((x, y) => x.step - y.step);
+  let tokens = 0;
+  let realTokens = 0;
+  let prev: MeteredStep | undefined;
+  for (const r of ordered) {
+    const resent =
+      NO_PROMPT_CACHE_PROVIDERS.includes(r.provider) &&
+      r.cacheReadTokens <= 0 &&
+      prev !== undefined &&
+      prev.provider === r.provider &&
+      prev.step >= 1 &&
+      r.step === prev.step + 1 &&
+      prev.inputTokens > 0 &&
+      r.inputTokens >= prev.inputTokens
+        ? prev.inputTokens
+        : 0;
+    tokens += budgetTokens({
+      inputTokens: r.inputTokens,
+      outputTokens: r.outputTokens,
+      cacheReadTokens: r.cacheReadTokens > 0 ? r.cacheReadTokens : resent,
+      cacheWriteTokens: 0,
+      serverToolUses: 0,
+    });
+    realTokens += Math.max(0, r.inputTokens) + Math.max(0, r.outputTokens);
+    prev = r;
+  }
+  return { steps: ordered[ordered.length - 1]!.step, tokens, realTokens };
 }
 
 // --- web mode (item 11) ---------------------------------------------------------------------------

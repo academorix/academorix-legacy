@@ -20,8 +20,10 @@ import {
   type Id,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
+import { LayoutGrid } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, useWindowDimensions, View } from "react-native";
 
@@ -42,8 +44,11 @@ import { PresenceAvatars } from "@/components/presence/presence-avatars";
 import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { Empty } from "@/components/ui/empty";
 import { Heading } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 /** Tablet tool rail width (Play / Undo / Save stacked beside the field). */
 const RAIL_WIDTH = 200;
@@ -54,7 +59,12 @@ const HEADER_ALLOWANCE = 160;
 export default function StudioBoardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const board = useStudioBoard(id as Id<"board">);
-  return <QueryState query={board}>{(b) => <BoardScreen key={b.id} board={b} />}</QueryState>;
+  const { t } = useI18n();
+  return (
+    <QueryState query={board} title={t("mobile.queryState.title.board")}>
+      {(b) => <BoardScreen key={b.id} board={b} />}
+    </QueryState>
+  );
 }
 
 function BoardScreen({ board }: { board: StudioBoardView }) {
@@ -93,6 +103,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const wide = useIsWide();
   const { toast } = useToast();
   const { t } = useI18n();
+  const online = useIsOnline();
   const [history, setHistory] = useState(() => createHistory(board.content));
   const [savedRev, setSavedRev] = useState(0);
   const [version, setVersion] = useState(board.version);
@@ -172,12 +183,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           toast.show({ variant: "success", label: t("mobile.studio.board.saved") });
         },
         onError: (e) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.studio.board.saveFailed"),
-            description: e instanceof Error ? e.message : undefined,
-          });
+          toastFailure(toast, t("mobile.studio.board.saveFailed"), e);
         },
       },
     );
@@ -201,7 +207,11 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const tools = (
     <View className={wide ? "gap-2" : "flex-row flex-wrap gap-2"}>
       {totalDuration(content) > 0 ? (
-        <Button variant={playing ? "secondary" : "primary"} onPress={() => setPlaying((p) => !p)}>
+        <Button
+          className="min-h-11"
+          variant={playing || board.canEdit ? "secondary" : "primary"}
+          onPress={() => setPlaying((p) => !p)}
+        >
           <Button.Label className="font-body-semibold">
             {playing
               ? t("mobile.studio.board.stop")
@@ -212,6 +222,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
       {board.canEdit ? (
         <>
           <Button
+            className="min-h-11"
             isDisabled={!canUndo(history)}
             variant="secondary"
             onPress={() => setHistory(undo)}
@@ -222,7 +233,8 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           </Button>
           {content.mode === "field" ? (
             <Button
-              variant={aiOpen ? "primary" : "secondary"}
+              className="min-h-11"
+              variant="secondary"
               accessibilityState={{ selected: aiOpen }}
               onPress={() => {
                 if (aiOpen) setAiPreview(null);
@@ -245,7 +257,8 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
             </Text>
           ) : (
             <Button
-              isDisabled={!dirty || save.isPending}
+              className="min-h-11"
+              isDisabled={!dirty || save.isPending || !online}
               variant={dirty ? "primary" : "secondary"}
               onPress={doSave}
             >
@@ -265,6 +278,12 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const hint = board.canEdit ? (
     <Text className="font-body text-sm text-muted">{t("mobile.studio.board.hint")}</Text>
   ) : null;
+  const offlineLine =
+    board.canEdit && liveMode === "off" && !online ? (
+      <Text testID="studio.board.offline" className="font-body text-sm text-muted">
+        {t("mobile.offline.needsConnection")}
+      </Text>
+    ) : null;
   const field = (
     <BoardView
       renderer={renderer}
@@ -356,6 +375,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
             <View className="flex-1 items-center">{field}</View>
             <View style={{ width: RAIL_WIDTH }} className="gap-4">
               {tools}
+              {offlineLine}
               {aiPanel}
               {hint}
             </View>
@@ -364,6 +384,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           <>
             {field}
             {tools}
+            {offlineLine}
             {aiPanel}
             {hint}
           </>
@@ -372,16 +393,33 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
         <SwimSetView plan={content.swim} />
       ) : content.sequence ? (
         <SequenceView sequence={content.sequence} />
+      ) : (
+        <Empty
+          compact
+          testID="studio.board.empty"
+          icon={LayoutGrid}
+          title={t("mobile.studio.state.boardEmptyTitle")}
+          description={t("mobile.studio.state.boardEmptyBody")}
+        />
+      )}
+      {content.mode === "field" && view.tokens.length === 0 ? (
+        <Empty
+          compact
+          testID="studio.board.noTokens"
+          icon={LayoutGrid}
+          title={t("mobile.studio.state.boardEmptyTitle")}
+          description={t("mobile.studio.state.boardEmptyBody")}
+        />
       ) : null}
       {notes.length ? (
         <Section title={t("mobile.studio.board.instructions")} pictogram="coach">
           {notes.map((k) => (
             <Card key={k.id} className="gap-1">
               <Heading className="text-base">
-                {k.label || k.role}
-                {k.role && k.label ? ` · ${k.role}` : ""}
+                {memberText(k.label || k.role || "")}
+                {k.role && k.label ? ` · ${memberText(k.role)}` : ""}
               </Heading>
-              <Text className="font-body text-foreground">{k.note}</Text>
+              <Text className="font-body text-foreground">{memberText(k.note ?? "")}</Text>
             </Card>
           ))}
         </Section>

@@ -72,7 +72,7 @@ export function StepProgress({
 }
 
 /** Milliseconds since `from`, ticking every second while set. */
-function useElapsed(from: number | null): number | null {
+export function useElapsed(from: number | null): number | null {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (from === null) return;

@@ -1,93 +1,81 @@
 "use client";
 
-import { type KeyboardEvent, useCallback, useSyncExternalStore } from "react";
+import { Display, Moon, Sun } from "@gravity-ui/icons";
+import { useTheme } from "next-themes";
+import { type KeyboardEvent, useRef, useSyncExternalStore } from "react";
 
-import type { HelpCopy } from "@/lib/copy";
-import {
-  DEFAULT_THEME,
-  isThemeChoice,
-  THEME_STORAGE_KEY,
-  THEMES,
-  type ThemeChoice,
-} from "@/lib/theme";
+import { COPY } from "@/lib/copy";
+import { LANG_META, type Lang } from "@/lib/i18n";
 
-import { DisplayIcon, MoonIcon, SunIcon } from "./icons";
-import { THEME_GROUP, THEME_ITEM } from "./switcher-style";
+import { SEGMENT_GROUP, SEGMENT_ITEM, SEGMENT_OFF, SEGMENT_ON } from "./switcher-style";
 
-const ICONS = { light: SunIcon, dark: MoonIcon, system: DisplayIcon } as const;
+const OPTIONS = [
+  { id: "light", Icon: Sun },
+  { id: "dark", Icon: Moon },
+  { id: "system", Icon: Display },
+] as const;
 
-function readChoice(): ThemeChoice {
-  try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return isThemeChoice(stored) ? stored : DEFAULT_THEME;
-  } catch {
-    return DEFAULT_THEME;
+const noop = () => () => {};
+
+/**
+ * Light / Dark / System as one segment (C3) across the sidebar foot, ported from the landing's
+ * switch (apps/web `components/land/shell/theme-switch.tsx`): a labelled radio group with a visible
+ * word on each choice, so the choice is never shown by colour or an icon alone. Nothing is marked as
+ * chosen until mounted, so the server and the first client render agree. Arrow keys move the choice
+ * (mirrored right to left), Home and End jump to the ends; one item is in the tab order.
+ */
+export function HelpThemeSwitch({ lang }: { lang: Lang }) {
+  const { theme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
+  const copy = COPY[lang].theme;
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const current = mounted ? OPTIONS.findIndex((o) => o.id === theme) : -1;
+
+  function choose(index: number) {
+    const next = (index + OPTIONS.length) % OPTIONS.length;
+    setTheme(OPTIONS[next].id);
+    items.current[next]?.focus();
   }
-}
 
-function subscribe(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const forward = LANG_META[lang].dir === "rtl" ? "ArrowLeft" : "ArrowRight";
+    const back = LANG_META[lang].dir === "rtl" ? "ArrowRight" : "ArrowLeft";
+    const moves: Record<string, number> = {
+      [forward]: index + 1,
+      ArrowDown: index + 1,
+      [back]: index - 1,
+      ArrowUp: index - 1,
+      Home: 0,
+      End: OPTIONS.length - 1,
+    };
+    if (!(event.key in moves)) return;
+    event.preventDefault();
+    choose(moves[event.key]);
+  }
 
-/**
- * The reader's theme choice and a setter. Fumadocs' provider runs next-themes, which the docs app
- * does not import itself: next-themes keeps the choice under its storage key and follows a `storage`
- * event for that key (its cross-tab sync), so the setter writes the key and announces it on this tab
- * too; the provider then swaps the `dark` class. Nothing is chosen on the server render, so the
- * server and the first client render agree.
- */
-export function useThemeChoice(): [ThemeChoice | null, (next: ThemeChoice) => void] {
-  const choice = useSyncExternalStore(subscribe, readChoice, () => null);
-  const set = useCallback((next: ThemeChoice) => {
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // Storage blocked (a private window): the event below still switches this page.
-    }
-    window.dispatchEvent(new StorageEvent("storage", { key: THEME_STORAGE_KEY, newValue: next }));
-  }, []);
-  return [choice, set];
-}
-
-/**
- * Light, Dark and System (ACA-2350): a radio group in the site's field look, each choice an icon
- * AND its word, the chosen one in the ACA-2286 selected look (tint, ring, strong text) and
- * `aria-checked`, so the choice never rests on colour alone. Same build as the landing's
- * `components/land/shell/theme-switch.tsx`.
- */
-export function HelpThemeSwitch({ copy }: { copy: HelpCopy["theme"] }) {
-  const [choice, setChoice] = useThemeChoice();
-  // A radio group is one tab stop; the arrow keys move the choice (the reading direction's way).
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
-    const step = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[
-      e.key
-    ];
-    if (!step) return;
-    e.preventDefault();
-    const at = THEMES.indexOf(choice ?? DEFAULT_THEME);
-    const next = THEMES[(at + step + THEMES.length) % THEMES.length]!;
-    setChoice(next);
-    e.currentTarget.querySelector<HTMLButtonElement>(`[data-theme-choice="${next}"]`)?.focus();
-  };
   return (
-    <div aria-label={copy.label} className={THEME_GROUP} onKeyDown={onKeyDown} role="radiogroup">
-      {THEMES.map((id) => {
-        const Icon = ICONS[id];
-        const on = choice === id;
+    <div aria-label={copy.label} className={SEGMENT_GROUP} role="radiogroup">
+      {OPTIONS.map(({ id, Icon }, index) => {
+        const on = index === current;
         return (
           <button
             key={id}
+            ref={(el) => {
+              items.current[index] = el;
+            }}
             aria-checked={on}
-            className={THEME_ITEM}
-            data-theme-choice={id}
-            onClick={() => setChoice(id)}
+            className={`${SEGMENT_ITEM} ${on ? SEGMENT_ON : SEGMENT_OFF}`}
             role="radio"
-            tabIndex={on || (choice === null && id === DEFAULT_THEME) ? 0 : -1}
+            tabIndex={on || (current === -1 && index === 0) ? 0 : -1}
             type="button"
+            onClick={() => setTheme(id)}
+            onKeyDown={(event) => onKeyDown(event, index)}
           >
-            <Icon className="size-3.5 shrink-0" />
+            <Icon aria-hidden="true" className="size-3.5 shrink-0" />
             <span className="truncate">{copy[id]}</span>
           </button>
         );

@@ -8,6 +8,7 @@ import type {
 import {
   useMessageContacts,
   useMessageInbox,
+  useMe,
   useMessageSearch,
   useMessageThread,
   useMuteThread,
@@ -20,19 +21,25 @@ import {
   useThreadPreview,
   useThreadTyping,
 } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import { MAX_MESSAGE_LENGTH, type Id } from "@academorix/domain";
 import {
+  ArrowRight,
   Bell,
   BellSlash,
   ChevronLeft,
   CircleFill,
+  Ellipsis,
+  Eye,
   Flag,
+  Lock,
   Megaphone,
   Paperclip,
+  Person,
   Persons,
   ShieldCheck,
+  Xmark,
 } from "@gravity-ui/icons";
-import { Button, Chip, Dropdown, Label } from "@heroui/react";
+import { Button, Chip, Description, Dropdown, Label } from "@heroui/react";
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
@@ -43,7 +50,7 @@ import { clsx } from "clsx";
 import { useEffect, useRef, useState } from "react";
 
 import { useAssistantContext } from "../assistant";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
 
@@ -236,7 +243,11 @@ export function MessagesView() {
           )}
         >
           {selected ? (
-            <ThreadPane id={selected} onBack={isPhone ? back : undefined} />
+            <ThreadPane
+              canCompose={inbox.data?.canCompose ?? false}
+              id={selected}
+              onBack={isPhone ? back : undefined}
+            />
           ) : (
             <EmptyState
               className="px-4 py-10"
@@ -420,7 +431,15 @@ function ThreadItem({
   );
 }
 
-function ThreadPane({ id, onBack }: { id: Id<"thread">; onBack?: () => void }) {
+function ThreadPane({
+  id,
+  onBack,
+  canCompose,
+}: {
+  id: Id<"thread">;
+  onBack?: () => void;
+  canCompose: boolean;
+}) {
   const tr = useT();
   const q = useMessageThread(id);
   const threadEmpty = {
@@ -434,7 +453,9 @@ function ThreadPane({ id, onBack }: { id: Id<"thread">; onBack?: () => void }) {
       empty={threadEmpty}
       onRetry={() => void q.refetch()}
     >
-      {q.data ? <Conversation key={q.data.id} t={q.data} onBack={onBack} /> : null}
+      {q.data ? (
+        <Conversation key={q.data.id} canCompose={canCompose} t={q.data} onBack={onBack} />
+      ) : null}
     </PageState>
   );
 }
@@ -487,64 +508,283 @@ function MuteMenu({ t }: { t: ThreadDetail }) {
   );
 }
 
-/**
- * Who sees a thread with an athlete under 18, or one read through oversight: every member, as the
- * server returned them, with the guardian who was copied marked in words. Nothing is inferred
- * here; the server decided who is in the thread and who may post.
- */
-function ThreadAudience({ t, myUserId }: { t: ThreadDetail; myUserId: string | undefined }) {
-  const tr = useT();
+/** A list of names in the person's own language ("A, B and C"). */
+function useNames() {
   const { formatLocale } = useI18n();
-  const audience = threadAudience(t, myUserId);
-  if (!audience.show) return null;
+  return (names: readonly string[]) =>
+    new Intl.ListFormat(formatLocale, { style: "long", type: "conjunction" }).format(names);
+}
+
+/**
+ * The guardian who was copied, named, in one green notice: the rule (a guardian is always
+ * included when staff message an athlete under 18) is the server's, this only says it. The people
+ * list lives in the Members panel.
+ */
+function CopiedNotice({ names }: { names: readonly string[] }) {
+  const tr = useT();
+  const list = useNames();
+  if (names.length === 0) return null;
   return (
-    <section
-      aria-label={tr("console.care.care.messages.whoSees")}
-      className="space-y-2 rounded-surface border border-border bg-surface p-3"
-    >
-      <p className="type-small flex items-center gap-1.5 font-medium">
-        <ShieldCheck aria-hidden className="size-4 shrink-0" />
-        {t.oversight
-          ? tr("console.care.care.messages.whoSeesOversight")
-          : tr("console.care.care.messages.whoSeesMinor")}
-      </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {audience.people.map((m) => (
-          <li key={m.userId} className="flex items-center gap-2">
-            <StaffAvatar
-              decorative
-              className="size-8"
-              name={m.name}
-              role={avatarRoleOf(m.kind)}
-              seed={m.userId}
-              userId={m.userId}
-            />
-            <span className="min-w-0 flex-1">
-              <span className="type-small block truncate font-medium">
-                <bdi>{m.name}</bdi>
-                {m.isMe ? ` (${tr("console.care.care.messages.you")})` : ""}
-              </span>
-              <span className="type-small block truncate text-muted">
-                {m.detail}
-                {m.copied ? ` · ${tr("console.care.care.messages.copiedGuardian")}` : ""}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="type-small text-muted">
-        {tr("console.care.care.messages.keptUntil", {
-          date: new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" }).format(
-            new Date(t.retainUntil),
-          ),
+    <Notice icon={ShieldCheck} kind="success">
+      <strong className="font-semibold">
+        {tr("console.care.care.messages.copiedNoticeTitle", {
+          count: names.length,
+          names: list(names),
         })}
-      </p>
-    </section>
+      </strong>{" "}
+      {tr("console.care.care.messages.copiedNoticeBody")}
+    </Notice>
   );
 }
 
-function Conversation({ t, onBack }: { t: ThreadDetail; onBack?: () => void }) {
+/** The first word of a name, for a sentence about a person ("Zayd"). */
+const firstName = (name: string) => name.split(" ")[0] ?? name;
+
+/**
+ * Who is in a thread, as the server returned its members: role, the guardian who was added by the
+ * rule (and why they cannot be removed), what to do with each person, then how long it is kept,
+ * who else can read it and whether the reader's notifications are on. Nothing is inferred here;
+ * the server decided who is in the thread and who may post.
+ */
+function MembersPanel({
+  t,
+  myUserId,
+  canCompose,
+  onClose,
+}: {
+  t: ThreadDetail;
+  myUserId: string | undefined;
+  canCompose: boolean;
+  onClose: () => void;
+}) {
   const tr = useT();
+  const { formatLocale } = useI18n();
+  const navigate = useNavigate();
+  const [, setParams] = useSearchParams();
+  const audience = threadAudience(t, myUserId);
+  const athlete = t.athletes[0];
+  const athleteFirst = athlete ? firstName(athlete.name) : null;
+  const kept = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" }).format(
+    new Date(t.retainUntil),
+  );
+  const messageOwn = (name: string) =>
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.set("compose", "1");
+        n.set("to", name);
+        return n;
+      },
+      { replace: true },
+    );
+  return (
+    <aside
+      aria-label={tr("console.care.care.messages.membersPanel")}
+      className="flex min-h-0 w-full flex-col border-border max-lg:flex-1 lg:w-[380px] lg:shrink-0 lg:border-s"
+    >
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <h3 className="type-h4 min-w-0 flex-1 truncate font-semibold">
+          {tr("console.care.care.messages.membersPanel")}
+        </h3>
+        <Chip size="sm" variant="soft">
+          <Chip.Label>{audience.people.length}</Chip.Label>
+        </Chip>
+        <Button
+          isIconOnly
+          aria-label={tr("console.care.care.messages.membersClose")}
+          size="sm"
+          variant="ghost"
+          onPress={onClose}
+        >
+          <Xmark aria-hidden className="size-4" />
+        </Button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <ul>
+          {audience.people.map((m) => {
+            const own = !t.oversight && canCompose && !m.isMe;
+            const record = !t.oversight && athlete && m.kind !== "staff";
+            const hasMenu = own || record || m.copied;
+            return (
+              <li
+                key={m.userId}
+                className={clsx(
+                  "flex items-start gap-3 border-b border-border px-4 py-3",
+                  m.copied && "bg-surface-secondary",
+                )}
+              >
+                <StaffAvatar
+                  decorative
+                  className="size-9"
+                  name={m.name}
+                  role={avatarRoleOf(m.kind)}
+                  seed={m.userId}
+                  userId={m.userId}
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="type-small truncate font-semibold">
+                    <bdi>{m.name}</bdi>
+                  </p>
+                  <p className="type-small text-muted">
+                    {m.detail}
+                    {m.copied ? ` ${tr("console.care.care.messages.copied")}` : ""}
+                  </p>
+                  {m.copied ? (
+                    <>
+                      <Chip size="sm" variant="soft">
+                        <Lock aria-hidden className="size-3" />
+                        <Chip.Label>{tr("console.care.care.messages.addedByRule")}</Chip.Label>
+                      </Chip>
+                      <p className="type-small text-muted">
+                        {athleteFirst
+                          ? tr("console.care.care.messages.alwaysNotified", { name: athleteFirst })
+                          : tr("console.care.care.messages.alwaysNotifiedGeneric")}
+                      </p>
+                    </>
+                  ) : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {m.isMe ? (
+                    <span className="type-small text-muted">
+                      {tr("console.care.care.messages.you")}
+                    </span>
+                  ) : null}
+                  {t.involvesMinor && m.kind === "athlete" ? (
+                    <Chip size="sm" variant="soft">
+                      <ShieldCheck aria-hidden className="size-3" />
+                      <Chip.Label>{tr("console.care.care.messages.underEighteen")}</Chip.Label>
+                    </Chip>
+                  ) : null}
+                  {hasMenu ? (
+                    <Dropdown>
+                      <Button
+                        isIconOnly
+                        aria-label={tr("console.care.care.messages.memberActions", {
+                          name: m.name,
+                        })}
+                        size="sm"
+                        variant="ghost"
+                      >
+                        <Ellipsis aria-hidden className="size-4" />
+                      </Button>
+                      <Dropdown.Popover
+                        className="min-w-[260px] max-w-[320px]"
+                        placement="bottom end"
+                      >
+                        <Dropdown.Menu
+                          aria-label={tr("console.care.care.messages.memberActions", {
+                            name: m.name,
+                          })}
+                          disabledKeys={["remove"]}
+                          onAction={(k) => {
+                            if (k === "record" && athlete)
+                              void navigate(`/people/athletes/${athlete.id}`);
+                            if (k === "own") messageOwn(m.name);
+                          }}
+                        >
+                          {record && athlete ? (
+                            <Dropdown.Item
+                              id="record"
+                              textValue={tr("console.care.care.messages.openRecord", {
+                                name: athleteFirst ?? athlete.name,
+                              })}
+                            >
+                              <Person aria-hidden className="size-4" />
+                              <Label>
+                                {tr("console.care.care.messages.openRecord", {
+                                  name: athleteFirst ?? athlete.name,
+                                })}
+                              </Label>
+                            </Dropdown.Item>
+                          ) : null}
+                          {own ? (
+                            <Dropdown.Item
+                              id="own"
+                              textValue={tr("console.care.care.messages.messageOwn", {
+                                name: firstName(m.name),
+                              })}
+                            >
+                              <Persons aria-hidden className="size-4" />
+                              <Label>
+                                {tr("console.care.care.messages.messageOwn", {
+                                  name: firstName(m.name),
+                                })}
+                              </Label>
+                            </Dropdown.Item>
+                          ) : null}
+                          {m.copied ? (
+                            <Dropdown.Item
+                              id="remove"
+                              textValue={tr("console.care.care.messages.removeFromConversation")}
+                            >
+                              <Label>
+                                {tr("console.care.care.messages.removeFromConversation")}
+                              </Label>
+                              <Description>
+                                {tr("console.care.care.messages.removeBlocked")}
+                              </Description>
+                            </Dropdown.Item>
+                          ) : null}
+                        </Dropdown.Menu>
+                      </Dropdown.Popover>
+                    </Dropdown>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <dl className="space-y-4 px-4 py-4">
+          <div className="space-y-1">
+            <dt className="type-label uppercase text-muted">
+              {tr("console.care.care.messages.keptUntilLabel")}
+            </dt>
+            <dd className="type-small">
+              {tr("console.care.care.messages.keptUntil", { date: kept })}
+            </dd>
+          </div>
+          <div className="space-y-1">
+            <dt className="type-label uppercase text-muted">
+              {tr("console.care.care.messages.whoElseLabel")}
+            </dt>
+            <dd className="type-small">{tr("console.care.care.messages.whoElseBody")}</dd>
+          </div>
+          {t.oversight ? null : (
+            <div className="space-y-1">
+              <dt className="type-label uppercase text-muted">
+                {tr("console.care.care.messages.notificationsLabel")}
+              </dt>
+              <dd className="type-small">
+                {!t.canMute
+                  ? tr("console.care.care.messages.notificationsAlways")
+                  : t.muted
+                    ? tr("console.care.care.messages.notificationsMuted")
+                    : tr("console.care.care.messages.notificationsOn")}
+              </dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </aside>
+  );
+}
+
+function Conversation({
+  t,
+  onBack,
+  canCompose,
+}: {
+  t: ThreadDetail;
+  onBack?: () => void;
+  canCompose: boolean;
+}) {
+  const tr = useT();
+  const { formatLocale } = useI18n();
+  const names = useNames();
+  const me = useMe();
+  const [membersOpen, setMembersOpen] = useState(false);
+  // The moment this thread was opened: an oversight read is logged with who and when.
+  const [openedAt] = useState(() => new Date());
   const send = useSendMessage();
   const report = useReportMessage();
   const typing = useThreadTyping(t.id);
@@ -579,7 +819,19 @@ function Conversation({ t, onBack }: { t: ThreadDetail; onBack?: () => void }) {
   }, [t.messages.length]);
 
   // The current user's ID, from the messages marked as mine (the contract has no "me" on a thread).
-  const myUserId = t.messages.find((m) => m.mine)?.sender.userId;
+  const myUserId = t.messages.find((m) => m.mine)?.sender.userId ?? me.data?.user.id;
+  const others = t.members.filter((m) => m.userId !== myUserId);
+  const copiedNames = t.members.filter((m) => m.copied).map((m) => m.name);
+  const reader = me.data?.user ? `${me.data.user.firstName} ${me.data.user.lastName}` : null;
+  const showNames = others.length > 0 && others.length <= 3;
+  const caption = `${names(
+    t.members.map((m) =>
+      m.copied ? `${m.name} ${tr("console.care.care.messages.copied")}` : m.name,
+    ),
+  )} · ${tr("console.care.care.messages.peopleCount", { count: t.members.length })}`;
+  const readerTime = `${tr("console.care.care.messages.todayAt", {
+    time: new Intl.DateTimeFormat(formatLocale, { timeStyle: "short" }).format(openedAt),
+  })}`;
 
   const submit = async () => {
     try {
@@ -597,10 +849,10 @@ function Conversation({ t, onBack }: { t: ThreadDetail; onBack?: () => void }) {
   };
 
   return (
-    <>
-      <header className="space-y-2 border-b border-border px-4 py-3 md:px-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1">
+    <div className="flex min-h-0 flex-1">
+      <div className={clsx("min-w-0 flex-1 flex-col", membersOpen ? "flex max-lg:hidden" : "flex")}>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 md:px-5">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {onBack ? (
               <Button
                 isIconOnly
@@ -611,128 +863,173 @@ function Conversation({ t, onBack }: { t: ThreadDetail; onBack?: () => void }) {
                 <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
               </Button>
             ) : null}
-            <h2 className="type-h4 min-w-0 truncate font-semibold">
-              <bdi>{t.subject}</bdi>
-            </h2>
+            <div aria-hidden className="flex shrink-0 items-center">
+              {t.members.slice(0, 3).map((m) => (
+                <StaffAvatar
+                  key={m.userId}
+                  decorative
+                  avatar={m.avatar}
+                  className="-ms-2 size-7 rounded-full ring-2 ring-surface first:ms-0"
+                  name={m.name}
+                  role={avatarRoleOf(m.kind)}
+                  seed={m.userId}
+                  userId={m.userId}
+                />
+              ))}
+            </div>
+            <div className="min-w-0">
+              <h3 className="type-h4 truncate font-semibold">
+                <bdi>{t.subject}</bdi>
+              </h3>
+              <p className="type-small truncate text-muted">
+                <bdi>{caption}</bdi>
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-2">{t.canMute ? <MuteMenu t={t} /> : null}</div>
-        </div>
-        {threadAudience(t, myUserId).show ? (
-          <ThreadAudience myUserId={myUserId} t={t} />
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {t.members.map((m) => (
-              <Chip key={m.userId} size="sm" variant="soft">
-                {m.copied ? <ShieldCheck aria-hidden className="size-3" /> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            {t.involvesMinor ? (
+              <Chip size="sm" variant="soft">
+                <ShieldCheck aria-hidden className="size-3" />
+                <Chip.Label>{tr("console.care.care.messages.underEighteen")}</Chip.Label>
+              </Chip>
+            ) : null}
+            {t.athletes[0] && !t.oversight ? (
+              <Chip size="sm" variant="soft">
                 <Chip.Label>
-                  <bdi>{m.name}</bdi> · {m.detail}
-                  {m.copied ? ` ${tr("console.care.care.messages.copied")}` : ""}
+                  {tr("console.care.care.messages.aboutAthlete", { name: t.athletes[0].name })}
                 </Chip.Label>
               </Chip>
-            ))}
+            ) : null}
+            <Button
+              aria-pressed={membersOpen}
+              size="sm"
+              variant="secondary"
+              onPress={() => setMembersOpen((v) => !v)}
+            >
+              <Persons aria-hidden className="size-4" />
+              {tr("console.care.care.messages.members")}
+              <span className="type-small text-muted">{t.members.length}</span>
+            </Button>
+            {t.canMute ? <MuteMenu t={t} /> : null}
           </div>
-        )}
-        {onlineNames.length ? (
-          <p aria-live="polite" className="type-small flex items-center gap-1.5 text-muted">
-            <CircleFill aria-hidden className="size-2 text-success" />
-            {tr("console.care.care.messages.onlineNow", { names: onlineNames.join(", ") })}
+        </header>
+        {t.oversight || t.involvesMinor || onlineNames.length || t.notice ? (
+          <div className="space-y-2 px-4 pt-3 md:px-5">
+            {t.oversight ? (
+              <Notice icon={Eye} kind="warning">
+                {reader
+                  ? tr("console.care.care.messages.oversightLogged", {
+                      who: reader,
+                      when: readerTime,
+                    })
+                  : tr("console.care.care.messages.oversightNotice")}
+              </Notice>
+            ) : t.involvesMinor ? (
+              <>
+                <CopiedNotice names={copiedNames} />
+                <p className="type-small flex items-start gap-2 text-muted">
+                  <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  {tr("console.care.care.messages.retentionLine", {
+                    date: new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" }).format(
+                      new Date(t.retainUntil),
+                    ),
+                  })}
+                </p>
+              </>
+            ) : null}
+            {onlineNames.length ? (
+              <p aria-live="polite" className="type-small flex items-center gap-1.5 text-muted">
+                <CircleFill aria-hidden className="size-2 text-success" />
+                {tr("console.care.care.messages.onlineNow", { names: onlineNames.join(", ") })}
+              </p>
+            ) : null}
+            {t.notice ? <p className="type-small text-muted">{t.notice}</p> : null}
+          </div>
+        ) : null}
+        <ol
+          aria-label={tr("console.care.care.messages.title")}
+          className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 md:px-5"
+        >
+          {t.messages.map((m) => (
+            <li key={m.id} className={clsx("flex", m.mine ? "justify-end" : "justify-start")}>
+              <MessageBubble
+                author={m.sender.name}
+                edited={m.edited}
+                mine={m.mine}
+                sentAt={m.sentAt}
+                footer={
+                  m.mine || m.reportCount || (m.canReport && !m.reportedByMe) ? (
+                    <>
+                      {m.mine ? (
+                        <DeliveryTicks delivery={m.delivery} summary={m.receiptSummary} />
+                      ) : null}
+                      {m.reportCount ? (
+                        <span className="text-warning">
+                          {tr("console.care.care.messages.reportedTimes", { count: m.reportCount })}
+                        </span>
+                      ) : null}
+                      {m.canReport && !m.reportedByMe ? (
+                        <Button size="sm" variant="ghost" onPress={() => setReporting(m)}>
+                          <Flag aria-hidden className="size-3" />
+                          {tr("console.care.care.messages.report")}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : null
+                }
+              >
+                {m.body ? (
+                  <p className="whitespace-pre-wrap type-small" dir="auto">
+                    {m.body}
+                  </p>
+                ) : null}
+                <MessageAttachments files={m.attachments} />
+                {m.links.map((l) => (
+                  <LinkCard key={l.url} link={l} />
+                ))}
+                {t.oversight && m.revisions.length > 0 ? <EditHistory m={m} /> : null}
+              </MessageBubble>
+            </li>
+          ))}
+          <li ref={endRef} aria-hidden className="h-0" />
+        </ol>
+        {/* Typing indicator */}
+        {typing.typingNames.length > 0 ? (
+          <p
+            className="type-small border-t border-border px-4 py-2 text-muted md:px-5"
+            aria-live="polite"
+          >
+            {typing.typingNames.length === 1
+              ? tr("console.care.care.messages.typingOne", { name: typing.typingNames[0] })
+              : tr("console.care.care.messages.typingSeveral", {
+                  names: typing.typingNames.join(", "),
+                  count: typing.typingNames.length,
+                })}
           </p>
         ) : null}
-        {t.notice ? <p className="type-small text-muted">{t.notice}</p> : null}
-        {t.oversight ? (
-          <Notice kind="info">{tr("console.care.care.messages.oversightNotice")}</Notice>
-        ) : null}
-      </header>
-      <ol
-        aria-label={tr("console.care.care.messages.title")}
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4 md:px-5"
-      >
-        {t.messages.map((m) => (
-          <li key={m.id} className={clsx("flex", m.mine ? "justify-end" : "justify-start")}>
-            <MessageBubble
-              author={m.sender.name}
-              edited={m.edited}
-              mine={m.mine}
-              sentAt={m.sentAt}
-              footer={
-                m.mine || m.reportCount || (m.canReport && !m.reportedByMe) ? (
-                  <>
-                    {m.mine ? (
-                      <DeliveryTicks delivery={m.delivery} summary={m.receiptSummary} />
-                    ) : null}
-                    {m.reportCount ? (
-                      <span className="text-warning">
-                        {tr("console.care.care.messages.reportedTimes", { count: m.reportCount })}
-                      </span>
-                    ) : null}
-                    {m.canReport && !m.reportedByMe ? (
-                      <Button size="sm" variant="ghost" onPress={() => setReporting(m)}>
-                        <Flag aria-hidden className="size-3" />
-                        {tr("console.care.care.messages.report")}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : null
-              }
-            >
-              {m.body ? (
-                <p className="whitespace-pre-wrap type-small" dir="auto">
-                  {m.body}
-                </p>
-              ) : null}
-              <MessageAttachments files={m.attachments} />
-              {m.links.map((l) => (
-                <LinkCard key={l.url} link={l} />
-              ))}
-              {t.oversight && m.revisions.length > 0 ? <EditHistory m={m} /> : null}
-            </MessageBubble>
-          </li>
-        ))}
-        <li ref={endRef} aria-hidden className="h-0" />
-      </ol>
-      {/* Typing indicator */}
-      {typing.typingNames.length > 0 ? (
-        <p
-          className="type-small border-t border-border px-4 py-2 text-muted md:px-5"
-          aria-live="polite"
-        >
-          {typing.typingNames.length === 1
-            ? tr("console.care.care.messages.typingOne", { name: typing.typingNames[0] })
-            : tr("console.care.care.messages.typingSeveral", {
-                names: typing.typingNames.join(", "),
-                count: typing.typingNames.length,
-              })}
-        </p>
-      ) : null}
-      {t.postBlocked === null ? (
-        <footer className="sticky bottom-0 space-y-2 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5">
-          {attaching ? (
-            <FileDropzone
-              multiple
-              purpose="message"
-              value={files}
-              onBusyChange={setUploading}
-              onChange={setFiles}
-            />
-          ) : null}
-          <div className="flex items-end gap-2">
-            <Button
-              isIconOnly
-              aria-expanded={attaching}
-              aria-label={tr("console.care.care.messages.attachFile")}
-              size="sm"
-              variant="ghost"
-              onPress={() => setAttaching((v) => !v)}
-            >
-              <Paperclip aria-hidden className="size-4" />
-            </Button>
+        {t.postBlocked === null ? (
+          <footer className="sticky bottom-0 space-y-2 border-t border-border bg-surface px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-5">
+            {attaching ? (
+              <FileDropzone
+                multiple
+                purpose="message"
+                value={files}
+                onBusyChange={setUploading}
+                onChange={setFiles}
+              />
+            ) : null}
             <RichTextEditor
-              hideLabel
               capabilities={{ tokens: false, mentions: true }}
-              className="min-w-0 flex-1"
               format="text"
-              label={tr("console.care.care.messages.message")}
-              placeholder={tr("console.care.care.messages.writeMessage")}
+              label={
+                showNames
+                  ? tr("console.care.care.messages.replyTo", {
+                      names: names(others.map((m) => m.name)),
+                    })
+                  : tr("console.care.care.messages.replyToAll")
+              }
+              limit={{ kind: "characters", max: MAX_MESSAGE_LENGTH }}
+              placeholder={tr("console.care.care.messages.writePlaceholder")}
               rows={2}
               value={body}
               onBlur={() => {
@@ -749,23 +1046,59 @@ function Conversation({ t, onBack }: { t: ThreadDetail; onBack?: () => void }) {
                 }
               }}
             />
-            <Button
-              isDisabled={
-                !canSend({ isEmpty, files: files.length, uploading, sending: send.isPending })
-              }
-              variant="primary"
-              onPress={() => void submit()}
-            >
-              {tr("console.care.care.messages.send")}
-            </Button>
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                isIconOnly
+                aria-expanded={attaching}
+                aria-label={tr("console.care.care.messages.attachFile")}
+                size="sm"
+                variant="secondary"
+                onPress={() => setAttaching((v) => !v)}
+              >
+                <Paperclip aria-hidden className="size-4" />
+              </Button>
+              <Button
+                isDisabled={
+                  !canSend({ isEmpty, files: files.length, uploading, sending: send.isPending }) ||
+                  body.length > MAX_MESSAGE_LENGTH
+                }
+                variant="primary"
+                onPress={() => void submit()}
+              >
+                {tr("console.care.care.messages.send")}
+                <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+              </Button>
+            </div>
+            <p className="type-small text-muted">
+              {showNames
+                ? tr("console.care.care.messages.seesWhatYouWrite", {
+                    count: others.length,
+                    names: names(others.map((m) => firstName(m.name))),
+                  })
+                : tr("console.care.care.messages.everyoneSees")}
+            </p>
+          </footer>
+        ) : (
+          // The server said why this person cannot post here; its words, unchanged.
+          <div className="space-y-2 border-t border-border px-4 py-3 md:px-5">
+            {t.oversight ? (
+              <p className="type-small flex items-center gap-2 text-muted">
+                <Lock aria-hidden className="size-4 shrink-0" />
+                {tr("console.care.care.messages.readOnly")}
+              </p>
+            ) : null}
+            <Notice kind="info">{t.postBlocked}</Notice>
           </div>
-        </footer>
-      ) : (
-        // The server said why this person cannot post here; its words, unchanged.
-        <div className="border-t border-border px-4 py-3 md:px-5">
-          <Notice kind="info">{t.postBlocked}</Notice>
-        </div>
-      )}
+        )}
+      </div>
+      {membersOpen ? (
+        <MembersPanel
+          canCompose={canCompose}
+          myUserId={myUserId}
+          t={t}
+          onClose={() => setMembersOpen(false)}
+        />
+      ) : null}
       <NotePrompt
         confirmLabel={tr("console.care.care.messages.reportConfirm")}
         description={tr("console.care.care.messages.reportDescription")}
@@ -783,7 +1116,7 @@ function Conversation({ t, onBack }: { t: ThreadDetail; onBack?: () => void }) {
           }
         }}
       />
-    </>
+    </div>
   );
 }
 
@@ -1031,7 +1364,11 @@ function ComposeBody({
                     </li>
                   ))}
               </ul>
-              {preview.data?.notice ? (
+              {preview.data?.members.some((m) => m.copied) ? (
+                <CopiedNotice
+                  names={preview.data.members.filter((m) => m.copied).map((m) => m.name)}
+                />
+              ) : preview.data?.notice ? (
                 <Notice icon={ShieldCheck} kind="info">
                   {preview.data.notice}
                 </Notice>

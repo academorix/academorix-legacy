@@ -196,7 +196,7 @@ describe("emailFor", () => {
       ar,
     );
     expect(trial.subject).toContain("Academorix");
-    expect(trial.html).toContain("wordmark-en-dark-2x.png"); // Academorix's own frame
+    expect(trial.html).toContain("https://academorix.com/apple-touch-icon.png"); // Academorix's own frame: the app icon
   });
 
   it("never puts the child's name or the report into an incident email", async () => {
@@ -302,7 +302,8 @@ describe("emailFor", () => {
           expect(all, `${key} ${who.locale}`).not.toContain(secret);
         expect(all, key).toContain(academy.name);
         expect(out.html, key).not.toContain("/notifications/preferences");
-        if (who.locale === "en") expect(out.subject).toBe(subject);
+        // Only the English subject is pinned; the Arabic one is translated.
+        expect(out.subject).toBe(who.locale === "en" ? subject : out.subject);
       }
     }
   });

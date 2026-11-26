@@ -1,9 +1,12 @@
-import { TenantList } from "@academorix/tenancy/native";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { AcademyList } from "@/components/settings/academy-list";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { setFirstRunFlag } from "@/lib/first-run-store";
 import { PERSONAS } from "@/lib/persona";
@@ -28,61 +31,72 @@ export default function SwitchAcademy() {
   const { confirmLeave } = useLeaveGuard();
   const firstRun = useLocalSearchParams<{ firstRun?: string }>().firstRun === "1";
   return (
-    <ScrollView
-      {...verticalScrollProps()}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-      testID={firstRun ? "switchAcademy.firstRun" : undefined}
-    >
-      {firstRun ? (
-        <Stack.Screen
-          options={{ title: t("mobile.switchAcademy.firstRun.title"), gestureEnabled: false }}
-        />
-      ) : null}
-      <Title>
-        {t(firstRun ? "mobile.switchAcademy.firstRun.title" : "mobile.header.academies")}
-      </Title>
-      {firstRun ? (
-        <Text className="font-body text-base text-muted">
-          {t("mobile.switchAcademy.firstRun.body")}
-        </Text>
-      ) : (
-        <Eyebrow>{t("mobile.switch.academy.switchTo")}</Eyebrow>
-      )}
-      <TenantList
-        confirmSwitch={confirmLeave}
-        describe={(m) =>
-          m.personas.length
-            ? m.personas
-                .map((p) =>
-                  PERSONAS[p as keyof typeof PERSONAS]
-                    ? t(PERSONAS[p as keyof typeof PERSONAS].labelKey)
-                    : p,
-                )
-                .join(" · ")
-            : t("mobile.switch.academy.staff")
-        }
-        onError={(message) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({
-            variant: "danger",
-            label: t("mobile.switch.academy.switchFailed"),
-            description: message,
-          });
-        }}
-        onSwitched={async () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          if (firstRun) {
-            await setFirstRunFlag("academyPicked", me.user.id);
-            return router.replace("/");
+    <View className="flex-1 bg-background">
+      {firstRun ? null : <ToneGlow testID="switchAcademy.glow" height={240} />}
+      <ScrollView
+        {...verticalScrollProps()}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        testID={firstRun ? "switchAcademy.firstRun" : undefined}
+      >
+        {firstRun ? (
+          <Stack.Screen
+            options={{ title: t("mobile.switchAcademy.firstRun.title"), gestureEnabled: false }}
+          />
+        ) : null}
+        {firstRun ? (
+          <HeroPoster
+            index={0}
+            testID="switchAcademy.poster"
+            eyebrow={t("mobile.header.academies")}
+            title={t("mobile.switchAcademy.firstRun.title")}
+          />
+        ) : (
+          <Rise index={0} className="gap-2">
+            <Title>{t("mobile.header.academies")}</Title>
+            <Eyebrow>{t("mobile.switch.academy.switchTo")}</Eyebrow>
+          </Rise>
+        )}
+        {firstRun ? (
+          <Text className="font-body text-base text-muted">
+            {t("mobile.switchAcademy.firstRun.body")}
+          </Text>
+        ) : null}
+        <AcademyList
+          confirmSwitch={confirmLeave}
+          describe={(m) =>
+            m.personas.length
+              ? m.personas
+                  .map((p) =>
+                    PERSONAS[p as keyof typeof PERSONAS]
+                      ? t(PERSONAS[p as keyof typeof PERSONAS].labelKey)
+                      : p,
+                  )
+                  .join(" · ")
+              : t("mobile.switch.academy.staff")
           }
-          if (router.canDismiss()) router.dismiss();
-          else router.replace(PERSONAS[persona].root);
-        }}
-      />
-      <Text className="font-body text-sm text-muted">
-        {t(firstRun ? "mobile.switchAcademy.firstRun.later" : "mobile.switch.academy.note")}
-      </Text>
-    </ScrollView>
+          onError={(message) => {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+            toast.show({
+              variant: "danger",
+              label: t("mobile.switch.academy.switchFailed"),
+              description: message,
+            });
+          }}
+          onSwitched={async () => {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            if (firstRun) {
+              await setFirstRunFlag("academyPicked", me.user.id);
+              return router.replace("/");
+            }
+            if (router.canDismiss()) router.dismiss();
+            else router.replace(PERSONAS[persona].root);
+          }}
+        />
+        <Text className="font-body text-sm text-muted">
+          {t(firstRun ? "mobile.switchAcademy.firstRun.later" : "mobile.switch.academy.note")}
+        </Text>
+      </ScrollView>
+    </View>
   );
 }

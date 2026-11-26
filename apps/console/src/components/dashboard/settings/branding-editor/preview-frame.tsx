@@ -1,4 +1,4 @@
-import { TOKEN_NAMES, type ThemeOutput } from "@academorix/theming";
+import { PRESET_GROUPS, TOKEN_GROUPS, TOKEN_NAMES, type ThemeOutput } from "@academorix/theming";
 import { clsx } from "clsx";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -39,6 +39,20 @@ export function frameVars(
   vars["--font-display"] = output.fonts.display;
   vars["--font-arabic"] = output.fonts.arabic;
   vars["--font-arabic-display"] = output.fonts.arabicDisplay;
+  return vars as CSSProperties;
+}
+
+/**
+ * The academy's own accent surfaces for the preview's controls (its tabs and light / dark
+ * switch), in the console's mode: whatever a person's colour preset paints elsewhere, the brand
+ * preview shows the academy's colours (ACA-2372). Exactly the groups a preset may change, plus
+ * the selected segment thumb.
+ */
+export function academyAccentVars(output: ThemeOutput, mode: PreviewMode): CSSProperties {
+  const vars: Record<string, string> = {};
+  for (const g of PRESET_GROUPS) for (const n of TOKEN_GROUPS[g]) vars[`--${n}`] = output[mode][n];
+  vars["--segment"] = output[mode].segment;
+  vars["--segment-foreground"] = output[mode]["segment-foreground"];
   return vars as CSSProperties;
 }
 

@@ -1,7 +1,7 @@
 /*
  * Which provider a call actually runs on: decided here, in one pure function, so it is tested
  * without a database, a flag service or a provider. Owner decision 2026-11-11: Academorix AI
- * launches on the Claude API (Anthropic). Amazon Bedrock (Converse API, Z.ai GLM-5 by default) is
+ * launches on the Claude API (Anthropic). Amazon Bedrock (Mantle Chat Completions, Z.ai GLM-5) is
  * a second provider behind the operator-only flag `ai.provider.bedrock` (off): while off, Bedrock
  * is hidden and refused everywhere, whatever any other flag or academy says.
  *
@@ -58,9 +58,35 @@ export const providerOf = (v: unknown): AiProviderId | null =>
 export const choiceOf = (stored: string | null | undefined): ProviderChoice =>
   providerOf(stored) ?? "default";
 
-/** `ai.provider.default`: "bedrock" only when it says so exactly; anything else is the Claude API. */
-export const defaultProviderFrom = (value: string | null | undefined): AiProviderId =>
-  (value ?? "").trim() === "bedrock" ? "bedrock" : "anthropic";
+/**
+ * The provider an environment follows while Ops has not set `ai.provider.default` (owner swap,
+ * ACA-2132): production runs the Claude API with Bedrock second; staging, dev and previews run
+ * Bedrock (GLM-5) with the Claude API second. Keyed by the ENCORE ENVIRONMENT NAME, so the GCP
+ * and AWS environments each follow their kind with no manual flag; local and `encore test` (and
+ * any name that is not clearly a non-production cloud) keep the Claude API. Production is matched
+ * first, so a name containing "prod" can never default to Bedrock.
+ */
+export function environmentDefaultProvider(encoreEnvName: string | null | undefined): AiProviderId {
+  const env = (encoreEnvName ?? "").trim().toLowerCase();
+  if (!env || env.includes("prod")) return "anthropic";
+  if (env === "staging" || env.startsWith("staging-") || env === "dev" || /^pr\d+$/.test(env))
+    return "bedrock";
+  return "anthropic";
+}
+
+/**
+ * `ai.provider.default`: a blank or unset value follows the environment's default
+ * (`environmentDefaultProvider`); an exact "anthropic" or "bedrock" is Ops' choice; anything else
+ * (a typo) is the Claude API, so a garbled value never opens Bedrock.
+ */
+export const defaultProviderFrom = (
+  value: string | null | undefined,
+  environmentDefault: AiProviderId = "anthropic",
+): AiProviderId => {
+  const v = (value ?? "").trim();
+  if (v === "") return environmentDefault;
+  return v === "bedrock" ? "bedrock" : "anthropic";
+};
 
 const CAPABILITY = /^[a-z][a-z0-9.-]{1,59}$/;
 const MAX_OVERRIDES = 50;

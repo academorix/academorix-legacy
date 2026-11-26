@@ -102,11 +102,17 @@ html[data-head="hide"] {
    its own ground.
    Cards sit on the ground as surface + a border hairline (in dark also a faint top edge). In dark the
    brand's lifted surfaces (brand 1.1, approved) are one step lighter than Night for the card and its
-   edge, so a card reads without a band behind it. */
+   edge, so a card reads without a band behind it.
+   --ld-frame-ground is the ground under every product picture (ACA-2304, owner recommendation 26 Nov):
+   the tray ring around a window, the mat, bleed or stage a screen sits on, and the kit's Stage. It is
+   the page's own ground, never white and never the grey Surface secondary, so a picture reads as part
+   of the page in light and dark; the app screen inside keeps its own colours. The overrides for the
+   generated frames are in styles/land/frame-grounds.css. */
 :root,
 .light,
 [data-theme="light"] {
   --ld-band: var(--background);
+  --ld-frame-ground: var(--background);
   --ld-lift-edge: 0 0 0 0 transparent;
   --surface-shadow:
     0 0 0 1px var(--border), var(--ld-lift-edge),
@@ -115,6 +121,7 @@ html[data-head="hide"] {
 .dark,
 [data-theme="dark"] {
   --ld-band: var(--background);
+  --ld-frame-ground: var(--background);
   --ld-lift-edge: inset 0 1px 0 0 color-mix(in oklch, var(--chalk) 9%, transparent);
   --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
 }
@@ -1033,12 +1040,13 @@ html[data-head="hide"] {
     padding: 16px 20px;
     border-block-end: 1px solid var(--separator);
   }
-  /* the stage: a component or a fragment without a device, on a surface panel in the page's theme */
+  /* the stage: a component or a fragment without a device, on the page's own ground with a hairline (ACA-2304) */
   .ld-stage {
     position: relative;
     padding: 24px;
     border-radius: 16px;
-    background: var(--surface-secondary);
+    background: var(--ld-frame-ground);
+    box-shadow: inset 0 0 0 1px var(--separator);
     color: var(--foreground);
     overflow: hidden;
   }
@@ -1070,7 +1078,7 @@ html[data-head="hide"] {
     }
   }
   /* ── 7b · product frames, 15 Nov (PAGE-TYPES section 7) ──────────────────────────────────────────
-     fr-tray: a screen that stands alone sits in a 10px pale tray with its own hairline.
+     fr-tray: a screen that stands alone sits in a 10px tray of the page's ground with its own hairline.
      fr-bare: no bar (the default for console screens). lk-flush-b / -r / -l: an edge the section
      cuts is straight (no radius, no shadow on it; -r is the inline end, -l the inline start).
      lk-crop + lk-phonecrop: the zoomed phone cut by its card's bottom edge. lk-lift: one element
@@ -1079,7 +1087,7 @@ html[data-head="hide"] {
     box-shadow:
       var(--fr-ring),
       0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-      0 0 0 10px color-mix(in oklch, var(--surface) 55%, var(--surface-secondary)),
+      0 0 0 10px var(--ld-frame-ground),
       0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
       0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
       0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
@@ -1104,7 +1112,7 @@ html[data-head="hide"] {
   .ld-browser.fr-tray.lk-flush-b {
     box-shadow:
       var(--fr-ring),
-      0 0 0 10px color-mix(in oklch, var(--surface) 55%, var(--surface-secondary)),
+      0 0 0 10px var(--ld-frame-ground),
       0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
       0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
   }
@@ -1725,17 +1733,22 @@ html[data-head="hide"] {
   .ld-only-phone {
     display: none;
   }
-  /* the phone's sticky action bar: one lime button, always reachable */
+  /* the phone's sticky action bar: one lime button, always reachable. It floats (ACA-2365): inset
+     from the edges, rounded, above the home bar, in the header's glass (same mix and blur as
+     .ld-header), so the page shows softly through it instead of a flat block. */
   .ld-sticky {
     position: fixed;
     z-index: 39;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     display: none;
     gap: 8px;
-    padding: 12px var(--ld-gutter) max(12px, env(safe-area-inset-bottom));
-    background: var(--background);
-    border-block-start: 1px solid var(--separator);
+    padding: 8px;
+    border: 1px solid var(--separator);
+    border-radius: calc(var(--radius) + 8px);
+    background: color-mix(in oklab, var(--background) 85%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 12px 32px -16px color-mix(in oklch, var(--ink) 55%, transparent);
   }
 
   @media (max-width: 1099px) {

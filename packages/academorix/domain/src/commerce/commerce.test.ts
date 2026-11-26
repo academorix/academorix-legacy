@@ -810,13 +810,17 @@ describe("Academorix Pay ledger (D6)", () => {
   });
 
   it("fee and payout transactions balance and move only the Stripe balance (cash)", async () => {
-    const { assertBalanced, payoutEntries, platformFeeEntries } = await import("./ledger");
+    const {
+      assertBalanced: assertLedgerBalanced,
+      payoutEntries,
+      platformFeeEntries,
+    } = await import("./ledger");
     for (const e of [
       platformFeeEntries(100, "AED"),
       payoutEntries(9_900, "AED"),
       payoutEntries(9_900, "AED", true),
     ])
-      expect(() => assertBalanced(e)).not.toThrow();
+      expect(() => assertLedgerBalanced(e)).not.toThrow();
     expect(platformFeeEntries(100, "AED")).toContainEqual({
       account: "cash",
       amountMinor: -100,

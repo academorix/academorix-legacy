@@ -158,7 +158,6 @@ describe("frontdesk ← people.transfer-changed (approvals inbox)", () => {
     const transferId = newPublicId("transfer");
     const athleteId = newPublicId("athlete");
     const soon = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
-    const later = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
 
     const base = {
       version: 1 as const,

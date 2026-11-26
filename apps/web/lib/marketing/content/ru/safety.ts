@@ -445,12 +445,6 @@ export const STRINGS: Record<string, string> = {
   // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).
   "United States (Anthropic)": "США (Anthropic)",
   "Anthropic (Claude API)": "Anthropic (Claude API)",
-  "Academorix AI (if Academorix switches to Amazon Bedrock)":
-    "Academorix AI (если Academorix перейдёт на Amazon Bedrock)",
-  "EU (Sweden)": "ЕС (Швеция)",
-  "Amazon Web Services (Amazon Bedrock)": "Amazon Web Services (Amazon Bedrock)",
-  "Amazon Web Services (Amazon Bedrock), Anthropic":
-    "Amazon Web Services (Amazon Bedrock), Anthropic",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

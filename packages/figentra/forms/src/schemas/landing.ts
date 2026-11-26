@@ -36,6 +36,13 @@ export const DEMO_ROLES = [
   { id: "other", label: "Something else" },
 ] as const;
 
+/** When the visitor would like the call, in their own time (ACA-2153). Optional. */
+export const DEMO_TIMES = [
+  { id: "morning", label: "Morning, 9:00 – 12:00" },
+  { id: "afternoon", label: "Afternoon, 12:00 – 16:00" },
+  { id: "evening", label: "Evening, 16:00 – 19:00" },
+] as const;
+
 export const DEMO_SIZES = [
   { id: "lt50", label: "Fewer than 50 athletes" },
   { id: "50-150", label: "50 – 150 athletes" },
@@ -140,7 +147,17 @@ export const demoSchema = z.object({
   /** Registry sport keys, or "other". */
   sports: z.array(z.string()).min(1, "Choose at least one sport."),
   message: z.string().trim().max(2000, "Keep it under 2,000 characters."),
+  /** Preferred time for the call (`DEMO_TIMES`); none chosen is sent as null or left out. */
+  time: z
+    .enum(ids(DEMO_TIMES), { error: "Choose a time from the list, or leave it empty." })
+    .nullish()
+    .transform((v) => v ?? undefined),
   consent: z.literal(true, { error: "We need your permission to contact you about the demo." }),
+  /**
+   * Marketing opt-in (ACA-2153): unticked unless the visitor ticks it. Separate from `consent`,
+   * which only covers contact about this demo. Recorded with the lead; nothing is sent from it.
+   */
+  marketing: z.boolean().default(false),
   /** Pricing plan the visitor came from (`/demo?plan=pro`); ids of the pricing page's plans. */
   plan: z.enum(["starter", "pro", "business", "enterprise"]).optional(),
 });
@@ -157,7 +174,9 @@ export const DEMO_EMPTY = {
   country: null,
   sports: [],
   message: "",
+  time: null,
   consent: false,
+  marketing: false,
 };
 
 export const demoForm = defineForm<
@@ -206,7 +225,7 @@ export const demoForm = defineForm<
       kind: "select",
       required: true,
       wide: true,
-      options: LANDING_COUNTRIES.map((c) => ({ id: c, label: c })),
+      options: LANDING_COUNTRIES.map((name) => ({ id: name, label: name })),
     },
     {
       name: "sports",

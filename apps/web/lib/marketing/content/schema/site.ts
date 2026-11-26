@@ -96,14 +96,18 @@ export interface ChromeCopy {
 export interface PreferencesCopy {
   /** Visible heading of the language picker's panel and its accessible name. */
   languageLabel: string;
-  /** `{language}`: the accessible name of the language control, e.g. "Language: English". */
+  /** `{language}`: the language control's accessible name, e.g. "Language: English". */
   languageCurrent: string;
-  /** The search field of the language list (placeholder and accessible name). */
+  /** The language list's search field (placeholder and accessible name). */
   languageSearch: string;
-  /** `{query}`: the language list's empty search. */
+  /** The language list when a search finds nothing. */
   languageNoMatches: string;
-  /** The line beside the Beta chip in the language list (ui.md "Picker"). */
-  languageBetaNote: string;
+  /** Group label: the current and the browser's languages ("Suggested"). */
+  languageSuggested: string;
+  /** Group label: every language ("All languages"). */
+  languageAll: string;
+  /** What a screen reader adds to the current language's row ("selected"). */
+  languageSelected: string;
   /** Visible heading of the currency picker's panel and its accessible name. */
   currencyLabel: string;
   /** `id` = ISO 4217 code the pricing tables carry (`PricingCurrency`); `label` = its name. */

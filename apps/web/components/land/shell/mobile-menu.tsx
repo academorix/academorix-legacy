@@ -217,8 +217,8 @@ export function MobileMenu({
                 </Cta>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                {/* The official language control, as in the header and footer (searchable, Beta chips). */}
-                <LanguageSwitch />
+                {/* The shared language switcher, the bordered control beside the currency. */}
+                <LanguageSwitch variant="header" />
                 <CurrencyPicker />
                 <ThemeSwitch compact className="ms-auto" />
               </div>

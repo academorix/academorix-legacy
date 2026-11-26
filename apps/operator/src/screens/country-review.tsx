@@ -102,7 +102,7 @@ function ReviewNote({ note }: { note: string }) {
   );
 }
 
-function CountryReviewDialog({
+export function CountryReviewDialog({
   tenantId,
   name,
   note,

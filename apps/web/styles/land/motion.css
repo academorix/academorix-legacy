@@ -477,6 +477,35 @@
     animation-delay: calc(var(--mo-delay, 0ms) + var(--mo-i, 0) * 60ms);
   }
 
+  /* Every other hero (ACA-2302: "this page has no motion"): a `.ld-hero` page hero that brings none
+     of the four entrances above of its own still moves. Its headline, lead, actions and picture rise
+     and uncover from the first paint, 90 ms apart, with the same rules as above: CSS alone, the end
+     state is the plain page, nothing here exists under reduced motion. A hero opts out with
+     `data-ld-still`; a hero that uses wipe, land, stagger or fan is left to them. */
+  #hero.ld-hero:not(
+      [data-ld-still],
+      :has(
+        [data-motion~="wipe"],
+        [data-motion~="land"],
+        [data-motion~="stagger"],
+        [data-motion~="fan"],
+        [data-ld-still]
+      )
+    )
+    :is(h1, .ld-lead, .ld-actions, figure.ld-shot) {
+    animation: ld-mo-hero-rise var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: var(--ld-hero-d, 0ms);
+  }
+  #hero.ld-hero .ld-lead {
+    --ld-hero-d: 90ms;
+  }
+  #hero.ld-hero .ld-actions {
+    --ld-hero-d: 180ms;
+  }
+  #hero.ld-hero figure.ld-shot {
+    --ld-hero-d: 240ms;
+  }
+
   /* Live moment: loops of 4 to 6 s (--live-dur) on the parts marked data-live-fx, each at its own
      time in the loop (--at). They run only while the script marks the frame data-live (in view, the
      tab visible, one frame at a time); otherwise every part shows its settled, changed state. */
@@ -634,6 +663,17 @@
   to {
     opacity: 0;
     transform: scale(3.4);
+  }
+}
+/* the generic hero entrance (ACA-2302): up 18 px, uncovered from the top edge down */
+@keyframes ld-mo-hero-rise {
+  from {
+    translate: 0 18px;
+    clip-path: inset(-80px -80px 100% -80px);
+  }
+  to {
+    translate: 0 0;
+    clip-path: inset(-80px);
   }
 }
 @keyframes ld-mo-card {

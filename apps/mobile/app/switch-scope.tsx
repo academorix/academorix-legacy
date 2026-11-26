@@ -1,8 +1,10 @@
-import { ScopeList } from "@academorix/tenancy/native";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
-import { ScrollView } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
+import { ScopePicker } from "@/components/settings/scope-picker";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -11,18 +13,25 @@ import { verticalScrollProps } from "@/lib/scroll";
 export default function SwitchScope() {
   const { t } = useI18n();
   return (
-    <ScrollView
-      {...verticalScrollProps()}
-      contentInsetAdjustmentBehavior="automatic"
-      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-    >
-      <Title>{t("mobile.header.show")}</Title>
-      <ScopeList
-        onPicked={() => {
-          void Haptics.selectionAsync();
-          if (router.canDismiss()) router.dismiss();
-        }}
-      />
-    </ScrollView>
+    <View className="flex-1 bg-background">
+      <ToneGlow testID="switchScope.glow" height={220} />
+      <ScrollView
+        {...verticalScrollProps()}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        testID="switchScope.screen"
+      >
+        <Rise index={0} className="gap-2">
+          <Title>{t("mobile.header.show")}</Title>
+          <Text className="font-body text-sm text-muted">{t("mobile.switch.scope.body")}</Text>
+        </Rise>
+        <ScopePicker
+          onPicked={() => {
+            void Haptics.selectionAsync();
+            if (router.canDismiss()) router.dismiss();
+          }}
+        />
+      </ScrollView>
+    </View>
   );
 }

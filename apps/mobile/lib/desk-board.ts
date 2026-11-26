@@ -81,3 +81,17 @@ export function parseStoredBoard(raw: string | null, date: string): ReceptionBoa
     return null;
   }
 }
+
+/**
+ * The picture a desk row may show (HIGH RISK, a child's photo). The reception board's arrival row
+ * carries `photoUrl` but no photo-consent flag, and a photo is shown only with consent, so the row
+ * shows the photo only when the server itself says the consent stands (`photoConsent === true`
+ * on the row, a field the contract owes). Until then every row gets null and the drawn character
+ * shows, which is why this takes the flag as an optional field and never trusts `photoUrl` alone.
+ */
+export function deskRowPhoto(row: {
+  photoUrl: string | null;
+  photoConsent?: boolean | undefined;
+}): string | null {
+  return row.photoConsent === true && row.photoUrl ? row.photoUrl : null;
+}

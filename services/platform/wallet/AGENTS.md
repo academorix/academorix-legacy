@@ -14,5 +14,5 @@ stands for; the caller decides what that permits.
 | Data | Where | Notes |
 | --- | --- | --- |
 | Pass (holder user id, athlete id, kind, status, token hash) | `wallet_passes` | holder and owner / admin; no name, DOB or token |
-| Athlete name + academy name on the pass face | the .pkpass / Google object only, never stored here | shown on the holder's phone; never in the QR |
+| Athlete FIRST NAME only (never the family name) + academy name on the pass face (owner, 18 Nov; `passMemberName`) | the .pkpass / Google object only, never stored here | shown on the holder's phone; never in the QR |
 | Issue response (token, .pkpass) | idempotency cache, 24 h | replayed only to the same caller and key |

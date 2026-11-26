@@ -151,7 +151,13 @@ export const familySafety = api(
             inTeamPhotos: consentSet(entries, k.id).photo.granted,
           });
         }
-        const pending = await em.find(RecipientRow, { userId: a.userID as never, ackAt: null });
+        // Only alerts this person was handed (their own `notified_at`): a recipient still waiting in
+        // a long hand-off doesn't see it yet.
+        const pending = await em.find(RecipientRow, {
+          userId: a.userID as never,
+          ackAt: null,
+          notifiedAt: { $ne: null },
+        });
         const open = pending.length
           ? await em.count(BroadcastRow, {
               id: { $in: pending.map((p) => p.broadcastId) as never[] },
@@ -938,7 +944,11 @@ export const myEmergencyAlerts = api(
     guard(async () => {
       const a = tenantCaller();
       return read(a, async (em) => {
-        const mine = await em.find(RecipientRow, { userId: a.userID as never });
+        // Only the alerts handed to this person (their own `notified_at`).
+        const mine = await em.find(RecipientRow, {
+          userId: a.userID as never,
+          notifiedAt: { $ne: null },
+        });
         const list = mine.length
           ? await em.find(BroadcastRow, {
               id: { $in: mine.map((m) => m.broadcastId) as never[] },
@@ -980,7 +990,7 @@ export const acknowledgeEmergency = api(
           userId: a.userID as never,
         });
         const b = r ? await em.findOne(BroadcastRow, { id: req.broadcastId as never }) : null;
-        if (!r || !b || !b.notifiedAt)
+        if (!r || !b || !b.notifiedAt || !r.notifiedAt)
           throw coded.notFound("safety_alert_not_found", "alert not found");
         if (req.status !== "safe" && req.status !== "need_help")
           throw coded.invalidArgument(

@@ -2,14 +2,26 @@
  * Front desk cash handling (X.71): a cashier session ("till") is opened with a float, takes
  * cash in / out and desk payments, and is closed by counting the drawer. Integer minor units.
  *
- * expected cash = float + cash in − cash out + cash payments taken (card terminal payments
- * never touch the drawer). A variance beyond the review threshold needs a reason and a second
+ * expected cash = float + cash in − cash out + cash payments taken (card terminal and card-on-file
+ * payments never touch the drawer; both are the till's card line). A variance beyond the review threshold needs a reason and a second
  * person (four-eyes) before the session is closed.
  */
 
 export type TillStatus = "open" | "pending_review" | "closed";
 export type TillMovementKind = "cash_in" | "cash_out" | "payment";
-export type TillPaymentMethod = "cash" | "card_terminal";
+/** `card_on_file`: the payer's saved card charged from the desk with their consent (ACA-2442). */
+export type TillPaymentMethod = "cash" | "card_terminal" | "card_on_file";
+
+/** How the desk can take a payment, in the order it offers them. */
+export const TILL_PAYMENT_METHODS: readonly TillPaymentMethod[] = [
+  "card_terminal",
+  "cash",
+  "card_on_file",
+];
+
+/** A card payment (terminal or card on file): the till's card line, never the drawer's cash. */
+export const isTillCardPayment = (method: TillPaymentMethod | null): boolean =>
+  method === "card_terminal" || method === "card_on_file";
 
 /** Above this absolute variance (minor units) the close waits for a second person. */
 export const TILL_REVIEW_THRESHOLD_MINOR = 1_000;
@@ -36,7 +48,7 @@ export function tillTotals(floatMinor: number, moves: readonly TillMovementLike[
   const cashInMinor = sum((m) => m.kind === "cash_in");
   const cashOutMinor = sum((m) => m.kind === "cash_out");
   const cashTakenMinor = sum((m) => m.kind === "payment" && m.method === "cash");
-  const cardTakenMinor = sum((m) => m.kind === "payment" && m.method === "card_terminal");
+  const cardTakenMinor = sum((m) => m.kind === "payment" && isTillCardPayment(m.method));
   return {
     floatMinor,
     cashInMinor,

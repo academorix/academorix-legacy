@@ -11,12 +11,17 @@ const EMAIL_G = /[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g;
 const DIGIT_RUN_G = /\d[\d\s().-]{5,}\d/g;
 const ISO_DATE_G = /\b\d{4}-\d{2}-\d{2}\b/g;
 const PERSON_ID_G = new RegExp(`\\b(?:${PERSON_ID_PREFIXES.join("|")})_[A-Za-z0-9_-]+`, "g");
+/** ACA-2144: a staff invite token (`ten_….<random>`), and the code of an invite link (`/i/<code>`). */
+const INVITE_TOKEN_G = /\bten_[0-9a-z]{26}\.[\w-]+/g;
+const INVITE_LINK_G = /\/i\/[0-9A-Za-z-]{4,16}/g;
 const MAX_MESSAGE = 300;
 
 /** An error message with emails, person ids, dates and long digit runs replaced by `[redacted]`. */
 export function scrubMessage(value: string): string {
   // Redact before capping: a cut through an email or number would leave a part the patterns miss.
   return value
+    .replace(INVITE_TOKEN_G, REDACTED)
+    .replace(INVITE_LINK_G, `/i/${REDACTED}`)
     .replace(EMAIL_G, REDACTED)
     .replace(PERSON_ID_G, REDACTED)
     .replace(ISO_DATE_G, REDACTED)

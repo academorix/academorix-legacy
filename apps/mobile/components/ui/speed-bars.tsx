@@ -51,25 +51,31 @@ export function SpeedBars({
   const rtl = I18nManager.isRTL;
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   const [trackW, setTrackW] = useState(0);
-  const fillW = (trackW * pct) / 100;
+  // The fill is a full-width box scaled to the value, so only a transform moves.
+  const fullW = trackW + BLEED;
 
-  // 0 to 1 of the fill's width. Grows once from the start edge; a new value springs on from here.
-  const grown = useSharedValue(reduced ? 1 : 0);
+  // Fraction of the track that is filled. Grows once from the start edge after the screen settles; a new
+  // value springs on from where the bar is (interruptible). Reduced motion sets it at once.
+  const fraction = useSharedValue(reduced ? pct / 100 : 0);
   const first = useRef(true);
   useEffect(() => {
     if (reduced) {
-      cancelAnimation(grown);
-      grown.set(1);
+      cancelAnimation(fraction);
+      fraction.set(pct / 100);
       first.current = false;
       return;
     }
     if (first.current) {
       first.current = false;
-      grown.set(withDelay(KIT_MS.settle, withSpring(1, SPRINGS.fill)));
+      fraction.set(withDelay(KIT_MS.settle, withSpring(pct / 100, SPRINGS.fill)));
+    } else {
+      fraction.set(withSpring(pct / 100, SPRINGS.fill));
     }
-  }, [reduced, grown]);
+  }, [reduced, pct, fraction]);
 
-  const growStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: grown.get() }] }));
+  const growStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleX: fullW > 0 ? (trackW * fraction.get() + BLEED) / fullW : 0 }],
+  }));
 
   const onLayout = (e: LayoutChangeEvent) => setTrackW(e.nativeEvent.layout.width);
 
@@ -102,7 +108,7 @@ export function SpeedBars({
           <Animated.View
             style={[
               {
-                width: fillW + BLEED,
+                width: fullW,
                 height,
                 marginStart: -BLEED,
                 transformOrigin: rtl ? "right center" : "left center",
@@ -122,7 +128,7 @@ export function SpeedBars({
             ) : (
               // SpeedBar leans for left to right; flipped here for right to left.
               <View style={{ transform: rtl ? [{ scaleX: -1 }] : undefined }}>
-                <SpeedBar width={fillW + BLEED} height={height} />
+                <SpeedBar width={fullW} height={height} />
               </View>
             )}
           </Animated.View>
@@ -133,7 +139,7 @@ export function SpeedBars({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           className="font-body-semibold text-sm text-foreground"
-          style={{ fontVariant: ["tabular-nums"], minWidth: 36, textAlign: "right" }}
+          style={{ fontVariant: ["tabular-nums"], minWidth: 36 }}
           maxFontSizeMultiplier={1.4}
         >
           {`${pct}%`}

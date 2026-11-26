@@ -1,4 +1,5 @@
 import type { FieldValues, Resolver, UseFormSetError } from "react-hook-form";
+import type { z } from "zod";
 
 import type { FormDefinition } from "./define-form";
 import { FORM_ERROR, type FieldErrors } from "./errors";
@@ -32,8 +33,8 @@ export function toRhfErrors(errors: FieldErrors, type = "validate"): Nested {
 }
 
 /** A react-hook-form resolver backed by the form's schema; errors on hidden fields are dropped. */
-export function formResolver<V extends FieldValues, C>(
-  form: FormDefinition<any, C>,
+export function formResolver<V extends FieldValues, C, S extends z.ZodType = z.ZodType>(
+  form: FormDefinition<S, C>,
   ctx: C,
 ): Resolver<V> {
   return async (values) => {

@@ -23,6 +23,16 @@ export {
 } from "./core/format";
 export { createI18n, type I18n, type I18nOptions } from "./core/i18n";
 export {
+  displayNameOf,
+  filterLanguageGroups,
+  languageGroups,
+  languageSpeech,
+  matchesLanguage,
+  type LanguageGroups,
+  type LanguageListInput,
+  type LanguageRow,
+} from "./core/language-switcher";
+export {
   ensurePluralRules,
   FallbackPluralRules,
   pluralCategory,

@@ -11,6 +11,7 @@ import { getOrm } from "./orm";
 import { keyMatches } from "./ops-platform";
 import { requireOperatorFlag } from "./policy";
 import { operatorWithCapabilities, supportWorld, type SupportWorld } from "./test-world";
+import { operatorSignInGate } from "./internal";
 
 /*
  * Ops auth hardening (ADR-0015 follow-up), support's half:
@@ -49,6 +50,10 @@ describe("ops auth hardening (support)", () => {
   let never: AuthData;
 
   beforeAll(async () => {
+    // The invite is part of passwordless Ops sign-in (platform flag identity.operatorSignIn, ON by
+    // default with a kill switch, ACA-1976; the tests below and identity's operator-sign-in-flag.test.ts
+    // prove the default and the off state): on in this process whatever the store says (ACA-777).
+    operatorSignInGate.read = async () => true;
     W = await supportWorld("opsa");
     stale = { ...W.operator, secondFactorAt: new Date(Date.now() - 11 * 60_000).toISOString() };
     never = { ...W.operator, secondFactorAt: null };
@@ -481,6 +486,46 @@ describe("ops auth hardening (support)", () => {
 
   // --- passwordless Ops: invite, reset, the invited state ------------------------------------
 
+  it("the flag is on by default (ACA-1976): the real store reading lets the invite through", async () => {
+    const a = await config.platformCapabilityFlag({ key: "identity.operatorSignIn" });
+    expect(a).toEqual({ on: true, source: "store" });
+  });
+
+  it("with the kill switch off inviting by email is refused; adding and resetting still open the window", async () => {
+    // The kill switch turned off in this process only, never in the store.
+    const before = operatorSignInGate.read;
+    operatorSignInGate.read = async () => false;
+    try {
+      expect(
+        await outcome(
+          support.inviteOperator(
+            {
+              email: `${testSlug("flagoff")}@example.test`,
+              name: "Nadia New",
+              capabilities: ["support"],
+              reason: REASON,
+              idempotencyKey: idem(),
+            },
+            { authData: W.operator },
+          ),
+        ),
+      ).toBe("failed_precondition/support_operator_invite_is_off");
+      // Identity's enrolment guard stays on whatever the flag says, so an operator added while it is
+      // off still gets the seven days to set up a first factor.
+      const target = await identity.createUser({
+        email: `${testSlug("flagoffadd")}@example.test`,
+        name: "Omar Added",
+        password: null,
+        givenName: "Omar",
+        familyName: "Added",
+      });
+      await support.devAddOperator({ userId: target.userId, capabilities: ["support"] });
+      expect((await support.isOperator({ userId: target.userId })).enrolUntil).not.toBeNull();
+    } finally {
+      operatorSignInGate.read = before;
+    }
+  });
+
   it("inviting an operator by email: roster only, step-up, a reason; the entry is invited for 7 days", async () => {
     const email = `${testSlug("newop")}@example.test`;
     const invite = (a: AuthData, key = idem(), reason = "New support operator for launch") =>
@@ -519,8 +564,26 @@ describe("ops auth hardening (support)", () => {
       (o) => o.userId === r.userId,
     );
     expect(listed).toMatchObject({ name: "Nadia New", invitedUntil: r.enrolUntil });
-    // Inviting the same address again finds the same account (no second one).
-    expect((await invite(W.operator)).userId).toBe(r.userId);
+    // Inviting an address already on the roster is refused: an invite never rewrites capabilities
+    // (Change does that), and no second account is made.
+    expect(await outcome(invite(W.operator))).toBe(
+      "already_exists/support_operator_already_on_roster",
+    );
+    expect(
+      await outcome(
+        support.inviteOperator(
+          {
+            email: email.toUpperCase(),
+            name: "Nadia New",
+            capabilities: ["support", "roster", "billing"],
+            reason: REASON,
+            idempotencyKey: idem(),
+          },
+          { authData: W.operator },
+        ),
+      ),
+    ).toBe("already_exists/support_operator_already_on_roster");
+    expect((await support.isOperator({ userId: r.userId })).capabilities).toEqual(["support"]);
     const { entries } = await support.operatorChangeHistory(
       { source: "trail", key: "roster" },
       { authData: W.operator },

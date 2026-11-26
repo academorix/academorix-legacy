@@ -13,7 +13,7 @@ export function ModerationContact() {
   return (
     <View
       testID="community.contact"
-      className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3"
+      className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3"
       accessible
       accessibilityLabel={t("mobile.community.contact.line", { who })}
     >

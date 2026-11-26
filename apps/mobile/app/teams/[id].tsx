@@ -4,13 +4,15 @@ import { Stack, useLocalSearchParams } from "expo-router";
 
 import { TeamDetailList } from "@/components/coach/team-detail";
 import { QueryState } from "@/components/ui/screen";
+import { useT } from "@/lib/i18n";
 
 /** C4 — team page. The body lives in components/coach/team-detail (shared with the tablet pane). */
 export default function TeamDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useTeam(id as Id<"team">);
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.team")}>
       {(d) => (
         <>
           <Stack.Screen options={{ title: d.team.name }} />

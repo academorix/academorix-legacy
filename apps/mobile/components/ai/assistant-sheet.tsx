@@ -4,16 +4,18 @@ import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
 import * as Haptics from "@/lib/haptics";
-import { BottomSheet, Button, Input, PressableFeedback, Spinner, TextField } from "heroui-native";
+import { BottomSheet, Button, Spinner } from "heroui-native";
 import {
   Check,
   CreditCard,
+  ChevronRight,
   Eye,
   History,
   Lock,
   MessageCircleQuestion,
   Send,
   Settings2,
+  ShieldCheck,
   Square,
 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
@@ -22,21 +24,29 @@ import { Text, View } from "react-native";
 import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { Eyebrow } from "@/components/ui/typography";
+import { useSheetAnnouncement } from "@/lib/announce";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
+import { AiPoster } from "./ai-poster";
 import { AiResult } from "./ai-result";
 import { topicCapability } from "./capabilities";
 import type { BlockRoute } from "./chat/blocks-model";
 import { ChatTurn } from "./chat/chat-turn";
 import { DictationButton, useDictationAvailable } from "./dictation/dictation-button";
 import { ThreadList, ThreadTitle } from "./chat/thread-list";
+import { NeedsConnection } from "./read-failed";
 import { chatMode } from "./chat/mode";
 import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
 import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
+import { FormField } from "@/components/ui/form-field";
 
 /** The agent's sheet scrolls: a conversation outgrows a dynamically sized sheet. */
 const AGENT_SHEET: { snapPoints: string[]; enableDynamicSizing: boolean } = {
@@ -69,6 +79,8 @@ export function AssistantSheet({
   openedAt: number;
 }) {
   const { t } = useI18n();
+  useSheetAnnouncement(isOpen, t("mobile.ai.name"));
+  const online = useIsOnline();
   const prompts = suggestedPrompts(t, context);
   const can = capabilities(t, context.persona);
   // Billing answers carry next steps from the records (spec 058 E.42); each opens the app's own
@@ -99,6 +111,10 @@ export function AssistantSheet({
   const availabilityAll = useAssistantAvailability(isOpen);
   const settingsOn = availabilityAll.data?.features?.settings === true;
   const dictation = useDictationAvailable();
+  // The server's answer says AI is off for this academy or platform (never a client guess): the
+  // sheet shows that one state and offers nothing to ask.
+  const off = availabilityAll.data?.available === false;
+  const permissionsOn = availabilityAll.data?.features?.permissions === true;
 
   // A card opened us: draft its topic on the record, once per opening.
   useEffect(() => {
@@ -155,11 +171,25 @@ export function AssistantSheet({
     );
   };
 
+  /** What AI may do for me (the person's permissions): the sheet closes first. */
+  const openPermissions = () => {
+    void Haptics.selectionAsync();
+    onOpenChange(false);
+    router.push("/ai/permissions");
+  };
+
   /** An answer block opens an app screen: the sheet closes first so the screen shows. */
   const openRoute = (route: BlockRoute) => {
     onOpenChange(false);
     router.push(route);
   };
+
+  // Ready: nothing asked yet, nothing running, nothing opening (the first thing a person sees).
+  const ready =
+    !context.private &&
+    ai.state.status === "idle" &&
+    !asked &&
+    !(agent && (turns.turns.length > 0 || turns.opening));
 
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -180,6 +210,7 @@ export function AssistantSheet({
                   <Button
                     isIconOnly
                     size="sm"
+                    className="size-11"
                     variant="ghost"
                     accessibilityLabel={t("mobile.ai.settings.open")}
                     testID="ai-settings-open"
@@ -196,8 +227,10 @@ export function AssistantSheet({
                   <Button
                     isIconOnly
                     size="sm"
+                    className="size-11"
                     variant={view === "threads" ? "secondary" : "ghost"}
                     accessibilityLabel={t("mobile.ai.threads.menu")}
+                    testID="ai-threads-open"
                     accessibilityState={{ selected: view === "threads" }}
                     onPress={() => {
                       void Haptics.selectionAsync();
@@ -225,6 +258,17 @@ export function AssistantSheet({
                 />
               ) : (
                 <>
+                  {/* Ready: the poster says what it is looking at and what it may do. */}
+                  {ready && !off ? (
+                    <AiPoster
+                      index={0}
+                      compact
+                      testID="ai-poster"
+                      eyebrow={t("mobile.ai.name")}
+                      title={t("mobile.ai.poster.askAbout", { screen: context.screen.label })}
+                      body={t("mobile.ai.poster.readyBody")}
+                    />
+                  ) : null}
                   {/* Context chip: what the assistant is looking at. */}
                   <View
                     accessible
@@ -246,19 +290,39 @@ export function AssistantSheet({
                     <Text className="font-body text-sm text-muted">
                       {t("mobile.ai.sheet.privateScreen")}
                     </Text>
+                  ) : off ? (
+                    <View
+                      accessibilityLiveRegion="polite"
+                      testID="ai-off"
+                      className="items-center gap-3 py-8"
+                    >
+                      <View className="size-14 items-center justify-center rounded-2xl bg-surface-secondary">
+                        <AiMark size={28} alone />
+                      </View>
+                      <Text
+                        accessibilityRole="header"
+                        className="text-center font-heading-semibold text-lg text-foreground"
+                      >
+                        {t("mobile.ai.state.offTitle")}
+                      </Text>
+                      <Text className="text-center font-body text-sm text-muted">
+                        {t("mobile.ai.error.off")}
+                      </Text>
+                    </View>
                   ) : (
                     <>
                       {asked ? (
                         <Text className="font-body-semibold text-base text-foreground">
-                          {asked}
+                          {memberText(asked)}
                         </Text>
                       ) : null}
                       <AiResult state={ai.state} onRetry={ai.retry} />
                       {ai.state.status === "done" && actions.length ? (
                         <View className="gap-2">
                           {actions.map((a) => (
-                            <PressableFeedback
+                            <PressableScale
                               key={a.invoiceId}
+                              testID="ai-action-pay-invoice"
                               accessibilityRole="button"
                               accessibilityLabel={t("mobile.ai.sheet.payInvoice", {
                                 number: a.number,
@@ -281,7 +345,7 @@ export function AssistantSheet({
                                   amount: formatMoney(a.amountDue),
                                 })}
                               </Text>
-                            </PressableFeedback>
+                            </PressableScale>
                           ))}
                         </View>
                       ) : null}
@@ -330,11 +394,12 @@ export function AssistantSheet({
                       ) : null}
 
                       {agent && (turns.turns.length || turns.opening) ? null : (
-                        <View className="gap-2">
+                        <Rise index={1} className="gap-2">
                           <Eyebrow>{t("mobile.ai.sheet.tryAsking")}</Eyebrow>
-                          {prompts.map((p) => (
-                            <PressableFeedback
+                          {prompts.map((p, i) => (
+                            <PressableScale
                               key={p}
+                              testID={`ai-prompt-${i}`}
                               accessibilityRole="button"
                               accessibilityLabel={t("mobile.ai.sheet.promptLabel", { prompt: p })}
                               accessibilityState={{ selected: asked === p }}
@@ -345,26 +410,47 @@ export function AssistantSheet({
                               <Text className="flex-1 font-body text-base text-foreground">
                                 {p}
                               </Text>
-                            </PressableFeedback>
+                            </PressableScale>
                           ))}
-                        </View>
+                          {permissionsOn ? (
+                            <PressableScale
+                              testID="ai-permissions-open"
+                              accessibilityRole="button"
+                              accessibilityLabel={t("mobile.ai.permissions.row")}
+                              onPress={openPermissions}
+                              className="min-h-11 flex-row items-center gap-3 px-1 py-2"
+                            >
+                              <Icon as={ShieldCheck} size={18} color="muted" />
+                              <Text className="flex-1 font-body-semibold text-sm text-foreground">
+                                {t("mobile.ai.permissions.row")}
+                              </Text>
+                              <Icon as={ChevronRight} mirror size={16} color="muted" />
+                            </PressableScale>
+                          ) : null}
+                        </Rise>
                       )}
 
                       {webOn ? (
                         <WebToggle selected={web} isDisabled={turns.busy} onChange={setWeb} />
                       ) : null}
                       <View className="flex-row items-end gap-2">
-                        <TextField className="flex-1">
-                          <Input
-                            value={question}
-                            onChangeText={setQuestion}
-                            placeholder={t("mobile.ai.sheet.askPlaceholder")}
-                            accessibilityLabel={t("mobile.ai.sheet.askLabel")}
-                            returnKeyType="send"
-                            onSubmitEditing={() => ask(question)}
-                            className="font-body"
-                          />
-                        </TextField>
+                        <FormField
+                          label={t("mobile.ai.sheet.askLabel")}
+                          hideLabel
+                          className="flex-1"
+                          value={question}
+                          onChangeText={setQuestion}
+                          placeholder={t("mobile.ai.sheet.askPlaceholder")}
+                          testID="ai-composer-input"
+                          inputClassName="font-body"
+                          inputProps={{
+                            returnKeyType: "send",
+                            // Offline the Send button is off; the keyboard's send does nothing either.
+                            onSubmitEditing: () => {
+                              if (online) ask(question);
+                            },
+                          }}
+                        />
                         {dictation ? (
                           <DictationButton
                             text={question}
@@ -376,7 +462,9 @@ export function AssistantSheet({
                           <Button
                             isIconOnly
                             variant="secondary"
+                            className="size-11"
                             accessibilityLabel={t("mobile.ai.stop")}
+                            testID="ai-stop"
                             onPress={() => {
                               void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                               turns.stop();
@@ -387,8 +475,11 @@ export function AssistantSheet({
                         ) : (
                           <Button
                             isIconOnly
+                            className="size-11"
                             accessibilityLabel={t("mobile.ai.sheet.send")}
+                            testID="ai-send"
                             isDisabled={
+                              !online ||
                               !question.trim() ||
                               (agent ? turns.busy : ai.state.status === "running")
                             }
@@ -398,6 +489,7 @@ export function AssistantSheet({
                           </Button>
                         )}
                       </View>
+                      {!online ? <NeedsConnection testID="ai-composer-offline" /> : null}
                       {webOn && web ? (
                         <Text className="font-body text-xs text-muted">
                           {t("mobile.ai.web.hint")}
@@ -410,7 +502,7 @@ export function AssistantSheet({
                     </>
                   )}
 
-                  {agent && turns.turns.length ? null : (
+                  {(agent && turns.turns.length) || off ? null : (
                     <View className="gap-2">
                       <Eyebrow>{t("mobile.ai.sheet.ableTo")}</Eyebrow>
                       {can.map((c) => (

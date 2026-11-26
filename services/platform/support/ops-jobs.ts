@@ -9,7 +9,7 @@ import { idempotencyStore } from "./cache";
 import { CRON_CATALOGUE } from "./cron-catalogue";
 import { rosterOf } from "./operator";
 import { logOperatorAction, operatorFor } from "./operator-console";
-import { validReason } from "./policy";
+import { operatorReason } from "./settings-read";
 import type { OperatorJobsWire } from "./wire";
 
 /*
@@ -73,7 +73,7 @@ export const operatorRetryDeadLetter = api(
   async (req: Idem & { id: string; reason: string }): Promise<{ id: string; status: string }> =>
     guard(async () => {
       const a = await operatorFor(true);
-      const reason = validReason(req.reason);
+      const reason = await operatorReason(req.reason);
       return idempotent(
         idempotencyStore,
         {

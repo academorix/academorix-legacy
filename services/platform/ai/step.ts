@@ -23,6 +23,7 @@ import {
   StepCallError,
   stepModeOf,
   stepUsage,
+  turnBudgetOf,
   turnTokenCapFrom,
   WEB_OFF,
   webTools,
@@ -128,25 +129,39 @@ async function turnTokenCap(): Promise<number> {
  * The question's budget so far, read from its metered steps (`ai_usage`: every step that reached
  * the provider is one row, ok / error / aborted, written before the step answers). Durable on
  * purpose: a best-effort cache that dropped or failed to read the entry used to refuse the next
- * step ("steps must come in order") mid-question. Tokens count as `budgetTokens` does.
+ * step ("steps must come in order") mid-question. Tokens count as `turnBudgetOf` does (at most
+ * a handful of rows per question).
  */
 async function turnBudget(
   a: AuthData & { tenantID: string },
   turnId: string,
 ): Promise<TurnBudget | undefined> {
   const rows = await withTenant(await getOrm(), a, (em) =>
-    em.execute<{ steps: number | null; tokens: string | number | null }[]>(
-      `SELECT max(step) AS steps,
-              sum(input_tokens - least(cache_read_tokens, input_tokens)
-                  + ceil(least(cache_read_tokens, input_tokens) / 10.0) + output_tokens) AS tokens
+    em.execute<
+      {
+        step: number | string;
+        provider: string;
+        input_tokens: number | string;
+        output_tokens: number | string;
+        cache_read_tokens: number | string;
+      }[]
+    >(
+      `SELECT step, provider, input_tokens, output_tokens, cache_read_tokens
          FROM ai_usage
-        WHERE tenant_id = ? AND turn_id = ? AND user_id = ?`,
+        WHERE tenant_id = ? AND turn_id = ? AND user_id = ? AND step IS NOT NULL
+        ORDER BY step`,
       [fromPublicId("tenant", a.tenantID), turnId, fromPublicId("user", a.userID)],
     ),
   );
-  const r = rows[0];
-  if (!r || r.steps === null) return undefined;
-  return { steps: Number(r.steps), tokens: Number(r.tokens ?? 0) };
+  return turnBudgetOf(
+    rows.map((r) => ({
+      step: Number(r.step),
+      provider: String(r.provider),
+      inputTokens: Number(r.input_tokens),
+      outputTokens: Number(r.output_tokens),
+      cacheReadTokens: Number(r.cache_read_tokens),
+    })),
+  );
 }
 
 const asApiError = (e: unknown): APIError =>

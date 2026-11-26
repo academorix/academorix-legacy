@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { engineFor, FAKE_PREFIX } from "./engine";
-import { FAKE_BEDROCK_PREFIX } from "../../lib/ai/bedrock-converse-fake";
+import { FAKE_BEDROCK_PREFIX } from "../../lib/ai/bedrock-mantle-fake";
 import { fakeAi } from "./fake-ai";
 
 /* Row 14.25 (provider-fakes brief, step 2): the AI fake behind `engineFor()`. */
@@ -38,11 +38,11 @@ describe("fakeAi", () => {
     llm.assertNothingSent();
   });
 
-  it("restores the default engines: the Claude echo, and Bedrock's own Converse-shaped fake", async () => {
+  it("restores the default engines: the Claude echo, and Bedrock's own Mantle-shaped fake", async () => {
     llm = fakeAi();
     llm.restore();
     expect((await engineFor("anthropic").generate(req("x"))).text).toBe(`${FAKE_PREFIX}x`);
-    // Bedrock runs the real Bedrock SDK over the Converse fake (lib/ai/bedrock-converse-fake.ts).
+    // Bedrock runs the real Bedrock Mantle SDK over the Mantle fake (lib/ai/bedrock-mantle-fake.ts).
     const bedrock = engineFor("bedrock");
     expect(bedrock).toMatchObject({ provider: "bedrock", model: "zai.glm-5" });
     expect((await bedrock.generate(req("x"))).text).toBe(`${FAKE_BEDROCK_PREFIX}x`);

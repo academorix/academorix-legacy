@@ -95,3 +95,30 @@ export function afterLookup(route: {
 export function codeComplete(value: string): boolean {
   return new RegExp(`^\\d{${CODE_LENGTH}}$`).test(value);
 }
+
+/** What follows a typed code the server accepted (the code is spent either way). */
+export type AfterCodeSignIn = "enter" | "app_only" | "finish_sign_up" | "session_missing";
+
+/**
+ * After an accepted code the page reads `me` (routes/sign-in.tsx `verifyEmailCode`):
+ *   - `me` refused as unauthenticated: the browser did not keep the session (cookies blocked, or
+ *     the session was refused). Say so on the code step; never report a sign-in that did not
+ *     happen (ID-D12 follow-up 105).
+ *   - `me` refused as permission_denied: signed in with no academy yet; finish sign-up.
+ *   - `me` answered without a console role, and no staff invite is open: an app-only account. The
+ *     page signs it out again and only then says it uses the mobile app.
+ *   - anything else goes in; any other failure of `me` is shown by the console's own load.
+ */
+export function afterCodeSignIn(a: {
+  /** How `me` failed, or null when it answered. */
+  meError: "unauthenticated" | "permission_denied" | "other" | null;
+  /** When `me` answered: whether it holds a console role. */
+  holdsConsole: boolean;
+  /** The staff invite flow is open (an invitee has no console role until they accept). */
+  pendingInvite: boolean;
+}): AfterCodeSignIn {
+  if (a.meError === "unauthenticated") return "session_missing";
+  if (a.meError === "permission_denied") return "finish_sign_up";
+  if (a.meError) return "enter";
+  return !a.pendingInvite && !a.holdsConsole ? "app_only" : "enter";
+}

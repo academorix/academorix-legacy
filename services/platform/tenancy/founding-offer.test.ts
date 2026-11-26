@@ -8,11 +8,9 @@ import { auditRecorded } from "../audit/events";
 import { redeemAcademyInvite } from "./academy-invites";
 import { db } from "./db";
 import { fakeStripeBilling } from "./fake-stripe-billing";
-import { offersHeld, withOfferLock } from "./founding-grants";
+import { offersHeld, withOfferLock, overrideOfferClock } from "./founding-grants";
 import { getOrm } from "./orm";
 import { offerWire } from "./plans";
-
-import { overrideOfferClock } from "./founding-grants";
 
 /*
  * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here

@@ -53,17 +53,35 @@ runs:
       with:
         node-version: 24
         cache: ${{ runner.environment == 'github-hosted' && 'pnpm' || '' }}
+    # The Pro package versions the workspace catalogue pins: the key of the payload cache and the names of the CI
+    # releases that seed it. Read before anything is installed, from pnpm-workspace.yaml.
+    - id: pro
+      shell: bash
+      run: |
+        react="$(grep -m1 -E '^  "@heroui-pro/react":' pnpm-workspace.yaml | sed -E 's/.*:[[:space:]]*"?([^"[:space:]#]+).*/\1/')"
+        native="$(grep -m1 -E '^  heroui-native-pro:' pnpm-workspace.yaml | sed -E 's/.*:[[:space:]]*"?([^"[:space:]#]+).*/\1/')"
+        uniwind="$(grep -m1 -o 'uniwind-pro@[0-9][0-9A-Za-z.+-]*' pnpm-workspace.yaml | cut -d@ -f2)"
+        echo "heroui-pro react ${react:-none}, heroui-native-pro ${native:-none}, uniwind-pro ${uniwind:-none}"
+        { echo "react=$react"; echo "native=$native"; echo "uniwind=$uniwind"; } >> "$GITHUB_OUTPUT"
     # The Pro installers keep their verified download here and re-check it on restore. Without this
     # every hosted run downloads again and the licences' download limits are reached within a day.
-    - uses: actions/cache@v6
+    # Keyed on the three Pro package versions, not on the whole catalogue file: an edit to any other catalogue entry
+    # no longer starts a new empty entry (which downloaded everything again).
+    # ONLY on GitHub-hosted runners. On ours the two folders live in the user's home and outlive the job, per user and
+    # machine, like the pnpm store: the Actions cache stores them under the home of the user that saved them, and a
+    # restore by another user failed ("tar: ../../../../../home/runner/.heroui/cache/...: Cannot mkdir: No such file or
+    # directory": saved on the runner box as /home/runner, restored on box 2 as runner1), so every job there downloaded again.
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache@v6
       with:
         path: |
           ~/.heroui/cache
           ~/.uniwind/cache/pro
-        key: pro-payloads-${{ runner.environment }}-${{ runner.os }}-${{ hashFiles('pnpm-workspace.yaml') }}
-    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release
-    # when the Actions cache missed. The installer still checks the file against Uniwind's published
-    # checksum, and a cache hit spends none of the licence's monthly downloads.
+        key: pro-payloads-${{ runner.environment }}-${{ runner.os }}-react-${{ steps.pro.outputs.react }}-native-${{ steps.pro.outputs.native }}-uniwind-${{ steps.pro.outputs.uniwind }}
+    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release when this user's
+    # folder has no copy (on our runners the Actions cache does not fill it). The installer still checks the file against
+    # Uniwind's published checksum, and a copy that is there spends none of the licence's monthly downloads. The download
+    # is made in a temporary folder and moved in, so two jobs of one user never see a half-written file.
     # The release download below uses the GitHub CLI; the runner box has none (ACA-1990).
     - name: GitHub CLI on PATH
       shell: bash
@@ -72,17 +90,43 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
+      run: bash "${{ github.action_path }}/seed-uniwind-cache.sh"
+    # The same for HeroUI Pro (@heroui-pro/react, heroui-native-pro): the installers read ~/.heroui/cache/<product>/<version>
+    # (product `react` or `react-native`) and skip the download when that folder is there and not empty. On a hosted
+    # runner the home is fresh, so the folder is restored from this repo's private release
+    # `ci-cache-heroui-pro-<product>-<version>` (assets heroui-pro-<product>-<version>.tgz and .tgz.sha256, made once by the
+    # owner: docs in the ticket of fix/g1-heroui-pro-cache-2026-11-18) when the Actions cache missed. The seed is
+    # skipped when the folder is there; it is checked against its recorded SHA-256 and its package.json version
+    # before it is used, and a failed check removes it so the installer downloads from the licence as before.
+    - name: HeroUI Pro cache from the repo's CI release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PRO_REACT: ${{ steps.pro.outputs.react }}
+        PRO_NATIVE: ${{ steps.pro.outputs.native }}
       run: |
-        version="$(node -p "require('./apps/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
-          || grep -o 'uniwind-pro@[0-9.]*' pnpm-workspace.yaml | head -1 | cut -d@ -f2)"
-        dir="$HOME/.uniwind/cache/pro/$version"
-        if [ -n "$version" ] && [ ! -f "$dir/uniwind-pro-$version.tgz" ]; then
-          mkdir -p "$dir"
-          gh release download "ci-cache-uniwind-pro-$version" --repo "$GITHUB_REPOSITORY" \
-            --pattern "uniwind-pro-$version.tgz*" --dir "$dir" \
-            && echo "Uniwind Pro $version cache seeded from the CI release" \
-            || echo "::notice::No ci-cache-uniwind-pro-$version release; the installer will download"
-        fi
+        for pair in "react:$PRO_REACT" "react-native:$PRO_NATIVE"; do
+          product="${pair%%:*}"; v="${pair#*:}"
+          [ -n "$v" ] || { echo "::notice::HeroUI Pro $product: no version in pnpm-workspace.yaml; not seeded"; continue; }
+          dir="$HOME/.heroui/cache/$product/$v"
+          if [ -n "$(ls -A "$dir" 2>/dev/null)" ]; then echo "HeroUI Pro $product $v: cache present (Actions cache); not seeded"; continue; fi
+          tmp="$(mktemp -d)"
+          name="heroui-pro-$product-$v.tgz"
+          if gh release download "ci-cache-heroui-pro-$product-$v" --repo "$GITHUB_REPOSITORY" \
+              --pattern "$name" --pattern "$name.sha256" --dir "$tmp"; then
+            if (cd "$tmp" && sha256sum -c "$name.sha256") \
+                && mkdir -p "$dir" && tar -xzf "$tmp/$name" -C "$dir" \
+                && [ "$(node -p "require('$dir/package.json').version")" = "$v" ]; then
+              echo "HeroUI Pro $product $v cache seeded from the CI release"
+            else
+              echo "::warning::HeroUI Pro $product $v: the CI release's files failed their check; removed, the installer will download"
+              rm -rf "$dir"
+            fi
+          else
+            echo "::notice::No ci-cache-heroui-pro-$product-$v release; the installer will download"
+          fi
+          rm -rf "$tmp"
+        done
     - name: Install (frozen lockfile)
       shell: bash
       # No side-effects cache: HeroUI Pro / Uniwind Pro download their real build in an install
@@ -94,13 +138,19 @@ runs:
         HEROUI_AUTH_TOKEN: ${{ inputs.heroui-token || env.HEROUI_AUTH_TOKEN }}
         UNIWIND_AUTH_TOKEN: ${{ inputs.uniwind-token || env.UNIWIND_AUTH_TOKEN }}
       # The proof lines of the machine store: the install time, the store used and pnpm's own "reused N, downloaded M" line
-      # (a warm store reads "reused 2742, downloaded 0").
+      # (a warm store reads "reused 2742, downloaded 0"), and the Pro licence downloads this run.
       run: |
         set -o pipefail
         start=$SECONDS
         pnpm install --frozen-lockfile --config.side-effects-cache=false 2>&1 | tee "$RUNNER_TEMP/pnpm-install.log" || rc=$?
-        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown)"
+        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown); lock directory: ${XDG_RUNTIME_DIR:-/tmp} (pnpm processes only wait for each other when they share it)"
         grep -E "reused [0-9]+, downloaded [0-9]+" "$RUNNER_TEMP/pnpm-install.log" | tail -n 1 || echo "(no 'reused N, downloaded M' line in the install output)"
+        # Licence downloads this run: the Pro installers' lines that are not "Using cached" (their own wrapper lines "skipped" /
+        # "not needed" excluded). The counted lines are printed, so the first runs show whether the pattern fits.
+        counted="$(grep -iE '(heroui|uniwind)' "$RUNNER_TEMP/pnpm-install.log" | grep -iE 'download|install' | grep -viE 'cached|skipped|not needed|not found' || true)"
+        n="$(printf '%s' "$counted" | grep -c . || true)"
+        echo "licence downloads this run: $n"
+        if [ "$n" -gt 0 ]; then printf '%s\n' "$counted" | sed 's/^/  counted: /'; fi
         exit "${rc:-0}"
     # Turbo's local cache, kept in the Actions cache (no remote cache, no account). Jobs that run no
     # turbo task skip it: the Encore shards used to restore and re-save a 53 MB copy each run, which

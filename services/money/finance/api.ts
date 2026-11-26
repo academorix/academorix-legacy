@@ -43,11 +43,7 @@ import {
   tenancy,
 } from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
-import {
-  expenseOutcomeIntents,
-  expenseSubmittedIntents,
-  reviewPermission,
-} from "./expense-notices";
+import { expenseOutcomeIntents } from "./expense-notices";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded, withCode } from "../../lib/errors";
@@ -220,7 +216,12 @@ export const financeSetup = api(
             .sort(byName)
             .map(categoryWire),
           vendors: [...l.vendors.values()].sort(byName).map((v) => vendorView(v, owed, d.currency)),
-          staff: d.staff.map((x) => ({ id: x.id, name: x.name })),
+          // F42 (ACA-828): a submitter who can't view expenses, payroll or finance files claims for
+          // themselves only, so they get only their own staff records, never the whole list.
+          staff: (c("expenses.view") || c("payroll.view") || c("finance.manage")
+            ? d.staff
+            : d.staff.filter((x) => x.userId != null && x.userId === a.userID)
+          ).map((x) => ({ id: x.id, name: x.name })),
           policy: {
             approvalThresholdMinor: s.approvalThresholdMinor,
             receiptRequiredOverMinor: s.receiptRequiredOverMinor,
@@ -567,7 +568,28 @@ export const submitExpense = api(
           ? { kind: "vendor", vendorId: req.payee.vendorId as never }
           : { kind: "staff", staffId: req.payee.staffId as never };
       const staff = req.payee.kind === "staff" ? d.staffEntry(req.payee.staffId) : undefined;
-      if (req.payee.kind === "staff" && !staff && req.payee.userId === undefined && d.staff.length)
+      // F42: a submitter without expenses.view files a claim for themselves only. The payee comes from
+      // AuthData, never from the request: the staff member must be the caller's own record and the
+      // payee user is the caller.
+      const ownClaimOnly = !can(a, "expenses.view", scope.path);
+      if (ownClaimOnly && req.payee.kind === "staff") {
+        // Every staff record of the caller counts (a person can hold more than one), not only the first.
+        const claimedStaffId = req.payee.staffId;
+        const ownRecords = d.staff.filter((s) => s.userId === a.userID);
+        if (!ownRecords.length)
+          throw coded.permissionDenied(
+            "finance_claim_for_yourself_only",
+            "You have no staff record to file a claim for",
+          );
+        if (!ownRecords.some((s) => s.id === claimedStaffId))
+          throw coded.permissionDenied(
+            "finance_claim_for_yourself_only",
+            "You can only file a claim for yourself",
+          );
+      }
+      // A staff id the directory doesn't know is refused whenever the directory has entries; a
+      // client-sent user id never stands in for it (it feeds the self-approve and self-pay checks).
+      if (req.payee.kind === "staff" && !staff && d.staff.length)
         throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
       const id = await writeOp(
         a,
@@ -618,7 +640,13 @@ export const submitExpense = api(
                 : {
                     kind: "staff",
                     staffId: req.payee.staffId,
-                    userId: staff?.userId ?? req.payee.userId ?? null,
+                    // A staff member found in the directory decides the payee user; a client-sent user id only stands in when the
+                    // directory has no such staff member (an empty directory).
+                    userId: ownClaimOnly
+                      ? a.userID
+                      : staff
+                        ? (staff.userId ?? null)
+                        : (req.payee.userId ?? null),
                   },
             description: req.description,
             incurredOn: req.incurredOn,

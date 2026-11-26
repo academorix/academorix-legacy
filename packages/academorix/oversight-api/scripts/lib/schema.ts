@@ -87,10 +87,11 @@ export function generateSchemas(): GeneratedSchemas {
     if (alias && isOwn(alias)) return { symbol: alias, args: t.aliasTypeArguments ?? [] };
     const sym = t.getSymbol();
     if (sym && t.flags & ts.TypeFlags.Object && isOwn(sym)) {
-      const ref = t as ts.TypeReference;
-      const isRef = (ref.objectFlags & ts.ObjectFlags.Reference) !== 0;
+      const refInner = t as ts.TypeReference;
+      const isRef = (refInner.objectFlags & ts.ObjectFlags.Reference) !== 0;
       const interfaceLike = (sym.flags & (ts.SymbolFlags.Interface | ts.SymbolFlags.Class)) !== 0;
-      if (interfaceLike) return { symbol: sym, args: isRef ? checker.getTypeArguments(ref) : [] };
+      if (interfaceLike)
+        return { symbol: sym, args: isRef ? checker.getTypeArguments(refInner) : [] };
     }
     return null;
   }

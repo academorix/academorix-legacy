@@ -11,6 +11,7 @@ import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import { useSheetAnnouncement } from "@/lib/announce";
 import { biometricName, readBiometricPrefs, setBiometricPref } from "@/lib/biometrics";
 import { useI18n } from "@/lib/i18n";
 import { biometricGate } from "@/lib/identity";
@@ -216,6 +217,10 @@ export function PermissionPrimerModal({
   onClose: () => void;
   onGranted: () => void;
 }) {
+  const { t } = useI18n();
+  // Biometric unlock is never asked from a modal; its title names the method, which only the
+  // primer itself reads from the device.
+  useSheetAnnouncement(visible, kind === "biometrics" ? null : t(COPY[kind].title, { method: "" }));
   return (
     <BottomSheet isOpen={visible} onOpenChange={(open) => (open ? undefined : onClose())}>
       <BottomSheet.Portal>

@@ -1,4 +1,4 @@
-import type { FieldDef, FieldOption } from "@academorix/forms";
+import type { FieldDef, FieldOption, FormValuesShape } from "@academorix/forms";
 import {
   Controller,
   NativeFieldControl,
@@ -85,14 +85,14 @@ const COPY: Record<LocalizedForm, Record<string, Copy>> = {
 };
 
 /** A field definition with its copy in the user's language. */
-export function localizeField(
+export function localizeField<V extends FormValuesShape>(
   t: T,
   form: LocalizedForm | undefined,
-  f: FieldDef<any>,
-): FieldDef<any> {
+  f: FieldDef<V>,
+): FieldDef<V> {
   const copy = form ? COPY[form][f.name] : undefined;
   if (!copy) return f;
-  const out = { ...f } as FieldDef<any> & { options?: readonly FieldOption[] };
+  const out = { ...f } as FieldDef<V> & { options?: readonly FieldOption[] };
   if (copy.lbl) out.label = t(copy.lbl);
   if (copy.hint) out.placeholder = t(copy.hint);
   if (copy.help) out.description = t(copy.help);
@@ -116,7 +116,12 @@ function errorAt(errors: unknown, path: string): string | undefined {
 }
 
 /** `NativeFormField`, with the field copy and the error sentence in the user's language. */
-export function LocalizedFormField({
+export function LocalizedFormField<
+  V extends FormValuesShape,
+  F extends FormValuesShape,
+  TContext,
+  TOutput extends FormValuesShape,
+>({
   control,
   field: f,
   form,
@@ -124,8 +129,8 @@ export function LocalizedFormField({
   className,
   showError = true,
 }: {
-  control: Control<any, any, any>;
-  field: FieldDef<any>;
+  control: Control<V, TContext, TOutput>;
+  field: FieldDef<F>;
   /** Omitted for an academy-authored form, whose copy is already in the document's languages. */
   form?: LocalizedForm;
   slots?: NativeFieldSlots;
@@ -146,7 +151,8 @@ export function LocalizedFormField({
               ? (validationMessage(t, errorAt(formState.errors, f.name)) ?? undefined)
               : undefined
           }
-          field={field}
+          // The control only renders the field; its value-typed callbacks stay with the form.
+          field={field as FieldDef}
           slots={slots}
           value={(rhf.value ?? null) as NativeFieldValue}
           onBlur={rhf.onBlur}

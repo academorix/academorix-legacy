@@ -1,11 +1,11 @@
 import { Envelope } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { ExternalLink } from "@/components/platform";
+import { CodeField, ExternalLink, type CodeStatus } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { resendLeft } from "./model";
+import { CODE_VALID_MINUTES, resendLeft } from "./model";
 import { StepCard } from "./parts";
 
 const MAIL_APPS = [
@@ -18,29 +18,46 @@ const MAIL_APPS = [
 ] as const;
 
 /*
- * Step 3: "Check your email". The email carries the sign-in link only: it opens the link page,
- * whose button (a POST) signs this browser in (ACA-2199). The typed six-digit code (R1-07) is not
- * offered: the backend that answers it is not mounted on launch (CTO, 25 Nov; ACA-2246). A new
- * link can be asked for after 30 seconds.
+ * Step 3: "Check your email". One email carries the link and, for an existing account, a six-digit
+ * code: the link opens its page, whose button (a POST) signs in (ACA-2199), or the code is typed
+ * here in the shared `CodeField` (it sends itself on the sixth digit). The code works only in this
+ * browser (identity sign-in-code.ts). Every refusal reads the same. A new link and code can be
+ * asked for after 30 seconds (ACA-1259).
  */
-export function LinkSentStep({
+export function CodeStep({
   email,
   sentAt,
+  code,
+  onCode,
+  status,
   error,
   appOnly,
+  onVerify,
   onResend,
   onUsePassword,
+  turnstile,
 }: {
   email: string;
   sentAt: number;
+  code: string;
+  onCode: (value: string) => void;
+  status: CodeStatus;
   error: string | null;
   appOnly: string | null;
+  onVerify: (value: string) => void;
   onResend: () => void;
   onUsePassword: () => void;
+  /** The Turnstile check a new link needs (ACA-2170), when the server asks for one. */
+  turnstile?: ReactNode;
 }) {
   const t = useT();
+  // Spec 044, 10.2: an error moves focus back to the code field (lead follow-up, wave 6).
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error) form.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [error]);
   const [now, setNow] = useState(() => Date.now());
-  // One new link per press: locked until the new send moves `sentAt`, so a double tap sends once.
+  // One new code per press: locked until the new send moves `sentAt`, so a double tap sends once.
   // A resend that FAILS leaves `sentAt` where it was and reports an error: the lock is released
   // then, so the person can press again (adjusted while rendering, not in an effect).
   const [pressedFor, setPressedFor] = useState<number | null>(null);
@@ -57,25 +74,38 @@ export function LinkSentStep({
     return () => window.clearInterval(id);
   }, [left]);
   return (
-    <StepCard testId="sign-in-link-sent" onBack={onUsePassword}>
+    <StepCard testId="sign-in-code" onBack={onUsePassword}>
       <div className="space-y-1" data-testid="magic-sent">
         <h2 className="type-h3">{t("console.signIn.codeTitle")}</h2>
         <p className="type-small flex items-start gap-2 text-muted" role="status">
           <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>{t("auth.signIn.magicSent", { email })}</span>
+          <span>{t("console.signIn.codeSent", { email, minutes: CODE_VALID_MINUTES })}</span>
         </p>
-        <p className="type-small text-muted">{t("auth.signIn.magicSentHint")}</p>
       </div>
       {appOnly ? (
         <p className="type-small" role="alert">
           {t("auth.signIn.useMobile", { name: appOnly })}
         </p>
       ) : null}
-      {error ? (
-        <p className="type-small text-danger" role="alert">
-          {error}
-        </p>
-      ) : null}
+      <form
+        ref={form}
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          onVerify(code);
+        }}
+      >
+        <CodeField
+          autoFocus
+          errorMessage={error}
+          label={t("console.signIn.codeLabel")}
+          name="signInCode"
+          status={status}
+          value={code}
+          onChange={onCode}
+          onComplete={onVerify}
+        />
+      </form>
       <div className="grid grid-cols-2 gap-2">
         {MAIL_APPS.map((m) => (
           <ExternalLink
@@ -87,6 +117,7 @@ export function LinkSentStep({
           </ExternalLink>
         ))}
       </div>
+      {turnstile}
       <Button
         fullWidth
         isDisabled={left > 0 || resending}
@@ -99,8 +130,8 @@ export function LinkSentStep({
         }}
       >
         {left > 0
-          ? t("auth.signIn.magicResendIn", { seconds: left })
-          : t("auth.signIn.magicResend")}
+          ? t("console.signIn.codeResendIn", { seconds: left })
+          : t("console.signIn.codeResend")}
       </Button>
     </StepCard>
   );

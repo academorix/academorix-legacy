@@ -17,3 +17,13 @@ test("any other word, or none, asks for nothing", () => {
   for (const s of ["", "?theme=", "?theme=system", "?theme=DARK", "?theme=dark%20x", "?mode=dark"])
     assert.equal(previewThemeFromSearch(s, true), null, s);
 });
+
+test("the framed theme is forced, never saved to storage", async () => {
+  const { readFileSync } = await import("node:fs");
+  const hook = readFileSync(new URL("../app/preview-theme.tsx", import.meta.url), "utf8");
+  const providers = readFileSync(new URL("../app/providers.tsx", import.meta.url), "utf8");
+  // setTheme would write the choice to localStorage; forcedTheme only paints it.
+  assert.doesNotMatch(hook, /\bsetTheme\b|\buseTheme\b|localStorage/);
+  assert.match(providers, /forcedTheme=\{forcedTheme \?\? undefined\}/);
+  assert.match(providers, /usePreviewTheme\(\)/);
+});

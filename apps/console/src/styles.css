@@ -25,6 +25,8 @@
 @import "@academorix/brand/avatars.css";
 /* Academorix AI tokens, the thinking streak and the AiAction edge: docs/standards/ui.md, "Academorix AI". */
 @import "@academorix/brand/ai.css";
+/* The Stackra tokens @stackra/ui's components read, given Academorix values (ACA-2378, ADR 0071). */
+@import "./stackra-bridge.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
@@ -34,6 +36,21 @@
 @source "../../../packages/figentra/analytics/src/web";
 
 @custom-variant dark (&:is(.dark *));
+
+/*
+ * Chart series (ACA-2372): HeroUI Pro derives --chart-1..5 from --accent, which a person's colour
+ * preset recolours. They follow --chart-accent instead: the academy's accent (or Academorix's),
+ * never a personal colour. Same layer as HeroUI Pro's, later in the file, so this one wins.
+ */
+@layer theme {
+  :root {
+    --chart-1: oklch(from var(--chart-accent) calc(l - 0.24) c h);
+    --chart-2: oklch(from var(--chart-accent) calc(l - 0.12) c h);
+    --chart-3: var(--chart-accent);
+    --chart-4: oklch(from var(--chart-accent) calc(l + 0.12) c h);
+    --chart-5: oklch(from var(--chart-accent) calc(l + 0.24) c h);
+  }
+}
 
 /*
  * Brand scale colours as utilities. The theme's own colours (mark, surface-selected, certificate-*)
@@ -143,6 +160,15 @@ body {
    percentage max-width on `.recharts-wrapper` collapsed every chart to 0px wide. */
 .recharts-responsive-container {
   max-width: 100%;
+}
+
+/* Recharts places axis labels in physical SVG coordinates and anchors a y tick at its "end".
+   Under dir="rtl" the inherited direction flips "end" to the left, so the label runs across the
+   plot (long money ticks such as "28,000.00 د.إ.‏" cover the bars). The tick keeps an LTR anchor;
+   `plaintext` still lets an Arabic label order its own words. */
+.recharts-cartesian-axis-tick-value {
+  direction: ltr;
+  unicode-bidi: plaintext;
 }
 
 /* No page-level horizontal scroll: flex/grid children of the page frame may shrink below their

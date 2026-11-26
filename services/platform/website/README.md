@@ -103,13 +103,15 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    versions) and 60 seeded status chips from the landing map (43 pages: 40 Live, `/oversight` Beta by invitation, `/product/shop`
    and `/status` Coming; 17 topics, all Coming). Nothing is made live by it.
 2. `2_seed_providers_and_promotion.up.sql`: 31 provider site rows from the owner's rules (this included Intercom,
-   deleted again by migration 6) and the draft `founding_announcement` bar (no start date, so it cannot go live by accident).
+   whose seeded row migration 6 deletes) and the draft `founding_announcement` bar (no start date, so it cannot go live by accident).
 3. `3_managed_sms_subprocessors.up.sql`: Unifonic and Twilio are subprocessors (managed accounts).
 4. `4_content.up.sql`: redirects, counting table, page schedules; seeds the 12 redirects of `next.config.mjs`.
 5. `5_owner_answers_2026_11_16.up.sql`: Stripe and Cloudflare subprocessors, Resend ours, `resend_byo`, the `/founding`
    exclusion of the bar, 16 add-on page chips Live and nine page and topic chips flipped to Live.
-6. `6_drop_intercom.up.sql`: deletes the `intercom` provider row (Intercom is not an integration, provider or
-   subprocessor); `website_changes` history is left as it is.
+6. `6_drop_intercom.up.sql`: deletes the `intercom` provider row the system seeded (`changed_by IS NULL`;
+   Intercom is not an integration, provider or subprocessor). A row an operator edited is kept as they left it
+   and never read (every read goes through `PROVIDERS`); safe where the row is absent; `website_changes`
+   history is left as it is (ACA-1092).
 7. `7_sport_ai_topics_live.up.sql`: the ten `/sports/<sport>#ai-and-analysis` topic chips become Live where
    `changed_by IS NULL` and the status is still Coming.
 
@@ -124,7 +126,7 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
 - Coming: WhatsApp, Resend with your own account (`resend_byo`), QuickBooks, Xero, Odoo, Zoho, Zendesk, Freshdesk,
   Tawk.to, Meta, TikTok, Snapchat, Buffer, YouTube. Each is `soon` in the integrations catalogue (`INTEGRATIONS`) or declared
   Coming next to the code that would prove it.
-- Intercom: not in the catalogue, no row (migration 6), never named on the site.
+- Intercom: not in the catalogue, no seeded row (migration 6), never named on the site.
 - Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Chatwoot, Twenty and
   GlitchTip never (self-hosted). The seeds add Anthropic, Amazon Bedrock, Expo, Resend, AWS, Stripe and Cloudflare. Where
   Stripe, Cloudflare and Resend process is not known yet and stays empty.
@@ -189,8 +191,9 @@ counting POSTs described under the content bridge. The PII table (including the 
    `website` edits it (add a start; add Arabic and Russian words), submits it, and a DIFFERENT operator approves.
 3. Version 1 of the price catalogue: an operator runs `POST .../catalogue/import`, then submit, a second
    operator approves, schedule. Nothing reads the record until step 4.
-4. The flag `billing.catalogue.fromRecord` stays OFF until "Before the flag" is done. Turning it on today
-   only changes the public site and the promotions' placeholders, not what billing charges.
+4. The flag `billing.catalogue.fromRecord` is ON in staging and production since ACA-1543 (OFF in
+   development). It decides for both the public site and billing (tenancy), and changes nothing until step 3
+   is done: the import equals the code (parity test `billing-catalogue.test.ts` in the domain package).
 5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; the self-hosted support tools are locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
    has no processing location yet. Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
    subprocessors (yes) but where they process is NOT known, so their locations stay empty and they stay in the
@@ -209,13 +212,41 @@ counting POSTs described under the content bridge. The PII table (including the 
    landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
-## Before the flag (billing is NOT rewired)
+## Billing reads the stored catalogue (ACA-1543, move 1)
 
-Billing charges plan prices from `PRICE_BOOK_VERSIONS` (`@academorix/domain` price-books), the founding
-offer and its lock from `FOUNDING_OFFERS`, and the trial from `TRIAL_DAYS`. Before the flag is turned on in
-production, each reader below must take the catalogue from `catalogueInForce` (and the price-book version
-numbering pinned on subscriptions must be reconciled with catalogue versions), then `BILLING_READS_RESOLVER`
-in `catalogue-rule.ts` becomes true. Readers are listed in the build report (file:line).
+Billing (tenancy) takes plan prices, founding offers and the trial length from the stored catalogue.
+`BILLING_READS_RESOLVER` is true. What it means, in one place:
+
+- **How.** `POST /internal/website/billing-catalogue` (`billing-catalogue.ts`) hands tenancy every approved,
+  scheduled version while the flag is on (an empty list while it is off). Tenancy (`tenancy/billing-catalogue.ts`)
+  caches that list 30 s and lays it over the code with `billingCatalogueFrom` (`@academorix/domain`,
+  `billing-catalogue.ts`). The public catalogue's yearly amounts use the same price books.
+- **Code stays the seed and fallback.** Flag off, no version in force, a version that does not parse, or the
+  website service unanswered (the last list read is kept; none yet = the code): the code's price books, offers
+  and trial are charged, as before.
+- **Version numbers.** The code's price-book versions keep their numbers. A stored version whose plan prices
+  differ from the version before it becomes price-book version `100 + its catalogue version`, starting at its
+  exact instant (midnight in Dubai). A version that only changes words, allowances or add-ons adds nothing, so
+  pins do not move. A subscription pinned to a derived version while the flag is later turned off cannot be
+  quoted (`tenancy_price_book_version_unavailable`): never turn the flag off once a derived version is pinned.
+- **What the catalogue prices.** The Gulf (`high`) book's AED, SAR and USD plan prices; QAR follows AED where the
+  two have the same digits. KWD, BHD, OMR, EGP and the `low` book's USD are still authored in the code. An
+  owner-set yearly price is dropped for a plan whose monthly price moved.
+- **Still pinned to the code.** The AED list price (`plan: <p> AED price differs from ACADEMY_PLANS`): the
+  console's Enterprise "from" line, the landing's AED figures and Ops' revenue figure still read
+  `ACADEMY_PLANS`. Lift that rule when those readers read the catalogue. Add-ons, packs and meters are not
+  charged from the record yet (organization seats too); the trial's plan, card rule and allowances stay the code's
+  (only `trial.days` may differ, 1 to 90).
+- **Founding offers.** Stored offers replace the code's of the same key; a key the stored version lacks stays.
+  Cap, deadline, lock length and prices are read from the offer in force. Editing `lockMonths` changes when
+  existing holders' lock ends (`offerActive` recomputes it); the price an academy already pays stays on its Stripe price.
+- **The trial.** A new academy's trial length is the version in force at sign-up (15 days by default); the length and
+  the end are stored with the trial (`tenant_plans.trial_days`, filled at sign-up, backfilled to 15 for trials that
+  were running), so a running trial never moves and its reminders (five days before the end and the day before it:
+  10 and 14 of 15) are worked out from its own length, not today's.
+- **Proof.** `packages/academorix/domain/src/billing-catalogue.test.ts` (parity: the stored import equals the code
+  for every plan, add-on, pack, meter, quote and market) and `tenancy/billing-reads-catalogue.test.ts` (no reader
+  call forgets the catalogue).
 
 Existing subscribers keep their price: a subscription pins its quote (book, version, currency) and
 `priceQuote` honours the pin while that version exists; a founding academy keeps its offer for `lockMonths`

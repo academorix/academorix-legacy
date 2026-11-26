@@ -28,18 +28,11 @@ import {
   Pencil,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import {
-  Button,
-  Description,
-  Input,
-  Label,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@heroui/react";
+import { Button, Description, Input, Label, TextField } from "@heroui/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router";
 
+import { FitSegment } from "@/components/fit-segment";
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
@@ -645,25 +638,16 @@ function Segments<T extends string>({
   options: readonly { id: T; label: string }[];
   onChange: (v: T) => void;
 }) {
+  // Pro Segment (L21), 36 px like the language Picker beside it (L16).
   return (
-    <ToggleButtonGroup
-      disallowEmptySelection
-      aria-label={label}
-      selectedKeys={[value]}
-      selectionMode="single"
-      size="sm"
-      onSelectionChange={(keys) => {
-        const [next] = [...keys] as T[];
-        if (next !== undefined && next !== value) onChange(next);
+    <FitSegment
+      ariaLabel={label}
+      options={options}
+      value={value}
+      onChange={(next) => {
+        if (next !== value) onChange(next);
       }}
-    >
-      {options.map((o, i) => (
-        <ToggleButton key={o.id} id={o.id}>
-          {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-          {o.label}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    />
   );
 }
 
@@ -754,7 +738,7 @@ function PreviewCard({
           </a>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <Segments
           label={w("device")}
           options={[

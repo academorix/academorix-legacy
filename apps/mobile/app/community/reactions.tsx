@@ -1,13 +1,16 @@
 import { useLocalSearchParams } from "expo-router";
 import { ScrollView, Text, View } from "react-native";
 
-import { Title } from "@/components/ui/typography";
+import { CountUp } from "@/components/ui/count-up";
+import { Rise } from "@/components/ui/rise";
+import { Body, Title } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /*
- * Reaction counts (a small sheet): each emoji with how many members used it. The server never says
- * who reacted, so there are no names here, and the counts come from the list the member just saw.
+ * Reaction counts (a small sheet): each emoji with how many members used it, the number counting up
+ * once. The server never says who reacted, so there are no names here (and the sheet says so), and
+ * the counts come from the list the member just saw.
  */
 export default function ReactionCounts() {
   const { t } = useI18n();
@@ -26,17 +29,25 @@ export default function ReactionCounts() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-3 px-5 pb-10 pt-6">
       <Title>{t("mobile.community.reactions.title")}</Title>
-      {rows.map(([emoji, count]) => (
-        <View
-          key={emoji}
-          testID={`community.reactions.${emoji}`}
-          accessible
-          accessibilityLabel={t("mobile.community.reactions.row", { emoji, count })}
-          className="flex-row items-center gap-3 rounded-md bg-surface-secondary px-4 py-3"
-        >
-          <Text className="text-2xl">{emoji}</Text>
-          <Text className="flex-1 font-body-semibold text-base text-foreground">{count}</Text>
-        </View>
+      <Body className="text-sm text-muted" testID="community.reactions.note">
+        {t("mobile.community.reactions.noNames")}
+      </Body>
+      {rows.map(([emoji, count], i) => (
+        <Rise key={emoji} index={i}>
+          <View
+            testID={`community.reactions.${emoji}`}
+            accessible
+            accessibilityLabel={t("mobile.community.reactions.row", { emoji, count })}
+            className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+          >
+            <Text className="text-3xl" importantForAccessibility="no-hide-descendants">
+              {emoji}
+            </Text>
+            <View className="flex-1 items-end">
+              <CountUp value={count} className="text-3xl" />
+            </View>
+          </View>
+        </Rise>
       ))}
     </ScrollView>
   );

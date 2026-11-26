@@ -1,9 +1,9 @@
 import type { CommunityReactionSummary } from "@academorix/domain";
 import { router } from "expo-router";
 import { Plus } from "lucide-react-native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { I18nManager, Pressable, Text, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -19,6 +19,8 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { panGesture, raceGestures, tapGesture } from "@/lib/gestures";
 import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -179,7 +181,7 @@ export function ReactionSummary({
       params: { summary: JSON.stringify(top.length ? sortedAll(reactions) : []) },
     });
   return (
-    <Pressable
+    <PressableScale
       testID={`${testID}.summary`}
       accessibilityRole="button"
       accessibilityLabel={t("mobile.community.reactions.summary", { count: total })}
@@ -209,7 +211,7 @@ export function ReactionSummary({
           countClass ?? `font-body-semibold text-xs ${onMedia ? "text-white" : "text-foreground"}`
         }
       />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -265,6 +267,24 @@ function TrayItem({
         {children}
       </Animated.View>
     </Pressable>
+  );
+}
+
+/**
+ * The index under the finger, kept in a ref so a gesture callback always reads the latest value
+ * (the gesture config is rebuilt on render; a state read there could be one frame behind). The ref
+ * is only touched by `get` and `set`, called from gesture callbacks, never while rendering.
+ */
+function useIndexCell(initial = -1) {
+  const ref = useRef(initial);
+  return useMemo(
+    () => ({
+      get: () => ref.current,
+      set: (value: number) => {
+        ref.current = value;
+      },
+    }),
+    [],
   );
 }
 
@@ -360,7 +380,7 @@ export function ReactButton({
   const { spawn, element } = useFloaters();
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(-1);
-  const hoverRef = useRef(-1);
+  const hoverAt = useIndexCell();
   const pop = useSharedValue(1);
   const seen = useRef(mine);
   const n = quickAll.length;
@@ -397,42 +417,42 @@ export function ReactButton({
     return i >= 0 && i <= n ? i : -1;
   };
 
-  const pan = Gesture.Pan()
+  const pan = panGesture()
     .activateAfterLongPress(320)
     .runOnJS(true)
     .enabled(canReact)
     .onStart(() => {
-      hoverRef.current = -1;
+      hoverAt.set(-1);
       setHover(-1);
       setOpen(true);
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     })
     .onUpdate((e) => {
       const i = indexAt(e.x, e.y);
-      if (i !== hoverRef.current) {
-        hoverRef.current = i;
+      if (i !== hoverAt.get()) {
+        hoverAt.set(i);
         setHover(i);
         if (i >= 0) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
     })
     .onEnd(() => {
-      const i = hoverRef.current;
+      const i = hoverAt.get();
       if (i === n) more();
       else if (i >= 0 && quickAll[i]) choose(quickAll[i]!, true);
     })
     .onFinalize(() => {
-      hoverRef.current = -1;
+      hoverAt.set(-1);
       setHover(-1);
       setOpen(false);
     });
-  const tap = Gesture.Tap()
+  const tap = tapGesture()
     .maxDuration(300)
     .runOnJS(true)
     .enabled(canReact)
     .onEnd((_e, ok) => {
       if (ok) toggle();
     });
-  const gesture = Gesture.Race(pan, tap);
+  const gesture = raceGestures(pan, tap);
 
   return (
     // Claims the touch for this button: inside a pressable card (the list feed), the card's own

@@ -2,61 +2,29 @@ import Link from "fumadocs-core/link";
 import { Card, type CardProps } from "fumadocs-ui/components/card";
 import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
-import {
-  Children,
-  cloneElement,
-  isValidElement,
-  type AnchorHTMLAttributes,
-  type ComponentProps,
-  type OlHTMLAttributes,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+import type { AnchorHTMLAttributes, ReactNode, TableHTMLAttributes } from "react";
 
-import { COPY } from "@/lib/copy";
-import type { GuideVisual } from "@/lib/guides";
+import {
+  BeforeYouStart,
+  Callout,
+  Screenshot,
+  Step,
+  Steps,
+  Video,
+  WhoFor,
+} from "@/components/parts";
+import type { HelpRole } from "@/lib/copy";
 import { localiseHref, type Lang } from "@/lib/i18n";
+import type { ShotId } from "@/lib/shots";
 
 import { GuideFrame } from "./guide-frame";
 
 /**
- * A numbered list drawn as steps (ACA-2351): a numbered disc, the step's words, and a 16:9 screen
- * frame at the inline end (under the words on a phone), in the guide's frame kind. The frames are
- * placeholders until real captures exist, so they are hidden from screen readers (the lead's
- * caption says captures are coming).
- */
-function steps(visual: GuideVisual) {
-  return function Steps({ children, className, ...props }: OlHTMLAttributes<HTMLOListElement>) {
-    return (
-      <ol className={["help-steps", className].filter(Boolean).join(" ")} {...props}>
-        {Children.toArray(children)
-          .filter((c): c is ReactElement<{ children?: ReactNode }> => isValidElement(c))
-          .map((li) =>
-            cloneElement(li, {
-              children: (
-                <>
-                  <div className="help-step-text">{li.props.children}</div>
-                  <GuideFrame kind={visual.frame} name={visual.picture} size="step" />
-                </>
-              ),
-            }),
-          )}
-      </ol>
-    );
-  };
-}
-
-/**
  * The components an article may use: Fumadocs' defaults (Callout, Cards, Card, tables …), with
  * links between articles kept in the reader's language (articles write `/getting-started/roles`;
- * an Arabic reader goes to `/ar/getting-started/roles`). On a guide (`visual` given), numbered
- * lists are drawn as steps with a screen frame each.
+ * an Arabic reader goes to `/ar/getting-started/roles`).
  */
-export function getMDXComponents(
-  lang: Lang,
-  components?: MDXComponents,
-  visual?: GuideVisual,
-): MDXComponents {
+export function getMDXComponents(lang: Lang, components?: MDXComponents): MDXComponents {
   const DefaultLink = defaultMdxComponents.a;
   return {
     ...defaultMdxComponents,
@@ -66,13 +34,29 @@ export function getMDXComponents(
       ) : (
         <DefaultLink href={href} {...props} />
       ),
-    Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
-    // In MDX a frame sits under a card's words; a video one says "video coming soon" in the
-    // reader's language unless the article names its own label.
-    GuideFrame: (props: ComponentProps<typeof GuideFrame>) => (
-      <GuideFrame className="mt-3" videoLabel={COPY[lang].guides.videoSoon} {...props} />
+    // A table is always inside a surface (the surface ladder): see `.help-table` in globals.css.
+    table: (props: TableHTMLAttributes<HTMLTableElement>) => (
+      <div className="help-table" tabIndex={0}>
+        <table {...props} />
+      </div>
     ),
-    ...(visual ? { ol: steps(visual) } : {}),
+    // The article parts (components/parts.tsx); each one takes its words from the catalogue.
+    Callout: (props: {
+      kind?: "tip" | "note" | "warning";
+      type?: string;
+      title?: ReactNode;
+      children?: ReactNode;
+    }) => <Callout lang={lang} {...props} />,
+    BeforeYouStart: (props: { children: ReactNode }) => <BeforeYouStart lang={lang} {...props} />,
+    WhoFor: (props: { roles: HelpRole[] }) => <WhoFor lang={lang} {...props} />,
+    Steps,
+    Step,
+    Screenshot: (props: { id: ShotId }) => <Screenshot lang={lang} {...props} />,
+    Video: (props: { still: ShotId; duration: string; src?: string; caption: string }) => (
+      <Video lang={lang} {...props} />
+    ),
+    Card: ({ href, ...props }: CardProps) => <Card href={localiseHref(href, lang)} {...props} />,
+    GuideFrame,
     ...components,
   };
 }

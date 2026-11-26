@@ -15,6 +15,7 @@ import {
   scannerConfiguredFor,
   simulateNoScanner,
 } from "./scan";
+import { GCP_REGION_BY_ENV_NAME, GCP_SCANNER_BY_ENV_NAME, isScannerUrl } from "./scan-gcp";
 import { storeUpload } from "./upload";
 
 /*
@@ -152,8 +153,13 @@ describe("uploads without a scanner (ACA-2192)", () => {
   });
 
   it("knows which deployed environments have a scanner (fail-closed on unknown names)", () => {
-    expect(scannerConfiguredFor("production-gcp", "gcp")).toBe(false);
-    expect(scannerConfiguredFor("staging-gcp", "gcp")).toBe(false);
+    // Google Cloud: only once the owner's scan URL replaces the placeholder (scan-gcp.ts).
+    for (const name of ["production-gcp", "staging-gcp"]) {
+      const entry = GCP_SCANNER_BY_ENV_NAME[name] ?? null;
+      const real =
+        entry !== null && isScannerUrl(entry.url) && entry.region === GCP_REGION_BY_ENV_NAME[name];
+      expect(scannerConfiguredFor(name, "gcp")).toBe(real);
+    }
     expect(scannerConfiguredFor("some-new-env", "gcp")).toBe(false);
     // AWS environments need the scan-staging bucket and both secrets (none under encore test).
     expect(scannerConfiguredFor("prod", "aws")).toBe(false);

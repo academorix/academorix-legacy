@@ -87,6 +87,30 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  it("a factor change refused for want of a proved factor, or of a fresh sign-in, has its own code (ACA-2432)", async () => {
+    const id = fromBetterAuthClient(
+      fake({
+        twoFactor: {
+          enable: async () => ({
+            data: null,
+            error: { status: 403, code: "SECOND_FACTOR_REQUIRED", message: "confirm it's you" },
+          }),
+          disable: async () => ({
+            data: null,
+            error: { status: 403, code: "SESSION_NOT_FRESH", message: "sign in again" },
+          }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.enrollTwoFactor({})).rejects.toSatisfy(
+      (e) => isIdentityError(e, "second_factor_required") && e.detail === "SECOND_FACTOR_REQUIRED",
+    );
+    await expect(id.disableTwoFactor({ password: "pw" })).rejects.toSatisfy((e) =>
+      isIdentityError(e, "unauthenticated"),
+    );
+  });
+
   it("lookup and switch-tenant go to our identity service", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/identity/lookup"))

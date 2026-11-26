@@ -1,11 +1,10 @@
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, withTenant, newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { community, people, safety } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { ConsentRow } from "../../care/safety/entities";
 import { getOrm as safetyOrm } from "../../care/safety/orm";
-import { newPublicId } from "@academorix/db";
 import { AthleteFactRow, PostRow } from "./entities";
 import { onAthleteUpdated, onConsentChanged, reconcileConsents } from "./lifecycle";
 import { getOrm } from "./orm";

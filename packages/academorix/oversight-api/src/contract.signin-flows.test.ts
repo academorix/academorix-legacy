@@ -537,7 +537,7 @@ describe.each(AUTHORITIES)("limits and hosts (%s)", (authorityId) => {
   });
 
   it("opens on the authority's own host", async () => {
-    const t = makeAuth(authorityId);
+    makeAuth(authorityId);
     const own = makeAuth(authorityId, { host: hostsOf(authorityId).officials });
     expect((await own.api.beginSignIn({ method: "sso" })).step).toBe("redirect");
   });

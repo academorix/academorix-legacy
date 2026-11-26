@@ -32,7 +32,14 @@ export default async function Search({ params }: Props) {
   return (
     <DocsPage tableOfContent={{ enabled: false }}>
       <DocsTitle>{copy.searchTitle}</DocsTitle>
-      <SearchPage copy={copy} lang={lang} />
+      <SearchPage
+        copy={{
+          searchPlaceholder: copy.searchPlaceholder,
+          searchEmpty: copy.searchEmpty,
+          searchNoResults: copy.searchNoResults,
+        }}
+        lang={lang}
+      />
     </DocsPage>
   );
 }

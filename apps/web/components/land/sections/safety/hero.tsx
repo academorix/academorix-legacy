@@ -1,9 +1,11 @@
 import { ShieldCheck } from "@gravity-ui/icons";
+import type { CSSProperties } from "react";
 
 import type { SafetyHeroSection } from "@/lib/marketing/content";
 
-import { Eyebrow, More, Title } from "../../kit/base";
-import { Actions, Cta } from "../../kit/cta";
+import { Eyebrow, Marked, More, Title } from "../../kit/base";
+import { Cta } from "../../kit/cta";
+import { Land, motion, PRESS, Wipe } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { SafetyShot } from "./parts";
 
@@ -13,6 +15,12 @@ import { SafetyShot } from "./parts";
  * a guardian follows it (arrived, checked in, running, ended, picked up). The hero's actions follow
  * the board: the trust centre as the ghost button and a quiet link down to pickup; the page's one
  * lime action ("Book a demo") is the closing band's.
+ *
+ * Motion (ACA-2302, the module heroes' entrances, from the first paint): the headline lands, the
+ * actions rise 60 ms apart, the phone wipes in behind the speed bars and the pickup code is lifted
+ * in front of it, the five steps rise in order; then, while the hero is in view, the lime line runs
+ * through the steps as the session moves on (a live moment; settled, every step is lime). Reduced
+ * motion shows the settled hero. The pickup code card's switch answers a press (kit/live-frame).
  */
 export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
   const id = section.anchor ?? section._key;
@@ -30,12 +38,18 @@ export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
                 </span>
               ) : null}
             </div>
-            <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
-              {section.title}
+            <Title as="h1" id={`${id}-heading`} size="display">
+              <Land>
+                <Marked mark={section.titleMark} title={section.title} />
+              </Land>
             </Title>
             <p className="ld-lead text-muted">{section.body}</p>
             {section.ctas?.length ? (
-              <Actions>
+              <div
+                className="ld-actions"
+                {...motion("stagger")}
+                style={{ "--mo-delay": "200ms" } as CSSProperties}
+              >
                 {section.ctas.map((c) =>
                   c.variant === "tertiary" ? (
                     <More key={c.href + c.label} href={c.href}>
@@ -44,6 +58,7 @@ export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
                   ) : (
                     <Cta
                       key={c.href + c.label}
+                      className={PRESS}
                       href={c.href}
                       size="lg"
                       variant={c.variant === "primary" ? "primary" : "secondary"}
@@ -52,7 +67,7 @@ export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
                     </Cta>
                   ),
                 )}
-              </Actions>
+              </div>
             ) : null}
             {section.note ? (
               <p className="ld-small flex items-start gap-2 text-muted">
@@ -61,16 +76,18 @@ export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
               </p>
             ) : null}
           </div>
-          <SafetyShot
-            className="sf-hero-shot"
-            lift={section.lift}
-            liftSide="start"
-            liftWidth={section.liftWidth}
-            priority
-            settings={site.settings}
-            shot={section.shot}
-            width={360}
-          />
+          <Wipe bg="var(--background)" className="sf-hero-media min-w-0" delay={160}>
+            <SafetyShot
+              className="sf-hero-shot"
+              lift={section.lift}
+              liftSide="start"
+              liftWidth={section.liftWidth}
+              priority
+              settings={site.settings}
+              shot={section.shot}
+              width={360}
+            />
+          </Wipe>
         </div>
         <div className="flex flex-col gap-4">
           {section.stepsLabel ? (
@@ -80,13 +97,22 @@ export function SafetyHero({ section, site }: SectionProps<SafetyHeroSection>) {
           ) : null}
           <ol
             aria-labelledby={section.stepsLabel ? `${id}-steps` : undefined}
-            className="grid gap-4 min-[600px]:grid-cols-3 min-[900px]:grid-cols-5"
+            className="sf-steps grid gap-4 min-[600px]:grid-cols-3 min-[900px]:grid-cols-5"
+            {...motion("stagger", "live")}
+            style={{ "--mo-delay": "320ms", "--live-dur": "6s" } as CSSProperties}
           >
-            {section.steps.map((s) => (
+            {section.steps.map((s, i) => (
               <li
                 key={s.time + s.label}
-                className="flex min-w-0 gap-4 border-s-2 border-mark py-1 ps-4 min-[600px]:flex-col min-[600px]:gap-2 min-[600px]:border-s-0 min-[600px]:border-t-2 min-[600px]:py-0 min-[600px]:ps-0 min-[600px]:pt-4"
+                className="relative flex min-w-0 gap-4 border-s-2 border-mark py-1 ps-4 min-[600px]:flex-col min-[600px]:gap-2 min-[600px]:border-s-0 min-[600px]:border-t-2 min-[600px]:border-separator min-[600px]:py-0 min-[600px]:ps-0 min-[600px]:pt-4"
               >
+                {/* the session's progress line over the step's top rule (lime when settled) */}
+                <span
+                  aria-hidden="true"
+                  className="sf-step-line"
+                  data-live-fx="fill"
+                  style={{ "--at": `${(i * 0.7).toFixed(1)}s` } as CSSProperties}
+                />
                 <span className="ld-stat-v w-20 flex-none text-[28px]! min-[600px]:w-auto min-[600px]:text-[32px]!">
                   {s.time}
                 </span>

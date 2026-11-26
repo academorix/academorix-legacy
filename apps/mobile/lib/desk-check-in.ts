@@ -1,6 +1,7 @@
 import type { DeskStage, Id } from "@academorix/domain";
 import { useCallback } from "react";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { useT } from "./i18n";
 import { useQueue } from "./queue-runtime";
 import { useToast } from "./toast";
@@ -37,8 +38,10 @@ export function useQueuedCheckIn() {
         }
         void flush();
         return true;
-      } catch {
-        toast.show({ variant: "danger", label: t("mobile.desk.board.queueFailed") });
+      } catch (e) {
+        toastFailure(toast, t("mobile.desk.board.queueFailed"), e, {
+          fallback: t("mobile.feedback.wentWrong"),
+        });
         return false;
       }
     },

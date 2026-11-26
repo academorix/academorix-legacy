@@ -4,13 +4,17 @@ description: "Follow your children in the family app: schedule, progress, paymen
 assistant: false
 ---
 
+<WhoFor roles={["parent"]} />
+
 As a guardian you use the **mobile app** and see only your own children.
 
-## Before you start
+<BeforeYouStart>
 
 - The Academorix app, signed in with the address your academy invited (see
   [Getting the app](/mobile-app/getting-the-app)).
 - If you belong to several academies, choose the right one after you sign in.
+
+</BeforeYouStart>
 
 ## Your tabs
 
@@ -23,9 +27,13 @@ As a guardian you use the **mobile app** and see only your own children.
 
 ## Pay an invoice
 
-1. Choose **Payments** and the invoice.
-2. Pay. Wallet credit is used first, then your card. You can save a card, and agree to automatic
-   payment for a payment plan.
+<Steps>
+  <Step title="Open Payments">Choose **Payments** and the invoice.</Step>
+  <Step title="Pay">
+    Wallet credit is used first, then your card. You can save a card, and agree to automatic payment
+    for a payment plan.
+  </Step>
+</Steps>
 
 A refund you ask for waits for the academy's approval. See [Invoices](/payments-and-invoices/invoices).
 
@@ -48,5 +56,5 @@ child under 18. You can hide a message for yourself; staff can't delete messages
 
 - **I can't see a child.** You see only your own children; check with the academy that you are linked
   as a guardian.
-- **No Payments tab.** It shows only when your academy bills in the app.
+- **No payments tab.** It shows only when your academy bills in the app.
 - **No notification.** See [Messages not arriving](/troubleshooting/messages-not-arriving).

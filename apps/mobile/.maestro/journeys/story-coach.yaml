@@ -31,10 +31,12 @@ tags: [journey, coach, stories]
           id: "story.skip"
 - tapOn: "Me"
 - scrollUntilVisible:
-    element: "Settings"
+    element:
+      id: "me.settings"
     direction: DOWN
     timeout: 20000
-- tapOn: "Settings"
+- tapOn:
+    id: "me.settings"
 - scrollUntilVisible:
     element:
       id: "settings.tours.reset"
@@ -76,10 +78,12 @@ tags: [journey, coach, stories]
 # Settings -> Replay tours -> Today, played to the end (4 slides).
 - tapOn: "Me"
 - scrollUntilVisible:
-    element: "Settings"
+    element:
+      id: "me.settings"
     direction: DOWN
     timeout: 20000
-- tapOn: "Settings"
+- tapOn:
+    id: "me.settings"
 - scrollUntilVisible:
     element:
       id: "settings.tours.replay"

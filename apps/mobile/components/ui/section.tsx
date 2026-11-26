@@ -1,6 +1,6 @@
-import { Card as HeroCard } from "heroui-native";
+import { Card as HeroCard, LinkButton } from "heroui-native";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { View } from "react-native";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { SpeedBar } from "@/components/brand/speed-bar";
@@ -38,15 +38,18 @@ export function Section({
           <Eyebrow accessibilityRole="header">{title}</Eyebrow>
         </View>
         {action && onAction ? (
-          <Pressable
-            testID={actionTestID}
-            accessibilityRole="button"
+          <LinkButton
+            size="sm"
+            testID={actionTestID ?? `section.action.${title}`}
             accessibilityLabel={action}
             hitSlop={8}
             onPress={onAction}
+            className="h-auto min-h-11 px-0"
           >
-            <Text className="font-body-semibold text-sm text-link">{action}</Text>
-          </Pressable>
+            <LinkButton.Label className="font-body-semibold text-sm text-link">
+              {action}
+            </LinkButton.Label>
+          </LinkButton>
         ) : null}
       </View>
       {children}

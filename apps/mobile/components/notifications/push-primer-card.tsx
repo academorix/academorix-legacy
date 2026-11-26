@@ -2,9 +2,10 @@ import { useNotificationPreferences } from "@academorix/api/react";
 import { router } from "expo-router";
 import { BellRing } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { useI18n } from "@/lib/i18n";
 import { primerDismissedRecently, push, type PushPermission } from "@/lib/push";
 
@@ -24,14 +25,17 @@ export function PushPrimerCard() {
   }, []);
   if (permission !== "undetermined" || dismissed || (prefs.data?.pushDevices ?? 0) > 0) return null;
   return (
-    <Pressable
+    <PressableScale
+      testID="notifications.pushPrimer"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.notifications.primer.a11y")}
       accessibilityHint={t("mobile.notifications.primer.hint")}
       onPress={() => router.push("/notifications/push")}
-      className="flex-row items-center gap-3 rounded-md border border-border bg-surface-secondary p-4"
+      className="min-h-14 flex-row items-center gap-3 rounded-lg border border-border bg-surface p-4"
     >
-      <Icon as={BellRing} size={22} />
+      <View className="size-10 items-center justify-center rounded-full bg-surface-secondary">
+        <Icon as={BellRing} size={20} />
+      </View>
       <View className="flex-1">
         <Text className="font-body-semibold text-sm text-foreground">
           {t("mobile.notifications.primer.title")}
@@ -43,6 +47,6 @@ export function PushPrimerCard() {
       <Text className="font-body-semibold text-sm text-link">
         {t("mobile.notifications.primer.turnOn")}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }

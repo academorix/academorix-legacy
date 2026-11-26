@@ -5,11 +5,13 @@ import {
   CATALOGUE_CURRENCIES,
   currencyExponent,
   offerPriceFor,
+  PRICE_BOOK_VERSIONS,
   priceBookVersionAt,
   quotedPeriodMinor,
   type AcademyPlanId,
   type CatalogueBook,
   type CatalogueCurrency,
+  type PriceBookVersion,
   type Prices,
 } from "@academorix/domain";
 
@@ -186,12 +188,18 @@ export function catalogueWire(
   meta: CatalogueMeta,
   placesLeft: Readonly<Record<string, number | null>>,
   at: Date = new Date(),
+  /** The price books billing charges from (`billingCatalogueAt`); the code's when not given. */
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): CatalogueWire {
   const A = amountsWire;
-  const bookVersion = priceBookVersionAt(at).version;
+  const bookVersion = priceBookVersionAt(at, versions).version;
   const yearlyOf = (plan: AcademyPlanId, c: CatalogueCurrency): number =>
-    quotedPeriodMinor({ book: "high", version: bookVersion, currency: c }, plan, "year") ??
-    book.plans[plan].monthly[c] * ANNUAL_MONTHS_CHARGED;
+    quotedPeriodMinor(
+      { book: "high", version: bookVersion, currency: c },
+      plan,
+      "year",
+      versions,
+    ) ?? book.plans[plan].monthly[c] * ANNUAL_MONTHS_CHARGED;
   const plans: PlanWire[] = ACADEMY_PLAN_IDS.map((id) => {
     const p = book.plans[id];
     return {

@@ -19,7 +19,7 @@ import { SidekickStage } from "./sidekick-client";
  *
  * Its words are the section's own copy (`lib/marketing/content/ai-sidekick-shell.ts`, Arabic on
  * `/ar`); each demo reads its own. The third trust line says where the AI answers come from (Anthropic's
- * models in the United States), never that data stays in the UAE (ACA-2253). Nothing here calls the AI
+ * models in the United States), never a UAE storage claim (ACA-2253). Nothing here calls the AI
  * service: every answer is scripted from invented data.
  */
 export function HomeAiSidekick({ section, site }: SectionProps<HomeAiSidekickSection>) {

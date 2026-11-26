@@ -36,6 +36,7 @@ import { HistoryScreen } from "./screens/history";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
+import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PricesScreen } from "./screens/prices";
@@ -67,6 +68,7 @@ const SCREENS: Record<string, ReactNode> = {
   dashboard: <DashboardScreen />,
   tenants: <TenantsScreen />,
   leads: <LeadsScreen />,
+  requirements: <RequirementsScreen />,
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,

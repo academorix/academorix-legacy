@@ -17,12 +17,17 @@ import {
 } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import { useLocalSearchParams } from "expo-router";
-import { Button, Description, Input, Label, TextField } from "heroui-native";
+import { Button, Description, Input, Label, Skeleton, TextField } from "heroui-native";
 import { Banknote, CreditCard, DoorOpen, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import {
+  resolveDeskPayer,
+  routeParam,
+  type PayerChoice,
+} from "@/components/front-desk/desk-payer-resolve";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -56,17 +61,35 @@ const STATUS_LABEL = {
 
 export default function DeskPaymentScreen() {
   const { t } = useI18n();
-  const params = useLocalSearchParams<{ payerUserId?: string; name?: string }>();
+  const params = useLocalSearchParams<{
+    payerUserId?: string | string[];
+    name?: string | string[];
+  }>();
   const policy = useSharedDesk();
   const payPerm = useCan("payments.record_desk");
   // Off in staging / production until the desk payment flow is signed off (capability flag).
   const paymentsOn = useFlag("frontDesk.mobilePayments");
   const allowed = paymentsOn && payPerm && deskActionAllowed(policy, "payments");
   const [search, setSearch] = useState("");
-  const [payer, setPayer] = useState<{ id: Id<"user">; name: string } | null>(
-    params.payerUserId ? { id: params.payerUserId as Id<"user">, name: params.name ?? "" } : null,
+  // The walk-in screen hands the payer over as route params. The id is checked against the server's own
+  // payer list (a link cannot put a made-up name on the card): while that runs the screen says so, and when
+  // the payer is not found it says that too, never a silent empty picker or a nameless card (M17).
+  const [picked, setPicked] = useState<PayerChoice | null | undefined>(undefined);
+  const routePayerId = routeParam(params.payerUserId);
+  const routeName = routeParam(params.name);
+  const payers = useAdminPayers(
+    routePayerId && picked === undefined
+      ? routeName
+        ? { q: routeName, limit: 100 }
+        : { limit: 500 }
+      : { q: search.trim() || undefined, limit: 20 },
   );
-  const payers = useAdminPayers({ q: search.trim() || undefined, limit: 20 });
+  const resolved = resolveDeskPayer({
+    routePayerId,
+    picked,
+    lookup: { data: payers.data, isError: payers.isError },
+  });
+  const payer = resolved.state === "selected" ? resolved.payer : null;
   if (!allowed)
     return (
       <Empty
@@ -98,21 +121,47 @@ export default function DeskPaymentScreen() {
               variant="secondary"
               accessibilityLabel={t("mobile.desk.payment.changePayer")}
               testID="desk.payment.changePayer"
-              onPress={() => setPayer(null)}
+              onPress={() => setPicked(null)}
             >
               <Button.Label className="font-body-semibold">
                 {t("mobile.desk.payment.changePayer")}
               </Button.Label>
             </Button>
           </View>
+        ) : resolved.state === "loading" ? (
+          <View
+            className="gap-3"
+            testID="desk.payment.payerLoading"
+            accessible
+            accessibilityLabel={t("mobile.desk.payment.payerLoading")}
+          >
+            <Skeleton className="h-16 rounded-lg" />
+          </View>
         ) : (
-          <PayerPicker
-            search={search}
-            onSearch={setSearch}
-            rows={payers.data ?? []}
-            loading={payers.isPending}
-            onPick={(p) => setPayer({ id: p.userId, name: p.name })}
-          />
+          <>
+            {resolved.state === "notice" ? (
+              <View
+                accessibilityRole="alert"
+                testID="desk.payment.payerNotice"
+                className="rounded-md border border-warning bg-warning-soft p-4"
+              >
+                <Text className="font-body text-sm text-warning-soft-foreground">
+                  {t(
+                    resolved.reason === "not-listed"
+                      ? "mobile.desk.payment.payerNotListed"
+                      : "mobile.desk.payment.payerLookupFailed",
+                  )}
+                </Text>
+              </View>
+            ) : null}
+            <PayerPicker
+              search={search}
+              onSearch={setSearch}
+              rows={payers.data ?? []}
+              loading={payers.isPending}
+              onPick={(p) => setPicked({ id: p.userId, name: p.name })}
+            />
+          </>
         )}
         {payer ? (
           <>

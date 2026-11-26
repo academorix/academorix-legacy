@@ -58,8 +58,9 @@ import {
  *               request's, gets the one refusal BEFORE Better Auth looks at the code, so it costs
  *               none of the five tries: someone who reads the mail elsewhere, or forwards it, can
  *               neither sign in with it nor burn it. Ten minutes, like the code; a newer request
- *               from any browser replaces both. The link is not bound: it can be opened on another
- *               device on purpose.
+ *               from any browser replaces both. The link of a browser request is bound to that
+ *               browser too (ACA-2233, one-time-link-browser.ts): opened elsewhere, its page says
+ *               so, and this code is the way to sign in from the tab that asked.
  *   accounts    the code signs in an EXISTING account only (`disableSignUp`): the link of a new
  *               address (sign-up) still creates its account, the code never does; a code for an
  *               address nobody holds answers the same "invalid" as a wrong one.

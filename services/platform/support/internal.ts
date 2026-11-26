@@ -249,22 +249,18 @@ export interface RosterChange {
 }
 
 /**
- * Who may change the roster: an Operator (outside a session) holding `roster`. The very first
- * operator is added with no caller at all (Encore's internal tooling, run by a human) and only
- * while the roster is empty — the bootstrap.
+ * Who may change the roster: an Operator (outside a session) holding `roster`. A request with NO caller is always
+ * refused (ACA-2142): the first operators come from the `OpsBootstrapOperators` secret (ops-bootstrap.ts, applied once on
+ * an empty roster), not from an unauthenticated route.
  */
 export async function assertRosterAuthority(): Promise<string | null> {
   const a = getAuthData();
+  if (!a)
+    throw coded.permissionDenied(
+      "support_roster_is_changed_by_operator",
+      "the roster is changed by an operator with roster",
+    );
   const orm = await getOrm();
-  if (!a) {
-    const n = await withGlobal(orm, (em) => em.count(OperatorRosterRow, {}));
-    if (n > 0)
-      throw coded.permissionDenied(
-        "support_roster_is_changed_by_operator",
-        "the roster is changed by an operator with roster",
-      );
-    return null;
-  }
   if (a.actingFor || a.operator !== true)
     throw coded.permissionDenied(
       "support_roster_is_changed_by_operator",

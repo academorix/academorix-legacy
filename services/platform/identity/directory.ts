@@ -45,6 +45,29 @@ export const userDirectory = api(
 );
 
 /*
+ * Internal (ACA-2142): the VERIFIED accounts behind up to 10 email addresses, for support's one-time operator bootstrap
+ * (support/ops-bootstrap.ts). An address with no account, or an account whose address was never verified, is simply absent
+ * (anyone could have registered an unverified account with someone else's address). Answers ids and names only; the
+ * caller never logs or stores the addresses.
+ */
+export const verifiedUsersByEmail = api(
+  { expose: false, method: "POST", path: "/internal/identity/verified-users-by-email" },
+  async (req: { emails: string[] }): Promise<{ users: { email: string; userId: string }[] }> =>
+    guard(async () => {
+      const emails = [
+        ...new Set(req.emails.map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@"))),
+      ].slice(0, 10);
+      if (emails.length === 0) return { users: [] };
+      const out: { email: string; userId: string }[] = [];
+      for await (const r of db.query<{ id: string; email: string }>`
+        SELECT id, lower(email) AS email FROM "user"
+         WHERE lower(email) = ANY(${emails}) AND "emailVerified" = true`)
+        out.push({ email: r.email, userId: toPublicId("user", r.id) });
+      return { users: out };
+    }),
+);
+
+/*
  * Internal (ops console, feedback #62): send a user's sign-up verification email again — the
  * "resend owner invite" of an academy whose owner never confirmed their address. The Support
  * Service gates the operator and audits it. A verified account answers `sent: false`.

@@ -764,3 +764,15 @@ export function ScreenPlaceholder({ title, description }: { title: string; descr
     </div>
   );
 }
+
+/** The spoken "opens in a new tab" note after a link that opens a new tab (screen readers only). */
+export function NewTabNote() {
+  const c = useWebsiteT(commonStrings);
+  return <span className="sr-only">({c("newTab")})</span>;
+}
+
+/** An icon-only link's accessible name with the new-tab words. */
+export function useNewTabLabel(): (name: string) => string {
+  const c = useWebsiteT(commonStrings);
+  return (name) => `${name} (${c("newTab")})`;
+}

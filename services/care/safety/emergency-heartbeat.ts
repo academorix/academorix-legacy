@@ -38,8 +38,12 @@ import { getOrm } from "./orm";
  */
 const betterStackHeartbeatEmergency = secret("BetterStackHeartbeatEmergency");
 
-/** How many alerts are stuck, across every academy. Throws when the database does not answer. */
-export async function stuckEmergencyHandoffs(): Promise<number> {
+/**
+ * How many alerts are stuck, across every academy. Throws when the database does not answer.
+ * `onlyTenant` narrows the count to one academy (tests, which share the database with other files
+ * writing alerts in parallel: ACA-2279); the heartbeat itself always counts every academy.
+ */
+export async function stuckEmergencyHandoffs(onlyTenant?: string): Promise<number> {
   return withGlobal(await getOrm(), async (em) => {
     await em.execute("select set_config('app.bypass_rls', 'on', true)");
     const rows = await em.execute<{ n: number }[]>(
@@ -48,8 +52,15 @@ export async function stuckEmergencyHandoffs(): Promise<number> {
           AND sent_at < now() - (? * interval '1 second')
           AND sent_at > now() - (? * interval '1 second')
           AND NOT (handoff_running > 0 AND handoff_gave_up_at IS NULL
-                   AND handoff_started_at > now() - (? * interval '1 second'))`,
-      [EMERGENCY_STUCK_MS / 1000, EMERGENCY_LOOKBACK_MS / 1000, STALE_ATTEMPT_MS / 1000],
+                   AND handoff_started_at > now() - (? * interval '1 second'))
+          AND (?::uuid IS NULL OR tenant_id = ?::uuid)`,
+      [
+        EMERGENCY_STUCK_MS / 1000,
+        EMERGENCY_LOOKBACK_MS / 1000,
+        STALE_ATTEMPT_MS / 1000,
+        onlyTenant ?? null,
+        onlyTenant ?? null,
+      ],
     );
     return rows[0]?.n ?? 0;
   });

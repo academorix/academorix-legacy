@@ -10,10 +10,12 @@
   /* the drop under a lifted card or a cut screen: soft ink on Paper, deep on Night (per scope, so a
      captured dark screen on a light page keeps its own) */
   :root,
-  .light {
+  .light,
+  [data-theme="light"] {
     --en-drop: color-mix(in oklch, var(--ink) 14%, transparent);
   }
-  .dark {
+  .dark,
+  [data-theme="dark"] {
     --en-drop: oklch(0 0 0 / 0.5);
   }
   .en-band,

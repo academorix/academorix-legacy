@@ -51,3 +51,16 @@ export function characterArt(
   const src2x = urls[characterFile(id, characterCropForSize(px * 2))];
   return src && src2x ? { src, src2x } : null;
 }
+
+/** The library character a stored athlete avatar names, or null (initials). */
+export function pickedCharacter(stored: { character?: string } | null): CharacterId | null {
+  const id = stored?.character;
+  return id !== undefined && (CHARACTER_IDS as readonly string[]).includes(id)
+    ? (id as CharacterId)
+    : null;
+}
+
+/** The write for a pick (AC-6): the character alone, or null to go back to initials. */
+export function characterWrite(id: CharacterId | null): { character: CharacterId } | null {
+  return id ? { character: id } : null;
+}

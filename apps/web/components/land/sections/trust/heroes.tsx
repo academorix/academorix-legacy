@@ -27,7 +27,7 @@ import type { SectionProps } from "../types";
 import { Flag, isFlagCode } from "./flag";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
-import { SceneLines } from "./map-drawing";
+import { SceneLines, scenePath } from "./map-drawing";
 import { ProviderName } from "./provider-name";
 
 /** A document action's variant as a button: the page's lime one, an outline, or a quiet one. */
@@ -398,16 +398,18 @@ export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
             <div aria-hidden="true" className="tr-hx-canvas" dir="ltr">
               <SceneLines
                 h={SCENE.h + 12}
-                helpers={SCENE.helpers.map((h, i) => ({
-                  x: SCENE.helpersX,
-                  y: h.top + (i === 2 ? 90 : h.h / 2),
-                  dashed: i === 2,
-                }))}
-                hub={{ x0: SCENE.hub.x, x1: SCENE.hub.x + SCENE.hub.w, y: hubY }}
-                readers={scene.readers.map((_, i) => ({
-                  x: SCENE.readers.w,
-                  y: SCENE.readers.top + i * SCENE.readers.step + SCENE.readers.h / 2,
-                }))}
+                lines={[
+                  ...scene.readers.map((_, i) => {
+                    const y = SCENE.readers.top + i * SCENE.readers.step + SCENE.readers.h / 2;
+                    const d = scenePath(SCENE.hub.x, hubY, SCENE.readers.w, y);
+                    return { k: `r${i}`, d, x: SCENE.readers.w, y };
+                  }),
+                  ...SCENE.helpers.map((g, i) => {
+                    const y = g.top + (i === 2 ? 90 : g.h / 2);
+                    const d = scenePath(SCENE.hub.x + SCENE.hub.w, hubY, SCENE.helpersX, y);
+                    return { k: `h${i}`, d, x: SCENE.helpersX, y, dashed: i === 2 };
+                  }),
+                ]}
                 w={SCENE.w}
               />
               <span className="ld-label tr-hx-col r">{scene.readersLabel}</span>

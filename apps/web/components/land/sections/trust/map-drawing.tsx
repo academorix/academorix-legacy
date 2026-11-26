@@ -5,6 +5,8 @@
  * only (`styles/land/trust.css`); geography, so it never mirrors. Decorative: the places are
  * buttons with names, and the list under the map says everything again.
  */
+import type { CSSProperties } from "react";
+
 import { MAP_H, MAP_W, arcPath, hasArc, type ResolvedPlace } from "./geo";
 import { DR_H, DR_LAND, DR_W } from "./dr-world";
 import { HOME_MS, PLACE_MS, arcArrive, arcStart, delay } from "./map-motion";
@@ -194,54 +196,65 @@ export function ResidencyDots({
   );
 }
 
+/** One line of the trust centre's scene, in the scene's own px (`scene-motion.tsx` measures it). */
+export interface SceneLine {
+  /** The card it joins (`r0` … readers, `h0` … helpers), the same key as the card's `data-k`. */
+  k: string;
+  /** From the hub's edge to the card's near edge: data flows outward. */
+  d: string;
+  /** Where it ends (the card's edge), for the end dot. */
+  x: number;
+  y: number;
+  /** Runs only when switched on (the Assistant): dashed. */
+  dashed?: boolean;
+}
+
+/** The path of one scene line: a soft S from the hub's edge (`x0`, `y0`) to a card's edge. */
+export const scenePath = (x0: number, y0: number, x1: number, y1: number) => {
+  const m = (x0 + x1) / 2;
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return `M${r(x0)} ${r(y0)}C${r(m)} ${r(y0)} ${r(m)} ${r(y1)} ${r(x1)} ${r(y1)}`;
+};
+
 /**
- * The lines of the trust centre's hero scene (board LandSecurity): from each reader's card to the
- * academy's data, and from the data to each helper's card (dashed where it runs only when the
- * Assistant is on). Coordinates are the scene's own px (`heroes.tsx`); decorative.
+ * The lines of the trust centre's hero scene (ACA-2317, board LandSecurity): from the academy's
+ * data to each reader's card and to each helper's card (dashed where it runs only when the
+ * Assistant is on), each ending in a dot. Coordinates are the scene's own px, measured from the
+ * cards in physical space, so the drawing follows the page's direction without mirroring.
+ * Decorative: the cards say everything, and the figure's caption describes the whole scene.
  */
 export function SceneLines({
   w,
   h,
-  hub,
-  readers,
-  helpers,
+  lines,
+  active,
 }: {
   w: number;
   h: number;
-  /** The hub's start edge, end edge and middle. */
-  hub: { x0: number; x1: number; y: number };
-  /** Each reader card's end edge and middle. */
-  readers: { x: number; y: number }[];
-  /** Each helper card's start edge and middle; `dashed` when it runs only when switched on. */
-  helpers: { x: number; y: number; dashed?: boolean }[];
+  lines: readonly SceneLine[];
+  /** The card in focus (hovered, focused or pinned): its line lights, the others step back. */
+  active?: string | null;
 }) {
   return (
     <svg
       aria-hidden="true"
       className="tr-lines"
       focusable="false"
-      height={h}
+      preserveAspectRatio="none"
       viewBox={`0 0 ${w} ${h}`}
-      width={w}
     >
-      {readers.map((r) => {
-        const m = (hub.x0 + r.x) / 2;
-        return (
-          <path key={`r${r.y}`} d={`M${hub.x0} ${hub.y}C${m} ${hub.y} ${m} ${r.y} ${r.x} ${r.y}`} />
-        );
-      })}
-      {helpers.map((r) => {
-        const m = (hub.x1 + r.x) / 2;
-        return (
-          <path
-            key={`h${r.y}`}
-            className={r.dashed ? "dash" : undefined}
-            d={`M${hub.x1} ${hub.y}C${m} ${hub.y} ${m} ${r.y} ${r.x} ${r.y}`}
-          />
-        );
-      })}
-      {[...readers, ...helpers].map((r) => (
-        <circle key={`c${r.x}-${r.y}`} className="tr-lines-end" cx={r.x} cy={r.y} r="3.5" />
+      {lines.map((l, i) => (
+        <g
+          key={l.k}
+          className="tr-ln-g"
+          data-k={l.k}
+          data-on={active === l.k ? "" : undefined}
+          style={{ "--i": i } as CSSProperties}
+        >
+          <path className={l.dashed ? "tr-ln dash" : "tr-ln"} d={l.d} />
+          <path className="tr-ln-hi" d={l.d} />
+          <circle className="tr-ln-end" cx={l.x} cy={l.y} r="4" />
+        </g>
       ))}
     </svg>
   );

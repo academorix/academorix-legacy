@@ -191,7 +191,8 @@ deploy_console() {
     return
   fi
   echo "== console: deploy"
-  (cd apps/console && vault pnpm exec wrangler deploy "${wrangler_env[@]}" ${var_api[@]+"${var_api[@]}"})
+  # prod has no --env (empty array): guard it, as below, or macOS bash 3.2 stops on "unbound variable".
+  (cd apps/console && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
 deploy_web() {

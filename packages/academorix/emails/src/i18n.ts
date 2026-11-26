@@ -1,7 +1,7 @@
 /**
- * Email languages: the fifteen of LANGUAGES-15.md. A template's copy table must have English; every other
- * language is optional and a missing one reads English (per table, never empty), so a language can be
- * filled template by template. `rtl` (see `isRtl`) turns the frame right-to-left for ar, ur and fa.
+ * Email languages: the fifteen of LANGUAGES-15.md. Every template's copy table is written in all fifteen
+ * (`FullCopy`, checked by the type), so no language falls back to English; an argument a sentence takes
+ * is the same one English takes. `rtl` (see `isRtl`) turns the frame right-to-left for ar, ur and fa.
  * Values that arrive in props (names, amounts, dates) are already formatted by the caller: templates
  * never format.
  */
@@ -54,7 +54,7 @@ export function emailLocale(tag: string | null | undefined): EmailLocale {
   return EMAIL_LOCALES.find((l) => l !== "zh-Hans" && l !== "pt-BR" && lower.startsWith(l)) ?? "en";
 }
 
-/** Copy for every language that has it; English is required and is what the others show until they exist. */
+/** Partial copy (English plus any others), kept for callers outside the templates; templates use `FullCopy`. */
 export type EmailCopy<T> = { en: T } & Partial<Record<EmailLocale, T>>;
 
 /** A table written in all fifteen languages: every template's copy is one, so none falls back to English. */

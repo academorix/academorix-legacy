@@ -140,6 +140,29 @@ Set in `envs/<env>.tfvars` by a one-line PR each (CI skips an environment with a
    and after `/approve` builds and pushes the image to `me-central1-docker.pkg.dev/academorix-prod/academorix-scan`
    and applies production.
 
+## 5a. Hard conditions of an apply (ACA-2149)
+
+`infra/gcp-app/scripts/ci.sh ready-apply <env>` runs before the production apply (the `ready` step of
+`apply-production`) and refuses with every reason at once. Staging applies, plans and drift checks keep
+the plain `ready` check, so a pull request still shows its plan while a production apply is held; the
+two "Both" rows are repeated for staging by Terraform's variable validation, not by the shell.
+
+| Condition | Both | Production only |
+| --- | --- | --- |
+| `envs/<env>.tfvars` sets `care_files_bucket` and `encore_service_account` | yes | |
+| the bucket name contains `care-files` (the Encore-managed bucket) and is not the dry-run placeholder | yes | |
+| the Encore service account belongs to the environment's own project | yes | |
+| project is `academorix-prod`, region is `me-central1` (Doha) | | yes |
+| `scan_min_instances` is at least 1, `scan_max_instances` is not below it | | yes |
+| the repository variable `GCP_PRODUCTION_SCAN_APPLY_OK` is exactly `true` | | yes |
+
+The last row is the hold (Head of Engineering and CTO, 23 Nov): no production scanner apply until the
+CTO has written "CTO: ready" on the run or pull request, with the commit, the changes and the
+checks. Only the owner sets the variable, and only then. An agent never sets it. Unset, empty or any
+other value refuses the apply, and the approval step cannot lift it. Terraform repeats the project,
+region, account and image shape checks as variable validation, so a value that slips past the shell
+check still fails the plan.
+
 ## 6. Turning scanning on (a one-line follow-up piece)
 
 `services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace `null` with

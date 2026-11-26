@@ -31,18 +31,22 @@ const files = (dir: string): string[] =>
     return name.endsWith(".ts") && !name.includes(".test.") ? [path] : [];
   });
 
-/** The reasons written as a string in `new ApiError(code, message, details, "<reason>")`. */
+/**
+ * The reasons written as a string in `new ApiError(code, message, details, "<reason>")`.
+ *
+ * Cheap on purpose (item 32 of the red list: this scan timed out at 5 s on a loaded machine). It used
+ * to parse every source file with parent links, though only the files that contain `new ApiError`
+ * can hold a literal reason: a text test now skips the rest, and the parse keeps no parent links (the
+ * node's text is read from its source file instead). Same result.
+ */
 function literalReasons(): Map<string, string> {
   const found = new Map<string, string>();
   for (const file of files(src)) {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, "utf8"),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const text = readFileSync(file, "utf8");
+    if (!/\bnew\s+ApiError\b/.test(text)) continue;
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
     const visit = (node: ts.Node) => {
-      if (ts.isNewExpression(node) && node.expression.getText() === "ApiError") {
+      if (ts.isNewExpression(node) && node.expression.getText(source) === "ApiError") {
         const reason = node.arguments?.[3];
         if (reason && ts.isStringLiteral(reason)) found.set(reason.text, file);
       }

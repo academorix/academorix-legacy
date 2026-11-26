@@ -615,8 +615,8 @@ describe("website control", () => {
 
     // Intended behaviour (status-rule.ts): a chip whose add-on the code marks as not built can only be
     // Coming, and the endpoint answers failed_precondition/website_status_not_built. Owner decision
-    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one, so OWNER_LIVE_OVERRIDES takes each
-    // one out of the ceiling and no real chip is refused today. The refusal itself is proven on pure
+    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one and the price book says `live` for
+    // each (ACA-1542), so no real chip has a ceiling and none is refused today. The refusal itself is proven on pure
     // inputs in status-rule.test.ts ("a chip that stands for an add-on that is not on sale can only be
     // Coming"). Here: the endpoint follows the rule, so an owner-override chip accepts every status and
     // the status is put back to the seeded Live at the end.

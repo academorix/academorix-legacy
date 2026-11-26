@@ -1,4 +1,4 @@
-import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { newPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
@@ -188,6 +188,7 @@ export const listTickets = api(
         // Owners / admins see the academy's tickets; everyone else only their own.
         if (!seesAcademyGrants(a)) where.userId = a.userID;
         if (req.status) where.status = req.status;
+        if (req.academy) where.tenantId = req.academy;
         if (before) where.updatedAt = { $lt: before };
         return em.find(SupportTicketRow, where, {
           orderBy: { updatedAt: "desc" },
@@ -345,6 +346,11 @@ export const operatorTickets = api(
   { expose: true, auth: true, method: "GET", path: "/support/operator/tickets" },
   async (req: {
     status?: Query<string>;
+    /**
+     * One academy's tickets only (`ten_…`): the Ops workbench reads them all, page by page. A
+     * target the operator names, never the caller's own academy (that comes from the session).
+     */
+    academy?: Query<string>;
     cursor?: Query<string>;
     limit?: Query<number>;
   }): Promise<{ items: OperatorTicketWire[]; nextCursor: string | null }> =>
@@ -352,11 +358,14 @@ export const operatorTickets = api(
       const a = await requireSupportOperator();
       if (req.status && !isTicketStatus(req.status))
         throw coded.invalidArgument("support_unknown_status", "unknown status");
+      if (req.academy && !tryFromPublicId("tenant", req.academy))
+        throw coded.invalidArgument("support_invalid_tenant", "invalid academy id");
       const limit = Math.max(1, Math.min(LIST_MAX, req.limit ?? 50));
       const before = parseCursor(req.cursor);
       const rows = await withPrivileged((em) => {
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
+        if (req.academy) where.tenantId = req.academy;
         if (before) where.updatedAt = { $lt: before };
         return em.find(SupportTicketRow, where, {
           orderBy: { updatedAt: "desc" },

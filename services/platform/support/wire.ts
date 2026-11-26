@@ -43,6 +43,29 @@ export interface SupportActivityEntryWire {
   redacted: boolean;
 }
 
+/** One request support served in an academy (the Ops workbench's request log, ACA-2445). */
+export interface OperatorRequestLogEntryWire {
+  id: string;
+  at: string;
+  /** Null while the request is still running (or it never finished). */
+  endedAt: string | null;
+  method: string;
+  service: string;
+  /** The route without its query; a special-category route shows only its service. */
+  route: string;
+  /** `ok`, `error:<code>`, `refused:financial`; null when unfinished. */
+  outcome: string | null;
+  redacted: boolean;
+  sessionId: string;
+  grantId: string;
+}
+
+export interface OperatorRequestLogWire {
+  /** Newest first. */
+  entries: OperatorRequestLogEntryWire[];
+  nextCursor: string | null;
+}
+
 export interface SupportActivityWire {
   grant: SupportGrantWire;
   sessions: {

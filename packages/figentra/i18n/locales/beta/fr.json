@@ -22057,8 +22057,6 @@
   "ops.workbench.events": "Envois et tâches de fond",
   "ops.workbench.openJobs": "Ouvrir Tâches et crons",
   "ops.workbench.tickets": "Demandes de support",
-  "ops.workbench.ticketsNote": "Parmi les {count} demandes les plus récentes du support. Codes et version de l’application seulement : le texte reste dans la boîte de support.",
-  "ops.workbench.ticketsEmpty": "Aucune demande de cette académie parmi les plus récentes.",
   "ops.workbench.col.surface": "Surface",
   "ops.workbench.col.appVersion": "Version de l’application",
   "ops.workbench.col.locale": "Langue",

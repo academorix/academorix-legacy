@@ -60,6 +60,7 @@ import {
   pricingQuoteOf,
   type AcademyPlanWire,
 } from "./plans";
+import { endAddOnsOffPlan } from "./add-on-downgrade";
 import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
@@ -429,6 +430,8 @@ export const subscribeAcademyPlan = api(
               applySubscription(em, sub, { plan, interval, eventAt: null }),
             );
             await repin();
+            // P21: held add-ons the new plan does not sell end with the paid period (or their year).
+            await endAddOnsOffPlan(a.tenantID, plan, sub.currentPeriodEnd);
           } else {
             const customerRef =
               row?.customer_ref ??
@@ -778,6 +781,8 @@ export async function handleBillingWebhook(
       change,
       root: root[0]?.path ?? "root",
       status: sub.status,
+      plan: isSelfServePlan(plan) ? plan : null,
+      periodEnd: sub.currentPeriodEnd,
     };
   });
   if (typeof res === "string") return { status: 200, outcome: res };
@@ -795,6 +800,9 @@ export async function handleBillingWebhook(
       subscriptionRef: obj.id,
       eventId: event.id,
     });
+  // P21: a plan changed in Stripe's portal ends the held add-ons it does not sell (idempotent).
+  if ("plan" in res && res.plan && res.status && LIVE.has(res.status))
+    await endAddOnsOffPlan(tenantId, res.plan, res.periodEnd);
   if (res.change && "root" in res) {
     const input: AuditInput = {
       action: "plan.changed",

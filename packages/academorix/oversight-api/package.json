@@ -28,6 +28,11 @@
       "types": "./dist/approvals/index.d.mts",
       "default": "./dist/approvals/index.mjs"
     },
+    "./device-vault": {
+      "academorix-source": "./src/device-vault/index.ts",
+      "types": "./dist/device-vault/index.d.mts",
+      "default": "./dist/device-vault/index.mjs"
+    },
     "./privacy": {
       "academorix-source": "./src/privacy/index.ts",
       "types": "./dist/privacy/index.d.mts",

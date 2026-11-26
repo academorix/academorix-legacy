@@ -545,17 +545,8 @@ describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => 
   const oldGets = (seen: { url: string; method: string }[]) =>
     seen.filter((r) => r.method === "GET" && r.url.includes("/magic-link/verify"));
 
-  it("an API without the confirm route (404) gets exactly one GET of the old verify URL (ACA-2234 removes it)", async () => {
-    const { id, seen } = withConfirmStatus(404);
-    await id.verifyMagicLink({ token: "magic-404" }).catch(() => undefined);
-    expect(seen.filter((r) => r.url.includes("/links/confirm"))).toHaveLength(1);
-    const gets = oldGets(seen);
-    expect(gets).toHaveLength(1);
-    expect(gets[0]!.url).toBe("https://api.test/auth/magic-link/verify?token=magic-404");
-  });
-
-  it.each([200, 400, 401, 403, 405, 500])(
-    "a confirm answering %i never falls back to a GET",
+  it.each([200, 400, 401, 403, 404, 405, 500])(
+    "a confirm answering %i never falls back to a GET (ACA-2234: the client only POSTs)",
     async (status) => {
       const { id, seen } = withConfirmStatus(status);
       await id.verifyMagicLink({ token: "magic-x" }).catch(() => undefined);

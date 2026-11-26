@@ -469,6 +469,15 @@ function PayoutList({ payouts }: { payouts: ReturnType<typeof useConnectPayouts>
         value: (p) => p.createdAt,
         cell: (p) => formatDate(p.createdAt),
       },
+      {
+        // M5 (R1-35): the bank's own reference; empty where the bank returns none.
+        id: "bankReference",
+        header: t("console.money.r135.payouts.col.bankReference"),
+        defaultHidden: true,
+        value: (p) => p.bankReference ?? "",
+        cell: (p) =>
+          p.bankReference ? <span className="type-data">{p.bankReference}</span> : null,
+      },
     ],
     [t],
   );
@@ -576,6 +585,17 @@ function PayoutDetail({ id }: { id: string | undefined }) {
             { label: t("console.money.r117.drawer.arrives"), value: formatDate(p.arrivalDate) },
             { label: t("console.money.r117.drawer.created"), value: formatDate(p.createdAt) },
             { label: t("console.money.r117.drawer.reference"), value: p.id, wide: true },
+            {
+              label: t("console.money.r135.drawer.bankReference"),
+              value: p.bankReference ? (
+                <span className="type-data">{p.bankReference}</span>
+              ) : (
+                <span className="text-muted">
+                  {t("console.money.r135.drawer.bankReferenceNone")}
+                </span>
+              ),
+              wide: true,
+            },
           ]}
         />
         <ExternalLink href={`${STRIPE_DASHBOARD}/payouts/${encodeURIComponent(p.id)}`}>

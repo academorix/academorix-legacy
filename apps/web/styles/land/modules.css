@@ -34,7 +34,7 @@
 
   /* ── anchors land under the header and the 56 px product bar ─────────────────────────────────── */
   .mod-anchor {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
 
   /* ── small parts ─────────────────────────────────────────────────────────────────────────────── */
@@ -145,7 +145,7 @@
     /* the product bar (56 px) sits in the top padding, as on the board */
     padding: calc(56px + 56px) var(--ld-gutter) 0;
     background: var(--background);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .mod-hero-t {
     display: flex;

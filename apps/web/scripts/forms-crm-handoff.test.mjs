@@ -152,3 +152,30 @@ test("the contact message and the newsletter sign-up never reach the backend or 
   assert.equal(await persistLead("contact", contact, crypto.randomUUID(), "unknown", "en"), false);
   assert.equal(calls.length, 0);
 });
+
+test("the Oversight briefing request is email only: never the backend, never the CRM", async () => {
+  const request = {
+    name: "Huda Al Mansoori",
+    email: "huda@authority.example",
+    organization: "Sports Authority",
+    role: "licensing",
+    scope: "one-office",
+    message: "We would like a briefing.",
+    consent: true,
+  };
+  assert.equal(CRM_FORMS.includes("oversight"), false);
+  assert.equal(backendLead("oversight", request), null);
+  const calls = [];
+  globalThis.fetch = async (...a) => (calls.push(a), new Response("{}"));
+  process.env.ACADEMORIX_API_URL = "https://api.example.test";
+  process.env.ACADEMORIX_APP_ENV = "staging";
+  process.env.CRM_HANDOFF = "on";
+  process.env.EDGE_WORKER_SHARED_SECRET = "x".repeat(40);
+  await handOffLead("oversight", request, crypto.randomUUID(), "unknown", "en");
+  const { persistLead } = await import("../lib/forms/persist.ts");
+  assert.equal(
+    await persistLead("oversight", request, crypto.randomUUID(), "unknown", "en"),
+    false,
+  );
+  assert.equal(calls.length, 0, "nothing of an official's request leaves for the backend");
+});

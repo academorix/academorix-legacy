@@ -19,6 +19,8 @@ export type SwitchRowProps = {
   locked?: boolean;
   /** What the screen reader says for the switch. */
   accessibilityLabel: string;
+  /** A hint the screen reader adds after the switch's label. */
+  accessibilityHint?: string;
   /** Test id of the row. */
   testID?: string;
   /** Test id of the switch. */
@@ -66,6 +68,7 @@ export function SwitchRow({
   disabled,
   locked,
   accessibilityLabel,
+  accessibilityHint,
   testID,
   switchTestID,
   children,
@@ -88,6 +91,7 @@ export function SwitchRow({
     hasRowLabel: rowAccessibilityLabel !== undefined,
   });
   const hasDescription = description !== undefined && description !== null && description !== false;
+  const hasChildren = children !== undefined && children !== null && children !== false;
   const control = locked ? (
     <Icon as={Lock} size={16} color="muted" />
   ) : trailing !== undefined ? (
@@ -99,16 +103,17 @@ export function SwitchRow({
       isDisabled={s.switchDisabled}
       onSelectedChange={onSelectedChange}
       accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
     />
   );
 
   if (variant === "plain") {
     return (
       <View className={`flex-row items-center justify-between gap-3 ${className}`} testID={testID}>
-        {hasDescription ? (
+        {hasDescription || hasChildren ? (
           <View className="flex-1">
             <Text className={titleClassName}>{title}</Text>
-            <Text className={descriptionClassName}>{description}</Text>
+            {hasDescription ? <Text className={descriptionClassName}>{description}</Text> : null}
             {children}
           </View>
         ) : (

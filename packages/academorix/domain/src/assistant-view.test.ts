@@ -8,7 +8,9 @@ import {
   assistantToolKey,
   groupAssistantBlocks,
   isSafeAssistantRecordId,
+  ASSISTANT_SENSITIVE_STEMS_AR,
   isSensitiveAssistantKey,
+  normaliseArabic,
   isSensitiveAssistantText,
 } from "./assistant-view";
 
@@ -187,5 +189,260 @@ describe("sensitive words", () => {
     expect(isSensitiveAssistantText("clearances")).toBe(true);
     expect(isSensitiveAssistantText("welfares")).toBe(true);
     expect(isSensitiveAssistantText("incidents")).toBe(true);
+  });
+});
+
+describe("the refusal list reads Arabic too (lead F68)", () => {
+  const sensitive = [
+    "تقرير طبي لللاعب", // a medical report
+    "الحالة الصحية", // the health condition
+    "إصابة في الركبة", // a knee injury
+    "وبالإصابات", // with prefixes
+    "بلاغ حماية الطفل", // a child-protection report
+    "ملاحظات عن السلامة", // notes on safety
+    "تَشْخِيص", // with diacritics
+    "حساسيّة", // allergy, shadda
+    "حساسیت", // Persian spelling
+    "ﻋﻼج", // presentation forms
+    "ـطـبـي", // with tatweel
+  ];
+  const fine = ["عمر", "أحمد العلي", "فاطمة", "جدول التمرين", "موعد المباراة", "Omar Ali"];
+
+  it("refuses Arabic medical and safeguarding talk, however it is spelled", () => {
+    for (const text of sensitive) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("reads presentation forms (they only become letters after normalising), even with no base letter", () => {
+    // "طبي" and "حساسية" written entirely in presentation forms (U+FB50 to U+FEFF), no base letter.
+    const medical = "\uFEC1\uFE8F\uFEF1";
+    const allergy = "\uFEA1\uFEB1\uFE8D\uFEB1\uFEF1\uFE93";
+    for (const text of [medical, allergy]) {
+      expect(/[\u0600-\u06FF\u0750-\u077F]/.test(text), text).toBe(false);
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("covers the case, concern, medical and welfare nouns the first list missed", () => {
+    for (const text of [
+      "قضية الطفل", // a case
+      "قضايا مفتوحة", // cases
+      "لدينا مخاوف", // we have concerns
+      "قلقنا على اللاعب", // our concern
+      "واقعة في الملعب", // an incident
+      "نُقل إلى المستشفى", // taken to hospital
+      "موعد العيادة", // the clinic
+      "إسعاف أولي", // first aid
+      "ارتجاج", // concussion
+      "لقاح الحصبة", // measles vaccine
+      "رفاهية اللاعبين", // players' welfare
+      "العافية", // wellbeing
+      "جراحة الركبة", // knee surgery
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+    }
+  });
+
+  it("matches a feminine-ending word that takes a suffix (teh instead of the ending)", () => {
+    for (const text of ["سلامتك", "حالتي", "صحتها", "إصابتهم", "حمايتنا", "رعايتكم"]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("refuses the plurals: the sound -at plurals and the broken ones (lead Z3b)", () => {
+    const plurals = [
+      "حالات", // cases
+      "حوادث", // incidents
+      "أمراض", // illnesses
+      "أطباء", // doctors
+      "جروح", // wounds
+      "شكاوى", // complaints
+      "وقائع", // incidents
+      "عقاقير", // drugs
+      "عيادات", // clinics
+      "جراحات", // surgeries
+      "أعراض", // symptoms
+      "مصابين", // injured people
+      "كسور", // fractures
+      "مستشفيات", // hospitals
+      "إصابات", // injuries
+      "أدوية", // medicines
+    ];
+    for (const text of plurals) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+      // Also with a prefix (and, "وال"), as they appear in a sentence.
+      expect(isSensitiveAssistantText(`عن ${"وال" + text}`), text).toBe(true);
+    }
+  });
+
+  it("every stem that ends in the feminine ending also matches its -at plural", () => {
+    for (const stem of ASSISTANT_SENSITIVE_STEMS_AR) {
+      if (!stem.endsWith("\u0647")) continue;
+      const plural = `${stem.slice(0, -1)}\u0627\u062A`;
+      expect(isSensitiveAssistantText(plural), plural).toBe(true);
+    }
+  });
+
+  it("reads through zero-width and bidi marks inside a word (follow-up 3)", () => {
+    for (const text of [
+      "ح\u200Cساسي",
+      "إصا\u200Fبة",
+      "ط\u200Dبي",
+      "ط\u061Cبي",
+      "\u200Fعلاج\u200F",
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+      expect(isSensitiveAssistantKey(text), text).toBe(true);
+    }
+  });
+
+  it("reads Persian and the Arabic gaps (follow-ups 2 and 6)", () => {
+    for (const text of [
+      "گزارش پزشکی", // medical report
+      "آسیب دیدگی", // injury
+      "درمان", // treatment
+      "بیماری‌ها", // illnesses (ZWNJ)
+      "سلامت", // health
+      "بیمارستان", // hospital
+      "داروها", // medicines
+      "اورژانس", // emergency
+      "طوارئ", // emergency
+      "كسر في الساق", // a fracture
+      "ارتجاج", // concussion
+      "تنمر", // bullying
+      "مستشفى", // hospital
+      "طبيب الفريق", // the team doctor
+      "ممرضة", // nurse
+      "الدواء", // the medicine
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+    }
+  });
+
+  it("free text matches on words: ordinary words that contain a stem pass (follow-ups 4 and 5)", () => {
+    for (const text of [
+      "تطبيق", // app
+      "دوام", // working hours
+      "محادثة", // conversation
+      "صحيح", // correct
+      "طبيعة", // nature
+      "طبيعي", // natural
+      "أصابع", // fingers
+      "تطبيق الجدول", // the schedule app
+      "عمر أحمد", // names
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(false);
+    }
+  });
+
+  it("free text still refuses real words with ordinary prefixes and suffixes", () => {
+    for (const text of [
+      "الطبية",
+      "وبالإصابات",
+      "حالاتهم",
+      "للطبيب",
+      "بالمستشفى",
+      "وسلامتهم",
+      "رعايتك",
+    ]) {
+      expect(isSensitiveAssistantText(text), text).toBe(true);
+    }
+  });
+
+  it("a plural and then a pronoun is one word: their injuries, her reports, their cases (check-4)", () => {
+    const forms: Record<string, string[]> = {
+      injury: ["إصابات", "إصابتهم", "إصاباتهم", "إصاباتها", "الإصاباتهم", "وإصاباتنا"],
+      report: ["بلاغات", "بلاغتهم", "بلاغاتهم", "بلاغاتها", "ببلاغاتكم"],
+      case: ["حالات", "حالتهم", "حالاتهم", "حالاتها", "حالاتنا"],
+    };
+    for (const [, words] of Object.entries(forms))
+      for (const w of words) {
+        expect(isSensitiveAssistantText(w), w).toBe(true);
+        expect(isSensitiveAssistantText(`عن ${w} اليوم`), w).toBe(true);
+        expect(isSensitiveAssistantText(`${w}.`), w).toBe(true);
+        expect(isSensitiveAssistantText(`ل${w}`), w).toBe(true);
+      }
+  });
+
+  it("the plural-plus-pronoun suffix does not turn the promised ordinary words into refusals", () => {
+    for (const w of ["تطبيق", "دوام", "محادثة", "صحيح", "طبيعة", "أصابع"])
+      expect(isSensitiveAssistantText(`عن ${w} اليوم`), w).toBe(false);
+  });
+
+  it("patient, disorder, injured (a person) and the Persian plural and safety are refused (check-4 coverage)", () => {
+    for (const w of ["مريض", "مريضه", "اضطراب", "اضطرابات", "مصدوم", "بیماران", "بیمار", "ایمنی"]) {
+      expect(isSensitiveAssistantText(w), w).toBe(true);
+      expect(isSensitiveAssistantText(`درباره ${w} امروز`), w).toBe(true);
+    }
+  });
+
+  it("a surname that is itself a listed word stays refused (the accepted cost, follow-up 4)", () => {
+    expect(isSensitiveAssistantText("محمد سلامة")).toBe(true);
+  });
+
+  it("keys stay broad: a stem anywhere in a key refuses it", () => {
+    expect(isSensitiveAssistantKey("تطبيق")).toBe(true);
+  });
+
+  it("lets ordinary Arabic names and schedule words through", () => {
+    for (const text of fine) {
+      expect(isSensitiveAssistantText(text), text).toBe(false);
+      expect(isSensitiveAssistantKey(text), text).toBe(false);
+    }
+  });
+
+  it("the stems are written already normalised, so every one matches itself", () => {
+    for (const stem of ASSISTANT_SENSITIVE_STEMS_AR) {
+      expect(normaliseArabic(stem), stem).toBe(stem);
+      expect(isSensitiveAssistantText(`عن ${stem} اليوم`), stem).toBe(true);
+    }
+  });
+
+  it("normalises hamza, maqsura, marbuta, Persian letters, marks and tatweel", () => {
+    expect(normaliseArabic("أإآ")).toBe("ااا");
+    expect(normaliseArabic("ىی")).toBe("يي");
+    expect(normaliseArabic("ة")).toBe("ه");
+    expect(normaliseArabic("ک")).toBe("ك");
+    expect(normaliseArabic("طِـبِّـي")).toBe("طبي");
+  });
+
+  it("the English behaviour is unchanged", () => {
+    expect(isSensitiveAssistantText("Omar – injury update")).toBe(true);
+    expect(isSensitiveAssistantText("Casey and Showcase")).toBe(false);
+  });
+
+  it("a long run of Arabic prefix letters cannot stall the gate (the pattern is bounded, check-2 must-fix)", () => {
+    const timed = (text: string) => {
+      const started = performance.now();
+      const hit = isSensitiveAssistantText(text);
+      return { hit, ms: performance.now() - started };
+    };
+    // Before the bound, 42 "ل" then a letter that does not match took about 39 seconds.
+    for (const run of [
+      "ل".repeat(42) + "x",
+      "ل".repeat(60) + "x",
+      "ول".repeat(40) + "ز",
+      "ب".repeat(500) + "ز",
+    ]) {
+      const { hit, ms } = timed(run);
+      expect(hit).toBe(false);
+      expect(ms, run.slice(0, 8)).toBeLessThan(50);
+    }
+    // A long ordinary Arabic text is read in linear time, and a listed word at its end is still found.
+    const long = "ذهبنا إلى الملعب اليوم ".repeat(1500);
+    const plain = timed(long);
+    expect(plain.hit).toBe(false);
+    expect(plain.ms).toBeLessThan(500);
+    expect(isSensitiveAssistantText(`${long} عن الإصابات`)).toBe(true);
+  });
+
+  it("two or three stacked prefixes still read as the word (the bound does not lose real forms)", () => {
+    for (const w of ["وبالإصابات", "وللطبيب", "فبالمستشفى", "والإصابة"])
+      expect(isSensitiveAssistantText(`عن ${w} اليوم`), w).toBe(true);
   });
 });

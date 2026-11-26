@@ -253,18 +253,22 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
       branch: string | undefined;
       model: VenueModel;
       links: Record<string, string>;
+      /** The venue's place on the map (the same coordinates as its branch in lib/seed/demo-world.ts). */
+      location: { lat: number; lng: number };
     }[] = [
       {
         venue: "Downtown Sports Park",
         branch: branchOf("Downtown Sports Park"),
         model: downtownShape,
         links: { "pitch-1": "pitch-1", "pitch-2": "pitch-2", "court-1": "court-t" },
+        location: { lat: 25.1795, lng: 55.2364 },
       },
       {
         venue: "Marina Aquatics Centre",
         branch: branchOf("Marina Aquatics Centre"),
         model: marinaShape,
         links: { "pool-25": "pool" },
+        location: { lat: 25.0784, lng: 55.1391 },
       },
     ];
     let published = 0;
@@ -281,9 +285,23 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
           name: plan.venue,
           branchScopeId: plan.branch,
           shared: false,
+          location: plan.location,
         },
         owner,
       );
+      // A venue made by an earlier run has no place on the map yet (Schedule → Map says "No locations to show").
+      if (!venue.location)
+        venue = await scheduling.saveResource(
+          {
+            idempotencyKey: ctx.key("ops-venue-location", plan.venue),
+            id: venue.id,
+            kind: "venue",
+            name: venue.name,
+            branchScopeId: plan.branch,
+            location: plan.location,
+          },
+          owner,
+        );
       const links: Record<string, string> = {};
       for (const [resourceKey, shapeId] of Object.entries(plan.links)) {
         const id = resourceIds.get(resourceKey);

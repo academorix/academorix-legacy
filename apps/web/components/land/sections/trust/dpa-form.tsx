@@ -120,7 +120,11 @@ export function DpaForm({
       focusFirst(form, server);
       return;
     }
+    // what was sent is kept only for the thank-you; the form itself starts empty again
     setDone(values);
+    setValues(EMPTY);
+    setErrors({});
+    setSubmitted(false);
     requestAnimationFrame(() => successRef.current?.focus());
   };
 

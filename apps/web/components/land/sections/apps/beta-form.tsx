@@ -205,7 +205,12 @@ function ChoiceForm({
       focusFirst(form, server);
       return;
     }
+    // what was sent is kept only for the thank-you; the form itself starts empty again (a later "notify me"
+    // press must not bring the sent name and address back)
     setDone(values);
+    setValues(EMPTY);
+    setErrors({});
+    setSubmitted(false);
     requestAnimationFrame(() => successRef.current?.focus());
   };
 

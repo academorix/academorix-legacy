@@ -3131,6 +3131,9 @@
   width: calc(100% + 4px);
 }
 @supports (animation-timeline: view()) {
+  .axl.axb:where(.lvb0) {
+    view-timeline: --fbf block;
+  }
   .axl.axb:where(.lvb0)
     .lm-sc:not(.lm-money)
     :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r) {

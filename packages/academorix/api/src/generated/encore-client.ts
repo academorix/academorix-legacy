@@ -40395,6 +40395,11 @@ export namespace support {
     }
 
     /**
+     * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
+     */
+    export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
+
+    /**
      * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
      * * country's own price book, or correct the pinned billing country. A reason is required and the
      * * action is audited in the academy's log.
@@ -41384,6 +41389,55 @@ export namespace support {
         at: string
     }
 
+    export interface OpsAssistSuggestionWire {
+        kind: AssistActionKind
+        academyId: string
+        /**
+         * `trial`: days to add (1–90).
+         */
+        days: number | null
+
+        /**
+         * `plan`: a listed plan id.
+         */
+        plan: string | null
+
+        /**
+         * `note`: the note text.
+         */
+        note: string | null
+
+        /**
+         * A draft reason the operator edits; the endpoint checks 10–500 characters on confirm.
+         */
+        reason: string
+    }
+
+    export interface OpsAssistantWire {
+        reply: string
+        suggestions: OpsAssistSuggestionWire[]
+        /**
+         * Suggestions dropped as not allowed for this operator, not valid or not sensible now.
+         */
+        dropped: number
+
+        /**
+         * False when the model's answer was unusable (the words are still shown, with no action).
+         */
+        parsed: boolean
+
+        /**
+         * The academy the suggestions apply to (the one chosen on the page), or null.
+         */
+        academy: {
+            id: string
+            name: string
+        } | null
+
+        model: string
+        aiGenerated: boolean
+    }
+
     export interface PersonRefWire {
         userId: string
         name: string
@@ -41766,6 +41820,7 @@ export namespace support {
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
             this.operatorAiSpend = this.operatorAiSpend.bind(this)
             this.operatorAnnouncement = this.operatorAnnouncement.bind(this)
+            this.operatorAssistant = this.operatorAssistant.bind(this)
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -42249,6 +42304,15 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/announcement`)
             return await resp.json() as AnnouncementWire
+        }
+
+        public async operatorAssistant(params: {
+    question: string
+    academyId?: string
+}): Promise<OpsAssistantWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/assistant`, JSON.stringify(params))
+            return await resp.json() as OpsAssistantWire
         }
 
         /**

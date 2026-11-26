@@ -183,6 +183,42 @@ export interface OperatorAcademyAiHealth {
   aiGenerated: boolean;
 }
 
+/** The Ops assistant (ACA-1048): the actions it may suggest (one operator endpoint each). */
+export type OperatorAssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live";
+
+/**
+ * One suggested operator action. Nothing has run: the page shows it as a confirm card and only
+ * the operator's press runs it, through the action's own endpoint (reason, roster capability,
+ * step-up, audit).
+ */
+export interface OperatorAssistSuggestion {
+  kind: OperatorAssistActionKind;
+  /** The academy the operator chose on the page (never one the model named). */
+  academyId: string;
+  /** `trial`: days to add (1–90); otherwise null. */
+  days: number | null;
+  /** `plan`: a listed plan id; otherwise null. */
+  plan: string | null;
+  /** `note`: the note text; otherwise null. */
+  note: string | null;
+  /** A draft reason the operator edits before confirming (10–500 characters on confirm). */
+  reason: string;
+}
+
+/** The Ops assistant's answer: a short reply and at most three suggestions. */
+export interface OperatorAssistantAnswer {
+  reply: string;
+  suggestions: OperatorAssistSuggestion[];
+  /** Suggestions dropped as not allowed for this operator, not valid or not sensible now. */
+  dropped: number;
+  /** False when the model's answer was unusable (the words are shown, with no action). */
+  parsed: boolean;
+  /** The academy the suggestions apply to, or null when none was chosen. */
+  academy: { id: string; name: string } | null;
+  model: string;
+  aiGenerated: boolean;
+}
+
 /**
  * Settings → AI's Sidekick meter (owner decision 2026-11-12): the academy's token-priced credits
  * this month. Whole credits, never money.
@@ -250,4 +286,12 @@ export interface AiCreditsApi {
   operatorTicketAiTriage(input: { id: string }): Promise<OperatorTicketTriage>;
   /** Platform operators: an AI summary of one academy's roll-up counts. */
   operatorAcademyAiHealth(input: { id: string }): Promise<OperatorAcademyAiHealth>;
+  /**
+   * Platform operators: ask the Ops assistant (ACA-1048). It only suggests actions the caller's
+   * roster capabilities cover, for the academy chosen (`academyId`); nothing runs here.
+   */
+  operatorAssistant(input: {
+    question: string;
+    academyId?: string;
+  }): Promise<OperatorAssistantAnswer>;
 }

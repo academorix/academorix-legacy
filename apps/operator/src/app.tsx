@@ -21,7 +21,7 @@ import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
-import { LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
+import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
@@ -270,7 +270,7 @@ function Shell() {
   const signedInNow = () => void qc.invalidateQueries();
   if (!session.data)
     // The sign-in email's button lands on /sign-in/link#t=… (`screens/sign-in-link.tsx`).
-    return pathname === LINK_PATH ? (
+    return isLinkPath(pathname) ? (
       <SignInLink end={end} fragment={linkFragment} onSignedIn={signedInNow} />
     ) : (
       <SignIn end={end} onSignedIn={signedInNow} />

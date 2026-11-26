@@ -9,7 +9,12 @@ import { useEffect, useRef, useState } from "react";
 import { CodeField } from "@/components/code-field";
 import { FactorTile } from "@/components/factor-tile";
 import { identity } from "@/lib/backend";
-import { autoPasskeyFallback, confirmCodeReady } from "@/lib/confirm";
+import {
+  autoPasskeyFallback,
+  confirmCodeReady,
+  currentSessionHandle,
+  retirePrevious,
+} from "@/lib/confirm";
 import { passkeysSupported } from "@/lib/enrol";
 import { useT } from "@/lib/i18n";
 import { cleanCode } from "@/lib/sign-in";
@@ -73,6 +78,18 @@ export function ConfirmFactor({
     await qc.invalidateQueries();
   };
 
+  // The session this page has now, read before any prompt (never in between a click and the
+  // prompt: a browser may want the click to be the last thing before it). A passkey assertion
+  // signs the page in again; the earlier session is then ended (`retirePrevious`).
+  const previousSession = useRef<Promise<string | null> | null>(null);
+  useEffect(() => {
+    if (!passkey || previousSession.current) return;
+    previousSession.current = identity
+      .listSessions()
+      .then(currentSessionHandle)
+      .catch(() => null);
+  }, [passkey]);
+
   /** One assertion with a passkey; `auto`: the prompt that opened by itself (fails quietly). */
   const confirmWithPasskey = (auto: boolean) =>
     guard.current.run(async () => {
@@ -80,8 +97,13 @@ export function ConfirmFactor({
       setError(null);
       try {
         const outcome = await identity.signInPasskey();
-        if (outcome.status === "signed_in") await done();
-        else setError(t("auth.signIn.error.generic"));
+        if (outcome.status === "signed_in") {
+          // Read before the prompt, so it is never the session the assertion just made.
+          await retirePrevious((await previousSession.current) ?? null, null, (handle) =>
+            identity.revokeSession(handle),
+          );
+          await done();
+        } else setError(t("auth.signIn.error.generic"));
       } catch (e) {
         if (auto) {
           if (autoPasskeyFallback(e) === "network") setError(t("auth.error.network"));

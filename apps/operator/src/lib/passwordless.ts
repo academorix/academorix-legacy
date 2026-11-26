@@ -70,6 +70,9 @@ export const LINK_PATH = "/sign-in/link";
 /** Where the page goes once the link's fragment is read: the plain sign-in address. */
 export const SIGN_IN_PATH = "/sign-in";
 
+/** The link page's address, with or without a trailing slash (`/sign-in/link/`). */
+export const isLinkPath = (pathname: string): boolean => pathname.replace(/\/+$/, "") === LINK_PATH;
+
 /**
  * Take the emailed link's fragment out of the address before anything else runs (ACA-2432): the
  * page loads, the session is read, and a failure there (an error screen) must not leave the token
@@ -80,7 +83,7 @@ export function takeLinkFragment(
   location: { pathname: string; hash: string },
   history: { state: unknown; replaceState(state: unknown, unused: string, url: string): void },
 ): string {
-  if (location.pathname !== LINK_PATH || !location.hash) return "";
+  if (!isLinkPath(location.pathname) || !location.hash) return "";
   const hash = location.hash;
   history.replaceState(history.state, "", LINK_PATH);
   return hash;

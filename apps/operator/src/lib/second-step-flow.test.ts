@@ -1,9 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { autoPasskeyFallback, gatePlanFor } from "./confirm.ts";
+import {
+  autoPasskeyFallback,
+  currentSessionHandle,
+  gatePlanFor,
+  retirePrevious,
+} from "./confirm.ts";
 import { enrolStart, tileState } from "./enrol.ts";
-import { LINK_PATH, linkPlan, takeLinkFragment } from "./passwordless.ts";
+import { isLinkPath, LINK_PATH, linkPlan, takeLinkFragment } from "./passwordless.ts";
 import { passkeyFallback } from "./sign-in.ts";
 
 /* ACA-2432: Ops sign-in, second-step set-up and the passkey prompt. */
@@ -79,4 +84,38 @@ test("the link's token leaves the address as the page loads, before the session 
   assert.equal(takeLinkFragment({ pathname: "/tenants", hash: `#t=${token}` }, history), "");
   assert.equal(takeLinkFragment({ pathname: LINK_PATH, hash: "" }, history), "");
   assert.deepEqual(calls, [LINK_PATH]);
+  // A trailing slash is the same page; the address becomes the plain link path.
+  assert.equal(
+    takeLinkFragment({ pathname: `${LINK_PATH}/`, hash: `#t=${token}` }, history),
+    `#t=${token}`,
+  );
+  assert.deepEqual(calls, [LINK_PATH, LINK_PATH]);
+  assert.equal(isLinkPath(`${LINK_PATH}//`), true);
+  assert.equal(isLinkPath("/sign-in/linked"), false);
+});
+
+test("after a passkey assertion the earlier session is ended, never anything else", async () => {
+  const list = [
+    { sessionId: "tok-other-device", current: false },
+    { sessionId: "tok-this-page", current: true },
+  ];
+  assert.equal(currentSessionHandle(list), "tok-this-page");
+  assert.equal(currentSessionHandle([]), null);
+  const revoked: string[] = [];
+  const revoke = async (h: string) => {
+    revoked.push(h);
+  };
+  assert.equal(await retirePrevious("tok-this-page", null, revoke), true);
+  assert.deepEqual(revoked, ["tok-this-page"]);
+  // Nothing read before the prompt, or the same session: nothing ended.
+  assert.equal(await retirePrevious(null, null, revoke), false);
+  assert.equal(await retirePrevious("tok-new", "tok-new", revoke), false);
+  assert.deepEqual(revoked, ["tok-this-page"]);
+  // A refusal changes nothing for the person (the old session still expires on its own).
+  assert.equal(
+    await retirePrevious("tok-gone", null, async () => {
+      throw new Error("not found");
+    }),
+    false,
+  );
 });

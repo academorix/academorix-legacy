@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
 /*
  * Google One Tap on web (Google Identity Services, FedCM). Only the PUBLIC OAuth client id is
@@ -35,11 +36,14 @@ export const ONE_TAP_HOST_ID = "google-one-tap-host";
 
 /**
  * The client script for the page's language (ACA-2098): Google words its prompt from `hl`, so an
- * Arabic page gets an Arabic prompt. Only the language part of the locale ("ar-AE" -> "ar").
+ * Arabic page gets an Arabic prompt. A region is kept ("pt-BR", "zh-TW"); anything else that is not
+ * a plain language tag loads the script without `hl`.
  */
 export function gsiSrc(locale: string | null | undefined): string {
-  const hl = (locale ?? "").split(/[-_]/)[0]?.toLowerCase() ?? "";
-  return /^[a-z]{2,3}$/.test(hl) ? `${SRC}?hl=${hl}` : SRC;
+  const m = /^([a-z]{2,3})(?:[-_]([a-z]{2}))?$/i.exec(locale ?? "");
+  if (!m) return SRC;
+  const hl = m[2] ? `${m[1]!.toLowerCase()}-${m[2].toUpperCase()}` : m[1]!.toLowerCase();
+  return `${SRC}?hl=${hl}`;
 }
 
 let loading: Promise<void> | null = null;
@@ -60,8 +64,12 @@ function loadGsi(src: string): Promise<void> {
     s.dataset.gsi = "";
     s.addEventListener("load", () => resolve());
     s.addEventListener("error", () => {
-      loading = null;
-      loadedSrc = null;
+      // Only the load still wanted clears the state: an old language's script failing late must
+      // not reset the one that replaced it.
+      if (loadedSrc === src) {
+        loading = null;
+        loadedSrc = null;
+      }
       reject(new Error("gsi"));
     });
     document.head.appendChild(s);
@@ -76,11 +84,17 @@ function loadGsi(src: string): Promise<void> {
  * prompt, in its own corner and its own language: no page can move or reword it.
  */
 export function GoogleOneTapHost() {
-  return createElement("div", {
-    id: ONE_TAP_HOST_ID,
-    className: "pointer-events-auto fixed end-4 top-16 z-50 max-w-[calc(100vw-2rem)]",
-    "data-testid": "google-one-tap-host",
-  });
+  // Portalled to <body>: the form column is its own stacking context (`isolate`), and from 1024 px
+  // the brand panel beside it would cover a host rendered inside it.
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    createElement("div", {
+      id: ONE_TAP_HOST_ID,
+      className: "pointer-events-auto fixed end-4 top-16 z-50 max-w-[calc(100vw-2rem)]",
+      "data-testid": "google-one-tap-host",
+    }),
+    document.body,
+  );
 }
 
 /** Shows One Tap while `enabled`; calls `onCredential` with Google's ID token. */

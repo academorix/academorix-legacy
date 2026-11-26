@@ -7,8 +7,9 @@ import { gsiSrc } from "./google-one-tap.ts";
 test("the One Tap script follows the page language", () => {
   assert.equal(gsiSrc("ar"), "https://accounts.google.com/gsi/client?hl=ar");
   assert.equal(gsiSrc("ru"), "https://accounts.google.com/gsi/client?hl=ru");
-  assert.equal(gsiSrc("en-AE"), "https://accounts.google.com/gsi/client?hl=en");
-  assert.equal(gsiSrc("ar_SA"), "https://accounts.google.com/gsi/client?hl=ar");
+  assert.equal(gsiSrc("en-AE"), "https://accounts.google.com/gsi/client?hl=en-AE");
+  assert.equal(gsiSrc("ar_sa"), "https://accounts.google.com/gsi/client?hl=ar-SA");
+  assert.equal(gsiSrc("pt-BR"), "https://accounts.google.com/gsi/client?hl=pt-BR");
 });
 
 test("an unknown or odd locale falls back to the plain script", () => {

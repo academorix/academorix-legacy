@@ -165,6 +165,40 @@ export interface IntegrationLogRow {
   tone: "ok" | "warn";
 }
 
+/**
+ * The provider's own Connectors page in the console, drawn beside the words when no board scene
+ * exists (ACA-2280): the console's Connectors copy, never a made-up figure.
+ */
+export interface IntegrationPreview {
+  /** Accessible name of the picture; `{name}` is the provider's name. */
+  label: string;
+  /** "Connectors": the category's name follows it. */
+  crumb: string;
+  /** The console's status word: "Connected", "Coming soon". */
+  state: string;
+  cards: { title: string; items: string[] }[];
+  /** "If you disconnect": what stops, what is kept; or the console's "Coming soon" note. */
+  foot?: { title: string; rows: { label: string; value: string }[] };
+  note?: string;
+}
+
+/** A small sample screen in the row under a provider's header (ACA-2280). */
+export interface IntegrationGalleryCard {
+  /** Accessible name of the picture. */
+  label: string;
+  /** The words under the picture. */
+  caption: string;
+  head: string;
+  sub?: string;
+  chip?: { label: string; tone: "ok" | "wait" | "warn" };
+  /** A large amount under the heading ("AED 310.00"). */
+  amount?: string;
+  rows?: { label: string; value: string }[];
+  note?: string;
+  /** Buttons drawn in the sample, the first one solid. */
+  buttons?: string[];
+}
+
 /** `integrationHero` — a provider page's header: who it is, what it does, the scene. */
 export interface IntegrationHeroSection extends SectionBase {
   _type: "integrationHero";
@@ -199,11 +233,17 @@ export interface IntegrationHeroSection extends SectionBase {
     /** The phone's version of the scene: the sync log as a list. */
     log?: { title: string; label: string; rows: IntegrationLogRow[] };
   };
+  /** Without a scene: the provider's Connectors page in the console. */
+  preview?: IntegrationPreview;
+  /** A row of small sample screens under the header, with its label. */
+  gallery?: { label: string; items: IntegrationGalleryCard[] };
 }
 
 /** `integrationBody` — a provider page's body: the reading column and the facts panel. */
 export interface IntegrationBodySection extends SectionBase {
   _type: "integrationBody";
+  /** The catalogue slug of the provider, for the summary card. */
+  provider?: string;
   title: string;
   paragraphs: { text: string; muted?: boolean }[];
   /** "What it does": short points. */
@@ -220,9 +260,20 @@ export interface IntegrationBodySection extends SectionBase {
   shot?: ProductShot;
   steps?: { title: string; items: { title: string; body: string }[] };
   faq?: { title: string; items: { q: string; a: string }[] };
-  /** The facts panel. */
+  /** What it costs: one card per plan, with a lede and a note (ACA-2280). */
+  pricing?: {
+    title: string;
+    lede: string;
+    plans: { label: string; value: string; body: string }[];
+    note?: string;
+  };
+  /** The facts panel: the summary card at the top, then the facts. */
   side: {
     label: string;
+    /** The summary card's price line ("Free · every plan"). */
+    price?: string;
+    /** A link under the actions ("How Academorix Pay works"). */
+    link?: LinkRef;
     facts: { label: string; value: string }[];
     primary: LinkRef;
     secondary?: LinkRef;

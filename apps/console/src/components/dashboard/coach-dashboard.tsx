@@ -9,7 +9,6 @@ import {
   useFixtures,
   useTestSessions,
 } from "@academorix/api/react";
-import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -21,8 +20,7 @@ import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
-import { moduleOn } from "@/lib/config";
-import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
+import { RaiseConcernAction } from "./safety/raise-concern-action";
 import { AttendanceRegisterDrawer } from "./schedule/attendance-register-drawer";
 import {
   BarsChart,
@@ -58,7 +56,6 @@ export function CoachDashboard() {
   const { me } = useConsoleSession();
   const { t } = useI18n();
   const [register, setRegister] = useState<EventSummary | null>(null);
-  const [raising, setRaising] = useState(false);
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -101,17 +98,7 @@ export function CoachDashboard() {
           <PageHeader
             actions={
               <>
-                {moduleOn("raiseConcern") ? (
-                  <Button
-                    className="min-h-11 sm:min-h-9"
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => setRaising(true)}
-                  >
-                    <ShieldExclamation aria-hidden className="size-4" />
-                    {t("console.studio.dashboard.raiseConcern")}
-                  </Button>
-                ) : null}
+                <RaiseConcernAction />
                 {customize}
               </>
             }
@@ -131,9 +118,6 @@ export function CoachDashboard() {
         <GetAppsCard />
       </DashboardStudio>
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
-      {moduleOn("raiseConcern") ? (
-        <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} />
-      ) : null}
     </>
   );
 }

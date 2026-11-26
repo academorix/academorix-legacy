@@ -6,6 +6,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
+import { linkContact } from "./contact-members";
 import { academyOf, phoneOf } from "./core";
 import { testOne, type TestSendResultWire } from "./marketing-bridge";
 import { getOrm } from "./orm";
@@ -54,15 +55,19 @@ export const testNotificationChannel = api(
           const phone = await phoneOf(a.tenantID, a.userID);
           if (!phone)
             return { channel, status: "skipped", note: "No mobile number on your profile" };
-          const { outcome } = await withTenant(await getOrm(), a, (em) =>
-            sendWhatsApp(em, {
+          const { outcome } = await withTenant(await getOrm(), a, async (em) => {
+            const r = await sendWhatsApp(em, {
               to: phone,
               text: BODY,
               academyName: academy.name,
               locale: academy.defaultLocale,
               callbackData: null,
-            }),
-          );
+            });
+            // No delivery row carries this number: the link lets the caller's erasure find the
+            // WhatsApp window it opens (ACA-2211).
+            await linkContact(em, "whatsapp", r.toHash, a.userID);
+            return r;
+          });
           return outcome.status === "sent"
             ? { channel, status: "sent", note: null }
             : {

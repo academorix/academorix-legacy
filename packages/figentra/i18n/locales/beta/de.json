@@ -744,6 +744,7 @@
   "mobile.ai.error.notFound": "Dieser Eintrag ist für Sie nicht verfügbar.",
   "mobile.ai.error.off": "Academorix AI ist für Ihre Akademie ausgeschaltet. Ein:e Inhaber:in oder Administrator:in kann sie im Assistenten der Konsole einschalten.",
   "mobile.ai.error.rate": "Gerade zu viele Anfragen. Warten Sie eine Minute und versuchen Sie es erneut.",
+  "mobile.ai.error.budget": "Diese Frage brauchte mehr Arbeit, als eine Antwort zulässt. Stellen Sie eine genauere Frage.",
   "mobile.ai.error.refused": "Bei dieser Anfrage kann Academorix AI nicht helfen.",
   "mobile.ai.error.unavailable": "Academorix AI ist gerade nicht verfügbar. Bitte versuchen Sie es später erneut.",
   "mobile.ai.feedback.down": "Nicht hilfreich",

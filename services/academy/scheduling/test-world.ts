@@ -452,3 +452,22 @@ export async function copySessions(
     );
   });
 }
+
+/**
+ * Puts a session's clock at `startsAt` / `endsAt` straight in scheduling's table: a session that
+ * has already started, or has ended, which the API rightly never creates. Tests only.
+ */
+export async function setSessionTimes(
+  w: OpsWorld,
+  eventId: string,
+  startsAt: Date,
+  endsAt: Date,
+): Promise<void> {
+  await withTenant(await getOrm(), w.owner, async (em) => {
+    await em.execute(`UPDATE events SET starts_at = ?, ends_at = ? WHERE id = ?`, [
+      startsAt.toISOString(),
+      endsAt.toISOString(),
+      fromPublicId("event", eventId),
+    ]);
+  });
+}

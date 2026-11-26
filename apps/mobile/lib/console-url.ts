@@ -87,3 +87,14 @@ export function consoleLink(target: ConsoleTarget, workspaceSlug: string): strin
   u.searchParams.set("workspace", workspaceSlug);
   return u.toString();
 }
+
+/**
+ * The console's self-serve sign-up (`apps/console/src/app/router.tsx`, path `sign-up`): "Create
+ * your academy" on the welcome and sign-in screens opens it in the in-app browser until a native
+ * onboarding exists. Built from the same origin as every other console link, never a fixed host.
+ */
+export const CONSOLE_SIGNUP_PATH = "/sign-up";
+
+export function consoleSignupUrl(): string | null {
+  return consoleUrl(CONSOLE_SIGNUP_PATH);
+}

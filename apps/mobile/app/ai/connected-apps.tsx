@@ -2,13 +2,23 @@ import type { ConnectorGrant } from "@academorix/api";
 import { useConnectorGrants, useRevokeConnectorGrant } from "@academorix/api/react";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Button } from "heroui-native";
+import { Plug } from "lucide-react-native";
 import { Alert, RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { AiMark } from "@/components/ui/ai-mark";
-import { Title } from "@/components/ui/typography";
+import { AiPoster } from "@/components/ai/ai-poster";
+import { NeedsConnection } from "@/components/ai/read-failed";
+import { toastFailure } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
+import { QueryPending } from "@/components/ui/screen";
+import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { formatDate, relativeFromNow } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
@@ -36,23 +46,33 @@ export default function ConnectedAppsSheet() {
         <RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />
       }
     >
-      <View className="flex-row items-center gap-2">
-        <AiMark size={22} />
-        <Title>{t(key("appsTitle"))}</Title>
-      </View>
-      <Text className="font-body text-sm text-muted">{t(key("appsIntro"))}</Text>
-      {q.isError ? (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-danger">
-          {t(key("loadError"))}
-        </Text>
-      ) : !q.data ? (
-        <Text accessibilityLiveRegion="polite" className="font-body text-sm text-muted">
-          {t("mobile.ai.settings.loading")}
-        </Text>
+      <AiPoster
+        index={0}
+        testID="ai-apps-poster"
+        eyebrow={t("mobile.ai.name")}
+        title={t(key("appsTitle"))}
+        body={t(key("appsIntro"))}
+      />
+      {!q.data ? (
+        // Loading, offline or failed: the shared state names what did not load and offers Try again.
+        <QueryPending query={q} rows={2} title={t("mobile.queryState.title.connectedApps")} />
       ) : grants.length ? (
-        grants.map((g) => <GrantCard key={g.id} grant={g} />)
+        <>
+          <Eyebrow>{t(key("appsCount"), { count: grants.length })}</Eyebrow>
+          {grants.map((g, i) => (
+            <Rise key={g.id} index={1 + i}>
+              <GrantCard grant={g} />
+            </Rise>
+          ))}
+        </>
       ) : (
-        <Text className="font-body text-sm text-muted">{t(key("appsEmpty"))}</Text>
+        <Empty
+          compact
+          icon={Plug}
+          testID="ai-apps-empty"
+          title={t(key("appsEmpty"))}
+          description={t("mobile.ai.state.connectedAppsEmptyBody")}
+        />
       )}
     </ScrollView>
   );
@@ -62,6 +82,7 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const revoke = useRevokeConnectorGrant();
+  const online = useIsOnline();
   const name = grant.clientName;
 
   const confirm = () => {
@@ -77,22 +98,22 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
               void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
               toast.show({ variant: "success", label: t(key("revoked")) });
             },
-            onError: (e) => {
-              void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-              toast.show({
-                variant: "danger",
-                label: t("mobile.ai.settings.saveFailed"),
-                ...(e instanceof Error ? { description: e.message } : {}),
-              });
-            },
+            onError: (e) => toastFailure(toast, t("mobile.ai.settings.saveFailed"), e),
           }),
       },
     ]);
   };
 
   return (
-    <View className="gap-2 rounded-2xl bg-surface px-4 py-4">
-      <Text className="font-heading-semibold text-base text-foreground">{name}</Text>
+    <View testID={`ai-grant-${grant.id}`} className="gap-2 rounded-2xl bg-surface px-4 py-4">
+      <View className="flex-row items-center gap-3">
+        <View className="size-10 items-center justify-center rounded-xl bg-surface-secondary">
+          <Icon as={Plug} size={20} color="muted" />
+        </View>
+        <Text className="flex-1 font-heading-semibold text-base text-foreground">
+          {memberText(name)}
+        </Text>
+      </View>
       {grant.scopes.map((s) => (
         <Text key={s} className="font-body text-sm text-foreground">
           {`• ${t(key(`scope.${s}`))}`}
@@ -107,15 +128,18 @@ function GrantCard({ grant }: { grant: ConnectorGrant }) {
           : t(key("neverUsed"))}
       </Text>
       <Button
-        variant="danger"
+        variant="danger-soft"
         size="sm"
-        className="mt-1 self-start"
-        isDisabled={revoke.isPending}
+        className="mt-1 min-h-11 self-start"
+        isDisabled={revoke.isPending || !online}
         accessibilityLabel={t(key("revokeA11y"), { name })}
+        testID={`ai-grant-revoke-${grant.id}`}
         onPress={confirm}
       >
+        {revoke.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">{t(key("revoke"))}</Button.Label>
       </Button>
+      {!online ? <NeedsConnection testID={`ai-grant-offline-${grant.id}`} /> : null}
     </View>
   );
 }

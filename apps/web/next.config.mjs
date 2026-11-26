@@ -171,7 +171,7 @@ const nextConfig = {
       ]),
     ];
   },
-  // The public certificate check (`/check`, `/check/<number>`, `/c/<token>`): a number or a QR token
+  // The public certificate check (`/check`, `/check/<number>`, `/c/<token>`) and the token pages: a number or a QR token
   // is a credential, and an answer is about one certificate, so these addresses are never cached,
   // never indexed and never send a Referer (the page also says so in its metadata).
   // Every other address that carries a credential (the pay link, the join link, the share link, the
@@ -186,14 +186,21 @@ const nextConfig = {
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
     const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    // The token pages (a family invite, a sign link, a sign-in link): never cached, never indexed. A
+    // share page (`/s/:token`) is a public snapshot cached a minute by the page itself: noindex and no
+    // Referer only. The pay link keeps its own caching: no Referer only.
+    const tokenHeaders = private_.filter((h) => h.key !== "Cache-Control");
     return LOCALE_ROOTS.flatMap((l) => [
-      ...["/check", "/check/:number", "/c/:token"].map((path) => ({
-        source: `${l}${path}`,
-        headers: private_,
-      })),
-      ...["/pay/:token", "/join/:token", "/s/:token", "/documents/sign/:id", "/auth/magic"].map(
-        (path) => ({ source: `${l}${path}`, headers: noReferrer }),
-      ),
+      ...[
+        "/check",
+        "/check/:number",
+        "/c/:token",
+        "/join/:token",
+        "/documents/sign/:id",
+        "/auth/magic",
+      ].map((path) => ({ source: `${l}${path}`, headers: private_ })),
+      { source: `${l}/s/:token`, headers: tokenHeaders },
+      { source: `${l}/pay/:token`, headers: noReferrer },
     ]);
   },
   // Rewrite unprefixed paths to /en/... so English stays unprefixed without middleware.
@@ -222,6 +229,7 @@ const nextConfig = {
     "@academorix/domain",
     "@academorix/brand",
     "@academorix/forms",
+    "@academorix/i18n",
     "@academorix/analytics",
     "@academorix/emails",
   ],

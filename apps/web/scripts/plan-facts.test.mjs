@@ -293,13 +293,16 @@ test("the data region the content names is the registry's default region", () =>
     [region.cloudRegion],
     `other regions named: ${[...codes.keys()]}`,
   );
-  // The pages that say the data is "stored in the <country>" say the registry's own names.
-  const stored = TEXT.filter(([, t]) => /stored in the (United Arab Emirates|UAE)/.test(t));
-  assert.ok(stored.length >= 3, `only ${stored.length} stored-in statements`);
-  for (const [, text] of stored) {
-    const m = text.match(/stored in the (United Arab Emirates|UAE)/);
-    assert.ok([region.name.en, region.shortName.en].includes(m[1]));
-  }
+  // Data is hosted in Doha, Qatar today (DPA v1.0 s8, ACA-2108); the UAE is the move, on the
+  // rollout's date (ACA-2318). No page says it is "stored in the UAE", and the pages that say where it
+  // is hosted name the registry's hosting country.
+  const stored = TEXT.filter(([, t]) =>
+    /stored (?:only )?in the (United Arab Emirates|UAE)/.test(t),
+  );
+  assert.deepEqual(stored, [], "a page says the data is stored in the UAE");
+  assert.equal(region.hosting?.country, "QA");
+  const hosted = TEXT.filter(([, t]) => /hosted (?:on Google Cloud )?in Doha, Qatar/i.test(t));
+  assert.ok(hosted.length >= 3, `only ${hosted.length} hosted-in statements`);
 });
 
 test("the trust map's places that name a region of the registry exist in it, and its states follow it", () => {

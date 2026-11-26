@@ -36,7 +36,8 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } f
 
 import type { TrustResidencyMap } from "@/lib/marketing/content";
 
-import { Flag } from "./flag";
+import { useDemoInView } from "../../kit/in-view";
+import { CountryFlag as Flag } from "../../kit/country-flag";
 import { LegendKey, MapDrawing } from "./map-drawing";
 import { PointPopover } from "./map-popover";
 import { PlaceChip } from "./place-chip";
@@ -114,6 +115,7 @@ export function ResidencyMap({
   const leaving = useRef(0);
   const restoring = useRef(false);
 
+  const { running } = useDemoInView(wrap);
   usePhonePin(first, PHONE, setPinned);
 
   const togglePause = () => setPaused((v) => !v);

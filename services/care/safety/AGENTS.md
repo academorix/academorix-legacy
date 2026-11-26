@@ -35,12 +35,30 @@
     at all (`academy_read_only`): cancelling is a bulk administrative act on the schedule, outside
     the safety list, even though a cancel gives units and money back. Remember: an internal call to
     another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
-  - The hand-off (`emergency-handoff.ts`) goes to notifications in recipient order, chunks of 500,
-    each keyed per broadcast and recipient. The request (send, Send again) hands off the FIRST
-    chunk itself and runs the "cancel sessions" step with the caller's authority when THAT call
-    made the alert live (once; the stored `cancel_sessions` decides); the rest is the
-    `emergency-handoff` job (topic, keyed per broadcast, retried until done, resumes from
-    `handed_off`).
+  - The hand-off (`emergency-handoff.ts`, ACA-2190) goes to notifications in recipient order, chunks
+    of 25 (`HANDOFF_CHUNK`), each keyed per broadcast and recipient. The request (send, Send
+    again) NEVER hands off: it stores `handoff_requested_at` (with the alert, in the same
+    transaction), stages the `emergency-handoff` job and answers at once ("Sending to N",
+    `handedOff` 0, `restQueued`). It only runs the "cancel sessions" step with the caller's
+    authority when an earlier delivery already made it due; the job runs it once the first chunk
+    is confirmed (once; the stored `cancel_sessions` decides). One attempt at a time holds an
+    alert (`handoff_lease`; `handoff_started_at` is its heartbeat, moved on by every confirmed
+    chunk, stale after 2 minutes): a second job or a Send again while the first is alive answers
+    `busy` and sends nothing. The hand-off resumes with the recipients that have no
+    `emergency_recipients.notified_at`, so a crash resends only the unconfirmed chunk (the
+    notifications dedupe keys keep that harmless). A recipient sees the alert (`myEmergencyAlerts`,
+    `familySafety.openAlerts`, acknowledging, the coach's session view and roll-call) from their OWN
+    `notified_at`.
+  - The sweeper (`emergency-sweeper.ts`, cron `safety-emergency-sweep`, every minute, over
+    `known_tenants`): an alert that asked for a hand-off, is not finished, closed or given up, and
+    has no live attempt gets the job staged again (`handoff_sweeps` + 1; a confirmed chunk resets
+    it). After 5 sweeps with no progress, or 60 minutes after the request, it gives up once
+    (`handoff_gave_up_at`): audit `emergency.send_failed` (recipients and handed-off counts) and
+    ONE error-level log "emergency alert hand-off gave up" (tenant, broadcastId, handedOff, total,
+    sweeps: ids and counts only) that pages on-call, next to ACA-2185's "safeguarding delivery
+    interrupted" (notifications). The alert then reads "not sent" (`handoffGaveUpAt`); Send again
+    clears the give-up and asks afresh. The give-up and the page are tested through
+    `sweepTenant(tenantId, { graceMs, maxIdleSweeps, onlyIds })` (`emergency-sweeper.test.ts`).
 - Emergency alert scope (review L5, owner's design-lane decision 2026-11-14): `sendEmergencyBroadcast`
   accepts only sessions inside the sender's own safety scope (`safety.manage` at the session's
   scope path), the same set `emergencyCandidates` shows (`mine`: the sender's own grants). Any other
@@ -69,24 +87,28 @@
   is a 5-minute lease: a claim that never wrote `cancel_result` (a crash) is taken again after it,
   and `cancelPending` is "asked, delivered, no result yet". A session whose state scheduling
   can't give (anything but not_found) is listed `cancel_failed`, never skipped. While read-only
-  or suspended nothing is cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever an
-  attempt ever started and nobody is recorded as told; an unreadable answer refuses with
+  or suspended nothing is cancelled (`academy_read_only` / `academy_suspended`). Discard asks notifications whenever a
+  hand-off was requested (or an attempt started) and nobody is recorded as told; an unreadable answer refuses with
   `safety_alert_check_failed` (try again). `GET /safety/athletes/:athleteId/name` (safety-read):
   first name, last initial and team for a concern / incident screen opened for one child, only for
   the child's coaches (any time, as "Concerned" is), owners, admins and any other role with
   `attendance.take` on one of the child's teams, the DSL rota or a guardian; the team is the
   caller's own with the child, else the first by name. This stays inside the caller's academy;
   notices never include the child's name. Today's sessions for the family views
-  (`todaysSessions`) are read for the children's teams and the academy's local day only. `notified_at` null = "Not sent" (nobody told: Send
-  again or Discard). `notified_at` set by the first confirmed chunk, or after a failed attempt
-  when notifications holds any of the alert (`deliveredIntents`): live for coaches and families
-  from then on. `handoff_completed_at` null with `notified_at` set = "Sending: n of N" (Send again
-  pushes the rest). Every attempt claims the row under lock and refuses a discarded alert
-  (`safety_alert_was_discarded`); `handoff_started_at` marks a running attempt. Discard
+  (`todaysSessions`) are read for the children's teams and the academy's local day only.
+  The alert's `notified_at` null = nobody told yet: with `handoff_requested_at` set and no give-up
+  it reads "Sending" (0 of N; the console's `alertState`), after a give-up it reads "Not sent"
+  (Send again or Discard). `notified_at` is set by the first confirmed chunk, or after a failed
+  attempt when notifications holds any of the alert (`deliveredIntents`): live for console staff
+  from then on (each recipient from their own `notified_at`). `handoff_completed_at` null with
+  `notified_at` set = "Sending: n of N" (the job and the sweeper carry on; Send again pushes the
+  rest). Every attempt claims the row under lock and refuses a discarded alert
+  (`safety_alert_was_discarded`); `handoff_started_at` is the running attempt's heartbeat. Discard
   (`safety-always`) takes the same lock and is refused once anyone was told
-  (`safety_alert_was_sent`) or while an attempt runs (`safety_alert_sending`). A failed attempt
-  with nobody told answers `safety_alert_not_sent` and records `emergency.send_failed`;
-  `emergency.sent` is recorded once, by the call that made it live. Two first sends with the
+  (`safety_alert_was_sent`) or while an attempt's heartbeat is fresh (`safety_alert_sending`). A
+  failed attempt with nobody told records `emergency.send_failed` and throws
+  `safety_alert_not_sent` inside the JOB (Pub/Sub retries; the request never sees it);
+  `emergency.sent` is recorded once, by the attempt that made it live. Two first sends with the
   same key: the unique `request_key` makes the second a replay. The wire carries `handedOff`,
   `handoffCompletedAt`, `sessionsCancelled` and `notCancelled` (stored `cancel_result`). The
   backfill in migration 8 runs under `app.bypass_rls` (RLS FORCE; `migrations-backfill.test.ts`).
@@ -106,3 +128,4 @@
 | Incident reports, return-to-play plans                  | `incidents`                      | **special** (health) | guardian, coaches of the athlete, console                                                                                                                                                 |
 | Credential issuer + last 4 of the reference             | `credentials`                    | internal             | the certificate stays in documents                                                                                                                                                        |
 | Emergency recipients + acknowledgements                 | `emergency_recipients`           | pii                  |                                                                                                                                                                                           |
+| Academies that link one user to an athlete (ACA-2020)   | function `safety_tenants_of_user` | internal            | tenant ids only (one bypass statement, bypass off before it returns, `search_path` pinned); read by `memberErasureLinks`, which only medical's erasure handler may call (`member-erasure-callers.test.ts`)                                                                                                                                                                                                                                                   |

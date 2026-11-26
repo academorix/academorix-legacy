@@ -374,6 +374,12 @@ export const STRINGS: Record<string, string> = {
     "Footbar — необязательная интеграция с носимыми устройствами, только с согласия родителя.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — наша страница статуса (status.academorix.com).",
+  "Sentry — crash and error reports from our apps and websites, without names, email addresses or academy records. Hosted in the EU.":
+    "Sentry — отчёты о сбоях и ошибках из наших приложений и сайтов, без имён, адресов электронной почты и записей академий. Размещается в ЕС.",
+  "Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.":
+    "Google (Firebase Cloud Messaging) — доставка push-уведомлений на устройства Android через Expo. Получает токен устройства и текст уведомления.",
+  "Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.":
+    "Apple (Apple Push Notification service) — доставка push-уведомлений на iPhone и iPad через Expo. Получает токен устройства и текст уведомления.",
   "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).":
     "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его и только если Academorix перейдёт на него с Claude API. Обработка в ЕС (Швеция).",
   // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).
@@ -581,8 +587,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "Мы не используем рекламные файлы cookie. Изменить свой выбор можно в любой момент через «Настройки конфиденциальности» в нижней части страницы.",
   "1. What this policy covers": "1. На что распространяется эта политика",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
-    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies FZ-LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
+    "Эта политика распространяется на academorix.com и панель управления Academorix — веб-приложение, в которое входят академии. Academorix — бренд компании Figentra Technologies LLC, компании с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "Файлы cookie — это небольшие файлы, которые сайт сохраняет в вашем браузере. Локальное хранилище (local storage) и хранилище сеанса (session storage) — похожие функции браузера, сохраняющие данные на вашем устройстве; хранилище сеанса очищается при закрытии вкладки. В этой политике все они называются «файлами cookie».",
   "2. Categories and your choices": "2. Категории и ваш выбор",
@@ -650,8 +656,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. Изменения и контакты",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "Мы будем обновлять эту политику при изменении используемых файлов cookie и указывать дату последней редакции вверху страницы.",
-  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
-    "Вопросы: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.",
+  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
+    "Вопросы: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.",
   // delete-account
   "Delete your account": "Удаление аккаунта",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":

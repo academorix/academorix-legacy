@@ -124,7 +124,13 @@ test.describe("front desk (Hessa)", () => {
   test("check an expected athlete in at reception", async ({ page }) => {
     await openConsole(page, "/front-desk");
     await expect(page.getByRole("heading", { name: "Reception", level: 1 })).toBeVisible();
-    const list = page.getByRole("list", { name: /^Arrivals for / });
+    // One session card's list: the board can hold two sessions with the same title (one "In
+    // session", one "Later today"), each with its own arrivals list and the same child in both, so
+    // a list matched by name alone is two lists (ACA-2116). Take the first list with a waiting row.
+    const list = page
+      .getByRole("list", { name: /^Arrivals for / })
+      .filter({ has: page.getByRole("button", { name: "Check in" }) })
+      .first();
     const waiting = list
       .getByRole("listitem")
       .filter({ has: page.getByRole("button", { name: "Check in" }) })

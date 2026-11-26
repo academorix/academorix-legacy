@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { withGlobal } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { describe, expect, it } from "vitest";
 
 import { getOrm } from "./orm";
@@ -196,43 +197,92 @@ describe("website migrations", () => {
     });
   });
 
-  it("migration 6 drops the seeded intercom row, leaves one an operator edited, and is idempotent", async () => {
+  it("migration 6 is one guarded DELETE: it never removes a row an operator edited (ACA-1092)", () => {
     const sql = readFileSync(join(__dirname, "migrations", "6_drop_intercom.up.sql"), "utf8");
-    // The same statement, run for two keys of this test (a row under the real key would show up in the
-    // other test files that assert there is no intercom provider while they run).
-    expect(sql).toMatch(/WHERE key = 'intercom' AND changed_by IS NULL;/);
-    const suffix = randomUUID().slice(0, 8);
-    const edited = `zz-test-migration6-edited-${suffix}`;
-    const seeded = `zz-test-migration6-seeded-${suffix}`;
-    await withGlobal(await getOrm(), async (em) => {
-      const c = em.getConnection();
-      const has = async (key: string) =>
-        (
-          await c.execute<{ n: number }[]>(
-            `SELECT count(*)::int AS n FROM website_providers WHERE key = ?`,
-            [key],
-          )
-        )[0]!.n;
-      const run = (key: string) => c.execute(sql.replace("key = 'intercom'", `key = '${key}'`));
-      try {
-        await c.execute(
-          `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at) VALUES
-             (?, true, '{}', false, 'Ireland', '{}', gen_random_uuid(), now()),
-             (?, true, '{}', false, NULL, '{}', NULL, now())`,
-          [edited, seeded],
-        );
-        await run(edited);
-        await run(seeded);
-        expect(await has(edited)).toBe(1);
-        expect(await has(seeded)).toBe(0);
-        await run(edited); // idempotent
-        await run(seeded);
-        expect(await has(edited)).toBe(1);
-        expect(await has(seeded)).toBe(0);
-      } finally {
-        await c.execute(`DELETE FROM website_providers WHERE key IN (?, ?)`, [edited, seeded]);
-      }
+    const code = sql.replace(/--.*$/gm, "").trim();
+    // The only statement, and it ends with the guard: a seeded row has `changed_by` NULL, an edited one never.
+    expect(code.match(/\b(INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER)\b/g)).toEqual(["DELETE"]);
+    expect(code).toBe(
+      "DELETE FROM website_providers WHERE key = 'intercom' AND changed_by IS NULL;",
+    );
+  });
+
+  /*
+   * The file exactly as the migrator runs it, on the real `intercom` key, inside one transaction that is
+   * rolled back: other test files sharing the database never see the row (it is never committed), and the
+   * shared cluster keeps no trace. `em.execute` runs on the transaction; `getConnection().execute` would not.
+   */
+  const ROLLBACK = new Error("rollback: the test asserts inside and leaves nothing behind");
+  const migration6 = () =>
+    readFileSync(join(__dirname, "migrations", "6_drop_intercom.up.sql"), "utf8");
+  const inRollback = async (fn: (em: EntityManager) => Promise<void>) =>
+    withGlobal(await getOrm(), async (em) => {
+      await fn(em);
+      throw ROLLBACK;
+    }).catch((e: unknown) => {
+      if (e !== ROLLBACK) throw e;
     });
+  const intercomRows = (em: EntityManager) =>
+    em.execute<
+      { changed_by: string | null; processing_location: string | null; wording: unknown }[]
+    >(
+      `SELECT changed_by, processing_location, wording FROM website_providers WHERE key = 'intercom'`,
+    );
+
+  it("migration 6 keeps an intercom row an operator edited, exactly as they left it (rolled back after)", async () => {
+    let before: Awaited<ReturnType<typeof intercomRows>> = [];
+    let after: Awaited<ReturnType<typeof intercomRows>> = [];
+    let again: Awaited<ReturnType<typeof intercomRows>> = [];
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'intercom'`);
+      await em.execute(
+        `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at)
+         VALUES ('intercom', true, '{"en":"Operator wording"}', false, 'Ireland', '{"en":"Operator purpose"}', gen_random_uuid(), now())`,
+      );
+      before = await intercomRows(em);
+      await em.execute(migration6());
+      after = await intercomRows(em);
+      await em.execute(migration6()); // a second run changes nothing
+      again = await intercomRows(em);
+    });
+    expect(before).toHaveLength(1);
+    expect(before[0]!.changed_by).not.toBeNull();
+    expect(after).toEqual(before);
+    expect(again).toEqual(before);
+  });
+
+  it("migration 6 drops the intercom row the system seeded and nothing else (rolled back after)", async () => {
+    let after: Awaited<ReturnType<typeof intercomRows>> = [];
+    let again: Awaited<ReturnType<typeof intercomRows>> = [];
+    let siblings: { key: string }[] = [];
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'intercom'`);
+      // The row as migration 2 seeded it.
+      await em.execute(
+        `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at)
+         VALUES ('intercom', true, '{}', false, NULL, '{}', NULL, now())`,
+      );
+      await em.execute(migration6());
+      after = await intercomRows(em);
+      await em.execute(migration6()); // idempotent
+      again = await intercomRows(em);
+      siblings = await em.execute<{ key: string }[]>(
+        `SELECT key FROM website_providers WHERE key IN ('zendesk', 'chatwoot', 'resend') ORDER BY key`,
+      );
+    });
+    expect(after).toEqual([]);
+    expect(again).toEqual([]);
+    expect(siblings.map((s) => s.key)).toEqual(["chatwoot", "resend", "zendesk"]);
+  });
+
+  it("migration 6 is safe where there is no intercom row at all (rolled back after)", async () => {
+    let after: Awaited<ReturnType<typeof intercomRows>> | undefined;
+    await inRollback(async (em) => {
+      await em.execute(`DELETE FROM website_providers WHERE key = 'intercom'`);
+      await em.execute(migration6());
+      after = await intercomRows(em);
+    });
+    expect(after).toEqual([]);
   });
 
   it("migration 7's public claim is the owner's decision, written in the migration (no history row by design)", () => {

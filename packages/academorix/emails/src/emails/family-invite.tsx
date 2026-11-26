@@ -88,7 +88,7 @@ export default function FamilyInviteEmail(p: FamilyInviteEmailProps) {
       <Title>{t.title(p.academy.name)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
       <Cta href={p.joinUrl}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.joinUrl} label={t.cta} />
+      <LinkFallback locale={p.locale} href={p.joinUrl} />
       <Steps items={t.steps(p.expiresInDays)} />
       <Note>{t.note}</Note>
     </Layout>

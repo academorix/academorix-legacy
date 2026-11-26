@@ -433,7 +433,13 @@ export function Prose({ section }: SectionProps<ProseSection>) {
 export function Table({ section }: SectionProps<TableSection>) {
   return (
     <Section section={section}>
-      <div className="overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)">
+      {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
+      <div
+        aria-label={section.caption}
+        className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+        role="region"
+        tabIndex={0}
+      >
         <table className="ld-compare min-w-[640px] [&_td]:text-start [&_th]:text-start">
           <caption className="sr-only">{section.caption}</caption>
           <thead>
@@ -497,7 +503,13 @@ export function Verdict({
 export function Comparison({ section, site }: SectionProps<ComparisonSection>) {
   return (
     <Section section={section}>
-      <div className="overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)">
+      {/* a keyboard stop with a name, so the sideways scroll on a phone is reachable (ACA-2264) */}
+      <div
+        aria-label={section.title}
+        className="ld-scroll-x overflow-x-auto rounded-(--radius-lg) bg-surface shadow-(--surface-shadow)"
+        role="region"
+        tabIndex={0}
+      >
         <table className="ld-compare min-w-[640px]">
           <caption className="sr-only">{section.title}</caption>
           <thead>

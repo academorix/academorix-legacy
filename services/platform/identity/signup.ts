@@ -2,14 +2,21 @@ import { createHash, randomBytes } from "node:crypto";
 
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId } from "@academorix/db";
-import { appMeta } from "encore.dev";
-import { api, APIError, type Query } from "encore.dev/api";
+import { appMeta, currentRequest } from "encore.dev";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import { caller } from "../../lib/authz";
+import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
-import { getAuth, isTrustedCallbackURL } from "./better-auth";
+import {
+  authTrustedOrigins,
+  getAuth,
+  isTrustedCallbackURL,
+  isTrustedHostname,
+} from "./better-auth";
+import { urlConfirmed } from "./workspace-host-guard";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { devSignInAllowed } from "./dev-sign-in";
@@ -18,6 +25,14 @@ import { passwordMessage, passwordRefusal } from "./password-policy";
 import { devOutboxEntry, rememberLocale, sendAuthEmail } from "./mailer";
 import { getOrm } from "./orm";
 import { SIGNUP_CLOSED_MESSAGE, signupAllowed } from "./signup-gate";
+import { isLocal } from "./secrets";
+import { checkTurnstile, takeNewAccountSlot, turnstilePolicy } from "./turnstile";
+import {
+  issueSignupNonce,
+  NO_NONCE_COOKIE,
+  purgeUnprovenAccess,
+  unstoredSignupNonceCookie,
+} from "./unproven-access";
 
 /*
  * Self-serve sign-up — the account half (tenancy's `POST /signup/academy` is the academy half).
@@ -94,8 +109,9 @@ function checkEmail(raw: string): string {
   return email;
 }
 
-function checkCallback(url: string): string {
-  if (!isTrustedCallbackURL(url))
+/** A trusted return address whose `<slug>.` host, if any, an academy holds (ACA-952 positive rule). */
+async function checkCallback(url: string): Promise<string> {
+  if (!isTrustedCallbackURL(url) || !(await urlConfirmed(url, authTrustedOrigins())))
     throw coded.invalidArgument(
       "identity_callbackurl_is_not_allowed",
       "callbackURL is not allowed",
@@ -111,6 +127,11 @@ interface RegisterAccountRequest {
   lastName: string;
   locale: string;
   callbackURL: string;
+  /**
+   * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
+   * is on, ignored while it is off; never stored or logged.
+   */
+  turnstileToken?: string;
 }
 
 export interface RegisterAccountResponse {
@@ -122,6 +143,14 @@ export interface RegisterAccountResponse {
    * sessionStorage) — never in a URL, a log or analytics.
    */
   claim: string;
+  /**
+   * When this call created a password credential: an httpOnly cookie holding a random nonce, so
+   * that only a verification click from THIS browser keeps the password (ACA-2430,
+   * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
+   * the header is always present, because the generated client of a non-browser caller refuses a
+   * response without it. The browser stores it; the client never reads it.
+   */
+  setCookie: Header<"Set-Cookie">;
 }
 
 /** A claim answers for 30 minutes (the console stops polling then too). */
@@ -179,22 +208,105 @@ async function remindExisting(email: string, callbackURL: string): Promise<void>
   await sendAuthEmail({ to: email, kind: "account_exists", url: signIn });
 }
 
+/**
+ * The pending credential of an unverified account against what a repeat sign-up sent: `none` (no
+ * credential), `same` (the submitted password is the one on file: a double submit), `different`
+ * (another password, or a sign-in link was asked for instead).
+ */
+async function credentialState(
+  userUuid: string,
+  password: string | null,
+): Promise<"none" | "same" | "different"> {
+  const row = await db.queryRow<{ password: string | null }>`
+    SELECT password FROM "account" WHERE "userId" = ${userUuid} AND "providerId" = 'credential'`;
+  if (!row?.password) return "none";
+  if (password === null) return "different";
+  const ctx = await getAuth().$context;
+  return (await ctx.password.verify({ hash: row.password, password })) ? "same" : "different";
+}
+
 export interface SignupAvailabilityResponse {
-  /** false: sign-up is invite-only (staging, production). */
+  /** false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes). */
   open: boolean;
+  /**
+   * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
+   * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
+   */
+  captcha: boolean;
 }
 
 export const signupAvailability = api(
-  // Public on purpose: the sign-up screens show the invite-only message when closed.
+  // Public on purpose: the sign-up screens show the invite-only message when closed (staging and production).
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
-  async (): Promise<SignupAvailabilityResponse> => ({ open: signupAllowed() }),
+  async (): Promise<SignupAvailabilityResponse> => ({
+    open: signupAllowed(),
+    captcha: (await turnstilePolicy({ whenUnknown: "default" })).enforce,
+  }),
 );
+
+/**
+ * Login-CSRF on `POST /signup/account` (ACA-2430): a page on another site could post a form to it
+ * with the victim's address and the attacker's password, and the response's nonce cookie would
+ * land in the VICTIM's browser, making the attacker's password the "own" one. So the request must
+ * be JSON (an HTML form can send only urlencoded, multipart or text/plain; JSON from another site
+ * needs a CORS preflight the gateway answers only for our own origins) and, when it carries an
+ * `Origin`, that must be one of ours. No `Origin` is not a browser's POST (curl, a server); the
+ * native apps never call this endpoint. A call with no headers at all is server-side (tests).
+ */
+export function signupPostRefusal(
+  h: { contentType?: string | null; origin?: string | null; hasHeaders: boolean },
+  originTrusted: (origin: string) => boolean,
+): "content_type" | "origin" | null {
+  if (!h.hasHeaders) return null;
+  if (!/^application\/json\s*(;.*)?$/i.test((h.contentType ?? "").trim())) return "content_type";
+  if (h.origin && !originTrusted(h.origin.trim())) return "origin";
+  return null;
+}
+
+async function assertSignupPostIsOurs(): Promise<void> {
+  const req = currentRequest();
+  const headers = (req && req.type === "api-call" ? req.headers : {}) as Record<
+    string,
+    string | string[] | undefined
+  >;
+  const one = (name: string) => {
+    const v = headers[name];
+    return Array.isArray(v) ? v[0] : v;
+  };
+  const refusal = signupPostRefusal(
+    {
+      contentType: one("content-type"),
+      origin: one("origin"),
+      hasHeaders: Object.keys(headers).length > 0,
+    },
+    isTrustedCallbackURL,
+  );
+  if (refusal === "content_type")
+    throw coded.invalidArgument(
+      "identity_signup_must_be_json",
+      "Send the sign-up from the Academorix sign-up page.",
+    );
+  // ACA-952: an Origin only the wildcard admits must be an academy's confirmed `<slug>.` host.
+  const origin = one("origin")?.trim();
+  if (
+    refusal === "origin" ||
+    (refusal === null &&
+      origin &&
+      origin !== "null" &&
+      !(await urlConfirmed(origin, authTrustedOrigins())))
+  )
+    throw coded.permissionDenied(
+      "identity_signup_origin_refused",
+      "This sign-up didn't come from an Academorix page. Open the sign-up page and try again.",
+    );
+}
 
 export const registerAccount = api(
   // Public on purpose: this is how a visitor gets an account. Rate-limited; no enumeration.
   { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
   async (req: RegisterAccountRequest): Promise<RegisterAccountResponse> =>
     guard(async () => {
+      await assertSignupPostIsOurs();
       const email = checkEmail(req.email);
       const firstName = (req.firstName ?? "").trim();
       const lastName = (req.lastName ?? "").trim();
@@ -208,12 +320,27 @@ export const registerAccount = api(
           "identity_choose_password_or_sign_in_link",
           "choose a password or a sign-in link",
         );
-      const callbackURL = checkCallback(req.callbackURL);
+      const callbackURL = await checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
-      // Invite-only: the same refusal for every address (known or not), so it leaks nothing.
-      // Invited people already have an account (created by the invite) and sign in with a link.
+      // Closed (invite-only: staging and production): the same refusal for every
+      // address (known or not), so it leaks nothing. Invited people already have an account
+      // (created by the invite) and sign in with a link, open or closed.
       if (!signupAllowed())
         throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
+      // Cloudflare Turnstile (ACA-2430): asked of every caller while enforcement is on (the native
+      // apps never call this endpoint), before anything is looked up or created.
+      const policy = await turnstilePolicy();
+      await checkTurnstile({
+        token: req.turnstileToken,
+        action: "signup",
+        remoteIp: signupIp(),
+        hostAllowed: isTrustedHostname,
+        policy,
+      });
+      // The platform-wide ceiling on password sign-up attempts per hour: after the per-address and
+      // per-network limits and the Turnstile check, BEFORE the address is looked up, so a refusal
+      // (a 429) never depends on whether the address has an account.
+      if (req.password !== null) await takeNewAccountSlot(policy);
       // The password rule (Platform Minimum + breach check) runs BEFORE the existing-account
       // branch below: refusing a password only for new addresses would tell an attacker which
       // addresses already have an account. Better Auth's hook repeats it on account creation.
@@ -231,14 +358,37 @@ export const registerAccount = api(
         id: string;
         emailVerified: boolean;
       }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+      const cookieOpts = { secure: !isLocal(), domain: envConfig().sessionCookieDomain };
       if (existing) {
+        // An address that is still unverified and signs up AGAIN, asking for a link or for a
+        // password other than the one on file, shows that two different people want it. Whoever
+        // made the first credential is unknown (ACA-2430: possibly an attacker, with this very
+        // address as the target), so it is dropped before the link goes out: the account is
+        // verified with no password, and the owner sets one with "forgot password" or signs in
+        // by link. The same password again (a double submit) keeps it. Verified accounts are
+        // never touched, and the answer is identical in every case (no enumeration).
+        const state = existing.emailVerified
+          ? "none"
+          : await credentialState(existing.id, req.password);
+        if (state === "different") await purgeUnprovenAccess(existing.id);
         await remindExisting(email, callbackURL);
+        // The cookie has ONE shape for every password sign-up: the same name and attributes, a
+        // 43-character value. The same password again on an unverified account gets a fresh REAL
+        // nonce (the caller proved it knows the pending password, so it is the one who made it);
+        // anything else gets a random value nothing stores. A magic link sets no nonce at all.
+        const setCookie =
+          req.password === null
+            ? NO_NONCE_COOKIE
+            : state === "same"
+              ? await issueSignupNonce(existing.id, cookieOpts)
+              : unstoredSignupNonceCookie(cookieOpts);
         // An unverified address signing up again may follow its new link; a verified one never
         // answers true (the claim is unbound) — the same response either way.
         const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
-        return { status: "verification_sent", email, method, claim };
+        return { status: "verification_sent", email, method, claim, setCookie };
       }
       let binding: ClaimBinding = null;
+      let setCookie: string | undefined;
       try {
         if (req.password === null) {
           await getAuth().api.signInMagicLink({
@@ -253,6 +403,9 @@ export const registerAccount = api(
           const created = await db.queryRow<{ id: string; emailVerified: boolean }>`
             SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
           binding = created && !created.emailVerified ? { userId: created.id } : null;
+          // This browser made the credential: only its click on the emailed link keeps the password.
+          if (created && !created.emailVerified)
+            setCookie = await issueSignupNonce(created.id, cookieOpts);
         }
       } catch (e) {
         const code = errorCode(e);
@@ -265,7 +418,17 @@ export const registerAccount = api(
           throw APIError.unavailable("sign-up is unavailable; try again");
         }
       }
-      return { status: "verification_sent", email, method, claim: await issueClaim(binding) };
+      return {
+        status: "verification_sent",
+        email,
+        method,
+        claim: await issueClaim(binding),
+        // A password sign-up always answers with a nonce-shaped cookie (unstored when the account
+        // was not created here); a magic link with the harmless expired one.
+        setCookie:
+          setCookie ??
+          (req.password === null ? NO_NONCE_COOKIE : unstoredSignupNonceCookie(cookieOpts)),
+      };
     }),
 );
 
@@ -328,7 +491,7 @@ export const resendVerification = api(
   async (req: ResendRequest): Promise<{ status: "verification_sent" }> =>
     guard(async () => {
       const email = checkEmail(req.email);
-      const callbackURL = checkCallback(req.callbackURL);
+      const callbackURL = await checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
       const row = await db.queryRow<{ emailVerified: boolean }>`
         SELECT "emailVerified" FROM "user" WHERE email = ${email}`;
@@ -360,10 +523,11 @@ export const signupOutbox = api(
     const e = devOutboxEntry(normalizeEmail(req.email ?? ""));
     return {
       entry:
-        e && (e.kind === "verify_email" || e.kind === "magic_link")
+        e && e.kind === "verify_email"
           ? { kind: e.kind, url: e.url }
-          : e && e.kind === "operator_sign_in"
-            ? { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
+          : e && (e.kind === "magic_link" || e.kind === "operator_sign_in")
+            ? // A magic link of an existing account carries the typed sign-in code too (ACA-2246).
+              { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
             : null,
     };
   },

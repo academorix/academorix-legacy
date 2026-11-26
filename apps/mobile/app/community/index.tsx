@@ -6,20 +6,20 @@ import {
   useLiveSessions,
 } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
+import { Tabs } from "heroui-native";
 import { Ellipsis, LayoutList, Radio, Rows3, SquarePen } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
   FlatList,
   I18nManager,
-  Pressable,
   RefreshControl,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScopedTheme } from "uniwind";
 
 import { useActionMenu } from "@/components/community/action-menu";
 import { asQuery, useRulesGate } from "@/components/community/hooks";
@@ -31,10 +31,15 @@ import { usePostMenu } from "@/components/community/post-menu";
 import { StoryTray } from "@/components/community/story-tray";
 import { headerAction } from "@/components/header-toolbar";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Icon } from "@/components/ui/icon";
+import { LivePulse } from "@/components/ui/live-pulse";
+import { PressableScale } from "@/components/ui/press";
 import { ListScreen, QueryState } from "@/components/ui/screen";
+import { panGesture } from "@/lib/gestures";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const TABS = ["forYou", "following", "teams"] as const;
@@ -60,6 +65,7 @@ export default function CommunityFeed() {
   const moreMenu = useActionMenu();
   const guard = useRulesGate();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
   // The page is the whole screen: media runs under the transparent header and the home indicator.
   const { height } = useWindowDimensions();
   const lastPage = useRef(0);
@@ -110,7 +116,7 @@ export default function CommunityFeed() {
   // Native header (44) + the floating bar (48). Stories live in the list view and on Home.
   const topChrome = insets.top + 44 + 48;
 
-  const swipe = Gesture.Pan()
+  const swipe = panGesture()
     .runOnJS(true)
     .activeOffsetX([-30, 30])
     .failOffsetY([-25, 25])
@@ -124,10 +130,40 @@ export default function CommunityFeed() {
       }
     });
 
-  const ink = immersive ? "text-white" : "text-foreground";
+  // Library Tabs (secondary look). On the black feed the row sits in the dark theme scope, so the
+  // theme tokens, not classes, give the white labels.
+  const tabList = (
+    <Tabs
+      variant="secondary"
+      value={tab}
+      onValueChange={(next) => {
+        if (next === tab) return;
+        void Haptics.selectionAsync();
+        setTab(next as (typeof TABS)[number]);
+      }}
+      animation={reduceMotion ? "disable-all" : undefined}
+    >
+      <Tabs.List className="self-center">
+        <Tabs.Indicator />
+        {TABS.map((k) => (
+          <Tabs.Trigger
+            key={k}
+            value={k}
+            testID={`community.tab.${k}`}
+            accessibilityLabel={t(`mobile.community.tab.${k}`)}
+            hitSlop={6}
+            className="min-h-11 px-3"
+          >
+            <Tabs.Label className="font-body-semibold">{t(`mobile.community.tab.${k}`)}</Tabs.Label>
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+    </Tabs>
+  );
+  const tabsRow = immersive ? <ScopedTheme theme="dark">{tabList}</ScopedTheme> : tabList;
   const bar = (
     <View className="flex-row items-center gap-2 px-3 pt-2">
-      <Pressable
+      <PressableScale
         testID="community.live"
         accessibilityRole="button"
         accessibilityLabel={
@@ -139,39 +175,13 @@ export default function CommunityFeed() {
       >
         <Icon as={Radio} size={24} {...(immersive ? { rawColor: "white" } : {})} />
         {anyLive ? (
-          <View className="absolute end-1.5 top-1.5 size-2.5 rounded-full border border-black bg-danger" />
+          <View className="absolute end-1.5 top-1.5">
+            <LivePulse size={10} testID="community.live.pulse" />
+          </View>
         ) : null}
-      </Pressable>
-      <View
-        className="flex-1 flex-row items-center justify-center gap-5"
-        accessibilityRole="tablist"
-      >
-        {TABS.map((k) => (
-          <Pressable
-            key={k}
-            testID={`community.tab.${k}`}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === k }}
-            accessibilityLabel={t(`mobile.community.tab.${k}`)}
-            hitSlop={6}
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setTab(k);
-            }}
-            className="items-center gap-1 py-1.5"
-          >
-            <Text
-              className={`text-base ${ink} ${tab === k ? "font-body-bold" : "font-body opacity-70"}`}
-            >
-              {t(`mobile.community.tab.${k}`)}
-            </Text>
-            <View
-              className={`h-0.5 w-6 rounded-full ${tab === k ? "bg-accent" : "bg-transparent"}`}
-            />
-          </Pressable>
-        ))}
-      </View>
-      <Pressable
+      </PressableScale>
+      <View className="flex-1 items-center">{tabsRow}</View>
+      <PressableScale
         testID="community.viewToggle"
         accessibilityRole="button"
         accessibilityLabel={
@@ -191,18 +201,36 @@ export default function CommunityFeed() {
           size={22}
           {...(immersive ? { rawColor: "white" } : {})}
         />
-      </Pressable>
+      </PressableScale>
     </View>
   );
   const controls = (
     <View className="gap-1">
+      {/* The tab root opens with the poster; the one accent action is writing a post, only where the server allows it. */}
+      <View className="px-4 pb-2 pt-1">
+        <HeroPoster
+          testID="community.poster"
+          index={0}
+          eyebrow={t("mobile.community.title")}
+          title={t(`mobile.community.tab.${tab}`)}
+          {...(canPost
+            ? {
+                action: {
+                  label: t("mobile.community.compose.open"),
+                  testID: "community.poster.compose",
+                  onPress: () => guard(() => router.push("/community/compose")),
+                },
+              }
+            : {})}
+        />
+      </View>
       {bar}
       <CommunityPausedNotice className="mx-3" />
       <StoryTray groups={stories.data ?? []} canPost={canPost} />
     </View>
   );
 
-  const empty = (
+  const emptyFor = (withAction: boolean) => (
     <Empty
       illustration="team-pennant"
       title={
@@ -217,8 +245,12 @@ export default function CommunityFeed() {
             ? t("mobile.community.empty.postBody")
             : t("mobile.community.empty.readBody")
       }
-      actionLabel={canPost && tab === "forYou" ? t("mobile.community.compose.open") : undefined}
-      onAction={canPost ? () => guard(() => router.push("/community/compose")) : undefined}
+      actionLabel={
+        withAction && canPost && tab === "forYou" ? t("mobile.community.compose.open") : undefined
+      }
+      onAction={
+        withAction && canPost ? () => guard(() => router.push("/community/compose")) : undefined
+      }
     />
   );
 
@@ -257,18 +289,24 @@ export default function CommunityFeed() {
           onRefresh={refresh}
           onEndReached={more}
           header={controls}
-          pending={<QueryState query={asQuery(feed)}>{() => null}</QueryState>}
-          empty={empty}
+          pending={
+            <QueryState query={asQuery(feed)} title={t("mobile.queryState.title.community")}>
+              {() => null}
+            </QueryState>
+          }
+          empty={emptyFor(false)}
         />
       ) : (
         <View className="flex-1 bg-black" testID="community.immersive">
           {items === undefined ? (
             <View style={{ paddingTop: topChrome }}>
-              <QueryState query={asQuery(feed)}>{() => null}</QueryState>
+              <QueryState query={asQuery(feed)} title={t("mobile.queryState.title.community")}>
+                {() => null}
+              </QueryState>
             </View>
           ) : items.length === 0 ? (
             <View className="flex-1 bg-background" style={{ paddingTop: topChrome }}>
-              {empty}
+              {emptyFor(true)}
             </View>
           ) : (
             <GestureDetector gesture={swipe}>

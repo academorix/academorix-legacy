@@ -23,7 +23,7 @@ import {
   platformRefusal,
   type PlatformBucket,
 } from "./platform-rule";
-import { costMicros } from "./prices";
+import { costMicros, meteredTokens } from "./prices";
 import { redactPii } from "./redact";
 import { tierOf } from "./routing";
 
@@ -73,7 +73,7 @@ async function meter(
     model: e.model,
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
-    costMicros: costMicros(e.model, usage, { provider: e.provider, geo }).costMicros,
+    costMicros: costMicros(e.model, meteredTokens(usage), { provider: e.provider, geo }).costMicros,
     outcome,
     createdAt: new Date(),
   });

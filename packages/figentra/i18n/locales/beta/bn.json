@@ -744,6 +744,7 @@
   "mobile.ai.error.notFound": "এই রেকর্ড আপনার জন্য উপলব্ধ নয়।",
   "mobile.ai.error.off": "আপনার একাডেমির জন্য Academorix AI বন্ধ আছে। একজন মালিক বা অ্যাডমিন কনসোলের সহকারী থেকে এটি চালু করতে পারেন।",
   "mobile.ai.error.rate": "এই মুহূর্তে অনেক বেশি অনুরোধ। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+  "mobile.ai.error.budget": "এই প্রশ্নে একটি উত্তরের সীমার চেয়ে বেশি কাজ দরকার ছিল। আরও নির্দিষ্ট প্রশ্ন করে দেখুন।",
   "mobile.ai.error.refused": "Academorix AI এই অনুরোধে সাহায্য করতে পারে না।",
   "mobile.ai.error.unavailable": "Academorix AI এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।",
   "mobile.ai.feedback.down": "সহায়ক নয়",

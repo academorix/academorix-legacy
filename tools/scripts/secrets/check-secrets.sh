@@ -46,6 +46,8 @@ check_format() {
     TwilioApiKeySid) [[ "$v" =~ ^SK[0-9a-f]{32}$ ]] || echo "must be SK + 32 hex" ;;
     TwilioVerifyServiceSid) [[ "$v" =~ ^VA[0-9a-f]{32}$ ]] || echo "must be VA + 32 hex" ;;
     TwilioApiKeySecret) (( len >= 32 )) || echo "too short ($len chars)" ;;
+    # Cloudflare Turnstile secret key (the widget's server half, ACA-2430): "0x" then a long token.
+    TurnstileSecretKey) [[ "$v" =~ ^0x[A-Za-z0-9_-]{20,}$ ]] || echo "Turnstile secret keys start 0x and are 20+ characters (Cloudflare dashboard, Turnstile, the widget)" ;;
     SanityOpsToken) { [[ "$v" =~ [[:space:]] ]] || (( len < 20 )); } && echo "a Sanity token is one string of 20+ characters, no spaces (Editor role, project 8h1qe8ww)" ;;
     ResendApiKey) [[ "$v" =~ ^re_ ]] || echo "must start re_" ;;
     ResendWebhookSecret) [[ "$v" =~ ^whsec_ ]] || echo "must start whsec_" ;;
@@ -61,13 +63,14 @@ check_format() {
       elif (( len < 40 )); then echo "too short ($len chars) for a Bedrock API key"; fi ;;
     GoogleClientSecret|GoogleCalendarClientSecret) [[ "$v" =~ ^GOCSPX- ]] || echo "Google client secrets start GOCSPX-" ;;
     # Self-hosted tools in the UAE (docs/runbooks/ops-integrations-uae.md).
+    OpsBootstrapOperators) [[ "$v" =~ ^[^@[:space:],]+@[^@[:space:],]+(([[:space:],;]+)[^@[:space:],]+@[^@[:space:],]+){0,4}$ ]] || echo "must be one to five email addresses separated by commas" ;;
     TwentyBaseUrl) [[ "$v" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$ ]] || echo "must be an https origin with no path, like https://crm.academorix.com" ;;
     TwentyApiKey) (( len >= 20 )) || echo "too short ($len chars) for a Twenty API key" ;;
     ChatwootIdentityValidationToken) (( len >= 16 )) || echo "too short ($len chars); copy the website inbox's identity validation (HMAC) token" ;;
     CalendarTokenEncryptionKey|FootbarTokenEncryptionKey|ProviderCredentialKey|SettingsEnvelopeKey|WebhookSecretKeyring|ZatcaCredentialKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?(,[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?)*$ ]] ||
         echo "must be <kid>:<base64 of 32 bytes>[,…]" ;;
-    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|SitesRevalidateToken|VideoWorkerCallbackSecret)
+    BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|OpsClaimSecret|SitesRevalidateToken|VideoWorkerCallbackSecret)
       (( len >= 32 )) || echo "too short ($len chars); generate with: openssl rand -base64 32" ;;
   esac
 }

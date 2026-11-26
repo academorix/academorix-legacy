@@ -53,7 +53,7 @@ personal data was compromised. When unsure, use the earlier time; counsel to con
 2. **Preserve evidence:** keep logs; save audit-log entries, times and record ids. Never copy the data itself
    into chat, issues or files.
 3. **Open the record** (section 8) with the "aware" time.
-4. **Tell both deciders** via `[owner to fill: urgent channel for both deciders]`.
+4. **Tell both deciders** by a phone call to each, then a direct Slack message to each with the record's link.
 
 ## 5. Assessing it
 
@@ -68,9 +68,8 @@ The deciders record "breach" or "not a breach", with reasons.
 
 ## 6. The notice to the academy
 
-A decider sends one notice per affected academy, from `[owner to fill: sending address; DPA section 18 lists
-privacy@academorix.com]` to `[owner to fill: academy breach contact, e.g. the signatory and the clause 5.2
-coordinator]`. It contains exactly what DPA section 10 lists (template below). No names or personal data.
+A decider sends one notice per affected academy, from privacy@academorix.com (the address DPA section 18 lists)
+to the person who signed the academy's agreement and the coordinator named in its clause 5.2. It contains exactly what DPA section 10 lists (template below). No names or personal data.
 
 ## 7. Regulators and families
 
@@ -82,7 +81,7 @@ we notify as early as we can.
 ## 8. The record
 
 For every incident, breach or not: aware time and source; what happened; the section 5 answers; containment;
-the decision, who and why; each notice and update; what each academy decided; the review. Ids and categories only. Location: `[owner to fill: where incident records live and who can read them]`.
+the decision, who and why; each notice and update; what each academy decided; the review. Ids and categories only. Location: one private Linear issue per incident, readable by the two deciders only.
 
 ## 9. After
 
@@ -105,7 +104,7 @@ this procedure, the runbooks, the DPIA and the record of processing; add a test;
 > pickup photos].
 > **Likely consequences:** [plain description].
 > **Measures taken or proposed:** [containment so far; next steps].
-> **Contact point:** [owner to fill: name or role, address].
+> **Contact point:** Abdelrhman Kouta, privacy@academorix.com.
 >
 > You decide whether to notify regulators and the people affected. We will help with facts and draft texts.
 > We will send the next update by [date, time].
@@ -116,11 +115,10 @@ this procedure, the runbooks, the DPIA and the record of processing; add a test;
 
 | | Owner | Qossai (CEO) |
 | --- | --- | --- |
-| Adopted by | [owner to fill: name] | [owner to fill: name as signed] |
+| Adopted by | Abdelrhman Kouta | Qossai Alqawasmi |
 | Date | | |
 | Signature or written confirmation | | |
 
-Version 1.0. Review by `[owner to fill: date, suggest six months after adoption]`, and before production moves
-to AWS UAE, whichever comes first.
+Version 1.0. Review by 25 May 2027, or before production moves to AWS UAE, whichever comes first.
 
 *Drafted by an AI privacy drafter for counsel to review. This is not legal advice.*

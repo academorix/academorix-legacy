@@ -180,12 +180,14 @@ describe("runs advance monotonically (Property 3)", () => {
         const done = new Set([...run.completed, ...run.skipped]);
         for (const s of seen) expect(done.has(s)).toBe(true); // completed ∪ skipped only grows
         seen = done;
-        if (before.status === "complete") expect(run.status).toBe("complete");
+        expect(before.status === "complete" ? run.status : "complete").toBe("complete");
         if (before.status !== "complete" && run.status === "complete") completions++;
-        if (before.status === "in_progress") expect(run.status).not.toBe("not_started");
+        expect(before.status === "in_progress" ? run.status : "in_progress").not.toBe(
+          "not_started",
+        );
       }
       expect(completions).toBeLessThanOrEqual(1);
-      if (seen.size === steps.length) expect(run.status).toBe("complete");
+      expect(seen.size === steps.length ? run.status : "complete").toBe("complete");
     }
   });
 
@@ -244,7 +246,7 @@ describe("resume is newest-wins (Property 2)", () => {
       const local = env(b, "console");
       const picked = pickDraft(server, local)!;
       expect(Date.parse(picked.updatedAt)).toBe(Math.max(Date.parse(a), Date.parse(b)));
-      if (a === b) expect(picked).toBe(server);
+      expect(a === b ? picked : server).toBe(server);
     }
     expect(pickDraft(null, null)).toBeNull();
     expect(pickDraft(env("2026-10-04T00:00:00Z", "mobile"), null)?.device).toBe("mobile");

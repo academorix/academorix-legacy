@@ -4,11 +4,10 @@ import { clsx } from "clsx";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { MARK_CORNER } from "@/components/platform/mark";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { useI18n } from "@/lib/i18n";
 
-import { burstSeenKey, confettiPieces, shouldBurst } from "./celebration-model";
+import { burstSeenKey, confettiPieces, shouldBurst, SPEED_BAR_CLIP } from "./celebration-model";
 
 /*
  * The end of a journey (spec 045 glossary "Celebration", docs/standards/ui.md 5c): a lead (the
@@ -41,7 +40,10 @@ function markSeen(key: string) {
   }
 }
 
-/** One throw of brand-coloured pieces from the top centre; decorative, removes itself. */
+/**
+ * One throw of brand-coloured speed bars from the top centre (ACA-2333: the Academorix slash, not
+ * generic confetti); decorative, removes itself.
+ */
 function Confetti({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const h = setTimeout(onDone, 2200);
@@ -63,9 +65,10 @@ function Confetti({ onDone }: { onDone: () => void }) {
               rotate: p.spin,
               opacity: [1, 1, 0],
             }}
-            className={clsx("absolute block h-2.5 w-1.5", TONE[p.tone])}
+            className={clsx("absolute block h-5 w-2", TONE[p.tone])}
+            data-piece="speed-bar"
             initial={{ x: 0, y: -10, rotate: 0, opacity: 1 }}
-            style={MARK_CORNER}
+            style={{ clipPath: SPEED_BAR_CLIP }}
             transition={{ duration: 1.8, delay: p.delay, ease: "easeOut", times: [0, 0.7, 1] }}
           />
         ))}

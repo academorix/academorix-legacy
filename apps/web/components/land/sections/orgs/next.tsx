@@ -1,6 +1,6 @@
 /**
  * The end of the page (`entNext`): the previous / next cards of the Platform and scale group, from
- * the product bar's data (the shell's `relatedFor`), kept on the page's dark ground.
+ * the product bar's data (the shell's `relatedFor`), on the page's ground in the visitor's theme.
  */
 import type { EntNextSection } from "@/lib/marketing/content";
 
@@ -16,5 +16,5 @@ export async function EntNext({ section, doc, site }: SectionProps<EntNextSectio
     id: section.anchor ?? "keep-exploring",
   });
   if (!cards) return null;
-  return <div className="dark en-next">{cards}</div>;
+  return <div className="en-next">{cards}</div>;
 }

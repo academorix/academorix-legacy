@@ -300,6 +300,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "off until the CRM secrets exist and sales wants the hand-off",
   },
+  "identity.operatorSignIn": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,
@@ -528,7 +534,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     expires: "2026-12-31",
     reason:
-      "off everywhere until billing's readers use the approved catalogue version and a staging run passes; goes on before the Oryx import, staging first",
+      "on in staging and production since ACA-1543: billing's readers use the approved catalogue versions, with the code as seed and fallback; inert until an operator imports a version",
     removal: "services/platform/website/README.md, section Before the flag",
   },
   "ai.uiTools": {
@@ -749,5 +755,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "comms",
     expires: "2027-03-31",
     reason: "waits for a video provider that fits data residency",
+  },
+  "console.shell.v2": {
+    owner: "build-lane",
+    expires: "2026-12-04",
+    reason:
+      "the new console shell, on everywhere; the console lead removes the flag with the old shell",
   },
 };

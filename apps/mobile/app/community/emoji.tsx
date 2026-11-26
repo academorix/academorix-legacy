@@ -1,11 +1,11 @@
 import { COMMUNITY_EMOJI_GROUPS, searchCommunityEmoji } from "@academorix/domain";
 import { useSetReaction } from "@academorix/api/react";
 import { router, useLocalSearchParams } from "expo-router";
-import { Input, TextField } from "heroui-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
+import { PressableScale } from "@/components/ui/press";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
@@ -14,6 +14,7 @@ import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
 import type { AcademorixMessageKey } from "@/lib/message";
+import { FormField } from "@/components/ui/form-field";
 
 const GROUP_LABEL: Record<(typeof COMMUNITY_EMOJI_GROUPS)[number]["key"], AcademorixMessageKey> = {
   cheer: "mobile.community.emoji.group.cheer",
@@ -49,19 +50,21 @@ export default function EmojiPicker() {
       .mutateAsync({ targetType, targetId, emoji: current === emoji ? null : emoji })
       .then(() => router.back())
       .catch((e: unknown) => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        toast.show({ variant: "danger", label: errorText(t, e) });
+        toastFailure(toast, t("mobile.feedback.wentWrong"), e);
       });
   };
+
+  // The emoji being sent: dimmed until the server has answered.
+  const busyEmoji = set.isPending ? (set.variables?.emoji ?? current ?? null) : null;
 
   const grid = (list: readonly { emoji: string }[]) => (
     <View className="flex-row flex-wrap gap-1">
       {list.map((x) => (
-        <Pressable
+        <PressableScale
           key={x.emoji}
           testID={`community.emoji.${x.emoji}`}
           accessibilityRole="button"
-          accessibilityState={{ selected: current === x.emoji }}
+          accessibilityState={{ selected: current === x.emoji, busy: busyEmoji === x.emoji }}
           accessibilityLabel={
             current === x.emoji
               ? t("mobile.community.emoji.remove", { emoji: x.emoji })
@@ -69,11 +72,11 @@ export default function EmojiPicker() {
           }
           onPress={() => pick(x.emoji)}
           className={`size-12 items-center justify-center rounded-md ${
-            current === x.emoji ? "border-2 border-foreground bg-surface-secondary" : ""
-          }`}
+            current === x.emoji ? "border-2 border-foreground bg-accent-soft" : ""
+          } ${busyEmoji === x.emoji ? "opacity-50" : ""}`}
         >
           <Text className="text-3xl">{x.emoji}</Text>
-        </Pressable>
+        </PressableScale>
       ))}
     </View>
   );
@@ -85,16 +88,15 @@ export default function EmojiPicker() {
       contentContainerClassName="gap-4 px-5 pb-10 pt-6"
     >
       <Title>{t("mobile.community.emoji.title")}</Title>
-      <TextField>
-        <Input
-          value={q}
-          onChangeText={setQ}
-          testID="community.emoji.search"
-          placeholder={t("mobile.community.emoji.search")}
-          accessibilityLabel={t("mobile.community.emoji.search")}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.community.emoji.search")}
+        hideLabel
+        testID="community.emoji.search"
+        value={q}
+        onChangeText={setQ}
+        placeholder={t("mobile.community.emoji.search")}
+        inputClassName="font-body"
+      />
       {searching ? (
         results.length ? (
           grid(results)

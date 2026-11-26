@@ -30,6 +30,12 @@ describe("unlabelledPressableLines", () => {
   it("ignores names that only start with Pressable", () => {
     expect(unlabelledPressableLines("<PressableScale onPress={go}>")).toEqual([]);
   });
+
+  it("ignores the compound parts of PressableFeedback (visual layers, not pressables)", () => {
+    expect(unlabelledPressableLines("<PressableFeedback.Highlight />")).toEqual([]);
+    expect(unlabelledPressableLines("<PressableFeedback.Scale>")).toEqual([]);
+    expect(unlabelledPressableLines("<PressableFeedback onPress={go}>")).toEqual(["1 role+label"]);
+  });
 });
 
 describe("findUnlabelledPressables", () => {

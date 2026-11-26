@@ -26,7 +26,9 @@ import type { Idempotent } from "./idempotency";
  *   front-desk member by email; the invitee signs in with that address and accepts, which gives
  *   the membership, the role and their staff record. Open invites count against the plan's
  *   staff logins (Free: the owner only → `failed_precondition` with the plan-limit field).
- *   The accept link is `/invite/accept?token=…` on the console.
+ * The invite email carries a short code on the console (`/i/K7QM-4XPA`, ACA-2144): the console
+ *   exchanges it once for an httpOnly pending-invite cookie, then `pendingStaffInvite` and
+ *   `acceptStaffInvite` read that cookie. The code never rides in a URL, history or `?next=`.
  */
 
 export type StaffInviteRole =
@@ -324,6 +326,24 @@ export interface StaffApi {
    * membership turns active when they open the verification link (spec 4.1).
    */
   acceptStaffInvite(
-    input: Idempotent & { token: string },
+    input: Idempotent,
   ): Promise<{ tenantId: Id<"tenant">; role: StaffInviteRole; active: boolean }>;
+  /**
+   * The invite link, read once (ACA-2144; no sign-in needed): the emailed code, or the token of a
+   * link sent before the code existed. Spends it and sets an httpOnly cookie that holds the
+   * pending invite for an hour. Answers the academy's public name only; any refusal is
+   * `not_found`, and repeated attempts `resource_exhausted`.
+   */
+  exchangeStaffInvite(
+    input: { code: string } | { token: string },
+  ): Promise<{ academy: InviteAcademy | null }>;
+  /** Whether this browser holds an opened invite (the cookie), and its academy. No sign-in needed. */
+  pendingStaffInvite(): Promise<{ pending: boolean; academy: InviteAcademy | null }>;
+}
+
+/** The public part of an invite's academy (heading and brand panel of the invite page). */
+export interface InviteAcademy {
+  id: Id<"tenant">;
+  slug: string;
+  name: string;
 }

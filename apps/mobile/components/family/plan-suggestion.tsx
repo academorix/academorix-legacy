@@ -23,7 +23,7 @@ export function PlanSuggestion({ membershipId }: { membershipId: string }) {
     <View
       accessible
       accessibilityLabel={t("mobile.family.planSuggestion.title")}
-      className="gap-1 rounded-lg border border-border bg-surface-secondary p-3"
+      className="gap-1 rounded-lg border border-border bg-surface p-3"
     >
       <Text className="font-body-semibold text-xs uppercase text-muted">
         {t("mobile.family.planSuggestion.title")}

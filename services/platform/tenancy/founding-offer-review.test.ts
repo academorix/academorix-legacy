@@ -1,5 +1,4 @@
 import { withTenant } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -9,11 +8,9 @@ import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { applyCountryGuard } from "./country-guard";
 import { db } from "./db";
 import { fakeStripeBilling } from "./fake-stripe-billing";
-import { offersHeld, withOfferLock } from "./founding-grants";
+import { offersHeld, withOfferLock, overrideOfferClock } from "./founding-grants";
 import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
-
-import { overrideOfferClock } from "./founding-grants";
 
 /*
  * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
@@ -33,8 +30,6 @@ afterAll(() => overrideOfferClock(null));
  */
 
 const KEY = "founding_2026";
-const OFFER = FOUNDING_OFFERS[KEY];
-const DEADLINE = Date.parse(OFFER.grantableUntil);
 const urls = {
   successUrl: "https://app.academorix.test/settings/billing?checkout=done",
   cancelUrl: "https://app.academorix.test/settings/billing?checkout=cancelled",

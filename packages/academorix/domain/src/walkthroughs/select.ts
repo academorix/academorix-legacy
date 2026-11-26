@@ -85,6 +85,27 @@ export function isStoryDue<
   );
 }
 
+/** How long an account counts as brand-new for the home surface's first-visit story. */
+export const NEW_ACCOUNT_QUIET_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * ACA-2229: a brand-new account's first dashboard is left to the onboarding (the setup
+ * checklist, the welcome tour), so the home surface's story does not autoplay while the account
+ * is under `NEW_ACCOUNT_QUIET_MS` old. Other sections still open their story on a first visit,
+ * and the info button replays any story at any time. `accountCreatedAt` comes from the server
+ * (`Me.user.createdAt`); absent or unreadable = not held (an older payload, a fixture).
+ */
+export function firstVisitHeld(s: {
+  surface: string;
+  home: string;
+  accountCreatedAt: string | null | undefined;
+  now: number;
+}): boolean {
+  if (s.surface !== s.home || !s.accountCreatedAt) return false;
+  const created = Date.parse(s.accountCreatedAt);
+  return !Number.isNaN(created) && s.now - created < NEW_ACCOUNT_QUIET_MS;
+}
+
 /**
  * The story for this viewer on a surface, or null. An audience-matched story beats a generic
  * one; a narrower audience beats a wider one; ties follow the catalogue's `roleOrder`.

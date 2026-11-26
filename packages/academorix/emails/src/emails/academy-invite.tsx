@@ -117,7 +117,7 @@ export default function AcademyInviteEmail(p: AcademyInviteEmailProps) {
       />
       <Cta href={p.signUpUrl}>{t.cta}</Cta>
       <Small>{t.expires(p.expiresOn)}</Small>
-      <LinkFallback locale={p.locale} href={p.signUpUrl} label={t.cta} />
+      <LinkFallback locale={p.locale} href={p.signUpUrl} />
       <Steps items={[t.signIn, t.codeHint]} />
       <Note>{t.note}</Note>
     </Layout>

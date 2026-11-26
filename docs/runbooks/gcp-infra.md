@@ -140,21 +140,50 @@ Set in `envs/<env>.tfvars` by a one-line PR each (CI skips an environment with a
    and after `/approve` builds and pushes the image to `me-central1-docker.pkg.dev/academorix-prod/academorix-scan`
    and applies production.
 
+## 5a. Hard conditions of an apply (ACA-2149)
+
+`infra/gcp-app/scripts/ci.sh ready-apply <env>` runs before the production apply (the `ready` step of
+`apply-production`) and refuses with every reason at once. Staging applies, plans and drift checks keep
+the plain `ready` check, so a pull request still shows its plan while a production apply is held; the
+two "Both" rows are repeated for staging by Terraform's variable validation, not by the shell.
+
+| Condition | Both | Production only |
+| --- | --- | --- |
+| `envs/<env>.tfvars` sets `care_files_bucket` and `encore_service_account` | yes | |
+| the bucket name contains `care-files` (the Encore-managed bucket) and is not the dry-run placeholder | yes | |
+| the Encore service account belongs to the environment's own project | yes | |
+| project is `academorix-prod`, region is `me-central1` (Doha) | | yes |
+| `scan_min_instances` is at least 1, `scan_max_instances` is not below it | | yes |
+| the repository variable `GCP_PRODUCTION_SCAN_APPLY_OK` is exactly `true` | | yes |
+
+The last row is the hold (Head of Engineering and CTO, 23 Nov): no production scanner apply until the
+CTO has written "CTO: ready" on the run or pull request, with the commit, the changes and the
+checks. Only the owner sets the variable, and only then. An agent never sets it. Unset, empty or any
+other value refuses the apply, and the approval step cannot lift it. Terraform repeats the project,
+region, account and image shape checks as variable validation, so a value that slips past the shell
+check still fails the plan.
+
 ## 6. Turning scanning on (a one-line follow-up piece)
 
-`services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace `null` with
-`{ url: "<scan_url>", region: "<the environment's region>" }` for `staging-gcp`, then (after the
-production apply) for `production-gcp`. Until then uploads on those environments stay `scanning`
-(fail-closed). The region must match `GCP_REGION_BY_ENV_NAME`, or the backend ignores the scanner.
+`services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace the placeholder
+`<STAGING_SCANNER_URL>` with the staging `scan_url` exactly as `terraform output -raw scan_url` prints
+it (no trailing slash: it is also the ID token's audience), then, after the production apply and the
+staging proof, `<PRODUCTION_SCANNER_URL>` with the production one. A placeholder, or anything
+`isScannerUrl` refuses (not https, not an `academorix-scan-…run.app` host, a path or slash after the
+host), means no scanner: uploads on that environment are refused (`files_scanning_unavailable`,
+fail-closed). The region must match `GCP_REGION_BY_ENV_NAME`, or the backend ignores the scanner.
+The change reaches the environment with the next backend deploy.
 
 After that, the owner removes the `ScanAws*` secrets from the GCP environments (Encore Cloud,
 environment secrets): they are never read there.
 
 ## 7. EICAR end-to-end check (staging)
 
-After §6 for staging: upload a text file containing the EICAR test string through the staging app.
-Within a minute it must end `quarantined` (verdict `infected`), never downloadable. Upload a normal
-PDF: it must become downloadable. Then a password-protected zip: `quarantined` (`unscannable`).
+After §6 for staging: upload a file containing only the EICAR test string, **named `.pdf`** (uploads
+accept PDF and images only; a `.txt` is refused before any scan) through the staging app. Within a
+minute or two it must end `infected` ("Failed the virus scan and was removed"), never downloadable.
+Upload a normal PDF: it must become `clean` ("Ready") and open. A password-protected PDF:
+`unscannable` ("Couldn't be checked for viruses (password-protected?) and was removed").
 The container smoke test (`infra/gcp-app/scan/image/test/smoke.mjs`) runs the same checks against
 a fake bucket in every CI run.
 
@@ -196,3 +225,29 @@ scanner's read grant, drift shows it and the next apply restores it.
 | Artifact Registry (about 0.5 GB per project) and state buckets | under $1 |
 
 The PR body carries the figure read from the Cloud Billing pricing API for me-central1.
+
+## 12. Request timeout of the API on `production-gcp` (ACA-2190, read-only finding, 24 Nov)
+
+Why it matters: a request that runs longer than the gateway limit is cut with a 5xx while the work
+goes on, so a long fan-out must never sit inside a request. The emergency alert hand-off therefore
+runs in a job (`services/care/safety/emergency-handoff.ts`), and a request only stores it and answers.
+
+What the repository says (config and docs read, nothing changed, no cloud command run):
+
+| Service | Request timeout | Where |
+| --- | --- | --- |
+| Scanner (`academorix-scan`, Cloud Run) | 100 s (the backend waits 90 s) | `infra/gcp-app/scan/main.tf` `timeout_seconds = 100` |
+| Any other service built with the module | 60 s default | `infra/gcp-modules/cloud-run-service/variables.tf` `timeout_seconds` |
+| **The Encore API service on `production-gcp`** (project `academorix-prod`, region `me-central1`) | **not set in this repository** | the Cloud Run service is created by Encore Cloud's GCP deploy; no Terraform, workflow or runbook here states its `timeoutSeconds` |
+
+So the gateway timeout of `production-gcp` is **not recorded anywhere in config or docs**. Cloud
+Run's own default is 300 s; the 90 to 107 s of a 500-recipient chunk measured in
+`/work/tmp/chk-2190m/results3.txt` is already past the ~100 s that Cloudflare allows a proxied request
+(a 524), whatever the Cloud Run value is. To read the real value (owner or Build Box, read-only):
+
+```bash
+gcloud run services describe <encore service> --project academorix-prod --region me-central1 \
+  --format='value(spec.template.spec.timeoutSeconds)'
+```
+
+Write the answer here when it is known. Until then treat 100 s as the limit for anything a person waits for.

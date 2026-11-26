@@ -158,6 +158,7 @@ describe("discountSentences", () => {
     minSubtotalMinor: 20000,
     stacksWithSibling: false,
     active: true,
+    moreRules: false,
   };
   it("words every rule the record sets", () => {
     const keys = discountSentences(d, f).map((s) =>
@@ -184,6 +185,13 @@ describe("discountSentences", () => {
     assert.ok(s.some((x) => x.key.endsWith("promo.moreRules")));
     assert.ok(!s.some((x) => x.key.endsWith("promo.eligible.anyone")));
   });
+  it("never says 'anyone' when the eligibility is unknown (ACA-1073)", () => {
+    for (const moreRules of [undefined, null]) {
+      const s = discountSentences({ ...d, moreRules }, f);
+      assert.ok(!s.some((x) => x.key.endsWith("promo.eligible.anyone")));
+      assert.ok(!s.some((x) => x.key.endsWith("promo.moreRules")));
+    }
+  });
   it("hasOtherEligibility: any limit beyond the weekdays counts", () => {
     const none = {
       kinds: [],
@@ -194,7 +202,8 @@ describe("discountSentences", () => {
       coachIds: [],
     };
     assert.equal(hasOtherEligibility(none), false);
-    assert.equal(hasOtherEligibility(null), false);
+    assert.equal(hasOtherEligibility(null), null);
+    assert.equal(hasOtherEligibility(undefined), null);
     assert.equal(hasOtherEligibility({ ...none, minAge: 8 }), true);
     assert.equal(hasOtherEligibility({ ...none, scopePaths: ["elite.u12"] }), true);
   });
@@ -209,6 +218,7 @@ describe("discountSentences", () => {
         minSubtotalMinor: 0,
         stacksWithSibling: true,
         active: false,
+        moreRules: false,
       },
       f,
     ).map((s) => s.key.replace("console.finance.r163.promo.", ""));

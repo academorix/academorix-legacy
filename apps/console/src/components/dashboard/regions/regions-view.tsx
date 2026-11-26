@@ -109,8 +109,10 @@ export function RegionsView() {
       refetch: () => void board.refetch(),
     },
   });
-  const label = data?.label ?? t("console.regions.regions.regionFallback");
-  const pluralLabel = data?.pluralLabel ?? t("console.regions.regions.regionsFallback");
+  // The level words come from the catalog (`scope.region.*`), which carries the academy's
+  // rename and its translation; the board's own label is the English default (ACA-2154).
+  const label = t("scope.region.one");
+  const pluralLabel = t("scope.region.other");
 
   const countryName = useCallback((c: string) => t.dynamic(`console.signup.country.${c}`, c), [t]);
 
@@ -313,6 +315,8 @@ function LevelOff({ board }: { board: RegionsBoard }) {
   const openHelp = useOpenPageHelp();
   const { t } = useI18n();
   const helpReady = useDeferredCatalog("help");
+  const label = t("scope.region.one");
+  const pluralLabel = t("scope.region.other");
   const enable = async () => {
     const config = tenancy.data?.scopeConfig;
     const enabled = new Set<string>([...(config?.enabled ?? []), "region"]);
@@ -328,9 +332,9 @@ function LevelOff({ board }: { board: RegionsBoard }) {
       if (!r.applied)
         throw new Error(r.preview.blocked[0] ?? t("console.regions.regions.couldntTurnOn"));
       await qc.invalidateQueries({ queryKey: ["regions"] });
-      notify.success(t("console.regions.regions.turnedOn", { plural: board.pluralLabel }), {
+      notify.success(t("console.regions.regions.turnedOn", { plural: pluralLabel }), {
         description: t("console.regions.regions.turnedOnHint", {
-          label: board.label.toLowerCase(),
+          label: label.toLowerCase(),
         }),
       });
     } catch (e) {
@@ -342,19 +346,19 @@ function LevelOff({ board }: { board: RegionsBoard }) {
     }
   };
   return (
-    <Panel title={t("console.regions.regions.turnOn", { plural: board.pluralLabel.toLowerCase() })}>
+    <Panel title={t("console.regions.regions.turnOn", { plural: pluralLabel.toLowerCase() })}>
       <EmptyState
         illustration="onboarding"
-        title={t("console.regions.regions.notPartYet", { plural: board.pluralLabel })}
+        title={t("console.regions.regions.notPartYet", { plural: pluralLabel })}
         why={
           <>
-            {t("console.regions.regions.offBody", { label: board.label.toLowerCase() })}
+            {t("console.regions.regions.offBody", { label: label.toLowerCase() })}
             {board.unassigned.length
               ? ` ${t("console.regions.regions.offUnassigned", {
                   branches: t("console.regions.regions.branchCount", {
                     count: board.unassigned.length,
                   }),
-                  label: board.label.toLowerCase(),
+                  label: label.toLowerCase(),
                 })}`
               : ""}
           </>
@@ -363,7 +367,7 @@ function LevelOff({ board }: { board: RegionsBoard }) {
       <div className="flex flex-wrap items-center justify-center gap-2 pb-6">
         {board.canManage ? (
           <Button className="min-h-11 sm:min-h-9" isPending={busy} onPress={() => void enable()}>
-            {t("console.regions.regions.turnOn", { plural: board.pluralLabel.toLowerCase() })}
+            {t("console.regions.regions.turnOn", { plural: pluralLabel.toLowerCase() })}
           </Button>
         ) : (
           <p className="type-small text-muted">

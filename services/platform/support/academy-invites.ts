@@ -7,6 +7,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { operatorWith } from "./authority";
+import { operatorReason } from "./settings-read";
 import { logOperatorAction } from "./trail";
 
 /*
@@ -230,12 +231,7 @@ export const releaseFoundingOfferPlace = api(
   async (req: { id: string; reason: string }): Promise<{ released: boolean }> =>
     guard(async () => {
       const a = await gate(true);
-      const reason = (req.reason ?? "").trim();
-      if (reason.length < 10 || reason.length > 500)
-        throw coded.invalidArgument(
-          "support_give_reason_of_10_to_500_characters",
-          "Give a reason of 10 to 500 characters",
-        );
+      const reason = await operatorReason(req.reason);
       const r = await tenancy.opsReleaseOrphanGrant({ inviteId: req.id });
       if (r.released)
         await logOperatorAction(

@@ -134,7 +134,21 @@ export function minorUnitsText(minor: number, currency: string): string {
   return `${sign}${Math.trunc(abs / unit)}.${String(abs % unit).padStart(exp, "0")}`;
 }
 
-export function formatMoney(m: Money, locale = "en"): string {
+/**
+ * The Intl tag money is written in when a call passes none (ACA-2127): the app's language, so the
+ * currency symbol follows it ("AED 100.00" in English, "د.إ." in Arabic). Each app binds it when its
+ * language or digits change; before that, and in tests and servers, it is English.
+ */
+let boundMoneyLocale = "en";
+
+export function bindMoneyLocale(intlTag: string): void {
+  boundMoneyLocale = intlTag || "en";
+}
+
+/** The tag `formatMoney` writes in when none is given. */
+export const boundMoneyLocaleTag = (): string => boundMoneyLocale;
+
+export function formatMoney(m: Money, locale: string = boundMoneyLocale): string {
   const exp = currencyExponent(m.currency);
   return new Intl.NumberFormat(locale, {
     style: "currency",

@@ -1,10 +1,12 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
+import { router } from "expo-router";
 import { CloudOff, SearchX, WifiOff } from "lucide-react-native";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  Platform,
   RefreshControl,
   ScrollView,
   View,
@@ -14,14 +16,34 @@ import {
 import { useIsOnline } from "@/lib/connectivity";
 import { useT } from "@/lib/i18n";
 import { groupedCellClass } from "@/lib/list";
+import { screenSafeEdges } from "@/lib/screen-insets";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
-import { FlashList } from "./styled";
+import { ERROR_COPY, errorKind } from "./error-kind";
+import { FlashList, SafeAreaView } from "./styled";
 import { firstPending, queryView } from "./query-view";
 
 /**
+ * The top safe area for a screen body (`lib/screen-insets`). iOS renders the body as is (its
+ * automatic content inset already clears the status bar). Android wraps it in the native
+ * `SafeAreaView`, which pads only by the part of the status bar the body really sits under: a
+ * header-less home tab is pushed below the clock; a body under a native header, in a form sheet
+ * or under the impersonation banner gets no padding.
+ */
+function TopSafeArea({ children }: { children: ReactNode }) {
+  const edges = screenSafeEdges(Platform.OS);
+  if (edges.length === 0) return children;
+  return (
+    <SafeAreaView edges={edges} className="flex-1 bg-background">
+      {children}
+    </SafeAreaView>
+  );
+}
+
+/**
  * Scrolling screen body that sits under a transparent native header and supports pull-to-refresh.
+ * On Android a header-less screen (the home tabs) gets the status-bar inset (`TopSafeArea`).
  * It only scrolls when the content is taller than the screen: no rubber-band on a short page,
  * except with `onRefresh`, where the pull is the refresh gesture (`verticalScrollProps`).
  */
@@ -37,26 +59,28 @@ export function Screen({
 }) {
   const [refreshing, setRefreshing] = useState(false);
   return (
-    <ScrollView
-      {...verticalScrollProps({ refreshable: !!onRefresh })}
-      contentInsetAdjustmentBehavior="automatic"
-      className="flex-1 bg-background"
-      contentContainerClassName={`gap-6 px-4 pb-16 pt-2 ${contentClassName}`}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void onRefresh().finally(() => setRefreshing(false));
-            }}
-          />
-        ) : undefined
-      }
-      {...rest}
-    >
-      {children}
-    </ScrollView>
+    <TopSafeArea>
+      <ScrollView
+        {...verticalScrollProps({ refreshable: !!onRefresh })}
+        contentInsetAdjustmentBehavior="automatic"
+        className="flex-1 bg-background"
+        contentContainerClassName={`gap-6 px-4 pb-16 pt-2 ${contentClassName}`}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void onRefresh().finally(() => setRefreshing(false));
+              }}
+            />
+          ) : undefined
+        }
+        {...rest}
+      >
+        {children}
+      </ScrollView>
+    </TopSafeArea>
   );
 }
 
@@ -126,49 +150,56 @@ export function ListScreen<T>({
   const [refreshing, setRefreshing] = useState(false);
   const count = data?.length ?? 0;
   return (
-    <FlashList
-      testID={testID}
-      data={data}
-      keyExtractor={keyExtractor}
-      renderItem={({ item, index }) =>
-        grouped ? (
-          <View className={groupedCellClass(index, count)}>{renderItem(item, index)}</View>
-        ) : (
-          renderItem(item, index)
-        )
-      }
-      onEndReached={onEndReached}
-      onEndReachedThreshold={0.5}
-      ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
-      ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
-      ListFooterComponent={
-        footer || loadingMore ? (
-          <View className="gap-6 pt-6">
-            {footer}
-            {loadingMore ? (
-              <ActivityIndicator accessibilityLabel={t("mobile.list.loadingMore")} />
-            ) : null}
-          </View>
-        ) : null
-      }
-      ListEmptyComponent={<>{data === undefined ? pending : empty}</>}
-      {...verticalScrollProps({ refreshable: !!onRefresh })}
-      contentInsetAdjustmentBehavior="automatic"
-      className="flex-1 bg-background"
-      contentContainerClassName={`px-4 pb-16 pt-2 ${contentClassName}`}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void onRefresh().finally(() => setRefreshing(false));
-            }}
-          />
-        ) : undefined
-      }
-    />
+    <TopSafeArea>
+      <FlashList
+        testID={testID}
+        data={data}
+        keyExtractor={keyExtractor}
+        renderItem={({ item, index }) =>
+          grouped ? (
+            <View className={groupedCellClass(index, count)}>{renderItem(item, index)}</View>
+          ) : (
+            renderItem(item, index)
+          )
+        }
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.5}
+        ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
+        ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
+        ListFooterComponent={
+          footer || loadingMore ? (
+            <View className="gap-6 pt-6">
+              {footer}
+              {loadingMore ? (
+                <ActivityIndicator accessibilityLabel={t("mobile.list.loadingMore")} />
+              ) : null}
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={<Slot>{data === undefined ? pending : empty}</Slot>}
+        {...verticalScrollProps({ refreshable: !!onRefresh })}
+        contentInsetAdjustmentBehavior="automatic"
+        className="flex-1 bg-background"
+        contentContainerClassName={`px-4 pb-16 pt-2 ${contentClassName}`}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void onRefresh().finally(() => setRefreshing(false));
+              }}
+            />
+          ) : undefined
+        }
+      />
+    </TopSafeArea>
   );
+}
+
+/** Passes a ReactNode through as an element: `ListEmptyComponent` takes an element, not a node. */
+function Slot({ children }: { children?: ReactNode }): ReactNode {
+  return children;
 }
 
 function ListGap() {
@@ -179,11 +210,19 @@ function ListGapWide() {
   return <View className="h-6" />;
 }
 
-/** Loading skeleton / error / not-found handling for a query, then renders `children(data)`. */
+/**
+ * Loading skeleton / error / not-found handling for a query, then renders `children(data)`.
+ *
+ * A failed load follows docs/standards/ui.md section 5 (what, why, action): `title` names what did not
+ * load ("Couldn't load the schedule"; the generic one when a screen passes none), one of the shared
+ * descriptions is chosen by the kind of failure (components/ui/error-kind.ts), and the action is
+ * "Try again", or, when trying again cannot help (not allowed, not found), a way back.
+ */
 export function QueryState<T>({
   query,
   children,
   skeleton,
+  title,
 }: {
   query: {
     data: T | undefined;
@@ -194,21 +233,14 @@ export function QueryState<T>({
   };
   children: (data: T) => ReactNode;
   skeleton?: ReactNode;
+  /** What did not load, as a sentence ("Couldn't load the schedule"). */
+  title?: string;
 }) {
   const t = useT();
-  const view = queryView(query, useIsOnline());
+  const online = useIsOnline();
+  const view = queryView(query, online);
   if (view === "data") return <>{children(query.data as T)}</>;
   if (view === "loading") return skeleton ?? <ListSkeleton />;
-  // React Query resumes paused fetches on reconnect, so no retry button here.
-  if (view === "offline")
-    return (
-      <Empty
-        testID="state.offline"
-        icon={WifiOff}
-        title={t("mobile.queryState.offline.title")}
-        description={t("mobile.queryState.offline.description")}
-      />
-    );
   // Switched off or not built: a fact about this build, not a fault — no retry.
   if (view === "notAvailable")
     return (
@@ -219,28 +251,38 @@ export function QueryState<T>({
         description={t("mobile.queryState.notAvailable.description")}
       />
     );
-  if (view === "notFound")
-    return (
-      <Empty
-        testID="state.notFound"
-        icon={SearchX}
-        title={t("mobile.queryState.notFound.title")}
-        description={t("mobile.queryState.notFound.description")}
-      />
-    );
-  const message =
-    query.error instanceof Error ? query.error.message : t("mobile.labels.rsvp.toast.genericError");
+  const kind = view === "offline" ? "network" : errorKind(query.error, online);
+  const copy = ERROR_COPY[kind];
+  const heading =
+    title ??
+    (view === "offline"
+      ? t("mobile.queryState.offline.title")
+      : kind === "notFound"
+        ? t("mobile.queryState.notFound.title")
+        : t("mobile.queryState.error.title"));
+  const description = t(copy.descriptionKey);
+  const retry = copy.action === "retry";
   return (
     <View className="flex-1" accessibilityRole="alert">
-      <Announce text={`${t("mobile.queryState.error.title")}. ${message}`} />
+      <Announce text={`${heading}. ${description}`} />
       <Empty
-        testID="state.error"
-        actionTestID="state.retry"
-        icon={CloudOff}
-        title={t("mobile.queryState.error.title")}
-        description={message}
-        actionLabel={t("mobile.queryState.retry")}
-        onAction={() => void query.refetch()}
+        testID={
+          view === "offline"
+            ? "state.offline"
+            : kind === "notFound"
+              ? "state.notFound"
+              : "state.error"
+        }
+        actionTestID={retry ? "state.retry" : "state.back"}
+        icon={view === "offline" ? WifiOff : kind === "notFound" ? SearchX : CloudOff}
+        title={heading}
+        description={description}
+        actionLabel={retry ? t("mobile.queryState.retry") : t("mobile.queryState.back")}
+        onAction={
+          retry
+            ? () => void query.refetch()
+            : () => (router.canGoBack() ? router.back() : router.replace("/"))
+        }
       />
     </View>
   );
@@ -256,14 +298,17 @@ export function QueryState<T>({
 export function QueryPending({
   query,
   rows,
+  title,
 }: {
   query: UseQueryResult<unknown> | readonly UseQueryResult<unknown>[];
   rows?: number;
+  /** What did not load, as a sentence; see `QueryState`. */
+  title?: string;
 }) {
   const pending = firstPending(([] as UseQueryResult<unknown>[]).concat(query));
   const skeleton = <ListSkeleton rows={rows} />;
   return (
-    <QueryState query={pending} skeleton={skeleton}>
+    <QueryState query={pending} skeleton={skeleton} {...(title !== undefined ? { title } : {})}>
       {() => skeleton}
     </QueryState>
   );

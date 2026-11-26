@@ -3,8 +3,8 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard } from "../../lib/errors";
-import { MemberRow } from "./entities";
 import { getOrm } from "./orm";
+import { myMember } from "./own-member";
 
 /*
  * Thread admission for presence (spec 047): an internal endpoint that answers whether
@@ -26,10 +26,8 @@ export const threadAccess = api(
       }
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
-        const member = await em.findOne(MemberRow, {
-          threadId: req.threadId as never,
-          userId: a.userID as never,
-        });
+        // G-1: a stored athlete login under 13 is no member (own-member.ts).
+        const member = await myMember(em, a.userID, req.threadId);
         // DSL oversight is NOT readable (they use messages.oversee, not presence).
         return { readable: !!member };
       });

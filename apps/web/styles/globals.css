@@ -39,12 +39,22 @@
 @import "./land/sports.css";
 @import "./land/safety.css";
 @import "./land/trust.css";
+/* How academies are verified: the verification mark and the page (components/land/sections/verification). */
+@import "./land/verification.css";
 @import "./land/ai.css";
+/* The Academorix AI sidekick on the home page (ACA-2386): its shell and its four role demos. */
+@import "./land/ai-sidekick-shell.css";
+@import "./land/ai-sidekick-owner.css";
+@import "./land/ai-sidekick-coach.css";
+@import "./land/ai-sidekick-family.css";
+@import "./land/ai-sidekick-vision.css";
 @import "./land/white-label.css";
 @import "./land/company.css";
 @import "./land/demo.css";
 @import "./land/apps.css";
 @import "./land/library.css";
+/* The template previews on their trays: unlayered, over the live shot's own rules (ACA-2343). */
+@import "./land/library-templates.css";
 @import "./land/flows.css";
 @import "./land/certificate-check.css";
 /* The states: error pages, cookie banner, preview bar, announcement entrance (components/land/states). */
@@ -67,25 +77,41 @@
 @import "./land/motion.css";
 /* The progress line in a tab of an auto-advancing carousel or rail (components/land/util/tab-progress.tsx). */
 @import "./land/tab-progress.css";
-/* The theme switch and the header menu items: chosen and current states (ui 5g.10). */
+/* The theme switch: its chosen state (ui 5g.10). */
 @import "./land/theme-switch.css";
-@import "./land/navbar-current.css";
 /* The generic entrance of frames, cards and numbers: counts, bars, charts, rows (kit/enter-client.ts). */
 @import "./land/enter.css";
+@import "./land/live-frame.css";
 @import "./land/help-chat.css";
 /* Chips, buttons, arrow and external links, frame chrome (components/land/kit, PAGE-TYPES 21 and 22). */
 @import "./land/kit-rules.css";
 /* States, second group: forms, resource states (boards LandFormStates, LandResourceStates). */
 @import "./land/states-forms.css";
+/* The ONE selected and hover look of every landing menu, sub-nav, sidebar and selectable list (ACA-2286). */
+@import "./land/selection.css";
+/* A drawing scaled to its box, measured (components/land/kit/fit-scale.tsx): live shots, role
+   pictures, the trust scene, the video analysis pitch; Safari miscomputes the CSS trig form. */
+@import "./land/fit.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 /* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
 @import "./land/live-shots-box.css";
+/* Hand-written, after the generated sheets: every product picture sits on the page's ground (ACA-2304). */
+@import "./land/frame-grounds.css";
+/* Phones (375 to 430 px): the landing's phone layouts, one file per area (ACA-2291). Loaded last
+   and unlayered so a phone rule wins over the desktop rule it replaces; every rule sits inside a
+   max-width 767px query. */
+@import "./land/phone/index.css";
+
+/* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
+@import "./land/frame-content.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
    detection skips it behind node_modules). */
 @source "../../../packages/figentra/analytics/src/web";
+/* @academorix/i18n/web — the shared language switcher (header, phone menu, footer). */
+@source "../../../packages/figentra/i18n/src/web";
 /* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
    would otherwise read as arbitrary-value classes and emit invalid CSS. */
 @source not "../.next";

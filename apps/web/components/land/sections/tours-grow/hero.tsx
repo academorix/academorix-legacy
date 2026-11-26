@@ -5,6 +5,7 @@ import type { GrowHeroSection } from "@/lib/marketing/content";
 import { Icon } from "../../brand/icon";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
+import { shotForLocale } from "../../kit/live-shot-variants";
 import { MotionRuntime, Wipe } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import { MarkTitle, Pic } from "../modules/parts";
@@ -124,7 +125,7 @@ export function GrowHero({ section, site }: SectionProps<GrowHeroSection>) {
           </Wipe>
           {section.phoneShot ? (
             <Wipe also={["live"]} bg="var(--background)" className="md:hidden">
-              <Pic priority shot={section.phoneShot} sizes="94vw" />
+              <Pic priority shot={shotForLocale(section.phoneShot, site.locale)} sizes="94vw" />
             </Wipe>
           ) : null}
         </div>

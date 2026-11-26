@@ -2,26 +2,29 @@ import type { IncidentView } from "@academorix/api";
 import { useAdvanceRtp, useIncident, useSignOffIncident } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Brain, ChevronsRight, CircleCheck, MessageCircleWarning } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { Callout } from "@/components/safety/callout";
-import { INCIDENT_KIND_KEYS } from "@/components/safety/domain-labels";
+import { IncidentHeader } from "@/components/safety/incident-header";
 import { IncidentPhotos } from "@/components/safety/incident-photos";
-import { INCIDENT_STATUS, errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
+import { errorText } from "@/components/safety/labels";
 import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
-import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
-import { Eyebrow, Title } from "@/components/ui/typography";
-import { dayLabel, shortDate, time } from "@/lib/format";
+import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
+import { shortDate, time } from "@/lib/format";
+import { memberText } from "@/lib/member-text";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /** One incident: what happened, first aid, outcome, return-to-play — sign-off for guardians, RTP advance for coaches. */
 export default function IncidentScreen() {
@@ -31,23 +34,10 @@ export default function IncidentScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.incident.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.incident")}>
         {(i) => (
-          <Screen onRefresh={() => q.refetch()}>
-            <View className="gap-2">
-              <View className="flex-row flex-wrap gap-2">
-                <Pill label={t(INCIDENT_KIND_KEYS[i.kind])} tone="accent" />
-                <Pill
-                  label={t(INCIDENT_STATUS[i.status].labelKey)}
-                  tone={INCIDENT_STATUS[i.status].tone}
-                />
-              </View>
-              <Title>{i.athleteName}</Title>
-              <Text className="font-body text-sm text-muted">
-                {dayLabel(i.occurredAt)} {time(i.occurredAt)} · {i.location}
-                {i.eventTitle ? ` · ${i.eventTitle}` : ""}
-              </Text>
-            </View>
+          <Screen testID="incident.root" onRefresh={() => q.refetch()}>
+            <IncidentHeader incident={i} />
 
             {i.suspectedConcussion ? (
               <Callout
@@ -98,7 +88,7 @@ export default function IncidentScreen() {
                     : t("mobile.safety.incident.queriedBy", { name: i.signOff.byName })
                 }
               >
-                {`${shortDate(i.signOff.at)} ${time(i.signOff.at)}${i.signOff.comment ? ` · “${i.signOff.comment}”` : ""}`}
+                {`${shortDate(i.signOff.at)} ${time(i.signOff.at)}${i.signOff.comment ? ` · “${memberText(i.signOff.comment)}”` : ""}`}
               </Callout>
             ) : null}
 
@@ -114,7 +104,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <View className="gap-1">
       <Eyebrow>{label}</Eyebrow>
-      <Text className="font-body text-base text-foreground">{value}</Text>
+      <Text className="font-body text-base text-foreground">{memberText(value)}</Text>
     </View>
   );
 }
@@ -122,6 +112,7 @@ function Field({ label, value }: { label: string; value: string }) {
 function SignOff({ incident: i }: { incident: IncidentView }) {
   const { t } = useI18n();
   const sign = useSignOffIncident();
+  const online = useIsOnline();
   const { toast } = useToast();
   const [querying, setQuerying] = useState(false);
   const [comment, setComment] = useState("");
@@ -156,6 +147,12 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
     );
   };
 
+  const offlineNote = !online ? (
+    <Text testID="incident.offline" className="px-1 font-body text-sm text-muted">
+      {t("mobile.offline.protectiveTry")}
+    </Text>
+  ) : null;
+
   const confirmAgree = () =>
     Alert.alert(
       t("mobile.safety.incident.confirmTitle"),
@@ -173,28 +170,37 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
       </Text>
       {querying ? (
         <View className="gap-3">
-          <TextField isRequired isInvalid={!!error}>
-            <TextArea
-              value={comment}
-              onChangeText={setComment}
-              placeholder={t("mobile.safety.incident.notRight")}
-              accessibilityLabel={t("mobile.safety.incident.notRight")}
-              numberOfLines={4}
-              autoFocus
-              className="font-body"
-            />
-            {error ? <FieldError>{error}</FieldError> : null}
-          </TextField>
+          <FormField
+            label={t("mobile.safety.incident.notRight")}
+            hideLabel
+            required
+            multiline
+            rows={4}
+            error={error}
+            testID="incident.query.comment"
+            value={comment}
+            onChangeText={setComment}
+            placeholder={t("mobile.safety.incident.notRight")}
+            inputClassName="font-body"
+            inputProps={{ autoFocus: true }}
+          />
           <View className="flex-row gap-2">
-            <Button className="flex-1" variant="secondary" onPress={() => setQuerying(false)}>
+            <Button
+              testID="incident.query.back"
+              className="flex-1"
+              variant="secondary"
+              accessibilityLabel={t("mobile.safety.common.back")}
+              onPress={() => setQuerying(false)}
+            >
               <Button.Label className="font-body-semibold">
                 {t("mobile.safety.common.back")}
               </Button.Label>
             </Button>
             <Button
+              testID="incident.query.send"
               className="flex-1"
-              variant="danger"
               isDisabled={sign.isPending}
+              accessibilityLabel={t("mobile.safety.common.send")}
               onPress={() => submit(false)}
             >
               <Button.Label className="font-body-semibold">
@@ -202,10 +208,12 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
               </Button.Label>
             </Button>
           </View>
+          {offlineNote}
         </View>
       ) : (
         <View className="gap-2">
           <Button
+            testID="incident.signOff"
             size="lg"
             isDisabled={sign.isPending}
             onPress={confirmAgree}
@@ -220,12 +228,22 @@ function SignOff({ incident: i }: { incident: IncidentView }) {
               {t("mobile.safety.common.signOff")}
             </Button.Label>
           </Button>
-          <Button variant="secondary" onPress={() => setQuerying(true)}>
+          <Button
+            testID="incident.notRight"
+            variant="secondary"
+            accessibilityLabel={t("mobile.safety.incident.notRightButton")}
+            onPress={() => setQuerying(true)}
+          >
             <Button.Label className="font-body-semibold">
               {t("mobile.safety.incident.notRightButton")}
             </Button.Label>
           </Button>
-          {error ? <Text className="px-1 font-body text-sm text-danger">{error}</Text> : null}
+          {offlineNote}
+          {error ? (
+            <Text accessibilityRole="alert" className="px-1 font-body text-sm text-danger">
+              {error}
+            </Text>
+          ) : null}
         </View>
       )}
     </Section>
@@ -236,6 +254,7 @@ function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
   const { t } = useI18n();
   const { persona } = useSignedIn();
   const advance = useAdvanceRtp();
+  const online = useIsOnline();
   const { toast } = useToast();
   // Presentation only: guardians follow the protocol; staff record progress (the server re-checks).
   if (persona !== "coach" || !i.rtp || i.rtp.status.cleared) return null;
@@ -256,33 +275,34 @@ function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
                   label: t("mobile.safety.incident.stageRecorded"),
                 });
               },
-              onError: (e) => {
-                void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                toast.show({
-                  variant: "danger",
-                  label: t("mobile.safety.incident.cantAdvance"),
-                  description: errorText(t, e),
-                });
-              },
+              onError: (e) => toastFailure(toast, t("mobile.safety.incident.cantAdvance"), e),
             },
           ),
       },
     ]);
   return (
-    <Button
-      variant="secondary"
-      isDisabled={advance.isPending || !s.canAdvance}
-      onPress={go}
-      accessibilityLabel={
-        s.canAdvance
-          ? t("mobile.safety.incident.advanceLabel")
-          : t("mobile.safety.incident.cantAdvanceLabel", { reason: s.blockedReason ?? "" })
-      }
-    >
-      <Icon as={ChevronsRight} mirror size={16} />
-      <Button.Label className="font-body-semibold">
-        {t("mobile.safety.incident.advanceStage")}
-      </Button.Label>
-    </Button>
+    <>
+      <Button
+        testID="incident.advanceRtp"
+        variant="secondary"
+        isDisabled={advance.isPending || !s.canAdvance}
+        onPress={go}
+        accessibilityLabel={
+          s.canAdvance
+            ? t("mobile.safety.incident.advanceLabel")
+            : t("mobile.safety.incident.cantAdvanceLabel", { reason: s.blockedReason ?? "" })
+        }
+      >
+        <Icon as={ChevronsRight} mirror size={16} />
+        <Button.Label className="font-body-semibold">
+          {t("mobile.safety.incident.advanceStage")}
+        </Button.Label>
+      </Button>
+      {!online ? (
+        <Text testID="incident.advanceOffline" className="px-1 font-body text-sm text-muted">
+          {t("mobile.offline.protectiveTry")}
+        </Text>
+      ) : null}
+    </>
   );
 }

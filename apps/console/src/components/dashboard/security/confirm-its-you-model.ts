@@ -54,3 +54,19 @@ export const refusalKey = (r: ConfirmRefusal): AcademorixMessageKey => REFUSAL_K
 
 export const problemKey = (p: CodeProblem): AcademorixMessageKey =>
   p === "empty" ? "console.security.confirm.empty" : "console.security.confirm.tooLong";
+
+/**
+ * ACA-2437: identity refuses adding or removing a passkey from a session that proved no second
+ * factor while the account already has one (Better Auth answers `SECOND_FACTOR_REQUIRED`). The
+ * identity client maps it to `second_factor_required` (ACA-2432); the raw code in `detail` is read
+ * too, so the dialog opens whichever client mapping is in place.
+ */
+export function needsFactor(e: unknown): boolean {
+  if (typeof e !== "object" || e === null) return false;
+  const x = e as { name?: unknown; code?: unknown; detail?: unknown };
+  if (x.name !== "IdentityError") return false;
+  return (
+    x.code === "second_factor_required" ||
+    (typeof x.detail === "string" && x.detail.toUpperCase() === "SECOND_FACTOR_REQUIRED")
+  );
+}

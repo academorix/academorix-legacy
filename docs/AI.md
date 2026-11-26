@@ -3,10 +3,10 @@
 Status: **engine built 2026-10-11** — `services/platform/ai` (os tier) + capabilities in
 `services/insights/assistant`, see `docs/adr/0007-ai-engine.md` for what shipped and what of this plan is
 still open (citation verifier, check pass, per-athlete AI consent, drafts table, family batch).
-The rest of this document is the original plan, written 2026-09-29. Every AI surface in the product today is
-"coming soon": the console assistant panel records interest through `assistantInterest`
-(`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards describe what they will do, and the
-landing's `/ai` page (`apps/web/lib/marketing/content/docs/ai.ts`) describes the engine in
+The rest of this document is the original plan, written 2026-09-29. As of that 2026-09-29 snapshot every AI
+surface in the product was "coming soon" (later built, see the status above and `docs/adr/0054`): the console assistant panel recorded interest through `assistantInterest`
+(`packages/academorix/api/src/assistant.ts`), the mobile ✨ cards described what they would do, and the
+landing's `/ai` page (`apps/web/lib/marketing/content/docs/ai.ts`) described the engine in
 eight phases. This document says how to build it, what it costs, how to price it, and what
 the owner has to decide first.
 
@@ -226,9 +226,9 @@ It owns:
 - `README.md` and `AGENTS.md` (PII table: drafts can name a child, so they are PII);
 - `isolation.test.ts`.
 
-The pure pipeline lives in a package, `packages/ai` (`@academorix/ai`): prompt templates, the
-filter, the citation verifier, the check rubric and eval fixtures. It is testable without
-Encore, and the service holds only the wiring.
+The plan put the pure pipeline in a package, `packages/ai` (`@academorix/ai`): prompt templates, the
+filter, the citation verifier, the check rubric and eval fixtures. That package was not built: the engine
+lives in `services/platform/ai` and the capabilities in `services/insights/assistant` (ADR 0007).
 
 ```text
 console / mobile ── stream ──► ai.generate (auth: true)
@@ -585,7 +585,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Academy  | Settings `ai.enabled` + `ai.noticeAccepted` = current notice (written only by `PUT /ai/settings`) | engine off for the tenant unless both hold; every other feature unchanged (matches the landing FAQ) |
 | Academy  | per-assistant toggles; family summaries `off/opt_in/on`           | granular                                                                           |
 | Academy  | `monthly_cap_actions` below the plan allowance                    | cost control for the academy                                                       |
-| Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth |
+| Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth; on a provider with no prompt cache (`NO_PROMPT_CACHE_PROVIDERS`, today Bedrock) a loop step that re-sent the previous step's input counts that part at a tenth too, while a provider with a cache that read none counts in full; hard ceiling: real input + output tokens under 3 × the cap (`TURN_REAL_TOKEN_FACTOR`) |
 | Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, on from launch)          | small model for short tasks; cache markers on agent steps                          |
 | Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
 | Academy  | `ai.webSearch` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
@@ -1005,7 +1005,7 @@ owners in parallel.
 | #   | Milestone                    | Scope                                                                                                                                                                                                                                              | Effort      | Depends on                                                                                                                   |
 | --- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | M0  | Decisions + legal            | §8.4 answered; sub-processor listed; privacy/DPA clauses (§7) published; Bedrock In-Region confirmed or not                                                                                                                                        | 1 (+ legal) | owner                                                                                                                        |
-| M1  | Engine skeleton              | `services/platform/ai` + `packages/ai`; provider abstraction (Anthropic/Bedrock); filter + denylist; `ai_settings` + kill switch; `ai_drafts`/`ai_usage` + RLS + isolation test; audit events; metering check-and-reserve; streaming endpoint; eval harness | 4           | none                                                                                                                         |
+| M1  | Engine skeleton              | `services/platform/ai` (the planned `packages/ai` was not built as a package); provider abstraction (Anthropic/Bedrock); filter + denylist; `ai_settings` + kill switch; `ai_drafts`/`ai_usage` + RLS + isolation test; audit events; metering check-and-reserve; streaming endpoint; eval harness | 4           | none                                                                                                                         |
 | M2  | **Coach brief** (pilot → GA) | context builder; weighing; draft + checks; console session drawer + panel; mobile coach card (copy fixed); feedback buttons; eval ≥ bar; 3 pilot academies for 4 weeks                                                                             | 4           | attendance, scheduling, development, competition, wearables reads mapped over HTTP                                           |
 | M3  | Athlete progress             | builder; `proposeCardSuggestion` with `source: "ai"`; progress note drafts; approval UX                                                                                                                                                            | 3           | development endpoints (tests, goals, card) mapped                                                                            |
 | M4  | Family weekly summary        | batch cron + poller; coach approval queue; send via notifications; guardian opt-in + transparency; AR native review                                                                                                                                | 4           | consent type `ai_processing`; family-visible note flag; notifications live; **residency decision accepted for child output** |
@@ -1081,7 +1081,7 @@ That is **about 22 engineer-weeks** in total, with M2 reachable about 8 weeks af
 ## 10. Infrastructure decisions for AI and video (2026-11-12)
 
 Recorded from `docs/plans/ai-full-scope-2026-11-11.md` §18 (owner session, 2026-11-12). Each holds
-until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` (Proposed) carry the detail.
+until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` carry the detail (ADR 0054 accepts 0037 and 0038 as built, 0040 is Accepted, 0039, 0041 and 0042 are still Proposed).
 
 | Question | Decision | Why, and when to revisit |
 | --- | --- | --- |
@@ -1180,6 +1180,16 @@ Price version `2026-11-12.1` (`services/platform/ai/prices.ts`): GLM-5 in eu-nor
 multiplier). Source: <https://aws.amazon.com/bedrock/pricing/> (Z AI › GLM 5, "Europe
 (Stockholm)"), read 2026-11-12. A model or Region missing from the table can't run while
 `ai.credits.tokenPriced` is on. The Claude prices are unchanged.
+
+Price version `2026-11-25.1`, from 25 November 2026: the Claude API list checked again
+(<https://platform.claude.com/docs/en/about-claude/pricing>, read 2026-11-25). Opus 5.5 and
+Sonnet 5.5 are unchanged (cache reads at 0.05x the input price). Haiku 5.5 now has its price for
+long prompts: a call whose prompt (every input token, cache reads and writes included) is over
+100,000 tokens pays **US$0.50 in / US$2.50 out** per million (cache US$0.05 read, US$0.625 write)
+for all its tokens. The Fable models stay unpriced, so they cannot run while token pricing is on.
+The same piece fixed the cost of cached tokens: the AI SDK counts cache reads and writes inside
+the input tokens, and they were also charged at their cache price; `meteredTokens` now prices the
+uncached part at the input price and each cached token once, at its cache price.
 
 ### 11.4 Safety parity
 

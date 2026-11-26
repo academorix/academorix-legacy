@@ -1,20 +1,33 @@
-import type { RosterEntry, TestBatteryView } from "@academorix/api";
+import { isNotAvailable, type RosterEntry, type TestBatteryView } from "@academorix/api";
 import { useTeam, useTestBattery, useTestSession, useTestSessions } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, Input, PressableFeedback } from "heroui-native";
+import { Button } from "heroui-native";
 import { useMemo, useState } from "react";
 import { Text, View } from "react-native";
+import { useCSSVariable } from "uniwind";
 
-import { Avatar } from "@/components/ui/avatar";
+import { programmeTone } from "@/components/brand/programme-tone";
+import { ReadNotice } from "@/components/development/read-notice";
+import { recordAccess } from "@/components/development/state-model";
+import { TeamSuggestions } from "@/components/development/suggestion-queue";
+import { TestAthleteRow } from "@/components/development/test-athlete-row";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Empty } from "@/components/ui/empty";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { ListScreen, QueryState } from "@/components/ui/screen";
+import { SpeedBars } from "@/components/ui/speed-bars";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { shortDate } from "@/lib/format";
 import { localizedSport } from "@/lib/domain-labels";
 import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useQueue, useQueueStatus } from "@/lib/queue-runtime";
 import { useToast } from "@/lib/toast";
 
@@ -39,40 +52,6 @@ const todayIsoDate = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
 
-function Choice({
-  label,
-  selected,
-  onPress,
-  testID,
-  accessibilityLabel,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  testID: string;
-  accessibilityLabel: string;
-}) {
-  return (
-    <PressableFeedback
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        onPress();
-      }}
-      className={`rounded-md border px-3 py-2 ${selected ? "border-link bg-surface-secondary" : "border-border bg-surface"}`}
-    >
-      <Text
-        className={`text-sm ${selected ? "font-body-bold text-foreground" : "font-body text-muted"}`}
-      >
-        {selected ? `✓ ${label}` : label}
-      </Text>
-    </PressableFeedback>
-  );
-}
-
 /**
  * Pitch-side test entry for one team: pick a session (or start a new one) and a test, type each
  * athlete's result. Saving always goes through the offline queue (`test.record`): it is sent at
@@ -84,17 +63,26 @@ export default function TeamTestEntry() {
   const teamQ = useTeam(id);
   const batteryQ = useTestBattery(id);
   const sessionsQ = useTestSessions(id);
+  const { t } = useI18n();
   return (
-    <QueryState query={teamQ}>
+    <QueryState query={teamQ} title={t("mobile.queryState.title.tests")}>
       {(team) => (
-        <QueryState query={batteryQ}>
+        <QueryState query={batteryQ} title={t("mobile.queryState.title.tests")}>
           {(battery) => (
             <Entry
               teamId={id}
+              teamName={team.team.name}
               sportKey={team.team.sportKey}
               roster={team.roster}
               tests={battery.tests}
               sessions={sessionsQ.data ?? []}
+              sessionsFailed={
+                sessionsQ.data === undefined &&
+                sessionsQ.isError &&
+                !isNotAvailable(sessionsQ.error)
+              }
+              sessionsError={sessionsQ.error}
+              onRetrySessions={() => void sessionsQ.refetch()}
               refetch={() =>
                 Promise.all([teamQ.refetch(), batteryQ.refetch(), sessionsQ.refetch()])
               }
@@ -108,17 +96,26 @@ export default function TeamTestEntry() {
 
 function Entry({
   teamId,
+  teamName,
   sportKey,
   roster,
   tests,
   sessions,
+  sessionsFailed,
+  sessionsError,
+  onRetrySessions,
   refetch,
 }: {
   teamId: Id<"team">;
+  teamName: string;
   sportKey: string;
   roster: readonly RosterEntry[];
   tests: readonly Test[];
   sessions: NonNullable<ReturnType<typeof useTestSessions>["data"]>;
+  /** The earlier sessions did not load: the chips would otherwise offer only "New session". */
+  sessionsFailed: boolean;
+  sessionsError: unknown;
+  onRetrySessions: () => void;
   refetch: () => Promise<unknown>;
 }) {
   const { t } = useI18n();
@@ -126,6 +123,7 @@ function Entry({
   const { enqueue, flush } = useQueue();
   const queued = useQueueStatus("test.record");
   const terms = localizedSport(t, sportKey).terminology;
+  const fill = useCSSVariable(programmeTone(sportKey).colorVar);
 
   // null = a new session; the server names it and dates it by the day tested.
   const [sessionId, setSessionId] = useState<Id<"testSession"> | null>(null);
@@ -135,7 +133,12 @@ function Entry({
 
   const sessionQ = useTestSession(sessionId);
   // The server's flag decides; a new session is the team's coach's own call.
-  const canRecord = sessionId ? sessionQ.data?.canRecord !== false : true;
+  const access = recordAccess({
+    sessionId,
+    canRecord: sessionQ.data?.canRecord,
+    fetching: sessionQ.fetchStatus === "fetching",
+  });
+  const canRecord = access === "yes";
   const test = tests.find((x) => x.key === testKey) ?? null;
   const cells = values[testKey] ?? {};
 
@@ -178,76 +181,126 @@ function Entry({
       toast.show({ variant: "success", label: t("mobile.tests.saved", { count: entered.length }) });
       void flush();
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({
-        variant: "danger",
-        label: t("mobile.tests.saveFailed"),
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastFailure(toast, t("mobile.tests.saveFailed"), e);
     } finally {
       setSaving(false);
     }
   };
 
+  // Athletes with a plausible result typed for the chosen test (the bar and the line under it).
+  const done = rows.filter((r) => parseValue(cells[r.athlete.id]) !== null).length;
+
   const header = (
     <View className="gap-4">
+      {/* The tone pool behind the top of the body. */}
+      <View pointerEvents="none" className="absolute -inset-x-4 -top-2">
+        <ToneGlow testID="tests.glow" programme={sportKey} height={240} />
+      </View>
       <OfflineBanner />
+      <HeroPoster
+        index={0}
+        testID="tests.poster"
+        programme={sportKey}
+        eyebrow={memberText(teamName)}
+        title={t("mobile.tests.entryTitle")}
+      />
       {queued.pending > 0 ? (
         <Pill label={t("mobile.tests.waiting", { count: queued.pending })} tone="warning" />
       ) : null}
-      <View className="gap-2">
-        <Text className="font-body-semibold text-sm text-muted">
-          {t("mobile.tests.sessionLabel")}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
-          <Choice
-            testID="tests.session.new"
-            label={t("mobile.tests.newSession")}
-            accessibilityLabel={t("mobile.tests.newSessionA11y")}
-            selected={sessionId === null}
-            onPress={() => setSessionId(null)}
-          />
-          {sessions.slice(0, 6).map((s) => (
-            <Choice
-              key={s.id}
-              testID={`tests.session.${s.id}`}
-              label={`${s.title} · ${shortDate(s.testedOn)}`}
-              accessibilityLabel={t("mobile.tests.sessionA11y", {
-                title: s.title,
-                date: shortDate(s.testedOn),
-              })}
-              selected={sessionId === s.id}
-              onPress={() => setSessionId(s.id)}
-            />
-          ))}
-        </View>
-      </View>
-      <View className="gap-2">
-        <Text className="font-body-semibold text-sm text-muted">{t("mobile.tests.testLabel")}</Text>
-        <View className="flex-row flex-wrap gap-2">
-          {tests.map((x) => (
-            <Choice
-              key={x.key}
-              testID={`tests.metric.${x.key}`}
-              label={x.short}
-              accessibilityLabel={t("mobile.tests.metricA11y", { test: x.label, unit: x.unit })}
-              selected={testKey === x.key}
-              onPress={() => setTestKey(x.key)}
-            />
-          ))}
-        </View>
-        {test ? (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.tests.range", {
-              test: test.label,
-              unit: test.unit,
-              min: test.min,
-              max: test.max,
-            })}
+      <Rise index={1}>
+        <View className="gap-2">
+          <Text className="font-body-semibold text-sm text-muted">
+            {t("mobile.tests.sessionLabel")}
           </Text>
-        ) : null}
-      </View>
-      {!canRecord ? <Pill label={t("mobile.tests.cannotRecord")} tone="warning" /> : null}
+          <View className="flex-row flex-wrap gap-2">
+            <ChoiceChip
+              size="touch"
+              shape="soft"
+              testID="tests.session.new"
+              label={t("mobile.tests.newSession")}
+              accessibilityLabel={t("mobile.tests.newSessionA11y")}
+              selected={sessionId === null}
+              onPress={() => setSessionId(null)}
+            />
+            {sessions.slice(0, 6).map((s) => (
+              <ChoiceChip
+                key={s.id}
+                size="touch"
+                shape="soft"
+                testID={`tests.session.${s.id}`}
+                label={memberText(`${s.title} · ${shortDate(s.testedOn)}`)}
+                accessibilityLabel={t("mobile.tests.sessionA11y", {
+                  title: s.title,
+                  date: shortDate(s.testedOn),
+                })}
+                selected={sessionId === s.id}
+                onPress={() => setSessionId(s.id)}
+              />
+            ))}
+          </View>
+          {sessionsFailed ? (
+            <ReadNotice
+              testID="tests.sessions.error"
+              title={t("mobile.development.state.sessionsFailed")}
+              error={sessionsError}
+              onRetry={onRetrySessions}
+            />
+          ) : null}
+        </View>
+      </Rise>
+      <Rise index={2}>
+        <View className="gap-2">
+          <Text className="font-body-semibold text-sm text-muted">
+            {t("mobile.tests.testLabel")}
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {tests.map((x) => (
+              <ChoiceChip
+                key={x.key}
+                size="touch"
+                shape="soft"
+                testID={`tests.metric.${x.key}`}
+                label={x.short}
+                accessibilityLabel={t("mobile.tests.metricA11y", { test: x.label, unit: x.unit })}
+                selected={testKey === x.key}
+                onPress={() => setTestKey(x.key)}
+              />
+            ))}
+          </View>
+          {test ? (
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.tests.range", {
+                test: test.label,
+                unit: test.unit,
+                min: test.min,
+                max: test.max,
+              })}
+            </Text>
+          ) : null}
+        </View>
+      </Rise>
+      {access === "no" ? <Pill label={t("mobile.tests.cannotRecord")} tone="warning" /> : null}
+      {access === "checking" ? (
+        <Pill label={t("mobile.development.state.checkingAccess")} tone="neutral" icon={null} />
+      ) : null}
+      {rows.length > 0 ? (
+        <Rise index={3}>
+          <View className="gap-1.5 px-1">
+            <Text className="font-body text-sm text-muted">
+              {t("mobile.coachDev.tests.entered", { done, total: rows.length })}
+            </Text>
+            <SpeedBars
+              testID="tests.progress"
+              value={(done / rows.length) * 100}
+              {...(typeof fill === "string" ? { color: fill } : {})}
+              showValue={false}
+              label={t("mobile.coachDev.tests.enteredBar")}
+            />
+          </View>
+        </Rise>
+      ) : null}
+      {/* Test-result suggestions for this team: the coach decides each; nothing moves on its own. */}
+      <TeamSuggestions teamId={teamId} sportKey={sportKey} />
     </View>
   );
 
@@ -270,51 +323,21 @@ function Entry({
         }
         renderItem={(r) => {
           const raw = cells[r.athlete.id] ?? "";
-          const name = `${r.athlete.firstName} ${r.athlete.lastName}`;
-          const bad = test ? outOfRange(test, raw) : false;
           return (
-            <View className="gap-1 rounded-md border border-border bg-surface p-3">
-              <View className="flex-row items-center gap-3">
-                <Avatar
-                  role="athlete"
-                  firstName={r.athlete.firstName}
-                  lastName={r.athlete.lastName}
-                  photoUrl={r.athlete.photoUrl}
-                  seed={r.athlete.id}
-                  size="sm"
-                />
-                <Text
-                  numberOfLines={1}
-                  className="flex-1 font-body-semibold text-base text-foreground"
-                >
-                  {name}
-                </Text>
-                <Input
-                  testID={`tests.value.${r.athlete.id}`}
-                  accessibilityLabel={t("mobile.tests.valueA11y", {
-                    name,
-                    test: test?.label ?? "",
-                  })}
-                  value={raw}
-                  editable={canRecord}
-                  onChangeText={(v) =>
-                    setValues((prev) => ({
-                      ...prev,
-                      [testKey]: { ...prev[testKey], [r.athlete.id]: v },
-                    }))
-                  }
-                  placeholder={test?.unit ?? ""}
-                  keyboardType="decimal-pad"
-                  autoCorrect={false}
-                  className="w-24 font-body"
-                />
-              </View>
-              {bad && test ? (
-                <Text className="font-body text-sm text-danger">
-                  {t("mobile.tests.outOfRange", { min: test.min, max: test.max })}
-                </Text>
-              ) : null}
-            </View>
+            <TestAthleteRow
+              entry={r}
+              sportKey={sportKey}
+              test={test}
+              raw={raw}
+              invalid={test ? outOfRange(test, raw) : false}
+              editable={canRecord}
+              onChange={(v) =>
+                setValues((prev) => ({
+                  ...prev,
+                  [testKey]: { ...prev[testKey], [r.athlete.id]: v },
+                }))
+              }
+            />
           );
         }}
         footer={
@@ -324,7 +347,9 @@ function Entry({
             isDisabled={entered.length === 0 || hasInvalid || saving || !canRecord}
             onPress={() => void save()}
             accessibilityLabel={t("mobile.tests.saveA11y", { count: entered.length })}
+            className="min-h-12"
           >
+            {saving ? <ButtonSpinner /> : null}
             <Button.Label className="font-body-semibold">
               {t("mobile.tests.save", { count: entered.length })}
             </Button.Label>

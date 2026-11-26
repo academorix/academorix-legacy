@@ -510,15 +510,16 @@ describe("scouting (restricted)", () => {
       { authData: w.owner },
     );
     expect(invited.invite?.trialOn).toBe(trialOn);
-    if ((await development.scoutingOverview({ authData: w.owner })).crm)
-      expect(invited.invite?.leadHref).toMatch(/^\/enrollment\/leads\//);
+    const { crm } = await development.scoutingOverview({ authData: w.owner });
+    const leadHrefs = crm ? [invited.invite?.leadHref] : [];
+    for (const leadHref of leadHrefs) expect(leadHref).toMatch(/^\/enrollment\/leads\//);
   });
 });
 
 describe("awards & certificates", () => {
   let templateId: string;
   it("templates: managers only, validated", async () => {
-    const draft = {
+    const awardDraft = {
       kind: "player_of_month",
       name: "Player of the month",
       description: "Monthly award",
@@ -533,7 +534,10 @@ describe("awards & certificates", () => {
     };
     expect(
       await code(
-        development.saveAwardTemplate({ idempotencyKey: idem(), ...draft }, { authData: w.coach }),
+        development.saveAwardTemplate(
+          { idempotencyKey: idem(), ...awardDraft },
+          { authData: w.coach },
+        ),
       ),
     ).toBe("permission_denied");
     expect(
@@ -541,8 +545,8 @@ describe("awards & certificates", () => {
         development.saveAwardTemplate(
           {
             idempotencyKey: idem(),
-            ...draft,
-            certificate: { ...draft.certificate, body: "{nope}" },
+            ...awardDraft,
+            certificate: { ...awardDraft.certificate, body: "{nope}" },
           },
           { authData: w.owner },
         ),
@@ -550,7 +554,7 @@ describe("awards & certificates", () => {
     ).toBe("invalid_argument");
     templateId = (
       await development.saveAwardTemplate(
-        { idempotencyKey: idem(), ...draft },
+        { idempotencyKey: idem(), ...awardDraft },
         { authData: w.owner },
       )
     ).id;

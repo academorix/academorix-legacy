@@ -1,5 +1,3 @@
-import { QA } from "country-flag-icons/react/3x2";
-
 import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "@/components/land/kit/page-link";
@@ -8,8 +6,10 @@ import type { ReactNode } from "react";
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavItem, NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
+import { LEGAL_ENTITY } from "@/lib/marketing/site";
 
 import { Wordmark } from "../brand/wordmark";
+import { CountryFlag } from "../kit/country-flag";
 import { More, Status } from "../kit/base";
 import { TitleLine } from "../kit/link";
 import {
@@ -25,7 +25,7 @@ import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
-const COMPANY = "Figentra Technologies FZ-LLC";
+const COMPANY = LEGAL_ENTITY.legalName;
 
 /** The copyright line with the company name isolated: a Latin name inside Arabic keeps its order. */
 function Copyright({ text }: { text: string }) {
@@ -55,13 +55,7 @@ export function DataResidencyLine({
   return (
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
-      <span className="lk-flag">
-        <QA
-          aria-label={hostingFlagLabel(settings.land, locale)}
-          className="block size-full"
-          role="img"
-        />
-      </span>
+      <CountryFlag code="QA" label={hostingFlagLabel(settings.land)} size="xs" />
       {settings.land.dataResidency}
     </Link>
   );
@@ -221,7 +215,7 @@ export function LandFooter({
               ))}
             </ul>
             <div className="lk-foot-prefs">
-              <LanguageSwitch variant="secondary" />
+              <LanguageSwitch />
               <CurrencyPicker id={CURRENCY_PICKER_ID} />
               <ThemeSwitch className="max-md:hidden" />
               <ThemeSwitch compact className="ms-auto md:hidden" />

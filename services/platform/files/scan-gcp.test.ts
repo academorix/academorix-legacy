@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { scanProviderFor } from "./scan";
+import { scanProviderFor, scannerConfiguredFor } from "./scan";
 import {
   GCP_NOT_CONFIGURED,
   GCP_REGION_BY_ENV_NAME,
   GCP_SCANNER_BY_ENV_NAME,
   gcpScannerFor,
   gcpScanProvider,
+  isScannerUrl,
   metadataIdToken,
   scannerVerdict,
   type GcpScanDeps,
@@ -43,15 +44,46 @@ describe("scanner per Encore environment (exact names, own region)", () => {
     expect(Object.keys(GCP_SCANNER_BY_ENV_NAME).sort()).toEqual(["production-gcp", "staging-gcp"]);
   });
 
-  it("no scanner is configured until the scan service is deployed (fail-closed)", () => {
-    expect(gcpScannerFor("production-gcp")).toBeNull();
-    expect(gcpScannerFor("staging-gcp")).toBeNull();
-  });
+  it.each(["production-gcp", "staging-gcp"])(
+    "%s has a scanner only once a real scan URL in its own region is filled in (fail-closed)",
+    (name) => {
+      const entry = GCP_SCANNER_BY_ENV_NAME[name] ?? null;
+      const real =
+        entry !== null && isScannerUrl(entry.url) && entry.region === GCP_REGION_BY_ENV_NAME[name];
+      expect(gcpScannerFor(name)).toEqual(real ? entry : null);
+      // ACA-2192: no scanner means uploads are refused before anything is stored.
+      expect(scannerConfiguredFor(name, "gcp")).toBe(real);
+    },
+  );
 
   it.each(["production-gcp ", "Production-GCP", "production_gcp", "production-gcp2", "prod", ""])(
     "an unknown name (%j) has no scanner",
     (name) => expect(gcpScannerFor(name)).toBeNull(),
   );
+});
+
+describe("isScannerUrl (the pasted terraform output)", () => {
+  it.each([
+    "https://academorix-scan-abc123def4-ew.a.run.app",
+    "https://academorix-scan-123456789012.europe-west1.run.app",
+    "https://academorix-scan-123456789012.me-central1.run.app",
+  ])("%s is a scanner URL", (url) => expect(isScannerUrl(url)).toBe(true));
+
+  it.each([
+    "<STAGING_SCANNER_URL>",
+    "<PRODUCTION_SCANNER_URL>",
+    "",
+    "https://academorix-scan-abc123def4-ew.a.run.app/",
+    "https://academorix-scan-abc123def4-ew.a.run.app/scan",
+    "https://academorix-scan-abc123def4-ew.a.run.app?x=1",
+    "https://academorix-scan-abc123def4-ew.a.run.app:8443",
+    "https://user:pw@academorix-scan-abc123def4-ew.a.run.app",
+    "http://academorix-scan-abc123def4-ew.a.run.app",
+    "https://academorix-scan.example.com",
+    "https://other-service-abc123def4-ew.a.run.app",
+    "https://academorix-scan-abc123def4-ew.a.run.app.evil.com",
+    " https://academorix-scan-abc123def4-ew.a.run.app",
+  ])("%j is not a scanner URL", (url) => expect(isScannerUrl(url)).toBe(false));
 });
 
 describe("provider selection on deployed environments", () => {

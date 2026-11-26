@@ -5,6 +5,7 @@ import { files } from "~encore/clients";
 import { upsertAthlete } from "./internal";
 import { ERASED_NAME, memberErasureLinks, onAccountErased, REVOKE_REASON } from "./member-erasure";
 import { getOrm } from "./orm";
+import type * as AuditPublish from "./audit-publish";
 
 /*
  * Account erased: the member's directory name, the athlete login mirror and the pickup rows that
@@ -20,7 +21,7 @@ const audits: {
   changes?: unknown[];
 }[] = [];
 vi.mock("./audit-publish", async (orig) => {
-  const m = await orig<typeof import("./audit-publish")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {

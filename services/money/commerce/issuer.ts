@@ -209,7 +209,6 @@ export async function assertCanIssueOrAlert(
 ): Promise<void> {
   const missing = issueBlockers(i);
   if (missing.length && i.entity) {
-    const entityId = i.entity.id;
     // After the caller's transaction, not inside it: the refusal rolls the caller back, and the alert is
     // written on its own connection a moment later without the caller waiting for it (a second
     // connection taken while the caller holds the academy's row lock could stall the pool under a

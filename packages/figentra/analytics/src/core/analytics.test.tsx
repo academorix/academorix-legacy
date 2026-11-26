@@ -196,6 +196,17 @@ describe("no child PII — redaction", () => {
     expect(normalizePath("")).toBe("/");
   });
 
+  it("ACA-2144: an invite link's code and an invite token never survive a path", () => {
+    expect(normalizePath("/i/K7QM-4XPA")).toBe("/i/:id");
+    expect(normalizePath("/I/k7qm4xpa/")).toBe("/I/:id/");
+    expect(normalizePath("/invite/accept?token=ten_fakefakefakefakefakefakefa.fake-123")).toBe(
+      "/invite/accept",
+    );
+    expect(normalizePath("/sign-in?next=%2Finvite%2Faccept%3Ftoken%3Dten_x.y")).toBe("/sign-in");
+    // Not an invite link: a page called "i" elsewhere keeps its words.
+    expect(normalizePath("/help/i/faq")).toBe("/help/i/faq");
+  });
+
   it("end to end: what reaches a provider has no PII", () => {
     const { analytics, consent, provider } = setup();
     consent.dispatch({ type: "accept_all" });

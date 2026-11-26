@@ -45,42 +45,27 @@ import type { SectionProps } from "../types";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
-type PhoneWords = { phoneTitle?: string; phoneLede?: string };
-
 /** A chip in the page's words, or nothing for a shipped part. */
 function Chip({ status, settings }: { status?: ShipStatus; settings: SiteSettingsDoc }) {
   if (!status || status === "shipped") return null;
   return <Status kind={status}>{settings.land.status[status]}</Status>;
 }
 
-/** Words with the shorter version the phone board uses below 768 px. */
-function Words({ text, phone, className }: { text?: string; phone?: string; className: string }) {
+/**
+ * Words, the same at every width: a phone shows everything desktop says (ACA-2291), so the shorter
+ * phone versions the boards drew (`phoneTitle`, `phoneLede`, `phoneBody`) are not drawn.
+ */
+function Words({ text, className }: { text?: string; className: string }) {
   if (!text) return null;
-  if (!phone) return <p className={className}>{text}</p>;
-  return (
-    <>
-      <p className={cn(className, "max-md:hidden")}>{text}</p>
-      <p className={cn(className, "md:hidden")}>{phone}</p>
-    </>
-  );
+  return <p className={className}>{text}</p>;
 }
 
-function H2({ section }: { section: SectionBase & PhoneWords }) {
+function H2({ section }: { section: SectionBase }) {
   if (!section.title) return null;
   const id = section.anchor ?? section._key;
-  const title = <MarkTitle mark={section.titleMark} title={section.title} />;
   return (
     <h2 className="ld-h2" id={`${id}-heading`}>
-      {section.phoneTitle ? (
-        <>
-          <span className="max-md:hidden">{title}</span>
-          <span className="md:hidden">
-            <MarkTitle mark={section.titleMark} title={section.phoneTitle} />
-          </span>
-        </>
-      ) : (
-        title
-      )}
+      <MarkTitle mark={section.titleMark} title={section.title} />
     </h2>
   );
 }
@@ -94,7 +79,7 @@ const BAND = {
 } as const;
 
 /** Label and title on the start side, the lede on the far side (the boards' head in halves). */
-function Head({ section, after }: { section: SectionBase & PhoneWords; after?: ReactNode }) {
+function Head({ section, after }: { section: SectionBase; after?: ReactNode }) {
   return (
     <header className="mod-head is-split run-head">
       <div className="flex flex-col gap-4">
@@ -103,7 +88,7 @@ function Head({ section, after }: { section: SectionBase & PhoneWords; after?: R
       </div>
       {section.lede || after ? (
         <div className="flex flex-col gap-4">
-          <Words className="mod-lede text-muted" phone={section.phoneLede} text={section.lede} />
+          <Words className="mod-lede text-muted" text={section.lede} />
           {after}
         </div>
       ) : null}
@@ -231,7 +216,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
           <h1 className="mod-h1" id={`${id}-heading`}>
             <MarkTitle mark={section.titleMark} look={section.markStyle} title={section.title} />
           </h1>
-          <Words className="ld-lead text-muted" phone={section.phoneBody} text={section.body} />
+          <Words className="ld-lead text-muted" text={section.body} />
           {section.ctas?.length ? (
             <Actions className={split ? undefined : "justify-center"}>
               {section.ctas.map((c, i) => (
@@ -344,8 +329,8 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
           </p>
         )
       ) : null}
-      <Words className="ld-lead text-muted" phone={section.phoneLede} text={section.lede} />
-      <Words className="mod-p run-body" phone={section.phoneBody} text={section.body} />
+      <Words className="ld-lead text-muted" text={section.lede} />
+      <Words className="mod-p run-body" text={section.body} />
       {section.points?.length ? (
         <ul className="mod-points">
           {section.points.map((p) => (

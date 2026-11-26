@@ -1,30 +1,31 @@
 import { normalizePath } from "@academorix/analytics";
 import { useTrack } from "@academorix/analytics/native";
 import { useHelpForRoute, useSupportGrants } from "@academorix/api/react";
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { ListGroup, Skeleton } from "heroui-native";
 import {
   BookOpen,
-  ChevronRight,
-  ExternalLink,
   KeyRound,
   LifeBuoy,
   MessageSquare,
   MessagesSquare,
   Search,
   ShieldCheck,
-  type LucideIcon,
 } from "lucide-react-native";
 import { useEffect, useRef } from "react";
 import { Text, View } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { ReadFailed } from "@/components/ai/read-failed";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { NavRow } from "@/components/ui/nav-row";
+import { Rise } from "@/components/ui/rise";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { presentSupportChat } from "@/lib/support-chat-runtime";
-import * as Haptics from "@/lib/haptics";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { useMobileSupportChat } from "@/lib/use-support-chat";
 
@@ -44,6 +45,7 @@ export default function Help() {
     params.entry === "settings" || params.entry === "profile" ? params.entry : "panel";
   const help = useHelpForRoute(route, locale);
   const grants = useSupportGrants();
+  const online = useIsOnline();
   const track = useTrack();
 
   // `help_opened` once per visit, with the normalised path and where it was opened from (7.3).
@@ -63,73 +65,101 @@ export default function Help() {
       router.push("/help/chat");
       return;
     }
-    void presentSupportChat().catch(() => {
-      // The SDK's own error text stays out of the toast.
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: t("support.mobile.chat.failed") });
+    void presentSupportChat().catch((e: unknown) => {
+      // The SDK's own error text stays out of the toast (the fallback replaces it).
+      toastFailure(toast, t("support.mobile.chat.failed"), e, {
+        fallback: t("mobile.feedback.wentWrong"),
+      });
     });
   };
 
   const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
   const articles = help.data?.articles ?? [];
+  // No Help Centre address set (the default, ACA-2124): no articles, search or Help Centre row.
+  const noCentre = help.data !== undefined && !help.data.helpCentreUrl;
   const active = (grants.data ?? []).filter((g) => g.status === "active").length;
 
   return (
     <Screen onRefresh={() => Promise.all([help.refetch(), grants.refetch()])}>
-      <View className="gap-2">
-        <Eyebrow className="px-1">{t("support.help.articles")}</Eyebrow>
-        {help.isPending ? (
-          <Skeleton className="h-28 w-full rounded-md" />
-        ) : help.isError ? (
-          <Text className="px-1 font-body text-sm text-muted">
-            {t("support.mobile.help.loadFailed")}
-          </Text>
-        ) : articles.length > 0 ? (
-          <ListGroup className="rounded-md">
-            {articles.map((a) => (
-              <Row
-                key={a.id}
-                icon={BookOpen}
-                title={a.title}
-                description={a.summary ?? undefined}
-                external
-                onPress={() => open(a.url)}
+      <HeroPoster
+        index={0}
+        testID="help.poster"
+        eyebrow={t("support.help.title")}
+        title={t("mobile.help.poster.title")}
+        action={{
+          label: t("support.help.contact"),
+          testID: "help.contact",
+          onPress: () => router.push({ pathname: "/help/contact", params: { route } }),
+        }}
+      />
+      {noCentre ? null : (
+        <Rise index={1} className="gap-2">
+          <Eyebrow className="px-1">{t("support.help.articles")}</Eyebrow>
+          {help.data === undefined ? (
+            help.isError || !online ? (
+              // A failed read is not "no articles": say what did not load, with Try again.
+              <ReadFailed
+                testID="help.articles.error"
+                title={t("mobile.ai.state.articlesFailedTitle")}
+                error={help.error}
+                online={online}
+                onRetry={() => void help.refetch()}
               />
-            ))}
-          </ListGroup>
-        ) : (
-          // No article for this screen: the Help Centre search instead of an empty list (6.6).
-          <View className="gap-2">
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("support.help.noArticles")}
-            </Text>
+            ) : (
+              <Skeleton className="h-28 w-full rounded-md" />
+            )
+          ) : articles.length > 0 ? (
             <ListGroup className="rounded-md">
-              <Row
-                icon={Search}
-                title={t("support.help.searchCentre")}
+              {articles.map((a) => (
+                <NavRow
+                  key={a.id}
+                  testID={`help.article.${a.id}`}
+                  icon={BookOpen}
+                  title={a.title}
+                  description={a.summary ?? undefined}
+                  external
+                  onPress={() => open(a.url)}
+                />
+              ))}
+            </ListGroup>
+          ) : (
+            // No article for this screen: the Help Centre search instead of an empty list (6.6).
+            <View className="gap-2">
+              <Text className="px-1 font-body text-sm text-muted">
+                {t("support.help.noArticles")}
+              </Text>
+              {help.data.searchUrl ? (
+                <ListGroup className="rounded-md">
+                  <NavRow
+                    testID="help.search"
+                    icon={Search}
+                    title={t("support.help.searchCentre")}
+                    external
+                    onPress={() => help.data?.searchUrl && open(help.data.searchUrl)}
+                  />
+                </ListGroup>
+              ) : null}
+            </View>
+          )}
+          {help.data?.helpCentreUrl ? (
+            <ListGroup className="rounded-md">
+              <NavRow
+                testID="help.centre"
+                icon={LifeBuoy}
+                title={t("support.help.centre")}
                 external
-                onPress={() => help.data && open(help.data.searchUrl)}
+                onPress={() => help.data?.helpCentreUrl && open(help.data.helpCentreUrl)}
               />
             </ListGroup>
-          </View>
-        )}
-        {help.data ? (
-          <ListGroup className="rounded-md">
-            <Row
-              icon={LifeBuoy}
-              title={t("support.help.centre")}
-              external
-              onPress={() => help.data && open(help.data.helpCentreUrl)}
-            />
-          </ListGroup>
-        ) : null}
-      </View>
+          ) : null}
+        </Rise>
+      )}
 
-      <View className="gap-2">
+      <Rise index={2} className="gap-2">
         <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
         <ListGroup className="rounded-md">
           {chat.load ? (
-            <Row
+            <NavRow
               icon={MessagesSquare}
               title={t("support.mobile.chat.row")}
               description={t("support.mobile.chat.rowHint")}
@@ -137,66 +167,29 @@ export default function Help() {
               testID="help.chat"
             />
           ) : null}
-          <Row
+          <NavRow
             icon={MessageSquare}
             title={t("support.help.contact")}
             href={{ pathname: "/help/contact", params: { route } }}
+            testID="help.contact.row"
           />
-          <Row icon={KeyRound} title={t("support.help.grantAccess")} href="/help/grant" />
-          <Row
+          <NavRow
+            icon={KeyRound}
+            title={t("support.help.grantAccess")}
+            href="/help/grant"
+            testID="help.grant"
+          />
+          <NavRow
             icon={ShieldCheck}
             title={t("support.help.manageAccess")}
+            testID="help.access"
             description={
               grants.data ? t("support.mobile.help.activeGrants", { count: active }) : undefined
             }
             href="/help/access"
           />
         </ListGroup>
-      </View>
+      </Rise>
     </Screen>
-  );
-}
-
-function Row({
-  icon,
-  title,
-  description,
-  href,
-  onPress,
-  external = false,
-  testID,
-}: {
-  testID?: string;
-  icon: LucideIcon;
-  title: string;
-  description?: string;
-  href?: Href;
-  onPress?: () => void;
-  external?: boolean;
-}) {
-  return (
-    <ListGroup.Item
-      testID={testID}
-      accessibilityRole={external ? "link" : "button"}
-      accessibilityLabel={description ? `${title}, ${description}` : title}
-      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
-    >
-      <ListGroup.ItemPrefix>
-        <Icon as={icon} size={20} color="muted" />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix>
-        {external ? (
-          <Icon as={ExternalLink} size={16} color="muted" />
-        ) : (
-          <Icon as={ChevronRight} mirror size={18} color="muted" />
-        )}
-      </ListGroup.ItemSuffix>
-    </ListGroup.Item>
   );
 }

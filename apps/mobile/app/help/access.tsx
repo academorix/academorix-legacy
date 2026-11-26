@@ -9,11 +9,15 @@ import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { NeedsConnection } from "@/components/ai/read-failed";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 const TONE: Record<SupportGrantStatus, Tone> = {
   active: "warning",
@@ -32,12 +36,13 @@ export default function SupportAccess() {
 
   return (
     <Screen onRefresh={() => grants.refetch()}>
-      <QueryState query={grants}>
+      <QueryState query={grants} title={t("mobile.queryState.title.supportAccess")}>
         {(list) =>
           list.length === 0 ? (
             <Empty
               icon={ShieldCheck}
               title={t("support.grants.empty")}
+              description={t("mobile.ai.state.supportAccessEmptyBody")}
               actionLabel={t("support.help.grantAccess")}
               onAction={() => router.push("/help/grant")}
             />
@@ -66,6 +71,7 @@ export default function SupportAccess() {
 function GrantCard({ grant: g }: { grant: SupportGrant }) {
   const { t, format } = useI18n();
   const revoke = useRevokeSupportGrant();
+  const online = useIsOnline();
   const track = useTrack();
   const { toast } = useToast();
   const when = (iso: string) => format.dateTime(iso, { dateStyle: "medium", timeStyle: "short" });
@@ -122,7 +128,7 @@ function GrantCard({ grant: g }: { grant: SupportGrant }) {
           <Pill label={status} tone={TONE[g.status]} />
         </View>
         <Text className="font-body text-sm text-foreground" numberOfLines={3}>
-          {g.reason}
+          {memberText(g.reason)}
         </Text>
         <Text className="font-body text-sm text-muted">{timing}</Text>
         <Text className="font-body text-sm text-muted">{sessions}</Text>
@@ -134,15 +140,20 @@ function GrantCard({ grant: g }: { grant: SupportGrant }) {
         ) : null}
       </View>
       {g.status === "active" && g.canRevoke ? (
-        <Button
-          size="sm"
-          variant="danger-soft"
-          isDisabled={revoke.isPending}
-          onPress={confirmRevoke}
-          accessibilityLabel={`${t("support.grants.revoke")}, ${scope}`}
-        >
-          <Button.Label className="font-body-semibold">{t("support.grants.revoke")}</Button.Label>
-        </Button>
+        <>
+          <Button
+            size="sm"
+            variant="danger-soft"
+            className="min-h-11"
+            isDisabled={revoke.isPending || !online}
+            onPress={confirmRevoke}
+            accessibilityLabel={`${t("support.grants.revoke")}, ${scope}`}
+          >
+            {revoke.isPending ? <ButtonSpinner /> : null}
+            <Button.Label className="font-body-semibold">{t("support.grants.revoke")}</Button.Label>
+          </Button>
+          {!online ? <NeedsConnection testID={`help-access-offline-${g.id}`} /> : null}
+        </>
       ) : null}
     </View>
   );

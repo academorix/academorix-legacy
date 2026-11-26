@@ -183,9 +183,9 @@ export const useInvoices = (status?: InvoiceStatus) => {
     queryFn: () => api.invoices(status ? { status } : undefined),
   });
 };
-export const useInvoice = (id: Id<"invoice">) => {
+export const useInvoice = (id: Id<"invoice">, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.invoice(id), queryFn: () => api.invoice(id) });
+  return useQuery({ queryKey: queryKeys.invoice(id), queryFn: () => api.invoice(id), enabled });
 };
 
 // --- writes ------------------------------------------------------------------

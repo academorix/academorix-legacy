@@ -3,6 +3,7 @@ import { OctagonAlert, TriangleAlert } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * A coach's warning on their own session: double-booked venue or coach, a closed day,
@@ -16,6 +17,7 @@ export function ConflictBanner({
   conflicts: readonly Conflict[] | undefined;
   compact?: boolean;
 }) {
+  const { t } = useI18n();
   if (!conflicts?.length) return null;
   const block = conflicts.some((c) => c.severity === "block");
   const first = conflicts[0]!;
@@ -23,7 +25,10 @@ export function ConflictBanner({
   return (
     <View
       accessibilityRole="alert"
-      accessibilityLabel={`${block ? "Schedule conflict" : "Schedule warning"}: ${first.message}${more ? `, and ${more} more` : ""}`}
+      accessibilityLabel={`${t(
+        block ? "mobile.event.state.conflictSpokenBlock" : "mobile.event.state.conflictSpokenWarn",
+        { message: first.message },
+      )}${more ? `, ${t("mobile.event.state.conflictAndMore", { count: more })}` : ""}`}
       className={`flex-row items-start gap-2 rounded-md px-3 py-2 ${block ? "bg-danger-soft" : "bg-warning-soft"}`}
     >
       <Icon
@@ -35,8 +40,8 @@ export function ConflictBanner({
         <Text
           className={`font-body-semibold text-xs ${block ? "text-danger-soft-foreground" : "text-warning-soft-foreground"}`}
         >
-          {block ? "Conflict" : "Heads up"}
-          {more ? ` · +${more} more` : ""}
+          {t(block ? "mobile.event.state.conflictBlock" : "mobile.event.state.conflictWarn")}
+          {more ? ` · ${t("mobile.event.state.conflictMore", { count: more })}` : ""}
         </Text>
         <Text
           numberOfLines={compact ? 2 : undefined}

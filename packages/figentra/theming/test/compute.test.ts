@@ -200,12 +200,13 @@ describe("compute (requirements 2, 3, 8)", () => {
     }
   });
 
-  it("Property 5: a preset changes only its groups; academy is the identity", () => {
-    const owned = new Set<TokenName>(
-      (["surfaces", "fields", "default", "accent", "focus", "link"] as const).flatMap(
-        (g) => TOKEN_GROUPS[g],
-      ),
-    );
+  it("Property 5: a preset changes only its groups (the accent surfaces); academy is the identity", () => {
+    // ACA-2372: pages, fields, defaults, the academy's second colour and the chart accent stay;
+    // a field's focus edge is the focus colour (followFocusAndForeground).
+    const owned = new Set<TokenName>([
+      ...(["accent", "focus", "link"] as const).flatMap((g) => TOKEN_GROUPS[g]),
+      "field-border-focus",
+    ]);
     const r = rng(5);
     for (let i = 0; i < 60; i++) {
       const input = randomInput(r);
@@ -217,10 +218,11 @@ describe("compute (requirements 2, 3, 8)", () => {
       expect(computeTheme(input, null, defs).light).toEqual(academy.light);
       const preset = PRESET_IDS[1 + (i % 10)]!;
       const o = computeTheme(input, { mode: "system", preset, textSize: "md" }, defs);
+      const unchanged = TOKEN_NAMES.filter(
+        (n) => !owned.has(n) && !o.findings.some((f) => f.subject.startsWith(`token:${n}/`)),
+      );
       for (const m of MODES)
-        for (const n of TOKEN_NAMES)
-          if (!owned.has(n) && !o.findings.some((f) => f.subject.startsWith(`token:${n}/`)))
-            expect(o[m][n], `${preset} ${m} ${n}`).toBe(academy[m][n]);
+        for (const n of unchanged) expect(o[m][n], `${preset} ${m} ${n}`).toBe(academy[m][n]);
       expect(o.radius).toEqual(academy.radius);
       expect(o.fonts).toEqual(academy.fonts);
       expect(o.logo).toEqual(academy.logo);

@@ -23,8 +23,18 @@ Mobile:
   `exp+academorix://expo-development-client/?url=…` link from the comment. A PR that changes native
   config or dependencies (`app.json`, `app.config.ts`, `eas.json`, `package.json`, `modules/`) says
   **needs a new build** instead.
-- **Staging:** the EAS `preview` / `staging` builds talk to the staging API (`https://staging.api.academorix.com` today; `https://api.academorix.online` after the cutover, §4.6).
+- **Staging:** the EAS `preview` / `staging` builds talk to the staging API (`https://staging.api.academorix.com` today; `https://api.academorix.online` after the cutover, §4.6). In `apps/mobile/eas.json` `preview` is an internal build on channel `preview`; `staging` is its own profile (store distribution, channel `staging`, environment `preview`).
+- **Production:** EAS profile `production`, channel `production` (`release.yml`, EAS Build + Submit, owner approval).
 - **TestFlight / Play internal** stay release candidates from `main` only (`release.yml`).
+
+Also per environment (carried over from the former staging guide, `docs/staging.md`):
+
+- **Cloudflare Workers.** The Worker names, routes and `env.*` blocks (`staging`, `staging-aws`, `dev`, `preview`) are in each app's `wrangler.jsonc` (`apps/web`, `apps/console`, `apps/sites`, `apps/operator`, `apps/docs`, `apps/oversight`); they are the one list, so none is copied here. All sit in the Cloudflare account `Academorix`, whose id each `wrangler.jsonc` carries.
+- **CMS.** One Sanity project, `8h1qe8ww`, dataset `production`, shared by staging and production (`tools/scripts/deploy-frontends.sh` writes it into every landing build). The Studio is `https://academorix.sanity.studio` (`apps/studio/sanity.cli.ts`). The older guide also named `https://academorix-staging.sanity.studio`, deployed only when `SANITY_DEPLOY_TOKEN` exists in Infisical `/ci`; nothing in the repository or a workflow names that host or deploys it, so confirm it before relying on it.
+- **Stripe.** Test-mode keys on every non-production environment; live keys only once Connect is approved (owner policy, `REMAINING-TASKS.md` 1.13 and 2.2).
+- **Backend configuration is in code, not in Encore.** Encore Cloud sets no arbitrary process env vars, so every per-environment, non-secret value (console and site origins, cookie domain, sign-in and calendar client ids, Footbar client id) lives in `services/lib/env-config.ts`, selected by `appMeta().environment`; only secrets go through `encore secret set` (a human sets them, `docs/staging.md` "Secrets"). Still to provide there: the Google, Microsoft and Apple sign-in client ids, the Google and Microsoft calendar client ids (empty = provider off) and the production Footbar client id. Every UAE environment, `staging` included, is the UAE cell (`regionFor` in the same file; ADR 0046).
+- **Hosts that are not environment hosts.** Academy workspaces are `<slug>.academorix.com` (ADR 0014, `docs/runbooks/domains.md` §1; staging has none and uses `?workspace=<slug>`). The production landing's `www.academorix.com` is attached to the same Worker and redirects to the apex (`apps/web/wrangler.jsonc`, `apps/web/next.config.mjs`). `*.academorix.app` is kept only as a trusted origin and a CORS entry (`services/encore.app`, `packages/figentra/identity/src/server/index.ts`) while old links point there; `cal.academorix.app` serves calendar feeds (`FEED_BASE_URL` in `services/academy/scheduling/feeds.ts`); `releases.academorix.app` is the desktop updater endpoint (`apps/console/README.md`). Whether to retire `.app` is the open item `REMAINING-TASKS.md` 3.14.
+- **Retired hosts.** `staging-app.academorix.com` and `api-staging.academorix.com` (owner decision 2026-10-03). `app.academorix.com` is not retired: it is the production console (`services/lib/env-config.ts`, `apps/console/wrangler.jsonc`), and `console.academorix.com` only redirects to it.
 
 Demo sign-in on every non-production environment: the accounts in `docs/DEMO-ACCOUNTS.md` (owner
 `reem@elite.academy`, coach + parent `omar@elite.academy`, …). The password is `DemoAccountPassword` in
@@ -158,7 +168,19 @@ Repository variables (Settings → Secrets and variables → Actions → Variabl
 | Variable | Unset means | Set it to |
 | --- | --- | --- |
 | `DEV_ENCORE_ENV` | dev deploys and the dev seed are **skipped** with a notice | `dev`, once the Encore environment `dev` exists (§4.2 step 1). `staging`, `staging-aws` and production names are refused |
-| `STAGING_ENCORE_ENV` | `main` keeps deploying to the Encore environment `staging` and the `academorix-<app>-staging` Workers, exactly as today | `staging-aws`, at the cutover only (§4.7) |
+| `STAGING_ENCORE_ENV` | `main` keeps deploying to the Encore environment `staging` and the `academorix-<app>-staging` Workers, exactly as today | `staging-aws`, at the cutover only (§4.7); `staging-gcp` once staging moves to Google Cloud |
+| `SEED_API_URL` (in the `staging` GitHub Environment) | the seed uses the environment's known address (`staging-aws`); `staging-gcp` has none yet, so the seed refuses | the staging-gcp API's address, e.g. its `https://…` Cloud Run or custom-domain URL |
+
+**Seeding staging from CI (ACA-2016).** Nobody seeds a cloud environment by hand: Actions → **seed-staging** →
+Run workflow. It runs in the `staging` GitHub Environment, uses its `SEED_KEY` secret (the Encore
+environment's `SeedKey`, set by a human) and targets the Encore environment named by `STAGING_ENCORE_ENV`,
+which can only be `staging-gcp` or `staging-aws` (CTO ruling, 24 Nov: plain `staging`, the old Encore Cloud
+environment awaiting deletion, is not seeded; the guard step refuses every other name and an unset variable, and
+the server's seed policy, `services/lib/seed/policy.ts`, refuses production again by name: `prod`, `prod-aws`,
+`production`, `production-gcp`). Fictional data only. A plain run seeds the demo world
+(idempotent). **Reset** is off by default: it wipes every row of every app table, real sign-ups included, and
+needs the environment's name typed in `confirm`. The run takes about half an hour and prints the coverage.
+Test: `ci/scripts/seed-staging.test.mjs`.
 
 ### 4.5 Providers that must know the academorix.online hosts (before the cutover)
 
@@ -179,7 +201,7 @@ Add these alongside the existing staging entries (keep the old ones until the cu
 In Infisical `/apps/mobile` (`staging` values) set `EXPO_PUBLIC_API_URL=https://api.academorix.online`
 (and, if set there, `EXPO_PUBLIC_CONSOLE_URL=https://app.academorix.online`,
 `EXPO_PUBLIC_SITE_URL=https://academorix.online`), then sync to EAS
-(`bash tools/scripts/secrets/sync-to-eas.sh --split`). New `preview` / `staging` builds and updates
+(`bash .claude/worktrees/sync-to-eas.sh staging --split`: an owner-side script outside git; `tools/scripts/secrets/sync-to-eas.sh` no longer exists). New `preview` / `staging` builds and updates
 then use the UAE staging API. The app's built-in defaults still name today's staging hosts, so set
 all three.
 

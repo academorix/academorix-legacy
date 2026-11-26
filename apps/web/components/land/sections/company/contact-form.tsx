@@ -1,38 +1,48 @@
 "use client";
 
 /**
- * The contact page's form (board LandContact, the hero's "Write to us" card): name, work email,
- * what the question is about and the message. Validated here for inline errors, then posted to
- * `/api/forms/contact` (the endpoint and its shared schema are the foundation's to add, see the
- * area's report; until then the server's "unavailable" message shows and the address beside the
- * button still works). Common words (server messages, the honeypot) come from
- * `siteSettings.forms.common`; the rest from the section. "Send message" is the page's one lime
- * action.
+ * The contact page's form ("Write to us" on the contact desk, ACA-2339): name, email, what the
+ * question is about and the message. Validated here for inline errors, then posted to
+ * `/api/forms/contact` (`name, email, topic, message, website`, topic ids unchanged). Common words
+ * (server messages, the honeypot) come from `siteSettings.forms.common`; the rest from the section.
+ * "Send message" is the page's one lime action.
+ *
+ * ACA-2339: the fields show placeholders, never sample values; the button is always enabled (an
+ * empty submit shows the field notes); the topic is one tap on a row of radio chips (the Pro
+ * RadioButtonGroup) instead of a select. The visitor's choice in the hero's picker
+ * (`contact-audience.ts`) fills the topic while they have not picked one themself, with a note
+ * saying so; "Worried about a child" shows the safeguarding notice above the fields.
  */
+import { Check, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Button,
   FieldError,
   Form,
   Input,
   Label,
-  ListBox,
-  Select,
   Spinner,
   TextArea,
   TextField,
 } from "@heroui/react";
+import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { postForm } from "@/lib/forms/post";
 import { localeOfPath, localePath } from "@/lib/i18n/locale";
 import { fill, fillNodes } from "@/lib/marketing/copy";
-import type { ContactFormCopy, FormCommonCopy, FormServerCopy } from "@/lib/marketing/content";
+import type {
+  ContactAudience,
+  ContactFormCopy,
+  FormCommonCopy,
+  FormServerCopy,
+} from "@/lib/marketing/content";
 
 import { More } from "../../kit/base";
 import { clock, FieldNote, FormBanner, RetryIcon, StateTile } from "../../kit/form-states";
 import { fromAnswer, useLandForm } from "../../kit/use-land-form";
 import { Honeypot } from "../../util/honeypot";
+import { useContactAudience } from "./contact-audience";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -49,7 +59,7 @@ const EMPTY: Values = { name: "", email: "", topic: null, message: "" };
 function validate(v: Values, common: FormCommonCopy, copy: ContactFormCopy): Errors {
   const e: Errors = {};
   if (v.name.trim().length < 2) e.name = common.errors.name;
-  if (!EMAIL.test(v.email.trim())) e.email = common.errors.email;
+  if (!EMAIL.test(v.email.trim())) e.email = copy.errors.email ?? common.errors.email;
   if (!v.topic) e.topic = copy.errors.topic;
   if (v.message.trim().length < 2) e.message = copy.errors.message;
   return e;
@@ -57,9 +67,19 @@ function validate(v: Values, common: FormCommonCopy, copy: ContactFormCopy): Err
 
 const fieldCls = "flex min-w-0 flex-col gap-1.5";
 
-export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: FormCommonCopy }) {
+export function ContactForm({
+  copy,
+  common,
+  audiences = [],
+}: {
+  copy: ContactFormCopy;
+  common: FormCommonCopy;
+  /** The contact hero's audiences: the topic each choice fills. */
+  audiences?: readonly ContactAudience[];
+}) {
   const titleId = useId();
   const bannerId = useId();
+  const presetId = useId();
   const st = copy.states;
   const form = useLandForm<Values, keyof FormServerCopy>({
     empty: EMPTY,
@@ -68,13 +88,30 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
   });
   const { values, errors, submitted, done, pending, failure, trap } = form.state;
   const { successRef, left, limited, resting } = form;
-  const untouched = !submitted && !values.name && !values.email && !values.topic && !values.message;
   const set = form.set;
   const onSubmit = form.submit;
 
+  // The hero's choice fills the topic until the visitor picks one themself (`own`); a choice with
+  // no topic ("Worried about a child") takes back only a topic it had filled.
+  const chosen = useContactAudience();
+  const audience = chosen ? audiences.find((a) => a.id === chosen) : undefined;
+  const preset = audience?.topic ?? null;
+  const [own, setOwn] = useState(false);
+  useEffect(() => {
+    if (own || done || !audience) return;
+    if (values.topic !== preset) set("topic", preset);
+  }, [own, done, audience, preset, values.topic, set]);
+  const presetShown =
+    !own && preset !== null && values.topic === preset && Boolean(copy.presetNote);
+  const childShown = audience?.tone === "warning" && Boolean(copy.childNote);
+  const reset = () => {
+    setOwn(false);
+    form.reset();
+  };
+
   const head = (
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-      <h2 className="text-base font-semibold" id={titleId}>
+      <h2 className="co-form-t" id={titleId}>
         {copy.title}
       </h2>
       <span className="ld-small text-muted">{copy.reply}</span>
@@ -113,7 +150,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
         >
           {st.next.label}
         </More>
-        <Button className="self-start" variant="ghost" onPress={form.reset}>
+        <Button className="self-start" variant="ghost" onPress={reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -164,6 +201,12 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
               : fill(common.attentionMany, { count: errorCount })
             : ""}
       </p>
+      {childShown ? (
+        <p className="co-child-note">
+          <TriangleExclamation aria-hidden="true" />
+          <span>{copy.childNote}</span>
+        </p>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           isRequired
@@ -200,34 +243,41 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
           <FieldError>{errors.email ? <FieldNote>{errors.email}</FieldNote> : null}</FieldError>
         </TextField>
       </div>
-      <Select
+      <RadioButtonGroup
         isRequired
-        className={fieldCls}
+        aria-describedby={presetShown ? presetId : undefined}
+        className="co-topics"
         data-field="topic"
         isDisabled={resting}
         isInvalid={Boolean(errors.topic)}
-        placeholder={common.chooseOne}
-        selectedKey={values.topic}
-        variant="secondary"
-        onSelectionChange={(k) => set("topic", k === null ? null : String(k))}
+        name="topic"
+        value={values.topic ?? ""}
+        onChange={(v) => {
+          setOwn(true);
+          set("topic", v || null);
+        }}
       >
-        <Label>{copy.topic}</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <FieldError>{errors.topic ? <FieldNote>{errors.topic}</FieldNote> : null}</FieldError>
-        <Select.Popover>
-          <ListBox>
-            {copy.topics.map((t) => (
-              <ListBox.Item key={t.id} id={t.id} textValue={t.label}>
-                {t.label}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
+        <Label className="co-topics-label">{copy.topic}</Label>
+        {copy.topics.map((t) => (
+          <RadioButtonGroup.Item key={t.id} className="co-topic" value={t.id}>
+            <RadioButtonGroup.Indicator className="co-topic-tick">
+              <Check aria-hidden="true" />
+            </RadioButtonGroup.Indicator>
+            <RadioButtonGroup.ItemContent>
+              <Label>{t.label}</Label>
+            </RadioButtonGroup.ItemContent>
+          </RadioButtonGroup.Item>
+        ))}
+        {presetShown ? (
+          <p className="co-topics-preset" id={presetId}>
+            <Check aria-hidden="true" />
+            {copy.presetNote}
+          </p>
+        ) : null}
+        <FieldError className="co-topics-error">
+          {errors.topic ? <FieldNote>{errors.topic}</FieldNote> : null}
+        </FieldError>
+      </RadioButtonGroup>
       <TextField
         isRequired
         className={fieldCls}
@@ -240,13 +290,13 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
         onChange={(v) => set("message", v)}
       >
         <Label>{copy.message}</Label>
-        <TextArea placeholder={copy.messagePlaceholder} rows={2} />
+        <TextArea placeholder={copy.messagePlaceholder} rows={4} />
         <FieldError>{errors.message ? <FieldNote>{errors.message}</FieldNote> : null}</FieldError>
       </TextField>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {/*
-          Ready: the page's one lime action (disabled until something is typed). After a server
-          error it steps down to "Try again"; while a limit lasts it counts the wait.
+          Ready: the page's one lime action, always enabled (an empty submit shows the field notes).
+          After a server error it steps down to "Try again"; while a limit lasts it counts the wait.
           Sending: the spinner takes the label's place and the button keeps its size.
         */}
         {limited ? (
@@ -259,14 +309,7 @@ export function ContactForm({ copy, common }: { copy: ContactFormCopy; common: F
             {st.retry}
           </Button>
         ) : (
-          <Button
-            className="relative"
-            data-volt=""
-            isDisabled={untouched}
-            isPending={pending}
-            size="lg"
-            type="submit"
-          >
+          <Button className="relative" data-volt="" isPending={pending} size="lg" type="submit">
             <span className={cn(pending && "invisible")}>{copy.submit}</span>
             {pending ? (
               <span className="absolute inset-0 flex items-center justify-center">

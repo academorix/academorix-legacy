@@ -175,13 +175,13 @@ const PAYMENTS: PageDoc = {
       shot: shot(
         "pay-hero",
         1600,
-        1196,
+        1320,
         "A parent pays an invoice on a phone while the money-in ledger on the console updates: the Al Zaabi family invoice turns to Paid",
       ),
       phoneShot: shot(
         "pay-hero-phone",
         1050,
-        1713,
+        2070,
         "A parent pays an invoice on a phone and the academy ledger shows Paid",
       ),
     },
@@ -241,7 +241,14 @@ const PAYMENTS: PageDoc = {
           shot: shot(
             "pay-billing-1",
             1600,
-            1118,
+            1469,
+            "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
+          ),
+          // phones: the card alone with a narrow margin, so it reads larger in one column
+          phoneShot: shot(
+            "pay-billing-1-phone",
+            1600,
+            1600,
             "The family invoice for Fatima Al Zaabi with both children, the sibling rule, the VAT line, a part payment and the amount still to pay",
           ),
         },
@@ -251,7 +258,14 @@ const PAYMENTS: PageDoc = {
           shot: shot(
             "pay-billing-2",
             1600,
-            1118,
+            2057,
+            "The secure pay page for the invoice with Apple Pay and a card form",
+          ),
+          // phones: the card alone with a narrow margin, so it reads larger in one column
+          phoneShot: shot(
+            "pay-billing-2-phone",
+            1600,
+            2800,
             "The secure pay page for the invoice with Apple Pay and a card form",
           ),
         },
@@ -343,6 +357,7 @@ const PAYMENTS: PageDoc = {
       groups: [
         {
           title: "Bill the way families pay",
+          icon: "receipt",
           items: [
             { text: "Membership plans with renewals and retries" },
             { text: "Freeze and injury pause" },
@@ -354,6 +369,7 @@ const PAYMENTS: PageDoc = {
         },
         {
           title: "Collect without chasing",
+          icon: "card",
           items: [
             { text: "One invoice per family, as a PDF with VAT lines" },
             { text: "Payment links and a public invoice pay page" },
@@ -365,6 +381,7 @@ const PAYMENTS: PageDoc = {
         },
         {
           title: "Put mistakes right",
+          icon: "wallet",
           items: [
             { text: "Refunds to the card or to wallet credit" },
             { text: `A second approver over ${REFUND_LIMIT}` },
@@ -376,6 +393,7 @@ const PAYMENTS: PageDoc = {
         },
         {
           title: "Get paid, and stay in order",
+          icon: "checklist",
           items: [
             { text: "Your own Stripe account, set up in four steps" },
             { text: "Automatic payouts to your bank" },
@@ -613,6 +631,7 @@ const FINANCE: PageDoc = {
       groups: [
         {
           title: "See the month",
+          icon: "chartLine",
           items: [
             { text: "Finance overview with the Assistant brief" },
             { text: "Ledger, reconciliation and journal" },
@@ -624,6 +643,7 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Spend with control",
+          icon: "receipt",
           items: [
             { text: "Expenses and claims with receipts" },
             { text: `Approval by an owner or admin over ${APPROVAL_OVER}` },
@@ -635,6 +655,7 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Pay your people",
+          icon: "persons",
           items: [
             { text: "Monthly pay runs with approval" },
             { text: "Salary, allowances, session pay and match pay" },
@@ -646,6 +667,7 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Close and hand over",
+          icon: "file",
           items: [
             { text: "Ledger journal export" },
             { text: "Tax export" },
@@ -866,6 +888,7 @@ const COACHING: PageDoc = {
       groups: [
         {
           title: "Develop and assess",
+          icon: "target",
           items: [
             { text: "Test grids with norms for each age" },
             { text: "Personal bests kept for every test" },
@@ -880,6 +903,7 @@ const COACHING: PageDoc = {
         },
         {
           title: "Recognise and share",
+          icon: "medal",
           items: [
             { text: "One card layout for each sport" },
             { text: "Card Studio: style, picture and stats" },
@@ -1122,6 +1146,7 @@ const APP: PageDoc = {
       groups: [
         {
           title: "For families",
+          icon: "home",
           items: [
             { text: "Every child's week in one list" },
             { text: "RSVP and absence report in two taps" },
@@ -1136,6 +1161,7 @@ const APP: PageDoc = {
         },
         {
           title: "For coaches and staff",
+          icon: "stopwatch",
           items: [
             { text: "Register on the phone" },
             { text: "Medical flag while you are on duty" },
@@ -1428,6 +1454,7 @@ const MESSAGING: PageDoc = {
       groups: [
         {
           title: "Keep children safe",
+          icon: "shield",
           items: [
             { text: "A guardian copied on every staff thread with a child under 18" },
             { text: "Staff cannot delete messages; families hide for themselves" },
@@ -1439,6 +1466,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Reach everyone",
+          icon: "megaphone",
           items: [
             { text: "Direct, group, team and broadcast threads" },
             { text: "Announcements to an audience with read receipts" },
@@ -1450,6 +1478,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Bring your own channels",
+          icon: "key",
           items: [
             { text: "Your own Unifonic account, free to connect" },
             { text: "Your own Twilio account, free to connect" },
@@ -1461,6 +1490,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Community",
+          icon: "comments",
           items: [
             { text: "Spaces, posts, polls and events" },
             { text: "Moderation queue with the reason shown" },

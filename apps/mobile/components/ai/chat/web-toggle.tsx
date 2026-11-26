@@ -31,7 +31,7 @@ export function WebToggle({
       accessibilityRole="switch"
       accessibilityLabel={t("mobile.ai.web.toggleA11y")}
       accessibilityState={{ checked: selected, disabled: !!isDisabled }}
-      className="self-start"
+      className="min-h-11 self-start"
       onPress={() => {
         void Haptics.selectionAsync();
         onChange(!selected);

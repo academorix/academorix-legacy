@@ -1,5 +1,7 @@
+import { isNotAvailable } from "@academorix/api";
 import { useAnnouncements, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
+import { CloudOff } from "lucide-react-native";
 import { ScrollView, useWindowDimensions } from "react-native";
 
 import { CommunityStrip } from "@/components/community/home-strip";
@@ -10,82 +12,107 @@ import { DocumentExpiryEntry } from "@/components/care/document-expiry-entry";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
 import { ChildCard } from "@/components/family/child-card";
+import { familyHomeModel } from "@/components/family/home-model";
+import { HomePoster } from "@/components/family/home-poster";
 import { InvoiceBanner } from "@/components/family/invoice-banner";
 import { MatchDayCard } from "@/components/family/match-day-card";
 import { NextUp } from "@/components/family/next-up";
-import { rsvpOpen } from "@/components/family/rsvp-actions";
 import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
 import { MedicalCardPromptEntry } from "@/components/safety/medical-card-prompt";
 import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
+import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Section } from "@/components/ui/section";
+import { Card, Section } from "@/components/ui/section";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
+import { primarySportKey } from "@/lib/sport-theme";
 
-/** F1 — the screen a family lives on: children, what's next, what's due, what's new. */
+/**
+ * F1: the screen a family lives on: a poster for what is next, the stories row, the children,
+ * what's due, what's new. Blocks arrive in order; with no session coming, a tone pool in the
+ * first child's programme sits behind the top instead of the poster.
+ */
 export default function FamilyHome() {
   const { t } = useI18n();
   const { me } = useSignedIn();
   const q = useFamily();
   const news = useAnnouncements();
   const { width } = useWindowDimensions();
+  const online = useIsOnline();
 
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.home")}>
       {(d) => {
-        const single = d.children.length === 1;
+        const m = familyHomeModel(d.children);
+        const { single, posterChild } = m;
         // Capped at 520 so a single child's card stays card-sized on a tablet (phones are narrower).
         const cardWidth = single ? Math.min(width - 32, 520) : Math.min(300, width * 0.78);
         const announcement = news.data?.[0];
-        // One volt action per view: the first reply still owed gets the volt "Going".
-        const primaryChild = d.children.find(
-          (c) =>
-            c.nextEvent &&
-            rsvpOpen(c.nextEvent.event) &&
-            c.nextEvent.mine.some((r) => r.status === "pending"),
-        )?.athlete.id;
+        // The news read failed (or is paused offline) and nothing is cached: say so instead of hiding the section.
+        const newsFailed =
+          news.data === undefined &&
+          !isNotAvailable(news.error) &&
+          (news.isError || !online || news.fetchStatus === "paused");
+        const newsCopy = ERROR_COPY[errorKind(news.error, online)];
+        const firstSport = d.children[0] ? primarySportKey(d.children[0].enrollments) : null;
         return (
           <Screen
             testID="home.content"
             onRefresh={() => Promise.all([q.refetch(), news.refetch()])}
           >
-            <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
+            {m.top === "poster" ? null : <ToneGlow programme={firstSport} testID="home.glow" />}
+            <Rise index={0}>
+              <AcademyHeader title={t("mobile.family.home.hi", { name: me.user.firstName })} />
+            </Rise>
+            {posterChild ? (
+              <HomePoster
+                index={1}
+                child={posterChild}
+                family={d.children}
+                withAction={m.posterWithAction}
+              />
+            ) : null}
             <FirstRunChecklist />
-            <CommunityStrip />
+            <CommunityStrip index={2} />
 
-            {d.children.length === 0 ? (
+            {m.empty ? (
               <Empty
                 illustration="team-pennant"
                 title={t("mobile.family.noChildren.title")}
                 description={t("mobile.family.noChildren.description")}
               />
             ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={single ? undefined : cardWidth + 12}
-                decelerationRate="fast"
-                className="-mx-4"
-                contentContainerClassName="gap-3 px-4"
-              >
-                {d.children.map((c) => (
-                  <ChildCard key={c.athlete.id} child={c} width={cardWidth} />
-                ))}
-              </ScrollView>
+              <Rise index={3}>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  snapToInterval={single ? undefined : cardWidth + 12}
+                  decelerationRate="fast"
+                  className="-mx-4"
+                  contentContainerClassName="gap-3 px-4"
+                >
+                  {d.children.map((c) => (
+                    <ChildCard key={c.athlete.id} child={c} width={cardWidth} />
+                  ))}
+                </ScrollView>
+              </Rise>
             )}
 
             {/* Tablets (width ≥ 600): AI + actions at the start, next up + news at the end.
                 Phones: the two groups stack in this exact order, as before. */}
             <TwoColumn
               start={
-                <>
+                <Rise index={4} className="gap-6">
                   {/* Academorix AI — drafts the weekly summary from the family's own children. */}
-                  {d.children.length ? (
+                  {m.empty ? null : (
                     <AiCard
                       topic="family.week"
                       title={
-                        d.children.length <= 2
+                        m.aiTitle === "names"
                           ? t("mobile.family.home.thisWeekFor", {
                               names: d.children.map((c) => c.athlete.firstName).join(" & "),
                             })
@@ -102,7 +129,7 @@ export default function FamilyHome() {
                           : undefined
                       }
                     />
-                  ) : null}
+                  )}
 
                   <InvoiceBanner invoices={d.openInvoices} />
 
@@ -113,10 +140,10 @@ export default function FamilyHome() {
                   <MedicalCardPromptEntry />
 
                   <FamilySafetyEntry />
-                </>
+                </Rise>
               }
               end={
-                <>
+                <Rise index={5} className="gap-6">
                   {d.children.map((c) =>
                     c.nextEvent ? (
                       <Section
@@ -132,10 +159,25 @@ export default function FamilyHome() {
                         <NextUp
                           summary={c.nextEvent}
                           mode="family"
-                          emphasis={c.athlete.id === primaryChild ? "primary" : "neutral"}
+                          emphasis={m.emphasis(c.athlete.id)}
                         />
                       </Section>
                     ) : null,
+                  )}
+
+                  {/* No session coming for any child: say so instead of leaving the column blank. */}
+                  {m.empty || d.children.some((c) => c.nextEvent) ? null : (
+                    <Section title={t("mobile.family.home.nextUp")} pictogram="session">
+                      <Card>
+                        <Empty
+                          compact
+                          testID="home.nextUp.empty"
+                          pictogram="session"
+                          title={t("mobile.family.state.noUpcomingTitle")}
+                          description={t("mobile.family.state.noUpcomingBody")}
+                        />
+                      </Card>
+                    </Section>
                   )}
 
                   {announcement ? (
@@ -147,8 +189,27 @@ export default function FamilyHome() {
                     >
                       <AnnouncementPreview announcement={announcement} />
                     </Section>
+                  ) : newsFailed ? (
+                    <Section title={t("mobile.family.home.news")} pictogram="message">
+                      <Card>
+                        <Empty
+                          compact
+                          testID="home.news.error"
+                          icon={CloudOff}
+                          title={t("mobile.family.state.newsFailed")}
+                          description={t(newsCopy.descriptionKey)}
+                          {...(newsCopy.action === "retry"
+                            ? {
+                                actionLabel: t("mobile.queryState.retry"),
+                                actionTestID: "home.news.retry",
+                                onAction: () => void news.refetch(),
+                              }
+                            : {})}
+                        />
+                      </Card>
+                    </Section>
                   ) : null}
-                </>
+                </Rise>
               }
             />
           </Screen>

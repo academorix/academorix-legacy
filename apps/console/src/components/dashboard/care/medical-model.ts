@@ -180,3 +180,19 @@ export function endsSoon(reading: ClearanceReading, today: string, within = 30):
   const d = daysBetween(today, reading.date);
   return d >= 0 && d <= within ? d : null;
 }
+
+/** How much of the card the server sent this viewer (D6, ACA-2107): its `cardScope`, as is. */
+export type CardScope = "full" | "emergency" | "none";
+
+/** The rows of the card's detail block, after the allergies. */
+export type CardDetailRow = "notShared" | "conditions" | "medication" | "bloodType";
+
+/**
+ * D6 (ACA-2107, ACA-2151): with the emergency information only (no Medical sharing consent) the
+ * server held conditions, medication and blood type back. The block then reads as ONE "not
+ * shared" row, never "none recorded" (which would claim there is nothing). Otherwise the three
+ * rows. The server's `cardScope` decides; this never widens what it sent.
+ */
+export function cardDetailRows(cardScope: CardScope): readonly CardDetailRow[] {
+  return cardScope === "emergency" ? ["notShared"] : ["conditions", "medication", "bloodType"];
+}

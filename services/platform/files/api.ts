@@ -301,7 +301,11 @@ async function reuseEarlier(
       changes: [
         { field: "mime", after: f.mime, class: "internal" },
         { field: "sizeBytes", after: f.sizeBytes, class: "internal" },
-        { field: "reusedFrom", after: src.id, class: "internal" },
+        // Not for safeguarding evidence: the source is the reporter's own earlier upload, whose
+        // event names them (ACA-2200).
+        ...(f.purpose === "safeguarding_evidence"
+          ? []
+          : [{ field: "reusedFrom", after: src.id, class: "internal" as const }]),
       ],
       idempotencyKey: req.idempotencyKey,
     });
@@ -703,9 +707,15 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
 
 /**
  * Purposes whose `removeOwnedFiles` reports a failed object deletion instead of logging it and
- * dropping the row (other purposes keep their best-effort removal, unchanged).
+ * dropping the row (other purposes keep their best-effort removal, unchanged): a staff official
+ * photo, and a pickup person's photo (special category; account erasure removes the erased
+ * guardian's own one, so a bucket failure must roll the erasure back for a retry instead of
+ * leaving the photo in the bucket with no row pointing at it — task list 0.17, ACA-826).
  */
-const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set(["staff_official_photo"]);
+const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
+  "staff_official_photo",
+  "pickup_photo",
+]);
 
 /** Remove one object; already gone counts as removed, anything else throws. */
 async function removeObjectStrict(key: string) {
@@ -976,11 +986,21 @@ export const storeGenerated = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
+      // generated file takes the scan queue too, so refuse first (before the kind check), before any object or row exists. It
+      // would sit in `scanning` forever, never served; the owning service shows its own failure.
+      if (!scanAvailable())
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       if (!GENERATED[req.purpose]?.includes(req.mime))
         throw coded.invalidArgument(
           "files_unknown_generated_file_kind",
           "unknown generated file kind",
         );
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
+      // generated file takes the scan queue too, so refuse before any object or row exists. It
+      // would sit in `scanning` forever, never served; the owning service shows its own failure.
+      if (!scanAvailable())
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       const bytes = Buffer.from(req.base64, "base64");
       const isExport = req.purpose === EXPORT_PURPOSE;
       const unattached = req.purpose === "brand_logo";

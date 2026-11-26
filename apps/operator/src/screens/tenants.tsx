@@ -1,6 +1,8 @@
 import type { OperatorTenant } from "@academorix/api";
 import { ListScreen } from "@/components/list-screen";
 import { OpsGrid } from "@/components/ops-grid";
+import { reasonOkFor } from "@/lib/reason-rule";
+import { useReasonRule } from "@/components/reason-rule";
 import {
   useOperatorSubscriptions,
   useOperatorTenants,
@@ -314,7 +316,8 @@ function SuspendDialog({
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const suspend = academy?.status === "active";
-  const missing = !reason.trim();
+  const rule = useReasonRule();
+  const missing = !reasonOkFor(rule, reason);
   const close = () => {
     setReason("");
     setTried(false);
@@ -351,9 +354,9 @@ function SuspendDialog({
               onChange={setReason}
             >
               <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
+              <TextArea className="w-full" maxLength={rule.max} rows={3} />
               <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
+              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
             </TextField>
             {change.isError ? (
               <p className="text-sm text-danger" role="alert">

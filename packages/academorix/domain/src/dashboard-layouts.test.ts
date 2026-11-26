@@ -19,6 +19,15 @@ describe("validateDashboardLayouts", () => {
     ).toBeNull();
   });
 
+  it("accepts the console's camelCase registry ids (ACA-2130)", () => {
+    const one = (id: string) =>
+      validateDashboardLayouts({ v: 1, dashboards: { overview: { widgets: [{ id, span: 3 }] } } });
+    for (const id of ["academy.sessionFill", "coach.byTeam", "finance.creditForecast"]) {
+      expect(one(id)).toBeNull();
+    }
+    expect(one("academy session")).toMatch(/invalid widget/);
+  });
+
   it("rejects bad versions, spans, ids, repeats and extra fields", () => {
     expect(validateDashboardLayouts({ v: 2, dashboards: {} })).not.toBeNull();
     const one = (w: unknown) =>

@@ -4,7 +4,9 @@ import {
   cashChangeMinor,
   cashOutBlocker,
   checkTillClose,
+  isTillCardPayment,
   receiptNumber,
+  TILL_PAYMENT_METHODS,
   tillReviewBlocker,
   tillTotals,
 } from "./till";
@@ -25,6 +27,24 @@ describe("till", () => {
       payments: 2,
       expectedCashMinor: 38_000,
     });
+  });
+
+  it("a card-on-file charge is a card line too, never cash in the drawer (ACA-2442)", () => {
+    const t = tillTotals(20_000, [
+      ...moves,
+      { kind: "payment" as const, method: "card_on_file" as const, amountMinor: 12_500 },
+    ]);
+    expect(t).toMatchObject({
+      cashTakenMinor: 15_000,
+      cardTakenMinor: 42_500,
+      payments: 3,
+      expectedCashMinor: 38_000,
+    });
+    expect(isTillCardPayment("card_on_file")).toBe(true);
+    expect(isTillCardPayment("card_terminal")).toBe(true);
+    expect(isTillCardPayment("cash")).toBe(false);
+    expect(isTillCardPayment(null)).toBe(false);
+    expect(TILL_PAYMENT_METHODS).toContain("card_on_file");
   });
 
   it("closes clean on an exact count; asks why on any variance; reviews over the threshold", () => {

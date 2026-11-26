@@ -4,6 +4,7 @@ import { api } from "encore.dev/api";
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { EditRow, MemberRow, MessageRow, ThreadRow } from "./entities";
+import { myMembers } from "./own-member";
 import { getOrm } from "./orm";
 
 /*
@@ -59,7 +60,8 @@ export const accountExportInternal = api(
         tenantID: req.tenantId,
       };
       return withTenant(await getOrm(), a, async (em) => {
-        const mine = await em.find(MemberRow, { userId: req.userId as never });
+        // G-1: a stored athlete login under 13 exports none of those threads (own-member.ts).
+        const mine = await myMembers(em, req.userId, null, undefined, { authData: a });
         if (mine.length === 0) return { threads: [] };
         const threadIds = mine.map((m) => m.threadId as string);
         const where = { threadId: { $in: threadIds as never[] } };

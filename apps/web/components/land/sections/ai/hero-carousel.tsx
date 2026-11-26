@@ -8,6 +8,11 @@
  * (docs/standards/ui.md 5g.11, Carousels). The box never changes size.
  *
  * Only the slide shown and the next one are loaded; the first is the page's largest paint.
+ *
+ * Each card reads as a message from Academorix AI (ACA-2319), in the brand's AI look only
+ * (docs/standards/ui.md, "Academorix AI"): the one AI edge around it, the mark on a volt tile beside
+ * the sender's name with the moment under it, the message, and the AI label under a hairline with
+ * the small mark, as under any text AI wrote.
  */
 import { Pause, Play } from "@gravity-ui/icons";
 import { Button, Tabs } from "@heroui/react";
@@ -22,6 +27,16 @@ import { HeroField, type SubjectBox } from "./hero-field";
 
 /** How long a sport holds before the carousel moves on by itself. */
 const HOLD_MS = 6000;
+
+/**
+ * The card's time stamp and scene, from the slide's moment ("Thursday, 07:10. Lina's morning session
+ * at the pool."): the words are the document's, only split in two. A moment with no clock time in
+ * its first sentence is shown whole as the scene.
+ */
+export function splitMoment(moment: string): { time?: string; scene: string } {
+  const m = /^(.{0,40}?\d{1,2}:\d{2})[.。]\s+(.+)$/su.exec(moment.trim());
+  return m ? { time: m[1]!, scene: m[2]! } : { scene: moment };
+}
 
 export interface HeroSlide {
   key: string;
@@ -46,9 +61,12 @@ export function HeroCarousel({
   rtl,
   id,
   labelledBy,
+  aiName,
   children,
 }: {
   id: string;
+  /** The sender named on each card ("Academorix AI"). */
+  aiName: string;
   labelledBy: string;
   /** Right to left: the dissolve sits on the photo's other side, so the crop mirrors. */
   rtl: boolean;
@@ -113,7 +131,15 @@ export function HeroCarousel({
               </div>
             ) : null,
           )}
-          <HeroField focus={crop(slide.focus)} index={index} subject={slide.subject} />
+          <HeroField
+            focus={crop(slide.focus)}
+            index={index}
+            live={auto.live}
+            reduced={auto.reduced}
+            round={auto.round}
+            subject={slide.subject}
+            onPlay={auto.markChange}
+          />
         </div>
         <div className="ld-wrap aj-hero-in">
           <div className="aj-hero-text">
@@ -126,6 +152,7 @@ export function HeroCarousel({
                       {s.name}
                       {auto.reduced || count < 2 ? null : (
                         <TabProgress
+                          key={auto.round}
                           holdMs={HOLD_MS}
                           run={running}
                           state={tabProgressState(i, index)}
@@ -153,21 +180,26 @@ export function HeroCarousel({
         {/* After the tabs in the document (React Aria's order); placed over the photo. */}
         <div className="aj-hero-cards">
           {slides.map((s) => (
-            <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card m-0 p-0" id={s.key}>
-              <p className="aj-hero-card-moment">
-                <span aria-hidden="true" className="aj-moment-bars">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {s.moment}
-              </p>
-              <p className="aj-hero-card-title">
-                <AiMark className="aj-hero-card-mark" />
-                {s.aiTitle}
-              </p>
-              <p className="aj-hero-card-body">{s.aiBody}</p>
-              <p className="aj-hero-card-label">{s.aiLabel}</p>
+            <Tabs.Panel key={s.key} shouldForceMount className="aj-hero-card ai-edge" id={s.key}>
+              <div className="aj-hero-card-in">
+                <div className="aj-hero-card-head">
+                  <span aria-hidden="true" className="aj-hero-card-avatar">
+                    <AiMark className="aj-hero-card-avatar-mark" />
+                  </span>
+                  <div className="aj-hero-card-from">
+                    <p className="aj-hero-card-name">{aiName}</p>
+                    <p className="aj-hero-card-moment">{s.moment}</p>
+                  </div>
+                </div>
+                <div className="aj-hero-card-msg">
+                  <p className="aj-hero-card-title">{s.aiTitle}</p>
+                  <p className="aj-hero-card-body">{s.aiBody}</p>
+                </div>
+                <p className="aj-hero-card-label">
+                  <AiMark className="aj-hero-card-label-mark" />
+                  {s.aiLabel}
+                </p>
+              </div>
             </Tabs.Panel>
           ))}
         </div>

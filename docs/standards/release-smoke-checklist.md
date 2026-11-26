@@ -32,6 +32,26 @@ X, WhatsApp and Slack).
   also runs the `@mutating` spec (sign-up, invoice; Stripe test payment and SMS/email sends are `fixme`).
 - Prod: `pnpm --filter @academorix/e2e smoke:prod` (never runs `@mutating`).
 
+### Before a module flag goes on
+
+Every module flag (`MODULE_FLAGS`, `packages/academorix/api/src/flags.ts`) gets a staging smoke before it
+is turned on for an academy in production (row 3.18a). The smoke is `tests/e2e/smoke/modules.spec.ts`:
+as the smoke owner it opens the module's console page (not "module off"; its title, or "no access"
+where the owner is kept out by design, such as safeguarding cases) and fails on any API read the page
+makes that answers 5xx, fails or never settles. A test also fails when a module flag has no smoke and
+no stated reason.
+
+1. On staging, make sure the module is on for the smoke academy. Modules with `staging: false`
+   (`globalIds`, `wearables`) need an operator's tenant override first.
+2. Run it for the module(s) about to go on:
+   `SMOKE_MODULES=bookings,payroll pnpm --filter @academorix/e2e smoke:modules`
+   (without `SMOKE_MODULES` it smokes every module that is on in staging). `medicalRecords` opens the
+   clearance drawer on the first incident; set `SMOKE_INCIDENT_ID` to pick one, and it skips with a
+   note when the smoke academy has none.
+3. Green: an operator turns the flag on (tenant override, or the pilot default in `flags.ts`). Red: the
+   flag stays off and the failing read goes to the module's owner.
+4. Note the run (commit, modules, result) on the flag's Linear issue.
+
 ## Go / no-go (signed by the owner before each release)
 
 - Staging + prod on the same green commit; no open P0/P1 findings.

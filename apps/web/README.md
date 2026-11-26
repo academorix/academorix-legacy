@@ -13,8 +13,8 @@ runs it or starts the workflow. Which URL shows what: `docs/staging.md`, `docs/r
 **Agents and contributors: read [`AGENTS.md`](AGENTS.md) first** (the rules, the tests and gates, how to regenerate
 frames, dictionaries and add-on pages). How a page is built and the owner's page rules are in
 [`components/land/README.md`](components/land/README.md); the UI standard is `docs/standards/ui.md`. The decisions
-behind the architecture are ADRs 0050 (architecture and delivery), 0051 (fifteen languages), 0052 (generated live-shot
-frames) and 0053 (website control from Ops).
+behind the architecture are ADRs 0067 (architecture and delivery), 0068 (fifteen languages), 0069 (generated live-shot
+frames) and 0070 (website control from Ops).
 
 ```bash
 pnpm --filter @academorix/web dev          # the Next dev server (on the build box use the lane's port range, `lane ports`)
@@ -28,27 +28,8 @@ pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, c
 
 ## Layout
 
-| Path | What it holds |
-| --- | --- |
-| `app/[locale]/` | one route tree for all fifteen languages (English unprefixed through a rewrite); `app/api/` route handlers |
-| `components/land/` | the 2026-11 design: `kit/` (parts), `shell/` (header, menus, footer), `sections/<area>/`, `states/`, `brand/`, `util/` |
-| `lib/marketing/content/` | the content loader, types, the English snapshot (seed and test data), Arabic and Russian dictionaries, the loader of the twelve on-demand dictionaries |
-| `lib/marketing/prices/` | price tokens, the price table and the one money function |
-| `lib/marketing/live-shots/` | generated product frames (never edited by hand) |
-| `lib/website/` | the public website endpoints (prices, promotions, status, providers), cached 60 s, with a fallback report |
-| `lib/i18n/locale.ts` | the fifteen locales, URL prefixes, Beta flags |
-| `styles/` | `globals.css` (brand tokens, then the marketing layer `land.css` and `land/<area>.css`), `fonts.css` |
-| `public/i18n/` | dictionaries of the twelve on-demand languages (static assets) |
-| `scripts/` | generators (`land-*.mjs`, `gen-section-types.mjs`, `gen-og-assets.mjs`), guards and node tests; see the list below |
-
-Scripts worth knowing (details and arguments in `AGENTS.md`):
-
-- `scripts/shadow-sweep.mjs`: finds product-frame shadows that a clipping box cuts (needs a running server and Chromium; section "Shadow sweep").
-- `scripts/land-i18n-missing.mjs` and `scripts/land-i18n-assemble.mjs`: export the strings a language still lacks and build `public/i18n/<code>.json` from a translation run (never edit that folder by hand; section "Languages tooling").
-- `scripts/gen-section-types.mjs`: regenerates the renderable section types (`lib/marketing/content/shape.ts`) after a section component is added or removed; `content-shape-guard.test.mjs` fails when it is stale.
-- `scripts/run-node-tests.mjs`: the runner the second chain of `test` uses.
-- `scripts/check-states.mjs`, `check-words.mjs` and `check-pickers.mjs`: the three landing guards in `lint` (every link and button has hover and focus; no word typed in a component; no native `<select>`, a HeroUI `Select` only from `scripts/check-pickers-allow.json`).
-- `scripts/html-snapshot.mjs` and `scripts/css-cascade-proof.mjs`: proof that a refactor or a CSS merge moved nothing (section "Proof tools" of `AGENTS.md`).
+The directory map (routes, kit, shell, sections, content, prices, live shots, website endpoints, locales, styles,
+dictionaries, scripts) is the "Structure" section of [`AGENTS.md`](AGENTS.md).
 
 `smoke:cf` (after `build:cf`) starts the built Worker with `wrangler dev` on a free local port,
 fetches `/`, `/pricing`, `/ar`, two on-demand languages (`/hi`, `/ur/pricing`) and a dictionary asset

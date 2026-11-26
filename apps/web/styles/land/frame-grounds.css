@@ -1,0 +1,77 @@
+/* ═══ Frame grounds · frame-grounds.css (ACA-2304) ═══════════════════════════════════════════════════
+   What a product picture sits on. Review question (Qossai, 25 Nov): "mockups and elements bg colour
+   white or matching the bg?". Decision (owner recommendation, 26 Nov): every picture sits on the page's
+   own ground (`--ld-frame-ground`, styles/land.css 0b: Paper in light, Night in dark), never plain white
+   and never the grey Surface secondary, so a picture reads as part of the page in both themes. The app
+   screen inside a frame keeps its own colours (its window, cards and tables are untouched).
+
+   The generated sheets (live-shots.css, live-shots-box.css) carry the design canvas's grey grounds and
+   are never edited by hand, so this file is loaded right after them, unlayered like them, and repeats
+   their selectors at the same specificity: a re-grab keeps the page ground. Three things change:
+     1. the mat, bleed, case panel and stage a screen stands on (they were Surface secondary, and on a
+        few re-grabbed boards plain Surface);
+     2. the 10px tray ring around a window (`fr-tray`), which was a mix of Surface and Surface
+        secondary: the ring keeps its hairline, only its fill is the ground;
+     3. the trust pages' windows (`.sx-win`, `.dr-win`), which draw the same ring.
+   Hairlines and shadows stay exactly as generated (they are the edge; "shadows never cut" still holds).
+   Inside a generated screen `--ld-frame-ground` is inherited from the page; the fallback is the
+   screen's own ground token, which is the same Paper / Night. */
+
+/* ── 1 · the ground under a screen ───────────────────────────────────────────────────────────────── */
+.axl
+  :is(
+    .me-mat,
+    .me-bleed,
+    .me-case-p,
+    .ms-mat,
+    .ms-bleed,
+    .ms-case-p,
+    .su-stage,
+    .br-stage,
+    .sp-crop
+  ),
+.axl.axb :is(.ms-mat, .ms-bleed, .su-stage, .br-stage),
+.axl .su-sec.alt .su-stage,
+.axl .br-sec.alt .br-stage,
+.axl.axb .br-sec.alt .br-stage {
+  background: var(--ld-frame-ground, var(--background));
+}
+
+/* ── 2 · the tray ring around a window ───────────────────────────────────────────────────────────── */
+.axl .fr-browser.fr-tray,
+.axl .fr-window.fr-tray,
+.axl.axb .fr-browser.fr-tray,
+.axl.axb .fr-window.fr-tray,
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-browser.fr-tray,
+.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-window.fr-tray {
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
+    0 0 0 10px var(--ld-frame-ground, var(--background)),
+    0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
+    0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
+    0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
+}
+/* a tray with a cut edge: the ring stays on every side, the drop shadow follows the cut */
+.axl.axb :is(.fr-browser, .fr-window).fr-tray:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) {
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
+    0 0 0 10px var(--ld-frame-ground, var(--background)),
+    0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
+    var(--fl-x, 0px) var(--fl-y, 0px) 24px -4px color-mix(in oklch, var(--ink) 7%, transparent);
+}
+
+/* ── 3 · the trust pages' windows draw the same ring ─────────────────────────────────────────────── */
+.axl:where(.lvs97) .sx-win,
+.axl:where(.lvs97) .sx-win.soft,
+.axl .dr-win,
+.axl .dr-win.soft {
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
+    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
+    0 0 0 10px var(--ld-frame-ground, var(--background)),
+    0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
+    0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
+    0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
+}

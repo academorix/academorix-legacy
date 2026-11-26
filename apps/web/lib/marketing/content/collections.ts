@@ -137,7 +137,8 @@ export function sortLibrary<T extends LibraryType>(docs: LibraryTypeMap[T][]): L
       case "caseStudy":
         return d.publishedAt ?? "";
       case "changelogEntry":
-        return d.date;
+        // Same day: `YYYY.MM.DD.n` after `YYYY.MM.DD` (n zero-padded, so .10 sorts after .9).
+        return `${d.date}.${(d.version.split(".")[3] ?? "0").padStart(4, "0")}`;
       case "webinar":
         // Upcoming before recorded; undated (TBC) upcoming after dated upcoming.
         return `${d.status === "upcoming" ? "1" : "0"}${d.date ?? ""}`;

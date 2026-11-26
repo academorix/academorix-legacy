@@ -1,4 +1,4 @@
-import { type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
+import { zoneDay, type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAttendanceRegisters } from "@academorix/api/react";
 import { CircleCheck, CircleInfo, Clock, Eye, TriangleExclamation } from "@gravity-ui/icons";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
@@ -23,7 +24,6 @@ import { useAllOfLevel } from "@academorix/tenancy";
 import { registerFigures } from "./registers-model";
 import { SessionRegisterSheet } from "./session-register";
 import { useNow } from "@/lib/use-now";
-import { academyToday } from "../datetime";
 
 /*
  * /attendance/registers — every session's register by date, team and status (open, late,
@@ -53,8 +53,6 @@ const STATUS_KEY = {
   confirmed: "console.registers.status.confirmed",
 } as const satisfies Record<RegisterStatus, AcademorixMessageKey>;
 
-const isoDay = (d: Date) => academyToday(d);
-
 export function RegistersView() {
   const openedAt = useNow();
   const teamScoped = useIsTeamScoped();
@@ -67,10 +65,17 @@ export function RegistersView() {
     "week",
   );
   const days = RANGES.find((r) => r.id === range)?.days ?? 6;
+  // The academy's calendar days, not UTC's: late in the evening a UTC "today" is already
+  // yesterday for a Dubai academy and its sessions fell out of the window.
+  const { timezone: zone } = useAcademyDefaults();
   const query = useMemo(() => {
-    const to = new Date(openedAt);
-    return { from: isoDay(new Date(to.getTime() - days * 86_400_000)), to: isoDay(to) };
-  }, [openedAt, days]);
+    // Fixed at the moment the screen opened (useNow), in the academy's calendar days (ACA-2169).
+    return {
+      from: zoneDay(openedAt - days * 86_400_000, zone),
+      to: zoneDay(openedAt, zone),
+      zone,
+    };
+  }, [openedAt, days, zone]);
   const registers = useAttendanceRegisters(query);
   const [open, setOpen] = useState<EventSummary | null>(null);
   const [status, setStatus] = useState<string>(ALL);
@@ -344,7 +349,11 @@ function RegistersFocus({
 }) {
   const openedAt = useNow();
   const t = useT();
-  const f = useMemo(() => registerFocus(rows, isoDay(new Date(openedAt))), [openedAt, rows]);
+  const { timezone: zone } = useAcademyDefaults();
+  const f = useMemo(
+    () => registerFocus(rows, zoneDay(openedAt, zone), (iso) => zoneDay(Date.parse(iso), zone)),
+    [openedAt, rows, zone],
+  );
   return (
     <FocusModeShell
       empty={

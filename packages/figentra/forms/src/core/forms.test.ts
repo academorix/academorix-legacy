@@ -241,6 +241,30 @@ describe("landing schemas (shared with the route handlers)", () => {
     expect(demoSchema.safeParse({ ...valid, role: "ceo" }).success).toBe(false);
   });
 
+  it("demo: the preferred time is optional and the marketing opt-in is off unless ticked (ACA-2153)", () => {
+    const valid = {
+      ...DEMO_EMPTY,
+      name: "Reem Haddad",
+      email: "reem@elite.academy",
+      academy: "Elite",
+      role: "owner",
+      size: "50-150",
+      country: "Bahrain",
+      sports: ["football"],
+      consent: true,
+    };
+    const plain = demoSchema.parse(valid);
+    expect(plain.marketing).toBe(false);
+    expect(plain.time).toBeUndefined();
+    const { marketing: _m, time: _t, ...without } = valid;
+    expect(demoSchema.parse(without).marketing).toBe(false);
+    const chosen = demoSchema.parse({ ...valid, time: "evening", marketing: true });
+    expect(chosen.time).toBe("evening");
+    expect(chosen.marketing).toBe(true);
+    expect(demoSchema.safeParse({ ...valid, time: "midnight" }).success).toBe(false);
+    expect(demoSchema.safeParse({ ...valid, marketing: "yes" }).success).toBe(false);
+  });
+
   it("enterprise: role and academies are closed lists; the message is optional", () => {
     const e = zodIssuesToFieldErrors(enterpriseSchema.safeParse(ENTERPRISE_EMPTY).error!.issues);
     expect(e).toEqual({

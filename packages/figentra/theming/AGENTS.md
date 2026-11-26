@@ -6,8 +6,10 @@
   `src/presets/generated/`). Run `build:tokens`. `css/controls.css` and `css/controls-rows.css` are
   hand-written (the C look, rules C1 to C10, one look in two files that are always imported in that order)
   and `build:tokens` never touches them.
-- The email palette is hex. When the brand tokens change, the drift test must go green; update
-  `src/tokens.ts` through the build, never by editing the test.
+- The generated files must match their generators. When the brand tokens (`src/core/semantic.ts`,
+  `src/core/tokens.ts`) change, run `pnpm --filter @academorix/theming build:tokens` until the drift tests
+  (`test/semantic.drift.test.ts`, `test/vendored.test.ts`) go green, never by editing the tests.
+  The email palette is hex, computed by `toEmailPalette` in `src/email`.
 - Use only the exports in `package.json`.
 - Never import from `services/` or `apps/`.
 

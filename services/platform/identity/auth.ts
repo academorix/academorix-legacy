@@ -24,6 +24,7 @@ import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
+import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
 import { judgeRealmSession, realmPolicyOf, touchRealmSession } from "./realm-policy";
 import { recordSecurityEvent } from "./security-events-store";
@@ -49,6 +50,11 @@ export interface AuthParams {
   cookie?: Header<"Cookie">;
   scopePath?: Header<"X-Scope-Path">;
   tenantHint?: Header<"X-Tenant-Hint">;
+  /**
+   * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
+   * needs a valid one for the session's own user; any other caller's value fails the signature.
+   */
+  opsClaim?: Header<"X-Academorix-Ops-Claim">;
   /** Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything. */
   origin?: Header<"Origin">;
 }
@@ -78,6 +84,8 @@ interface Identified {
   lastActiveAt?: string | null;
   signInMethod?: string | null;
   providerMfa?: boolean;
+  /** The session user's email (the Ops claim must name this person); session credentials only. */
+  email?: string | null;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -143,6 +151,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     method: bearer ? "bearer" : "session_cookie",
     userUuid: user.id,
     name: user.name,
+    email: user.email ?? null,
     personID: user.personId ?? null,
     sessionID: session.id,
     activeTenantId: session.activeTenantId ?? null,
@@ -208,6 +217,7 @@ export async function authDataFor(
   id: Identified,
   scopeHeader: string | null,
   tenantHint: string | null = null,
+  opsClaim: string | null = null,
 ): Promise<AuthData> {
   const userID = toPublicId("user", id.userUuid);
   // Sign-in by realm, step e: a session bound to an organization's or authority's host follows
@@ -256,7 +266,13 @@ export async function authDataFor(
   const support = await supportAccessOf(userID, id.impersonationId);
   const { actingFor, pinnedTenantId } = support;
   const apiKey = id.method === "api_key";
-  const operator = apiKey ? false : support.operator;
+  // ACA-2141: operator authority also needs the Ops Worker's signed claim for THIS user (identity/ops-claim.ts): a roster
+  // member's console session, or a request that did not come through the Ops Worker, is not an Ops session.
+  const opsAccess =
+    support.operator && !apiKey ? opsAccessGranted(opsClaim, id.email ?? null) : null;
+  if (opsAccess && !opsAccess.ok)
+    warn("operator authority withheld: no valid Ops claim", { reason: opsAccess.reason });
+  const operator = apiKey ? false : support.operator && (opsAccess?.ok ?? false);
   // The operator session policy (operator-session.ts): a roster member's own session keeps
   // operator authority only inside the operator maximum age and idle timeout, and only while
   // the account still has a second factor. Never computed for an API key or an Impersonation
@@ -430,7 +446,12 @@ export async function resolveAuth(p: AuthParams): Promise<AuthData> {
       "identity_invalid_or_missing_credentials",
       "invalid or missing credentials",
     );
-  return authDataFor(id, p.scopePath?.trim() || null, p.tenantHint?.trim() || null);
+  return authDataFor(
+    id,
+    p.scopePath?.trim() || null,
+    p.tenantHint?.trim() || null,
+    p.opsClaim?.trim() || null,
+  );
 }
 
 export const auth = authHandler<AuthParams, AuthData>(resolveAuth);

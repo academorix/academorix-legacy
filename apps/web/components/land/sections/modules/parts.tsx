@@ -271,11 +271,8 @@ export function Figure({
   const st = figure.status && figure.status !== "shipped" ? figure.status : null;
   return (
     <figure
-      className={cn(
-        "mod-figure",
-        figure.anchor && ANCHOR_CLASS,
-        figure.phoneHide && "max-md:hidden",
-      )}
+      // every figure shows on phones too (ACA-2291: a phone loses nothing); `phoneHide` is not read
+      className={cn("mod-figure", figure.anchor && ANCHOR_CLASS)}
       id={figure.anchor}
     >
       {figure.board ? (

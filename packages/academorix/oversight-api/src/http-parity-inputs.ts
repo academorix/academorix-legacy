@@ -30,9 +30,6 @@ type Api = any; // the harness reads and prepares through the fixture's own adap
 /** A world whose direct adapter is read loosely (ids and shapes are found, not typed). */
 type W = Omit<World, "api"> & { api: Api };
 
-const officials = (...roles: string[]): Actor[] =>
-  roles.map((role) => ({ kind: "official", role }) as Actor);
-const PORTAL: Actor[] = [{ kind: "portal" }];
 const PUBLIC: Actor[] = [{ kind: "public" }];
 
 const peeked = new Map<string, Promise<World>>();
@@ -56,20 +53,6 @@ async function asOfficial<T>(w: W, role: string, fn: (api: Api) => Promise<T>): 
   } finally {
     await signIn(w as World, w.actor);
   }
-}
-
-/** The portal session of another academy's owner (the actor's cookie follows). */
-async function asAcademy(w: W, academyId: string): Promise<void> {
-  const demo = w.api.demo!;
-  await demo.signInAsAcademy({ academyId, role: "owner", idempotencyKey: `acad-${academyId}` });
-  const begun = await w.api.beginPortalSignIn();
-  const back = await demo.answerAsIdentityProvider({
-    state: begun.state,
-    academyId,
-    role: "owner",
-    idempotencyKey: `acad-answer-${academyId}`,
-  });
-  await w.api.completePortalSignIn(back);
 }
 
 /** A file, made the way a browser makes one: ticket, bytes to the store, completion, the scan's time. */

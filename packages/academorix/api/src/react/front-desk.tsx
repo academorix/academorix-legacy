@@ -54,12 +54,19 @@ function useDeskWrite<K extends keyof AcademorixClient>(
   options: {
     /** A write that moves money: the reports (collected, KPI tiles) are looked at again as the projection catches up (ACA-1917). */
     money?: boolean;
+    /**
+     * "always": a protective write (a pickup release) is tried at once and fails out loud, never paused
+     * by a connection guess and sent later (F40); no library retry either, so one press is one write.
+     */
+    networkMode?: "always";
   } = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
+  const { networkMode } = options;
   return useMutation({
     ...(gcTime !== undefined ? { gcTime } : {}),
+    ...(networkMode ? { networkMode, retry: false } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -275,7 +282,8 @@ export const useGateCheckIn = () =>
 export const useStationCheckIn = () =>
   useDeskWrite("stationCheckIn", ["safety", "coachToday", "event"], 0);
 // A pickup's answer names the child and the collector: keep it in memory no longer than it is shown.
-export const useDeskVerifyPickup = () => useDeskWrite("deskVerifyPickup", ["safety"], 0);
+export const useDeskVerifyPickup = () =>
+  useDeskWrite("deskVerifyPickup", ["safety"], 0, { networkMode: "always" });
 export const useCheckInVisitor = () => useDeskWrite("checkInVisitor");
 export const useCheckOutVisitor = () => useDeskWrite("checkOutVisitor");
 export const useAssignVisitorEscort = () => useDeskWrite("assignVisitorEscort");

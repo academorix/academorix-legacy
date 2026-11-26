@@ -12,7 +12,8 @@
  *
  * Allowed, each by its words with a reason (`ALLOW`), and nothing else: the UAE's VAT and TRN (tax)
  * and UAE PASS (sign-in). No path is exempt: a screenshot's alt text is held like any other string.
- * Generated live shots (`lib/marketing/live-shots/generated`) are not scanned.
+ * Every live product screen is held too, as the site draws it (with `kit/live-shot-hosting.ts`, the
+ * screens retaken with the corrected console's words, ACA-2137).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -151,7 +152,7 @@ const I18N = join(WEB, "public/i18n");
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
   const found = [];
-  for (const f of readdirSync(I18N).filter((f) => f.endsWith(".json"))) {
+  for (const f of readdirSync(I18N).filter((n) => n.endsWith(".json"))) {
     const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
     for (const [en, tr] of Object.entries(strings))
       if (UAE_WORDS.test(tr) && !/UAE|United Arab Emirates|Emirate/.test(en))
@@ -167,8 +168,13 @@ const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8
 /** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
 const STATED = {
   "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
-  "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
+  // the planned move reads "planned" or carries its opening date (`{{opens:uae}}`, ACA-2318)
+  "Amazon Web Services": [
+    /planned hosting in its UAE region \(me-central-1\)/,
+    /UAE .*(planned|\{\{opens:uae\}\})/,
+  ],
   PostHog: [/Hosted in the EU/, /European Union/],
+  Sentry: [/Hosted in the EU/, /European Union/],
   Anthropic: [/Processed in the United States/, /United States/],
   "Amazon Bedrock": [/Processed in the EU \(Sweden\)/, /Sweden/],
 };
@@ -229,8 +235,9 @@ const annexNames = (provider) =>
 /** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
 const STATED_AS = {
   "Google Cloud": /Doha, Qatar/,
-  "Amazon Web Services": /UAE.*planned/,
+  "Amazon Web Services": /UAE.*(planned|\{\{opens:uae\}\})/,
   PostHog: /European Union|^EU$/,
+  Sentry: /European Union|^EU$/,
   Anthropic: /United States/,
   "Amazon Bedrock": /Sweden|Stockholm/,
 };
@@ -293,8 +300,11 @@ const files = (dir) =>
 
 test("the landing's components, share pictures and product bar claim it nowhere", () => {
   const found = [];
+  // the retaken screens' correction table holds the grabs' old words on purpose: what it draws is
+  // held by the live-screen tests below
+  const RETAKEN = join(WEB, "components/land/kit/live-shot-hosting.ts");
   for (const file of [
-    ...files(join(WEB, "components/land")),
+    ...files(join(WEB, "components/land")).filter((f) => f !== RETAKEN),
     join(WEB, "lib/marketing/og/words.ts"),
     join(WEB, "lib/marketing/product-bar.ts"),
   ])
@@ -315,9 +325,86 @@ test("the residency line, the founding benefit and the demo privacy line draw th
     "components/land/sections/demo/form.tsx",
   ]) {
     const src = readFileSync(join(WEB, file), "utf8");
-    assert.match(src, /<QA\b/, file);
-    assert.doesNotMatch(src, /<AE\b/, file);
+    // the site's one flag set (kit/country-flag.tsx, ACA-2321)
+    assert.match(src, /<CountryFlag\b[^>]*code="QA"/, file);
+    assert.doesNotMatch(src, /<AE\b|code="AE"/, file);
   }
   assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Qatar");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);
+});
+
+/**
+ * The product screens say it nowhere either (ACA-2318, ACA-2137): a live shot's own words ("Stored …
+ * UAE", "Your region United Arab Emirates", "files, in the UAE", "Outside the UAE") would contradict
+ * the Doha heading beside them. Every screen is scanned as the site draws it: the grab, with the
+ * corrected console's words of `kit/live-shot-hosting.ts` over it. A screen's academy address in the
+ * UAE (a branch, an invoice) and UAE PASS are not hosting and are not matched.
+ */
+const { LIVE_SHOTS } = await import("../lib/marketing/live-shots/index.ts");
+const { HOSTING_SWAPS, hostedHere } = await import("../components/land/kit/live-shot-hosting.ts");
+const SHOT_CLAIM =
+  /\b(Stored|kept|Your region|Hosting region|Records|Backups)\b.{0,200}?\b(UAE|United Arab Emirates)\b|\bin the (UAE|United Arab Emirates)\b|\boutside the (UAE|United Arab Emirates)\b|Outside-UAE|UAE · stored/i;
+const shotText = (html) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z]+;/g, " ")
+    .replace(/\s+/g, " ");
+const shotClaim = (html) => shotText(html).match(SHOT_CLAIM)?.[0] ?? null;
+const drawn = async (key) => hostedHere(key, (await LIVE_SHOTS[key]()).default.html);
+const TRUST_PAGES = ["trust", "security", "data-residency", "enterprise"];
+
+test("no live product screen on any page stores data in the UAE", async () => {
+  const found = [];
+  const keys = Object.keys(LIVE_SHOTS);
+  assert.ok(keys.length > 300, `scanned ${keys.length} live shots`);
+  for (const key of keys) {
+    const c = shotClaim(await drawn(key));
+    if (c) found.push(`${key}: "${c.slice(0, 80)}"`);
+  }
+  assert.deepEqual(found, []);
+});
+
+test("the trust and Enterprise pages show their retaken data screens again", () => {
+  const keys = new Set(
+    TRUST_PAGES.flatMap((slug) => {
+      const doc = pageDoc(slug);
+      assert.ok(doc, slug);
+      return [...JSON.stringify(doc).matchAll(/\/shots\/([a-z0-9-]+)\/([a-z0-9-]+)\.webp/g)].map(
+        ([, area, name]) => `${area}/${name}`,
+      );
+    }),
+  );
+  for (const key of [
+    "trust/security-data-settings",
+    "trust/residency-data-where",
+    "trust/residency-data-region",
+    "orgs/level-residency",
+  ])
+    assert.ok(keys.has(key), key);
+});
+
+test("every retaken screen's correction still matches its grab", async () => {
+  for (const [key, swaps] of Object.entries(HOSTING_SWAPS)) {
+    assert.ok(LIVE_SHOTS[key], `${key}: no such live shot`);
+    const html = (await LIVE_SHOTS[key]()).default.html;
+    // a grab that no longer holds these words was retaken: remove its entry
+    for (const [from] of swaps) assert.ok(html.includes(from), `${key}: "${from.slice(0, 60)}"`);
+    assert.ok(shotClaim(html), `${key}: the grab claims nothing; remove its entry`);
+    assert.equal(shotClaim(hostedHere(key, html)), null, key);
+  }
+});
+
+test("the screen guard catches the grabs' UAE wording", () => {
+  for (const html of [
+    "<th>Stored</th><th>Processed</th><td>Records</td><td><i></i>UAE</td>",
+    "<span>Your region</span> <b>United Arab Emirates</b>",
+    "<p>Automatic backups</p><p>Databases and files, in the UAE</p>",
+    "<li>Records, files and video <i></i>UAE</li>",
+    '<span class="st">Outside the UAE</span>',
+    '<span class="db-lab">UAE · stored</span>',
+  ])
+    assert.ok(shotClaim(html), html);
+  assert.equal(shotClaim("<p>Records</p><p>Doha, Qatar</p>"), null);
+  assert.equal(shotClaim("<td>Al Wasl Road, Dubai</td><td>United Arab Emirates</td>"), null);
+  assert.equal(shotClaim("<b>Google</b><b>UAE PASS</b>"), null);
 });

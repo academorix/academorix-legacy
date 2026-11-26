@@ -284,6 +284,14 @@ export async function studioOn(a: Caller): Promise<boolean> {
 }
 
 /**
+ * Message drafts in the answer (ACA-2434): staff in the console (the app with the composer the
+ * draft opens), with `messages.drafts` allowed. Off: no instruction line, every draft dropped.
+ */
+export async function draftsOn(a: Caller, app: string | null): Promise<boolean> {
+  return app === "console" && profileOf(a).staff && (await aiPermits(a, "messages.drafts"));
+}
+
+/**
  * Writes on the person's behalf (book / cancel behind the approval card): a family member,
  * `ai.agent.writeTools` on, and their AI permissions allow it (Read only removes it; flag off =
  * allowed). The approval itself always stays server-side.
@@ -691,7 +699,13 @@ export function agentSession(
     const studio =
       !!blocks?.some((b) => b.kind === "action" && b.action === "studio_proposal") &&
       (await studioOn(a));
-    const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, { studio });
+    // ACA-2434: a message draft resolves only for staff in the console with drafts allowed.
+    const drafts =
+      !!blocks?.some((b) => b.kind === "message_draft") && (await draftsOn(a, s.app ?? null));
+    const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, {
+      studio,
+      drafts,
+    });
     // Plan §15: the guide compose_guide built (only while `ai.guides` is still on for the caller).
     if (Object.hasOwn(s.raws, GUIDE_TOOL) && (await guidesOn(a))) {
       const g = guideBlock(s.raws[GUIDE_TOOL]);
@@ -918,6 +932,7 @@ export function agentSession(
             personas: personasOn(personas),
             help,
             studio: await studioOn(a),
+            drafts: await draftsOn(a, app),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
             ...(uiOn && screen.length ? { ui: true } : {}),
             ...(guides ? { guides: true } : {}),

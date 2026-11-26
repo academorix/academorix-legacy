@@ -35,11 +35,13 @@ import {
 import { Icon } from "../../brand/icon";
 import { Bars, Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";
+import { Faq } from "../../kit/faq";
 import { Shot } from "../../kit/shot";
 import { RelatedFor } from "../../util/related-products";
 import type { SectionProps } from "../types";
+import { CertificateSeal } from "../verification/seal";
 import { InverseStage } from "../../kit/inverse-stage";
-import { Flag, isFlagCode } from "./flag";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ProviderName } from "./provider-name";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };
@@ -313,10 +315,31 @@ function RowShot({ shot, lead, wide }: { shot: ProductShot; lead?: string; wide?
   );
 }
 
-/** `trustRow` — words beside a screen, and an optional small screen under the words. */
+/**
+ * `trustRow` — words beside a screen, and an optional small screen under the words. A row with no
+ * screen sets its checks (and link) beside the words.
+ */
 export function TrustRow({ section, site }: SectionProps<TrustRowSection>) {
   const id = section.anchor ?? section._key;
   const words = site.settings.land.status;
+  if (!section.shot)
+    return (
+      <Sec id={id} tone={section.tone}>
+        <div className="tr-row">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+          <div className="flex min-w-0 flex-col items-start gap-5">
+            {section.checks?.length ? <Checks items={section.checks} /> : null}
+            {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+          </div>
+        </div>
+      </Sec>
+    );
   return (
     <Sec id={id} tone={section.tone}>
       <div className={cn("tr-row", section.flip && "flip")}>
@@ -733,7 +756,10 @@ export function TrustChecks({ section }: SectionProps<TrustChecksSection>) {
 
 /* ------------------------------------------------------------------------------------- qa */
 
-/** `trustQa` — questions with their answers, all open, side by side. */
+/**
+ * `trustQa` — questions with their answers, all open, side by side; `variant: "accordion"` folds
+ * the split layout's answers (kit `Faq`, the first one open).
+ */
 export function TrustQa({ section }: SectionProps<TrustQaSection>) {
   const id = section.anchor ?? section._key;
   if (section.layout === "split")
@@ -749,14 +775,18 @@ export function TrustQa({ section }: SectionProps<TrustQaSection>) {
               title={section.title}
             />
           </div>
-          <ul className="tr-qa-stack">
-            {section.items.map((it) => (
-              <li key={it.q} className="tr-step">
-                <h3 className="ld-h4">{it.q}</h3>
-                <p className="ld-small text-muted">{it.a}</p>
-              </li>
-            ))}
-          </ul>
+          {section.variant === "accordion" ? (
+            <Faq group={`${id}-qa`} items={section.items} openFirst />
+          ) : (
+            <ul className="tr-qa-stack">
+              {section.items.map((it) => (
+                <li key={it.q} className="tr-step">
+                  <h3 className="ld-h4">{it.q}</h3>
+                  <p className="ld-small text-muted">{it.a}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </Sec>
     );
@@ -832,6 +862,7 @@ export function TrustClosing({ section }: SectionProps<TrustClosingSection>) {
           ))}
           {section.fine ? <p className="ld-fine text-muted">{section.fine}</p> : null}
         </div>
+        {section.seal ? <CertificateSeal seal={section.seal} /> : null}
       </div>
     </section>
   );

@@ -2,7 +2,8 @@ import { CirclePlay, FileText, ArrowRotateLeft } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 import { Link, useLocation } from "react-router";
 
-import { useOpenPageHelp } from "@/components/dashboard/help/page-help";
+import { useOpenPageHelp, useRouteHelp } from "@/components/dashboard/help/page-help";
+import { PageTipsBlock, useGetStartedTips } from "@/components/dashboard/help/page-tips";
 import { AppBanner, appTipDue } from "@/components/dashboard/apps/get-apps";
 import { useT } from "@/lib/i18n";
 
@@ -16,7 +17,8 @@ import { InfoButton } from "../inline-help";
  * do here (three actions at most), the guide, the video and the tour. It reads the page's one
  * help record (`usePageHelp`), and a part with nothing behind it is not drawn; with nothing at
  * all the button is gone too. News and tips live here and in What's new, never on the page: the
- * phone-app tip is its row.
+ * phone-app tip is its row, and the page's "Get started" steps theirs (a dot on the "i" until the
+ * person opens the card on that page).
  */
 export function PageInfoCard({ title, help: helpId }: { title: string; help?: string }) {
   const t = useT();
@@ -25,11 +27,17 @@ export function PageInfoCard({ title, help: helpId }: { title: string; help?: st
   const stories = useStories();
   const { pathname } = useLocation();
   const tip = appTipDue();
-  if (!hasPageHelp(help) && !tip) return null;
+  const tips = useGetStartedTips(useRouteHelp());
+  if (!hasPageHelp(help) && !tip && !tips) return null;
   const story = help.tour ? (stories?.storyFor(pathname) ?? null) : null;
   return (
-    <Popover>
-      <InfoButton label={title} testId="page-info-button" />
+    <Popover onOpenChange={(open) => open && tips?.markSeen()}>
+      <InfoButton
+        cue={tips?.fresh}
+        cueLabel={tips?.title}
+        label={title}
+        testId="page-info-button"
+      />
       <Popover.Content className="w-80 max-w-[calc(100vw-2rem)] p-0" placement="bottom start">
         <Popover.Dialog aria-label={title} className="space-y-3 p-3 outline-none">
           <Popover.Heading className="type-h3 leading-tight">{title}</Popover.Heading>
@@ -91,6 +99,7 @@ export function PageInfoCard({ title, help: helpId }: { title: string; help?: st
               ) : null}
             </div>
           ) : null}
+          {tips ? <PageTipsBlock tips={tips} /> : null}
           {tip ? <AppBanner inCard /> : null}
         </Popover.Dialog>
       </Popover.Content>

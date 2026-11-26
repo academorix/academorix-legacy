@@ -2,7 +2,9 @@
 # One Encore namespace (and so one SQL container) PER JOB, and a cleanup that removes only what the job created.
 #
 #   own-namespace.sh start <suffix> [app dir]   create and switch to the namespace ci-<run id>-<attempt>-<suffix>
-#   own-namespace.sh stop  [app dir]            remove this job's containers, then its namespace (never fails)
+#   own-namespace.sh stop  [app dir] [namespace] remove this job's containers, then its namespace (never fails)
+#                                               [namespace]: a job that made its own namespace without `start` (the
+#                                               full-checks pilot) names it; otherwise it is read from the file `start` wrote
 #
 # `encore test` always runs against the app's ACTIVE namespace, which is `default` until someone switches. A test cluster's
 # container is named sqldb-<app's local id>-<type>-<namespace name>-<namespace id>, so every job that tests the same app
@@ -50,7 +52,7 @@ case "$cmd" in
     ;;
   stop)
     dir=${2:-.}
-    ns=$(cat "$dir/.encore/job-namespace" 2>/dev/null || true)
+    ns=${3:-$(cat "$dir/.encore/job-namespace" 2>/dev/null || true)}
     if [ -z "$ns" ]; then echo "own-namespace: no namespace was started by this job: nothing to remove"; exit 0; fi
     id=$(local_id_of "$dir")
     nsid=$(namespace_id_of "$dir" "$ns")
@@ -71,6 +73,6 @@ case "$cmd" in
     rm -f "$dir/.encore/job-namespace"
     echo "own-namespace: namespace $ns (id ${nsid:-?}): removed $removed container(s)"
     ;;
-  *) echo "usage: own-namespace.sh start <suffix> [app dir] | stop [app dir]" >&2; exit 2 ;;
+  *) echo "usage: own-namespace.sh start <suffix> [app dir] | stop [app dir] [namespace]" >&2; exit 2 ;;
 esac
 exit 0

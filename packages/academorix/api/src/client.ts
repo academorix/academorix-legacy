@@ -81,9 +81,14 @@ import type {
   AvatarConfig,
   AvatarConfigWire,
   StaffPhotoStatus,
+  Conflict,
+  CoachWorkload,
+  FeedOwner,
+  CalendarProvider,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
+  CalendarReturn,
   CalendarFeedList,
   CalendarFeedView,
   CalendarSyncPrefs,
@@ -98,6 +103,7 @@ import type {
   SessionMovePreview,
   SessionMoveResult,
 } from "./scheduling";
+import type { FeePlan } from "./commerce";
 import type { Idempotent } from "./idempotency";
 
 /*
@@ -128,7 +134,7 @@ export interface EventSummary {
   /** Series the session belongs to — "Weekly · Mon, Wed" (null for one-offs). */
   recurrence?: { seriesId: Id<"series">; label: string } | null;
   /** Scheduling conflicts — staff views only (families never see them). */
-  conflicts?: readonly import("@academorix/domain").Conflict[];
+  conflicts?: readonly Conflict[];
 }
 
 export interface RosterEntry {
@@ -226,7 +232,7 @@ export interface CoachToday {
   attendanceDue: readonly EventSummary[];
   pendingRsvps: number;
   /** C1 (spec 057 V.43): this week's planned load vs the last 4 weeks; absent on older servers. */
-  workload?: import("@academorix/domain").CoachWorkload;
+  workload?: CoachWorkload;
   /** C3: the coach's athletes who missed 2 of their last 3 recorded sessions. */
   atRisk?: readonly CoachAtRiskAthlete[];
 }
@@ -445,6 +451,11 @@ export interface CoreApi {
     status?: InvoiceStatus;
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminInvoiceRow[]>;
+  /**
+   * One invoice as the invoice list shows it (CN-21b): `finance.manage`, or the desk for an
+   * invoice under a scope where it may take a payment; `not_found` outside the caller's scopes.
+   */
+  adminInvoice(id: Id<"invoice">): Promise<AdminInvoiceRow>;
   adminEvents(query: {
     from: string;
     to: string;
@@ -476,9 +487,7 @@ export interface CoreApi {
   ): Promise<SessionCreateResult>;
   calendarFeeds(): Promise<CalendarFeedList>;
   /** The token is in the returned URL only — it is never readable again. */
-  createCalendarFeed(
-    input: Idempotent & { owner: import("@academorix/domain").FeedOwner },
-  ): Promise<CalendarFeedCreated>;
+  createCalendarFeed(input: Idempotent & { owner: FeedOwner }): Promise<CalendarFeedCreated>;
   revokeCalendarFeed(input: Idempotent & { feedId: Id<"calendarFeed"> }): Promise<CalendarFeedView>;
   /** The public ICS endpoint (`GET /feeds/:id/:token.ics`) — no session; the token is the credential. */
   calendarFeedIcs(input: { feedId: Id<"calendarFeed">; token: string }): Promise<string>;
@@ -486,9 +495,9 @@ export interface CoreApi {
   /** Simulated OAuth completion (the live adapter redirects to Google / Microsoft). */
   connectCalendar(
     input: Idempotent & {
-      provider: import("@academorix/domain").CalendarProvider;
+      provider: CalendarProvider;
       /** Where the browser returns after consent (default `app`). */
-      returnTo?: import("./scheduling").CalendarReturn;
+      returnTo?: CalendarReturn;
     },
   ): Promise<CalendarSyncState>;
   disconnectCalendar(
@@ -611,8 +620,11 @@ export interface CoreApi {
     toTeamId: Id<"team">;
     effectiveOn: IsoDate;
   }): Promise<TransferPreview>;
-  /** Membership plans the create flow can offer (full plan management is M7). */
-  adminPlans(): Promise<readonly MembershipPlan[]>;
+  /**
+   * The academy's membership (fee) plans: the create flow offers the active ones and the fee plans
+   * screen manages all of them (`upsertPlan`). Staff who manage plans see inactive plans too.
+   */
+  adminPlans(): Promise<readonly FeePlan[]>;
 
   /**
    * The whole create flow in one atomic write: athlete + guardians (+ consents,
@@ -887,6 +899,12 @@ export interface AdminInvoiceRow extends Invoice {
   athleteName: string;
   payerName: string;
   teamName: string | null;
+  /** The academy's walk-in payer's invoice (a front-desk sale): shown as a walk-in sale, not as a customer's. */
+  walkIn: boolean;
+  /** The server's answer: this caller may void, credit or remind this invoice (hide the actions when false). */
+  canDecide: boolean;
+  /** New billing is paused at this academy (read-only or suspended): no reminder, void or credit goes out. */
+  billingPaused: boolean;
 }
 
 export interface AdminStaffRow {

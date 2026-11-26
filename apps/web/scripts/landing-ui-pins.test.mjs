@@ -251,21 +251,27 @@ describe("focus and lit states", () => {
     for (const n of names) assert.ok(scope.includes(`.${n}`), `.${n} is missing from the scope`);
   });
 
-  it("the header's current page and open menu are lit, and every item shows a focus ring (51, 52, 60, 61)", () => {
-    assert.match(read("styles/globals.css"), /@import "\.\/land\/navbar-current\.css";/);
-    const nav = css("navbar-current.css");
-    const lit = nav.slice(0, nav.indexOf("{", nav.indexOf('.navbar__item[aria-expanded="true"]')));
+  it("the header's current page and open menu are lit, and every item shows a focus ring (51, 52, 60, 61; ACA-2286)", () => {
+    // One selected and hover look for every landing menu (styles/land/selection.css), on ui-console's
+    // row tokens with local fallbacks: no green block, no start-edge bar unless --row-mark-width says so.
+    assert.match(read("styles/globals.css"), /@import "\.\/land\/selection\.css";/);
+    const sel = css("selection.css");
+    const lit = block(sel, '.navbar__item[aria-expanded="true"],');
     for (const s of [
-      '.navbar__item[data-current="true"]',
-      '.navbar__item[aria-current="page"]',
       '.navbar__item[aria-expanded="true"]',
+      ".navbar__item",
+      '[data-current="true"]',
     ])
       assert.ok(lit.includes(s), `${s} is lit`);
-    const rule = block(nav, '.navbar__item[data-current="true"]');
-    assert.match(rule, /background-color:\s*var\(--accent-soft\)/);
-    assert.match(rule, /font-weight:\s*600/);
-    const ring = block(nav, ".navbar__item:focus-visible");
-    assert.match(ring, /outline:\s*2px solid var\(--focus\)/);
+    assert.match(lit, /background-color:\s*var\(--ld-row-selected\)/);
+    assert.match(lit, /font-weight:\s*600/);
+    assert.match(lit, /inset 0 0 0 1px var\(--ld-row-ring\)/);
+    assert.match(sel, /--ld-row-hover:\s*var\(--row-hover,/);
+    assert.match(sel, /--ld-row-selected:\s*var\(--row-selected,/);
+    assert.match(sel, /--ld-row-mark-x:\s*var\(--row-mark-width, 0px\)/);
+    assert.doesNotMatch(sel, /accent-soft/);
+    const ring = block(sel, ".navbar__item:focus-visible {");
+    assert.match(read("styles/land/selection.css"), /outline:\s*2px solid var\(--focus\)/);
     assert.match(ring, /outline-offset:\s*2px/);
   });
 

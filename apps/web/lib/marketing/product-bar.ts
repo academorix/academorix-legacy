@@ -1528,7 +1528,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     ],
     active: "Product",
     brief: "Academy groups, federations",
-    dark: true,
     headerCta: {
       label: "Talk to us",
       href: "#talk-to-us",
@@ -1830,7 +1829,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     active: "Solutions",
     brief: "Licences, standards and inspections",
     status: "Beta · by invitation",
-    dark: true,
     headerCta: {
       label: "Request a briefing",
       href: "#request-a-briefing",

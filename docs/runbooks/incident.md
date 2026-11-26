@@ -12,7 +12,21 @@ Backlog 1.2. Names only; no values. Owner steps are marked **You**.
 | On-call | The owner (no rota) | You |
 | Backend signals | Encore Cloud tracing, metrics, logs (Encore MCP `trace_list`, `metrics_query`) | Claude (read-only) |
 
-**Deep health.** `https://api.academorix.com/health/deep` (public, no sign-in) is the deeper signal for the status page: it answers `{"ok":true|false,"checks":{"database":"ok|fail","jobs":"ok|stale|unknown"},"checkedAt":"…"}` with 200 when ok and 503 otherwise. `database: ok` proves the config service's database answers a `SELECT 1`. `jobs: ok` proves the cron-driven background work is running: the every-minute notifications delivery run recorded a heartbeat within the last 15 minutes (`stale` after that, which also fails the check); `unknown` means no run was ever recorded (a fresh environment, or none for 30 days) and does not fail it. The answer is cached in memory for 15 seconds and carries no tenant, person, secret, version or host name. Point a second Better Stack monitor at it (expect 200); keep `/health` as the plain "API answers" monitor.
+**Deep health.** `https://api.academorix.com/health/deep` (public, no sign-in) is the deeper signal for the status page: it answers `{"ok":true|false,"checks":{"database":"ok|fail","jobs":"ok|stale|unknown","signIn":"ok|fail","payments":"ok|fail","notifications":"ok|fail"},"checkedAt":"…"}` with 200 when ok and 503 otherwise. `database: ok` proves the config service's database answers a `SELECT 1`. `signIn`, `payments` and `notifications` prove the identity, commerce and notifications services answer and read their own databases (read-only internal probes, never a call to Stripe or a message provider; each gets 3 seconds, and a probe that does not answer in time counts as `fail`), so a failing component names the area to look at first. `jobs: ok` proves the cron-driven background work is running: the every-minute notifications delivery run recorded a heartbeat within the last 15 minutes (`stale` after that, which also fails the check); `unknown` means no run was ever recorded (a fresh environment, or none for 30 days) and does not fail it. The answer is cached in memory for 15 seconds and carries no tenant, person, secret, version or host name. Point a second Better Stack monitor at it (expect 200); keep `/health` as the plain "API answers" monitor.
+
+### Status page posts: only "Investigating" is automatic
+
+When the monitors confirm a failure (section 1: 2 failed checks from 2 regions), the status page may open the incident by itself, and **only** with the standard "Investigating" post. Everything else on the status page is written by a person.
+
+| Post | Who | Wording |
+| --- | --- | --- |
+| Investigating (opens the incident) | Automatic, from the confirmed alert | Fixed text: "We are investigating a problem with <the affected service>." The service name is the monitor's name; no cause, no data or security statement, no estimate. |
+| Identified, Monitoring, any update, any detail | The person on call | Written by hand; at least every 30 minutes (section 2). |
+| Resolved | The person on call | Written by hand after checking the monitors are green. A monitor going green does **not** resolve the incident by itself. |
+
+Why: a cause, an impact on data or an all-clear is a statement the company makes. A monitor can say a check failed; it cannot know why, who is affected, or that it is over. A suspected data exposure never goes on the status page automatically (section 2 step 4, and `docs/legal/`).
+
+Setup (**You**, in the Better Stack status-page settings): switch on the automatic incident from a confirmed monitor with the fixed "Investigating" text above, and switch off automatic updates and automatic resolve. The self-hosted Gatus page (`infra/platform/config/gatus.yaml`) shows check results only and posts no incident text at all.
 
 ## 2. Incident steps
 

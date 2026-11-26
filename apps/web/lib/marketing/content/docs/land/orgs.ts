@@ -1,7 +1,8 @@
 /**
  * Documents of the "orgs" area in the 2026-11 redesign (part of the local snapshot, the seed of
  * the Sanity dataset): the Enterprise page `/enterprise` (boards LandEnterprise v2 P1–P3, phone
- * PhoneP1–P4, canvas v43), a dark page for academy groups, federations and authorities. It replaces
+ * PhoneP1–P4, canvas v43), for academy groups, federations and authorities, in the visitor's theme
+ * (ACA-2328). It replaces
  * `/solutions/academy-groups` (a permanent redirect in next.config.mjs); no earlier document had
  * this slug.
  *
@@ -384,7 +385,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice.",
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in Qatar; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),

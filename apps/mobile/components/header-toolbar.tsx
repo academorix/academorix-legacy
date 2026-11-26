@@ -2,7 +2,8 @@ import * as Haptics from "@/lib/haptics";
 import { Stack } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
 import type { ComponentProps, ReactElement } from "react";
-import { Platform, Pressable, Text } from "react-native";
+import { LinkButton } from "heroui-native";
+import { Platform } from "react-native";
 
 import { useI18n } from "@/lib/i18n";
 
@@ -10,6 +11,7 @@ import { useAssistant } from "./ai/assistant";
 import { ProfileAvatarButton } from "./tab-stack";
 import { AiMark } from "./ui/ai-mark";
 import { Icon } from "./ui/icon";
+import { PressableScale } from "./ui/press";
 
 /*
  * Native header chrome (row 4.23): every header action is a `Stack.Toolbar` item, never a
@@ -55,14 +57,15 @@ export function headerAction({
   }
   return (
     <Stack.Toolbar.View key={sf} hidden={hidden}>
-      <Pressable
+      <PressableScale
+        testID={`header.action.${sf}`}
         accessibilityRole="button"
         accessibilityLabel={label}
         hitSlop={10}
         onPress={onPress}
       >
         <Icon as={icon} size={22} />
-      </Pressable>
+      </PressableScale>
     </Stack.Toolbar.View>
   );
 }
@@ -88,14 +91,16 @@ export function headerTextAction({
   }
   return (
     <Stack.Toolbar.View key={text} hidden={hidden}>
-      <Pressable
-        accessibilityRole="button"
+      <LinkButton
+        size="sm"
+        testID="header.textAction"
         accessibilityLabel={label}
         hitSlop={8}
+        className="h-auto min-h-11 px-0"
         onPress={onPress}
       >
-        <Text className="font-body-semibold text-sm text-link">{text}</Text>
-      </Pressable>
+        <LinkButton.Label className="font-body-semibold text-sm text-link">{text}</LinkButton.Label>
+      </LinkButton>
     </Stack.Toolbar.View>
   );
 }
@@ -109,7 +114,8 @@ export function useAssistantToolbarItem(): ReactElement {
   const { open, available } = useAssistant();
   return (
     <Stack.Toolbar.View key="academorix-ai" hidden={!available}>
-      <Pressable
+      <PressableScale
+        testID="header.assistant"
         accessibilityRole="button"
         accessibilityLabel={t("mobile.ai.button.label")}
         hitSlop={10}
@@ -119,7 +125,7 @@ export function useAssistantToolbarItem(): ReactElement {
         }}
       >
         <AiMark size={22} />
-      </Pressable>
+      </PressableScale>
     </Stack.Toolbar.View>
   );
 }

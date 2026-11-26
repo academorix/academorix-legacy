@@ -102,7 +102,7 @@ web_console=""
 if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console_url"; fi
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
 # CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
 # (apps/web/lib/forms/persist.ts). Leave it unset until the API runs in the UAE (AWS cutover);
 # docs/runbooks/ops-integrations-uae.md.
@@ -191,7 +191,8 @@ deploy_console() {
     return
   fi
   echo "== console: deploy"
-  (cd apps/console && vault pnpm exec wrangler deploy "${wrangler_env[@]}" ${var_api[@]+"${var_api[@]}"})
+  # prod has no --env (empty array): guard it, as below, or macOS bash 3.2 stops on "unbound variable".
+  (cd apps/console && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
 }
 
 deploy_web() {

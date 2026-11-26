@@ -22,6 +22,14 @@ import { defineSettings } from "@academorix/settings";
  * Service; drop operatorOnly then.
  */
 
+/**
+ * `notifications.sending.stuckMinutes`'s default and bounds: how long a delivery may stay claimed
+ * (`sending`) before the reaper settles it. Capped at 30 so a safeguarding alert the provider never
+ * saw is never held back for long.
+ */
+export const DEFAULT_SENDING_STUCK_MINUTES = 15;
+export const SENDING_STUCK_MINUTES_RANGE = { min: 5, max: 30 } as const;
+
 const EDIT = { tenant: "notifications.settings.edit" } as const;
 const OWNED = { operatorOnly: true, permission: EDIT } as const;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -367,6 +375,37 @@ export default defineSettings("notifications", {
     group: "sms",
     order: 2,
     ui: { customPage: "smsProvider" },
+    surfaces: ["console"],
+  },
+  // How long a delivery may stay claimed (`sending`) before the reaper settles it (ACA-1157; a
+  // policy choice is a setting). Ops only, no academy override: it decides when a safeguarding
+  // alert the provider never saw goes back to the queue.
+  "notifications.sending.stuckMinutes": {
+    type: "integer",
+    default: DEFAULT_SENDING_STUCK_MINUTES,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= SENDING_STUCK_MINUTES_RANGE.min &&
+      Number(v) <= SENDING_STUCK_MINUTES_RANGE.max
+        ? null
+        : "Choose 5 to 30 minutes",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.notifications.sending.stuckMinutes",
+      description: "setting.notifications.sending.stuckMinutes.description",
+    },
+    keywords: ["sending", "stuck", "interrupted", "delivery", "retry", "alert"],
+    page: "platform",
+    group: "delivery",
+    order: 1,
+    ui: {
+      min: SENDING_STUCK_MINUTES_RANGE.min,
+      max: SENDING_STUCK_MINUTES_RANGE.max,
+      unit: "setting.unit.minutes",
+    },
     surfaces: ["console"],
   },
 });

@@ -364,7 +364,7 @@ export function EmailFrame({
   );
 }
 
-/** The stage: a component or a fragment shown without a device, on a surface panel. */
+/** The stage: a component or a fragment shown without a device, on the page's ground with a hairline. */
 export function Stage({
   children,
   grid,

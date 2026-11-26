@@ -7,8 +7,8 @@
  *                guardian, an adult athlete) light their line, the consent gate door opens for each
  *                as the token arrives, "Hashed here" appears, the token carries on and the Meta and
  *                Google boxes (both Planned) pop in. The two lanes without a yes stop at the closed
- *                lock, fade to a ghost and "Not sent" appears. Plays once when it comes into view,
- *                no loop, no numbers.
+ *                lock, fade to a ghost and "Not sent" appears. Loops while on screen (`LoopStage`:
+ *                pauses on hover, focus, a hidden tab; restarts on return), no numbers.
  *   AdsLeaves    a Night stage: what is sent, what is never sent, lead forms.
  *   AdsConsent   the lime stage (ink type): the wording an adult reads before saying yes.
  *
@@ -35,6 +35,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
@@ -50,7 +51,7 @@ export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
   return (
     <AddOnHeroShell className="ao-ad-hero" section={s} site={site}>
       <div className="ld-wrap">
-        <div aria-label={s.alt} className="ao-ad-flow" role="img">
+        <LoopStage aria-label={s.alt} className="ao-ad-flow" every={7000} role="img">
           <div aria-hidden="true" className="contents">
             <span className="ao-ad-gatelab">
               <Lock />
@@ -113,7 +114,7 @@ export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
             </div>
             <p className="ao-ad-foot">{f.foot}</p>
           </div>
-        </div>
+        </LoopStage>
       </div>
     </AddOnHeroShell>
   );

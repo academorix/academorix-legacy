@@ -116,6 +116,14 @@ function useOpenNotificationTarget() {
         router.push("/notifications");
         return;
       }
+      // The persona the screen needs was not granted there (a staff push for an academy where the member
+      // holds no staff role): their own home with the inbox on top, never the record.
+      if (plan.persona && landed !== plan.persona) {
+        if (router.canDismiss()) router.dismissAll();
+        if (landed) router.replace(PERSONAS[landed].root);
+        router.push("/notifications");
+        return;
+      }
       const href = hrefOf(routeFor(plan.path, hiddenModuleAt));
       if (!switching || !landed) {
         router.push(href);

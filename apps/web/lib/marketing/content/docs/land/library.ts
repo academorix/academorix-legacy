@@ -18,7 +18,7 @@
  *   pages). The documents themselves (`../../library`) are unchanged.
  * - `/resources/<hub>` (the seven `resource` documents of `docs/resources.ts`) stay in the content
  *   model with their closing band. Those not served as a page carry `noIndex`. The changelog has
- *   its own index (seven entries): the board's top (subscribe, RSS, the latest release) over the
+ *   its own index (every release since development began): the board's top (subscribe, RSS, the latest release) over the
  *   filtered timeline.
  * - `/legal` (`page.legal`) is unchanged.
  *
@@ -39,7 +39,7 @@ import type {
   ProductShot,
   ResourceDoc,
 } from "../../schema";
-import { LEGAL } from "../legal";
+import { LEGAL, legalCardSummary } from "../legal";
 import { RESOURCES } from "../resources";
 
 /** How many items a collection has in the snapshot (the seed), in English. */
@@ -106,35 +106,35 @@ const REL_FAMILY = shot(
   "rel-family-account",
   "browser",
   1600,
-  946,
+  920,
   "A family account with one Term 2 invoice for two children",
 );
 const REL_PHOTOS = shot(
   "rel-official-photos",
   "browser",
   1600,
-  981,
+  1156,
   "Staff official photos: three approved with the verified mark, one waiting for approval",
 );
 const REL_CLASH = shot(
   "rel-clash-free-space",
   "browser",
   1600,
-  981,
+  945,
   "A clash in Hall A with Hall B offered as free",
 );
 const CL_FEES = shot(
   "cl-fees",
   "browser",
   1600,
-  828,
+  943,
   "Fees for Term 2 with memberships, packs and pay as you go",
 );
 const CL_PICKUP = shot(
   "cl-pickup-code",
   "browser",
-  1560,
-  993,
+  816,
+  564,
   "A pickup code for Layla: four digits that work once and end shortly after the session",
 );
 
@@ -718,14 +718,37 @@ const KIT: LibraryKitSection = {
     filters: "Show releases",
     rss: { label: "RSS feed", href: "/resources/changelog/rss" },
   },
+  // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "console-new-look", area: "Console", art: "appearance" },
+    { slug: "website-fifteen-languages", area: "Website", art: "language" },
+    { slug: "staff-official-photos", area: "People", shot: REL_PHOTOS },
+    { slug: "help-centre", area: "Help", art: "onboarding" },
+    { slug: "match-day", area: "Match day", art: "perf-match" },
+    { slug: "console-imports-reply-to", area: "Console", art: "preferences" },
+    { slug: "android-blank-screen-fix", area: "The app", art: "primer-profile" },
+    { slug: "app-private-sessions-messages", area: "The app", art: "primer-calendar" },
+    { slug: "academorix-1-0", area: "Product", art: "pennant-win" },
+    { slug: "websites-campaigns-sharing", area: "Marketing", art: "branding" },
+    { slug: "billing-session-units-late-fees", area: "Finance", art: "fees" },
+    { slug: "console-dashboards-webhooks-hosts", area: "Console", art: "plan" },
+    { slug: "front-desk-scanning-passes", area: "Front desk", art: "primer-kiosk" },
+    { slug: "sign-in-uae-pass", area: "Accounts and roles", art: "primer-biometric" },
+    { slug: "coach-studio-live-messages", area: "Messages", art: "notifications" },
+    { slug: "payroll-pos-family-invites", area: "Finance", art: "staff" },
+    { slug: "pay-delivery-safer-sign-in", area: "Academorix Pay", art: "payment" },
+    { slug: "console-tables-drawers-help", area: "Console", art: "sample-data" },
+    { slug: "clear-errors-retry", area: "Console", art: "error" },
+    { slug: "languages-russian", area: "Languages", art: "language" },
+    { slug: "real-data-trial-sign-in", area: "Accounts and roles", art: "academy" },
+    { slug: "start-free-and-share", area: "Console", art: "team-pennant" },
     { slug: "mobile-app-store-builds", area: "The app", shot: CL_PICKUP },
     { slug: "console-pickers-families-responsive", area: "Console", shot: REL_FAMILY },
     { slug: "website-in-english-and-arabic", area: "Website", art: "language" },
     { slug: "modules-connected-demo-academy", area: "Schedule", shot: REL_CLASH },
-    { slug: "services-for-every-module", area: "Platform", art: "structure" },
+    { slug: "academy-data-kept-separate", area: "Accounts and roles", art: "security" },
     { slug: "product-modules", area: "Product", shot: CL_FEES },
-    { slug: "foundations", area: "Accounts and roles", shot: REL_PHOTOS },
+    { slug: "foundations", area: "Accounts and roles", art: "access-log" },
   ],
 };
 
@@ -889,7 +912,7 @@ const LEGAL_HUB: PageDoc = {
       tone: "default",
       eyebrow: "Company",
       title: "Legal",
-      body: "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
+      body: "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
       visual: "none",
     },
     {
@@ -903,7 +926,7 @@ const LEGAL_HUB: PageDoc = {
       items: [
         ...LEGAL.map((l) => ({
           title: l.title,
-          body: l.summary,
+          body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
           // v1.0 (terms, privacy, DPA) is approved: only a document still in review says Draft.

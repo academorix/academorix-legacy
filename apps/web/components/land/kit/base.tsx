@@ -76,8 +76,15 @@ export function Title({
   className?: string;
   id?: string;
 }) {
+  // a title with its marked word sweeps the lime slab in once it comes into view, on every page
+  // (ACA-2302, the marker sweep of kit/motion); a hero's first window shows it settled
+  const marked = typeof children === "string" && !!mark && children.includes(mark);
   return (
-    <Tag className={cn(TITLE_CLASS[size], className)} id={id}>
+    <Tag
+      className={cn(TITLE_CLASS[size], className)}
+      data-motion={marked ? "mark" : undefined}
+      id={id}
+    >
       {typeof children === "string" ? <Marked mark={mark} title={children} /> : children}
     </Tag>
   );

@@ -13,6 +13,7 @@ import {
 import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { devOutboxEntry } from "./mailer";
+import { clickVerificationLink, cookiePair } from "./testing";
 import { BREACHED_MESSAGE } from "./password-policy";
 
 /*
@@ -139,7 +140,7 @@ describe("Property 3: the Platform Minimum on every route that sets a password",
     });
   });
 
-  it("Better Auth's own sign-up route runs the same rule", async () => {
+  it("Better Auth's own sign-up route runs the same rule (called server-side: over HTTP it is refused, see unproven-access.test.ts)", async () => {
     use(corpus().f);
     await expect(
       getAuth().api.signUpEmail({
@@ -151,11 +152,8 @@ describe("Property 3: the Platform Minimum on every route that sets a password",
   it("reset refuses a breached password without consuming the token", async () => {
     use(corpus("breached-pass-3").f);
     const address = email("reset-breach");
-    await register(address, "an original passphrase");
-    const verify = devOutboxEntry(address)!;
-    await getAuth().api.verifyEmail({
-      query: { token: new URL(verify.url).searchParams.get("token")! },
-    });
+    const signedUp = await register(address, "an original passphrase");
+    await clickVerificationLink(address, cookiePair(signedUp.setCookie));
     await identity.forgotPassword({ email: address });
     const token = new URL(devOutboxEntry(address)!.url).searchParams.get("token")!;
     await expect(
@@ -169,10 +167,8 @@ describe("Property 3: the Platform Minimum on every route that sets a password",
   it("change-password runs the rule for a Bearer caller too, not only for a cookie session (SI-2)", async () => {
     use(corpus("breached-pass-4").f);
     const address = email("bearer-change");
-    await register(address, "an original passphrase");
-    await getAuth().api.verifyEmail({
-      query: { token: new URL(devOutboxEntry(address)!.url).searchParams.get("token")! },
-    });
+    const signedUp = await register(address, "an original passphrase");
+    await clickVerificationLink(address, cookiePair(signedUp.setCookie));
     const user = (await db.queryRow<{
       id: string;
     }>`SELECT id FROM "user" WHERE email = ${address}`)!;

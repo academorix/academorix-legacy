@@ -62,6 +62,10 @@ export const COVERAGE_EXEMPT: Readonly<Record<string, string>> = {
     "written only after a real WhatsApp Cloud API send (WhatsAppAccessToken); demo sends never leave",
   "notifications.sms_contacts":
     "written only by the signed SMS provider STOP / START webhook (webhooks.ts recordSmsStop); demo SMS never leave",
+  "notifications.contact_members":
+    "member ↔ number-hash links written only when an SMS / WhatsApp send reaches a configured provider (ACA-2211); demo texts never leave",
+  "notifications.erased_members":
+    "written only by member erasure (identity account-erased, ACA-2211); a demo row would stop every send to a demo member",
   "tenancy.sample_records":
     "the sample-data registry of a new academy; a demo row would make purgeSample delete demo records",
   "tenancy.ai_credit_top_ups":

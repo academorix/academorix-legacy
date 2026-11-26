@@ -45,6 +45,8 @@ export interface AiJourneyHeroSection extends SectionBase {
   chips?: string[];
   ctas?: Cta[];
   slides: AiHeroSlide[];
+  /** The sender named on each AI card ("Academorix AI"); the brand name when left out. */
+  aiName?: string;
   /** Accessible name of the sport tabs ("Academorix AI in each sport"). */
   carouselLabel: string;
   /** The pause and play button of the carousels on the page. */

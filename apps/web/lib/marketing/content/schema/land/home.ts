@@ -745,8 +745,20 @@ export interface HomeWebsitesSection extends SectionBase {
   };
 }
 
+/**
+ * `homeAiSidekick` — "Your academy's sidekick" (ACA-2386, the prototype in
+ * /work/state/specs/ui/ai-sidekick): a dark band where Academorix AI is played for the owner, a
+ * coach, a family and Vision, with the trust strip and the calls to action. Its words are code, not
+ * document fields (`lib/marketing/content/ai-sidekick-*.ts`, English and Arabic), because each demo's
+ * script and its copy move together; the document only places the band on the page.
+ */
+export interface HomeAiSidekickSection extends SectionBase {
+  _type: "homeAiSidekick";
+}
+
 export type LandHomeSection =
   | HomeCtaSection
+  | HomeAiSidekickSection
   | HomePricingSection
   | HomeAppsSection
   | PersonaCardsSection

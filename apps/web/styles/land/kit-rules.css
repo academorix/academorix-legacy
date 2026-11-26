@@ -393,21 +393,7 @@ a:is(:hover, :focus-visible) .ld-more svg {
 .axl span.sp-sc:where([data-a]) {
   color: var(--foreground);
 }
-.axl
-  :is(.lr-index, .l6-sub)
-  span:where([data-a]):is(
-    .on,
-    .is-selected,
-    [aria-selected="true"],
-    [aria-current]:not([aria-current="false"]),
-    [aria-pressed="true"],
-    [aria-checked="true"]
-  ) {
-  background-color: var(--accent-soft);
-  color: var(--accent-soft-foreground);
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--mark);
-}
+/* The rail's current item (.lr-index, .l6-sub): the landing's one selected look, styles/land/selection.css (ACA-2286). */
 .axl
   .lr-anchors
   span:where([data-a]):is(

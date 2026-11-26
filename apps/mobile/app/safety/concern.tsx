@@ -1,4 +1,4 @@
-import type { ConcernReceipt } from "@academorix/api";
+import type { ConcernReceipt as ReceiptView } from "@academorix/api";
 import { useFileUpload, useRaiseConcern, useSessionSafety } from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
@@ -7,29 +7,39 @@ import {
   type Id,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Label, Radio, RadioGroup, TextArea, TextField } from "heroui-native";
-import { Lock } from "lucide-react-native";
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { Radio, RadioGroup } from "heroui-native";
+import { useRef, useState } from "react";
+import { Text, View } from "react-native";
 
-import { Illustration } from "@/components/brand/illustration";
-import { FilterChip } from "@/components/coach/filter-chip";
+import { ChoiceChip } from "@/components/commerce/choice-chip";
+import { ConcernReceipt } from "@/components/safety/concern-receipt";
+import { StepFooter } from "@/components/safety/incident-step-footer";
+import { StepHeader } from "@/components/safety/incident-step-header";
+import {
+  createSubmitGate,
+  nextStep,
+  previousStep,
+  stepForSubmitIssue,
+} from "@/components/safety/step-flow-model";
 import { KnownAthlete } from "@/components/safety/known-athlete";
 import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
 import { PhotoField } from "@/components/shared/photo-field";
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
-import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { FormScreen } from "@/components/ui/form-screen";
+import { Eyebrow, Title } from "@/components/ui/typography";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { optionsQueryState } from "@/components/ui/searchable-state";
+import { useIsOnline } from "@/lib/connectivity";
 import { discardLocal, isLocalUri } from "@/lib/media";
-import { verticalScrollProps } from "@/lib/scroll";
 import { uploadSourceFromUri } from "@/lib/upload-source";
 import { useToast } from "@/lib/toast";
 import { optionalUpload } from "@/lib/uploads-unavailable";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { FormError, FormField } from "@/components/ui/form-field";
+
+const STEPS = 3;
+type Step = 1 | 2 | 3;
 
 const CATEGORIES = Object.keys(CONCERN_CATEGORIES) as ConcernCategory[];
 
@@ -43,8 +53,10 @@ const CATEGORY_KEYS: Record<ConcernCategory, AcademorixMessageKey> = {
 };
 
 /**
- * "I'm concerned": a safeguarding concern routed to the Designated Safeguarding Lead. The
- * person who raises it can't read the case back — they get a receipt. A native formSheet.
+ * "I'm concerned": a safeguarding concern routed to the Designated Safeguarding Lead, in three calm
+ * steps (who and what, how urgent, what you saw). The person who raises it can never read the case
+ * back: they get a receipt with a reference and nothing else. A native formSheet; no motion beyond
+ * the sending spinner and the success tick on the receipt.
  */
 export default function ConcernSheet() {
   const { t } = useI18n();
@@ -53,37 +65,64 @@ export default function ConcernSheet() {
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
   const raise = useRaiseConcern();
+  const online = useIsOnline();
   const upload = useFileUpload({ purpose: "safeguarding_evidence" });
   const [uploading, setUploading] = useState(false);
   // One optional photo as evidence: sealed to the DSL once sent (the sender can't open it again).
   const [photo, setPhoto] = useState<string | null>(null);
   const pending = raise.isPending || uploading;
+  const [step, setStep] = useState<Step>(1);
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(params.athleteId || null);
   const [category, setCategory] = useState<ConcernCategory | null>(null);
   const [severity, setSeverity] = useState<ConcernSeverity>("medium");
   const [summary, setSummary] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  const [shownStep, setShownStep] = useState<Step | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<ConcernReceipt | null>(null);
+  const [receipt, setReceipt] = useState<ReceiptView | null>(null);
+  // One send at a time, from the first press until it answers (see step-flow-model.ts).
+  const gate = useRef(createSubmitGate()).current;
 
-  if (receipt) return <Receipt receipt={receipt} />;
+  if (receipt) return <ConcernReceipt receipt={receipt} />;
 
-  const problem = !athleteId
-    ? t("mobile.safety.concern.chooseChild")
+  // The first problem and the step it belongs to.
+  const issue: { step: Step; message: string } | null = !athleteId
+    ? { step: 1, message: t("mobile.safety.concern.chooseChild") }
     : !category
-      ? t("mobile.safety.concern.chooseCategory")
+      ? { step: 1, message: t("mobile.safety.concern.chooseCategory") }
       : summary.trim().length < 10
-        ? t("mobile.safety.concern.describe")
+        ? { step: 3, message: t("mobile.safety.concern.describe") }
         : null;
-  const shown = submitted ? (problem ?? serverError) : null;
+  const atStep = (s: Step) => (issue && issue.step === s ? issue.message : null);
+  const shown = shownStep === step ? (atStep(step) ?? (step === 3 ? serverError : null)) : null;
 
-  const submit = async () => {
-    setSubmitted(true);
-    setServerError(null);
-    if (problem || !athleteId || !category) {
+  const next = () => {
+    // Only the step changes: what was typed stays in this screen's state.
+    const moved = nextStep(step, STEPS, issue?.step ?? null);
+    if (moved.blocked) {
+      setShownStep(step);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       return;
     }
+    setShownStep(null);
+    void Haptics.selectionAsync();
+    setStep(moved.step as Step);
+  };
+  const back = () => {
+    setShownStep(null);
+    setStep(previousStep(step) as Step);
+  };
+
+  const submit = async () => {
+    setServerError(null);
+    if (issue || !athleteId || !category) {
+      const target = stepForSubmitIssue(issue?.step) as Step;
+      setShownStep(target);
+      setStep(target);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
+    }
+    if (!gate.begin()) return;
+    setShownStep(3);
     try {
       let fileId = photo;
       if (isLocalUri(fileId)) {
@@ -121,81 +160,104 @@ export default function ConcernSheet() {
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       setServerError(errorText(t, e));
+    } finally {
+      gate.end();
     }
   };
 
+  const error = shown ? <FormError testID="concern.error">{shown}</FormError> : null;
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>{t("mobile.safety.concern.title")}</Title>
-          <Text className="font-body text-sm text-muted">{t("mobile.safety.concern.intro")}</Text>
-        </View>
+    <FormScreen testID="concern.root">
+      <View className="gap-1">
+        <Title>{t("mobile.safety.concern.title")}</Title>
+        <Text className="font-body text-sm text-muted">{t("mobile.safety.concern.intro")}</Text>
+      </View>
 
-        {eventId ? (
-          // The session roster can be long: the searchable picker, not a wrap of chips (M4).
-          <SearchableSelect
-            isRequired
-            {...optionsQueryState(session)}
-            label={t("mobile.safety.concern.about")}
-            options={(session.data?.roster ?? []).map((r) => ({
-              value: r.athleteId,
-              label: r.name,
-            }))}
-            value={athleteId}
-            onChange={(id) => {
-              if (id) setAthleteId(id as Id<"athlete">);
-            }}
+      {step === 1 ? (
+        <>
+          <StepHeader
+            testID="concern.step.1"
+            step={1}
+            total={STEPS}
+            title={t("mobile.safety.concern.step.who")}
           />
-        ) : (
-          <View className="gap-2">
-            <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
-            {athleteId ? <KnownAthlete athleteId={athleteId} /> : null}
-          </View>
-        )}
-
-        <View className="gap-2">
-          <Eyebrow className="px-1">{t("mobile.safety.concern.whatAbout")}</Eyebrow>
-          <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-            {CATEGORIES.map((c) => (
-              <FilterChip
-                key={c}
-                label={t(CATEGORY_KEYS[c])}
-                selected={category === c}
-                onPress={() => setCategory(c)}
+          {eventId ? (
+            // The session roster can be long: the searchable picker, not a wrap of chips (M4).
+            <View testID="concern.child">
+              <SearchableSelect
+                isRequired
+                {...optionsQueryState(session)}
+                label={t("mobile.safety.concern.about")}
+                options={(session.data?.roster ?? []).map((r) => ({
+                  value: r.athleteId,
+                  label: r.name,
+                }))}
+                value={athleteId}
+                onChange={(id) => {
+                  if (id) setAthleteId(id as Id<"athlete">);
+                }}
               />
-            ))}
-          </View>
-        </View>
+            </View>
+          ) : (
+            <View className="gap-2">
+              <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
+              {athleteId ? <KnownAthlete athleteId={athleteId} /> : null}
+            </View>
+          )}
 
-        <View className="gap-2">
-          <Eyebrow className="px-1">{t("mobile.safety.concern.howUrgent")}</Eyebrow>
+          <View className="gap-2">
+            <Eyebrow className="px-1">{t("mobile.safety.concern.whatAbout")}</Eyebrow>
+            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
+              {CATEGORIES.map((c) => (
+                <ChoiceChip
+                  key={c}
+                  testID={`concern.category.${c}`}
+                  label={t(CATEGORY_KEYS[c])}
+                  selected={category === c}
+                  onPress={() => setCategory(c)}
+                />
+              ))}
+            </View>
+          </View>
+          {error}
+          <StepFooter
+            testIDPrefix="concern"
+            onNext={next}
+            nextLabel={t("mobile.safety.step.next")}
+          />
+        </>
+      ) : null}
+
+      {step === 2 ? (
+        <>
+          <StepHeader
+            testID="concern.step.2"
+            step={2}
+            total={STEPS}
+            title={t("mobile.safety.concern.howUrgent")}
+          />
           <RadioGroup
+            testID="concern.severity"
             value={severity}
             onValueChange={(v) => {
-              const next = CONCERN_SEVERITIES.find((s) => s === v);
-              if (!next) return;
+              const nextSeverity = CONCERN_SEVERITIES.find((s) => s === v);
+              if (!nextSeverity) return;
               void Haptics.selectionAsync();
-              setSeverity(next);
+              setSeverity(nextSeverity);
             }}
-            className="gap-0 overflow-hidden rounded-md border border-border bg-surface"
+            className="gap-0 overflow-hidden rounded-lg border border-border bg-surface"
           >
             {CONCERN_SEVERITIES.map((s, i) => {
               const on = severity === s;
               return (
                 <RadioGroup.Item
                   key={s}
+                  testID={`concern.severity.${s}`}
                   value={s}
                   hitSlop={0}
                   accessibilityLabel={`${t(CONCERN_SEVERITY[s].labelKey)}: ${t(CONCERN_SEVERITY[s].hintKey)}`}
-                  className={`justify-start px-4 py-3 ${i ? "border-t border-border" : ""} ${on ? "bg-surface-secondary" : ""}`}
+                  className={`min-h-14 justify-start px-4 py-3 ${i ? "border-t border-border" : ""} ${on ? "bg-accent-soft" : ""}`}
                 >
                   <Radio />
                   <View className="flex-1">
@@ -213,118 +275,69 @@ export default function ConcernSheet() {
             })}
           </RadioGroup>
           {severity === "immediate_risk" ? (
-            <Text className="px-1 font-body-semibold text-sm text-danger">
+            <Text
+              testID="concern.immediateRisk"
+              accessibilityRole="alert"
+              className="px-1 font-body-semibold text-sm text-danger"
+            >
               {t("mobile.safety.concern.immediateRisk")}
             </Text>
           ) : null}
-        </View>
+          <StepFooter
+            testIDPrefix="concern"
+            onBack={back}
+            onNext={next}
+            nextLabel={t("mobile.safety.step.next")}
+          />
+        </>
+      ) : null}
 
-        <TextField isRequired>
-          <Label>{t("mobile.safety.concern.whatSee")}</Label>
-          <TextArea
+      {step === 3 ? (
+        <>
+          <StepHeader
+            testID="concern.step.3"
+            step={3}
+            total={STEPS}
+            title={t("mobile.safety.concern.whatSee")}
+          />
+          <FormField
+            label={t("mobile.safety.concern.whatSee")}
+            required
+            multiline
+            rows={5}
+            testID="concern.summary"
             value={summary}
             onChangeText={setSummary}
             placeholder={t("mobile.safety.concern.placeholder")}
-            numberOfLines={5}
             accessibilityLabel={t("mobile.safety.concern.whatSee")}
-            className="font-body"
+            inputClassName="font-body"
           />
-        </TextField>
 
-        <PhotoField
-          purpose="document"
-          label={t("mobile.safety.concern.photo")}
-          value={photo}
-          onChange={setPhoto}
-          hint={t("mobile.safety.concern.photoHint")}
-        />
-
-        {shown ? (
-          <TextField isInvalid>
-            <FieldError>{shown}</FieldError>
-          </TextField>
-        ) : null}
-
-        <Button
-          size="lg"
-          variant="danger"
-          isDisabled={pending}
-          onPress={() => void submit()}
-          accessibilityLabel={t("mobile.safety.concern.sendA11y")}
-        >
-          {pending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">
-            {pending ? t("common.sending") : t("mobile.safety.concern.send")}
-          </Button.Label>
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
-  );
-}
-
-function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
-  const { t } = useI18n();
-  return (
-    <ScrollView
-      {...verticalScrollProps()}
-      contentContainerClassName="items-center gap-5 px-6 pb-10 pt-10"
-    >
-      <View
-        accessible
-        accessibilityRole="alert"
-        accessibilityLabel={
-          r.noLead
-            ? t("mobile.safety.concern.receiptNoLeadA11y", { reference: r.reference })
-            : t("mobile.safety.concern.receiptA11y", {
-                reference: r.reference,
-                routedTo: r.routedTo,
-              })
-        }
-        className="items-center gap-3"
-      >
-        <Illustration name="security" width={160} />
-        <Title className="text-center">{t("mobile.safety.concern.sent")}</Title>
-      </View>
-      <View className="w-full items-center gap-1 rounded-md border border-border bg-surface p-5">
-        <Eyebrow>{t("mobile.safety.concern.caseReference")}</Eyebrow>
-        <DataNum selectable className="text-3xl">
-          {r.reference}
-        </DataNum>
-        {r.noLead ? null : (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.safety.concern.routedTo", { routedTo: r.routedTo })}
-          </Text>
-        )}
-      </View>
-      {r.noLead ? (
-        <View
-          accessibilityRole="alert"
-          className="w-full gap-2 rounded-md border border-border bg-surface-secondary p-4"
-        >
-          <Text className="font-body-semibold text-sm text-foreground">
-            {t("mobile.safety.concern.noLeadTitle")}
-          </Text>
-          <Text className="font-body text-sm text-foreground">
-            {r.ownerTold
-              ? t("mobile.safety.concern.noLeadOwnerTold")
-              : t("mobile.safety.concern.noLeadOwnerNotTold")}
-          </Text>
-          <Text className="font-body text-sm text-foreground">
-            {t("mobile.safety.concern.immediateRisk")}
-          </Text>
-        </View>
+          <View testID="concern.photo">
+            <PhotoField
+              purpose="document"
+              label={t("mobile.safety.concern.photo")}
+              value={photo}
+              onChange={setPhoto}
+              hint={t("mobile.safety.concern.photoHint")}
+            />
+          </View>
+          {error}
+          {!online ? (
+            <Text testID="concern.offline" className="px-1 font-body text-sm text-muted">
+              {t("mobile.offline.protectiveTry")}
+            </Text>
+          ) : null}
+          <StepFooter
+            testIDPrefix="concern"
+            onBack={back}
+            onNext={() => void submit()}
+            nextLabel={pending ? t("common.sending") : t("mobile.safety.concern.send")}
+            nextA11yLabel={t("mobile.safety.concern.sendA11y")}
+            pending={pending}
+          />
+        </>
       ) : null}
-      <View className="w-full flex-row gap-3 rounded-md border border-border bg-surface-secondary p-4">
-        <Icon as={Lock} size={18} color="muted" />
-        <Text className="flex-1 font-body text-sm text-foreground">
-          {t("mobile.safety.concern.protect")}
-        </Text>
-      </View>
-      <Button size="lg" className="w-full" onPress={() => router.back()}>
-        <Button.Label className="font-body-semibold">
-          {t("mobile.safety.concern.done")}
-        </Button.Label>
-      </Button>
-    </ScrollView>
+    </FormScreen>
   );
 }

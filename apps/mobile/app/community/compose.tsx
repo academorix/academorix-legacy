@@ -8,10 +8,10 @@ import {
 } from "@academorix/api/react";
 import type { FileDraft, Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Switch, TextArea, TextField } from "heroui-native";
+import { Button, Switch } from "heroui-native";
 import { Clapperboard, ImagePlus, ShieldCheck, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { pickFile } from "@/components/care/pick-file";
 import { pickClip } from "@/components/community/pick-clip";
@@ -20,16 +20,24 @@ import { AudiencePicker } from "@/components/community/audience-picker";
 import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
 import { useCommunityOn } from "@/components/community/on";
 import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { Icon } from "@/components/ui/icon";
-import { QueryState } from "@/components/ui/screen";
+import { Notice } from "@/components/ui/notice";
+import { Pill } from "@/components/ui/pill";
+import { SwitchRow } from "@/components/ui/switch-row";
+import { PressableScale } from "@/components/ui/press";
+import { QueryPending, QueryState } from "@/components/ui/screen";
 import { Image } from "@/components/ui/styled";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
-import { verticalScrollProps } from "@/lib/scroll";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 function ToggleRow({
   label,
@@ -45,18 +53,19 @@ function ToggleRow({
   testID: string;
 }) {
   return (
-    <View className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3">
-      <View className="flex-1 gap-0.5">
-        <Text className="font-body-semibold text-base text-foreground">{label}</Text>
-        {hint ? <Text className="font-body text-xs text-muted">{hint}</Text> : null}
-      </View>
-      <Switch
-        testID={testID}
-        accessibilityLabel={label}
-        isSelected={value}
-        onSelectedChange={onChange}
-      />
-    </View>
+    <SwitchRow
+      variant="plain"
+      testID={`${testID}.row`}
+      switchTestID={testID}
+      title={label}
+      description={hint}
+      selected={value}
+      onSelectedChange={onChange}
+      accessibilityLabel={label}
+      className="min-h-14 gap-3 rounded-lg border border-border bg-surface px-4 py-3"
+      titleClassName="font-body-semibold text-base text-foreground"
+      descriptionClassName="font-body text-xs text-muted"
+    />
   );
 }
 
@@ -71,6 +80,7 @@ export default function Compose() {
   const { toast } = useToast();
   const track = useTrack();
   const guard = useRulesGate();
+  const online = useIsOnline();
   const params = useLocalSearchParams<{ kind?: string; editId?: string }>();
   const editId = params.editId as Id<"communityPost"> | undefined;
   const home = useCommunityHome();
@@ -112,10 +122,13 @@ export default function Compose() {
   const taggable = useCommunityTaggable(hasMedia ? audience : null);
 
   const loaded = useRef(false);
+  // Editing: the form is blank until the saved post has filled it, so Save waits for that.
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     const p = existing.data;
     if (!editId || !p || loaded.current) return;
     loaded.current = true;
+    setHydrated(true);
     setBody(p.body);
     setTagged(new Set(p.taggedAthletes.map((a) => a.id)));
     setNoAthletes(p.noAthletesConfirmed);
@@ -133,8 +146,7 @@ export default function Compose() {
       setClip(null);
       setPhotos((xs) => (kind === "story" ? [f] : [...xs, f].slice(0, maxPhotos)));
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: errorText(t, e) });
+      toastFailure(toast, t("mobile.feedback.wentWrong"), e);
     }
   };
 
@@ -145,8 +157,7 @@ export default function Compose() {
       setPhotos([]);
       setClip(f);
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: errorText(t, e) });
+      toastFailure(toast, t("mobile.feedback.wentWrong"), e);
     }
   };
 
@@ -164,13 +175,12 @@ export default function Compose() {
     storyOk &&
     (body.trim().length > 0 || hasMedia) &&
     (!needsNoAthletes || noAthletes) &&
+    (!editId || hydrated) &&
     !(create.isPending || update.isPending);
 
   const fail = (e: unknown) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    const msg = errorText(t, e);
-    setError(msg);
-    toast.show({ variant: "danger", label: msg });
+    setError(errorText(t, e));
+    toastFailure(toast, t("mobile.feedback.wentWrong"), e);
   };
 
   const submit = () =>
@@ -223,25 +233,21 @@ export default function Compose() {
 
   const busy = create.isPending || update.isPending;
 
+  // The sheet opens on a quiet pool of the academy accent (the glow).
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
-    >
-      <ScrollView
-        {...verticalScrollProps()}
-        keyboardShouldPersistTaps="handled"
-        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
-      >
-        <Title>
-          {editId
-            ? t("mobile.community.compose.editTitle")
-            : kind === "story"
-              ? t("mobile.community.compose.storyTitle")
-              : t("mobile.community.compose.title")}
-        </Title>
-        <QueryState query={home}>
-          {(h) => (
+    <FormScreen glow={{ height: 200, testID: "community.compose.glow" }}>
+      <Title>
+        {editId
+          ? t("mobile.community.compose.editTitle")
+          : kind === "story"
+            ? t("mobile.community.compose.storyTitle")
+            : t("mobile.community.compose.title")}
+      </Title>
+      <QueryState query={home} title={t("mobile.queryState.title.community")}>
+        {(h) =>
+          editId && !hydrated ? (
+            <QueryPending query={existing} title={t("mobile.queryState.title.post")} />
+          ) : (
             <View className="gap-5">
               {!editId ? (
                 <View className="flex-row gap-2" accessibilityRole="tablist">
@@ -275,18 +281,18 @@ export default function Compose() {
                   }}
                 />
               ) : null}
-              <TextField>
-                <TextArea
-                  value={body}
-                  onChangeText={setBody}
-                  maxLength={h.limits.postChars}
-                  numberOfLines={5}
-                  testID="community.compose.body"
-                  placeholder={t("mobile.community.compose.placeholder")}
-                  accessibilityLabel={t("mobile.community.compose.bodyLabel")}
-                  className="font-body"
-                />
-              </TextField>
+              <FormField
+                label={t("mobile.community.compose.bodyLabel")}
+                hideLabel
+                multiline
+                rows={5}
+                testID="community.compose.body"
+                value={body}
+                onChangeText={setBody}
+                placeholder={t("mobile.community.compose.placeholder")}
+                inputClassName="font-body"
+                inputProps={{ maxLength: h.limits.postChars }}
+              />
 
               {!editId ? (
                 <View className="gap-2">
@@ -303,7 +309,7 @@ export default function Compose() {
                             total: photos.length,
                           })}
                         />
-                        <Pressable
+                        <PressableScale
                           testID={`community.compose.photo.${i}.remove`}
                           accessibilityRole="button"
                           accessibilityLabel={t("mobile.community.compose.removePhoto", {
@@ -314,7 +320,7 @@ export default function Compose() {
                           className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
                         >
                           <Icon as={X} size={16} rawColor="white" />
-                        </Pressable>
+                        </PressableScale>
                       </View>
                     ))}
                     {clip ? (
@@ -326,7 +332,7 @@ export default function Compose() {
                         <Text className="px-1 font-body text-xs text-muted" numberOfLines={1}>
                           {t("mobile.community.compose.clipChosen")}
                         </Text>
-                        <Pressable
+                        <PressableScale
                           testID="community.compose.clip.remove"
                           accessibilityRole="button"
                           accessibilityLabel={t("mobile.community.compose.removeClip")}
@@ -335,11 +341,11 @@ export default function Compose() {
                           className="absolute end-1 top-1 size-7 items-center justify-center rounded-full bg-black/60"
                         >
                           <Icon as={X} size={16} rawColor="white" />
-                        </Pressable>
+                        </PressableScale>
                       </View>
                     ) : null}
                     {h.video && !clip ? (
-                      <Pressable
+                      <PressableScale
                         testID="community.compose.addClip"
                         accessibilityRole="button"
                         accessibilityLabel={t("mobile.community.compose.addClip", {
@@ -352,10 +358,10 @@ export default function Compose() {
                         <Text className="px-1 text-center font-body text-xs text-muted">
                           {t("mobile.community.compose.addClip", { seconds: h.limits.clipSeconds })}
                         </Text>
-                      </Pressable>
+                      </PressableScale>
                     ) : null}
                     {photos.length < maxPhotos && !clip ? (
-                      <Pressable
+                      <PressableScale
                         testID="community.compose.addPhoto"
                         accessibilityRole="button"
                         accessibilityLabel={t("mobile.community.compose.addPhoto")}
@@ -366,7 +372,7 @@ export default function Compose() {
                         <Text className="font-body text-xs text-muted">
                           {t("mobile.community.compose.addPhoto")}
                         </Text>
-                      </Pressable>
+                      </PressableScale>
                     ) : null}
                   </View>
                 </View>
@@ -378,7 +384,7 @@ export default function Compose() {
                   <Text className="px-1 font-body text-xs text-muted">
                     {t("mobile.community.compose.tagNote")}
                   </Text>
-                  <QueryState query={taggable}>
+                  <QueryState query={taggable} title={t("mobile.queryState.title.community")}>
                     {(list) =>
                       list.length === 0 ? (
                         <Text className="px-1 font-body text-sm text-muted">
@@ -389,7 +395,7 @@ export default function Compose() {
                           {list.map((a, i) => {
                             const on = tagged.has(a.athleteId);
                             return (
-                              <Pressable
+                              <PressableScale
                                 key={a.athleteId}
                                 testID={`community.compose.tag.${a.athleteId}`}
                                 accessibilityRole="checkbox"
@@ -406,7 +412,7 @@ export default function Compose() {
                               >
                                 <View className="flex-1 gap-0.5">
                                   <Text className="font-body-semibold text-base text-foreground">
-                                    {a.name}
+                                    {memberText(a.name)}
                                   </Text>
                                   <Text className="font-body text-xs text-muted">
                                     {consentText(a)}
@@ -418,7 +424,7 @@ export default function Compose() {
                                   accessibilityLabel={a.name}
                                   onSelectedChange={() => toggleTag(a.athleteId)}
                                 />
-                              </Pressable>
+                              </PressableScale>
                             );
                           })}
                         </View>
@@ -456,7 +462,7 @@ export default function Compose() {
               ) : null}
               <Button
                 size="lg"
-                isDisabled={!ready || busy}
+                isDisabled={!ready || busy || !online}
                 testID="community.compose.submit"
                 accessibilityLabel={
                   editId
@@ -476,22 +482,39 @@ export default function Compose() {
                       : t("mobile.community.compose.post")}
                 </Button.Label>
               </Button>
+              {!online ? (
+                <Text
+                  testID="community.compose.offline"
+                  className="px-1 font-body text-sm text-muted"
+                >
+                  {t("mobile.offline.needsConnection")}
+                </Text>
+              ) : null}
             </View>
-          )}
-        </QueryState>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          )
+        }
+      </QueryState>
+    </FormScreen>
   );
 }
 
+/** "Waiting for approval": an under-18 author's (or a pre-moderated academy's) posts wait for a moderator. */
 function HeldNote({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   return (
-    <View
+    <Notice
+      tone="warning"
+      icon={ShieldCheck}
+      compact
+      radius="lg"
+      bordered={false}
+      role="none"
+      accessible={false}
+      className="items-start"
+      header={<Pill label={t("mobile.community.hold.chip")} tone="warning" />}
       testID="community.compose.heldNote"
-      className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3"
     >
-      <Icon as={ShieldCheck} size={16} color="muted" />
-      <Text className="flex-1 font-body text-sm text-foreground">{children}</Text>
-    </View>
+      <Text className="font-body text-sm text-warning-soft-foreground">{children}</Text>
+    </Notice>
   );
 }

@@ -1,3 +1,5 @@
+import type { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
+
 import type { DictationEngine } from "./dictation";
 
 /*
@@ -6,7 +8,7 @@ import type { DictationEngine } from "./dictation";
  * transcripts (strings) leave this file; no audio is persisted (`recordingOptions.persist: false`).
  */
 
-type SpeechModule = typeof import("expo-speech-recognition").ExpoSpeechRecognitionModule;
+type SpeechModule = typeof ExpoSpeechRecognitionModule;
 
 let loaded: Promise<SpeechModule | null> | null = null;
 

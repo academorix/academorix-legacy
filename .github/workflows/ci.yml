@@ -35,6 +35,10 @@ on:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
     branches: [main, "integrate/**", "!integrate/train-*"]
+  # The merge queue (not available on our plan yet: it needs Enterprise Cloud for a private repository): a merge group is the
+  # exact tree that would land on main, so it verifies everything (the scope step narrows only for a pull request), never
+  # cancels (concurrency below: cancel only for pull_request, one group per queue ref) and never reads the remote Turbo cache.
+  merge_group:
   workflow_dispatch:
 
 permissions:
@@ -114,6 +118,9 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ] && [ "$BASE_REF" = main ]; then
             echo "Pull request into main: local cache only (a gate never reads the remote cache)"; exit 0
           fi
+          if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+            echo "Merge group: local cache only (a gate never reads the remote cache)"; exit 0
+          fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then gate=true; fi
           token="$READ_TOKEN"; cache="local:rw,remote:r"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
@@ -161,26 +168,27 @@ jobs:
         # larger runner (vars.CI_RUNNER) has the cores and memory for more.
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
+          # `next build` of apps/web otherwise reads the LIVE production Sanity dataset (the project id defaults to the real
+          # one): a slow or changed dataset would fail or change a pull request's build. verify serves the local snapshot.
+          SANITY_DISABLED: "1"
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run lint typecheck build --concurrency="$c" "${scope[@]}"
-      - name: Repository checks (ci/scripts tests; no hand-drawn illustration in a shared package; unique migration numbers)
+      - name: Repository checks (ci/scripts tests; tailwind-variants per HeroUI user; no hand-drawn illustration in a shared package; one link rule; unique migration numbers; per-package lint warning budget)
         # ci/scripts is not a workspace, so turbo never runs its tests; the apps run the
-        # illustration check in their own lint, the shared packages here.
-        run: pnpm ci:scripts:test && pnpm illustrations:check && pnpm migrations:check
+        # illustration check in their own lint, the shared packages here. tailwind-variants:check
+        # resolves the copy every HeroUI / Stackra user loads, as Metro and Vite do (ACA-1995, ACA-2379).
+        run: pnpm ci:scripts:test && pnpm tailwind-variants:check && pnpm illustrations:check && pnpm links:check && pnpm migrations:check && pnpm lint:budget
       - name: Test (the Encore suite runs in backend.yml)
         env:
           AFFECTED: ${{ steps.scope.outputs.affected }}
+          SANITY_DISABLED: "1"
         run: |
           c=2; [ "$(nproc)" -ge 8 ] && c=6
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
-
-  # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
-  # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
-  # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
   hosted-production-path:
     # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (ci/scripts/prod-jobs-hosted.mjs).
     # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
@@ -213,6 +221,9 @@ jobs:
           pnpm turbo run build --filter=@academorix/console
           pnpm --filter @academorix/mobile typecheck
 
+  # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
+  # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
+  # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
   runner-tools:
     name: runner tools without gh
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}

@@ -811,13 +811,9 @@ export const STRINGS: Record<string, string> = {
   "See every problem first": "Сначала все проблемы",
   "Every row is checked and nothing is written. Fix a row in place, or download the rows to fix. An athlete under 18 needs a guardian.":
     "Каждая строка проверяется, ничего не записывается. Исправьте строку на месте или скачайте строки для исправления. Спортсмену младше 18 нужен опекун.",
-  "Import step 3 of 5: the problems found, such as a birth date in the future, athletes under 18 with no guardian and an unknown team, with a button to add 145 athletes and a progress bar":
-    "Импорт, шаг 3 из 5: найденные проблемы, например дата рождения в будущем, спортсмены младше 18 без опекуна и неизвестная команда, с кнопкой добавления 145 спортсменов и индикатором выполнения",
   "Take any list back out": "Выгрузите любой список",
   "Export to CSV, Excel or PDF, or print the same view. The file says it holds personal data, so you keep it somewhere safe.":
     "Экспорт в CSV, Excel или PDF или печать того же вида. В файле указано, что он содержит персональные данные, поэтому храните его в надёжном месте.",
-  "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF":
-    "Окно экспорта: этот вид, выбранные строки или всё; как показано или всё, что вам можно видеть; CSV, Excel или PDF",
   "Sample data: an athletes workbook of 148 rows. The import runs the same five steps for every list: upload, map, validate, confirm, complete.":
     "Примерные данные: книга спортсменов на 148 строк. Импорт проходит те же пять шагов для каждого списка: загрузка, сопоставление, проверка, подтверждение, завершение.",
   "What comes across": "Что переносится",
@@ -900,6 +896,16 @@ export const STRINGS: Record<string, string> = {
   "Pricing and the 15-day trial": "Цены и 15-дневный пробный период",
   "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done":
     "Выберите, как начать: импортируйте данные, начните с примерных данных или с нуля; карточка настройки на главной с 2 выполненными шагами из 6",
+  "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows":
+    "Импорт, шаг 2 из 5: шесть столбцов таблицы спортсменов, у каждого свой пример, наше поле и «Сопоставлено», «Проверить» или «Пропущено», вопрос о порядке дня и месяца и кнопки «Назад» и «Проверить строки»",
+  "Import step 3 of 5: four problems found (a birth date in the future, athletes under 18 with no guardian, an unknown team and likely duplicates), each with its fix, the rows to fix to download, a button to add 145 athletes and its progress bar":
+    "Импорт, шаг 3 из 5: найдены четыре проблемы (дата рождения в будущем, спортсмены младше 18 без опекуна, неизвестная команда и вероятные дубликаты), у каждой своё исправление, строки для исправления можно скачать, кнопка добавления 145 спортсменов и её индикатор выполнения",
+  "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF; a note that the file holds personal data, and Start export":
+    "Окно экспорта: этот вид, выбранные строки или всё; как показано или всё, что вам доступно; CSV, Excel или PDF; пометка, что файл содержит персональные данные, и кнопка «Начать экспорт»",
+  "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each of the six steps with its state and its button":
+    "Выберите, как начать: импортируйте данные, начните с примерных данных или с нуля; карточка настройки на главной с 2 выполненными шагами из 6, у каждого из шести шагов своё состояние и своя кнопка",
+  "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each step with its state and its button":
+    "Выберите, как начать: импортируйте данные, начните с примерных данных или с нуля; карточка настройки на главной с 2 выполненными шагами из 6, у каждого шага своё состояние и своя кнопка",
   "Set-up mode": "Режим настройки",
   "A quiet academy, until you say go": "Тихая академия, пока вы не скажете «запуск»",
   "Everything you add is real and stays as it is when you go live. Until then, nothing reaches families or athletes, and card payments stay in test mode.":

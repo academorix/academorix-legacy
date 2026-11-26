@@ -1,5 +1,6 @@
 import type { CoachRole, SquadRole, TeamLevel } from "@academorix/domain";
 
+import type { StatusSpec } from "@/components/status";
 import type { Tone } from "@/components/ui/pill";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -15,12 +16,11 @@ export const LEVEL_KEY: Record<TeamLevel, AcademorixMessageKey> = {
   elite: "mobile.labels.level.elite",
 };
 
-export const SQUAD_ROLE: Record<SquadRole, { labelKey: AcademorixMessageKey; tone: Tone } | null> =
-  {
-    player: null,
-    captain: { labelKey: "mobile.labels.squadRole.captain", tone: "accent" },
-    trialist: { labelKey: "mobile.labels.squadRole.trialist", tone: "info" },
-  };
+export const SQUAD_ROLE: Record<SquadRole, StatusSpec | null> = {
+  player: null,
+  captain: { labelKey: "mobile.labels.squadRole.captain", tone: "accent" },
+  trialist: { labelKey: "mobile.labels.squadRole.trialist", tone: "info" },
+};
 
 /** Attendance rate is a whole percentage (0–100); an em dash when there's no history yet. */
 export function percent(rate: number | null): string {

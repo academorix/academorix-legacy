@@ -1,5 +1,4 @@
 import { withGlobal } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { support, tenancy } from "~encore/clients";
 

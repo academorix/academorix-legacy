@@ -17,6 +17,7 @@ import {
   Pagination,
   Separator,
   Skeleton,
+  Tooltip,
 } from "@heroui/react";
 import { DataGrid, type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { clsx } from "clsx";
@@ -55,7 +56,7 @@ import type {
 } from "./types";
 import { placeActions, toBulkActions } from "@/components/platform/actions";
 import { rowActionsOf, type ListActions } from "./action-defs";
-import { GroupMenu, LayoutControl, SortMenu } from "./list-controls";
+import { GroupMenu, LayoutControl, ListToolbar, SortMenu } from "./list-controls";
 import { BoardView } from "./board-view";
 import { CalendarView } from "./calendar-view";
 import { EditableCell } from "./editable-cell";
@@ -99,6 +100,9 @@ import {
 } from "./table-memory";
 import { useIsDesktopTable, useMediaQuery } from "./use-media-query";
 import { SavedViewsMenu, type ViewOption } from "./saved-views-menu";
+
+/** Comfortable row of the new list anatomy (board "Rows": 10 / 12 px padding under 14 / 20 px text). */
+const ROW_COMFORTABLE_V2 = 59;
 
 type Direction = "ascending" | "descending";
 type Cell = string | number | null | undefined;
@@ -229,15 +233,17 @@ export function ResourceTable<T extends object>({
       header: t("console.records.idColumn"),
       cell: (row) => {
         const publicId = displayId(row);
-        return publicId ? <DisplayId publicId={publicId} /> : "—";
+        return publicId ? <DisplayId inRow={v2} publicId={publicId} /> : "—";
       },
       card: "field",
       csv: false,
-      minWidth: 180,
+      minWidth: 168,
+      // The board's default columns do not include the ID: the Columns popover turns it on.
+      defaultHidden: v2,
     };
     const at = declared.findIndex((c) => c.isPrimary) + 1;
     return [...declared.slice(0, at), idColumn, ...declared.slice(at)];
-  }, [declared, displayId, rows, t]);
+  }, [declared, displayId, rows, t, v2]);
 
   // Per person, per table: rows per page, column visibility / order / names (table-memory).
   const [mem, setMem] = useState<TableMemory>(() => readMemory(tableId));
@@ -362,7 +368,35 @@ export function ResourceTable<T extends object>({
       { ...defaultState, hidden: currentNow.hidden },
       ALL,
     );
-  const tabViews = viewOptions.map((v) => ({ id: v.id, label: v.label, personal: v.deletable }));
+  // Each chip's live count: the rows its saved filters and search hold. Only where this table can
+  // tell (every filter the view sets has a `match`); a chip that cannot count shows no number.
+  const tabCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!v2 || !rows) return counts;
+    counts.set("__all", rows.length);
+    for (const v of mem.views ?? []) {
+      const set = filters.filter((f) => (v.filters[f.id] ?? ALL) !== ALL);
+      if (set.some((f) => !f.match)) continue;
+      const needle = (v.search ?? "").trim().toLowerCase();
+      const hay = (r: T) =>
+        (search ? search(r) : columns.map((c) => c.value?.(r) ?? "").join(" ")).toLowerCase();
+      counts.set(
+        v.id,
+        rows.filter(
+          (r) =>
+            set.every((f) => f.match!(r, v.filters[f.id]!)) &&
+            (!needle || search === false || hay(r).includes(needle)),
+        ).length,
+      );
+    }
+    return counts;
+  }, [v2, rows, mem.views, filters, search, columns]);
+  const tabViews = viewOptions.map((v) => ({
+    id: v.id,
+    label: v.label,
+    personal: v.deletable,
+    count: tabCounts.get(v.id) ?? null,
+  }));
   const updateTabView = () => {
     const base = (mem.views ?? []).find((v) => v.id === tab);
     if (!base) return;
@@ -405,6 +439,12 @@ export function ResourceTable<T extends object>({
     remember({ views: saveView(mem.views ?? [], view) });
     setTab(view.id);
     notify.success(t("console.table.viewSaved", { name }));
+  };
+
+  // Rename a personal view (the chip's menu); its id and filters stay.
+  const renamePersonalView = (id: string, label: string) => {
+    remember({ views: (mem.views ?? []).map((v) => (v.id === id ? { ...v, label } : v)) });
+    notify.success(t("console.list.viewRenamed", { name: label }));
   };
 
   // Delete a personal view
@@ -857,6 +897,8 @@ export function ResourceTable<T extends object>({
         aria-label={onView ? t("console.table.gridLabelPress", { label: ariaLabel }) : ariaLabel}
         className={clsx(
           compact && "[&_td]:py-1.5 [&_th]:py-1.5",
+          // New anatomy: a chip or tag is one line, whatever its column's width.
+          v2 && "[&_.chip]:whitespace-nowrap",
           query.isFetching && "opacity-70 transition-opacity",
           virtualized && "[&_td]:truncate [&_td]:whitespace-nowrap",
           !first && "[&_thead]:sr-only",
@@ -892,8 +934,8 @@ export function ResourceTable<T extends object>({
         variant="secondary"
         renderEmptyState={() => emptyNode}
         virtualized={virtualized}
-        rowHeight={compact ? ROW_HEIGHT.compact : ROW_HEIGHT.comfortable}
-        headingHeight={40}
+        rowHeight={compact ? ROW_HEIGHT.compact : v2 ? ROW_COMFORTABLE_V2 : ROW_HEIGHT.comfortable}
+        headingHeight={v2 ? 42 : 40}
         onColumnResizeEnd={(w) => {
           const widths: Record<string, number> = { ...mem.widths };
           for (const [id, size] of w) if (typeof size === "number") widths[String(id)] = size;
@@ -1061,6 +1103,7 @@ export function ResourceTable<T extends object>({
   const searchField =
     search !== false ? (
       <SearchFilter
+        bare={v2}
         compact
         label={t("console.table.search")}
         placeholder={
@@ -1211,34 +1254,61 @@ export function ResourceTable<T extends object>({
       className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24", v2 && ROW_QUICK_REVEAL)}
     >
       {v2 ? (
-        <div className="flex flex-col gap-3 p-4" role="search">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <ViewTabs
-              activeId={tab}
-              canSave={canSaveView || tabChanged}
-              changed={tabChanged}
-              tabs={tabViews}
-              onApply={applyView}
-              onDelete={deletePersonalView}
-              onReset={() => applyView(tab)}
-              onSave={saveCurrentView}
-              onUpdate={updateTabView}
-            />
-            {desktop ? (
-              <LayoutControl layouts={offered} value={layout} onChange={chooseLayout} />
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-end gap-3">
+        // Two bands of 32 px (board "Three bands above every list"): the view strip, then the one
+        // toolbar line. The list's own title, count and main action sit in the page head above.
+        <div className="flex flex-col gap-2 px-4 py-3" role="search">
+          <ViewTabs
+            activeId={tab}
+            canSave={canSaveView || tabChanged}
+            changed={tabChanged}
+            tabs={tabViews}
+            onApply={applyView}
+            onDelete={deletePersonalView}
+            onRename={renamePersonalView}
+            onReset={() => applyView(tab)}
+            onSave={saveCurrentView}
+            onUpdate={updateTabView}
+          />
+          <ListToolbar
+            label={t("console.list.toolbar")}
+            end={
+              <>
+                {/* Export is a page action: in the page header when it has a slot (kit adoption, row 12.35). */}
+                <PageAction>{exportButton}</PageAction>
+                {desktop ? (
+                  <LayoutControl
+                    density={{ compact, onToggle: () => setCompact((c) => !c) }}
+                    layouts={offered}
+                    value={layout}
+                    onChange={chooseLayout}
+                  />
+                ) : null}
+                {desktop ? (
+                  <SortMenu
+                    iconOnly
+                    columns={columns}
+                    group={group}
+                    sort={sort}
+                    onGroup={setGroup}
+                    onSort={setSort}
+                  />
+                ) : (
+                  <GroupMenu columns={columns} group={group} onGroup={setGroup} />
+                )}
+                <Tooltip delay={300}>
+                  <Tooltip.Trigger className="inline-flex">{columnCustomizer}</Tooltip.Trigger>
+                  <Tooltip.Content placement="top">
+                    {t("console.table.customizeColumns")}
+                  </Tooltip.Content>
+                </Tooltip>
+                {/* One layout offered: no Layout button, so row height keeps its own button. */}
+                {offered.length < 2 ? densityButton : null}
+              </>
+            }
+          >
             {searchField}
             {filterControl}
-            <div className="ms-auto flex flex-wrap items-center gap-1">
-              {desktop ? <SortMenu columns={columns} sort={sort} onSort={setSort} /> : null}
-              <GroupMenu columns={columns} group={group} onGroup={setGroup} />
-              {columnCustomizer}
-              {densityButton}
-              {exportButton}
-            </div>
-          </div>
+          </ListToolbar>
         </div>
       ) : null}
       {!v2 ? (

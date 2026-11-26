@@ -14,6 +14,7 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
+import { useCan } from "@academorix/tenancy";
 import { useNavigate, useSearchParams } from "react-router";
 import { Fragment, useMemo, useState } from "react";
 
@@ -485,13 +486,25 @@ export function FinanceView() {
     ],
     [t, zatcaIndex, zatcaComplete],
   );
-  const everyInvoice = useConsoleList<InvoiceRecord>("invoices");
   // `/finance/invoices?payer=<userId>` — "All invoices" from a guardian opens the list for that payer.
   const [params, setParams] = useSearchParams();
   const payer = params.get("payer");
+  // The desk (payments.record_desk) has no finance.manage: the server lists invoices for it one
+  // payer at a time, so it asks for that payer and waits for one (the server's answer decides).
+  const canManageFinance = useCan("finance.manage", null);
+  const canReadFinance = useCan("reports.finance", null);
+  const mayListAll = canManageFinance || canReadFinance;
+  const deskPayer = mayListAll ? null : (payer?.split(",")[0] ?? null);
+  const everyInvoice = useConsoleList<InvoiceRecord>(
+    "invoices",
+    deskPayer ? [{ field: "payerUserId", operator: "eq", value: deskPayer }] : [],
+    mayListAll || deskPayer !== null,
+  );
   // `?q=<invoice number>` — an invoice hit from the command center.
   const q = params.get("q")?.trim().toLowerCase();
+  const waitingForPayer = !mayListAll && deskPayer === null;
   const list = useMemo(() => {
+    if (waitingForPayer) return { ...everyInvoice, data: [], isPending: false, isFetching: false };
     if (!payer && !q) return everyInvoice;
     const ids = payer?.split(",");
     return {
@@ -502,7 +515,7 @@ export function FinanceView() {
           (!q || String(i.number).toLowerCase().includes(q)),
       ),
     };
-  }, [everyInvoice, payer, q]);
+  }, [everyInvoice, payer, q, waitingForPayer]);
   const invoices = useResource<AdminInvoiceRow>({
     noun: "invoice",
     plural: "invoices",
@@ -570,6 +583,10 @@ export function FinanceView() {
         status="live"
         title={t("console.finance.invoices.title")}
       />
+
+      {waitingForPayer ? (
+        <p className="type-small text-muted">{t("console.finance.invoices.pickPayer")}</p>
+      ) : null}
 
       {payer ? (
         <div className="flex flex-wrap items-center gap-2">

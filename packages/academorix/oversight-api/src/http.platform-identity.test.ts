@@ -9,7 +9,7 @@ import {
   signInContextFromWire,
   stepUpFromWire,
 } from "./http/identity-wire";
-import { ApiError, isApiError, isUnauthenticated, sessionEndReason } from "./index";
+import { type ApiError, isApiError, isUnauthenticated, sessionEndReason } from "./index";
 
 /*
  * The sign-in session's services (identity, tenancy) answer in their own shapes. The bodies below are

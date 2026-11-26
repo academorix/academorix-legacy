@@ -78,7 +78,7 @@ export default function OperatorSignInEmail(p: OperatorSignInEmailProps) {
       <Title>{t.title}</Title>
       <Paragraph>{t.body(minutes)}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>
-      <LinkFallback locale={p.locale} href={p.url} label={t.cta} />
+      <LinkFallback locale={p.locale} href={p.url} />
       <Paragraph>{t.codeIntro}</Paragraph>
       <Title>{p.code}</Title>
       <Paragraph muted>{t.after}</Paragraph>

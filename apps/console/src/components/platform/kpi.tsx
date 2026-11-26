@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp } from "@gravity-ui/icons";
+import { ArrowDown, ArrowRight, ArrowUp, TriangleExclamation } from "@gravity-ui/icons";
 import { KPI } from "@heroui-pro/react/kpi";
 import { KPIGroup } from "@heroui-pro/react/kpi-group";
 import { TrendChip } from "@heroui-pro/react/trend-chip";
@@ -206,7 +206,9 @@ export function Kpi({
     <KPI
       aria-busy={state === "loading" || undefined}
       className={clsx(
-        "relative min-w-0 bg-surface transition-colors",
+        // The board's `.kg-t`: label, figure, change, spark, detail stacked from the top with an
+        // 8px gap, 16px padding (the Pro tile centres its content in the free height otherwise).
+        "relative min-w-0 gap-2 bg-surface p-4 transition-colors",
         interactive && "hover:bg-surface-secondary active:bg-surface-tertiary",
         isActive && "bg-accent-soft hover:bg-accent-soft",
         className,
@@ -215,7 +217,7 @@ export function Kpi({
       data-state={phase}
     >
       {target}
-      <KPI.Header aria-hidden={interactive || undefined}>
+      <KPI.Header aria-hidden={interactive || undefined} className="mb-0">
         {icon ? <span className="text-muted [&>svg]:size-4">{icon}</span> : null}
         {/* KPI.Title / KPI.Value render <dt> / <dd> outside any <dl> (axe dlitem): the same
             slots as term / definition roles. */}
@@ -223,7 +225,10 @@ export function Kpi({
           {label}
         </span>
       </KPI.Header>
-      <KPI.Content aria-hidden={interactive || undefined} className="grid-cols-1">
+      <KPI.Content
+        aria-hidden={interactive || undefined}
+        className="flex-none grid-cols-1 items-start"
+      >
         <div className="flex min-w-0 flex-col gap-1">
           {phase === "skeleton" ? (
             <Skeleton className="h-8 w-20" />
@@ -231,11 +236,11 @@ export function Kpi({
             <span aria-hidden className="block h-8" />
           ) : showsFigure ? (
             <span
-              className="kpi__value flex max-w-full items-baseline gap-1.5 overflow-hidden whitespace-nowrap"
+              className="kpi__value flex max-w-full items-baseline gap-1.5 whitespace-nowrap"
               data-slot="kpi-value"
               role="definition"
             >
-              <Figure className={clsx(figureSize, "truncate", tone && TONE_TEXT[tone])}>
+              <Figure className={clsx(figureSize, "whitespace-nowrap", tone && TONE_TEXT[tone])}>
                 {value}
               </Figure>
               {unit ? <span className="type-small text-muted">{unit}</span> : null}
@@ -267,18 +272,18 @@ export function Kpi({
       {showsFigure && spark && points > 1 ? (
         // rtl-physical: a sparkline's time runs left → right in every language (oldest first).
         // inert: the chart's SVG is focusable, and aria-hidden content must not be (axe).
-        <div aria-hidden inert className="-mb-1" dir="ltr">
+        <div aria-hidden inert dir="ltr">
           <KPI.Chart
             color={SPARK_COLOR[trend?.tone ?? "neutral"]}
             data={spark.map((v) => ({ value: v }))}
-            height={32}
+            height={28}
             strokeWidth={1.5}
           />
         </div>
       ) : null}
       {progressBar}
       {phase === "failed" ? (
-        <KPI.Footer className="flex flex-wrap items-center gap-2">
+        <KPI.Footer className="mb-0 flex flex-wrap items-center gap-2">
           <span className="type-small text-danger">{stateWords}</span>
           {onRetry ? (
             <Button
@@ -292,13 +297,22 @@ export function Kpi({
           ) : null}
         </KPI.Footer>
       ) : stateWords && phase !== "skeleton" && phase !== "blank" ? (
-        <KPI.Footer aria-hidden={interactive || undefined}>
+        <KPI.Footer aria-hidden={interactive || undefined} className="mb-0">
           <span className="type-small text-muted">{stateWords}</span>
         </KPI.Footer>
       ) : detail ? (
-        <KPI.Footer aria-hidden={interactive || undefined}>
-          <span className={clsx("type-small", tone ? TONE_TEXT[tone] : "text-muted")}>
-            {detail}
+        <KPI.Footer aria-hidden={interactive || undefined} className="mb-0">
+          <span
+            className={clsx(
+              "type-small flex items-start gap-1.5",
+              tone ? TONE_TEXT[tone] : "text-muted",
+            )}
+          >
+            {/* A warning or danger detail carries a mark too: colour is never the only signal. */}
+            {tone === "warning" || tone === "danger" ? (
+              <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            ) : null}
+            <span className="min-w-0">{detail}</span>
           </span>
         </KPI.Footer>
       ) : null}
@@ -306,11 +320,44 @@ export function Kpi({
   );
 }
 
-/*
- * KpiGroup: Tiles on one Pro KPIGroup surface, one size per row. Wide screens: one row with
- * dividers. Narrow screens: a two-column grid (the last odd tile spans both), never a
- * horizontal scroll. Keep it to 3–6 figures; the report behind has the rest.
+/**
+ * KpiGroup: Tiles on one Pro KPIGroup surface, one size per row. A group is one row with
+ * dividers once it is about 212px or more a tile wide (the least a figure and its label keep whole
+ * in; the dividers and the card's edge take a few px, so the steps below sit just under 216 a
+ * tile). Narrower it is a two-column grid (the last odd tile spans both), never a horizontal
+ * scroll. Keep it to two to five figures (board); the report behind has the rest.
+ *
+ * The width is the group's own (a container query), not the window's. Tailwind needs the classes
+ * written out, so the steps are a lookup table, not tokens.
  */
+const ROW_AT: Record<number, string> = {
+  2: "@min-[424px]:flex @min-[424px]:gap-0 @min-[424px]:divide-x @min-[424px]:divide-separator @min-[424px]:bg-surface",
+  3: "@min-[636px]:flex @min-[636px]:gap-0 @min-[636px]:divide-x @min-[636px]:divide-separator @min-[636px]:bg-surface",
+  4: "@min-[848px]:flex @min-[848px]:gap-0 @min-[848px]:divide-x @min-[848px]:divide-separator @min-[848px]:bg-surface",
+  5: "@min-[1056px]:flex @min-[1056px]:gap-0 @min-[1056px]:divide-x @min-[1056px]:divide-separator @min-[1056px]:bg-surface",
+  6: "@min-[1272px]:flex @min-[1272px]:gap-0 @min-[1272px]:divide-x @min-[1272px]:divide-separator @min-[1272px]:bg-surface",
+};
+const LAST_AUTO_AT: Record<number, string> = {
+  3: "@min-[636px]:[&>*:last-child]:col-auto",
+  5: "@min-[1056px]:[&>*:last-child]:col-auto",
+};
+
+/** Classes that place the group in its parent (spacing, flex and grid item, size): they go on the
+ *  container wrapper. Everything else (radius, border, shadow, surface) styles the group itself. */
+const PLACEMENT =
+  /^(-?m[trblxyse]?-|flex(-|$)|grow|shrink|basis-|w-|min-w-|max-w-|self-|justify-self-|col-|row-|order-|z-)/;
+
+/** Splits a caller's classes: placement for the wrapper, the rest for the KPIGroup surface. */
+function splitClasses(className?: string): { placement: string; surface: string } {
+  const placement: string[] = [];
+  const surface: string[] = [];
+  for (const token of (className ?? "").split(/\s+/).filter(Boolean)) {
+    const bare = token.slice(token.lastIndexOf(":") + 1).replace(/^!/, "");
+    (PLACEMENT.test(bare) ? placement : surface).push(token);
+  }
+  return { placement: placement.join(" "), surface: surface.join(" ") };
+}
+
 export function KpiGroup({
   label,
   children,
@@ -319,22 +366,37 @@ export function KpiGroup({
   /** The group's accessible name ("Academy KPIs"). */
   label: string;
   children: ReactNode;
+  /** Surface classes (radius, border, shadow) land on the group; placement classes (margin, flex,
+   *  width) land on its container wrapper. */
   className?: string;
 }) {
   const count = Children.toArray(children).filter(Boolean).length;
+  const rowAt = ROW_AT[Math.min(count, 6)] ?? "";
+  const { placement, surface } = splitClasses(className);
   return (
-    <KPIGroup
-      aria-label={label}
+    // The wrapper is the size container: it fills a block parent (w-full) and may shrink in a row.
+    <div
       className={clsx(
-        "grid grid-cols-2 gap-px bg-separator lg:flex lg:gap-0 lg:divide-x lg:divide-separator lg:bg-surface",
-        count % 2 === 1 && "[&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-auto",
-        count === 1 && "grid-cols-1",
-        className,
+        "@container min-w-0",
+        !/(^|\s)(w-|flex)/.test(placement) && "w-full",
+        placement,
       )}
-      role="group"
     >
-      {children}
-    </KPIGroup>
+      <KPIGroup
+        aria-label={label}
+        className={clsx(
+          "grid grid-cols-2 gap-px bg-separator",
+          rowAt,
+          count % 2 === 1 && "[&>*:last-child]:col-span-2",
+          count % 2 === 1 && (LAST_AUTO_AT[Math.min(count, 6)] ?? ""),
+          count === 1 && "grid-cols-1",
+          surface,
+        )}
+        role="group"
+      >
+        {children}
+      </KPIGroup>
+    </div>
   );
 }
 

@@ -56,7 +56,7 @@ export function athleteExportOf(
   /** Whose export it is: the academy's (`staff`, complete) or a member's own request. */
   kind: ViewerKind = "staff",
 ): AthleteDataExportWire {
-  const parts = viewerParts(b, athleteId, kind, v);
+  const parts = viewerParts(b, athleteId, kind, v, new Date(), true);
   return {
     generatedAt: new Date().toISOString(),
     // A cell holds only its own region's academies (ADR 0046), so this is the academy's region.

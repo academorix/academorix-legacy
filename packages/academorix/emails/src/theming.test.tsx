@@ -13,9 +13,9 @@ import {
 import { color } from "./tokens";
 
 /*
- * Spec 043, 4.3 / 4.4: academy mail takes the academy's band + keyline from the theme's email
- * palette; the signature footer is unchanged; without a palette the frame is the
- * Academorix night band and volt rule.
+ * Spec 043, 4.3 / 4.4: academy mail takes its colours from the theme's email palette (the button,
+ * links, soft tints and header bars; since 26 Nov the frame draws no band); the signature footer
+ * is unchanged; without a palette the frame keeps Academorix's volt bars and ink button.
  */
 const defs = {
   fonts: defineFonts({
@@ -27,22 +27,26 @@ const defs = {
 const base = EMAIL_TEMPLATES.announcement.PreviewProps as EmailTemplates["announcement"];
 
 describe("academy email palette", () => {
-  it("paints the band from the academy theme, keeps the Academorix signature", async () => {
+  it("paints the header bars from the academy theme, draws no band, keeps the signature", async () => {
     const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
     const palette = toEmailPalette(out, "oklch(0.145 0.006 125)")!;
     const html = (
       await renderEmail("announcement", { ...base, academy: { ...base.academy!, palette } })
     ).html.toLowerCase();
-    expect(html).toContain(palette.band);
-    // The band runs on down both sides of the card, in the same colour.
-    expect(html.split(`bgcolor="${palette.band}"`).length).toBeGreaterThan(3);
+    const link = brandOf(palette).link;
+    expect(html).toMatch(new RegExp(`class="ax-bars"[^>]*transparent [\\d.]+px, ${link} `));
+    // One surface: no ground in the academy's band colour.
+    expect(html).not.toContain(`bgcolor="${palette.band}"`);
     expect(html).toContain("sent for");
   });
 
-  it("without a palette the frame stays night + volt", async () => {
+  it("without a palette: volt bars, no night band, the ink button and its lime keyline", async () => {
     const html = (await renderEmail("announcement", base)).html.toLowerCase();
-    expect(html).toContain(`bgcolor="${color.night}"`);
-    expect(html).toContain(`background-color:${color.volt}`);
+    expect(html).not.toContain(`bgcolor="${color.night}"`);
+    expect(html).toMatch(new RegExp(`class="ax-bars"[^>]*transparent [\\d.]+px, ${color.volt} `));
+    expect(html).toContain(
+      `background-color:${color.ink};color:${color.chalk};border:2px solid ${color.volt}`,
+    );
   });
 });
 
@@ -102,7 +106,7 @@ describe("academy-branded email (#65)", () => {
   });
 
   it("ignores palette values that aren't plain hex", () => {
-    expect(brandOf({ ...palette, accent: "red;}</style><script>" }).accent).toBe(color.volt);
+    expect(brandOf({ ...palette, accent: "red;}</style><script>" }).accent).toBe(color.ink);
   });
 
   it("previews every branding email in the academy frame", async () => {

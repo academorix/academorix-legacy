@@ -95,7 +95,7 @@ interface PutValueRequest {
   /** The `rowVersion` the client last saw; a mismatch answers `aborted`. */
   expectedVersion?: number;
   /**
-   * Why — required (10–500 characters) for an operator write: the platform scope, or an
+   * Why — required (`ops.reason.*` length) for an operator write: the platform scope, or an
    * operator-only key. Kept with the history and the operator trail; ignored otherwise.
    */
   reason?: string;
@@ -156,7 +156,7 @@ interface ResetValueWithReasonRequest {
   scope: string;
   key: string;
   expectedVersion?: number;
-  /** As for PUT: required for an operator write (10–500 characters), kept in the history. */
+  /** As for PUT: required for an operator write (`ops.reason.*` length), kept in the history. */
   reason?: string;
 }
 

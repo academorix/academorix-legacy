@@ -11,7 +11,7 @@ import { AI_PLATFORM_OFF } from "./api";
 import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
 import { getOrm } from "./orm";
-import { WEB_FETCH_TOOL_ID, WEB_OFF, WEB_SEARCH_TOOL_ID } from "./step-call";
+import { TURN_BUDGET_SPENT, WEB_FETCH_TOOL_ID, WEB_OFF, WEB_SEARCH_TOOL_ID } from "./step-call";
 
 /*
  * ai.step's web mode (docs/plans/ai-assistant-phases-2026-11-11.md item 11), through the real
@@ -232,6 +232,79 @@ describe("ai.step question budget (C17)", () => {
       "steps must come in order",
     );
     expect(llm.stepCalls()).toHaveLength(2);
+  });
+
+  /** Metered rows of one question, as if earlier steps ran (step 0 = the classifier side task). */
+  async function meteredSteps(
+    turnId: string,
+    rows: { step: number; provider: string; inputTokens: number; outputTokens: number }[],
+  ) {
+    await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+      for (const r of rows)
+        em.create(AiUsageRow, {
+          id: newPublicId("aiCall"),
+          tenantId,
+          userId: coach.userID,
+          capability: r.step === 0 ? "assistant.classify" : "assistant.chat",
+          provider: r.provider,
+          model: "test-steps",
+          inputTokens: r.inputTokens,
+          outputTokens: r.outputTokens,
+          redactions: 0,
+          contextRecords: 0,
+          outcome: "ok",
+          createdAt: new Date(),
+          turnId,
+          step: r.step,
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+          serverToolUses: 0,
+        });
+      await em.flush();
+    });
+  }
+
+  // ACA-2435: the real `ai_usage` query, step-0 rows next to the loop's, through ai.step.
+  const staging = (provider: string) => [
+    { step: 0, provider, inputTokens: 120, outputTokens: 2 },
+    { step: 1, provider, inputTokens: 29_700, outputTokens: 200 },
+    { step: 2, provider, inputTokens: 29_750, outputTokens: 200 },
+    { step: 3, provider, inputTokens: 29_800, outputTokens: 200 },
+  ];
+
+  it("a provider with no prompt cache: the re-sent prompt counts at a tenth, step 4 runs", async () => {
+    const id = turn();
+    await meteredSteps(id, staging("bedrock"));
+    llm.scriptSteps([{ text: "four" }]);
+    expect((await step({ prompt: question(), turnId: id, stepsUsed: 3 })).text).toBe("four");
+  });
+
+  it("a provider with a cache that read none: every token counts, step 4 is refused", async () => {
+    const id = turn();
+    await meteredSteps(id, staging("anthropic"));
+    llm.scriptSteps([{ text: "should not run" }]);
+    expect((await step({ prompt: question(), turnId: id, stepsUsed: 3 })).error).toBe(
+      TURN_BUDGET_SPENT,
+    );
+    expect(llm.stepCalls()).toHaveLength(0);
+  });
+
+  it("the hard ceiling stops a constant prompt with no cache at 3x the cap", async () => {
+    const id = turn();
+    await meteredSteps(
+      id,
+      [1, 2, 3, 4, 5].map((s) => ({
+        step: s,
+        provider: "bedrock",
+        inputTokens: 40_000,
+        outputTokens: 200,
+      })),
+    );
+    llm.scriptSteps([{ text: "should not run" }]);
+    expect((await step({ prompt: question(), turnId: id, stepsUsed: 5 })).error).toBe(
+      TURN_BUDGET_SPENT,
+    );
+    expect(llm.stepCalls()).toHaveLength(0);
   });
 });
 

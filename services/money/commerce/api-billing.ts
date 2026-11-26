@@ -10,7 +10,7 @@ import {
   type ManualPaymentMethod,
   type PayerMembershipAction,
 } from "@academorix/domain";
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -41,6 +41,8 @@ import {
   type Plan,
 } from "./entities";
 import { resolveIssuer } from "./issuer";
+import { assertMayRaiseInvoice } from "./raise-while-paused";
+import { billingPausedFor, canDecideInvoice } from "./invoice-flags";
 import { regionalPlanPrice } from "./region-price";
 import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
@@ -906,10 +908,12 @@ async function adminRows(
 }
 
 async function enrich(
+  a: Caller,
   rows: readonly Invoice[],
   wires: readonly InvoiceWire[],
   labels: Map<string, string>,
 ): Promise<AdminInvoiceRowWire[]> {
+  const paused = billingPausedFor(a);
   const names = await loadNames(
     rows.map((i) => i.athleteId),
     rows.map((i) => i.payerUserId),
@@ -923,6 +927,11 @@ async function enrich(
     notes: inv.notes ?? null,
     voidReason: inv.voidReason ?? null,
     remindedAt: inv.remindedAt ? inv.remindedAt.toISOString() : null,
+    // `labels` holds the academy's walk-in payer and only that (payerLabels).
+    walkIn: labels.has(inv.payerUserId),
+    // The server's answers (CN-21, ACA-673): never worked out from a role on the client.
+    canDecide: canDecideInvoice(a, inv.scopePath),
+    billingPaused: paused,
   }));
 }
 
@@ -933,13 +942,17 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
     const rows = await em.find(InvoiceRow, { id: { $in: [...ids] as never[] } });
     return { rows, ...(await adminRows(em, rows, vat)) };
   });
-  return enrich(got.rows, got.wires, got.labels);
+  return enrich(a, got.rows, got.wires, got.labels);
 }
 
 /**
  * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
  * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
- * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
+ * walk-in payment (spec 054 B4), never the academy's walk-in payer's (other customers' sales).
+ * Every row is checked at its OWN scope: `finance.manage` there, or the desk there for a payer that
+ * is not the walk-in payer. A grant elsewhere never opens a row (finance at one branch plus a coach
+ * or desk grant at another lists nothing of the other branch's beyond what that grant allows).
+ * Each row carries `walkIn`, `canDecide` and `billingPaused` (CN-21).
  */
 export const adminInvoices = api(
   {
@@ -955,9 +968,8 @@ export const adminInvoices = api(
   }): Promise<{ invoices: AdminInvoiceRowWire[] }> =>
     guard(async () => {
       const a = me();
-      const finance = holds(a, "finance.manage");
-      if (!finance && !(req.payerUserId && holds(a, "payments.record_desk")))
-        staff(a, "finance.manage");
+      const desk = Boolean(req.payerUserId) && holds(a, "payments.record_desk");
+      if (!holds(a, "finance.manage") && !desk) staff(a, "finance.manage");
       // Review L2: the VAT-included setting once, before the read (not per invoice).
       const vat = await vatIncludedSetting(a.tenantID);
       const got = await readScoped(a, async (em) => {
@@ -968,13 +980,60 @@ export const adminInvoices = api(
           orderBy: { issuedOn: "desc", number: "desc" },
           limit: 200,
         });
-        // The desk sees only invoices under scopes where it may take a payment.
-        const rows = finance
-          ? found
-          : found.filter((r) => holds(a, "payments.record_desk", r.scopePath));
+        // Each row at its own scope (CN-21, ACA-673): `finance.manage` there sees it (walk-in
+        // sales flagged). Otherwise the desk sees it only under a scope where it may take a
+        // payment, and never the academy's walk-in payer's: every walk-in sale shares that one
+        // synthetic payer, so "its" invoices are other customers' sales. A walk-in sale is settled
+        // at the desk when it is made, and the desk reads one by its own id (`adminInvoice`).
+        const walkIn = await walkInPayerOf(em);
+        const rows = found.filter(
+          (r) =>
+            holds(a, "finance.manage", r.scopePath) ||
+            (desk && r.payerUserId !== walkIn && holds(a, "payments.record_desk", r.scopePath)),
+        );
         return { rows, ...(await adminRows(em, rows, vat)) };
       });
-      return { invoices: await enrich(got.rows, got.wires, got.labels) };
+      return { invoices: await enrich(a, got.rows, got.wires, got.labels) };
+    }),
+);
+
+/**
+ * `GET /commerce/admin/invoices/:id` — ONE invoice as the console's invoice list shows it (the
+ * per-invoice route the full records screens read instead of filtering a 200-row list; backlog
+ * CN-21b). The same gate as the list: `finance.manage`, or the desk (`payments.record_desk`) for an
+ * invoice under a scope where it may take a payment. An invoice outside the caller's granted
+ * scopes, or an id that is not one, answers `not_found` (never a hint that it exists).
+ */
+export const adminInvoice = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/invoices/:id",
+    tags: ["read-only-exempt"],
+  },
+  async ({ id }: { id: string }): Promise<AdminInvoiceRowWire> =>
+    guard(async () => {
+      const a = me();
+      if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
+        staff(a, "finance.manage");
+      if (!tryFromPublicId("invoice", id))
+        throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+      // The invoice's own scope decides, for finance as for the desk (finance at one branch plus
+      // another grant at a second never opens the second branch's invoice); the read itself is
+      // limited to the caller's granted scopes.
+      const inv = await readScoped(a, (em) => em.findOne(InvoiceRow, { id: id as never }));
+      if (
+        !inv ||
+        !(
+          holds(a, "finance.manage", inv.scopePath) ||
+          holds(a, "payments.record_desk", inv.scopePath)
+        )
+      )
+        throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+      const [row] = await adminInvoiceRows(a, [id]);
+      if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");
+      return row;
     }),
 );
 
@@ -989,19 +1048,24 @@ interface IssueInvoiceRequest extends Idem {
   notes?: string | null;
 }
 
-/** `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger. */
+/**
+ * `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger.
+ * Tagged `read-only-exempt` so the guard lets the call in; `assertMayRaiseInvoice` refuses what the
+ * guard refused before unless the academy turned on `commerce.invoices.raiseWhilePaused` (ACA-1100).
+ */
 export const issueOneOffInvoice = api(
   {
     expose: true,
     auth: true,
     method: "POST",
     path: "/commerce/admin/invoices",
-    tags: ["financial"],
+    tags: ["financial", "read-only-exempt"],
   },
   async (req: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
+      await assertMayRaiseInvoice(a);
       fromPublicId("athlete", req.athleteId);
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       const description = req.description?.trim() ?? "";
@@ -1387,6 +1451,8 @@ export interface PayerOptionWire {
  * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
  * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
  * `q` narrows by payer name, email or child name (case-insensitive); `limit` caps the list (≤ 500).
+ * `ids` (comma-separated user ids, at most 100) narrows to those payers only, so a screen that already holds a few
+ * payer ids asks for exactly them instead of paging the whole list; an id that is not a payer here is left out.
  * shortcut: no cursor and no phone match (commerce holds no phones; the desk finds a payer by
  * phone through `/front-desk/walk-in`) — page with a cursor if an academy outgrows 500 payers.
  */
@@ -1395,12 +1461,24 @@ export const adminPayers = api(
   async (req: {
     q?: Query<"q">;
     limit?: Query<number, "limit">;
+    ids?: Query<string, "ids">;
   }): Promise<{ payers: PayerOptionWire[] }> =>
     guard(async () => {
-      const needle = (req.q ?? "").trim().toLowerCase();
-      const limit = Math.min(Math.max(Math.trunc(Number(req.limit ?? 500)) || 500, 1), 500);
       const a = me();
       staff(a, "orders.manage");
+      const needle = (req.q ?? "").trim().toLowerCase();
+      // After the permission check: a caller without `orders.manage` gets the refusal, never an id error.
+      const only = req.ids
+        ? new Set(
+            req.ids
+              .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean)
+              .slice(0, 100),
+          )
+        : null;
+      for (const id of only ?? []) fromPublicId("user", id);
+      const limit = Math.min(Math.max(Math.trunc(Number(req.limit ?? 500)) || 500, 1), 500);
       const got = await read(a, async (em) => {
         const s = await loadSettings(em);
         const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -1423,7 +1501,7 @@ export const adminPayers = api(
       const byPayer = new Map<string, Set<string>>();
       for (const r of got.rows) {
         const payer = toPublicId("user", r.payer);
-        if (payer === got.walkIn) continue;
+        if (payer === got.walkIn || (only && !only.has(payer))) continue;
         const kids = byPayer.get(payer) ?? new Set<string>();
         if (r.athlete) kids.add(toPublicId("athlete", r.athlete));
         byPayer.set(payer, kids);

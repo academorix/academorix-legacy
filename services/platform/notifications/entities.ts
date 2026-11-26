@@ -57,6 +57,8 @@ export const DeliveryRow = defineEntity({
     lastError: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
+    /** Set (committed) right before the provider is called for a safeguarding notice; null = never called. */
+    providerCallAt: tsNull(),
     // SMS (spec 048): provider, account model, billable units, sha256 of the number sent to.
     provider: p.text().nullable(),
     accountModel: p.text().nullable(),
@@ -139,6 +141,8 @@ export const BackgroundJobRow = defineEntity({
     dedupeKey: p.text().nullable(),
     /** V3: the scope a job of this kind holds exclusively while running. */
     lockKey: p.text().nullable(),
+    /** A hash of the caller and the client's idempotency key: the same key is the same job. */
+    idempotencyKey: p.text().nullable(),
   },
 });
 

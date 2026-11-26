@@ -9,6 +9,8 @@ import { describe, expect, it } from "vitest";
 import { ACADEMORIX_BRAND, brandOf, FORCED_DARK_CONTRAST, TEXT_CONTRAST } from "./components/brand";
 import { contrast, forcedDark, textOn } from "./components/contrast";
 import { CHIP, DARK_HOOK } from "./components/dark-mode";
+import { FRAME, FRAME_BREAKPOINT, FRAME_PAD, TITLE_SIZE } from "./components/frame";
+import { ACADEMORIX_ICON } from "./components/layout";
 import { initialsOf } from "./components/parts";
 import {
   EMAIL_TEMPLATES,
@@ -170,7 +172,7 @@ function audit(html: string): string[] {
     );
   }
   // Every hook in use is known to the dark scheme, or is a locked image ground or the bars.
-  const unstyled = new Set<string>([h.tile, h.headerLocked, h.bars]);
+  const unstyled = new Set<string>([h.tile, h.bars]);
   for (const c of new Set(els.flatMap((e) => e.classes)))
     need(!c.startsWith("ax-") || scheme.has(c) || unstyled.has(c), `hook .${c} has no dark rule`);
   // Outlook.com and the Outlook apps get the same scheme through their own markers.
@@ -186,23 +188,49 @@ function audit(html: string): string[] {
   for (const e of els) {
     const image = e.style["background-image"] ?? "";
     if (!/gradient/.test(image)) continue;
-    // The bars are texture: a translucent stripe that lets the band's own colour through.
-    if (e.classes.includes(h.bars)) need(/transparent/.test(image), "the bars hide the band");
-    else
-      need(
-        e.classes.includes(h.tile) || e.classes.includes(h.headerLocked),
-        `<${e.tag}> locks its ground but is not an image tile`,
-      );
+    // The bars are texture: a stripe with the surface showing round it.
+    if (e.classes.includes(h.bars)) need(/transparent/.test(image), "the bars fill their box");
+    else need(e.classes.includes(h.tile), `<${e.tag}> locks its ground but is not an image tile`);
   }
-  // The overlap is built from table cells: no client is asked for a negative margin.
   need(!/margin[a-z-]*:\s*-/.test(html), "a negative margin is back");
-  // Nothing is fetched but the logo and, on Academorix's band, the wordmark.
+  // Nothing is fetched but the academy's logo or Academorix's app icon.
   need(!/<img[^>]*bars/.test(html), "the bars are an image");
-  if (withHook(els, h.headerLocked).length)
+
+  // One surface (docs/standards/ui.md 5g.12 "Email"): no band, no card on a band, no inset box.
+  need(!/ax-header|ax-card/.test(html), "a header band or an inner card is back");
+  need(withHook(els, h.sheet).length === 1, "more than one sheet");
+  // No dark block in the light scheme: a client that recolours mail turns it light (the Zoho
+  // report, 26 Nov). Only the button (ink, or the academy's shade) and an image's tile may be dark.
+  for (const e of els) {
+    const ground = hexOf(e.style["background-color"]) ?? e.bgcolor?.toLowerCase() ?? null;
+    if (!ground || e.classes.includes(h.cta) || e.classes.includes(h.tile)) continue;
     need(
-      withHook(els, h.headerText).every((t) => t.tag === "img"),
-      "text on the locked band",
+      contrast(ground, "#000000") >= 10,
+      `<${e.tag} class="${e.classes.join(" ")}"> is a dark block (${ground}) in the light scheme`,
     );
+  }
+  // The phone layout is the inline default: edge to edge, no gutter, corners or hairline round
+  // the sheet; the desktop card comes from the media query, before the dark scheme.
+  for (const e of [...withHook(els, h.page), ...withHook(els, h.sheet)]) {
+    need(!e.style.border && !e.style["border-radius"], "the phone layout has a card");
+    need(!e.style.padding || /^0(px)?$/.test(e.style.padding), "the phone layout has a gutter");
+  }
+  for (const e of withHook(els, FRAME.pad))
+    need(
+      new RegExp(`^\\d+px ${FRAME_PAD.phone}px \\d+px$`).test(e.style.padding ?? ""),
+      `a row of the sheet is not padded ${FRAME_PAD.phone} px on a phone`,
+    );
+  const desktop = html.indexOf(`@media only screen and (min-width: ${FRAME_BREAKPOINT}px)`);
+  need(desktop > 0, "no desktop card");
+  need(desktop < html.indexOf("@media (prefers-color-scheme: dark)"), "the card wins over dark");
+  need(html.includes('<meta name="viewport" content="width=device-width'), "viewport meta");
+  for (const e of els.filter((x) => x.tag === "h1")) {
+    need(e.classes.includes(FRAME.title), "a heading without the phone size");
+    need(e.style["font-size"] === `${TITLE_SIZE.phone.size}px`, "the phone heading size");
+  }
+  // The header is one compact row: a mark no taller than 40 px.
+  for (const e of els.filter((x) => x.tag === "img"))
+    need(Number.parseInt(e.style.height ?? "40", 10) <= 40, "a mark taller than 40 px");
 
   // A brand ground and the text on it, in the three situations.
   const pair = (what: string, ground: string | null, text: string | null, derived = true) => {
@@ -225,18 +253,20 @@ function audit(html: string): string[] {
     atLeast(contrast(text, ground), TEXT_CONTRAST, `${what}, dark`);
   };
 
-  const band = withHook(els, h.header)[0];
-  if (band) {
-    for (const t of withHook(els, h.headerText))
-      pair("academy name on the band", hexOf(band.style["background-color"]), hexOf(t.style.color));
-    darkPair("academy name on the band", h.header, h.headerText);
-  }
   for (const b of withHook(els, h.cta)) {
     const fill = hexOf(b.style["background-color"]);
-    // The Academorix volt button keeps the brand kit's graphite label.
-    const volt = fill === color.volt;
-    if (volt) atLeast(contrast(hexOf(b.style.color)!, fill!), TEXT_CONTRAST, "volt button label");
-    else pair("button label", fill, hexOf(b.style.color));
+    // The Academorix button: ink with the brand kit's white (chalk) label, AA in light and after
+    // a forced dark mode too (ACA-2432: a lime fill was washed out there).
+    const own = fill === ACADEMORIX_BRAND.accent;
+    const label = hexOf(b.style.color)!;
+    if (own) {
+      atLeast(contrast(label, fill!), TEXT_CONTRAST, "Academorix button label");
+      atLeast(
+        contrast(forcedDark(label), forcedDark(fill!)),
+        TEXT_CONTRAST,
+        "Academorix button label, forced dark (model)",
+      );
+    } else pair("button label", fill, label);
     darkPair("button label", h.cta, h.cta);
   }
 
@@ -248,11 +278,14 @@ function audit(html: string): string[] {
       const c = hexOf(e.style.color);
       if (!c) continue; // a hairline cell that also carries a text hook
       for (const g of lightGrounds) atLeast(contrast(c, g), TEXT_CONTRAST, `.${hook} on ${g}`);
-      if (hook === h.link)
+      // The header name, the copy, the footer and the links all sit on the one surface: they
+      // must survive a client's own lightness flip with it (the forced-dark model). Copy also
+      // sits on the note box; links are held to the surface (`linkColors`).
+      for (const g of hook === h.link ? [color.surface] : lightGrounds)
         atLeast(
-          contrast(forcedDark(c), forcedDark(color.surface)),
+          contrast(forcedDark(c), forcedDark(g)),
           FORCED_DARK_CONTRAST,
-          "link, forced dark (model)",
+          `.${hook} on ${g}, forced dark (model)`,
         );
     }
     const d = hexOf(scheme.get(hook)?.color);
@@ -341,8 +374,9 @@ describe("the brand derivation", () => {
   it("without a palette, or with values that are not plain hex, stays Academorix", () => {
     expect(brandOf(null)).toBe(ACADEMORIX_BRAND);
     const junk = brandOf({ ...hostile("#16a34a"), accent: "red;}</style><script>" });
-    expect(junk.accent).toBe(color.volt);
-    expect(junk.accentForeground).toBe(color.graphite);
+    expect(junk.accent).toBe(ACADEMORIX_BRAND.accent);
+    expect(junk.accentForeground).toBe(ACADEMORIX_BRAND.accentForeground);
+    expect(junk.accentBorder).toBe(color.volt);
   });
 });
 
@@ -366,29 +400,51 @@ describe("images keep a ground no client can recolour", () => {
     );
   });
 
-  it("the Academorix wordmark's band is locked night in both schemes", async () => {
-    const { html } = await render("reset-password", null);
-    expect(html).toContain(`class="${DARK_HOOK.headerLocked}"`);
-    expect(html).toContain(`linear-gradient(${color.night}, ${color.night})`);
+  it("the Academorix mark is the app icon, an opaque image on no ground of its own", async () => {
+    for (const locale of ["en", "ar"] as const) {
+      const { html } = await render("reset-password", null, locale);
+      const icon = new RegExp(`<img[^>]*src="${ACADEMORIX_ICON}"[^>]*>`).exec(html)?.[0] ?? "";
+      expect(icon).toContain('width="40"');
+      expect(icon).not.toMatch(/background/);
+      // No band: nothing night is drawn behind it, locked or not.
+      expect(html).not.toContain(`linear-gradient(${color.night}, ${color.night})`);
+      expect(html).not.toMatch(new RegExp(`background-color:${color.night}`));
+    }
   });
 });
 
 describe("the design", () => {
   const purple = hostile("#7c3aed");
 
-  it("the card rises into the band without a negative margin, on a plain band both sides", async () => {
-    const { html } = await render("staff-invite", purple);
-    const band = brandOf(purple).band;
-    // Band, then a row whose two side cells are band and whose middle holds the card's top strip.
-    expect(html).toMatch(
-      new RegExp(
-        `<td bgcolor="${band}" class="${DARK_HOOK.header}"[^>]*>[^<]*</td>\\s*<td bgcolor="${band}" class="${DARK_HOOK.header}"[^>]*>\\s*<div class="${DARK_HOOK.card}"`,
-      ),
-    );
-    expect(html).not.toMatch(/margin[a-z-]*:\s*-/);
+  it("one surface holds the header, the message and the footer", async () => {
+    for (const palette of [purple, null]) {
+      const { html } = await render(palette ? "staff-invite" : "operator-sign-in", palette);
+      const surface = html.indexOf(`class="${DARK_HOOK.sheet} ${FRAME.sheet}"`);
+      const bars = html.indexOf(`class="${DARK_HOOK.bars}"`);
+      const heading = html.indexOf("<h1");
+      const footer = html.indexOf(`class="${DARK_HOOK.rule} ${FRAME.pad}"`);
+      expect(surface).toBeGreaterThan(0);
+      expect(surface < bars && bars < heading && heading < footer).toBe(true);
+      // The footer's hairline is the only line between the parts; no second sheet or card.
+      expect(html.split(`class="${DARK_HOOK.sheet}`)).toHaveLength(2);
+      expect(html).not.toMatch(/margin[a-z-]*:\s*-/);
+    }
   });
 
-  it("the bars are CSS, lean forward and mirror for Arabic", async () => {
+  it("on a desktop it is one centred card; on a phone the same surface runs edge to edge", async () => {
+    const { html } = await render("staff-invite", purple);
+    const css = /<style>(:root[\s\S]*?)<\/style>/.exec(html)![1]!;
+    const card = css.slice(0, css.indexOf("@media (prefers-color-scheme: dark)"));
+    expect(card).toContain(`.${FRAME.sheet} { border: 1px solid ${color.border} !important;`);
+    expect(card).toContain(`.${FRAME.page} { padding: 32px 16px !important; }`);
+    expect(card).toContain(`.${FRAME.title} { font-size: ${TITLE_SIZE.desktop.size}px !important;`);
+    expect(html).toMatch(/max-width:600px/);
+    // The page ground under a phone is the surface; paper only round the desktop card.
+    expect(css).toContain(`body { background-color: ${color.surface}; }`);
+    expect(card).toContain(`body, .${FRAME.page} { background-color: ${color.paper} !important; }`);
+  });
+
+  it("the bars are CSS in the sender's colour, lean forward and mirror for Arabic", async () => {
     const en = (await render("staff-invite", purple)).html;
     const ar = (await render("staff-invite", purple, "ar")).html;
     const bars = (html: string) => html.match(new RegExp(`class="${DARK_HOOK.bars}"`, "g"));
@@ -396,20 +452,40 @@ describe("the design", () => {
     expect(bars(ar)).toHaveLength(4);
     expect(en).toContain("linear-gradient(102deg, transparent");
     expect(ar).toContain("linear-gradient(78deg, transparent");
-    // White bars on a dark band, dark bars on a light one, volt on Academorix's night.
-    expect(en).toContain("rgba(255, 255, 255, 0.2)");
-    expect((await render("staff-invite", hostile("#f7f7f2"))).html).toContain(
-      "rgba(0, 0, 0, 0.14)",
+    // The academy's link shade (it reads on white), volt for Academorix.
+    expect(en).toContain(`${brandOf(purple).link} `);
+    expect((await render("reset-password", null)).html).toMatch(
+      new RegExp(`transparent [\\d.]+px, ${color.volt} `),
     );
-    expect((await render("reset-password", null)).html).toContain("rgba(181, 255, 86, 0.32)");
   });
 
-  it("the band carries the crest, the name and a second line only when there is one", async () => {
-    const without = (await render("staff-invite", purple)).html;
-    expect(without.match(new RegExp(`class="${DARK_HOOK.headerText}"`, "g"))).toHaveLength(1);
-    const withLine = (await render("staff-invite", purple, "en", "Dubai")).html;
-    expect(withLine.match(new RegExp(`class="${DARK_HOOK.headerText}"`, "g"))).toHaveLength(2);
+  it("the header carries the crest, the name and a second line only when there is one", async () => {
+    const header = (html: string) =>
+      html.slice(html.indexOf(`class="${DARK_HOOK.sheet}`), html.indexOf("<h1"));
+    const without = header((await render("staff-invite", purple)).html);
+    expect(without).toContain(">Elite Sports Academy</p>");
+    expect(without).toContain(`class="${DARK_HOOK.tile}"`);
+    expect(without.match(/<p /g)).toHaveLength(2); // the name, then the kicker
+    const withLine = header((await render("staff-invite", purple, "en", "Dubai")).html);
     expect(withLine).toContain(">Dubai</p>");
+    expect(withLine.match(/<p /g)).toHaveLength(3);
+    // Academorix's own header: the app icon and the name.
+    const own = header((await render("operator-sign-in", null)).html);
+    expect(own).toContain(ACADEMORIX_ICON);
+    expect(own).toContain(">Academorix</p>");
+  });
+
+  it("the button fallback is one small line: the host and path, not the button again", async () => {
+    for (const locale of ["en", "ar", "ru"] as const) {
+      const { html } = await renderEmail("operator-sign-in", {
+        url: "https://ops.academorix.com/sign-in/link#t=secret",
+        code: "123456",
+        locale,
+      });
+      expect(html).toMatch(/dir="ltr"[^>]*>ops\.academorix\.com\/sign-in\/link<\/a>/);
+      expect(html).not.toContain(">https://");
+      expect(html).not.toMatch(/>[^<]*t=secret/);
+    }
   });
 
   it("the signature is one line: the academy, then Academorix as its mark", async () => {
@@ -486,8 +562,8 @@ describe("the design", () => {
 // --- The review sheet ------------------------------------------------------------------------
 
 const SHEET = fileURLToPath(new URL("../docs/generated/email-schemes.html", import.meta.url));
-/** From the sheet to the wordmarks the landing serves (so the sheet works offline). */
-const LOCAL_ASSETS = "../../../../../apps/web/public/brand/email";
+/** From the sheet to the images the landing serves (so the sheet works offline). */
+const LOCAL_PUBLIC = "../../../../../apps/web/public";
 
 const defs = {
   fonts: defineFonts({
@@ -517,10 +593,10 @@ async function sheet(): Promise<string> {
     docs.push({
       template: locale === "ar" ? `${name} (Arabic)` : name,
       brand,
-      // A sample second line in the band, to show the slot (no service fills it yet).
-      html: (
-        await render(name, palette, locale, locale === "ar" ? "دبي" : "Dubai")
-      ).html.replaceAll("https://academorix.com/brand/email", LOCAL_ASSETS),
+      // A sample second line in the header, to show the slot (no service fills it yet).
+      html: (await render(name, palette, locale, locale === "ar" ? "دبي" : "Dubai")).html
+        .replaceAll("https://academorix.com/brand/email", `${LOCAL_PUBLIC}/brand/email`)
+        .replaceAll(ACADEMORIX_ICON, `${LOCAL_PUBLIC}/apple-touch-icon.png`),
     });
   for (const name of names) {
     if (takesAcademy(name)) for (const [label, palette] of brands) await add(name, label, palette);
@@ -544,9 +620,9 @@ h2{margin:0;padding:20px 32px 8px;font-size:16px}
 h2 small{font-weight:400;opacity:.7;margin-inline-start:8px}
 p{margin:0 0 8px}
 .row{display:flex;gap:16px;padding:0 32px 24px;overflow-x:auto}
-figure{margin:0;flex:0 0 620px}
+figure{margin:0;flex:0 0 auto}
 figcaption{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:0 0 6px;opacity:.75}
-iframe{display:block;width:620px;height:640px;border:1px solid #c9ccc4;border-radius:6px;background:#fff}
+iframe{display:block;height:640px;border:1px solid #c9ccc4;border-radius:6px;background:#fff}
 </style>
 </head>
 <body>
@@ -554,6 +630,7 @@ iframe{display:block;width:620px;height:640px;border:1px solid #c9ccc4;border-ra
 <h1>Academorix emails in light and dark</h1>
 <p>Generated from <code>@academorix/emails</code> by <code>src/schemes.test.tsx</code>. Do not edit by hand. Regenerate with <code>UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/schemes.test.tsx</code>.</p>
 <p>Every template with its sample data. Academy templates are shown for two academy colours (purple is the palette the theming package gives a #7C3AED academy; gold is the raw colour, to show a light brand colour), Academorix's own mail in Academorix's colours, and the three account mails that take either frame in both.</p>
+<p><strong>Phone</strong> is the light scheme at 375 px: one surface edge to edge, the layout every client gets without media queries. The other columns are 620 px wide, where the message is one centred card.</p>
 <p><strong>Light</strong> and <strong>Dark</strong> are the two schemes the email declares, as a client that honours them shows them. <strong>Forced dark (simulation)</strong> is the light scheme after a model of a client that recolours an email itself: it flips the lightness of every colour and leaves images and locked image tiles alone. It is a simulation in this browser, not a rendering by Gmail, Outlook, Zoho or any other client; see docs/EMAILS.md for what has not been tested in a real client.</p>
 </header>
 <main id="sheet"></main>
@@ -575,12 +652,15 @@ function flip(hex) {
 const flipColours = (s) => s.replace(/#[0-9a-fA-F]{6}\\b/g, flip);
 const DARK = "@media (prefers-color-scheme: dark)";
 const variants = {
+  "Phone, light": (html) => html.replace(DARK, "@media not all"),
   "Light": (html) => html.replace(DARK, "@media not all"),
   "Dark": (html) => html.replace(DARK, "@media all"),
   "Forced dark (simulation)": (html) =>
     html
       .replace(DARK, "@media not all")
       .replace(/body \\{ background-color: (#[0-9a-f]{6})/, (m, c) => m.replace(c, flip(c)))
+      // The desktop card's paper ground and hairline are colours too: the client flips them.
+      .replace(/@media only screen[^{]*\\{[\\s\\S]*?\\n\\}/, flipColours)
       .replace(/ (style|bgcolor)="([^"]*)"/g, (m, attr, value) =>
         " " + attr + '="' + value.split(/(background-image:[^;]*)/).map((part, i) => (i % 2 ? part : flipColours(part))).join("") + '"'),
 };
@@ -612,6 +692,7 @@ for (const doc of docs) {
     caption.textContent = label;
     const frame = document.createElement("iframe");
     frame.title = doc.template + ", " + doc.brand + ", " + label;
+    frame.style.width = label.startsWith("Phone") ? "375px" : "620px";
     frame.setAttribute("sandbox", "allow-same-origin");
     pending.set(frame, make(doc.html));
     io.observe(frame);

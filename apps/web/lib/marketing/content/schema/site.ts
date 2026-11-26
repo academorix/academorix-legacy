@@ -50,10 +50,13 @@ export interface SeoDefaults {
 
 /** The registered company behind the brand (Organization JSON-LD `legalName`, seat and parent). */
 export interface LegalEntityCopy {
-  /** The company's legal name, e.g. "Figentra Technologies FZ-LLC". */
-  legalName: string;
-  /** City of the seat, e.g. "Ras Al Khaimah". */
-  addressLocality: string;
+  /**
+   * Not read (ACA-2173): the legal name comes from `COMPANY_FACTS.legalName` in code only. An older
+   * dataset may still carry a value here; it is ignored everywhere.
+   */
+  legalName?: string;
+  /** City of the seat; left out while the registered address is not known (ACA-2113). */
+  addressLocality?: string;
   /** ISO 3166-1 alpha-2 code of the seat's country, e.g. "AE". */
   addressCountry: string;
 }
@@ -63,7 +66,7 @@ export interface FooterCopy {
   motto: string;
   /** `{year}` is filled in. */
   copyright: string;
-  /** Small print under the copyright: the operating company, its licence and registered address. */
+  /** Small print under the copyright: the operating company (its licence and address only once known). */
   legalNotice: string;
 }
 
@@ -93,14 +96,18 @@ export interface ChromeCopy {
 export interface PreferencesCopy {
   /** Visible heading of the language picker's panel and its accessible name. */
   languageLabel: string;
-  /** `{language}`: the accessible name of the language control, e.g. "Language: English". */
+  /** `{language}`: the language control's accessible name, e.g. "Language: English". */
   languageCurrent: string;
-  /** The search field of the language list (placeholder and accessible name). */
+  /** The language list's search field (placeholder and accessible name). */
   languageSearch: string;
-  /** `{query}`: the language list's empty search. */
+  /** The language list when a search finds nothing. */
   languageNoMatches: string;
-  /** The line beside the Beta chip in the language list (ui.md "Picker"). */
-  languageBetaNote: string;
+  /** Group label: the current and the browser's languages ("Suggested"). */
+  languageSuggested: string;
+  /** Group label: every language ("All languages"). */
+  languageAll: string;
+  /** What a screen reader adds to the current language's row ("selected"). */
+  languageSelected: string;
   /** Visible heading of the currency picker's panel and its accessible name. */
   currencyLabel: string;
   /** `id` = ISO 4217 code the pricing tables carry (`PricingCurrency`); `label` = its name. */

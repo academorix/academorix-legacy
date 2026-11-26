@@ -1,8 +1,9 @@
 /*
  * R1-63 — the plain-words model for plans, booking policies, promotions and freezes. Pure: it
  * turns what the server returned into sentence keys + parameters (the screens translate them),
- * and does the date arithmetic the freeze review needs. It never invents a number: every figure
- * in a sentence comes from the record it was given.
+ * and does the date arithmetic the freeze review needs. It never invents a number or a rule: every
+ * figure and limit in a sentence comes from the record it was given, and what the record does not
+ * say is left out rather than worded as "anyone" (CN-18b, ACA-1073).
  */
 
 export type SentenceParams = Record<string, string | number>;
@@ -213,11 +214,17 @@ export interface DiscountLike {
   active: boolean;
   /** Weekdays a pay-as-you-go session must fall on (0 Sunday … 6 Saturday); none = any day. */
   weekdays?: readonly number[];
-  /** The offer limits who may use it in other ways too (programmes, places, ages, coaches, venues). */
-  moreRules?: boolean;
+  /**
+   * The offer limits who may use it in other ways too (programmes, places, ages, coaches, venues).
+   * `null` or missing = the record did not say (never worded as "anyone").
+   */
+  moreRules?: boolean | null;
 }
 
-/** Whether an offer's eligibility limits who may use it beyond the weekdays (X9 "more rules apply"). */
+/**
+ * Whether an offer's eligibility limits who may use it beyond the weekdays (X9 "more rules apply").
+ * `null` when the record carries no eligibility, so the caller can tell "no limits" from "unknown".
+ */
 export function hasOtherEligibility(
   e:
     | {
@@ -230,8 +237,8 @@ export function hasOtherEligibility(
       }
     | null
     | undefined,
-): boolean {
-  if (!e) return false;
+): boolean | null {
+  if (!e) return null;
   return (
     e.kinds.length > 0 ||
     e.scopePaths.length > 0 ||
@@ -284,7 +291,8 @@ export function discountSentences(d: DiscountLike, f: DiscountFormat): Sentence[
   if (d.minSubtotalMinor > 0)
     out.push({ key: `${P}promo.minSpend`, params: { amount: f.money(d.minSubtotalMinor) } });
   // Who may use it (lead condition X9): the weekday limit by name, and the other limits as "more
-  // rules apply" rather than leaving them out.
+  // rules apply" rather than leaving them out. "Anyone" only when the record says there are no
+  // other limits; an unknown eligibility adds no line (ACA-1073).
   if (d.weekdays?.length)
     out.push({
       key: `${P}promo.weekdays`,
@@ -295,7 +303,8 @@ export function discountSentences(d: DiscountLike, f: DiscountFormat): Sentence[
           .join(", "),
       },
     });
-  out.push({ key: d.moreRules ? `${P}promo.moreRules` : `${P}promo.eligible.anyone` });
+  if (d.moreRules === true) out.push({ key: `${P}promo.moreRules` });
+  else if (d.moreRules === false) out.push({ key: `${P}promo.eligible.anyone` });
   out.push({ key: d.stacksWithSibling ? `${P}promo.stack.adds` : `${P}promo.stack.larger` });
   if (!d.active) out.push({ key: `${P}promo.off` });
   return out;

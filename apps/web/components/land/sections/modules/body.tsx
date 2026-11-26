@@ -9,6 +9,7 @@
  * steps lift in turn while its screen plays; related pages sit on the kit's sideways row; every
  * pressable card sinks 2% (`ld-press`).
  */
+import { Check, CircleDashed } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -35,7 +36,16 @@ import { Rail } from "../../kit/rail";
 import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-import { ANCHOR_CLASS, CheckList, Figure, Label, MarkTitle, momentClass, Scene } from "./parts";
+import {
+  ANCHOR_CLASS,
+  CheckList,
+  Figure,
+  Label,
+  MarkTitle,
+  momentClass,
+  ProviderTile,
+  Scene,
+} from "./parts";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
@@ -77,39 +87,25 @@ const BAND = {
 const boldOf = (section: SectionBase & { look?: ModuleLook }) =>
   section.look === "bold" && "is-bold";
 
-/** Words the phone board shortens: the phone version where the section has one. */
-type PhoneWords = { phoneTitle?: string; phoneLede?: string };
-
-function H2({ section, className }: { section: SectionBase & PhoneWords; className?: string }) {
+/*
+ * Titles and ledes are the same at every width: a phone shows everything desktop says (ACA-2291),
+ * so the shorter phone versions the boards drew (`phoneTitle`, `phoneLede`, `phoneBody`) are not
+ * drawn.
+ */
+function H2({ section, className }: { section: SectionBase; className?: string }) {
   if (!section.title) return null;
   const id = section.anchor ?? section._key;
-  const title = <MarkTitle mark={section.titleMark} title={section.title} />;
   return (
     <h2 className={cn("ld-h2", className)} id={`${id}-heading`}>
-      {section.phoneTitle ? (
-        <>
-          <span className="max-md:hidden">{title}</span>
-          <span className="md:hidden">
-            <MarkTitle mark={section.titleMark} title={section.phoneTitle} />
-          </span>
-        </>
-      ) : (
-        title
-      )}
+      <MarkTitle mark={section.titleMark} title={section.title} />
     </h2>
   );
 }
 
-/** A lede (or body) with its shorter phone version, when the phone board has one. */
-function Lede({ text, phone, className }: { text?: string; phone?: string; className: string }) {
+/** A lede (or body). */
+function Lede({ text, className }: { text?: string; className: string }) {
   if (!text) return null;
-  if (!phone) return <p className={className}>{text}</p>;
-  return (
-    <>
-      <p className={cn(className, "max-md:hidden")}>{text}</p>
-      <p className={cn(className, "md:hidden")}>{phone}</p>
-    </>
-  );
+  return <p className={className}>{text}</p>;
 }
 
 /** Label, title and lede: side by side (title on the start side) or stacked. */
@@ -118,7 +114,7 @@ function ModHead({
   layout = "split",
   after,
 }: {
-  section: SectionBase & PhoneWords;
+  section: SectionBase;
   layout?: "split" | "stack" | "center";
   /** Lines under the lede (a chip, a link). */
   after?: ReactNode;
@@ -132,11 +128,7 @@ function ModHead({
       >
         {label}
         <H2 section={section} />
-        <Lede
-          className="ld-lead text-muted"
-          phone={(section as PhoneWords).phoneLede}
-          text={section.lede}
-        />
+        <Lede className="ld-lead text-muted" text={section.lede} />
         {after}
       </HeadWipe>
     );
@@ -148,11 +140,7 @@ function ModHead({
       </div>
       {section.lede || after ? (
         <div className="flex flex-col gap-4">
-          <Lede
-            className="mod-lede text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
+          <Lede className="mod-lede text-muted" text={section.lede} />
           {after}
         </div>
       ) : null}
@@ -224,11 +212,7 @@ export function ModuleCards({ section, site }: SectionProps<ModuleCardsSection>)
           <HeadWipe className="mod-duo-t">
             {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
             <H2 section={section} />
-            <Lede
-              className="ld-lead text-muted"
-              phone={(section as PhoneWords).phoneLede}
-              text={section.lede}
-            />
+            <Lede className="ld-lead text-muted" text={section.lede} />
           </HeadWipe>
           {cards}
         </div>
@@ -264,12 +248,8 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
           <p className="mod-pain">{section.quote}</p>
         )
       ) : null}
-      <Lede
-        className="ld-lead text-muted"
-        phone={(section as PhoneWords).phoneLede}
-        text={section.lede}
-      />
-      <Lede className="mod-p text-muted" phone={section.phoneBody} text={section.body} />
+      <Lede className="ld-lead text-muted" text={section.lede} />
+      <Lede className="mod-p text-muted" text={section.body} />
       {section.points?.length ? (
         <ul className="mod-points">
           {section.points.map((p) => (
@@ -440,59 +420,62 @@ export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>)
 
 /* ---------------------------------------------------------------------------- checklist */
 
+/**
+ * "Built for how you work" (ACA-2299): ONE design for every capability page. The head (label,
+ * title, lede), then one card per group on the white surface with a fine edge and no shadow: the
+ * group's icon in its tile (its number when the document names no icon), its name and one-line
+ * note, a hairline, then its points behind a tick (or the brand slash, per `marker`). A point not
+ * on sale yet shows a dashed mark and the Coming chip (an icon and the word, never colour alone).
+ * The cards rise in turn through the shared in-view stagger (reduced motion: settled at once).
+ * Columns: one on a phone, two on a tablet, three on a desktop; two or four groups sit two by two
+ * with their points in two columns, so no card is left alone on a row. `layout` is not read.
+ */
 export function ModuleChecklist({ section, site }: SectionProps<ModuleChecklistSection>) {
-  const rows = section.layout === "rows";
   const marker = section.marker ?? "slash";
-  if (rows)
-    return (
-      <Section {...BAND} className={boldOf(section) || undefined} section={section}>
-        <HeadWipe as="header" className="mod-head is-stack">
-          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
-          <H2 section={section} />
-          <Lede
-            className="ld-lead text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
-        </HeadWipe>
-        <div className="mod-ck-rows" {...motion("stagger")}>
-          {section.groups.map((g) => (
-            <div key={g.title} className="mod-ck-row">
-              <h3>
-                <span className="ld-h4">{g.title}</span>
-                {g.note ? <small className="ld-fine">{g.note}</small> : null}
-              </h3>
-              <CheckList
-                className="is-grid"
-                items={g.items}
-                marker={marker}
-                settings={site.settings}
-              />
-            </div>
-          ))}
-        </div>
-      </Section>
-    );
+  const id = section.anchor ?? section._key;
+  const count = section.groups.length;
   return (
     <Section {...BAND} className={boldOf(section) || undefined} section={section}>
-      <div className="mod-ck">
-        <HeadWipe className="flex flex-col gap-4">
-          {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
-          <H2 section={section} />
-          <Lede
-            className="mod-p text-muted"
-            phone={(section as PhoneWords).phoneLede}
-            text={section.lede}
-          />
-        </HeadWipe>
-        <div className="mod-ck-cols" {...motion("stagger")}>
-          {section.groups.map((g) => (
-            <div key={g.title} className="mod-ck-col">
-              <h3 className="ld-label">{g.title}</h3>
-              <CheckList items={g.items} marker={marker} settings={site.settings} />
+      <ModHead layout={section.lede ? "split" : "stack"} section={section} />
+      <div className="mod-ck-grid" data-groups={count} {...motion("stagger")}>
+        {section.groups.map((g, i) => (
+          <div key={g.title} className="mod-ck-card">
+            <div className="mod-ck-card-h">
+              <Picto className="mod-ck-ico" icon={g.icon}>
+                {g.icon ? undefined : (
+                  <span className="mod-ck-n">{String(i + 1).padStart(2, "0")}</span>
+                )}
+              </Picto>
+              <div className="mod-ck-card-t">
+                <h3 id={`${id}-g${i}`}>{g.title}</h3>
+                {g.note ? <p>{g.note}</p> : null}
+              </div>
             </div>
-          ))}
-        </div>
+            <ul aria-labelledby={`${id}-g${i}`} className="mod-ck-list">
+              {g.items.map((it) => (
+                <li key={it.text} className={cn(it.status === "coming" && "is-coming")}>
+                  {it.status === "coming" ? (
+                    <CircleDashed aria-hidden="true" className="mod-ck-mk" />
+                  ) : marker === "check" ? (
+                    <Check aria-hidden="true" className="mod-ck-mk" />
+                  ) : (
+                    <span aria-hidden="true" className="mod-ck-mk is-slash" />
+                  )}
+                  <span className="mod-check-t">
+                    <span>{it.text}</span>
+                    {it.logos?.map((l) => (
+                      <ProviderTile key={l} name={l} />
+                    ))}
+                    {it.plan ? <Status kind="module">{it.plan}</Status> : null}
+                    {it.status === "coming" ? (
+                      <Status kind="coming">{site.settings.land.status.coming}</Status>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </Section>
   );
@@ -593,11 +576,7 @@ export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
       <HeadWipe as="header" className="flex flex-col gap-4">
         {section.eyebrow ? <Label>{section.eyebrow}</Label> : null}
         <H2 section={section} />
-        <Lede
-          className="mod-p text-muted"
-          phone={(section as PhoneWords).phoneLede}
-          text={section.lede}
-        />
+        <Lede className="mod-p text-muted" text={section.lede} />
       </HeadWipe>
       <Faq group={section._key} items={section.items} />
     </Section>

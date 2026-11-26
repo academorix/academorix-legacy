@@ -27,7 +27,6 @@ import {
 } from "@academorix/domain";
 
 import { toPublicId } from "@academorix/db";
-import type { AuthData } from "../../lib/auth-data";
 import { cancelPending, cancelRunning } from "./emergency-cancel";
 import {
   ageOf,
@@ -403,6 +402,8 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
     notifiedAt: iso(b.notifiedAt),
     handedOff: b.handedOff ?? 0,
     handoffCompletedAt: iso(b.handoffCompletedAt),
+    handoffRequestedAt: iso(b.handoffRequestedAt),
+    handoffGaveUpAt: iso(b.handoffGaveUpAt),
     discardedAt: iso(b.discardedAt),
     sessionsCancelled: b.cancelResult?.cancelled ?? 0,
     notCancelled: (b.cancelResult?.notCancelled ?? []).map((x) => ({

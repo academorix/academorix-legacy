@@ -23,6 +23,18 @@
   the team's coaches (and wasn't already on the session) passes safety's vetting gate
   (`lib/staff-clearance.ts`, row 2.56) — refused `failed_precondition`, audited as
   `staff.assignment_blocked` with assignment `session`. Team coaches passed it in tenancy.
+- Session coaches and medical duty (ACA-2202): the medical card's "on-duty coach" is a coach in the
+  session's `coachStaffIds`. So no session is created, or moved, with no coach
+  (`scheduling_session_needs_a_coach`): `addEvent` refuses it for every insert (a one-off, a
+  series and its occurrences, a series edit's new occurrences, a fixture's match event when the
+  team has no coach, the demo writer), a move checks the session's coaches after the move (also a
+  session saved before the rule), and a series edit checks every scheduled occurrence of the
+  series it changes; a cancel never needs one; `assignSessionCoach` lets `events.manage` (branch manager,
+  admin) add a cover coach also after kick-off, until 30 minutes after the end (the medical
+  window), never on a cancelled / completed session, audited `session.coach_assigned` with the
+  session and staff id only; and a team's coach change (`team-changed`, `syncTeam`) reaches its
+  FUTURE sessions and series (`followTeamCoaches`: a coach who left comes off, a new one goes on);
+  started sessions keep theirs. History-imported sessions keep `[]` (they are past).
 - Private sessions (`private-sessions.ts`): bookings inside the coach's weekly availability,
   clear of his bookings / sessions / busy blocks. Priced bookings place commerce orders through
   `commerce.placeExternalOrder` (one per paying family; payer = people's registration payer,

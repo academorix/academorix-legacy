@@ -7,12 +7,14 @@ import type { ReactNode } from "react";
 import "@/styles/globals.css";
 
 import { Logo } from "@/components/logo";
+import { SidebarFoot } from "@/components/preferences";
 import HelpSearchDialog from "@/components/search-dialog";
 import { COPY, UI_TRANSLATIONS } from "@/lib/copy";
 import { i18n, isLang, LANG_META, LANGS, langPath } from "@/lib/i18n";
 import { LANDING_URL, SITE_URL, STATUS_URL } from "@/lib/site";
 import { shareImage } from "@/lib/seo";
-import { source } from "@/lib/source";
+import { helpTree } from "@/lib/catalog";
+import { DEFAULT_THEME } from "@/lib/theme";
 
 /** One root layout per language: a static `<html lang dir>`; any other segment is a 404. */
 export function generateStaticParams() {
@@ -20,6 +22,15 @@ export function generateStaticParams() {
 }
 
 export const dynamicParams = false;
+
+/**
+ * The page grid: the sidebar starts at the reading edge (no empty gutter beside it), then the
+ * article column (at most 72 rem) and the table of contents; the room left over is on the far side.
+ */
+const LAYOUT_GRID = `"sidebar sidebar header toc toc"
+"sidebar sidebar toc-popover toc toc"
+"sidebar sidebar tabs toc toc"
+"sidebar sidebar main toc toc" 1fr / 0px var(--fd-sidebar-col) minmax(0, 72rem) var(--fd-toc-width) minmax(0, 1fr)`;
 
 type Props = { children: ReactNode; params: Promise<{ lang: string }> };
 
@@ -74,7 +85,11 @@ export default async function LangLayout({ children, params }: Props) {
   const ui = UI_TRANSLATIONS[lang];
   return (
     <html dir={dir} lang={lang} suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased">
+      {/* Browser extensions (Grammarly …) add attributes to <body> before React loads. */}
+      <body
+        className="flex min-h-screen flex-col bg-fd-background text-fd-foreground antialiased"
+        suppressHydrationWarning
+      >
         <RootProvider
           dir={dir}
           i18n={{
@@ -85,10 +100,10 @@ export default async function LangLayout({ children, params }: Props) {
             locales: LANGS.map((l) => ({ locale: l, name: UI_TRANSLATIONS[l].displayName })),
           }}
           search={{ SearchDialog: HelpSearchDialog }}
-          theme={{ attribute: "class", defaultTheme: "system", enableSystem: true }}
+          theme={{ attribute: "class", defaultTheme: DEFAULT_THEME, enableSystem: true }}
         >
           <DocsLayout
-            i18n
+            containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
             links={[
               { text: copy.contact, url: langPath("/troubleshooting/contact-support", lang) },
               { text: copy.status, url: STATUS_URL, external: true },
@@ -98,8 +113,12 @@ export default async function LangLayout({ children, params }: Props) {
               title: <Logo label={copy.title} lang={lang} />,
               url: langPath("/", lang),
             }}
-            themeSwitch={{ mode: "light-dark-system" }}
-            tree={source.getPageTree(lang)}
+            // Our own switchers sit in the sidebar foot, desktop and phone drawer alike: the language
+            // list (LANGUAGE-SWITCHER-SPEC.md) in the site's field look, then the Light / Dark / System
+            // segment. Fumadocs' pickers are off: their bordered icon row stayed an empty box (ACA-2350).
+            sidebar={{ footer: <SidebarFoot lang={lang} /> }}
+            slots={{ languageSelect: false, themeSwitch: false }}
+            tree={helpTree(lang)}
           >
             {children}
           </DocsLayout>

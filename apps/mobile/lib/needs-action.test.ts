@@ -2,7 +2,14 @@ import type { ExpenseView } from "@academorix/api";
 import type { Approval } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { decisionStep, needsAction, slaState } from "./needs-action";
+import {
+  approvalItem,
+  decisionStep,
+  expenseItem,
+  needsAction,
+  previewText,
+  slaState,
+} from "./needs-action";
 
 const approval = (over: Partial<Approval> = {}): Approval => ({
   id: "refund:rfd_1",
@@ -98,5 +105,68 @@ describe("decisionStep", () => {
   it("confirms the amount over the threshold before approving", () => {
     expect(decisionStep({ ...ok, confirmAmount: true }, true, "")).toBe("confirm_amount");
     expect(decisionStep(ok, true, "")).toBe("send");
+  });
+});
+
+describe("previewText (F44): the Today and Inbox previews carry no child, document type or free text", () => {
+  const item = (kind: Approval["kind"], title: string, summary: string) =>
+    approvalItem(approval({ kind, title, summary }));
+
+  it("play up, transfer, document, discount and leave show the kind only", () => {
+    for (const [kind, title, summary] of [
+      ["playing_up", "Play up · Sara Ali", "→ U14 · fast learner"],
+      ["transfer", "Transfer · Sara Ali", "U12 → U14 · from 2026-11-20"],
+      ["document", "Verify passport · Sara Ali", "Passport · expires 2027-01-01 · added by Mum"],
+      ["discount", "Discount AED 50 · Ali family", "sibling"],
+      ["leave", "Leave · Omar", "2026-11-20 → 2026-11-22 · surgery"],
+    ] as const) {
+      const p = previewText(item(kind, title, summary), "Kind word");
+      expect(p).toEqual({ title: "Kind word", subtitle: "" });
+      expect(JSON.stringify(p)).not.toMatch(/Sara|Ali|passport|Passport|surgery|Omar/);
+    }
+  });
+
+  it("a coach clash keeps its time title but never its summary (a free-text reason)", () => {
+    const p = previewText(
+      item("schedule_conflict", "Coach clash · 18:00–19:00", "Hall · sick child"),
+      "Clash",
+    );
+    expect(p).toEqual({ title: "Coach clash · 18:00–19:00", subtitle: "Clash" });
+  });
+
+  it("a refund and an extra session carry no person, so they keep their text", () => {
+    expect(previewText(item("refund", "Refund AED 250 · ord_1", "To the card"), "Refund")).toEqual({
+      title: "Refund AED 250 · ord_1",
+      subtitle: "To the card",
+    });
+    expect(
+      previewText(
+        item("extra_session", "Extra session · attended 2026-11-10", "Approve to invoice"),
+        "Extra",
+      ).title,
+    ).toBe("Extra session · attended 2026-11-10");
+  });
+
+  it("an expense shows its category, never the payee and the description", () => {
+    const e = expenseItem({
+      id: "exp_1",
+      category: { id: "c", name: "Equipment", code: "EQP" },
+      payee: { kind: "vendor", vendorId: "v", name: "Sports Co" },
+      description: "Boots for Sara",
+      submittedByName: "Coach",
+      submittedAt: "2026-10-21T08:00:00.000Z",
+      total: { amountMinor: 1000, currency: "AED" },
+      overThreshold: false,
+      can: { decide: true, blocker: null },
+      status: "submitted",
+    } as unknown as ExpenseView);
+    expect(previewText(e, "Expense")).toEqual({ title: "Equipment", subtitle: "Expense" });
+  });
+
+  it("falls back to the kind word when a safe title is empty", () => {
+    expect(previewText(item("refund", "", ""), "Refund")).toEqual({
+      title: "Refund",
+      subtitle: "Refund",
+    });
   });
 });

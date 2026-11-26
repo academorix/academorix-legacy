@@ -225,6 +225,12 @@ export interface OrderView extends Omit<Order, "lines"> {
   issuer: IssuerView | null;
   /** Still refundable (paid − refunds that aren't rejected). */
   refundable: Money;
+  /**
+   * Only on the answer to `recordDeskPayment`: what the till recorded for THIS desk payment, cash
+   * rounding included (integer minor units). The desk receipt shows it and nothing else; the order's
+   * `paidAtDesk` is the invoice's cumulative desk credit and leaves the rounding out.
+   */
+  deskTaken?: Money;
   can: {
     pay: boolean;
     requestRefund: boolean;
@@ -364,6 +370,37 @@ export interface PaymentResult {
  * `provider: "fake"` on a local backend without a Stripe key.
  */
 /** A hosted invoice pay link (the URL carries its one-time token; never stored server-side). */
+/**
+ * One of an order's payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry
+ * only. `blocked` says why it can't be charged now (null: it can).
+ */
+export interface DeskSavedCard {
+  id: string;
+  brand: string;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+  blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null;
+}
+
+export interface DeskSavedCards {
+  orderId: string;
+  amountDue: Money;
+  cards: readonly DeskSavedCard[];
+  /** Why no card can be charged for this order at all (null: pick one). */
+  blocker: string | null;
+}
+
+/** A card-on-file charge started at the desk: the invoice is marked paid when the provider confirms. */
+export interface DeskCardCharge {
+  amount: Money;
+  /** `succeeded` or `processing`. */
+  status: string;
+  brand: string;
+  last4: string | null;
+}
+
 export interface PayLink {
   url: string;
   expiresAt: string;
@@ -1170,6 +1207,12 @@ export interface ZatcaPreview {
 
 export type DiscountDraft = Omit<Discount, "id" | "redemptions" | "createdAt">;
 
+/** A membership (fee) plan as the console manages it: the plan plus whether it can be chosen. */
+export type FeePlan = MembershipPlan & { active: boolean };
+
+/** What the fee plans form sends. The price is whole minor units in the plan's currency. */
+export type FeePlanDraft = Omit<FeePlan, "id">;
+
 export interface CommerceBulkResult {
   ok: readonly string[];
   failed: readonly { id: string; message: string }[];
@@ -1340,8 +1383,15 @@ export interface CommerceApi {
       active: boolean;
     },
   ): Promise<Product>;
-  /** `q` matches payer name, email or a child's name; `limit` at most 500. */
-  adminPayers(query?: { q?: string; limit?: number }): Promise<readonly PayerOption[]>;
+  /**
+   * `q` matches payer name, email or a child's name; `limit` at most 500; `ids` (user ids, at most 100) returns only
+   * those payers, so a screen that holds a few ids asks for exactly them.
+   */
+  adminPayers(query?: {
+    q?: string;
+    limit?: number;
+    ids?: readonly string[];
+  }): Promise<readonly PayerOption[]>;
   quoteOrder(draft: OrderDraft): Promise<OrderQuote>;
   /** `submit: true` issues the invoice and moves it to pending_payment; otherwise a draft. */
   createOrder(input: Idempotent & OrderDraft & { submit: boolean }): Promise<OrderView>;
@@ -1357,6 +1407,22 @@ export interface CommerceApi {
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
   ): Promise<OrderView>;
+  /**
+   * The saved cards of an order's payer for "Card on file" at the desk (`payments.record_desk`):
+   * brand, last 4, expiry and whether each can be charged now; another academy's order is
+   * not_found.
+   */
+  deskSavedCards(orderId: OrderId): Promise<DeskSavedCards>;
+  /**
+   * Charge the order's payer's saved card for the whole amount due, at the desk without a till
+   * (on an open till use `takeTillPayment` with `card_on_file`). Needs `payments.record_desk` and
+   * the payer's consent (`payerConsented: true`, recorded on the audit entry); off-session on the
+   * academy's account. A decline is `failed_precondition` and nothing is taken; the invoice is
+   * marked paid when the provider confirms.
+   */
+  chargeDeskCardOnFile(
+    input: Idempotent & { orderId: OrderId; paymentMethodId: string; payerConsented: boolean },
+  ): Promise<{ order: OrderView; cardCharge: DeskCardCharge }>;
   /**
    * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
    * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.
@@ -1495,6 +1561,10 @@ export interface CommerceApi {
   // console: discounts & promo codes
   adminDiscounts(): Promise<readonly Discount[]>;
   upsertDiscount(input: Idempotent & DiscountDraft & { id?: DiscountId }): Promise<Discount>;
+
+  // console: fee (membership) plans — `POST /commerce/admin/plans` (discounts.manage). The list is
+  // `adminPlans` (it answers every plan, active or not, to staff who manage them).
+  upsertPlan(input: Idempotent & FeePlanDraft & { id?: Id<"plan"> }): Promise<FeePlan>;
   setDiscountsActive(
     input: Idempotent & { ids: readonly DiscountId[]; active: boolean },
   ): Promise<CommerceBulkResult>;

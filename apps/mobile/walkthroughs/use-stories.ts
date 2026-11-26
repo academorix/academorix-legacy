@@ -48,6 +48,8 @@ export function useStories() {
     viewer,
     seen: tours.seen,
     ready: tours.ready,
+    /** When the account was made (server); "What's new" skips older releases (ACA-2229). */
+    accountCreatedAt: me?.user.createdAt ?? null,
     replayable,
     markSeen,
     reset,

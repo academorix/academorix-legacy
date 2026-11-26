@@ -151,7 +151,13 @@ export const familySafety = api(
             inTeamPhotos: consentSet(entries, k.id).photo.granted,
           });
         }
-        const pending = await em.find(RecipientRow, { userId: a.userID as never, ackAt: null });
+        // Only alerts this person was handed (their own `notified_at`): a recipient still waiting in
+        // a long hand-off doesn't see it yet.
+        const pending = await em.find(RecipientRow, {
+          userId: a.userID as never,
+          ackAt: null,
+          notifiedAt: { $ne: null },
+        });
         const open = pending.length
           ? await em.count(BroadcastRow, {
               id: { $in: pending.map((p) => p.broadcastId) as never[] },
@@ -593,6 +599,8 @@ export const setConsent = api(
     kind: string;
     granted: boolean;
     note?: string | null;
+    /** The wording version the person had on screen; an app that does not send it is given the current one. */
+    shownTextVersion?: string | null;
   }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -617,6 +625,20 @@ export const setConsent = api(
         // matched to the words the person read. The same answer to the same words is not
         // recorded again; the same answer to a newer wording is.
         const textVersion = consentTextVersion(kind);
+        // A YES is never recorded against words other than the ones the person read: when the app
+        // says which version it showed and the wording has moved on, the accept is refused so the
+        // app reloads and shows the new words (MB-3). A withdrawal is never refused: it needs no
+        // wording and must always go through.
+        if (
+          req.granted &&
+          textVersion !== null &&
+          req.shownTextVersion != null &&
+          req.shownTextVersion !== textVersion
+        )
+          throw coded.failedPrecondition(
+            "safety_consent_wording_changed",
+            "The consent wording changed. Reload and read it again.",
+          );
         const before = latestConsent(entries, x.id, kind)?.textVersion ?? null;
         if (!(cur.at !== null && cur.granted === req.granted && before === textVersion)) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
@@ -922,7 +944,11 @@ export const myEmergencyAlerts = api(
     guard(async () => {
       const a = tenantCaller();
       return read(a, async (em) => {
-        const mine = await em.find(RecipientRow, { userId: a.userID as never });
+        // Only the alerts handed to this person (their own `notified_at`).
+        const mine = await em.find(RecipientRow, {
+          userId: a.userID as never,
+          notifiedAt: { $ne: null },
+        });
         const list = mine.length
           ? await em.find(BroadcastRow, {
               id: { $in: mine.map((m) => m.broadcastId) as never[] },
@@ -964,7 +990,7 @@ export const acknowledgeEmergency = api(
           userId: a.userID as never,
         });
         const b = r ? await em.findOne(BroadcastRow, { id: req.broadcastId as never }) : null;
-        if (!r || !b || !b.notifiedAt)
+        if (!r || !b || !b.notifiedAt || !r.notifiedAt)
           throw coded.notFound("safety_alert_not_found", "alert not found");
         if (req.status !== "safe" && req.status !== "need_help")
           throw coded.invalidArgument(

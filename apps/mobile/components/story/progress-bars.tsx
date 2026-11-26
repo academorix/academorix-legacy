@@ -19,7 +19,7 @@ function Bar({
   return (
     <View
       testID={`story.progress.${index}`}
-      className="h-1 flex-1 overflow-hidden rounded-full bg-surface-secondary"
+      className="h-1 flex-1 overflow-hidden rounded-full bg-chalk/25"
     >
       <Animated.View className="h-full rounded-full bg-accent" style={fill} />
     </View>

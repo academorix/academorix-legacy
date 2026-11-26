@@ -9,11 +9,12 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
 import { capabilitiesOf, operatorWith } from "./authority";
-import { reopenEnrolment, rosterAdd, rosterRemove } from "./internal";
+import { operatorSignInOn, reopenEnrolment, rosterAdd, rosterRemove } from "./internal";
 import { rosterOf } from "./operator";
 import { logOperatorAction, operatorFor } from "./operator-console";
 import { getOrm } from "./orm";
 import { validReason } from "./policy";
+import { operatorReason, operatorReasonRule } from "./settings-read";
 import type {
   OperatorChangeSource,
   OperatorChangeWire,
@@ -79,7 +80,8 @@ export const setOperatorRelease = api(
   async (req: ReleaseWrite): Promise<OperatorReleaseWire> =>
     guard(async () => {
       const a = await operatorWith("releases", { stepUp: true });
-      const reason = validReason(req.reason);
+      const rule = await operatorReasonRule();
+      const reason = validReason(req.reason, rule);
       // Forcing an update above the "update available" line would skip the soft notice.
       if (versionBelow(req.minimumVersion.trim(), req.forceUpdateBelow.trim()))
         throw coded.invalidArgument(
@@ -102,6 +104,7 @@ export const setOperatorRelease = api(
             forceUpdateBelow: req.forceUpdateBelow,
             updateUrl: req.updateUrl?.trim() || null,
             reason,
+            reasonRule: rule,
           });
           const p = r.policy;
           await logOperatorAction(
@@ -202,7 +205,14 @@ export const inviteOperator = api(
   ): Promise<{ userId: string; capabilities: string[]; enrolUntil: string | null }> =>
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
-      const reason = validReason(req.reason);
+      // The invite is the first half of passwordless Ops sign-in (platform flag
+      // identity.operatorSignIn, ON by default, a kill switch; ACA-777, ACA-1976): refused while it is off.
+      if (!(await operatorSignInOn()))
+        throw coded.failedPrecondition(
+          "support_operator_invite_is_off",
+          "inviting an operator by email is not switched on yet",
+        );
+      const reason = await operatorReason(req.reason);
       const email = (req.email ?? "").trim().toLowerCase();
       const name = (req.name ?? "").trim();
       if (!INVITE_EMAIL.test(email) || email.length > 254 || !name || name.length > 120)
@@ -227,6 +237,12 @@ export const inviteOperator = api(
             givenName,
             familyName: rest.join(" ") || givenName,
           });
+          // Already an operator: an invite never rewrites their capabilities (ACA-2432).
+          if (await rosterOf(u.userId))
+            throw coded.alreadyExists(
+              "support_operator_already_on_roster",
+              "This person is already an operator. Use Change to edit their capabilities.",
+            );
           const r = await rosterAdd(a.userID, {
             userId: u.userId,
             capabilities: req.capabilities,
@@ -261,7 +277,7 @@ export const removeOperatorRoster = api(
 
 /**
  * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
- * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+ * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
  * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
  * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
  * Identity deletes the factors and ends the target's sessions and tells them by email; the
@@ -279,7 +295,7 @@ export const resetOperatorFactor = api(
   ): Promise<{ totpRemoved: boolean; passkeysRemoved: number; sessionsEnded: number }> =>
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
-      const reason = validReason(req.reason);
+      const reason = await operatorReason(req.reason);
       if (req.userId === a.userID)
         throw coded.failedPrecondition(
           "support_you_cannot_reset_your_own_second",

@@ -20,8 +20,11 @@ import {
   stepProviderOptions,
   stepUsage,
   supportsFallbacks,
+  NO_PROMPT_CACHE_PROVIDERS,
+  turnBudgetOf,
   turnTokenCapFrom,
   TURN_BUDGET_SPENT,
+  TURN_REAL_TOKEN_FACTOR,
   WEB_FETCH_TOOL_ID,
   WEB_OFF,
   WEB_SEARCH_TOOL_ID,
@@ -236,18 +239,159 @@ describe("turn frame and budget", () => {
   });
 
   it("admits steps in order, at most 6, while the tokens are under the cap", () => {
+    const b = (steps: number, tokens: number, realTokens = tokens) => ({
+      steps,
+      tokens,
+      realTokens,
+    });
     expect(admitStep(undefined, 1, 60_000)).toEqual({ ok: true });
     expect(admitStep(undefined, 2, 60_000).ok).toBe(false);
-    expect(admitStep({ steps: 1, tokens: 100 }, 1, 60_000).ok).toBe(false); // replayed step
-    expect(admitStep({ steps: 3, tokens: 100 }, 4, 60_000)).toEqual({ ok: true });
-    expect(admitStep({ steps: 3, tokens: 60_000 }, 4, 60_000)).toEqual({
+    expect(admitStep(b(1, 100), 1, 60_000).ok).toBe(false); // replayed step
+    expect(admitStep(b(3, 100), 4, 60_000)).toEqual({ ok: true });
+    expect(admitStep(b(3, 60_000), 4, 60_000)).toEqual({
       ok: false,
       message: TURN_BUDGET_SPENT,
     });
-    expect(admitStep({ steps: 6, tokens: 0 }, 7, 60_000)).toEqual({
+    expect(admitStep(b(6, 0), 7, 60_000)).toEqual({
       ok: false,
       message: TURN_BUDGET_SPENT,
     });
+  });
+
+  it("refuses at the hard ceiling: real tokens under 3x the cap, whatever the discount", () => {
+    expect(TURN_REAL_TOKEN_FACTOR).toBe(3);
+    const ok = { steps: 3, tokens: 10_000, realTokens: 179_999 };
+    expect(admitStep(ok, 4, 60_000)).toEqual({ ok: true });
+    expect(admitStep({ ...ok, realTokens: 180_000 }, 4, 60_000)).toEqual({
+      ok: false,
+      message: TURN_BUDGET_SPENT,
+    });
+  });
+
+  it("knows which providers have no prompt cache from the capability matrix", () => {
+    expect(NO_PROMPT_CACHE_PROVIDERS).toEqual(["bedrock"]);
+  });
+
+  it("adds up a question's steps; a provider with a cache keeps today's count", () => {
+    expect(turnBudgetOf([])).toBeUndefined();
+    const cached = [
+      { step: 1, inputTokens: 30_000, outputTokens: 300, cacheReadTokens: 0 },
+      { step: 2, inputTokens: 31_000, outputTokens: 300, cacheReadTokens: 30_000 },
+      { step: 3, inputTokens: 32_000, outputTokens: 300, cacheReadTokens: 31_000 },
+    ].map((r) => ({ ...r, provider: "anthropic" }));
+    expect(turnBudgetOf(cached)).toEqual({
+      steps: 3,
+      tokens: 30_300 + (1_000 + 3_000 + 300) + (1_000 + 3_100 + 300),
+      realTokens: 93_900,
+    });
+    // The same as the sum of budgetTokens when every later step reports cache reads.
+    const zero = { cacheWriteTokens: 0, serverToolUses: 0 };
+    expect(turnBudgetOf(cached)!.tokens).toBe(
+      cached.reduce((n, r) => n + budgetTokens({ ...r, ...zero }), 0),
+    );
+  });
+
+  // Staging, 26 Nov: Bedrock GLM-5 re-sent the help block on every step, 0 cache reads.
+  const staging = (provider: string) =>
+    [
+      { step: 1, inputTokens: 29_700, outputTokens: 200, cacheReadTokens: 0 },
+      { step: 2, inputTokens: 29_750, outputTokens: 200, cacheReadTokens: 0 },
+      { step: 3, inputTokens: 29_800, outputTokens: 200, cacheReadTokens: 0 },
+    ].map((r) => ({ ...r, provider }));
+
+  it("counts the re-sent prompt as a cache read on a provider with no cache (ACA-2435)", () => {
+    const bedrock = staging("bedrock");
+    const b = turnBudgetOf(bedrock)!;
+    expect(b).toEqual({
+      steps: 3,
+      tokens: 29_900 + (50 + 2_970 + 200) + (50 + 2_975 + 200),
+      realTokens: 89_850,
+    });
+    // Before: 89 850 tokens refused step 4; now it runs, as it would on a provider with a cache.
+    expect(admitStep(b, 4, 60_000)).toEqual({ ok: true });
+    // Equal to a caching provider that read the previous step's input from its cache.
+    const cachedTwin = bedrock.map((r, i) => ({
+      ...r,
+      provider: "anthropic",
+      cacheReadTokens: i === 0 ? 0 : bedrock[i - 1]!.inputTokens,
+    }));
+    expect(turnBudgetOf(cachedTwin)!.tokens).toBe(b.tokens);
+  });
+
+  it("gives a provider that has a cache no discount when it reports no cache reads", () => {
+    // Claude with caching off, a prompt under the cache minimum, or a cache that expired during
+    // an approval pause: every token counts, and step 4 is refused as before.
+    for (const provider of ["anthropic", "test"]) {
+      const b = turnBudgetOf(staging(provider))!;
+      expect(b).toEqual({ steps: 3, tokens: 89_850, realTokens: 89_850 });
+      expect(admitStep(b, 4, 60_000)).toEqual({ ok: false, message: TURN_BUDGET_SPENT });
+    }
+    // A provider switch mid-question re-sent everything to the new one: no discount either.
+    const switched = staging("bedrock").map((r, i) =>
+      i === 1 ? { ...r, provider: "anthropic" } : r,
+    );
+    expect(turnBudgetOf(switched)!.tokens).toBe(29_900 + 29_950 + 30_000);
+  });
+
+  it("stops a constant Bedrock prompt at the hard ceiling", () => {
+    // 40 000 tokens re-sent each step: the budget stays under 60 000, the real tokens don't.
+    const rows = [1, 2, 3, 4, 5].map((step) => ({
+      step,
+      provider: "bedrock",
+      inputTokens: 40_000,
+      outputTokens: 200,
+      cacheReadTokens: 0,
+    }));
+    const four = turnBudgetOf(rows.slice(0, 4))!;
+    expect(four.tokens).toBe(40_200 + 3 * 4_200);
+    expect(admitStep(four, 5, 60_000)).toEqual({ ok: true });
+    const five = turnBudgetOf(rows)!;
+    expect(five.tokens).toBe(40_200 + 4 * 4_200);
+    expect(five.tokens).toBeLessThan(60_000);
+    expect(five.realTokens).toBe(201_000);
+    expect(admitStep(five, 6, 60_000)).toEqual({ ok: false, message: TURN_BUDGET_SPENT });
+  });
+
+  it("never treats a side task or a smaller prompt as re-sent", () => {
+    const row = (step: number, inputTokens: number, outputTokens = 0) => ({
+      step,
+      provider: "bedrock",
+      inputTokens,
+      outputTokens,
+      cacheReadTokens: 0,
+    });
+    // Step 0 (the help classifier) is not the prefix of step 1.
+    expect(turnBudgetOf([row(0, 100, 2), row(1, 4_000, 100)])!.tokens).toBe(102 + 4_100);
+    // Only step 0 so far: step 1 comes next.
+    const side = turnBudgetOf([row(0, 100, 2)]);
+    expect(side).toEqual({ steps: 0, tokens: 102, realTokens: 102 });
+    expect(admitStep(side, 1, 60_000)).toEqual({ ok: true });
+    // The title call (a short prompt of its own) after a long step pays its full input.
+    expect(turnBudgetOf([row(1, 4_000, 100), row(2, 300, 10)])).toEqual({
+      steps: 2,
+      tokens: 4_100 + 310,
+      realTokens: 4_410,
+    });
+    // A gap (or a repeated step number) is never a prefix; rows may arrive in any order.
+    expect(turnBudgetOf([row(3, 5_000), row(1, 4_000)])!.tokens).toBe(9_000);
+    expect(turnBudgetOf([row(1, 4_000), row(1, 4_000)])!.tokens).toBe(8_000);
+    // A step that failed before the provider counted anything leaves no prefix to discount.
+    expect(turnBudgetOf([row(1, 0), row(2, 4_000)])!.tokens).toBe(4_000);
+  });
+
+  it("still refuses a question that keeps growing past the cap", () => {
+    // Each step adds 12 000 new tokens (large tool results): new input is never discounted.
+    const rows = [1, 2, 3, 4, 5].map((step) => ({
+      step,
+      provider: "bedrock",
+      inputTokens: 12_000 * step,
+      outputTokens: 0,
+      cacheReadTokens: 0,
+    }));
+    const b = turnBudgetOf(rows)!;
+    // 12 000 + 4 × (12 000 new + a tenth of the re-sent part).
+    expect(b.tokens).toBe(12_000 + 4 * 12_000 + (1_200 + 2_400 + 3_600 + 4_800));
+    expect(admitStep(b, 6, 60_000)).toEqual({ ok: false, message: TURN_BUDGET_SPENT });
   });
 
   it("reads the cap from the flag text, 60 000 when unset or out of range", () => {

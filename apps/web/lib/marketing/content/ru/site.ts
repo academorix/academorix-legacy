@@ -227,7 +227,10 @@ export const STRINGS: Record<string, string> = {
   Language: "Язык",
   "Language: {language}": "Язык: {language}",
   "Search languages": "Найти язык",
-  "Translated, being read by native speakers": "Переведено, проверяется носителями языка",
+  "No matches": "Ничего не найдено",
+  Suggested: "Рекомендуемые",
+  "All languages": "Все языки",
+  selected: "выбрано",
   "US dollar": "Доллар США",
   "Saudi riyal": "Саудовский риял",
   "UAE dirham": "Дирхам ОАЭ",
@@ -422,8 +425,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
-  "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
-    "Academorix — бренд компании Figentra Technologies FZ-LLC, ОАЭ.",
+  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
+    "Academorix — бренд компании Figentra Technologies LLC, ОАЭ.",
   "Your devices": "Ваши устройства",
   "iPhone or iPad (TestFlight)": "iPhone или iPad (TestFlight)",
   "Mac (email me when it's ready)": "Mac (сообщите мне о выходе)",

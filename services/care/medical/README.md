@@ -5,7 +5,7 @@ to it; other services get status words and an alert flag through events / `statu
 
 | Endpoint               | Method | Path                            | Access                                                                                                          |
 | ---------------------- | ------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `medicalCard`          | GET    | `/medical/cards/:athleteId`     | guardian; medical staff; a coach of the athlete's team inside the session window (30 min before → 30 min after) |
+| `medicalCard`          | GET    | `/medical/cards/:athleteId`     | guardian; medical staff; a coach ASSIGNED to a session with the athlete, inside its window (30 min before → 30 min after; ACA-2202) |
 | `updateMedicalCard`    | PUT    | `/medical/cards/:athleteId`     | guardian                                                                                                        |
 | `medicalProfile`       | GET    | `/medical/profiles/:athleteId`  | full (guardian / medical staff), emergency (on-duty coach), status (`medical.status.read`)                      |
 | `updateMedicalProfile` | PUT    | `/medical/profiles/:athleteId`  | `medical.profile.edit` (restricted)                                                                             |
@@ -23,6 +23,12 @@ to it; other services get status words and an alert flag through events / `statu
   read them even through a raw query.
 - Status changes (clearance, injury, card) publish `medical-status-changed` v1 (status words,
   eligibility `clearance`, `hasAlert`) for eligibility, Studio and safety's roster flag.
+  `hasAlert` is the emergency information only (ACA-2151, D6: `hasEmergencyAlert` — a severe /
+  anaphylaxis allergy or an emergency plan; never a condition or medication, which coaches see
+  only with the guardian's Medical sharing consent).
+- **Alert flag republish** `medical-alert-flag-republish` (hourly, `jobs.ts` → `alert-flag.ts`):
+  a card or profile still marked with an older `alert_rule` gets its flag republished once, then
+  marked; nothing to do once every record is on the current rule.
 - Athlete names / guardians / teams come from `safety.careContext`; sessions from scheduling.
 - **Clearance cron** `medical-clearance-lifecycle` (04:30 daily, `jobs.ts` → `lifecycle.ts`):
   reminders at 30 / 14 / 7 / 0 days before the latest pre-participation clearance expires

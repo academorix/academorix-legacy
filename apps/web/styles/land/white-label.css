@@ -290,7 +290,7 @@
     }
   }
 
-  /* ── the hero: one family app in three academies' windows, cut by the section's bottom edge ── */
+  /* ── the hero: one family app in three academies' windows, each whole ── */
   /* the product bar lies over the top of the page: the hero keeps the board's 40px under it */
   .wl-hero {
     padding-block-start: calc(40px + 56px);
@@ -302,9 +302,9 @@
     margin: 0;
     container-type: inline-size;
   }
-  /* the three windows stand whole, staggered as on the board (owner, 25 Nov, ACA-2332: no common cut) */
+  /* the three windows stand whole on one top line, each down to its last card (ACA-2332: the
+     board's stagger read as a mistake, so the windows line up; no common cut) */
   .wl-scene {
-    --wl-col: calc((100cqw - 24px - 48px) / 3);
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 24px;
@@ -314,34 +314,55 @@
   .wl-scene > .wl-scene-item {
     margin: 0;
   }
-  .wl-scene > .wl-scene-item:nth-child(2) {
-    margin-top: -8px;
-  }
-  .wl-scene > .wl-scene-item:nth-child(3) {
-    margin-top: 16px;
-  }
 
-  /* ── the places: the academy found, lifted in front of the cropped phone ── */
+  /* ── the places: the whole phone, the academy it found lifted under the found card ──
+     (ACA-2335: the lift sits after the phone's grey card, inside the phone's edges, so both read
+     in full; its crest is the one the phone shows for the same academy) */
   .wl-place-phone {
     position: relative;
     width: 372px;
     max-width: 100%;
   }
+  /* the whole phone: the box takes the phone's own height (nothing cut at its foot) */
+  .wl-place-phone > .lk-phonecrop {
+    aspect-ratio: auto;
+    overflow: visible;
+  }
   .wl-found-lift {
-    inset-inline-end: -56px;
-    bottom: 60px;
-    width: 280px;
+    top: 52%;
+    inset-inline: 28px;
   }
   .wl-found {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 12px 14px;
     font-size: 14px;
     line-height: 1.3;
   }
-  .wl-found .wl-crest {
+  .wl-found > span:last-child {
+    overflow-wrap: anywhere;
+  }
+  /* the crest the phone's found card draws (board LandWhiteLabelP1): the paper shield and its
+     mark on the academy's band, the band's rule under it */
+  .wl-found-crest {
+    display: inline-grid;
+    place-items: center;
     flex: none;
+    padding: 6px 12px;
+    background: color-mix(in oklab, var(--programme-aquatic) 40%, var(--ink));
+    border-block-end: 4px solid var(--programme-aquatic);
+  }
+  .wl-found-crest svg {
+    display: block;
+    width: 22px;
+    height: 25px;
+  }
+  .wl-found-crest .wl-shield {
+    fill: var(--paper);
+  }
+  .wl-found-crest .wl-mark {
+    fill: color-mix(in oklab, var(--programme-aquatic) 40%, var(--ink));
   }
 
   /* ── the brand kit: the head beside its ticked points ── */
@@ -419,20 +440,17 @@
     .wl-hero {
       padding-block-start: calc(32px + 48px);
     }
+    /* on a phone the three windows stand one under the other, each whole */
     .wl-scene {
-      --wl-col: 280px;
-      grid-template-columns: repeat(3, 280px);
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scrollbar-width: none;
-    }
-    .wl-scene > .wl-scene-item {
-      scroll-snap-align: start;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      width: 100%;
+      max-width: 420px;
+      margin-inline: auto;
+      padding: 8px 0 0;
     }
     .wl-found-lift {
-      inset-inline-end: 0;
-      bottom: 40px;
-      width: 260px;
+      inset-inline: 22px;
     }
   }
 }

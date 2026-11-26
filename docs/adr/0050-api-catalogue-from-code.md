@@ -1,6 +1,7 @@
 # 0050 — API catalogue from code; `defineEndpoint` with `run` for new endpoints
 
-- Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane). Built state in `STATE.md`.
+- Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane). Amended 17 Nov 2026: decisions 2 and 3 and the first
+  Rejected item are replaced by the section "Amendment of 17 Nov 2026" below (owner chose option B). Built state in `STATE.md`.
 - Date: 2026-11-16
 - Deciders: the owner (path A in full); Claude (design)
 - Supersedes: ADR 0019 (`defineEndpoint()` and one registry emitted by encore-compose); ADR 0018 in part (the
@@ -61,3 +62,28 @@ hand-written Encore backend, depend on nothing from Stackra, and rebuild its man
 ## Revival trigger
 
 The four tests of the decision study (section 5.3), looked at again on 15 Dec 2026, are written in `STATE.md`.
+
+## Amendment of 17 Nov 2026: the Academorix generator (option B), chosen by the owner
+
+Source: `docs/plans/encore-generator-study-2026-11.md` (study and pilot), owner decision typed in the build-box session on 17 Nov
+("option B is chosen; the freeze exception is granted"). This amendment replaces what it names and leaves the rest of this record as written.
+
+- **Decision 2 is replaced.** A service declares itself once in `service.declaration.ts` (`defineService`, with `defineAction` and
+  `defineQuery` entries) and `tools/scripts/gen-service.mjs` writes the literal Encore files of that service: `encore.service.ts`,
+  `db.ts`, `orm.ts`, `cache.ts`, `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `api.ts` and, when declared, `topics.ts`,
+  `subscriptions.ts`, `cron.ts`. The files are committed, begin with a `GENERATED` header and the declaration's hash, and `--check`
+  refuses a hand edit. Everything stays under the one `services/encore.app`, with the typed Encore client and `~encore/clients` unchanged.
+  Why generated and not a function: Encore's parser refuses a resource whose name is not a string literal at the `new SQLDatabase(`
+  call, even inside a helper (tested on 17 Nov with Encore v1.58.8).
+- **Decision 3 is renamed and tightened.** `defineEndpoint` is `defineAction` (writes) and `defineQuery` (reads); it had no call site.
+  The generated wrapper spells the fixed order out as literal code (caller and tenant, permission before the replay, input check, replay,
+  transaction, audit only when the handler returned an audit draft) instead of hiding it in `run()`, so the catalogue reader still sees the
+  permission, idempotency and audit action. A handler is a plain function `(ctx, req, prepared) => { out, audit }` and cannot choose the
+  audit action word. An endpoint that cannot keep today's order (authorise inside the replay, a `dryRun` bypass, several transactions)
+  stays hand-written and is listed in the declaration's `handWritten`.
+- **The first Rejected item is withdrawn** ("generating Encore code from a manifest"): the spike that rejected it generated one
+  `encore.app` per member; the pilot generates committed files inside the one app and was proven by a byte-identical Encore client.
+- **Proof for every converted service**: the typed client and the events catalogue byte-identical; inventory and catalogue identical
+  except `source`; the surface script equal; migrations, `encore.app` and the auth handler untouched; one reversible commit per service.
+- **Not changed**: the catalogue, `pnpm api:compat`, the risk policy, tenant and scope rules, money, the PII table. `defineEntity` stays
+  MikroORM's (no new function; the erasure class of each field stays in `field-classes.ts`).

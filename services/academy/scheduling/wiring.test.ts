@@ -113,9 +113,11 @@ describe("match events from competition.fixture-changed", () => {
     const d = await competition.createCompetition(draftFor(cw, {}), { authData: cw.owner });
     const ours = d.rounds.flatMap((r) => r.fixtures).find((f) => f.team)!;
     const team = ours.team!;
-    // scheduling knows the team (dev-seed feed; team-changed in production).
+    // scheduling knows the team (dev-seed feed; team-changed in production), with a coach: a
+    // match event is a session, and a session always has one (ACA-2202).
+    const coach = newPublicId("staff");
     await scheduling.syncTeam(
-      { teamId: team.id, name: team.name, sportKey: "football" },
+      { teamId: team.id, name: team.name, sportKey: "football", coachStaffIds: [coach] },
       { authData: cw.owner },
     );
     // createCompetition publishes this same fixture (same dedupe key) on its own; whichever copy
@@ -158,6 +160,7 @@ describe("match events from competition.fixture-changed", () => {
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({
       kind: "match",
+      coachStaffIds: [coach],
       homeAway: base.homeAway,
       venue: base.venue,
       title: base.title,
@@ -189,6 +192,65 @@ describe("match events from competition.fixture-changed", () => {
     );
     expect(after?.startsAt.toISOString()).toBe(later);
     expect(after?.status).toBe("cancelled");
+  });
+});
+
+// ACA-2202: the fixture generator makes a session like every other path: never with no coach.
+describe("a fixture for a team with no coach", () => {
+  it("is refused with the coded no-coach error and writes nothing; once the team has a coach the redelivery lands", async () => {
+    const cw = await compWorld("fxnocoach");
+    const d = await competition.createCompetition(draftFor(cw, {}), { authData: cw.owner });
+    const ours = d.rounds.flatMap((r) => r.fixtures).find((f) => f.team)!;
+    const team = ours.team!;
+    await scheduling.syncTeam(
+      { teamId: team.id, name: team.name, sportKey: "football" },
+      { authData: cw.owner },
+    );
+    const msg: FixtureChangedV1 = {
+      version: 1,
+      dedupeKey: `scheduled:${ours.id}:nocoach`,
+      tenantId: cw.tenantId,
+      kind: "scheduled",
+      fixtureId: ours.id,
+      competitionId: d.competition.id,
+      competitionName: d.competition.name,
+      teamId: team.id,
+      scopePath: "x",
+      eventId: null,
+      title: "Match",
+      opponent: null,
+      homeAway: "home",
+      startsAt: ours.startsAt,
+      endsAt: ours.endsAt,
+      venue: "",
+      status: "scheduled",
+      result: null,
+      occurredAt: new Date().toISOString(),
+    };
+    const err = await onFixtureChanged(msg).then(
+      () => null,
+      (e: { code?: string; message?: string }) => e,
+    );
+    expect(err?.code).toBe("invalid_argument");
+    expect(err?.message).toMatch(/Assign at least one coach to the session/);
+    const t = { tenantID: cw.tenantId };
+    const none = await withTenant(await getOrm(), t, (em) =>
+      em.find(EventRow, { fixtureId: ours.id }, { filters: { scope: false } }),
+    );
+    expect(none).toEqual([]);
+
+    // team-changed gives the team a coach; the retried delivery makes the match event.
+    const coach = newPublicId("staff");
+    await scheduling.syncTeam(
+      { teamId: team.id, name: team.name, sportKey: "football", coachStaffIds: [coach] },
+      { authData: cw.owner },
+    );
+    await onFixtureChanged(msg);
+    const made = await withTenant(await getOrm(), t, (em) =>
+      em.find(EventRow, { fixtureId: ours.id }, { filters: { scope: false } }),
+    );
+    expect(made).toHaveLength(1);
+    expect(made[0]!.coachStaffIds).toEqual([coach]);
   });
 });
 

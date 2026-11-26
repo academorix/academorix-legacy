@@ -11,9 +11,18 @@
   `ai.noticeAccepted` equals `AI_NOTICE_VERSION` (`aiRuns`). Both are read through `aiConfig`;
   never read the former `ai_settings` table alone. The operator model check obeys the same switch.
 - A provider failure reaches the caller as a stable code or one fixed sentence, and the log as
-  status / error type / kind: never the provider's own text.
+  status / error type / kind / reason: never the provider's own text. `reason` is our fixed code
+  (`providerFailureReason`, provider-status.ts) matched from the message, which is then dropped;
+  Bedrock's type is the `x-amzn-errortype` exception name. The request each provider receives is
+  pinned in `request-shape.test.ts`.
 - Keys are `secret("BedrockApiKey")` (Z.ai GLM-5 on Bedrock, eu-north-1 only) / `secret("AnthropicApiKey")` (the Claude API); a human sets the values. Never
   read or print them; never add a `.env`.
+- Bedrock transport: the Chat Completions API on `https://bedrock-mantle.eu-north-1.api.aws/v1`
+  (`@ai-sdk/amazon-bedrock/mantle`, `BedrockApiKey` as the bearer token), never the Converse API on
+  `bedrock-runtime`, which answers GLM-5 with 400 "Operation not allowed" on our account (26 Nov
+  2026). Same model (`zai.glm-5`) and Region (`eu-north-1`, `ai_usage.region`): an endpoint note
+  for the sub-processor record, not a residency change. Tests run the real Mantle SDK over
+  `lib/ai/bedrock-mantle-fake.ts`; the Converse fake stays for the assistant evals only.
 - The fake engine is selected only by the test environment — never by a request field.
 - Redaction (`redact.ts`) runs on everything sent; extend it with a test, never weaken it.
 - Tools (`tools` on `ai.generate`, not `ai.stream`): the product defines them (name, description,

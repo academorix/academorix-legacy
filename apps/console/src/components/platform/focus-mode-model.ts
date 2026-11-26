@@ -24,8 +24,13 @@ export interface RegisterFocus {
 }
 
 /** Today's registers: present / absent across them, one bar per session (marked of roster). */
-export function registerFocus(rows: readonly RegisterRow[], day: string): RegisterFocus {
-  const today = rows.filter((r) => r.session.event.startsAt.slice(0, 10) === day);
+export function registerFocus(
+  rows: readonly RegisterRow[],
+  day: string,
+  /** The day an instant falls on; the academy's calendar day when given, else the UTC date. */
+  dayOf: (iso: string) => string = (iso) => iso.slice(0, 10),
+): RegisterFocus {
+  const today = rows.filter((r) => dayOf(r.session.event.startsAt) === day);
   let present = 0;
   let marked = 0;
   let expected = 0;

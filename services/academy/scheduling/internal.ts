@@ -36,6 +36,7 @@ import {
 import { rosterChanged } from "./events";
 import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
 import { getOrm } from "./orm";
+import { followTeamCoaches } from "./sessions";
 import type { ResourceWire, ScheduledEventWire } from "./wire";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
@@ -104,7 +105,11 @@ export const syncTeam = api(
             t.ageGroup = req.ageGroup ?? null;
             t.branchScopeId = (req.branchScopeId ?? null) as never;
             t.branchName = req.branchName ?? t.branchName;
-            if (req.coachStaffIds) t.coachStaffIds = req.coachStaffIds;
+            if (req.coachStaffIds) {
+              // Future sessions follow the team's coaches, as on team-changed (ACA-2202).
+              await followTeamCoaches(em, t.id, t.coachStaffIds, req.coachStaffIds, now);
+              t.coachStaffIds = req.coachStaffIds;
+            }
             if (req.coaches) t.coaches = req.coaches;
             t.status = req.status ?? t.status;
             t.updatedAt = now;

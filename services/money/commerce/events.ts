@@ -39,7 +39,11 @@ export interface InvoiceChangedV1 {
     | "reminder"
     | "overdue"
     | "voided";
-  /** `payment_received`: the amount this payment brought in (integer minor units). */
+  /**
+   * `payment_received` and `paid`: the amount this payment brought in (integer minor units), so a
+   * subscriber books it from the event itself and not from the drop between two events, which
+   * breaks when the events arrive out of order.
+   */
   paid?: MoneyV1;
   invoiceId: string;
   number: string;
@@ -59,7 +63,14 @@ export interface InvoiceChangedV1 {
    */
   payBy?: string;
   /** `total` and `amountDue` in the reporting currency at the rates frozen per movement. */
-  reporting?: (ReportingFxV1 & { totalMinor: number; amountDueMinor: number }) | null;
+  reporting?:
+    | (ReportingFxV1 & {
+        totalMinor: number;
+        amountDueMinor: number;
+        /** With `paid`: that payment's own frozen amount in the reporting currency. */
+        paidMinor?: number;
+      })
+    | null;
   occurredAt: string;
 }
 
@@ -82,6 +93,12 @@ export interface RefundChangedV1 {
   creditNoteNumber?: string | null;
   /** card | wallet | cash | bank_transfer | card_terminal (see RefundDestination in the domain). */
   destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
+  /**
+   * Additive (F-03): the refund's scope path, its invoice's else its order's, so a consumer that
+   * lists refunds (the front desk's approvals inbox) shows each one only to staff of that scope.
+   * Absent on events published before it existed.
+   */
+  scopePath?: string | null;
   /** `amount` in the reporting currency at the refund's frozen rate. */
   reporting?: (ReportingFxV1 & { amountMinor: number }) | null;
   occurredAt: string;

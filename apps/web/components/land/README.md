@@ -32,15 +32,10 @@ components/land/
   routes/      route glue (certificate-route.tsx: /check, /check/<number>, /c/<token>)
 styles/land.css            the marketing layer (`ld-*` classes), responsive
 styles/land/<area>.css     only what utilities and land.css cannot do (keyframes, a bespoke drawing)
-lib/marketing/content/     schema/land.ts + schema/land/<area>.ts (types) · docs/land/<area>.ts
-                           (documents) · ar/land/<area>.ts and ru/land/<area>.ts (dictionaries)
-apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new type
-public/shots/<area>/       product shots · public/photos/ + lib/marketing/photos.ts  the photo library
-scripts/land-shot.mjs        captures a shot from a canvas board
-scripts/land-i18n.mjs      lists strings a locale's dictionary still lacks
-scripts/land-i18n-assemble.mjs  builds public/i18n/<code>.json from a translation run
-scripts/shadow-sweep.mjs   finds shadows a clipping ancestor cuts (needs a running server)
 ```
+
+The rest of the app's layout (content per area, the Studio mirror, shots and photos, scripts) is the "Structure"
+section of `apps/web/AGENTS.md`; the script one-liners are in its "Regenerating things" and "Shadow sweep".
 
 ## How a page is built
 
@@ -152,11 +147,13 @@ can look at it.
 
 ## The UI standard is mandatory (owner, 14 Nov 2026)
 
-`docs/standards/ui.md` is not advice: a breach is a review BLOCK. The file in this tree is current (rules index,
-section 4's spacing table, "Where a menu opens", 5e, 5f and 5g). The owner's decisions of 14 and 15 Nov that it
-records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the landing's own additions are proposed in
-`.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
-ADR 0050. For the website that means, beyond the rules above:
+`docs/standards/ui.md` is not advice: a breach is a review BLOCK. This branch carries an old copy of
+the file; the current version (rules index, 5e, 5f, 5g) is on `build/integrate-2026-11-15`: read it
+with `git show build/integrate-2026-11-15:docs/standards/ui.md` until the branch is rebased (at least
+the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
+of 14 and 15 Nov that the file records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the
+landing's own additions are proposed in `.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
+ADR 0067. For the website that means, beyond the rules above:
 
 - Menus: a small menu opens 8px below its button, lined up with it (end edge in the end half of a
   bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width
@@ -239,7 +236,8 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
   Okta, OpenStreetMap, UAE PASS, Zendesk, Freshdesk, Tawk.to.
 - `Faq` `openFirst`: the first question starts open.
 - `Status` kind `bad`: a failed state, always an icon and a word.
-- `ProductShot` frame options: `tray` (the pale ring), `flush` (an edge the section cuts is straight;
+- `ProductShot` frame options: `tray` (a 10px ring of the page's ground with its hairline: every picture sits on
+  `--ld-frame-ground`, never white or Surface secondary, ACA-2304, `styles/land/frame-grounds.css`), `flush` (an edge the section cuts is straight;
   a frame with both tray and a bottom cut keeps its tray ring), `crop` (the zoomed phone) and `bar`
   (a browser bar only where the address matters).
 - The closing band's tertiary link, beside the primary and secondary actions.
@@ -426,44 +424,10 @@ motion; loops are paused off screen and in a hidden tab.
 
 ### Everything moves without a hover (owner, 16 Nov: W1, W2, W3)
 
-The kit does it, so a page that is re-captured or re-written keeps it (`kit/enter-client.ts`, started by
-`MotionRuntime`; `styles/land/enter.css`; same rules as above: never under reduced motion, hidden start
-states only under `<html data-motion-ready>`, once per page load, no box ever changes size):
-
-- **Frames** (`LiveShot` sets `data-ld-frame`; the generated markup is never edited). Shortly before a frame
-  is in view it is read once and marked: a KPI number counts up (`kit/enter-format.ts`: only a plain number
-  that is the whole text and big type, format kept, the last step is the original text, never a price on
-  the page), bars and progress fills grow from their start edge, a chart's line draws (path length) and
-  its area fades in, check marks and signatures draw as strokes (a signature in real time, then the
-  "Signed" stamp), rows, cards and chips come in with a 46 ms stagger. The static chrome of a screen
-  (rail, top bar, tabs, headers) stays still. The frame itself (`figure.ld-shot`, the window, phone or
-  stage around a screen) enters from 26 px under its place.
-- **Cards** of any page: a block with its own surface (a shadow, or a hairline and a radius on a fill) enters
-  from 18 px under its place when it comes into view, a row cascading 55 ms apart. `data-ld-enter` on any
-  element asks for the same (`data-ld-enter="mark"` is the app mark's pop and slanted bar); `data-ld-still`
-  opts a part out. Parts with their own entrance (`data-motion`, the pinned journeys) are left alone.
-- **Big plain numbers** on a page count up when they come into view; a screen reader keeps the real value.
-- **Headroom header** (`shell/header.tsx` `useHeadroom`, styles in `styles/land.css`): `<html data-head="hide|show">` slides the sticky
-  header away on scroll down (after 96 px) and back on any upward scroll; it stays shown at the top, while
-  a menu is open and while focus is inside it. The product bar pins under the header while it shows and at
-  the top while it is hidden (`.lk-pbar.is-stuck`, `translate` only), and the header's lime action steps
-  down to outline while the bar is pinned (one lime action per view).
-- **Shadows never cut** (`styles/land/enter.css`): a frame's clipping box lets its shadow
-  out on every side, the foot included, by `--ld-shadow-safe` (80 px; a larger space where a shadow is bigger).
-  `apps/web/scripts/shadow-sweep.mjs` checks every route at 1440 and 390 and lists
-  each shadow that a clipping ancestor or the page edge cuts. Fix a cut with the safe space, never by removing the shadow.
-  - The generated screen root (`.axl`) clips at its own box. Phone stages and plain splits are open; a bare screen
-    (a window or cards on the page ground, nothing of the board past its box) is added to the open list at the end of
-    `enter.css` by its `data-shot` name (`LiveShot` sets `data-shot="<area>/<name>"`) when the sweep names it. A screen whose
-    board continues past its box keeps the clip (a crop on purpose); the sweep reports a "spill" if a listed screen lets content out.
-  - The wrapper of a stage shot (`kit/shot.tsx`) has the class `.ld-stagebox` so a page can open its clip.
-  - Allow list: a cut drawn on purpose goes in `ALLOW` in the script with a `match` function and a `reason`; keep it
-    short. The sweep survives a crashed browser (one retry, then `unswept`); its last line is
-    `swept / unswept / findings / allowed`. Run it in chunks of about 20 routes.
-- **Layout shift.** A font face that a frame draws must be preloaded (`shell/font-preload.tsx` carries Barlow on every
-  Latin page; `shell/geist-preload.tsx` carries Geist 500, 700 and Geist Mono 400 for the frame captions and labels on
-  `/product/marketing`, `/product/messaging` and `/product/payments`). CLS is 0 on those pages at 1440, measured with a
-  `PerformanceObserver` while scrolling the whole page.
+The kit does it, so a page that is re-captured or re-written keeps it. The full rules (frames, cards, count-up,
+the headroom header, `--ld-shadow-safe` and the shadow sweep) are in `apps/web/AGENTS.md`, "The enter runtime, the
+header and shared kit parts" and "Shadow sweep"; the hooks a kit author uses are listed under "Related row, provider
+marks and public pages" below.
 
 ## Chips, buttons, links and frame chrome (owner, 15 Nov night; PAGE-TYPES sections 21 and 22)
 

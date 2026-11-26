@@ -121,7 +121,10 @@ export function sessionRow(
         .map((r) => ({
           athleteId: r.athleteId,
           name: r.name,
-          photoUrl: r.photoUrl,
+          // Lead ruling 20 Nov (ACA-762, row 7.8): the photo travels only with the child's Photos
+          // consent; without it no photo URL leaves the server.
+          photoUrl: r.mediaConsent ? r.photoUrl : null,
+          photoConsent: r.mediaConsent,
           state: arrivalState(r.stage as SessionStage | null, r.declined),
           source: sources?.get(`${e.id}:${r.athleteId}`) ?? "desk",
           pickedUpBy: r.pickedUpBy,
@@ -141,7 +144,9 @@ export function sessionRow(
         .map((r) => ({
           athleteId: r.athleteId,
           name: `${r.firstName} ${r.lastName}`,
+          // Safety didn't answer: no consent is assumed, so no photo.
           photoUrl: null,
+          photoConsent: false,
           state: arrivalState(
             stages.get(`${e.id}:${r.athleteId}`) ?? null,
             declined.has(r.athleteId),

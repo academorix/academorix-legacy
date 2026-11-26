@@ -55,7 +55,14 @@ export const safetyRow = defineSection(
   [
     typedList("points", "safetyPoint", { required: true }),
     typed("shot", "productShot", { required: true }),
+    typed("phoneShot", "productShot", {
+      description: "The same screen composed for a phone (one column), drawn below 768 px.",
+    }),
     num("shotWidth", { description: "How wide the screen is drawn on desktop, in px." }),
+    typed("phoneShot", "productShot", {
+      description:
+        "The same screen composed for a phone, shown below 768 px instead of the screen.",
+    }),
     ...lift(),
     bool("flip", { description: "The screen on the reading-start side on wide screens." }),
     objList("flow", "safetyFlowStep", [str("title", { required: true }), text("body")], {

@@ -32,6 +32,12 @@ export interface ModelPrice {
   cacheRead: number;
   /** micro-US$ per million cache-write tokens (5-minute cache). */
   cacheWrite: number;
+  /**
+   * A higher price for a long prompt (Claude Haiku 5.5): a call whose prompt (every input token:
+   * uncached, cache reads and cache writes) is over `overTokens` pays `price` for all its tokens.
+   * Each call is priced on its own.
+   */
+  longPrompt?: { overTokens: number; price: Omit<ModelPrice, "longPrompt"> };
 }
 
 export interface PriceTable {
@@ -73,6 +79,18 @@ const OPUS_5_5: ModelPrice = {
   output: 20_000_000,
   cacheRead: 200_000,
   cacheWrite: 5_000_000,
+};
+
+/**
+ * Claude Haiku 5.5 from the 2026-11-25.1 table: the same prices up to 100,000 prompt tokens, and
+ * US$0.50 in / US$2.50 out (cache US$0.05 read, US$0.625 write) for a longer prompt.
+ */
+const HAIKU_5_5_LONG: ModelPrice = {
+  ...HAIKU_5_5,
+  longPrompt: {
+    overTokens: 100_000,
+    price: { input: 500_000, output: 2_500_000, cacheRead: 50_000, cacheWrite: 625_000 },
+  },
 };
 
 /** micro-US$ per GPU second for one L4 (US$1.08 / hour): the 2026-11-12.1 table's figure. */
@@ -121,6 +139,20 @@ export const PRICE_TABLES: readonly PriceTable[] = [
     sourceDate: "2026-11-12",
     effectiveFrom: "2026-11-12T00:00:00.000Z",
     models: CLAUDE_API,
+    regional: { "zai.glm-5": { "eu-north-1": GLM_5_EU_NORTH_1 } },
+    serverToolUse: 10_000,
+    gpuSecondMicros: GPU_SECOND_MICROS_L4,
+  },
+  {
+    // Checked against the Claude API price list on 2026-11-25
+    // (https://platform.claude.com/docs/en/about-claude/pricing): Opus 5.5 and Sonnet 5.5 unchanged
+    // (cache reads at 0.05x the input price), web search US$10 per 1,000, `inference_geo` "us"
+    // 1.1x on every token category. New: Haiku 5.5's price for prompts over 100,000 tokens. The
+    // Fable models stay unpriced, so they cannot run while token pricing is on.
+    version: "2026-11-25.1",
+    sourceDate: "2026-11-25",
+    effectiveFrom: "2026-11-25T00:00:00.000Z",
+    models: { ...CLAUDE_API, "claude-haiku-5-5": HAIKU_5_5_LONG },
     regional: { "zai.glm-5": { "eu-north-1": GLM_5_EU_NORTH_1 } },
     serverToolUse: 10_000,
     gpuSecondMicros: GPU_SECOND_MICROS_L4,
@@ -177,7 +209,25 @@ export interface MeteredTokens {
 const whole = (n: number | undefined) => Math.max(0, Math.trunc(n ?? 0));
 
 /**
- * One call's (or step's) provider cost in whole micro-US$:
+ * The engine's usage (the AI SDK's: `inputTokens` is the whole prompt, cache reads and writes
+ * included, and that is what `ai_usage.input_tokens` stores) as priced tokens: `inputTokens`
+ * becomes the uncached part only, so a cached token is charged once, at its cache price.
+ */
+export function meteredTokens(u: MeteredTokens): MeteredTokens {
+  const read = whole(u.cacheReadTokens);
+  const write = whole(u.cacheWriteTokens);
+  return {
+    inputTokens: Math.max(0, whole(u.inputTokens) - read - write),
+    outputTokens: whole(u.outputTokens),
+    cacheReadTokens: read,
+    cacheWriteTokens: write,
+    serverToolUses: whole(u.serverToolUses),
+  };
+}
+
+/**
+ * One call's (or step's) provider cost in whole micro-US$, from priced tokens (`inputTokens` is
+ * the uncached part; `meteredTokens` converts the engine's usage):
  * `round((in × p_in + out × p_out + read × p_read + write × p_write) × geo / 10^6) + tools × p_tool`.
  * An unpriced model costs 0 (it can only have run with token pricing off).
  */
@@ -187,8 +237,11 @@ export function costMicros(
   o: { provider: string; geo: string; at?: Date; region?: string | null },
 ): { costMicros: number; priceVersion: string; priced: boolean } {
   const table = priceTableAt(o.at);
-  const p = priceOf(modelId, o.at, o.region);
-  if (!p) return { costMicros: 0, priceVersion: table.version, priced: false };
+  const row = priceOf(modelId, o.at, o.region);
+  if (!row) return { costMicros: 0, priceVersion: table.version, priced: false };
+  const prompt =
+    whole(usage.inputTokens) + whole(usage.cacheReadTokens) + whole(usage.cacheWriteTokens);
+  const p = row.longPrompt && prompt > row.longPrompt.overTokens ? row.longPrompt.price : row;
   const scaled =
     whole(usage.inputTokens) * p.input +
     whole(usage.outputTokens) * p.output +

@@ -76,6 +76,14 @@ import {
   type Thread,
 } from "./entities";
 import { getOrm } from "./orm";
+import {
+  asAcademy,
+  lapsedAthleteMembers,
+  lapsedLogins,
+  myMember,
+  myMembers,
+  reachedMembers,
+} from "./own-member";
 import { reportNotices } from "./report-notices";
 import { sendIntents } from "../../lib/notify-intents";
 import { editWindowMinutes, linkPreviews, pushPreviews } from "./settings-read";
@@ -514,7 +522,13 @@ async function markDeliveredIn(
       },
       { orderBy: { sentAt: "desc" }, limit: 50 },
     );
-    const recipients = [...new Set(fresh.map((m) => m.senderUserId as string))];
+    const senders = [...new Set(fresh.map((m) => m.senderUserId as string))];
+    // G-1: a stored athlete login under 13 hears nothing of the thread, not even "delivered".
+    const rows = senders.length
+      ? await em.find(MemberRow, { threadId: t.id as never, userId: { $in: senders as never[] } })
+      : [];
+    const gone = await lapsedAthleteMembers(rows);
+    const recipients = senders.filter((u) => !gone.has(u));
     if (recipients.length) out.push({ threadId: t.id, recipients });
   }
   return out;
@@ -707,7 +721,10 @@ async function post(
     showPreview,
   });
   // A muted member still gets the message and the stream frame, just no push / email / SMS.
-  const intents = unmutedIntents([...msgIntents, ...mIntents], members, at);
+  const gone = await lapsedAthleteMembers(members);
+  const intents = unmutedIntents([...msgIntents, ...mIntents], members, at).filter(
+    (i) => !gone.has(i.recipientUserId as string),
+  );
   return { m, intents };
 }
 
@@ -738,10 +755,22 @@ export async function notify(intents: readonly NotificationIntent[]) {
 
 const live = (m: Message) => m.retainUntil.getTime() > Date.now();
 
-function memberDetail(m: Member, t: Thread, ctx: Ctx | null): string {
+/** Staff, and a safeguarding oversight reader, see the full role line; a family never does. */
+const staffView = (v: Viewer, oversight = false): boolean => v.isStaff || v.canOversee || oversight;
+
+function memberDetail(
+  m: { userId: string; kind: string; minor: boolean },
+  athleteIds: readonly string[],
+  ctx: Ctx | null,
+  /** From `staffView(viewer)`. */
+  staff: boolean,
+): string {
+  // A family viewer sees "Guardian" for a guardian and nothing for anyone else: the role line names
+  // children (and titles), and another child's first name never reaches a family (MB-4c).
+  if (!staff) return m.kind === "guardian" ? "Guardian" : "";
   if (m.kind === "guardian") {
     const kids = (ctx?.athletes ?? []).filter(
-      (x) => t.athleteIds.includes(x.id) && x.guardianUserIds.includes(m.userId),
+      (x) => athleteIds.includes(x.id) && x.guardianUserIds.includes(m.userId),
     );
     return kids.length ? `${kids.map((x) => x.firstName).join(" & ")}'s guardian` : "Guardian";
   }
@@ -825,7 +854,7 @@ async function detail(
       name: x.name,
       kind: x.kind,
       copied: x.addedBy === "system",
-      detail: memberDetail(x, t, ctx),
+      detail: memberDetail(x, t.athleteIds, ctx, staffView(v, oversight)),
     })),
     athletes: t.athleteIds.map((id) => ({ id, name: names.get(id) ?? "Athlete" })),
     lastMessage: last
@@ -973,8 +1002,7 @@ async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; ove
   fromPublicId("thread", id);
   const t = await em.findOne(ThreadRow, { id: id as never });
   if (!t) throw coded.notFound("messaging_conversation_not_found", "conversation not found");
-  if (await em.findOne(MemberRow, { threadId: t.id as never, userId: v.a.userID as never }))
-    return { t, oversight: false };
+  if (await myMember(em, v.a.userID, t.id, v.selfAthleteId)) return { t, oversight: false };
   if (v.canOversee) {
     await recordAudit(v.a, v.a.tenantID, {
       action: "record.viewed",
@@ -1008,7 +1036,7 @@ export const messageInbox = api(
       const ctx = v.canSend ? await contextFor(v) : null;
       let moved: { threadId: string; recipients: string[] }[] = [];
       const inbox = await withTenant(await getOrm(), a, async (em) => {
-        const mine = await em.find(MemberRow, { userId: a.userID as never });
+        const mine = await myMembers(em, a.userID, null, v.selfAthleteId);
         const threads = oversight
           ? await em.find(ThreadRow, {}, { orderBy: { lastMessageAt: "desc" }, limit: 200 })
           : mine.length
@@ -1088,10 +1116,7 @@ export const markDelivered = api(
       const a = await gatedCaller();
       if (req.threadId) fromPublicId("thread", req.threadId);
       const moved = await withTenant(await getOrm(), a, async (em) => {
-        const mine = await em.find(MemberRow, {
-          userId: a.userID as never,
-          ...(req.threadId ? { threadId: req.threadId as never } : {}),
-        });
+        const mine = await myMembers(em, a.userID, req.threadId);
         // Not a member (or no such thread) reads the same as nothing to mark.
         if (req.threadId && mine.length === 0)
           throw coded.notFound("messaging_conversation_not_found", "conversation not found");
@@ -1115,10 +1140,7 @@ export const messageThread = api(
       const v = await viewer(a);
       return withTenant(await getOrm(), a, async (em) => {
         const { t, oversight } = await readable(em, v, threadId);
-        const me = await em.findOne(MemberRow, {
-          threadId: t.id as never,
-          userId: a.userID as never,
-        });
+        const me = oversight ? null : await myMember(em, a.userID, t.id, v.selfAthleteId);
         if (me) {
           const previous = me.lastReadAt ?? null;
           me.lastReadAt = new Date();
@@ -1159,26 +1181,25 @@ export const previewThread = api(
     guard(async () => {
       const a = await gatedCaller();
       const v = await viewer(a);
-      const { plan: p } = plan(v, await contextFor(v), req.userIds, null, req.group === true);
-      return {
-        ok: p.ok,
-        reason: p.reason,
-        notice: p.notice,
-        members: p.members.map((m) => ({
-          userId: m.userId,
-          name: m.name,
-          kind: m.kind,
-          copied: m.addedBy === "system",
-          detail:
-            m.addedBy === "system"
-              ? "Guardian (copied)"
-              : m.kind === "staff"
-                ? "Staff"
-                : m.kind === "athlete"
-                  ? "Athlete"
-                  : "Guardian",
-        })),
-      };
+      const ctx = await contextFor(v);
+      const { plan: p, about } = plan(v, ctx, req.userIds, null, req.group === true);
+      // The same role line and avatar the thread will show once it exists (MB-4): the preview
+      // used its own wording ("Guardian (copied)", "Staff") that the thread then contradicted.
+      const [out] = await withAvatars([
+        {
+          ok: p.ok,
+          reason: p.reason,
+          notice: p.notice,
+          members: p.members.map((m) => ({
+            userId: m.userId,
+            name: m.name,
+            kind: m.kind,
+            copied: m.addedBy === "system",
+            detail: memberDetail(m, about, ctx, staffView(v)),
+          })),
+        },
+      ]);
+      return out!;
     }),
 );
 
@@ -1246,12 +1267,7 @@ async function runThreadWrite(
         threadId = t.id;
         const mems = await em.find(MemberRow, { threadId: t.id as never });
         members = mems;
-        const files_ = await attachmentsFor(
-          a,
-          fileIds,
-          t.id,
-          mems.map((m) => m.userId as string),
-        );
+        const files_ = await attachmentsFor(a, fileIds, t.id, await reachedMembers(mems));
         const r = await post(em, a, t, mems, body, files_, key ?? null, mentions ?? []);
         intents.push(...r.intents);
         await recordAudit(a, a.tenantID, {
@@ -1290,7 +1306,7 @@ async function runThreadWrite(
     kind: "message",
     threadId,
     messageId: out.messages[0]?.id,
-    recipientUserIds: members.map((m) => m.userId as string),
+    recipientUserIds: await reachedMembers(members),
     at: new Date().toISOString(),
   });
   if (out.messages[0]) await requestUnfurl(a.tenantID, out.messages[0]);
@@ -1518,12 +1534,7 @@ export const sendMessage = api(
                   a.userID,
                 );
             if (why) throw coded.failedPrecondition("messaging_api_not_allowed_now", why);
-            const att = await attachmentsFor(
-              a,
-              req.fileIds,
-              t.id,
-              mems.map((m) => m.userId as string),
-            );
+            const att = await attachmentsFor(a, req.fileIds, t.id, await reachedMembers(mems));
             const r = await post(
               em,
               a,
@@ -1547,7 +1558,7 @@ export const sendMessage = api(
         kind: "message",
         threadId,
         messageId,
-        recipientUserIds: members.map((m) => m.userId as string),
+        recipientUserIds: await reachedMembers(members),
         at: new Date().toISOString(),
       });
       await requestUnfurl(a.tenantID, out);
@@ -1625,10 +1636,7 @@ export const markThreadRead = api(
       const a = await gatedCaller();
       fromPublicId("thread", threadId);
       return withTenant(await getOrm(), a, async (em) => {
-        const me = await em.findOne(MemberRow, {
-          threadId: threadId as never,
-          userId: a.userID as never,
-        });
+        const me = await myMember(em, a.userID, threadId);
         if (!me) throw coded.notFound("messaging_conversation_not_found", "conversation not found");
         const previous = me.lastReadAt ?? null;
         me.lastReadAt = new Date();
@@ -1639,7 +1647,7 @@ export const markThreadRead = api(
         await announceThreadEvent(a.tenantID, {
           kind: "read",
           threadId,
-          recipientUserIds: members.map((m) => m.userId as string),
+          recipientUserIds: await reachedMembers(members),
           at: new Date().toISOString(),
         });
         return { unread: 0 };
@@ -1673,10 +1681,7 @@ export const muteThread = api(
         },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
-            const me = await em.findOne(MemberRow, {
-              threadId: req.threadId as never,
-              userId: a.userID as never,
-            });
+            const me = await myMember(em, a.userID, req.threadId);
             if (!me)
               throw coded.notFound("messaging_conversation_not_found", "conversation not found");
             const why = checkCanMute(me);
@@ -1713,12 +1718,7 @@ export const hideMessage = api(
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const m = await em.findOne(MessageRow, { id: req.messageId as never });
-            const me = m
-              ? await em.findOne(MemberRow, {
-                  threadId: m.threadId as never,
-                  userId: a.userID as never,
-                })
-              : null;
+            const me = m ? await myMember(em, a.userID, m.threadId) : null;
             if (!m || !me || !live(m))
               throw coded.notFound("messaging_message_not_found", "message not found");
             const why = checkCanHide(me.kind as ParticipantKind);
@@ -1775,21 +1775,16 @@ export const reportMessage = api(
       const why = validateReport(req.note);
       if (why) throw coded.invalidArgument("messaging_api_invalid_input", why);
       const { m, t } = await withTenant(await getOrm(), a, async (em) => {
-        const m = await em.findOne(MessageRow, { id: req.messageId as never });
-        const me = m
-          ? await em.findOne(MemberRow, {
-              threadId: m.threadId as never,
-              userId: a.userID as never,
-            })
-          : null;
-        if (!m || !me || !live(m))
+        const found = await em.findOne(MessageRow, { id: req.messageId as never });
+        const me = found ? await myMember(em, a.userID, found.threadId, v.selfAthleteId) : null;
+        if (!found || !me || !live(found))
           throw coded.notFound("messaging_message_not_found", "message not found");
-        if (m.senderUserId === a.userID)
+        if (found.senderUserId === a.userID)
           throw coded.failedPrecondition(
             "messaging_you_cannot_report_your_own_message",
             "You can't report your own message",
           );
-        return { m, t: await em.findOneOrFail(ThreadRow, { id: m.threadId as never }) };
+        return { m: found, t: await em.findOneOrFail(ThreadRow, { id: found.threadId as never }) };
       });
       const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
       const athleteId =
@@ -1905,7 +1900,8 @@ async function memberMessage(em: Em, a: Caller, messageId: string) {
   fromPublicId("message", messageId);
   const m = await em.findOne(MessageRow, { id: messageId as never });
   const members = m ? await em.find(MemberRow, { threadId: m.threadId as never }) : [];
-  const me = members.find((x) => x.userId === a.userID);
+  // G-1: a stored athlete login under 13 is no member here either (react, edit).
+  const me = m ? await myMember(em, a.userID, m.threadId) : null;
   if (!m || !me || !live(m))
     throw coded.notFound("messaging_message_not_found", "message not found");
   if (await em.findOne(HiddenRow, { messageId: m.id as never, userId: a.userID as never }))
@@ -1959,7 +1955,7 @@ export const reactToMessage = api(
               });
             } else if (!req.on && existing) em.remove(existing);
             await em.flush();
-            event = { threadId: m.threadId, recipients: members.map((x) => x.userId as string) };
+            event = { threadId: m.threadId, recipients: await reachedMembers(members) };
             const all = await em.find(ReactionRow, { messageId: m.id as never });
             const names = new Map(members.map((x) => [x.userId as string, x.name]));
             return {
@@ -2029,7 +2025,7 @@ export const editMessage = api(
               idempotencyKey: req.idempotencyKey,
             });
             await em.flush();
-            event = { threadId: m.threadId, recipients: members.map((x) => x.userId as string) };
+            event = { threadId: m.threadId, recipients: await reachedMembers(members) };
             const t = await em.findOneOrFail(ThreadRow, { id: m.threadId as never });
             const d = await detail(em, v, t, false, true);
             return d.messages.find((x) => x.id === m.id)!;
@@ -2067,10 +2063,7 @@ function threadFlag(field: "pinnedAt" | "archivedAt", op: string) {
         { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey },
         async () =>
           withTenant(await getOrm(), a, async (em) => {
-            const me = await em.findOne(MemberRow, {
-              threadId: req.threadId as never,
-              userId: a.userID as never,
-            });
+            const me = await myMember(em, a.userID, req.threadId);
             if (!me)
               throw coded.notFound("messaging_conversation_not_found", "conversation not found");
             if (req.on !== !!me[field]) me[field] = req.on ? new Date() : null;
@@ -2150,7 +2143,7 @@ export const searchMessages = api(
       }
       return withTenant(await getOrm(), a, async (em) => {
         // Load the caller's thread ids (member threads only; DSL oversight scope is NOT searchable)
-        const memberThreads = await em.find(MemberRow, { userId: a.userID as never });
+        const memberThreads = await myMembers(em, a.userID);
         const threadIds = memberThreads.map((m) => m.threadId);
         if (threadIds.length === 0) return { items: [], nextCursor: null };
         const threadUuids = `{${threadIds.map((id) => fromPublicId("thread", id as string)).join(",")}}`;
@@ -2305,20 +2298,27 @@ export const unreadCountsInternal = api(
   async (req: { tenantId: string }): Promise<{ counts: { userId: string; unread: number }[] }> =>
     guard(async () => {
       const tenant = fromPublicId("tenant", req.tenantId);
-      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        em.execute<{ user_id: string; n: number }[]>(
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        // G-1: a stored athlete login under 13 counts nothing (asked as the academy).
+        const minors = await em.find(MemberRow, { kind: "athlete", minor: true });
+        const lapsed = await lapsedLogins(
+          minors.map((m) => m.userId as string),
+          asAcademy(req.tenantId),
+        );
+        return em.execute<{ user_id: string; n: number }[]>(
           `SELECT tm.user_id::text AS user_id, count(*)::int AS n
              FROM thread_members tm
              JOIN messages m ON m.thread_id = tm.thread_id AND m.tenant_id = tm.tenant_id
             WHERE tm.tenant_id = ? AND tm.archived_at IS NULL
               AND m.sender_user_id <> tm.user_id
               AND (tm.last_read_at IS NULL OR m.sent_at > tm.last_read_at)
+              AND NOT (tm.kind = 'athlete' AND tm.user_id = ANY(?::uuid[]))
               AND NOT EXISTS (SELECT 1 FROM message_hidden h
                                WHERE h.message_id = m.id AND h.user_id = tm.user_id)
             GROUP BY tm.user_id`,
-          [tenant],
-        ),
-      );
+          [tenant, `{${[...lapsed].map((u) => fromPublicId("user", u)).join(",")}}`],
+        );
+      });
       return {
         counts: rows.map((r) => ({ userId: toPublicId("user", r.user_id), unread: r.n })),
       };

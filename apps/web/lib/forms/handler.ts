@@ -3,13 +3,18 @@
  * size cap → rate limit (per client network, per form) → JSON → honeypot → zod → rate limit
  * (per email, per form) → deliver. Limits: edge binding + in-memory window (rate-limit.ts).
  *
- * Responses: `200 { ok: true }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
+ * Responses: `200 { ok: true, ref }` · `400 { ok: false, errors }` · `413` · `415` · `429` with
  * `Retry-After` · `502` (Resend failed) · `503` (email not configured in production). Before a
  * 502 / 503 the submission is handed to the backend (`./persist.ts`), which keeps it and retries
  * the email; when it accepts, the visitor gets `200 { ok: true, delivered: false }`. The contact
  * message and the newsletter sign-up have no backend kind (`EMAIL_ONLY_FORMS`): for them a failed
  * email is the 502 / 503 itself.
  * A filled honeypot gets the same `200` as a real submission, so a bot learns nothing.
+ *
+ * Every `200` carries `ref`, the request's short reference (8 hex, the first part of its id): the
+ * same one the team email and the visitor's acknowledgement quote, so the page's done state can
+ * show it (`components/land/sections/demo/submit.ts`). A honeypot hit gets a fresh random one of
+ * the same shape, so its answer looks exactly like a real one.
  *
  * NL2: once a lead is accepted the visitor gets one acknowledgement, in the page's language —
  * from here when the team email was sent, else from the backend that took the lead (never both).
@@ -107,7 +112,8 @@ export function formHandler(kind: FormKind) {
       String((body as Record<string, unknown>)[HONEYPOT] ?? "") !== ""
     ) {
       console.warn(`[forms] ${kind} ${ref}: dropped (honeypot)`);
-      return json({ ok: true });
+      // Never the dropped id itself: a fresh reference, shaped like a real one.
+      return json({ ok: true, ref: randomUUID().slice(0, 8) });
     }
 
     const parsed = FORM_SCHEMAS[kind].safeParse(body);
@@ -131,7 +137,7 @@ export function formHandler(kind: FormKind) {
       // Not emailed: the backend keeps it and retries, so the visitor's request is not lost.
       // It also acknowledges the visitor (once, on first receipt of this id).
       if (await persistLead(kind, values, id, clientIp(req), locale))
-        return json({ ok: true, delivered: false });
+        return json({ ok: true, ref, delivered: false });
       if (result === "failed") return json({ ok: false, error: "delivery_failed" }, 502);
       return json({ ok: false, error: "unavailable" }, 503);
     }
@@ -140,6 +146,6 @@ export function formHandler(kind: FormKind) {
       const ip = clientIp(req);
       afterResponse(() => handOffLead(kind, values, id, ip, locale));
     }
-    return json({ ok: true, delivered: result === "sent" });
+    return json({ ok: true, ref, delivered: result === "sent" });
   };
 }

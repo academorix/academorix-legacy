@@ -38,6 +38,8 @@ const { RU } = await import(`${C}/ru/index.ts`);
 const { codePriceTable } = await import(`${P}/book.ts`);
 const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.ts`);
 const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.ts`);
+// a region's opening date is a token of its own (ACA-2318, `scripts/region-rollout.test.mjs`)
+const { resolveRollout, rolloutTokensIn } = await import("../lib/marketing/regions/rollout.ts");
 const { formatAmount, formatPrice } = await import(`${P}/money.ts`);
 const { PRICE_CURRENCIES } = await import(`${P}/currency.ts`);
 
@@ -111,6 +113,10 @@ const SAMPLES = [
   [
     /^page:integration-quickbooks\.sections\[1\]\.scene/,
     "a sample family invoice and its postings in the accounting tool",
+  ],
+  [
+    /^page:integration-stripe\.sections\[1\]\.gallery\.items/,
+    "Stripe's sample screens (ACA-2280): an invented academy's pay page, its balance and payouts, and a refund over the approval default (a domain default, not a price)",
   ],
   [
     /^page:enterprise\.sections\[0\]\.rollup/,
@@ -251,7 +257,7 @@ test("the English documents carry price tokens, all of a valid grammar", () => {
   for (const key of KEYS) assert.ok(PRICE_KEY.test(key), `invalid price key "${key}"`);
   // A malformed token ("{{price:Own Domain}}", "{{price}}") is never left in a string.
   for (const [path, text] of SITE) {
-    const open = (text.match(/\{\{/g) ?? []).length;
+    const open = (text.match(/\{\{/g) ?? []).length - rolloutTokensIn(text).length;
     assert.equal(
       tokensIn(text).length,
       open,
@@ -277,7 +283,7 @@ test("resolving every document in every currency leaves no token, no gap and no 
     const missing = [];
     const ctx = { currency, table: TABLE, onMissing: (k) => missing.push(k) };
     for (const doc of docs) {
-      const resolved = resolvePrices(doc, ctx);
+      const resolved = resolveRollout(resolvePrices(doc, ctx), "en");
       for (const [path, text] of strings(resolved, `${doc._type}:${doc.slug}`, [])) {
         assert.ok(
           !text.includes("{{"),

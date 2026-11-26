@@ -10,7 +10,7 @@ and account: `docs/DEMO-ACCOUNTS.md`.
 
 | | development | staging |
 | --- | --- | --- |
-| Backend | local `cd services && encore run` on `:4000`, seeded (Elite Sports Academy + Ace Tennis Club) | Encore Cloud staging, AWS me-central-1 (`docs/staging.md`; never deployed yet) |
+| Backend | local `cd services && encore run` on `:4000`, seeded (Elite Sports Academy + Ace Tennis Club) | Encore Cloud staging (deployed since 2026-10-14, `docs/runbooks/ci-fallback.md`); the AWS me-central-1 `staging-aws` environment is not deployed yet (`docs/HANDOVER.md`) |
 | Console | `:3200` (dev server) | `staging.console.academorix.com` |
 | Landing | `:3000` | Worker preview |
 | Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
@@ -46,17 +46,7 @@ pnpm --filter @academorix/backend seed:dev
 
 ## Personas
 
-| Persona | Seeded account | Surface | Notes |
-| --- | --- | --- | --- |
-| Owner | Reem Aziz | console | every module; also on the DSL rota (with Huda Saeed) |
-| Admin | Farah Al Nuaimi | console | structure, people, settings |
-| Coach | Daniel Costa (console), Lina Park, Omar Haddad (mobile) | console / mobile | team-scoped |
-| Guardian / parent | Sara Al Mansoori (pays Adam), Khalid Al Mansoori (pays Layla) | mobile; the console refuses | Omar is also a parent |
-| Adult athlete | Maya Khoury (19) | mobile | her own payer; Zain Rahman (15) is the 13+ athlete |
-| Front desk | Hessa Al Suwaidi | console | no safeguarding cases |
-| Finance | Karim Saleh | console | invoices, refunds, expenses, payroll |
-| Medical staff | Dr Noor Khalil | console | clinical notes, clearances |
-| DSL / safeguarding lead | Huda Saeed (also Downtown branch manager), Reem Aziz | console | cases are DSL-rota only; owner/admin otherwise cannot read them |
+The persona list (names, emails, role grants, surface, what to test) lives in one place: [`docs/DEMO-ACCOUNTS.md`](DEMO-ACCOUNTS.md), "Sign-in accounts".
 
 ## Journeys
 
@@ -174,7 +164,7 @@ Not automatable on a simulator; run by a person on a TestFlight / EAS preview bu
 
 ## Backend hooks
 
-Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`services/lib/dev-only.ts`) and answers
+Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`packages/figentra/backend-kit/src/core/dev-only.ts`, imported as `@academorix/backend-kit/dev-only`) and answers
 `not_found` on every deployed environment; tenant and user come from `AuthData`, never from input.
 
 | Hook | Used by |

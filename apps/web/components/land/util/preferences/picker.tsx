@@ -5,20 +5,20 @@ import { cn } from "@heroui/styles";
 import { useId, useState, type Key, type ReactNode } from "react";
 
 import { useSiteCopy } from "@/components/site/site-copy";
-import { Flag, type FlagCode } from "./flag";
+import { CountryFlag, type CountryCode } from "../../kit/country-flag";
 import { usePhone } from "./use-phone";
 
 export interface PickerOption {
   id: string;
   /** A country flag (currencies). Languages have none: a language is shown in its own script. */
-  flag?: FlagCode;
+  flag?: CountryCode;
   /** Primary text, e.g. "العربية" or "AED". */
   label: string;
   /** Secondary text after the label, e.g. "UAE dirham". */
   detail?: string;
   /** BCP 47 language of `label` (a language's own name), so screen readers pronounce it. */
   lang?: string;
-  /** A small mark after the label (a language's "Beta" chip). */
+  /** A small mark after the label. */
   chip?: ReactNode;
   /** Plain-text name for type-ahead and the accessible name of the row. */
   textValue: string;
@@ -64,7 +64,7 @@ export function PreferencePicker({
   // layer); only the phone sheet keeps a 44 px touch target.
   const row = (o: PickerOption) => (
     <>
-      {o.flag ? <Flag code={o.flag} /> : null}
+      {o.flag ? <CountryFlag code={o.flag} size="md" /> : null}
       <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-sm">
         <span lang={o.lang}>{o.label}</span>
         {o.chip ? <span className="ms-auto ps-3">{o.chip}</span> : null}
@@ -99,7 +99,7 @@ export function PreferencePicker({
             {() =>
               current ? (
                 <>
-                  {current.flag ? <Flag code={current.flag} /> : null}
+                  {current.flag ? <CountryFlag code={current.flag} size="md" /> : null}
                   <span lang={current.lang}>
                     {triggerText ? triggerText(current) : current.label}
                   </span>

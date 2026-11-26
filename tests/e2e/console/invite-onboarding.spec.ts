@@ -114,6 +114,9 @@ test.describe("staff invite: a new member's personal onboarding (real API)", () 
     await expect(page.getByTestId("invite-accept")).toBeVisible();
     await page.getByRole("button", { name: "Sign in to accept" }).click();
     await expect(page).toHaveURL(/\/sign-in\?next=/);
+    // ACA-2145: sign-in keeps the inviting academy's brand (its logo and name, "Powered by").
+    await expect(page.locator('[data-auth-frame="academy"]')).toBeVisible();
+    await expect(page.getByTestId("auth-powered-by")).toBeVisible();
     const necessary = page
       .locator("[data-consent-banner]")
       .getByRole("button", { name: /^(Necessary only|الضروري فقط)$/ });
@@ -138,6 +141,11 @@ test.describe("staff invite: a new member's personal onboarding (real API)", () 
       timeout: 30_000,
     });
     if (!/\/invite\/accept/.test(new URL(page.url()).pathname)) await page.goto(invite);
+    // ACA-2145: the accept screen names the inviting academy, in its brand.
+    await expect(page.locator('[data-auth-frame="academy"]')).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.getByTestId("invite-accept").getByRole("heading", { level: 1 }),
+    ).not.toHaveText(/an academy/);
     await page.getByRole("button", { name: "Accept invitation" }).click({ timeout: 30_000 });
 
     // 4. Accepting starts the personal journey, and the console opens it first.

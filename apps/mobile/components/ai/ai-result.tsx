@@ -1,6 +1,6 @@
 import type { AiFailure } from "@academorix/api";
 import * as Haptics from "@/lib/haptics";
-import { Button, TextArea, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { RotateCcw, Share2 } from "lucide-react-native";
 import { useState } from "react";
 import { Share, Text, View } from "react-native";
@@ -10,6 +10,7 @@ import { AiThinking } from "@/components/ui/ai-thinking";
 import { Icon } from "@/components/ui/icon";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
+import { FormField } from "@/components/ui/form-field";
 
 /**
  * What an Academorix AI entry point shows after it runs: a "writing" state, the reason it
@@ -29,6 +30,7 @@ export const FAILURE_KEY: Record<AiFailure, AcademorixMessageKey> = {
   notConfigured: "mobile.ai.error.notConfigured",
   cap: "mobile.ai.error.cap",
   rate: "mobile.ai.error.rate",
+  budget: "mobile.ai.error.budget",
   denied: "mobile.ai.error.denied",
   notFound: "mobile.ai.error.notFound",
   unavailable: "mobile.ai.error.unavailable",
@@ -50,13 +52,14 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
     return (
       <View accessibilityLiveRegion="polite" className="gap-2 py-1">
         <Text className="font-body text-sm text-foreground">{t(FAILURE_KEY[state.failure])}</Text>
+        {/* No retry for "budget": the same question would spend a credit and stop again. */}
         {state.failure === "generic" || state.failure === "rate" ? (
           <Button
             size="sm"
             variant="secondary"
             accessibilityLabel={t("mobile.ai.retry")}
             onPress={onRetry}
-            className="self-start"
+            className="min-h-11 self-start"
           >
             <Icon as={RotateCcw} size={14} />
             <Button.Label className="font-body-semibold">{t("mobile.ai.retry")}</Button.Label>
@@ -80,22 +83,22 @@ function Draft({ text, credits }: { text: string; credits?: number }) {
   return (
     <View className="gap-2">
       <AiDraftLabel {...(credits !== undefined ? { credits } : {})} />
-      <TextField>
-        <TextArea
-          value={draft}
-          onChangeText={setDraft}
-          accessibilityLabel={t("mobile.ai.draftLabel")}
-          accessibilityHint={t("mobile.ai.draftHint")}
-          numberOfLines={8}
-          className="font-body"
-        />
-      </TextField>
+      <FormField
+        label={t("mobile.ai.draftLabel")}
+        hideLabel
+        multiline
+        rows={8}
+        value={draft}
+        onChangeText={setDraft}
+        inputClassName="font-body"
+        inputProps={{ accessibilityHint: t("mobile.ai.draftHint") }}
+      />
       <Text className="font-body text-xs text-muted">{t("mobile.ai.draftNote")}</Text>
       <Button
         size="sm"
         variant="secondary"
         accessibilityLabel={t("mobile.ai.share")}
-        className="self-start"
+        className="min-h-11 self-start"
         onPress={() => {
           void Haptics.selectionAsync();
           void Share.share({ message: draft });

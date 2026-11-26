@@ -54,7 +54,7 @@ const FACTS = {
   pricingUrl: "https://academorix.com/pricing",
   regions: [{ region: "United Arab Emirates", currency: "AED" }],
   languages: ["English", "العربية", "Русский"],
-  company: "Academorix is a brand of Figentra Technologies FZ-LLC.",
+  company: "Academorix is a brand of Figentra Technologies LLC.",
   contactEmail: "hello@academorix.com",
   pages: [{ title: "Pricing", summary: "Plans.", url: "https://academorix.com/pricing" }],
   resources: [{ title: "Help", url: "https://academorix.com/resources/help" }],

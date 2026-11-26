@@ -20,8 +20,9 @@ afterAll(() => overrideOfferClock(null));
 /*
  * Founding with an offer invite through the real path (L13 review, test gap 1): the operator
  * issues an invite carrying `founding_2026`, the founder signs up with its code, and the academy's
- * plan view then carries the offer, priced for the founder's market. Sign-up is open in `encore
- * test` (envConfig().signupOpen), so this file runs it invite-only, as staging and production do.
+ * plan view then carries the offer, priced for the founder's market. Sign-up is open in every
+ * environment (envConfig().signupOpen, ACA-2170), so this file forces invite-only mode to prove
+ * the invite path still works.
  * Needs the Encore runtime (`encore test`).
  */
 

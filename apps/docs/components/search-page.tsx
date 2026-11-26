@@ -5,14 +5,23 @@ import Link from "fumadocs-core/link";
 import { useEffect, useId } from "react";
 
 import type { HelpCopy } from "@/lib/copy";
+import { guideVisual } from "@/lib/guides";
 import type { Lang } from "@/lib/i18n";
+
+import { GuideFrame } from "./guide-frame";
 
 /**
  * `/search` (and `/ar/search`, `/ru/search`): the page the in-app help panel opens
  * (`<helpCentreUrl>/<lang>/search`, services/platform/support/help.ts). The same static index as
  * the dialog; `?q=` fills the box.
  */
-export function SearchPage({ lang, copy }: { lang: Lang; copy: HelpCopy }) {
+/** The words the search page needs: plain strings only, so a Server Component can pass them (no functions). */
+export type SearchPageCopy = Pick<
+  HelpCopy,
+  "searchPlaceholder" | "searchEmpty" | "searchNoResults"
+>;
+
+export function SearchPage({ lang, copy }: { lang: Lang; copy: SearchPageCopy }) {
   const { search, onSearchChange, data, isLoading, error } = useStaticSearch({
     from: "/api/search",
     locale: lang,
@@ -62,24 +71,40 @@ export function SearchPage({ lang, copy }: { lang: Lang; copy: HelpCopy }) {
           <p className="text-fd-muted-foreground">{copy.searchNoResults}</p>
         ) : (
           <ul className="flex flex-col divide-y divide-fd-border rounded-(--radius) border border-fd-border bg-fd-card">
-            {pages.map((item) => (
-              <li key={item.id}>
-                <Link
-                  className="block px-4 py-3 hover:bg-fd-accent focus-visible:outline-2 focus-visible:outline-fd-ring"
-                  href={item.url}
-                >
-                  <span
-                    className={
-                      item.type === "page"
-                        ? "font-semibold text-fd-foreground"
-                        : "text-sm text-fd-muted-foreground"
-                    }
+            {pages.map((item) =>
+              item.type === "page" ? (
+                <li key={item.id}>
+                  {/* A guide leads with its thumbnail and its section (ACA-2351). */}
+                  <Link
+                    className="help-row help-result flex items-center gap-3 px-3 py-2.5 focus-visible:outline-2 focus-visible:outline-fd-ring"
+                    href={item.url}
                   >
-                    {item.content}
-                  </span>
-                </Link>
-              </li>
-            ))}
+                    <GuideFrame
+                      kind={guideVisual(item.url).frame}
+                      name={guideVisual(item.url).picture}
+                      size="thumb"
+                    />
+                    <span className="flex min-w-0 flex-col">
+                      {item.breadcrumbs?.at(-1) ? (
+                        <span className="text-xs text-fd-muted-foreground">
+                          {item.breadcrumbs.at(-1)}
+                        </span>
+                      ) : null}
+                      <span className="font-semibold text-fd-foreground">{item.content}</span>
+                    </span>
+                  </Link>
+                </li>
+              ) : (
+                <li key={item.id}>
+                  <Link
+                    className="help-row block py-2.5 ps-[7.5rem] pe-4 focus-visible:outline-2 focus-visible:outline-fd-ring"
+                    href={item.url}
+                  >
+                    <span className="text-sm text-fd-muted-foreground">{item.content}</span>
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         )}
       </div>

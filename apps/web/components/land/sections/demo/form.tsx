@@ -4,9 +4,10 @@
  * The demo request's fields, drawn as on the canvas v43 LandDemo board: the heading, the plan
  * notice, the error summary, two columns of fields (name, email, phone, academy, then role, size
  * and country as one-choice pickers), the sports, the message, the consent, the action and the
- * privacy line with the UAE flag. The board draws the sports as toggle chips; the UI standard's
- * picker rule ("several choices: the Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in `./booking-client.tsx`
- * (they survive a failed request); this file only draws them.
+ * privacy line with the flag of the country the copy names (Qatar, beside the Doha line). The
+ * board draws the sports as toggle chips; the UI standard's picker rule ("several choices: the
+ * Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in
+ * `./booking-client.tsx` (they survive a failed request); this file only draws them.
  *
  * Every field state: rest, hover, focus, invalid (danger edge, the message under it with its icon,
  * linked from the summary), disabled while the request is on its way, and submitting (the button's
@@ -24,7 +25,6 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { QA } from "country-flag-icons/react/3x2";
 import type { FormEvent } from "react";
 
 import type { FormsCopy, LabeledOption } from "@/lib/marketing/content";
@@ -32,6 +32,7 @@ import type { DemoBookingCopy } from "@/lib/marketing/content/schema/land/demo";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
 import { SmartLink } from "../../util/smart-link";
+import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
@@ -281,6 +282,19 @@ export function DemoFields({
           value={values.country ? [values.country] : []}
           onChange={(v) => onChange("country", v.at(-1) ?? null)}
         />
+        {booking.time ? (
+          <Picker
+            copy={booking.picker}
+            field="time"
+            isDisabled={pending}
+            label={booking.time.label}
+            mode="single"
+            options={booking.time.options}
+            placeholder={common.chooseOne}
+            value={values.time ? [values.time] : []}
+            onChange={(v) => onChange("time", v.at(-1) ?? null)}
+          />
+        ) : null}
       </div>
 
       <Picker
@@ -330,6 +344,32 @@ export function DemoFields({
         {errors.consent ? <FieldMessage>{errors.consent}</FieldMessage> : null}
       </div>
 
+      {booking.marketing ? (
+        // ACA-2153: a separate, optional opt-in, unticked until the visitor ticks it.
+        <div className="-mt-3 flex flex-col gap-0.5" data-field="marketing">
+          <Checkbox
+            aria-describedby={`${formId}-marketing-hint`}
+            isDisabled={pending}
+            isSelected={values.marketing}
+            name="marketing"
+            variant="secondary"
+            onChange={(on) => onChange("marketing", on)}
+          >
+            <Checkbox.Content className="min-h-11 items-start py-1 text-[14px] leading-snug">
+              <Checkbox.Control className="mt-0.5">
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span>
+                <LabelText>{booking.marketing.label}</LabelText>
+              </span>
+            </Checkbox.Content>
+          </Checkbox>
+          <span className="-mt-2.5 ps-7 text-[13px] text-muted" id={`${formId}-marketing-hint`}>
+            {booking.marketing.hint}
+          </span>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button
           className="whitespace-nowrap"
@@ -344,9 +384,7 @@ export function DemoFields({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
-        <span className="mt-0.5 block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
-          <QA aria-label={booking.flag} className="block size-full" role="img" />
-        </span>
+        <CountryFlag className="mt-0.5" code="QA" label={booking.flag} size="sm" />
         <span>
           {privacyBefore}
           <SmartLink

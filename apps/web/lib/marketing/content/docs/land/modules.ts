@@ -38,9 +38,8 @@
  *   (`@academorix/domain`: `ACADEMY_PLANS`, `METERS`, `ADD_ONS`, `TRIAL_DAYS`) through
  *   `formatPrice` (two decimals); never typed. "Pro and up" is `PRO_AND_UP`.
  * - Siblings: previous / next / brief words come from pages.json (`siblings`, `brief`).
- * - Phone words: where the phone board (…PhoneP1..Pn) shortens a title, lede or body, put its words
- *   in `phoneTitle` / `phoneLede` / `phoneBody`; a figure the phone board leaves out gets
- *   `phoneHide: true`.
+ * - Phone words: phones show every word and figure desktop shows (ACA-2291), so a phone board's
+ *   shorter `phoneTitle` / `phoneLede` / `phoneBody` and `phoneHide` are not drawn; add no new ones.
  * - Look: a board drawn with 52 px titles and a head in halves (`me-` / `ms-` classes: Enrolment,
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.
@@ -240,7 +239,8 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "spaces",
-      headLayout: "split",
+      headLayout: "center",
+      layout: "wideTwo",
       eyebrow: "Spaces, ratios and matches",
       title: "Pitches, cover and match days on one calendar",
       titleMark: "on one calendar",
@@ -384,6 +384,7 @@ const SCHEDULE: PageDoc = {
       groups: [
         {
           title: "Timetable",
+          icon: "calendar",
           items: [
             { text: "Schedule builder with series, and move or cancel by scope" },
             { text: "Live clash checks for spaces, coaches and athletes" },
@@ -394,6 +395,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Attendance",
+          icon: "checklist",
           items: [
             { text: "Registers at the desk and on the coach's phone" },
             { text: "Locked registers, with corrections kept on the record" },
@@ -404,6 +406,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Spaces and matches",
+          icon: "pin",
           items: [
             { text: "Facility and resource bookings, hires and deposits" },
             { text: "Ratio rules with cover found and asked" },
@@ -534,15 +537,15 @@ const FRONT_DESK: PageDoc = {
           body: "Guardians, trial families and visitors wait here with what each one needs, and a button to do it.",
           shot: shot(
             "front-desk-door-1",
-            1600,
-            842,
-            "The At the desk list with a guardian needing a pickup code, a trial family and a visitor needing a badge",
+            1560,
+            948,
+            "The At the desk list with four people: a guardian needing a pickup code, a trial family, a visitor needing a badge and a pickup with its code matched, each with its button",
           ),
           phoneShot: shot(
             "front-desk-door-1-phone",
-            1050,
-            783,
-            "The At the desk list with a guardian needing a pickup code, a trial family and a visitor needing a badge",
+            1380,
+            1008,
+            "The At the desk list with four people: a guardian needing a pickup code, a trial family, a visitor needing a badge and a pickup with its code matched, each with its button",
           ),
         },
         {
@@ -550,15 +553,15 @@ const FRONT_DESK: PageDoc = {
           body: "Badge numbers, who they are here to see, an escort where children are, and a flag for an overstay.",
           shot: shot(
             "front-desk-door-3",
-            1470,
-            1083,
-            "The visitor log with badges, escorts and an overstay flag",
+            1600,
+            660,
+            "The visitor log with four visitors: badge, who they are here to see, escort, time in, status with an overstay flag, and the action for each",
           ),
           phoneShot: shot(
             "front-desk-door-3-phone",
-            1050,
-            663,
-            "The visitor log with badges, escorts and an overstay flag",
+            1320,
+            1299,
+            "The visitor log with four visitors: badge, escort and status with an overstay flag",
           ),
         },
       ],
@@ -688,9 +691,9 @@ const FRONT_DESK: PageDoc = {
           body: "Refunds, transfers, documents, leave and extra sessions, each decided here or opened where it lives.",
           shot: shot(
             "front-desk-approvals-1",
-            1152,
-            1023,
-            "The approvals inbox with refund, transfer, document, leave, extra session and coach clash requests",
+            1440,
+            1293,
+            "The approvals inbox, oldest first, with refund, transfer, document, leave, extra session and coach clash requests, each with its priority and a Decide button",
           ),
         },
         {
@@ -698,9 +701,9 @@ const FRONT_DESK: PageDoc = {
           body: "Guardian, child and consent, then the session and the price before any money is taken.",
           shot: shot(
             "front-desk-approvals-2",
-            1152,
-            1023,
-            "The first step of booking a guest family at the desk",
+            1320,
+            1278,
+            "The first step of booking a guest family at the desk: the child's name, date of birth, guest until, three consents and the button to the session step",
           ),
         },
         {
@@ -708,9 +711,9 @@ const FRONT_DESK: PageDoc = {
           body: "Card payments on the phone, and a desktop app that prints badges and receipts, are included.",
           shot: shot(
             "front-desk-approvals-3",
-            1152,
-            1023,
-            "Tap to Pay on iPhone, the desktop app with printing and the reception display",
+            1320,
+            735,
+            "Tap to Pay on iPhone, the desktop app with printing and the reception display, each with its status",
           ),
         },
       ],
@@ -755,6 +758,7 @@ const FRONT_DESK: PageDoc = {
       groups: [
         {
           title: "At the door",
+          icon: "qr",
           items: [
             { text: "Desk board and desk check-in" },
             { text: "Check-in station in the browser, PIN locked, with kiosk mode" },
@@ -766,6 +770,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "At the till",
+          icon: "receipt",
           items: [
             { text: "Cashier till: open, close and Z-report" },
             { text: "Four-eyes review of the closing count" },
@@ -776,6 +781,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "Decisions",
+          icon: "check",
           items: [
             { text: "Desk approvals inbox with eight request kinds" },
             { text: "Front desk books a guest: guardian, consent, session, pay" },
@@ -1318,6 +1324,7 @@ const ENROLMENT: PageDoc = {
       groups: [
         {
           title: "Leads and trials",
+          icon: "target",
           note: "From the first message to a verdict.",
           items: [
             { text: "Leads board, seven stages", plan: PRO_AND_UP },
@@ -1330,6 +1337,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Registration",
+          icon: "file",
           note: "Requests from the app and your public link.",
           items: [
             { text: "Six states, five decisions" },
@@ -1342,6 +1350,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Waitlist and offers",
+          icon: "clock",
           note: "Places that fill themselves.",
           items: [
             { text: "Queue order: siblings, returning, join day", plan: PRO_AND_UP },
@@ -1354,6 +1363,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Families and people",
+          icon: "persons",
           note: "One record for each family.",
           items: [
             { text: "Guardians, households and family links" },
@@ -1453,13 +1463,13 @@ const STAFF: PageDoc = {
       shot: shot(
         "staff-hero",
         1600,
-        935,
+        880,
         "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park",
       ),
       phoneShot: shot(
         "staff-hero-phone",
         1050,
-        1833,
+        2280,
         "Omar Haddad, head coach: official photo with the verified mark, cleared today, with his credentials, and today's opening checklist",
       ),
     },
@@ -1524,7 +1534,7 @@ const STAFF: PageDoc = {
           shot: shot(
             "staff-credentials-1",
             1600,
-            959,
+            1169,
             "The credentials table with five staff, their four credentials and who cannot be assigned",
           ),
         },
@@ -1534,7 +1544,7 @@ const STAFF: PageDoc = {
           shot: shot(
             "staff-credentials-2",
             1470,
-            1233,
+            1572,
             "The staff photo review queue with approve and reject, a rejection reason and the warn or block setting",
           ),
         },
@@ -1566,17 +1576,17 @@ const STAFF: PageDoc = {
           body: "Her branch, teams and past sessions do not change. Only new assignments stop.",
         },
       ],
-      scene: "bleed",
+      scene: "tray",
       shot: shot(
         "staff-expiry",
         1600,
-        1154,
+        1050,
         "Sara Nasser's record with a notice that she can't be assigned because her first aid expired, and her four credentials",
       ),
       phoneShot: shot(
         "staff-expiry-phone",
-        1110,
-        1263,
+        1170,
+        1671,
         "Sara Nasser's record: she can't be assigned because her first aid expired",
       ),
     },
@@ -1676,6 +1686,7 @@ const STAFF: PageDoc = {
       groups: [
         {
           title: "Records and roles",
+          icon: "persons",
           note: "Who works here and what they can do.",
           items: [
             { text: "Staff records, invitations and first run" },
@@ -1688,6 +1699,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Credentials and photos",
+          icon: "shield",
           note: "Cleared today, shown plainly.",
           items: [
             { text: "Background check, licence, first aid, safeguarding" },
@@ -1700,6 +1712,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Verification",
+          icon: "fingerprint",
           note: "Beyond a certificate in a drawer.",
           items: [
             {
@@ -1714,6 +1727,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Workforce",
+          icon: "checklist",
           note: "The working day, signed off.",
           items: [
             { text: "Workforce tasks with evidence and sign-off" },
@@ -1757,8 +1771,14 @@ const STAFF: PageDoc = {
       shot: shot(
         "staff-case",
         1600,
-        1664,
-        "The coach picker for Saturday 16:00 with Omar Haddad cleared today and Sara Nasser greyed out because her first aid expired",
+        1661,
+        "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
+      ),
+      phoneShot: shot(
+        "staff-case-phone",
+        1320,
+        2118,
+        "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
       ),
     },
     {
@@ -2084,6 +2104,7 @@ const BRANCHES: PageDoc = {
       groups: [
         {
           title: "Structure",
+          icon: "branches",
           note: "How the academy is laid out",
           items: [
             { text: "Academy, areas, branches and teams as a scope tree" },
@@ -2096,6 +2117,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "Each branch",
+          icon: "pin",
           note: "Its own way of running",
           items: [
             { text: "Branch settings and venues on the map" },
@@ -2108,6 +2130,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "Look across",
+          icon: "eye",
           note: "One view of all of it",
           items: [
             { text: "Owner overview with a branch switch" },
@@ -2120,6 +2143,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "People",
+          icon: "persons",
           note: "Who sees what",
           items: [
             { text: "Roles given for one branch only" },

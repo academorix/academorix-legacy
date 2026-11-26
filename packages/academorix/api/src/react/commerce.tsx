@@ -84,6 +84,8 @@ export const commerceKeys = {
   entitlementExceptions: (q: object) => ["commerce", "admin", "exceptions", q] as const,
   vatStatus: ["commerce", "admin", "vat-status"] as const,
   financeAlerts: ["commerce", "admin", "finance-alerts"] as const,
+  /** The order payer's saved cards for "Card on file" at the desk (ACA-2442). */
+  deskSavedCards: (orderId: string) => ["commerce", "admin", "deskSavedCards", orderId] as const,
   invoicePayments: (invoiceId: string) =>
     ["commerce", "admin", "invoice-payments", invoiceId] as const,
 };
@@ -117,13 +119,18 @@ const MONEY_ROOTS = [
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
 function useCommerceWrite<K extends keyof AcademorixClient>(
   method: K,
-  /** `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused. */
-  opts: { gcTime?: number } = {},
+  /**
+   * `gcTime: 0` for a write whose answer is a bearer secret (a pay link): never kept once unused.
+   * `networkMode: "always"` for a write a person waits on at a desk: tried at once and failing out
+   * loud, never paused by a connection guess and fired later after they left.
+   */
+  opts: { gcTime?: number; networkMode?: "always" } = {},
 ) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
+    ...(opts.networkMode ? { networkMode: opts.networkMode } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -219,7 +226,7 @@ export const useAdminProducts = () => {
     staleTime: 5 * 60_000,
   });
 };
-export const useAdminPayers = (q?: { q?: string; limit?: number }) => {
+export const useAdminPayers = (q?: { q?: string; limit?: number; ids?: readonly string[] }) => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.payers(q), queryFn: () => api.adminPayers(q) });
 };
@@ -444,12 +451,37 @@ export const useImportOpeningBalances = () => useCommerceWrite("importOpeningBal
 export const useRecordInvoicePayment = () => useCommerceWrite("recordInvoicePayment");
 export const useVoidInvoices = () => useCommerceWrite("voidInvoices");
 export const useRemindInvoices = () => useCommerceWrite("remindInvoices");
-export const useCreateOrder = () => useCommerceWrite("createOrder");
+/** A desk order creates an invoice: tried at once, never paused and sent after the cashier left. */
+export const useCreateOrder = () => useCommerceWrite("createOrder", { networkMode: "always" });
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
-export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
-/** Reception: a hosted pay link / QR for an open invoice (a fresh key per press). */
-export const useCreateInvoicePaymentLink = () => useCommerceWrite("createInvoicePaymentLink");
+export const useRecordDeskPayment = () =>
+  useCommerceWrite("recordDeskPayment", { networkMode: "always" });
+/**
+ * Reception: the order payer's saved cards (brand + last 4) for "Card on file" (ACA-2442). Null
+ * until there is an order to charge; `payments.record_desk` only.
+ */
+export const useDeskSavedCards = (orderId: OrderId | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.deskSavedCards(orderId ?? ""),
+    queryFn: () => api.deskSavedCards(orderId!),
+    enabled: !!orderId,
+  });
+};
+/**
+ * Reception without an open till: charge the payer's saved card with their consent (ACA-2442).
+ * On an open till use `useTakeTillPayment` with `card_on_file` (the till keeps the receipt).
+ */
+export const useChargeDeskCardOnFile = () => useCommerceWrite("chargeDeskCardOnFile");
+/**
+ * Reception: a hosted pay link / QR for an open invoice (a fresh key per press). Its URL is a bearer
+ * secret: cache time zero, so the settled answer leaves the mutation cache as soon as nothing watches
+ * it, even when the sheet closed while the request ran (the screen's own drop only knows a URL it
+ * already holds).
+ */
+export const useCreateInvoicePaymentLink = () =>
+  useCommerceWrite("createInvoicePaymentLink", { gcTime: 0 });
 /**
  * The payer's own pay link for an open invoice (opens the browser pay page; mobile cards in
  * production). A fresh key per press; the URL is shown once. Surface `ApiError` messages with a toast.
@@ -483,6 +515,8 @@ export const useUpdateCase = () => useCommerceWrite("updateCase");
 export const useAssignCases = () => useCommerceWrite("assignCases");
 export const useAdjustWallet = () => useCommerceWrite("adjustWallet");
 export const useUpsertDiscount = () => useCommerceWrite("upsertDiscount");
+/** Create or edit a fee (membership) plan; the plan list and the memberships refresh. */
+export const useUpsertPlan = () => useCommerceWrite("upsertPlan");
 export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive");
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");

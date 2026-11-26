@@ -66,7 +66,7 @@ describe("the issuer is frozen at issue", () => {
     const ents = await tenancy.businessEntities({ authData: W.owner });
     const ae = ents.entities.find((e) => e.country === "AE")!;
     await tenancy.updateBusinessEntity(
-      { idempotencyKey: idem(), id: ae.id, patch: { legalName: "Renamed Holdings FZ-LLC" } },
+      { idempotencyKey: idem(), id: ae.id, patch: { legalName: "Renamed Holdings LLC" } },
       { authData: W.owner },
     );
     const file = await commerce.invoicePdf({ id: invoiceId }, { authData: W.family });

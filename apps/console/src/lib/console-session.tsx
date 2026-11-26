@@ -17,11 +17,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
-import { DESKTOP_AUTHORIZE_NEXT, DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
+import { DESKTOP_AUTHORIZE_PATH } from "./desktop-browser-sign-in";
 import { invokeShell, isDesktop } from "./desktop-env";
 import {
   endDesktopSession,
@@ -36,8 +37,8 @@ import { browserDraftStorage, clearUserDrafts } from "@/components/dashboard/flo
 import { resetChatwoot } from "./chatwoot";
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
-import { browserPeers, startupSession } from "./session-check";
-import { holdsConsoleSession, roleless, sessionStatus } from "./session-status";
+import { browserPeers, startupSessionState } from "./session-check";
+import { holdsConsoleSession, onUnauthenticated, roleless, sessionStatus } from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -204,12 +205,15 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   // cookie session the token is always null — the page never sees it.
   // undefined = not checked yet (first client render).
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
+  // Whether this tab has held a session: the start-up check saw one, or the person signed in here.
+  // A visit whose check was refused only ASSUMES one (below), and has no session to end (ACA-2259).
+  const sessionHeld = useRef(false);
 
   useEffect(() => {
     let live = true;
-    // Retries, shares the answer between tabs, and treats a failed check as "ask `me`" — never
-    // as signed out (#41).
-    void startupSession({
+    // Retries (never a 429), shares the answer between tabs, and treats a failed check as "ask
+    // `me`" — never as signed out (#41).
+    void startupSessionState({
       // The desktop app first ends a session a failed sign-out left behind; one it could not
       // end, or has just ended, is never used to sign in.
       check: async () => {
@@ -219,15 +223,17 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       peers: browserPeers(),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       random: Math.random,
-    }).then((v) => {
+      stop: (e) => isIdentityError(e, "rate_limited"),
+    }).then((state) => {
       if (!live) return;
       // A session that ended while the browser was closed leaves the last academy's stored theme.
-      if (!v) {
+      if (state === "signed_out") {
         clearAcademyBrand({ keepLive: false });
         // Nor do the names of records opened from search stay behind on a shared computer.
         clearRecents();
       }
-      setSignedIn(v);
+      sessionHeld.current = state === "signed_in";
+      setSignedIn(state !== "signed_out");
     });
     return () => {
       live = false;
@@ -247,20 +253,30 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
    * a record or an access answer from this person must never render for whoever signs in next.
    * In-flight reads are cancelled first so a late answer can't land in the emptied cache.
    */
-  const clear = useCallback(() => {
-    // The support chat forgets this person on this browser too.
-    resetChatwoot();
-    dropSupportToken();
-    void endSession().catch(() => undefined);
-    void api.signOut().catch(() => undefined);
-    setSignedIn(false);
-    void qc.cancelQueries().catch(() => undefined);
-    qc.clear();
-    clearSignedInHint();
-  }, [api, qc]);
+  const clear = useCallback(
+    (serverSignOut = true) => {
+      // The support chat forgets this person on this browser too.
+      resetChatwoot();
+      dropSupportToken();
+      if (serverSignOut) {
+        void endSession().catch(() => undefined);
+        void api.signOut().catch(() => undefined);
+      }
+      setSignedIn(false);
+      void qc.cancelQueries().catch(() => undefined);
+      qc.clear();
+      clearSignedInHint();
+    },
+    [api, qc],
+  );
 
   // A stale token, or a non-console account that slipped in: drop it.
   const me = meQuery.data ?? null;
+  // A `me` that answered is a session: a later 401 in this tab is a real expiry, even when the
+  // start-up check was refused and only assumed one.
+  useEffect(() => {
+    if (me) sessionHeld.current = true;
+  }, [me]);
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
   const notConsole = me !== null && !holdsConsoleSession(me);
   // How the last session ended — the gate routes to the session-expired or signed-out screen.
@@ -274,7 +290,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       endSupportSession({ ended: unauthenticated });
       return;
     }
-    if (unauthenticated) {
+    const end = unauthenticated
+      ? onUnauthenticated(sessionHeld.current)
+      : { ended: null, serverSignOut: true };
+    if (end.ended === "expired") {
       // Spec 044, 9.1: the expiry screen keeps the email filled (this tab only).
       rememberExpiredEmail(lastEmail);
       forgetVenueUnderlays();
@@ -284,7 +303,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     clearAcademyBrand();
     // Nor does the Recent list of search (5g.3), on any way the session ends.
     clearRecents();
-    clear();
+    clear(end.serverSignOut);
   }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
 
   // Signed in, but the account has no academy yet (`me` answers permission_denied): an invited
@@ -319,6 +338,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: false, reason: "no_console", name: who.user.firstName };
       }
       setEnded(null);
+      sessionHeld.current = true;
       // A new session never inherits the last academy's stored brand (A then B: no flash of A).
       // Storage only: the page's own (workspace) brand stays as the person sees it now.
       clearAcademyBrand({ keepLive: true });
@@ -495,21 +515,10 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
-/** The one query string a post-sign-in destination may carry: the invite link's token. */
-const INVITE_NEXT = /^\/invite\/accept\?token=[\w.~-]+$/;
-/** …and the custom-domain hand-off's PKCE request (worker/custom-host.ts builds it). */
-const CUSTOM_HOST_NEXT =
-  /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
-
-/** Only same-app dashboard paths are accepted as a post-sign-in destination. */
-export function safeNext(next: string | null | undefined): string {
-  return next &&
-    (/^(\/[\w-]+)*\/?$/.test(next) ||
-      INVITE_NEXT.test(next) ||
-      CUSTOM_HOST_NEXT.test(next) ||
-      DESKTOP_AUTHORIZE_NEXT.test(next)) &&
-    !next.startsWith("//") &&
-    next !== "/sign-in"
-    ? next
-    : "/";
+/** The session, or null outside the provider (cards that onboarding also renders, ACA-2143). */
+export function useOptionalConsoleSession(): ConsoleSession | null {
+  return useContext(SessionContext);
 }
+
+/** Only same-app dashboard paths are accepted as a post-sign-in destination (safe-next.ts). */
+export { safeNext } from "./safe-next";

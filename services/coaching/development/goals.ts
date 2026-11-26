@@ -1,4 +1,5 @@
 import { coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 import {
   ageOn,
   autoAchieves,
@@ -502,7 +503,7 @@ export async function audienceOf(
     : (await activeEnrollments(em, [g.athleteId])).map((e) => e.teamId as string);
   const teams = await teamsById(em, teamIds);
   return {
-    athleteUserId: (athlete?.selfUserId as string | null | undefined) ?? null,
+    athleteUserId: athlete ? ownLoginOf(athlete.selfUserId, athlete.dateOfBirth) : null,
     coachUserIds: [...new Set([...teams.values()].flatMap((t) => t.coachUserIds ?? []))],
   };
 }

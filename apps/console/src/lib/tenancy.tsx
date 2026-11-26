@@ -1,19 +1,15 @@
 import { useLiveInvalidation, useSwitchTenant, useTenancy } from "@academorix/api/react";
 import { ACADEMORIX_SCOPE_TYPES, type ScopeNode } from "@academorix/domain";
-import { fromDomainRole, tenancyPermissionCheck, type AcademorixGrant } from "@academorix/iam";
-import {
-  TenantProvider,
-  useActiveScope,
-  type PermissionCheck,
-  type ScopeStorage,
-} from "@academorix/tenancy";
+import { TenantProvider, useActiveScope, type ScopeStorage } from "@academorix/tenancy";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, type ReactNode } from "react";
+
+import { consoleCan } from "./console-can";
 
 /*
  * The console's TenantProvider: the tenancy snapshot from `useTenancy()`, the tenant switch
  * through `identity.switchTenant`, the active scope remembered per tenant in localStorage,
- * and `useCan` answered by @academorix/iam.
+ * and `useCan` answered by `consoleCan` (console-can.ts, through @academorix/iam).
  *
  * The active scope is also published to `activeScope` (below) so Refine's data provider can
  * filter every list to it without each page passing `meta.scopePath` itself.
@@ -47,21 +43,6 @@ const storage: ScopeStorage = {
       /* storage blocked */
     }
   },
-};
-
-/**
- * `useCan(permission, scope)` through iam: the console role granted on each path the caller
- * holds, checked at the scope (or anywhere for "All"). A UI mirror — the server decides.
- */
-export const consoleCan: PermissionCheck = (permission, scope, model) => {
-  const role = model.consoleRole ? fromDomainRole(model.consoleRole) : null;
-  const grants: AcademorixGrant[] = role
-    ? model.grantedPaths.map((path, i) => ({ id: `g${i}`, subjectId: "me", role, scopePath: path }))
-    : [];
-  return tenancyPermissionCheck(() => (role ? { grants, subject: { id: "me" } } : null))(
-    permission,
-    scope,
-  );
 };
 
 export function ConsoleTenancy({ children }: { children: ReactNode }) {

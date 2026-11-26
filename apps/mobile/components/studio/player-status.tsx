@@ -5,6 +5,17 @@ import { eligibilityPills } from "@/components/athlete-profile/labels";
 import { Pill } from "@/components/ui/pill";
 import { useT } from "@/lib/i18n";
 
+/** Whether `PlayerStatus` would draw anything (an eligible, available player with no reply data draws nothing). */
+export function playerHasStatus(p: StudioPlayer): boolean {
+  return (
+    p.availability === "unavailable" ||
+    p.availability === "doubtful" ||
+    (!!p.eligibility && p.eligibility !== "eligible") ||
+    p.rsvp === "confirmed" ||
+    p.rsvp === "pending"
+  );
+}
+
 /** RSVP / availability / eligibility for a squad member — words + icon, never colour alone. */
 export function PlayerStatus({ p }: { p: StudioPlayer }) {
   const t = useT();

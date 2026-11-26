@@ -12,7 +12,9 @@
  *   WhiteWall     night stage, "One switch, every surface": five surfaces (invoice, sign-in page,
  *                 email, website widget, certificate) start in Academorix's own presentation with a
  *                 Powered by Academorix line and re-skin to the academy look one after another,
- *                 1 s apart; the line fades out of each. Plays once when it comes into view.
+ *                 1 s apart; the line fades out of each. Loops while on screen (`LoopStage`:
+ *                 pauses on hover, focus, a hidden tab; restarts on return; settled under reduced
+ *                 motion).
  *   WhiteChanges  what changes, and what never changes.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones.
@@ -32,6 +34,7 @@ import type {
 
 import { Wordmark } from "../../../brand/wordmark";
 import { Head, Marked } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
@@ -228,7 +231,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
   );
   const pw = (show: boolean) => (show ? <span className="ao-wl-pw">{poweredBy}</span> : null);
   return (
-    <div className="ao-wl-wall">
+    <LoopStage className="ao-wl-wall" every={9500}>
       <div className="ao-wl-col">
         <Surface
           alt={inv.alt}
@@ -404,7 +407,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           wd={57}
         />
       </div>
-    </div>
+    </LoopStage>
   );
 }
 

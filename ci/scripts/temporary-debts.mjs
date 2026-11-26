@@ -9,7 +9,7 @@
 // `temporary` block (console-bundle-budget.json).
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const DEBTS_FILE = join(dirname(fileURLToPath(import.meta.url)), "temporary-debts.json");
 
@@ -53,4 +53,37 @@ export function allDebts(file = DEBTS_FILE) {
   const all = JSON.parse(readFileSync(file, "utf8"));
   for (const [id, d] of Object.entries(all)) validateDebt(id, d);
   return all;
+}
+
+const DAY_MS = 86_400_000;
+
+/** One row per entry, soonest restore-by first: days left (negative once past), the old value and the allowance. */
+export function debtReport({ today = isoToday(), file = DEBTS_FILE } = {}) {
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  return Object.entries(allDebts(file))
+    .map(([id, d]) => ({
+      id,
+      owner: d.owner,
+      restoreBy: d.restoreBy,
+      daysLeft: Math.round((Date.parse(`${d.restoreBy}T00:00:00Z`) - todayMs) / DAY_MS),
+      old: d.old,
+      allow: d.allow,
+    }))
+    .sort((a, b) => a.restoreBy.localeCompare(b.restoreBy) || a.id.localeCompare(b.id));
+}
+
+// `node ci/scripts/temporary-debts.mjs --report`: what is allowed, until when, and what it goes back to.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!process.argv.includes("--report")) {
+    console.error("usage: temporary-debts.mjs --report");
+    process.exit(2);
+  }
+  const rows = debtReport();
+  for (const r of rows) {
+    const when = r.daysLeft < 0 ? `${-r.daysLeft} days PAST` : `${r.daysLeft} days left`;
+    console.log(
+      `${r.id} (${r.owner}): restore by ${r.restoreBy}, ${when}; old ${JSON.stringify(r.old)}, allowed ${JSON.stringify(r.allow)}`,
+    );
+  }
+  console.log(`${rows.length} temporary debt(s)`);
 }

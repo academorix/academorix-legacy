@@ -3,16 +3,18 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { ERASED_NAME, onAccountErased } from "./member-erasure";
 import { getOrm } from "./orm";
+import type * as AuditPublish from "./audit-publish";
 
 /*
- * Account erased: the member's name copy on thread membership becomes "Deleted user" in every
- * academy; the membership stays, other members (same threads and other academies) and the
- * messages are untouched; a redelivery changes nothing.
+ * Account erased: the member's name copy on thread membership and on the messages they sent
+ * becomes "Deleted user" in every academy; the membership and the messages (body, sender id)
+ * stay, other members' rows (same threads and other academies) are untouched; a redelivery
+ * changes nothing; and the messages guard still refuses every other UPDATE (migration 8).
  */
 // The audit each academy's erasure publishes is captured (and still published).
 const audits: { action: string; dedupeKey?: string; target: unknown; changes?: unknown[] }[] = [];
 vi.mock("./audit-publish", async (orig) => {
-  const m = await orig<typeof import("./audit-publish")>();
+  const m = await orig<typeof AuditPublish>();
   return {
     ...m,
     recordSystemAudit: vi.fn(async (...args: Parameters<typeof m.recordSystemAudit>) => {
@@ -73,6 +75,17 @@ async function seed(tenant: string, thread: string) {
       fromPublicId("user", erased),
     ],
   );
+  await q(
+    tenant,
+    `INSERT INTO messages (id, tenant_id, thread_id, sender_user_id, sender_kind, sender_name, body, sent_at, retain_until)
+     VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'staff', 'Coach Omar', 'Noted', now(), now() + interval '2 years')`,
+    [
+      fromPublicId("message", newPublicId("message")),
+      t,
+      fromPublicId("thread", thread),
+      fromPublicId("user", other),
+    ],
+  );
 }
 
 beforeAll(async () => {
@@ -88,11 +101,18 @@ describe("messaging: account erased", () => {
       expect(rows.find((r) => r.user_id === fromPublicId("user", erased))!.name).toBe(ERASED_NAME);
       expect(rows.find((r) => r.user_id === fromPublicId("user", other))!.name).toBe("Coach Omar");
       expect(rows).toHaveLength(2);
-      const m = await q<{ body: string; sender_name: string }>(
+      const m = await q<{ body: string; sender_name: string; sender_user_id: string }>(
         t,
-        `SELECT body, sender_name FROM messages`,
+        `SELECT body, sender_name, sender_user_id::text FROM messages ORDER BY body`,
       );
-      expect(m).toEqual([{ body: "See you at nine", sender_name: "Mona Nasser" }]);
+      expect(m).toEqual([
+        { body: "Noted", sender_name: "Coach Omar", sender_user_id: fromPublicId("user", other) },
+        {
+          body: "See you at nine",
+          sender_name: ERASED_NAME,
+          sender_user_id: fromPublicId("user", erased),
+        },
+      ]);
     }
   });
 
@@ -102,6 +122,50 @@ describe("messaging: account erased", () => {
     expect(await names(tA)).toEqual(before);
   });
 
+  it("the guard admits the rename for the named member only, and nothing else", async () => {
+    const msg = (sender: string) =>
+      q<{ id: string }>(tA, `SELECT id::text FROM messages WHERE sender_user_id = ?::uuid`, [
+        fromPublicId("user", sender),
+      ]).then((r) => r[0]!.id);
+    const run = async (setting: string | null, sql: string, p: unknown[]) =>
+      withTenant(await getOrm(), { tenantID: tA }, async (em) => {
+        if (setting)
+          await em.execute("SELECT set_config('app.erasing_member', ?, true)", [setting]);
+        return em.execute(sql, p);
+      });
+    const mine = await msg(other);
+    // no setting, a body, another name, another member's message: all refused
+    await expect(
+      run(null, `UPDATE messages SET sender_name = 'Deleted user' WHERE id = ?::uuid`, [mine]),
+    ).rejects.toThrow(/never edited/);
+    await expect(
+      run(fromPublicId("user", other), `UPDATE messages SET body = 'x' WHERE id = ?::uuid`, [mine]),
+    ).rejects.toThrow(/never edited/);
+    await expect(
+      run(
+        fromPublicId("user", other),
+        `UPDATE messages SET sender_name = 'Someone' WHERE id = ?::uuid`,
+        [mine],
+      ),
+    ).rejects.toThrow(/never edited/);
+    await expect(
+      run(
+        fromPublicId("user", erased),
+        `UPDATE messages SET sender_name = 'Deleted user' WHERE id = ?::uuid`,
+        [mine],
+      ),
+    ).rejects.toThrow(/never edited/);
+    expect(
+      (
+        await q<{ sender_name: string }>(
+          tA,
+          `SELECT sender_name FROM messages WHERE id = ?::uuid`,
+          [mine],
+        )
+      )[0]!.sender_name,
+    ).toBe("Coach Omar");
+  });
+
   it("one audit event per academy: the user id and a count, never a name", () => {
     const mine = audits.filter((a) => a.action === "messaging_member.erased");
     expect(mine.map((a) => a.dedupeKey).sort()).toEqual(
@@ -109,7 +173,10 @@ describe("messaging: account erased", () => {
     );
     for (const a of mine) {
       expect(a.target).toEqual({ type: "user", id: erased, label: null });
-      expect(a.changes).toEqual([{ field: "threadNamesCleared", after: 1, class: "internal" }]);
+      expect(a.changes).toEqual([
+        { field: "threadNamesCleared", after: 1, class: "internal" },
+        { field: "messageNamesCleared", after: 1, class: "internal" },
+      ]);
       expect(JSON.stringify(a)).not.toContain("Mona");
     }
   });

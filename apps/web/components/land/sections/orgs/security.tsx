@@ -2,7 +2,7 @@
  * "Security and residency" (`entSecurity`, anchor `security`, the ledger `data-residency`;
  * LandEnterprise v2 P2 / PhoneP3): words and points beside the residency ledger (what is kept
  * where, in a card with its column heads), then two cards: what never rolls up to the organization,
- * and where certification stands. The data region's flag comes from the registry in code.
+ * and where certification stands. The hosting country's flag comes from the registry in code.
  */
 import { Clock, Xmark } from "@gravity-ui/icons";
 import { defaultDataRegion } from "@/lib/marketing/residency";

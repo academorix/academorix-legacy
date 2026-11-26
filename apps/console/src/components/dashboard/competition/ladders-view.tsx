@@ -158,6 +158,7 @@ export function LaddersView() {
               empty={{ title: t("console.ladders.empty") }}
               getRowId={(l) => l.id}
               resource={list}
+              // No selection (ACA-1221): a ladder only opens; there is nothing to do in bulk.
               selectable={false}
               onView={(l) => void navigate(l.id)}
             />

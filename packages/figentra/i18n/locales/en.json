@@ -24216,6 +24216,8 @@
   "console.commerce.feePlans.new": "New fee plan",
   "console.commerce.feePlans.edit": "Edit",
   "console.commerce.feePlans.toggle": "Switch on or off",
+  "console.commerce.feePlans.bulk.offTitle": "Switch off {count, plural, one {# plan} other {# plans}}?",
+  "console.commerce.feePlans.bulk.offBody": "Selected plans that are on are switched off, and those that are off are switched on. A plan switched off is no longer offered; members already on it stay on it.",
   "console.commerce.feePlans.search": "Search fee plans",
   "console.commerce.feePlans.ariaLabel": "Fee plans",
   "console.commerce.feePlans.noAccessWhat": "manage fee plans",

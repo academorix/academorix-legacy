@@ -505,6 +505,7 @@ function PayoutList({ payouts }: { payouts: ReturnType<typeof useConnectPayouts>
         getRowId={(p) => p.id}
         initialSort={{ column: "arrives", direction: "descending" }}
         resource={resource}
+        // Single-row only (ACA-1221): a payout only opens; there is nothing to do in bulk.
         rowActions={[
           {
             id: "open",

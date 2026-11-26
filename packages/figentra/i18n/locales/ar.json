@@ -24216,6 +24216,8 @@
   "console.commerce.feePlans.new": "خطة رسوم جديدة",
   "console.commerce.feePlans.edit": "تعديل",
   "console.commerce.feePlans.toggle": "تفعيل أو إيقاف",
+  "console.commerce.feePlans.bulk.offTitle": "إيقاف {count, plural, zero {لا خطط} one {خطة واحدة} two {خطتين} few {# خطط} many {# خطة} other {# خطة}}؟",
+  "console.commerce.feePlans.bulk.offBody": "تُوقَف الخطط المحددة المفعّلة، وتُفعَّل الخطط الموقوفة. الخطة الموقوفة لا تُعرض بعد الآن، ويبقى عليها الأعضاء المشتركون فيها.",
   "console.commerce.feePlans.search": "ابحث في خطط الرسوم",
   "console.commerce.feePlans.ariaLabel": "خطط الرسوم",
   "console.commerce.feePlans.noAccessWhat": "إدارة خطط الرسوم",

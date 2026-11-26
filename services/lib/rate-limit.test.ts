@@ -11,6 +11,7 @@ import {
   WORKER_EGRESS_FACTOR,
   countMiss,
   hit,
+  limitNetworkOf,
   rateLimited,
   rateLimitedResponse,
   rateLimitKey,
@@ -414,5 +415,28 @@ describe("Worker egress bucket (interim while EdgeWorkerSharedSecret is unset)",
     expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(false);
     await run(counter, WORKER_IP, RULE.max * WORKER_EGRESS_FACTOR - RULE.max);
     expect(await spent(counter, RULE, WORKER_IP, T0)).toBe(true);
+  });
+});
+
+describe("limitNetworkOf", () => {
+  it("IPv4 stays as it is, and an IPv4-mapped IPv6 address is the IPv4 address it wraps", () => {
+    expect(limitNetworkOf("203.0.113.9")).toBe("203.0.113.9");
+    expect(limitNetworkOf("::ffff:203.0.113.9")).toBe("203.0.113.9");
+    expect(limitNetworkOf("::FFFF:cb00:7109")).toBe("203.0.113.9");
+    expect(limitNetworkOf("0:0:0:0:0:ffff:cb00:7109")).toBe("203.0.113.9");
+  });
+
+  it("an IPv6 address is its /64: rotating inside it is one network, another /64 is another", () => {
+    const a = limitNetworkOf("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+    expect(a).toBe("2001:db8:1:2::/64");
+    expect(limitNetworkOf("2001:DB8:1:2::1")).toBe(a);
+    expect(limitNetworkOf("2001:db8:1:2:ffff:ffff:ffff:ffff")).toBe(a);
+    expect(limitNetworkOf("2001:db8:1:3::1")).not.toBe(a);
+  });
+
+  it("the Workers' egress address stays whole (its allowance rule compares it whole); junk is returned as given", () => {
+    expect(limitNetworkOf("2a06:98c0:3600::103")).toBe("2a06:98c0:3600:0:0:0:0:103");
+    expect(limitNetworkOf("unknown")).toBe("unknown");
+    expect(limitNetworkOf("not an address")).toBe("not an address");
   });
 });

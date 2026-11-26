@@ -2,7 +2,9 @@ import type { EventSummary } from "@academorix/api";
 import { Clock, MapPin, Shirt, Trophy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { programmeTone } from "@/components/brand/programme-tone";
 import { Icon } from "@/components/ui/icon";
+import { leanSkew } from "@/components/ui/lean";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 import { localizedSport } from "@/lib/domain-labels";
@@ -29,7 +31,14 @@ export function MatchDayCard({ summary }: { summary: EventSummary }) {
     ...(e.notes ? [{ icon: Shirt, label: t("mobile.matchDay.notes"), value: e.notes }] : []),
   ];
   return (
-    <Card className="gap-3 border-accent">
+    <Card className="gap-3 overflow-hidden border-accent ps-6">
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        className={`absolute inset-y-0 start-1.5 w-1.5 ${programmeTone(e.sportKey).stripe}`}
+        style={{ transform: [{ skewX: leanSkew() }] }}
+      />
       <View className="flex-row items-center gap-2">
         <Icon as={Trophy} size={16} color="accent" />
         <Text className="flex-1 font-heading-bold text-lg uppercase text-foreground">

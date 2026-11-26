@@ -3,8 +3,9 @@ import { isApiError } from "@academorix/api";
 import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -112,14 +113,8 @@ export function useRsvpAction() {
           toast.show({ variant: "warning", label: t("mobile.labels.error.aborted") });
           return false;
         }
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-        toast.show({
-          variant: "danger",
-          label: t("mobile.labels.rsvp.toast.failed"),
-          description:
-            isApiError(e) || e instanceof Error
-              ? e.message
-              : t("mobile.labels.rsvp.toast.genericError"),
+        toastFailure(toast, t("mobile.labels.rsvp.toast.failed"), e, {
+          fallback: t("mobile.labels.rsvp.toast.genericError"),
         });
         return false;
       }

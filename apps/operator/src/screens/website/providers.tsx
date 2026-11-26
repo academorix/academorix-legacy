@@ -23,6 +23,7 @@ import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
+import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -766,6 +767,7 @@ function ProviderEditor({
   const c = useWebsiteT(commonStrings);
   const set = useSetWebsiteProvider();
   const [form, setForm] = useState<ProviderForm>(() => formFromProvider(provider));
+  const rule = useReasonRule();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -796,7 +798,7 @@ function ProviderEditor({
 
   const save = () => {
     setTried(true);
-    if (!input || problems.length > 0 || !reasonOk(reason)) return;
+    if (!input || problems.length > 0 || !reasonOk(reason, rule)) return;
     set.mutate(
       { key: provider.key, ...input, reason: reason.trim() },
       {

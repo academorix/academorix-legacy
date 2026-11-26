@@ -16,7 +16,9 @@ import { Persons } from "@gravity-ui/icons";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Chip } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 
 import { useT } from "@/lib/i18n";
 
@@ -28,12 +30,21 @@ import {
   translationStatus,
   type TranslationDraft,
 } from "./announcement-translations";
+import {
+  clearAnnouncementHandOff,
+  peekAnnouncementHandOff,
+  type AnnouncementPrefill,
+} from "./announcement-handoff";
 
 /*
  * /announcements/new — "Send announcement", a focus CreateFlow:
  *   Audience (scope / team / persona, live recipient count) → Channels → Content →
  *   Schedule → Review. Recipients' own preferences and quiet hours still apply per person;
  *   in-app is always included.
+ * "Use" under an assistant message draft (ACA-2434) opens it prefilled from the hand-off
+ * (announcement-handoff.ts): the title, body, audience and channels the AI suggested, labelled
+ * as an AI draft until the person changes the text. It never restores an older local draft over
+ * it, and nothing is sent until the person presses Send.
  */
 
 export interface AnnouncementFlowValues extends FlowValues {
@@ -215,7 +226,10 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
   );
 }
 
-export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
+export const buildAnnouncementSendFlow = (
+  t: Translate<AcademorixMessageKey>,
+  prefill: AnnouncementPrefill | null = null,
+) =>
   defineCreateFlow<AnnouncementFlowValues, AudienceOptions>({
     id: "m10.announcement.send",
     resource: "announcements",
@@ -225,14 +239,16 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
     description: t("console.ops.notifications.announce.description"),
     submitLabel: t("console.ops.notifications.announce.title"),
     review: true,
+    // An AI draft starts the composer afresh: no older local draft is restored over it.
+    ...(prefill ? { draft: false } : {}),
     initialValues: () => ({
-      personas: ["guardian"],
+      personas: prefill?.personas ?? ["guardian"],
       scopeIds: [],
       teamIds: [],
-      push: true,
-      email: true,
-      title: "",
-      body: "",
+      push: prefill?.push ?? true,
+      email: prefill?.email ?? true,
+      title: prefill?.title ?? "",
+      body: prefill?.body ?? "",
       pinned: false,
       when: "now",
       sendAt: localInputValue(new Date(Date.now() + 60 * 60_000)),
@@ -337,7 +353,15 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           }
           return errors;
         },
-        render: (p) => <TranslationsStep {...p} />,
+        render: (p) => (
+          <>
+            {/* The AI draft label stays until the person changes the text (ui.md, AI point 6). */}
+            {prefill && p.values.title === prefill.title && p.values.body === prefill.body ? (
+              <AiDraftLabel className="mb-3" />
+            ) : null}
+            <TranslationsStep {...p} />
+          </>
+        ),
       },
       {
         id: "schedule",
@@ -371,7 +395,10 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
 
 export function SendAnnouncementRoute() {
   const t = useT();
-  const flow = useMemo(() => buildAnnouncementSendFlow(t), [t]);
+  // The assistant's draft, read once when the composer opens (then forgotten).
+  const [prefill] = useState(() => peekAnnouncementHandOff());
+  useEffect(() => clearAnnouncementHandOff(), []);
+  const flow = useMemo(() => buildAnnouncementSendFlow(t, prefill), [t, prefill]);
   const options = useAdminAudienceOptions();
   const send = useSendAnnouncement();
   return (

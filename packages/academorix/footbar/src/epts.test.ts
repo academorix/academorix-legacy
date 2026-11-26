@@ -34,11 +34,11 @@ describe("line streaming", () => {
       },
       { highWaterMark: 0 },
     );
-    const it = readTrackingFrames(stream);
-    const first = await it.next();
+    const itInner = readTrackingFrames(stream);
+    const first = await itInner.next();
     expect(first.value).toMatchObject({ frameId: 1, speedMps: 1 });
     expect(closed).toBe(false);
-    await it.return(undefined);
+    await itInner.return(undefined);
   });
 });
 

@@ -100,7 +100,7 @@ describe("studio access", () => {
 describe("boards", () => {
   let id: string;
   it("saves a validated board and keeps optimistic locking", async () => {
-    const draft = {
+    const draftInner = {
       idempotencyKey: idem(),
       title: "Pressing shape",
       sportKey: "football",
@@ -108,9 +108,9 @@ describe("boards", () => {
       content: board([{ id: "t1", athleteId: w.u10.athletes[0]!, role: "CB", note: "Step up" }]),
       sharedWithAthletes: true,
     };
-    const b = await studio.saveStudioBoard(draft, { authData: w.headCoach });
+    const b = await studio.saveStudioBoard(draftInner, { authData: w.headCoach });
     // the same Idempotency-Key replays: no second board
-    expect((await studio.saveStudioBoard(draft, { authData: w.headCoach })).id).toBe(b.id);
+    expect((await studio.saveStudioBoard(draftInner, { authData: w.headCoach })).id).toBe(b.id);
     id = b.id;
     expect(b).toMatchObject({ version: 1, canEdit: true, teamId: w.u10.id });
     const v2 = await studio.saveStudioBoard(

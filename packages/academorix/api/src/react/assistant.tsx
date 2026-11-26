@@ -58,6 +58,7 @@ export const assistantKeys = {
   allowances: ["assistant", "ai-credits", "allowances"] as const,
   operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
   operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
+  operatorProviders: ["assistant", "ai-operator", "providers"] as const,
   /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
   sidekick: ["assistant", "sidekick"] as const,
   hints: ["assistant", "hints"] as const,
@@ -150,6 +151,17 @@ export function useAiOperatorSpend(months = 3, enabled = true) {
   });
 }
 
+/** Platform operators: the health line per AI provider (Ops > System health); each minute. */
+export function useAiProviderHealth(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorProviders,
+    queryFn: () => api.aiProviderHealth(),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
 /** Platform operators: AI feedback per capability / model / price version over `days`. */
 export function useAiOperatorFeedback(days = 30, enabled = true) {
   const api = useApi();
@@ -174,6 +186,19 @@ export function useOperatorTicketAiTriage() {
 export function useOperatorAcademyAiHealth() {
   const api = useApi();
   return useMutation({ mutationFn: (id: string) => api.operatorAcademyAiHealth({ id }) });
+}
+
+/**
+ * The Ops assistant (ACA-1048): a reply and suggested actions on the operator's press. A mutation
+ * so a model is called only when asked; it changes nothing. Each suggestion runs only when the
+ * operator confirms its card, through the action's own hook (`useOperatorTenantAction`,
+ * `useSetAcademySuspended`, `useMarkAcademyLive`).
+ */
+export function useOperatorAssistant() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (i: { question: string; academyId?: string }) => api.operatorAssistant(i),
+  });
 }
 
 /** The streaming chat, or null without a realtime connection. */

@@ -615,8 +615,8 @@ describe("website control", () => {
 
     // Intended behaviour (status-rule.ts): a chip whose add-on the code marks as not built can only be
     // Coming, and the endpoint answers failed_precondition/website_status_not_built. Owner decision
-    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one, so OWNER_LIVE_OVERRIDES takes each
-    // one out of the ceiling and no real chip is refused today. The refusal itself is proven on pure
+    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one and the price book says `live` for
+    // each (ACA-1542), so no real chip has a ceiling and none is refused today. The refusal itself is proven on pure
     // inputs in status-rule.test.ts ("a chip that stands for an add-on that is not on sale can only be
     // Coming"). Here: the endpoint follows the rule, so an owner-override chip accepts every status and
     // the status is put back to the seeded Live at the end.
@@ -666,7 +666,6 @@ describe("website control", () => {
         "odoo",
         "meta",
         "tiktok",
-        "intercom",
         "zendesk",
         "freshdesk",
         "tawk_to",
@@ -676,7 +675,7 @@ describe("website control", () => {
         expect(by[k]!.showOnSite).toBe(false);
         expect(by[k]!.ownerRule).toBe("never_shown");
       }
-      expect(by.intercom!).toMatchObject({ subprocessor: false, subprocessorLock: "never" });
+      expect(by.intercom).toBeUndefined();
       expect(by.chatwoot!).toMatchObject({ subprocessor: false, subprocessorLock: "never" });
       // Managed Academorix SMS accounts (secrets in the code): subprocessors, taken from the code, locked.
       for (const k of ["unifonic", "twilio"])
@@ -688,14 +687,13 @@ describe("website control", () => {
       expect(by.resend!.subprocessor).toBe(true);
       // Owner, 2026-11-16: Stripe and Cloudflare are subprocessors with no known location (the gap
       // stays open); Resend is ours (Live) and connecting your own Resend is Coming; WhatsApp is
-      // Coming; Google Calendar is Live; Intercom is a Coming support desk, never a subprocessor.
+      // Coming; Google Calendar is Live; there is no Intercom provider.
       for (const k of ["stripe", "cloudflare"])
         expect(by[k]!, k).toMatchObject({ subprocessor: true, processingLocation: null });
       expect(by.resend!.productStatus).toBe("live");
       expect(by.resend_byo!).toMatchObject({ productStatus: "coming", subprocessor: false });
       expect(by.whatsapp!.productStatus).toBe("coming");
       expect(by.google_calendar!.productStatus).toBe("live");
-      expect(by.intercom!.productStatus).toBe("coming");
       // The code and the owner's rules agree now: no gap to report.
       expect(r.disagreements).toEqual([]);
     });
@@ -736,7 +734,7 @@ describe("website control", () => {
       );
     });
 
-    it("a locked subprocessor flag cannot be changed: Intercom is never one, Unifonic and Twilio are", async () => {
+    it("a locked subprocessor flag cannot be changed (Unifonic and Twilio are subprocessors), and there is no intercom provider", async () => {
       const set = (key: string, subprocessor: boolean) =>
         website.setWebsiteProvider(
           {
@@ -749,17 +747,14 @@ describe("website control", () => {
           },
           { authData: W.a },
         );
-      expect(await outcome(set("intercom", true))).toBe(
-        "invalid_argument/website_provider_invalid",
-      );
+      expect(await outcome(set("intercom", true))).toBe(NOT_FOUND);
       expect(await outcome(set("unifonic", false))).toBe(
         "invalid_argument/website_provider_invalid",
       );
       expect(await outcome(set("twilio", false))).toBe("invalid_argument/website_provider_invalid");
-      expect((await set("intercom", false)).subprocessor).toBe(false);
       const pub = (await website.publicWebsiteProviders()).groups.flatMap((g) => g.providers);
       expect(pub.find((p) => p.key === "unifonic")!.subprocessor).toBe(true);
-      expect(pub.find((p) => p.key === "intercom")!.subprocessor).toBe(false);
+      expect(pub.some((p) => p.key === "intercom")).toBe(false);
     });
 
     it("the public list groups providers, hides what is not shown, and carries no operator id", async () => {
@@ -783,7 +778,7 @@ describe("website control", () => {
       const resend = all.find((p) => p.key === "resend")!;
       expect(resend.wording.ar).toBe("ريسند");
       expect(resend.wording.ru).toBe("Resend");
-      expect(all.find((p) => p.key === "intercom")!.subprocessor).toBe(false);
+      expect(all.some((p) => p.key === "intercom")).toBe(false);
       expect(JSON.stringify(pub)).not.toMatch(/changedBy|changedAt|reason/);
       expect(JSON.stringify(pub)).not.toContain(W.a.userID);
     });

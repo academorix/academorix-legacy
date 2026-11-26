@@ -1,15 +1,24 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { businessTypeOf, inviteAcceptedIntent } from "@academorix/domain";
-import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
+import {
+  fromPublicId,
+  newPublicId,
+  toPublicId,
+  tryFromPublicId,
+  withGlobal,
+  withTenant,
+} from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import { emailLocale, renderEmail, type Academy, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
-import { warn } from "encore.dev/log";
+import { info, warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { identity, notifications, onboarding, settings, tenancy } from "~encore/clients";
 
+import { auditRecorded } from "../audit/events";
+import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
 import { can, caller, requirePermission, scopeWithinGrants, tenantCaller } from "../../lib/authz";
 import { emailFrameOf } from "../../lib/email-frame";
@@ -18,8 +27,24 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { assertPlanRoom } from "../../lib/plan-limits";
+import { clientIp, hit, rateLimitNow, skipIp, type RateLimitRule } from "../../lib/rate-limit";
+import { authAs } from "../../lib/synthetic-auth";
+import { systemAuditMessage } from "../../lib/system-audit";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, inviteOpenHits } from "./cache";
+import {
+  codeHash,
+  displayInviteCode,
+  isInviteToken,
+  MARKER_TTL_SECONDS,
+  markerAge,
+  markerCookie,
+  markerFromCookie,
+  newInviteCode,
+  newMarker,
+  normaliseInviteCode,
+  sha256,
+} from "./invite-pass";
 import { customRoleIdOf, isCustomRole, resolvable } from "./custom-roles-core";
 import { loadCustomRole, refuseAbove } from "./custom-roles";
 import { GrantRow } from "./entities";
@@ -43,6 +68,12 @@ import { getOrm } from "./orm";
  * The token is `<tenant id>.<random>`: the tenant part only picks the academy whose invites
  * are searched (RLS-bound); the random part is the credential and only its SHA-256 is stored.
  * Tenant and user otherwise come from AuthData, never from a body.
+ *
+ * ACA-2144: the email carries a short code on the console host (`/i/K7QM-4XPA`), never the token.
+ * The console reads it once, takes it out of the address bar and exchanges it (`exchange`, no
+ * sign-in, single-use) for a short-lived httpOnly pending-invite cookie; `pending` and `accept`
+ * read that cookie, so the invite never rides in a URL, the history or `?next=`. A link with the
+ * long token (sent before this change) is exchanged the same way, once. See invite-pass.ts.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -150,16 +181,26 @@ const normEmail = (e: string) => e.trim().toLowerCase();
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * LOCAL / TEST ONLY: the last accept link per address, so a developer (without Mailpit) or a
- * test can open it — like identity's dev outbox. Never kept in a cloud environment.
+ * LOCAL / TEST ONLY: the last invite per address (its token and the emailed code), so a developer
+ * (without Mailpit) or a test can open it — like identity's dev outbox. Never kept in a cloud
+ * environment.
  */
-const devOutbox = new Map<string, string>();
+const devOutbox = new Map<string, { token: string; code: string }>();
+const devEntry = (email: string) =>
+  appMeta().environment.cloud === "local" ? (devOutbox.get(normEmail(email)) ?? null) : null;
 export function devInviteToken(email: string): string | null {
-  return appMeta().environment.cloud === "local" ? (devOutbox.get(normEmail(email)) ?? null) : null;
+  return devEntry(email)?.token ?? null;
+}
+/** LOCAL / TEST ONLY: the code the last invite email to `email` carried (`/i/<code>`). */
+export function devInviteCode(email: string): string | null {
+  return devEntry(email)?.code ?? null;
 }
 
 /** Invitations open on the no-academy console host (`app.` in production, ADR 0014 §1). */
 const consoleUrl = (): string => envConfig().consoleUrl;
+
+/** The one link an invite email carries: the short code on our own host (ACA-2144). */
+export const inviteLink = (code: string): string => `${consoleUrl()}/i/${displayInviteCode(code)}`;
 
 /** The stable refusal the apps map to "verify with UAE PASS first" (16.6). */
 export const VERIFIED_IDENTITY_REQUIRED = "verified identity required";
@@ -334,6 +375,10 @@ export async function inviteStaffAs(
         sendVerification: false,
       });
       const token = `${a.tenantID}.${randomBytes(24).toString("base64url")}`;
+      // ACA-2144: the email carries this short code, never the token. 40 bits over every open
+      // invite: a clash is ~1e-12 per invite and the unique index refuses it (the invite fails,
+      // nothing is shared).
+      const code = newInviteCode();
       const now = new Date();
       const row = await withTenant(await getOrm(), a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
@@ -350,9 +395,9 @@ export async function inviteStaffAs(
         await assertInviteRoom(em, tenantUuid);
         const id = newPublicId("staffInvite");
         const rows = await em.execute<InviteRow[]>(
-          `INSERT INTO staff_invites (id, tenant_id, email, name, role, scope_ids, token_hash, status,
-                 invited_by, invited_by_name, created_at, expires_at)
-               VALUES (?, ?, ?, ?, ?, ?::text[], ?, 'pending',
+          `INSERT INTO staff_invites (id, tenant_id, email, name, role, scope_ids, token_hash, code_hash,
+                 status, invited_by, invited_by_name, created_at, expires_at)
+               VALUES (?, ?, ?, ?, ?, ?::text[], ?, ?, 'pending',
                  ?, ?, ?, ?)
                RETURNING ${COLS}`,
           [
@@ -363,6 +408,7 @@ export async function inviteStaffAs(
             role,
             `{${scopes.map((s) => s.id).join(",")}}`,
             hash(token),
+            codeHash(code),
             fromPublicId("user", a.userID),
             a.displayName,
             now,
@@ -371,8 +417,8 @@ export async function inviteStaffAs(
         );
         return rows[0]!;
       });
-      const link = `${consoleUrl()}/invite/accept?token=${encodeURIComponent(token)}`;
-      if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
+      const link = inviteLink(code);
+      if (appMeta().environment.cloud === "local") devOutbox.set(email, { token, code });
       const academy = await academyFor(a.tenantID);
       const mail = await renderEmail("staff-invite", {
         academy: academy.frame,
@@ -502,26 +548,237 @@ export const inviteAcademy = api(
     }),
 );
 
+// --- the invite link, read once (ACA-2144) ----------------------------------------------------
+
+/** Opening invite links, per address: a person clicks a handful; a guesser is cut off. */
+export const INVITE_OPEN_IP: RateLimitRule = {
+  bucket: "invite-open-ip",
+  max: 20,
+  windowMs: 10 * 60_000,
+};
+/** Attempts on one code (or token), from anywhere: the invitee needs one, a retry or two. */
+export const INVITE_OPEN_CODE: RateLimitRule = {
+  bucket: "invite-open-code",
+  max: 5,
+  windowMs: 60 * 60_000,
+};
+/** Pending-invite reads, per address (the invite page asks on load). */
+const INVITE_PENDING_IP: RateLimitRule = {
+  bucket: "invite-pending-ip",
+  max: 60,
+  windowMs: 10 * 60_000,
+};
+
+/** The one refusal for every failed exchange: nothing that would help a guess. */
+const notFound = () => coded.notFound("iam_invite_not_found", "invite not found");
+
 /**
- * `POST /iam/invites/accept` — the signed-in invitee accepts. Their account email must be the
- * invited one. Any mismatch, spent or unknown token answers not_found (no existence leak).
+ * Count an attempt from `ip` on `value` (a code's or token's hash; null for malformed input, which
+ * counts against the address only); `resource_exhausted` over either limit.
+ */
+export async function countInviteOpen(ip: string, value: string | null, now = rateLimitNow()) {
+  if (!skipIp(ip)) await hit(inviteOpenHits, INVITE_OPEN_IP, ip, now);
+  if (value !== null) await hit(inviteOpenHits, INVITE_OPEN_CODE, value, now);
+}
+
+/** The public part of the invite's academy, for the invite page's brand panel and heading. */
+export interface InviteAcademyWire {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+async function inviteAcademyWire(tenantId: string): Promise<InviteAcademyWire | null> {
+  try {
+    const { academy } = await tenancy.academyProfile({ tenantId });
+    return academy ? { id: academy.id, slug: academy.slug, name: academy.name } : null;
+  } catch {
+    return null; // the invite still opens, in the Academorix frame
+  }
+}
+
+/**
+ * An exchange or a refused one, audited by ids only (never the code, token, marker or address).
+ * Best effort: the audit pipeline never blocks the invitee.
+ */
+async function auditOpen(
+  tenantId: string,
+  inviteId: string,
+  action: "staff_invite.opened" | "staff_invite.open_refused",
+  reason: string | null,
+) {
+  try {
+    const root = await tenancy.rootScope({
+      authData: authAs({ tenantID: tenantId, name: "Invite link" }),
+    });
+    const input: AuditInput = {
+      action,
+      scopePath: root.path,
+      target: { type: "staff_invite", id: toPublicId("staffInvite", inviteId), label: null },
+      changes: reason ? [{ field: "reason", after: reason, class: "public" }] : [],
+    };
+    await auditRecorded.publish(systemAuditMessage(tenantId, "Invite link", input));
+  } catch (e) {
+    warn("staff invite open not audited", {
+      invite: toPublicId("staffInvite", inviteId),
+      error: e instanceof Error ? e.name : "error",
+    });
+  }
+}
+
+/**
+ * The single cross-academy read of the exchange: which academy a code belongs to. It sets the
+ * bypass clause for one transaction and reads only `tenant_id` (as notifications' short links
+ * do); everything after it runs inside that academy's RLS.
+ */
+async function tenantOfCode(hashed: string): Promise<string | null> {
+  const rows = await withGlobal(await getOrm(), async (em) => {
+    await em.execute("select set_config('app.bypass_rls', 'on', true)");
+    return em.execute<{ tenant_id: string }[]>(
+      "SELECT tenant_id::text AS tenant_id FROM staff_invites WHERE code_hash = ? LIMIT 1",
+      [hashed],
+    );
+  });
+  return rows[0] ? toPublicId("tenant", rows[0].tenant_id) : null;
+}
+
+interface OpenRow {
+  id: string;
+  status: string;
+  expires_at: Date;
+  exchanged_at: Date | null;
+}
+
+/** Why an invite can't be opened (audit wording); null = it can. */
+function refusalOf(r: OpenRow, now: Date): string | null {
+  if (r.status !== "pending") return r.status; // accepted | revoked
+  if (new Date(r.expires_at).getTime() <= now.getTime()) return "expired";
+  if (r.exchanged_at) return "already_opened";
+  return null;
+}
+
+/**
+ * `POST /iam/invites/exchange` — the invite link, read once. No sign-in: the invitee may not have
+ * a session yet. Takes the emailed code (`/i/<code>`) or, for a link sent before ACA-2144, the
+ * long token; spends it (single-use) and answers an httpOnly, Secure, SameSite=Lax cookie that
+ * holds the pending invite for an hour (never past the invite's own expiry). The body carries the
+ * academy's public name only: never the code, token or marker. An unknown, spent, expired or
+ * revoked code answers the same `not_found`; attempts are limited per address and per code.
+ */
+export const exchangeStaffInvite = api(
+  { expose: true, auth: false, method: "POST", path: "/iam/invites/exchange", sensitive: true },
+  async (req: {
+    code?: string;
+    token?: string;
+  }): Promise<{ setCookie?: Header<"Set-Cookie">; academy: InviteAcademyWire | null }> =>
+    guard(async () => {
+      const ip = clientIp();
+      const now = new Date();
+      const code = req.code !== undefined ? normaliseInviteCode(req.code) : null;
+      const token = code === null && isInviteToken(req.token) ? req.token : null;
+      // Malformed input still counts against the address.
+      await countInviteOpen(ip, code ? codeHash(code) : token ? hash(token) : null);
+      if (!code && !token) throw notFound();
+
+      const tenantId = code ? await tenantOfCode(codeHash(code)) : token!.split(".")[0]!;
+      if (!tenantId || !tryFromPublicId("tenant", tenantId)) {
+        info("staff invite open refused", { reason: "unknown" });
+        throw notFound();
+      }
+      const marker = newMarker(tenantId);
+      const tenantUuid = fromPublicId("tenant", tenantId);
+      const where = code ? "code_hash = ?" : "token_hash = ?";
+      const key = code ? codeHash(code) : hash(token!);
+      const result = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+        // Spend it and hold the marker in one statement: two racing exchanges can't both win.
+        // The marker never outlives the invite itself.
+        const opened = await em.execute<{ id: string; marker_expires_at: Date }[]>(
+          `UPDATE staff_invites
+              SET exchanged_at = now(), marker_hash = ?, marker_expires_at = LEAST(expires_at, ?)
+            WHERE tenant_id = ?::uuid AND ${where}
+              AND status = 'pending' AND expires_at > now() AND exchanged_at IS NULL
+            RETURNING id::text AS id, marker_expires_at`,
+          [
+            sha256(marker.value),
+            new Date(now.getTime() + 1000 * MARKER_TTL_SECONDS),
+            tenantUuid,
+            key,
+          ],
+        );
+        if (opened[0]) return { opened: opened[0], refused: null };
+        const cur = await em.execute<OpenRow[]>(
+          `SELECT id::text AS id, status, expires_at, exchanged_at FROM staff_invites
+            WHERE tenant_id = ?::uuid AND ${where} LIMIT 1`,
+          [tenantUuid, key],
+        );
+        return { opened: null, refused: cur[0] ?? null };
+      });
+      if (!result.opened) {
+        if (result.refused)
+          await auditOpen(
+            tenantId,
+            result.refused.id,
+            "staff_invite.open_refused",
+            refusalOf(result.refused, now) ?? "refused",
+          );
+        else info("staff invite open refused", { reason: "unknown" });
+        throw notFound();
+      }
+      const age = markerAge(new Date(result.opened.marker_expires_at), now);
+      await auditOpen(tenantId, result.opened.id, "staff_invite.opened", code ? "code" : "token");
+      return { setCookie: markerCookie(marker, age), academy: await inviteAcademyWire(tenantId) };
+    }),
+);
+
+/** The academy of the still-open invite this browser holds (its cookie), else null. */
+async function heldInviteTenant(cookie: string | undefined): Promise<string | null> {
+  const marker = markerFromCookie(cookie);
+  if (!marker || !tryFromPublicId("tenant", marker.tenantId)) return null;
+  const rows = await withTenant(await getOrm(), { tenantID: marker.tenantId }, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT 1 AS n FROM staff_invites
+        WHERE tenant_id = ?::uuid AND marker_hash = ? AND marker_expires_at > now()
+          AND status = 'pending' AND expires_at > now() LIMIT 1`,
+      [fromPublicId("tenant", marker.tenantId), sha256(marker.value)],
+    ),
+  );
+  return rows.length > 0 ? marker.tenantId : null;
+}
+
+/**
+ * `GET /iam/invites/pending` — whether this browser holds an opened invite (the httpOnly cookie
+ * from `exchange`), and its academy's public name. No sign-in; nothing about the invitee leaves.
+ */
+export const pendingStaffInvite = api(
+  { expose: true, auth: false, method: "GET", path: "/iam/invites/pending", sensitive: true },
+  async (req: {
+    cookie?: Header<"Cookie">;
+  }): Promise<{ pending: boolean; academy: InviteAcademyWire | null }> =>
+    guard(async () => {
+      const ip = clientIp();
+      if (!skipIp(ip)) await hit(inviteOpenHits, INVITE_PENDING_IP, ip, rateLimitNow());
+      const tenantId = await heldInviteTenant(req.cookie);
+      if (!tenantId) return { pending: false, academy: null };
+      return { pending: true, academy: await inviteAcademyWire(tenantId) };
+    }),
+);
+
+/**
+ * `POST /iam/invites/accept` — the signed-in invitee accepts the invite this browser opened (the
+ * httpOnly cookie from `exchange`; no token in the body). Their account email must be the
+ * invited one. Any mismatch, spent, expired or missing invite answers not_found (no existence leak).
  */
 export const acceptStaffInvite = api(
   { expose: true, auth: true, method: "POST", path: "/iam/invites/accept", sensitive: true },
   async (
-    req: Idem & { token: string },
+    req: Idem & { cookie?: Header<"Cookie"> },
   ): Promise<{ tenantId: string; role: string; active: boolean }> =>
     guard(async () => {
       const a = caller();
-      const [tenantPart, secret] = req.token.split(".");
-      if (!tenantPart || !secret) throw coded.notFound("iam_invite_not_found", "invite not found");
-      let tenantId: string;
-      try {
-        fromPublicId("tenant", tenantPart);
-        tenantId = tenantPart;
-      } catch {
-        throw coded.notFound("iam_invite_not_found", "invite not found");
-      }
+      const marker = markerFromCookie(req.cookie);
+      if (!marker || !tryFromPublicId("tenant", marker.tenantId)) throw notFound();
+      const tenantId = marker.tenantId;
+      const markerHash = sha256(marker.value);
       return idempotent(
         idempotencyStore,
         {
@@ -539,13 +796,14 @@ export const acceptStaffInvite = api(
           const inv = await withTenant(orm, bound, async (em) => {
             const tenantUuid = fromPublicId("tenant", tenantId);
             const rows = await em.execute<InviteRow[]>(
-              `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid AND token_hash = ? AND status = 'pending' AND expires_at > now()`,
-              [tenantUuid, hash(req.token)],
+              `SELECT ${COLS} FROM staff_invites
+                WHERE tenant_id = ?::uuid AND marker_hash = ? AND marker_expires_at > now()
+                  AND status = 'pending' AND expires_at > now()`,
+              [tenantUuid, markerHash],
             );
             return rows[0] ?? null;
           });
-          if (!inv || normEmail(me.user.email) !== inv.email)
-            throw coded.notFound("iam_invite_not_found", "invite not found");
+          if (!inv || normEmail(me.user.email) !== inv.email) throw notFound();
           // 16.6: the academy may require a UAE PASS-verified identity; the invite stays pending.
           if (!me.user.verifiedIdentity?.verified && (await requiresVerifiedIdentity(tenantId)))
             throw coded.failedPrecondition(
@@ -605,7 +863,9 @@ export const acceptStaffInvite = api(
             }
             await em.flush();
             await em.execute(
-              `UPDATE staff_invites SET status = 'accepted', accepted_at = now(), accepted_by = ? WHERE id = ? AND tenant_id = ?::uuid`,
+              `UPDATE staff_invites SET status = 'accepted', accepted_at = now(), accepted_by = ?,
+                      marker_hash = NULL, marker_expires_at = NULL
+                WHERE id = ? AND tenant_id = ?::uuid`,
               [fromPublicId("user", a.userID), inv.id, tenantUuid],
             );
             await bumpVersion(em, fromPublicId("tenant", tenantId), fromPublicId("user", a.userID));

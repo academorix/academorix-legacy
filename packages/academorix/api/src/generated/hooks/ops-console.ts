@@ -43,6 +43,14 @@ export const useOperatorRetryDeadLetterMutation = () =>
 export const useOperatorRoster = () =>
   useEndpointQuery(E.operatorRoster, {}, (api) => api.operatorRoster());
 
+/** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests). */
+export const useOperatorTenantRequests = (params: In<"operatorTenantRequests">) =>
+  useEndpointQuery<In<"operatorTenantRequests">, Out<"operatorTenantRequests">>(E.operatorTenantRequests, params, (api, p) => api.operatorTenantRequests(p));
+
+/** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests), page by page: `fetchNextPage()` sends the last `nextCursor`; limit ≤ 100. */
+export const useInfiniteOperatorTenantRequests = (params: Omit<NonNullable<In<"operatorTenantRequests">>, "cursor">) =>
+  useEndpointInfiniteQuery<NonNullable<In<"operatorTenantRequests">>, Out<"operatorTenantRequests">>(E.operatorTenantRequests, params, (api, p) => api.operatorTenantRequests(p));
+
 /** `GET /support/operator/tickets/:id` (support.operatorTicket). Never cached (gcTime 0). Pass null (or undefined) until ready. */
 export const useOperatorTicket = (id: In<"operatorTicket"> | null | undefined) =>
   useEndpointQuery(E.operatorTicket, { id }, (api) => api.operatorTicket(id as In<"operatorTicket">), { enabled: id != null });

@@ -20,10 +20,12 @@ import type { ComponentType, SVGProps } from "react";
 
 import type { DownloadHubSection, DownloadPlatform } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
-import { getDownloadLinks } from "@/lib/marketing/desktop-release";
+import { getDownloadLinks, installerSize } from "@/lib/marketing/desktop-release";
 import { APP_LINKS, STORE_URLS } from "@/lib/marketing/site";
+import { inReviewWord } from "@/lib/marketing/status-words";
 
-import { Eyebrow, Head, Picto, Status, Title } from "../../kit/base";
+import { Eyebrow, Head, Picto, Section, Status, Title } from "../../kit/base";
+import { Cta } from "../../kit/cta";
 import { ExternalMark, SiteLink } from "../../kit/link";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
@@ -36,13 +38,6 @@ const DESKTOP_LOGO: Record<"mac" | "windows" | "linux", ComponentType<SVGProps<S
   windows: LogoWindows,
   linux: LogoLinux,
 };
-
-const outline = String(
-  cn(
-    buttonVariants({ variant: "outline", size: "md" }),
-    "rounded-(--radius) whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-  ) ?? "",
-);
 
 function Requires({ label, text }: { label: string; text: string }) {
   return (
@@ -77,6 +72,7 @@ function CardHead({
 export async function DownloadHub({ section, site }: SectionProps<DownloadHubSection>) {
   const [links, release] = await Promise.all([getDownloadLinks(), getReleaseInfo()]);
   const store = site.settings.labels.store;
+  const inReview = inReviewWord(site.settings.land.status.review, site.locale);
   const newTab = site.settings.labels.library.opensInNewTab;
   const id = section.anchor ?? section._key;
   const devicesId = section.devices.anchor;
@@ -100,7 +96,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
         ? fileKind(f) === "dmg"
         : fileKind(f) === "windowsX64" && f.name.endsWith("-setup.exe"),
     );
-    return file ? fileSize(release?.sizes[file.name], site.locale) : "";
+    return file ? fileSize(installerSize(release?.sizes, file.name), site.locale) : "";
   };
   const appImage = linuxFiles.find((f) => /\.appimage$/i.test(f.name));
   const deb = linuxFiles.find((f) => /\.deb$/i.test(f.name));
@@ -177,6 +173,7 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
               fallbackTitle={section.lead.fallbackTitle}
               others={section.lead.others}
               othersHref={`#${devicesId}`}
+              inReview={inReview}
               storeLabels={store}
               stores={stores}
             />
@@ -197,136 +194,136 @@ export async function DownloadHub({ section, site }: SectionProps<DownloadHubSec
                   />
                 </div>
               </div>
-              <StoreBadges labels={store} links={stores} />
+              <StoreBadges inReview={inReview} labels={store} links={stores} />
             </div>
           ) : null}
         </div>
       </section>
 
-      <section aria-labelledby={`${devicesId}-heading`} className="ld-sec tight" id={devicesId}>
-        <div className="ld-wrap flex flex-col gap-8">
-          <Head
-            className="mb-0!"
-            eyebrow={section.devices.eyebrow}
-            id={`${devicesId}-heading`}
-            lede={section.devices.lede}
-            mark={section.devices.titleMark}
-            title={section.devices.title}
-          />
-          <ul
-            className={cn(
-              "grid list-none gap-6 p-0",
-              desktop.length > 2 ? "min-[900px]:grid-cols-3" : "min-[700px]:grid-cols-2",
-            )}
-          >
-            {desktop.map((p) => {
-              const href = p.platform === "linux" ? undefined : links[p.platform];
-              return (
-                <li key={p.platform} className="ld-feat gap-4!" data-platform={p.platform}>
-                  <div className="flex w-full items-start justify-between gap-3">
-                    <CardHead
-                      audience={p.audience}
-                      icon={DESKTOP_LOGO[p.platform as "mac"]}
-                      title={p.name}
-                    />
-                    {p.platform !== "linux" && !href ? (
-                      <Status kind="coming">{section.comingSoon}</Status>
-                    ) : null}
-                  </div>
-                  <Requires label={section.requirementsLabel} text={p.requirements} />
-                  {p.platform === "linux" ? (
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        { file: appImage, label: section.appImage },
-                        { file: deb, label: section.deb },
-                      ].map(({ file, label }) =>
-                        file ? (
-                          <a
-                            key={file.name}
-                            className={outline}
-                            data-cta={`download.linux.${file.name.split(".").pop()}`}
-                            download=""
-                            href={file.url}
-                          >
-                            <ArrowDownToLine aria-hidden="true" className="size-4" />
-                            {label}
-                          </a>
-                        ) : null,
-                      )}
-                    </div>
-                  ) : href ? (
-                    <a
-                      className={outline}
-                      data-cta={`download.${p.platform}`}
-                      download=""
-                      href={href}
-                    >
-                      <ArrowDownToLine aria-hidden="true" className="size-4" />
-                      {fill(section.download, { platform: p.name })}
-                    </a>
-                  ) : (
-                    <NotifyLink platform={p.platform}>{section.notify}</NotifyLink>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="grid gap-6 min-[900px]:grid-cols-2">
-            <article className="ld-feat gap-4!">
-              <CardHead
-                audience={section.phone.audience}
-                icon={Smartphone}
-                title={section.phone.title}
-              />
-              <div className="flex w-full items-center gap-6">
-                <div className="flex min-w-0 grow flex-col gap-3">
-                  <Requires label={section.requirementsLabel} text={section.phone.requirements} />
-                  <StoreBadges labels={store} links={stores} />
-                  <p className="ld-fine text-muted">{section.phone.free}</p>
+      <Section
+        bare
+        head={false}
+        id={devicesId}
+        labelledBy={`${devicesId}-heading`}
+        tight
+        wrapClassName="flex flex-col gap-8"
+      >
+        <Head
+          className="mb-0!"
+          eyebrow={section.devices.eyebrow}
+          id={`${devicesId}-heading`}
+          lede={section.devices.lede}
+          mark={section.devices.titleMark}
+          title={section.devices.title}
+        />
+        <ul
+          className={cn(
+            "grid list-none gap-6 p-0",
+            desktop.length > 2 ? "min-[900px]:grid-cols-3" : "min-[700px]:grid-cols-2",
+          )}
+        >
+          {desktop.map((p) => {
+            const href = p.platform === "linux" ? undefined : links[p.platform];
+            return (
+              <li key={p.platform} className="ld-feat gap-4!" data-platform={p.platform}>
+                <div className="flex w-full items-start justify-between gap-3">
+                  <CardHead
+                    audience={p.audience}
+                    icon={DESKTOP_LOGO[p.platform as "mac"]}
+                    title={p.name}
+                  />
+                  {p.platform !== "linux" && !href ? (
+                    <Status kind="coming">{section.comingSoon}</Status>
+                  ) : null}
                 </div>
-                <figure className="m-0 flex flex-col items-center gap-1.5 max-[767px]:hidden">
-                  <span className="ap-qr">
-                    <Image
-                      alt={section.phone.qrAlt}
-                      height={216}
-                      src="/shots/apps/app-qr.png"
-                      unoptimized
-                      width={216}
-                    />
-                  </span>
-                  <figcaption className="ld-fine text-muted">{section.phone.qrCaption}</figcaption>
-                </figure>
-              </div>
-            </article>
+                <Requires label={section.requirementsLabel} text={p.requirements} />
+                {p.platform === "linux" ? (
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { file: appImage, label: section.appImage },
+                      { file: deb, label: section.deb },
+                    ].map(({ file, label }) =>
+                      file ? (
+                        <Cta
+                          key={file.name}
+                          download=""
+                          href={file.url}
+                          track={`download.linux.${file.name.split(".").pop()}`}
+                          variant="secondary"
+                        >
+                          <ArrowDownToLine aria-hidden="true" className="size-4" />
+                          {label}
+                        </Cta>
+                      ) : null,
+                    )}
+                  </div>
+                ) : href ? (
+                  <Cta download="" href={href} track={`download.${p.platform}`} variant="secondary">
+                    <ArrowDownToLine aria-hidden="true" className="size-4" />
+                    {fill(section.download, { platform: p.name })}
+                  </Cta>
+                ) : (
+                  <NotifyLink platform={p.platform}>{section.notify}</NotifyLink>
+                )}
+              </li>
+            );
+          })}
+        </ul>
 
-            <article className="ld-feat gap-4!">
-              <CardHead audience={section.web.audience} icon={Globe} title={section.web.title} />
-              <p className="ld-small">{section.web.body}</p>
-              <ul className="ld-checks">
-                {section.web.steps.map((s) => (
-                  <li key={s._key ?? s.lead}>
-                    <span>
-                      <b>{s.lead}</b> {s.text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              {section.web.note ? <p className="ld-fine text-muted">{section.web.note}</p> : null}
-              <SiteLink
-                className={outline}
-                data-cta="download.console"
-                href={section.web.cta.href}
-                mark={false}
-                newTabLabel={newTab}
-              >
-                {section.web.cta.label}
-                <ExternalMark />
-              </SiteLink>
-            </article>
-          </div>
+        <div className="grid gap-6 min-[900px]:grid-cols-2">
+          <article className="ld-feat gap-4!">
+            <CardHead
+              audience={section.phone.audience}
+              icon={Smartphone}
+              title={section.phone.title}
+            />
+            <div className="flex w-full items-center gap-6">
+              <div className="flex min-w-0 grow flex-col gap-3">
+                <Requires label={section.requirementsLabel} text={section.phone.requirements} />
+                <StoreBadges inReview={inReview} labels={store} links={stores} />
+                <p className="ld-fine text-muted">{section.phone.free}</p>
+              </div>
+              <figure className="m-0 flex flex-col items-center gap-1.5 max-[767px]:hidden">
+                <span className="ap-qr">
+                  <Image
+                    alt={section.phone.qrAlt}
+                    height={216}
+                    src="/shots/apps/app-qr.png"
+                    unoptimized
+                    width={216}
+                  />
+                </span>
+                <figcaption className="ld-fine text-muted">{section.phone.qrCaption}</figcaption>
+              </figure>
+            </div>
+          </article>
+
+          <article className="ld-feat gap-4!">
+            <CardHead audience={section.web.audience} icon={Globe} title={section.web.title} />
+            <p className="ld-small">{section.web.body}</p>
+            <ul className="ld-checks">
+              {section.web.steps.map((s) => (
+                <li key={s._key ?? s.lead}>
+                  <span>
+                    <b>{s.lead}</b> {s.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {section.web.note ? <p className="ld-fine text-muted">{section.web.note}</p> : null}
+            <SiteLink
+              className={String(buttonVariants({ variant: "secondary", size: "md" }))}
+              data-cta="download.console"
+              href={section.web.cta.href}
+              mark={false}
+              newTabLabel={newTab}
+            >
+              {section.web.cta.label}
+              <ExternalMark />
+            </SiteLink>
+          </article>
         </div>
-      </section>
+      </Section>
     </>
   );
 }

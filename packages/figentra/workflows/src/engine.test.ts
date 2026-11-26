@@ -63,8 +63,11 @@ describe("engine", () => {
     const label = createStep("label", async (i: { v: number }) => new StepResponse(`v=${i.v}`));
     const wf = createWorkflow<{ n: number }>("calc")
       .step(double, ({ input }) => input.n)
-      .step(label, ({ double }) => ({ v: double }))
-      .returns(({ label, double }) => ({ label, double }));
+      .step(label, ({ double: doubleInner2 }) => ({ v: doubleInner2 }))
+      .returns(({ label: labelInner, double: doubleInner }) => ({
+        label: labelInner,
+        double: doubleInner,
+      }));
     const t = setup([wf]);
     const { runId, created } = await t.engine.start(wf, { n: 21 }, { tenantID: A, actor: "usr_x" });
     expect(created).toBe(true);
@@ -79,7 +82,7 @@ describe("engine", () => {
     const once = createStep("once", async () => new StepResponse(++calls));
     const wf = createWorkflow<null>("once")
       .step(once, () => null)
-      .returns(({ once }) => once);
+      .returns(({ once: onceInner }) => onceInner);
     const t = setup([wf]);
     await t.engine.start(wf, null, { tenantID: A, actor: "u", runId: "once:ath_1" });
     await drain(t.engine, t.mem, t.clock);
@@ -104,7 +107,7 @@ describe("engine", () => {
     );
     const wf = createWorkflow<null>("flaky")
       .step(flaky, () => null)
-      .returns(({ flaky }) => flaky);
+      .returns(({ flaky: flakyInner }) => flakyInner);
     const t = setup([wf]);
     const { runId } = await t.engine.start(wf, null, { tenantID: A, actor: "u" });
     await t.engine.tick();
@@ -243,8 +246,8 @@ describe("engine", () => {
     const after = createStep("after", async (d: unknown) => new StepResponse(d));
     const wf = createWorkflow<null>("async")
       .step(deliver, () => null)
-      .step(after, ({ deliver }) => deliver)
-      .returns(({ after }) => after);
+      .step(after, ({ deliver: deliverInner }) => deliverInner)
+      .returns(({ after: afterInner }) => afterInner);
 
     it("waits for completeStep and feeds its output on", async () => {
       const t = setup([wf]);
@@ -307,7 +310,7 @@ describe("engine", () => {
     const s = createStep("s", async () => new StepResponse(++calls));
     const wf = createWorkflow<null>("crash")
       .step(s, () => null)
-      .returns(({ s }) => s);
+      .returns(({ s: sInner }) => sInner);
     const t = setup([wf]);
     const { runId } = await t.engine.start(wf, null, { tenantID: A, actor: "u" });
     await t.mem.store.claim(t.clock.now(), 300_000, 10); // claimed, then the worker died

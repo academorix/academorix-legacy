@@ -1,24 +1,39 @@
-import { EmptyState } from "@/components/platform/empty-state";
 import type { ReportData } from "@academorix/api";
-import { currencyExponent, formatMoney } from "@academorix/domain";
-import { BarChart } from "@heroui-pro/react/bar-chart";
+import type { ReportColumn, ReportTable } from "@academorix/domain";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 
+import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { useT } from "@/lib/i18n";
 
+import { BarsChart, BilledCollectedChart, ChartCard, SERIES, useMetricFormat } from "../analytics";
+import { funnelChartRows, funnelEnds, hasFunnelFigures } from "../analytics/overview-model";
 import { formatMonth } from "../format";
-import { Legend, pct, ReportDataTable, SERIES_COLOR } from "./kit";
+import { Panel } from "../ui";
+import { ReportDataTable } from "./kit";
+import {
+  barsHeight,
+  bucketInvoices,
+  bucketRows,
+  churnRows,
+  hasRates,
+  rateRows,
+  revenueRows,
+  topBy,
+} from "./report-chart-model";
+import { bucketKey } from "./report-columns-model";
+import { CohortGrid } from "./report-cohorts";
 
 /*
- * One chart per report, chosen by the data's job (dataviz): magnitude over time → bars per
- * month; composition by bucket → bars in bucket order; share per entity → one-series bars;
- * a funnel → proportional bars; cohorts → a sequential-shaded table. One axis each, fixed
- * series colours, a legend only for two or more series.
+ * One chart per report, chosen by the data's job (dataviz): magnitude over time → billed bars and
+ * a collected line; composition by bucket → bars in bucket order; share per entity → one-series
+ * horizontal bars; a funnel → horizontal bars; cohorts → a shaded SummaryTable. Each sits in the
+ * analytics kit's `ChartCard` (the time axis drawn left to right in every language, bars that
+ * draw in place under reduced motion), says itself in one sentence for screen readers, and keeps
+ * "Show as table" under it. A legend only for two or more series; a gap stays a gap.
  */
 
-const pctTick = (v: number) => `${v}%`;
-const toPct = (x: number | null) => (x === null ? 0 : Math.round(x * 1000) / 10);
+type Of<K extends ReportData["key"]> = Extract<ReportData, { key: K }>;
 
 /** A translated sentence with one inline link: the catalog text marks its place as `{link}`. */
 function Linked({ text, children }: { text: string; children: ReactNode }) {
@@ -32,295 +47,295 @@ function Linked({ text, children }: { text: string; children: ReactNode }) {
   );
 }
 
-export function ReportChart({ data, currency }: { data: ReportData; currency: string }) {
-  const t = useT();
-  const major = (minor: number) => minor / 10 ** currencyExponent(currency);
-  const moneyFmt = (v: number | string) =>
-    formatMoney({
-      amountMinor: Math.round(Number(v) * 10 ** currencyExponent(currency)),
-      currency,
-    });
-
-  switch (data.key) {
-    case "attendance":
-      return (
-        <p className="type-small text-muted">
-          <Linked text={t("console.ops.reports.chart.attendanceNote", { link: "{link}" })}>
-            <Link
-              className="text-link underline-offset-4 hover:underline"
-              to="/attendance/analytics"
-            >
-              {t("console.ops.reports.chart.attendanceLink")}
-            </Link>
-          </Linked>
-        </p>
-      );
-
-    case "revenue":
-      return (
-        <>
-          <BarChart
-            aria-label={t("console.ops.reports.chart.revenueLabel")}
-            data={data.months.map((m) => ({
-              month: formatMonth(m.month),
-              invoiced: major(m.invoicedMinor),
-              collected: major(m.collectedMinor),
-            }))}
-            height={260}
-          >
-            <BarChart.Grid vertical={false} />
-            <BarChart.XAxis dataKey="month" />
-            <BarChart.YAxis width={64} />
-            <BarChart.Bar
-              dataKey="invoiced"
-              fill={SERIES_COLOR[0]}
-              name={t("console.ops.reports.chart.invoiced")}
-              radius={[4, 4, 0, 0]}
-            />
-            <BarChart.Bar
-              dataKey="collected"
-              fill={SERIES_COLOR[2]}
-              name={t("console.ops.reports.chart.collected")}
-              radius={[4, 4, 0, 0]}
-            />
-            <BarChart.Tooltip content={<BarChart.TooltipContent valueFormatter={moneyFmt} />} />
-          </BarChart>
-          <Legend
-            items={[
-              { label: t("console.ops.reports.chart.invoiced"), color: SERIES_COLOR[0] },
-              { label: t("console.ops.reports.chart.collected"), color: SERIES_COLOR[2] },
-            ]}
-          />
-          <p className="type-small mt-3 text-muted">
-            <Linked text={t("console.ops.reports.chart.revenueNote", { link: "{link}" })}>
-              <Link className="text-link underline-offset-4 hover:underline" to={data.pnlHref}>
-                {t("console.ops.reports.chart.pnlLink")}
-              </Link>
-            </Linked>
-          </p>
-        </>
-      );
-
-    case "arrears":
-      return (
-        <BarChart
-          aria-label={t("console.ops.reports.chart.arrearsLabel")}
-          data={data.ageing.buckets.map((b) => ({
-            bucket: b.label,
-            amount: major(b.amountMinor),
-            count: b.count,
-          }))}
-          height={220}
-        >
-          <BarChart.Grid vertical={false} />
-          <BarChart.XAxis dataKey="bucket" />
-          <BarChart.YAxis width={64} />
-          <BarChart.Bar
-            dataKey="amount"
-            fill={SERIES_COLOR[0]}
-            name={t("console.ops.reports.chart.overdue")}
-            radius={[4, 4, 0, 0]}
-          />
-          <BarChart.Tooltip content={<BarChart.TooltipContent valueFormatter={moneyFmt} />} />
-        </BarChart>
-      );
-
-    case "retention":
-      return (
-        <div className="space-y-6">
-          <BarChart
-            aria-label={t("console.ops.reports.chart.churnLabel")}
-            data={data.churn.map((c) => ({
-              month: formatMonth(c.month),
-              churn: toPct(c.churnRate),
-            }))}
-            height={200}
-          >
-            <BarChart.Grid vertical={false} />
-            <BarChart.XAxis dataKey="month" />
-            <BarChart.YAxis tickFormatter={pctTick} width={44} />
-            <BarChart.Bar
-              dataKey="churn"
-              fill={SERIES_COLOR[2]}
-              name={t("console.ops.reports.chart.churn")}
-              radius={[4, 4, 0, 0]}
-            />
-            <BarChart.Tooltip
-              content={<BarChart.TooltipContent valueFormatter={(v: number | string) => `${v}%`} />}
-            />
-          </BarChart>
-          <CohortGrid data={data} />
-        </div>
-      );
-
-    case "coach_utilisation":
-      return data.rows.length ? (
-        <>
-          <BarChart
-            aria-label={t("console.ops.reports.chart.utilisationLabel")}
-            data={data.rows.map((r) => ({ coach: r.name, utilisation: toPct(r.utilisation) }))}
-            height={240}
-          >
-            <BarChart.Grid vertical={false} />
-            <BarChart.XAxis dataKey="coach" interval={0} tick={{ fontSize: 11 }} />
-            <BarChart.YAxis tickFormatter={pctTick} width={44} />
-            <BarChart.Bar
-              dataKey="utilisation"
-              fill={SERIES_COLOR[0]}
-              name={t("console.ops.reports.chart.utilisation")}
-              radius={[4, 4, 0, 0]}
-            />
-            <BarChart.Tooltip
-              content={<BarChart.TooltipContent valueFormatter={(v: number | string) => `${v}%`} />}
-            />
-          </BarChart>
-          <p className="type-small mt-2 text-muted">
-            {t("console.ops.reports.chart.capacityNote", { weeks: data.weeks })}
-          </p>
-        </>
-      ) : (
-        <EmptyState
-          illustration="empty-schedule"
-          title={t("console.ops.reports.chart.noSessions")}
-          why={t("console.ops.reports.chart.noSessionsWhy")}
-        />
-      );
-
-    case "venue_occupancy":
-      return data.rows.length ? (
-        <>
-          <BarChart
-            aria-label={t("console.ops.reports.chart.occupancyLabel")}
-            data={data.rows.map((r) => ({
-              venue: r.venue,
-              occupancy: toPct(r.occupancy),
-            }))}
-            height={240}
-            layout="vertical"
-          >
-            <BarChart.Grid horizontal={false} />
-            <BarChart.XAxis tickFormatter={pctTick} type="number" />
-            <BarChart.YAxis dataKey="venue" type="category" width={200} tick={{ fontSize: 11 }} />
-            <BarChart.Bar
-              dataKey="occupancy"
-              fill={SERIES_COLOR[0]}
-              name={t("console.ops.reports.chart.occupancy")}
-              radius={[0, 4, 4, 0]}
-            />
-            <BarChart.Tooltip
-              content={<BarChart.TooltipContent valueFormatter={(v: number | string) => `${v}%`} />}
-            />
-          </BarChart>
-          <p className="type-small mt-2 text-muted">
-            <Linked text={t("console.ops.reports.chart.occupancyNote", { link: "{link}" })}>
-              <Link
-                className="text-link underline-offset-4 hover:underline"
-                to={data.facilitiesHref}
-              >
-                {t("console.ops.reports.chart.facilitiesLink")}
-              </Link>
-            </Linked>
-          </p>
-        </>
-      ) : (
-        <EmptyState
-          title={t("console.ops.reports.chart.noDelivered")}
-          why={t("console.ops.reports.chart.noDeliveredWhy")}
-        />
-      );
-
-    case "enrollment_funnel": {
-      const top = data.funnel.steps[0]?.reached ?? 0;
-      return top ? (
-        <ol className="space-y-2">
-          {data.funnel.steps.map((s) => (
-            <li key={s.id} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 type-small">
-              <span>{s.label}</span>
-              <span className="h-5 rounded-e-[4px] bg-surface-secondary">
-                <span
-                  className="block h-5 rounded-e-[4px]"
-                  style={{ width: `${(s.reached / top) * 100}%`, background: SERIES_COLOR[0] }}
-                />
-              </span>
-              <span className="type-data text-end">
-                {s.reached}
-                {s.conversion !== null ? (
-                  <span className="text-muted"> · {pct(s.conversion)}</span>
-                ) : null}
-              </span>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <EmptyState
-          title={t("console.ops.reports.chart.noLeads")}
-          why={t("console.ops.reports.chart.noLeadsWhy")}
-        />
-      );
-    }
-  }
-}
-
-/** Retention cohorts: a sequential single-hue shade per cell, the number always printed. */
-function CohortGrid({ data }: { data: ReportData & { key: "retention" } }) {
+export function ReportChart({
+  data,
+  title,
+  table,
+  headerOf,
+}: {
+  data: ReportData;
+  /** The report's title, in the UI language: the chart card's title. */
+  title: string;
+  table: ReportTable;
+  /** A table column's header in the UI language. */
+  headerOf?: (column: ReportColumn) => string;
+}) {
   const t = useT();
   return (
-    <div className="overflow-x-auto">
-      <table className="type-data w-full min-w-[520px] type-small">
-        <caption className="type-small mb-2 text-start text-muted">
-          {t("console.ops.reports.chart.cohortCaption")}
-        </caption>
-        <thead>
-          <tr className="type-caption text-muted">
-            <th className="py-1 text-start font-semibold" scope="col">
-              {t("console.ops.reports.chart.cohort")}
-            </th>
-            <th className="py-1 text-end font-semibold" scope="col">
-              {t("console.ops.reports.chart.size")}
-            </th>
-            {data.months.map((_, i) => (
-              <th key={i} className="py-1 text-end font-semibold" scope="col">
-                {i === 0 ? t("console.ops.reports.chart.month0") : `+${i}`}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.cohorts.map((c) => (
-            <tr key={c.cohort} className="border-t border-separator">
-              <th className="py-1 text-start font-normal" scope="row">
-                {c.cohort === "earlier"
-                  ? t("console.ops.reports.chart.joinedEarlier")
-                  : formatMonth(c.cohort)}
-              </th>
-              <td className="py-1 text-end">{c.size}</td>
-              {data.months.map((_, i) => {
-                const v = c.retained[i];
-                return (
-                  <td
-                    key={i}
-                    className="py-1 text-end"
-                    style={
-                      v === undefined || v === null
-                        ? undefined
-                        : {
-                            background: `color-mix(in oklab, var(--chart-1) ${Math.round(v * 45)}%, transparent)`,
-                          }
-                    }
-                  >
-                    {v === undefined ? "" : pct(v)}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="space-y-3">
+      <ChartBody data={data} title={title} />
+      <InlineDisclosure
+        className="type-small"
+        defaultExpanded={data.key === "enrollment_funnel"}
+        label={t("console.ops.reports.showAsTable")}
+        triggerClassName="text-muted print:hidden"
+      >
+        <div className="mt-2">
+          <ReportDataTable caption={title} headerOf={headerOf} table={table} />
+        </div>
+      </InlineDisclosure>
     </div>
   );
 }
 
-export function ArrearsPayers({ data }: { data: ReportData & { key: "arrears" } }) {
+function ChartBody({ data, title }: { data: ReportData; title: string }) {
+  const t = useT();
+  switch (data.key) {
+    case "attendance":
+      return (
+        <Panel title={title}>
+          <p className="type-small text-muted">
+            <Linked text={t("console.ops.reports.chart.attendanceNote", { link: "{link}" })}>
+              <Link
+                className="text-link underline-offset-4 hover:underline"
+                to="/attendance/analytics"
+              >
+                {t("console.ops.reports.chart.attendanceLink")}
+              </Link>
+            </Linked>
+          </p>
+        </Panel>
+      );
+    case "revenue":
+      return <RevenueChart data={data} title={title} />;
+    case "arrears":
+      return <ArrearsChart data={data} title={title} />;
+    case "retention":
+      return <RetentionChart data={data} title={title} />;
+    case "coach_utilisation":
+      return <CoachChart data={data} title={title} />;
+    case "venue_occupancy":
+      return <VenueChart data={data} title={title} />;
+    case "enrollment_funnel":
+      return <FunnelChart data={data} title={title} />;
+  }
+}
+
+function RevenueChart({ data, title }: { data: Of<"revenue">; title: string }) {
+  const t = useT();
+  const f = useMetricFormat();
+  const money = data.invoiced.currency;
+  const legend = [
+    { label: t("console.ops.reports.chart.invoiced"), color: SERIES[0] },
+    { label: t("console.ops.reports.chart.collected"), color: SERIES[1] },
+  ];
+  const empty = data.months.every((m) => m.invoicedMinor === 0 && m.collectedMinor === 0);
+  return (
+    <div className="space-y-3">
+      <ChartCard
+        emptyHint={t("console.ops.reports.chart.noRevenueWhy")}
+        emptyTitle={t("console.ops.reports.chart.noRevenue")}
+        isEmpty={empty}
+        legend={legend}
+        summary={t("console.ops.reports.chart.revenueSummary", {
+          invoiced: f.value(data.invoiced.amountMinor, "money", money),
+          collected: f.value(data.collected.amountMinor, "money", money),
+          months: data.months.length,
+        })}
+        title={title}
+      >
+        <BilledCollectedChart
+          billed={{ key: "invoiced", label: legend[0]!.label }}
+          collected={{ key: "collected", label: legend[1]!.label }}
+          currency={money}
+          data={revenueRows(data.months, formatMonth)}
+          height={260}
+          x="month"
+        />
+      </ChartCard>
+      <p className="type-small text-muted">
+        <Linked text={t("console.ops.reports.chart.revenueNote", { link: "{link}" })}>
+          <Link className="text-link underline-offset-4 hover:underline" to={data.pnlHref}>
+            {t("console.ops.reports.chart.pnlLink")}
+          </Link>
+        </Linked>
+      </p>
+    </div>
+  );
+}
+
+function ArrearsChart({ data, title }: { data: Of<"arrears">; title: string }) {
+  const t = useT();
+  const f = useMetricFormat();
+  const { buckets, currency, totalMinor } = data.ageing;
+  const word = (b: { id: string; label: string }) => t.dynamic(bucketKey(b.id), b.label);
+  const top = topBy(buckets, (b) => b.amountMinor);
+  return (
+    <ChartCard
+      emptyHint={t("console.ops.reports.view.nothingOverdueWhy")}
+      emptyTitle={t("console.ops.reports.view.nothingOverdue")}
+      isEmpty={totalMinor === 0}
+      summary={
+        top
+          ? t("console.ops.reports.chart.arrearsSummary", {
+              total: f.value(totalMinor, "money", currency),
+              invoices: bucketInvoices(buckets),
+              bucket: word(top),
+              amount: f.value(top.amountMinor, "money", currency),
+            })
+          : t("console.ops.reports.chart.arrearsLabel")
+      }
+      title={title}
+    >
+      <BarsChart
+        currency={currency}
+        data={bucketRows(buckets, word)}
+        height={220}
+        kind="money"
+        series={[{ key: "amount", label: t("console.ops.reports.chart.overdue") }]}
+        x="bucket"
+      />
+    </ChartCard>
+  );
+}
+
+function RetentionChart({ data, title }: { data: Of<"retention">; title: string }) {
+  const t = useT();
+  const f = useMetricFormat();
+  const rows = churnRows(data.churn, formatMonth);
+  const top = topBy(data.churn, (c) => c.churnRate);
+  return (
+    <div className="space-y-6">
+      <ChartCard
+        emptyHint={t("console.ops.reports.chart.noChurnWhy")}
+        emptyTitle={t("console.ops.reports.chart.noChurn")}
+        isEmpty={!hasRates(rows)}
+        summary={
+          top
+            ? t("console.ops.reports.chart.churnSummary", {
+                month: formatMonth(top.month),
+                rate: f.value(top.churnRate, "percent"),
+              })
+            : t("console.ops.reports.chart.churnLabel")
+        }
+        title={title}
+      >
+        <BarsChart
+          data={rows}
+          height={200}
+          kind="percent"
+          series={[{ key: "rate", label: t("console.ops.reports.chart.churn") }]}
+          x="name"
+        />
+      </ChartCard>
+      <CohortGrid cohorts={data.cohorts} months={data.months} />
+    </div>
+  );
+}
+
+function CoachChart({ data, title }: { data: Of<"coach_utilisation">; title: string }) {
+  const t = useT();
+  const f = useMetricFormat();
+  const top = topBy(data.rows, (r) => r.utilisation);
+  return (
+    <ChartCard
+      description={t("console.ops.reports.chart.capacityNote", { weeks: data.weeks })}
+      emptyHint={t("console.ops.reports.chart.noSessionsWhy")}
+      emptyTitle={t("console.ops.reports.chart.noSessions")}
+      isEmpty={data.rows.length === 0}
+      summary={
+        top
+          ? t("console.ops.reports.chart.utilisationSummary", {
+              name: top.name,
+              rate: f.value(top.utilisation, "percent"),
+              count: data.rows.length,
+            })
+          : t("console.ops.reports.chart.utilisationLabel")
+      }
+      title={title}
+    >
+      <BarsChart
+        horizontal
+        data={rateRows(
+          data.rows,
+          (r) => r.name,
+          (r) => r.utilisation,
+        )}
+        height={barsHeight(data.rows.length)}
+        kind="percent"
+        series={[{ key: "rate", label: t("console.ops.reports.chart.utilisation") }]}
+        x="name"
+      />
+    </ChartCard>
+  );
+}
+
+function VenueChart({ data, title }: { data: Of<"venue_occupancy">; title: string }) {
+  const t = useT();
+  const f = useMetricFormat();
+  const top = topBy(data.rows, (r) => r.occupancy);
+  return (
+    <div className="space-y-3">
+      <ChartCard
+        emptyHint={t("console.ops.reports.chart.noDeliveredWhy")}
+        emptyTitle={t("console.ops.reports.chart.noDelivered")}
+        isEmpty={data.rows.length === 0}
+        summary={
+          top
+            ? t("console.ops.reports.chart.occupancySummary", {
+                venue: top.venue,
+                rate: f.value(top.occupancy, "percent"),
+                count: data.rows.length,
+              })
+            : t("console.ops.reports.chart.occupancyLabel")
+        }
+        title={title}
+      >
+        <BarsChart
+          horizontal
+          data={rateRows(
+            data.rows,
+            (r) => r.venue,
+            (r) => r.occupancy,
+          )}
+          height={barsHeight(data.rows.length)}
+          kind="percent"
+          series={[{ key: "rate", label: t("console.ops.reports.chart.occupancy") }]}
+          x="name"
+        />
+      </ChartCard>
+      <p className="type-small text-muted">
+        <Linked text={t("console.ops.reports.chart.occupancyNote", { link: "{link}" })}>
+          <Link className="text-link underline-offset-4 hover:underline" to={data.facilitiesHref}>
+            {t("console.ops.reports.chart.facilitiesLink")}
+          </Link>
+        </Linked>
+      </p>
+    </div>
+  );
+}
+
+function FunnelChart({ data, title }: { data: Of<"enrollment_funnel">; title: string }) {
+  const t = useT();
+  const f = useMetricFormat();
+  const steps = data.funnel.steps;
+  const ends = funnelEnds(steps);
+  return (
+    <ChartCard
+      emptyHint={t("console.ops.reports.chart.noLeadsWhy")}
+      emptyTitle={t("console.ops.reports.chart.noLeads")}
+      isEmpty={!hasFunnelFigures(steps)}
+      summary={t("console.analytics.overview.funnelSummary", {
+        leads: ends.leads,
+        won: ends.won,
+        rate: f.value(data.funnel.overall, "percent"),
+      })}
+      title={title}
+    >
+      <BarsChart
+        horizontal
+        data={funnelChartRows(steps, (s) =>
+          t.dynamic(`console.enrollment.domain.leadStage.${s.id}`, s.label),
+        )}
+        height={barsHeight(steps.length, 48)}
+        series={[{ key: "reached", label: t("console.analytics.series.reached") }]}
+        x="step"
+      />
+    </ChartCard>
+  );
+}
+
+export function ArrearsPayers({ data }: { data: Of<"arrears"> }) {
   const t = useT();
   return (
     <ReportDataTable

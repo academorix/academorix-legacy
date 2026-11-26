@@ -625,6 +625,26 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * Passwordless sign-in to Ops by an emailed link or code (`services/platform/identity/operator-sign-in.ts`,
+   * audit `handover/reports/operator-signin-audit-2026-11-17.md`). ON in every environment from day 1 (owner rule,
+   * 20 Nov: every feature ships enabled, its switch an Ops setting; ACA-1976): the Ops sign-in screen asks only for
+   * the emailed code. A Platform Operator can still turn it off for the whole platform (a kill switch). Read per
+   * request by the identity service (a Better Auth plugin is built once at boot): only an answer from the flag store
+   * is the reading, a store that cannot be read is "unknown" and is treated as off. Off or unknown, the three routes
+   * answer not_found and send no email, Ops takes its password sign-in and reset again, `inviteOperator` is refused,
+   * and an account with no password may not manage two-step verification at all (verdict SI-3: on, only an account
+   * on the Ops roster may). The enrolment and factor guards stay on whatever it says. Global only: no academy or
+   * user can switch it.
+   */
+  "identity.operatorSignIn": {
+    label: "Passwordless sign-in to Ops",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
    * every environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off
    * for one academy. With it off, boards open single-editor.
@@ -668,6 +688,13 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Income from the venue (wave 6, docs: WAVE-6-VENUE-INCOME-BRIEF): a space's ending (book and pay now, ask for a
+   * quote, we will contact you), hire extras and quotes (QT-year-number) with their money rules. Money and a
+   * hirer's contact details are involved, so it is off everywhere until the owner launches Hire. Off: every
+   * hire-income endpoint answers `not_found` and nothing is stored.
+   */
+  "facilities.hireIncome": offEverywhere("Venue income: hire endings, extras and quotes", true),
   /**
    * Refundable deposits on facility hires (row 2.34): a priced space may carry a deposit that is
    * charged with the hire's order and later refunded to the hirer's wallet or kept. Money moves,
@@ -1103,11 +1130,13 @@ export const CAPABILITY_FLAGS = {
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
-   * current approved catalogue version. Global; one flag so a site price and a charged price can
-   * never differ. Billing's own readers are not rewired yet: do not turn it on in production
-   * (see services/platform/website/README.md, "Before the flag").
+   * approved catalogue versions (the code stays the seed and the fallback). Global; one flag so a
+   * site price and a charged price can never differ. Billing's readers (tenancy) take the stored
+   * catalogue since ACA-1543: on in staging and production, where it changes nothing until an
+   * operator imports a version (the import equals the code, proved by the parity test in
+   * `billing-catalogue.test.ts`) and a second operator approves a change.
    */
-  "billing.catalogue.fromRecord": offEverywhere("Billing: price catalogue from the record", false),
+  "billing.catalogue.fromRecord": onFromLaunch("Billing: price catalogue from the record", false),
   /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
   "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */

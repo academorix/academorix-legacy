@@ -477,6 +477,18 @@ tags: [sweep, production-flags]
     timeout: 15000
     label: "/private-sessions should be Coming soon (privateSessions is off in production)"
 - takeScreenshot: sweep-private-sessions
+- openLink: academorix://staff/expense-new
+- runFlow:
+    when:
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
+- extendedWaitUntil:
+    visible:
+      id: "comingSoon.module.expenses"
+    timeout: 15000
+    label: "/staff/expense-new should be Coming soon (expenses is off in production)"
+- takeScreenshot: sweep-staff-expense-new
 - openLink: academorix://wallet
 - runFlow:
     when:

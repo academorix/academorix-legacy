@@ -153,7 +153,7 @@ export const enrollAthlete = api(
               ageOverride: req.ageOverride,
             });
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            const e = await createEnrollment(
+            const enrollment = await createEnrollment(
               em,
               a.tenantID,
               athlete,
@@ -168,7 +168,7 @@ export const enrollAthlete = api(
               activeTeamIds.length > 0,
             );
             await em.flush();
-            return e;
+            return enrollment;
           });
           await publishEnrollment(a.tenantID, e, "started");
           await recordAudit(a, a.tenantID, {
@@ -228,17 +228,20 @@ export const endEnrollment = api(
         async () => {
           const orm = await getOrm();
           const e = await withTenant(orm, a, async (em) => {
-            const e = await enrollmentOr404(em, req.enrollmentId);
+            const enrollment = await enrollmentOr404(em, req.enrollmentId);
             const v = await loadViewer(em, a);
-            await visibleAthlete(em, v, e.athleteId);
-            if (!can(a, "athletes.enroll", e.scopePath))
+            await visibleAthlete(em, v, enrollment.athleteId);
+            if (!can(a, "athletes.enroll", enrollment.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_end_enrollments",
                 "your role can't end enrollments",
               );
             const open = await em.count(
               TransferRow,
-              { fromEnrollmentId: e.id as never, status: { $in: [...OPEN_TRANSFER_STATUSES] } },
+              {
+                fromEnrollmentId: enrollment.id as never,
+                status: { $in: [...OPEN_TRANSFER_STATUSES] },
+              },
               { filters: { scope: false } },
             );
             if (open)
@@ -248,18 +251,18 @@ export const endEnrollment = api(
               );
             const endedOn = req.endedOn ?? today();
             const why = checkEndEnrollment(
-              { startedOn: e.startedOn, endedOn: e.endedOn ?? null },
+              { startedOn: enrollment.startedOn, endedOn: enrollment.endedOn ?? null },
               endedOn,
               req.reason as EnrollmentEndReason,
             );
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            e.endedOn = endedOn;
-            e.endReason = req.reason;
-            e.updatedAt = new Date();
+            enrollment.endedOn = endedOn;
+            enrollment.endReason = req.reason;
+            enrollment.updatedAt = new Date();
             // A freed place goes to the team's waitlist on the next sweep.
             await markSweepDue(em, a.tenantID);
             await em.flush();
-            return e;
+            return enrollment;
           });
           await publishEnrollment(a.tenantID, e, "ended");
           await recordAudit(a, a.tenantID, {
@@ -606,7 +609,7 @@ export const requestTransfer = api(
             );
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const kind = kindOf(fromTeam, toTeam);
-            const t = em.create(TransferRow, {
+            const transfer = em.create(TransferRow, {
               id: newPublicId("transfer"),
               tenantId: a.tenantID as never,
               scopeId: fromTeam.scopeId as never,
@@ -634,7 +637,7 @@ export const requestTransfer = api(
               toEnrollmentId: null,
             });
             await em.flush();
-            return { t, view: await transferViewOf(em, v, t) };
+            return { t: transfer, view: await transferViewOf(em, v, transfer) };
           });
           await recordAudit(a, a.tenantID, {
             action: "transfer.requested",
@@ -693,12 +696,12 @@ export const decideTransfer = api(
         async () => {
           const orm = await getOrm();
           const { t, view, from } = await withTenant(orm, a, async (em) => {
-            const t = await transferOr404(em, req.transferId);
+            const transfer = await transferOr404(em, req.transferId);
             const v = await loadViewer(em, a);
-            await visibleAthlete(em, v, t.athleteId);
-            const approver = can(a, "transfers.approve", t.scopePath);
+            await visibleAthlete(em, v, transfer.athleteId);
+            const approver = can(a, "transfers.approve", transfer.scopePath);
             if (to === "cancelled") {
-              if (t.requestedBy !== a.userID && !approver)
+              if (transfer.requestedBy !== a.userID && !approver)
                 throw coded.permissionDenied(
                   "people_only_requester_or_approver",
                   "only the requester or an approver can cancel a transfer",
@@ -708,23 +711,27 @@ export const decideTransfer = api(
                 "people_your_role_cannot_approve_transfers",
                 "your role can't approve transfers",
               );
-            const why = checkTransferTransition({ status: t.status as TransferStatus }, to);
+            const why = checkTransferTransition({ status: transfer.status as TransferStatus }, to);
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             if (to === "rejected" && !req.note?.trim())
               throw coded.invalidArgument(
                 "people_say_why_transfer_is_rejected",
                 "say why the transfer is rejected",
               );
-            const from = t.status;
-            t.status = to;
-            t.decidedBy = a.userID as never;
-            t.decidedByName = a.displayName;
-            t.decidedAt = new Date();
-            t.decisionNote = req.note?.trim() || null;
+            const previousStatus = transfer.status;
+            transfer.status = to;
+            transfer.decidedBy = a.userID as never;
+            transfer.decidedByName = a.displayName;
+            transfer.decidedAt = new Date();
+            transfer.decisionNote = req.note?.trim() || null;
             if (to === "approved")
-              await markSweepDue(em, a.tenantID, new Date(`${t.effectiveOn}T00:00:00Z`));
+              await markSweepDue(em, a.tenantID, new Date(`${transfer.effectiveOn}T00:00:00Z`));
             await em.flush();
-            return { t, from, view: await transferViewOf(em, v, t) };
+            return {
+              t: transfer,
+              from: previousStatus,
+              view: await transferViewOf(em, v, transfer),
+            };
           });
           await recordAudit(a, a.tenantID, {
             action: "transfer.decided",
@@ -862,17 +869,17 @@ export const completeTransfer = api(
         async () => {
           const orm = await getOrm();
           const { t, r, view } = await withTenant(orm, a, async (em) => {
-            const t = await transferOr404(em, req.transferId);
+            const transfer = await transferOr404(em, req.transferId);
             const v = await loadViewer(em, a);
-            await visibleAthlete(em, v, t.athleteId);
-            if (!can(a, "transfers.approve", t.scopePath))
+            await visibleAthlete(em, v, transfer.athleteId);
+            if (!can(a, "transfers.approve", transfer.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_complete_transfers",
                 "your role can't complete transfers",
               );
-            const r = await completeTransferIn(em, t, actorOf(a));
+            const completion = await completeTransferIn(em, transfer, actorOf(a));
             await markSweepDue(em, a.tenantID);
-            return { t, r, view: await transferViewOf(em, v, t) };
+            return { t: transfer, r: completion, view: await transferViewOf(em, v, transfer) };
           });
           await afterTransferCompleted(a.tenantID, a, t, r, req.idempotencyKey);
           await publishTransferChanged(a.tenantID, t, view);

@@ -334,6 +334,35 @@ on in production, the owner decides whether A2 names them. Proposed English addi
   (only with photo consent too),"
 - Arabic and Russian: written after the owner approves the English, then a native read (Qossai).
 
+**Decision taken, 26 Nov 2026 (CTO, "apply all recommendations"; ACA-1419).** A2 and A2a name the
+phase 4 data. The texts below go to counsel and the owner in the AI sign pack
+(`docs/reviews/ai-sign-pack-2026-11-26/README.md`, part C); still not in code. They ship together
+with the "Ask about this match" passage (`draft-video-ask-consent-wording-2026-11-17.md`) as one new
+text version, proposed `AI_CONSENT_TEXT_VERSION = "2026-11-26.1"`. Each is inserted after
+"assessment results," (Arabic: after «ونتائج تقييماته» / «ونتائج تقييماتك»; Russian: after
+«результаты оценок,»).
+
+**A2 addition, guardian**
+
+- English (final for counsel): match minutes, goals and assists, their first name in a team story
+  caption (only with photo consent too),
+- Arabic (DRAFT for native read): ودقائق لعبه في المباريات وأهدافه وتمريراته الحاسمة، واسمه الأول في
+  تعليق على قصة الفريق (فقط إذا وُجدت موافقة على الصور أيضاً)،
+- Russian (DRAFT for native read): минуты на поле в матчах, голы и голевые передачи, имя ребёнка в
+  подписи к истории команды (только при наличии и согласия на фото),
+
+**A2a addition, adult athlete**
+
+- English (final for counsel): your match minutes, goals and assists, your first name in a team story
+  caption (only with photo consent too),
+- Arabic (DRAFT for native read): ودقائق لعبك في المباريات وأهدافك وتمريراتك الحاسمة، واسمك الأول في
+  تعليق على قصة الفريق (فقط إذا وُجدت موافقة على الصور أيضاً)،
+- Russian (DRAFT for native read): ваши минуты на поле в матчах, голы и голевые передачи, ваше имя в
+  подписи к истории команды (только при наличии и согласия на фото),
+
+Earlier yes answers stay in force and the new words show at the family's next Consent Centre visit,
+unless counsel rules that a fresh yes is needed (sign pack part C, question 1).
+
 If the wording changes, the consent ledger should record a text version with each decision first
 (A9), so a guardian's earlier yes can be matched to the words they saw.
 
@@ -684,6 +713,107 @@ The live text is `CONSENT_CENTER_LABELS.skills_challenges` and `mobile.safety.co
 - Название: Челленджи по навыкам
 - Описание: Вы можете снимать на свой телефон, как ребёнок выполняет челлендж, заданный тренером (например, чеканку), — до 60 секунд за раз. В клипе может быть видна обстановка вашего дома. Звук удаляется до измерения, и его никто не слушает. Измеряется только количество или время — по движениям ребёнка и мячу, никогда по лицу или голосу. Тренеры ребёнка видят каждый результат. Семьи товарищей по команде видят результат вашего ребёнка только как анонимное место в таблице лидеров команды, а имя — только если вы также разрешите «Имя в таблицах лидеров по навыкам». Клипы хранятся только в ОАЭ; если их обрабатывают в Ирландии (ЕС), там ничего не сохраняется. Клипы удаляются в течение 30 дней.
 
+### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
+
+Status: **DRAFT for counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's
+instruction ("apply all recommendations", backlog row V26). It brings together in one text, for a
+child, what B1, B3, B11 and the `leaderboard_name` text say in pieces: sound removed, no face
+recognition, anonymous ranks, who sees what, how long things are kept, and how to withdraw. Every
+claim is mapped to the code that enforces it in
+`docs/reviews/video-consent-counsel-2026-11-26/README.md`. The facts match the live texts of
+version `2026-11-23.1` (Google Cloud in Doha, Qatar; processing may run in Ireland, where nothing is
+kept), not the UAE wording still shown in B1 to B3 above.
+
+Where it would go once approved: the guardian's "Learn more" for `video_analysis` and
+`skills_challenges` (it replaces B3 for a child; B2 and an adult's own text stay as they are). The
+short Consent Centre descriptions (B1, B11) stay as they are. Adopting it means new catalog keys in
+en, ar and ru and a new `VIDEO_ANALYSIS_CONSENT_TEXT_VERSION` and
+`SKILLS_CHALLENGES_CONSENT_TEXT_VERSION`, so every yes given to the old words is asked again.
+Trial-day video (B10) is a separate consent on the trial registration and is not covered here.
+
+**English**
+
+- Title: Video and your child
+- **What is recorded.** Cameras at the field record the sessions and matches a coach starts. If you
+  allow skills challenges, you film clips of up to 60 seconds yourself, on your own phone.
+- **Sound.** The sound is removed before any video is measured, and nobody listens to it. Clips made
+  for coaches and families have no sound. The raw video may keep its sound until it is deleted (see
+  "How long"); it can't be downloaded.
+- **No face recognition.** Players are found by the shirt number they wear, and a coach confirms who
+  is who. The system never recognises faces, never stores a face and never uses a voice.
+- **Who sees what.** Your child's coaches see everything. You see your child's numbers after the
+  coach approves them, and only the numbers the system is sure about. Other families never see your
+  child's numbers or clips, except that with your yes your child may appear, not blurred, in a
+  teammate's highlight clip that the teammate's family sees. If you say no, or don't answer, your
+  child is blurred in every clip other families see. On a team skills leaderboard, other families
+  see your child's score only as an anonymous rank; a first name appears only if the academy shows
+  names and you also allow "Name on skills leaderboards". Nothing is public.
+- **How long.** Raw video is deleted 30 days after it is uploaded. Skills challenge clips are deleted
+  within 30 days of being measured (the academy may choose sooner). Highlight clips are kept until
+  the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records. Video is
+  hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there.
+- **Your choice, and how to withdraw.** No answer means no. At any time, open the Consent Centre in
+  the app, choose your child and turn off Video analysis or Skills challenges. Your child's clips,
+  highlight clips and numbers are deleted at once and can't be brought back, and your child is not
+  measured in any later video. Raw video already recorded may still show your child until it is
+  deleted after 30 days. If the words of this text change, we ask you again, and nothing is measured
+  until you answer.
+
+**Arabic (DRAFT for native read)**
+
+- العنوان: الفيديو وطفلك
+- **ما الذي يُسجَّل.** تسجّل كاميرات الملعب الحصص والمباريات التي يبدؤها المدرّب. وإذا سمحت بتحديات
+  المهارات، تصوّر أنت بنفسك على هاتفك مقاطع لا تزيد مدة كل منها على ٦٠ ثانية.
+- **الصوت.** يُزال الصوت قبل قياس أي فيديو، ولا يستمع إليه أحد. والمقاطع التي تُعَدّ للمدرّبين
+  والعائلات بلا صوت. قد يبقى الصوت في الفيديو الخام حتى يُحذف (انظر «مدة الحفظ»)، ولا يمكن تنزيله.
+- **لا تعرّف على الوجه.** يُتعرَّف على اللاعبين من رقم القميص الذي يرتدونه، ويؤكّد المدرّب هوية كل
+  لاعب. لا يتعرّف النظام على الوجوه أبداً، ولا يحفظ أي وجه، ولا يستخدم الصوت.
+- **من يرى ماذا.** يرى مدرّبو طفلك كل شيء. وترى أنت أرقام طفلك بعد أن يعتمدها المدرّب، والأرقام التي
+  يثق بها النظام فقط. لا ترى العائلات الأخرى أبداً أرقام طفلك أو مقاطعه، إلا أنه بموافقتك قد يظهر
+  طفلك دون تمويه في مقطع أبرز اللقطات لأحد زملائه، تراه عائلة ذلك الزميل. وإذا رفضت أو لم تُجب،
+  يُموَّه طفلك في كل مقطع تراه العائلات الأخرى. في لوحة صدارة تحديات المهارات للفريق، ترى العائلات
+  الأخرى نتيجة طفلك فقط كترتيب مجهول الاسم، ولا يظهر اسمه الأول إلا إذا كانت الأكاديمية تُظهر الأسماء
+  وسمحت أنت أيضاً بـ«الاسم في لوحات صدارة المهارات». ولا يُنشر شيء للعموم.
+- **مدة الحفظ.** يُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. وتُحذف مقاطع تحديات المهارات خلال ٣٠ يوماً
+  من قياسها (ويمكن للأكاديمية أن تختار مدة أقصر). وتُحفظ مقاطع أبرز اللقطات حتى نهاية الموسم، أو لمدة سنة بعد المباراة إذا لم يكن للموسم تاريخ انتهاء. وتُحفظ
+  الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء. يُستضاف الفيديو على Google Cloud في الدوحة، قطر،
+  وإذا عُولِج في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منه هناك.
+- **القرار لك، وكيف تسحب موافقتك.** عدم اتخاذ قرار يعني الرفض. افتح مركز الموافقات في التطبيق في أي
+  وقت، واختر طفلك، وأوقف «تحليل الفيديو» أو «تحديات المهارات». تُحذف مقاطع طفلك ومقاطع أبرز لقطاته
+  وأرقامه فوراً ولا يمكن استعادتها، ولا يُقاس طفلك في أي فيديو لاحق. قد يظل طفلك ظاهراً في الفيديو
+  الخام المسجَّل مسبقاً حتى يُحذف بعد ٣٠ يوماً. وإذا تغيّرت كلمات هذا النص، نطلب موافقتك من جديد،
+  ولا يُقاس شيء حتى تُجيب.
+
+**Russian (DRAFT for native read)**
+
+- Заголовок: Видео и ваш ребёнок
+- **Что записывается.** Камеры на поле записывают занятия и матчи, которые запускает тренер. Если вы
+  разрешите челленджи по навыкам, вы сами снимаете на свой телефон клипы — до 60 секунд каждый.
+- **Звук.** Звук удаляется до того, как видео измеряют, и его никто не слушает. Клипы для тренеров и
+  семей — без звука. В исходном видео звук может оставаться, пока его не удалят (см. «Сколько
+  хранится»); скачать исходное видео нельзя.
+- **Без распознавания лиц.** Игроков определяют по номеру на футболке, а тренер подтверждает, кто
+  есть кто. Система никогда не распознаёт лица, не сохраняет изображения лиц и не использует голос.
+- **Кто что видит.** Тренеры ребёнка видят всё. Вы видите числа ребёнка после того, как их утвердит
+  тренер, и только те, в которых система уверена. Другие семьи никогда не видят числа и клипы вашего
+  ребёнка; исключение — с вашего согласия ребёнок может быть виден без размытия в клипе с лучшими
+  моментами товарища по команде, который видит семья этого товарища. Если вы отказались или не
+  ответили, ребёнок размыт в каждом клипе, который видят другие семьи. В таблице лидеров команды по
+  навыкам другие семьи видят результат вашего ребёнка только как анонимное место; имя появляется,
+  только если академия показывает имена и вы также разрешили «Имя в таблицах лидеров по навыкам».
+  Ничего не публикуется.
+- **Сколько хранится.** Исходное видео удаляется через 30 дней после загрузки. Клипы челленджей
+  удаляются в течение 30 дней после измерения (академия может выбрать срок короче). Клипы с лучшими
+  моментами хранятся до конца сезона, а если дата окончания сезона не задана — год после матча. Числа хранятся столько же, сколько академия хранит данные о
+  результатах. Видео размещено в Google Cloud в Дохе, Катар; если его обрабатывают в Ирландии (ЕС),
+  там ничего не сохраняется.
+- **Ваш выбор и как отозвать согласие.** Нет решения — значит нет. В любой момент откройте Центр
+  согласий в приложении, выберите ребёнка и выключите «Видеоанализ» или «Челленджи по навыкам».
+  Клипы, клипы с лучшими моментами и числа ребёнка сразу удаляются, восстановить их нельзя, и в
+  следующих видео ребёнка больше не измеряют. В уже записанном исходном видео ребёнок может
+  оставаться, пока его не удалят через 30 дней. Если формулировка этого текста изменится, мы спросим
+  вас снова, и до вашего ответа ничего не измеряется.
+
 ---
 
 ## Part C. On-device dictation (new, not built)
@@ -777,3 +907,7 @@ Work starts on the recommended default in brackets.
     consent used «игровой номер»]. Default applied 2026-11-12.
 11. Sign-off of the trial-day video consent (B10, `trial-video-v1`) together with DPIA video section 15
     [`video.trialDay` stays off for every academy until both are signed].
+12. Counsel's approval of the guardian video text for a child (B12, ACA-871) [send B12 with
+    `docs/reviews/video-consent-counsel-2026-11-26/README.md`; once approved, it replaces B3 for a
+    child in the catalog in en, ar and ru, both text versions are raised and every older yes is asked
+    again; until then the live texts of version `2026-11-23.1` stand].

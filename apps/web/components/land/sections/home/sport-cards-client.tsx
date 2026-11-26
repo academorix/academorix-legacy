@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowsRotateRight, Pause, Play } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, ToggleButton } from "@heroui/react";
 import {
   createContext,
+  memo,
   useCallback,
   useContext,
   useEffect,
@@ -15,6 +16,7 @@ import {
 
 import type { HomeSportCardsSection } from "@/lib/marketing/content";
 
+import { useDemoInView, useLoop } from "../../kit/in-view";
 import { PlayerCardStageContext, type PlayerCardStage } from "../../kit/player-card-client";
 
 type Labels = HomeSportCardsSection["labels"];
@@ -23,6 +25,48 @@ type Labels = HomeSportCardsSection["labels"];
 const HOLD = 3500;
 const HALF = 450;
 const SETTLE = 520;
+/** From one change of sport to the next: the hold plus the wipe. */
+const EVERY = HOLD + HALF + SETTLE;
+/** How far a finger moves (px) before its direction counts. */
+const SLOP = 10;
+
+/** Fetch and decode a card's picture ahead of its first showing (ACA-2382), at low priority. */
+function warm(src: string) {
+  const img = new window.Image();
+  img.decoding = "async";
+  try {
+    (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = "low";
+  } catch {
+    /* older browsers: the default priority */
+  }
+  img.src = src;
+  img.decode().catch(() => {
+    /* a picture that fails to decode loads again when it is shown */
+  });
+}
+
+/** When the browser is idle (or soon, where it has no idle callback). */
+function whenIdle(fn: () => void): () => void {
+  if (typeof window.requestIdleCallback === "function") {
+    const id = window.requestIdleCallback(fn, { timeout: 1500 });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(fn, 200);
+  return () => window.clearTimeout(id);
+}
+
+/**
+ * One large card on the stage. Memoised, so a switch only re-renders the two wrappers whose `shown`
+ * changes; a card stays mounted once it has been on the stage, was the next one or was mounted
+ * ahead while the browser was idle, so a switch is a class change, never a mount (ACA-2382).
+ */
+const StageCard = memo(function StageCard({ shown, node }: { shown: boolean; node: ReactNode }) {
+  return (
+    <div className="hsc-slot" hidden={!shown}>
+      {node}
+    </div>
+  );
+});
 
 interface Play {
   on: boolean;
@@ -41,12 +85,14 @@ export function PauseControl({ labels }: { labels: Labels }) {
   if (!p || p.reduced) return null;
   const playing = p.on;
   return (
-    <button
+    <ToggleButton
+      // the stage's own control: focus on it never holds the loop (kit/in-view.ts)
+      data-demo-free=""
       aria-label={playing ? labels.pause : labels.play}
-      aria-pressed={!playing}
-      className="hsc-pause ld-press"
-      type="button"
-      onClick={p.toggle}
+      isSelected={!playing}
+      size="sm"
+      variant="ghost"
+      onChange={p.toggle}
     >
       {playing ? (
         <Pause aria-hidden="true" className="size-3.5" />
@@ -54,73 +100,56 @@ export function PauseControl({ labels }: { labels: Labels }) {
         <Play aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
       )}
       <span>{playing ? labels.pauseShort : labels.playShort}</span>
-    </button>
+    </ToggleButton>
   );
 }
 
 /**
  * The stage of "Every sport, one card": the shelf (server-rendered, in the kit's Rail) and the
- * large card. It plays one loop through the ten sports, 3.5 s each: the lime ring on the shelf card,
- * the shelf scrolling to keep it in view, and the large card changing with the tier-up wipe; then it
- * rests on the first sport. It waits while the pointer is over it, a control has focus, it is off
- * screen or the tab is hidden; it stops for good when the visitor drags, scrolls, uses the arrows or
- * the keys on the shelf, picks a card, turns the large card or presses pause. With reduced motion it
- * never plays.
+ * large card. It goes round the ten sports for as long as it is on screen (the landing's loop rule,
+ * kit/in-view.ts, ACA-2384): the first change 1.2 s after it comes into view, then one every 3.5 s
+ * plus the wipe; the lime ring on the shelf card, the shelf scrolling to keep it in view, and the
+ * large card changing with the tier-up wipe. It pauses while the pointer is over it, a control has
+ * focus or the tab is hidden; off screen it goes back to the first sport, so it starts its round
+ * again on return. It stops for good when the visitor drags, scrolls, uses the arrows or the keys
+ * on the shelf, picks a card, turns the large card or presses pause. Only a sideways move counts:
+ * the page scrolled up or down with the pointer or a finger on the shelf (a trackpad's wheel, a
+ * swipe on a phone) leaves the loop playing. Pressing Play while the pointer is over the stage
+ * plays it: the pause control never holds the loop. With reduced motion it never
+ * plays. Once the stage is in view the cards' pictures are fetched and decoded while the browser is
+ * idle, so the first switch to a card never waits for its picture (ACA-2382).
  */
 export function SportStage({
   keys,
   stage,
   shelf,
   captions,
+  photos,
   labels,
 }: {
   keys: readonly string[];
   stage: readonly ReactNode[];
   shelf: ReactNode;
   captions: { name: string; what: string }[];
+  /** Every card's picture, fetched and decoded ahead of its first showing. */
+  photos: readonly string[];
   labels: Labels;
 }) {
   const [index, setIndex] = useState(0);
   const [back, setBack] = useState(false);
   const [on, setOn] = useState(true);
-  const [reduced, setReduced] = useState(false);
-  const [held, setHeld] = useState(false);
-  const [seen, setSeen] = useState(false);
-  const [hidden, setHidden] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [wipe, setWipe] = useState<PlayerCardStage["wipe"]>(null);
-  const timers = useRef<number[]>([]);
+  // the stage cards mounted so far: the first, every one shown since, the next one, and (once the
+  // stage has been in view) the rest, one per idle moment
+  const [mounted, setMounted] = useState<ReadonlySet<number>>(() => new Set([0]));
   const box = useRef<HTMLDivElement>(null);
-
-  const clear = () => {
-    for (const t of timers.current) window.clearTimeout(t);
-    timers.current = [];
-  };
-
+  const onRef = useRef(on);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => {
-      setReduced(mq.matches);
-      if (mq.matches) setOn(false);
-    };
-    sync();
-    mq.addEventListener("change", sync);
-    const vis = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", vis);
-    const io = new IntersectionObserver((es) => setSeen(Boolean(es[0]?.isIntersecting)), {
-      threshold: 0.35,
-    });
-    if (box.current) io.observe(box.current);
-    return () => {
-      mq.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", vis);
-      io.disconnect();
-      clear();
-    };
-  }, []);
+    onRef.current = on;
+  });
 
   /** Scroll the shelf so card `i` is in view: it moves only once the card passes the third place. */
-  const follow = useCallback((i: number) => {
+  const follow = useCallback((i: number, instant = false) => {
     const row = box.current?.querySelector<HTMLElement>(".ld-rail-row");
     if (!row) return;
     const items = row.children;
@@ -129,45 +158,73 @@ export function SportStage({
     if (!target || !first) return;
     const delta = target.getBoundingClientRect().left - first.getBoundingClientRect().left;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    row.scrollTo({ left: delta, behavior: reduce ? "auto" : "smooth" });
+    row.scrollTo({ left: delta, behavior: reduce || instant ? "auto" : "smooth" });
   }, []);
 
+  const demo = useDemoInView(box, {
+    // Off screen a playing stage goes back to the first sport: it starts its round again on return.
+    onLeave: () => {
+      if (!onRef.current) return;
+      setWipe(null);
+      setBack(false);
+      setIndex(0);
+      follow(0, true);
+    },
+  });
+  const { reduced, entered } = demo;
+
   const stop = useCallback(() => {
-    clear();
     setOn(false);
-    setBusy(false);
     setWipe(null);
   }, []);
 
-  const waiting = held || !seen || hidden;
+  // The next card is mounted (hidden) ahead of the wipe, so it is ready when it arrives (state
+  // adjusted while rendering, React's pattern for state that follows other state).
+  const ahead = keys.length > 1 ? (index + 1) % keys.length : index;
+  if (!mounted.has(index) || !mounted.has(ahead)) setMounted(new Set([...mounted, index, ahead]));
 
-  // One loop: after 3.5 s the wipe crosses the card and the next sport arrives under it. When the
-  // loop comes round to the first sport it rests there.
+  // Once the stage has come into view, every card's picture is fetched and decoded while idle.
   useEffect(() => {
-    if (!on || waiting || busy || keys.length < 2) return;
-    const t = window.setTimeout(() => {
-      const from = keys[index];
-      const next = (index + 1) % keys.length;
-      setBusy(true);
-      setWipe({ key: from ?? "", half: "out" });
-      timers.current.push(
-        window.setTimeout(() => {
-          setIndex(next);
-          setBack(false);
-          follow(next);
-          setWipe({ key: keys[next] ?? "", half: "in" });
-          timers.current.push(
-            window.setTimeout(() => {
-              setWipe(null);
-              setBusy(false);
-              if (next === 0) setOn(false);
-            }, SETTLE),
-          );
-        }, HALF),
-      );
-    }, HOLD);
+    if (!entered) return;
+    return whenIdle(() => {
+      for (const src of new Set(photos)) warm(src);
+    });
+  }, [entered, photos]);
+
+  // ...and the stage cards not mounted yet are mounted, hidden, one per idle moment, so the first
+  // pick of any card is a class change, never a mount on the click (ACA-2382).
+  useEffect(() => {
+    if (!entered) return;
+    const next = keys.findIndex((_, i) => !mounted.has(i));
+    if (next < 0) return;
+    return whenIdle(() => setMounted((m) => new Set([...m, next])));
+  }, [entered, keys, mounted]);
+
+  // The loop: each step starts the wipe out of the card on the stage; the wipe's two halves follow.
+  useLoop(
+    { ...demo, running: demo.running && on && keys.length > 1 },
+    {
+      every: EVERY,
+      onStep: () => {
+        setWipe((w) => w ?? { key: keys[index] ?? "", half: "out" });
+      },
+    },
+  );
+  useEffect(() => {
+    if (!wipe) return;
+    if (wipe.half === "out") {
+      const t = window.setTimeout(() => {
+        const next = (keys.indexOf(wipe.key) + 1) % keys.length;
+        setIndex(next);
+        setBack(false);
+        follow(next);
+        setWipe({ key: keys[next] ?? "", half: "in" });
+      }, HALF);
+      return () => window.clearTimeout(t);
+    }
+    const t = window.setTimeout(() => setWipe(null), SETTLE);
     return () => window.clearTimeout(t);
-  }, [on, waiting, busy, index, keys, follow]);
+  }, [wipe, keys, follow]);
 
   const ctx = useMemo<PlayerCardStage>(
     () => ({
@@ -175,7 +232,7 @@ export function SportStage({
       back,
       setBack,
       wipe,
-      sway: on && seen && !hidden && !reduced,
+      sway: on && demo.running,
       pick: (key) => {
         stop();
         const i = keys.indexOf(key);
@@ -184,27 +241,27 @@ export function SportStage({
       },
       touched: stop,
     }),
-    [keys, index, back, wipe, on, seen, hidden, reduced, stop],
+    [keys, index, back, wipe, on, demo.running, stop],
   );
 
   const play = useMemo<Play>(
     () => ({
       on,
-      held,
+      held: !demo.running && demo.inView,
       reduced,
       toggle: () => {
-        clear();
-        setBusy(false);
         setWipe(null);
         setOn((v) => !v);
       },
     }),
-    [on, held, reduced],
+    [on, demo.running, demo.inView, reduced],
   );
 
   /** A visitor moving the shelf themself (drag, wheel, arrows, keys) ends the loop. */
   const fromShelf = (target: EventTarget) =>
     target instanceof Element && Boolean(target.closest(".ld-rail-row, .ld-rail-arrow"));
+  /** Where a touch on the shelf began, until it shows which way it goes. */
+  const touchAt = useRef<{ x: number; y: number } | null>(null);
 
   const cap = captions[index];
 
@@ -214,32 +271,42 @@ export function SportStage({
         <div
           ref={box}
           className="hsc-body"
-          onBlur={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false);
-          }}
-          onFocus={() => setHeld(true)}
           onKeyDownCapture={(e) => {
             if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && fromShelf(e.target)) stop();
           }}
-          onPointerCancel={() => undefined}
           onPointerDownCapture={(e) => {
-            if (fromShelf(e.target)) stop();
+            // an arrow always moves the shelf; on the row a finger is judged by the way it moves
+            // (below), and a press with the mouse counts at once
+            const arrow = e.target instanceof Element && e.target.closest(".ld-rail-arrow");
+            if (arrow || (e.pointerType === "mouse" && fromShelf(e.target))) stop();
           }}
-          onPointerEnter={(e) => {
-            if (e.pointerType !== "touch") setHeld(true);
-          }}
-          onPointerLeave={() => setHeld(false)}
           onTouchStartCapture={(e) => {
-            if (fromShelf(e.target)) stop();
+            const t = e.touches[0];
+            touchAt.current = t && fromShelf(e.target) ? { x: t.clientX, y: t.clientY } : null;
+          }}
+          onTouchMoveCapture={(e) => {
+            const from = touchAt.current;
+            const t = e.touches[0];
+            if (!from || !t) return;
+            const dx = Math.abs(t.clientX - from.x);
+            const dy = Math.abs(t.clientY - from.y);
+            if (Math.max(dx, dy) < SLOP) return;
+            touchAt.current = null;
+            if (dx > dy) stop();
           }}
           onWheelCapture={(e) => {
-            if (fromShelf(e.target)) stop();
+            // a page scrolled up or down over the shelf is not the shelf moved
+            if (fromShelf(e.target) && Math.abs(e.deltaX) > Math.abs(e.deltaY)) stop();
           }}
         >
           <div className="hsc-shelf">{shelf}</div>
           <div className="hsc-big">
             <div className="hsc-card">
-              {stage.map((node, i) => (i === index ? <div key={keys[i] ?? i}>{node}</div> : null))}
+              {stage.map((node, i) =>
+                i === index || mounted.has(i) ? (
+                  <StageCard key={keys[i] ?? i} node={node} shown={i === index} />
+                ) : null,
+              )}
             </div>
             {cap ? (
               <p key={index} className="hsc-cap">
@@ -250,9 +317,9 @@ export function SportStage({
             <div className="hsc-ctrl">
               <Button
                 aria-pressed={back}
-                className="rounded-(--radius) whitespace-nowrap"
+                className="whitespace-nowrap"
                 size="sm"
-                variant="outline"
+                variant="secondary"
                 onPress={() => {
                   setBack((b) => !b);
                   stop();

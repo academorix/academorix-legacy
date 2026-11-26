@@ -36,6 +36,12 @@ Uploads / downloads for the care services through a **private Encore object-stor
   link or object exists (`failed_precondition`, code `files_scanning_unavailable`), a link issued before
   stores nothing (`PUT` answers 503 with that code) and `completeUpload` removes the bytes and refuses.
   The apps show "Uploads aren't available yet. You can carry on without one." Nothing is marked clean.
+- Generated files are behind the same gate (ACA-2223): `storeGenerated` (exports, link preview images,
+  avatars, Studio props, brand logos, highlight and trial clips) refuses with `files_scanning_unavailable`
+  before any object, row or export expiry exists, whatever its purpose. The owning service shows its own
+  failure: an export job ends failed with "Exports aren't available yet: files can't be checked for
+  viruses here, so none is made." (`storeExportFile`), a link preview keeps its text without the image,
+  a brand import answers the coded refusal. Test: `generated-scanning-unavailable.test.ts`.
 - Files stored before that refusal sit in `scanning` and are never served. `POST
   /internal/files/scan-refuse-stuck` lists them (`dryRun` defaults to true; `tenantId` narrows to one
   academy); with `dryRun: false` and no scanner configured it removes each object, marks the file

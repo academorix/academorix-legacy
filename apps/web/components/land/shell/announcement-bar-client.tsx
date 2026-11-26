@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Xmark } from "@gravity-ui/icons";
+import { Button, Tooltip } from "@heroui/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
@@ -38,13 +39,17 @@ const closedHere = new Set<string>();
 
 /**
  * The announcement bar (PAGE-TYPES section 11; `.ld-annc`): the first thing on a page, above the
- * header, on ink: a lime tag, one sentence, one link and a close button. It scrolls away with the
- * page and stays closed for the visitor once closed (remembered by the promotion's `dismissKey`, so
- * a revised promotion shows again).
+ * header, on ink: a lime tag, one sentence, one link and a close button. It is the top of the top
+ * stack (top-stack.tsx): it slides away with the header and comes back with it, and leaves only
+ * through its close button (ui.md, "The landing's top stack"; ACA-2449). Once closed it stays
+ * closed for the visitor (remembered by the promotion's `dismissKey`, so a revised promotion shows
+ * again).
  *
  * The server sends the home page's bar and the site-wide one; this picks by the visitor's path and,
  * on any other page, asks for that page's own answer once (cached 60 s on the server). Until it
- * answers, the site-wide bar stays, so nothing flickers; a backend that does not answer changes nothing.
+ * answers, the site-wide bar stays, so nothing flickers; a backend that does not answer changes
+ * nothing, and a page's own "no bar" never removes the site-wide bar once it has painted (that
+ * would shift the whole page under it): the page's answer may change the words, never the box.
  *
  * No layout shift: the server renders it, and a closed one is hidden before first paint by the
  * inline script that sets `data-annc-off` on `<html>` (CSS hides it); this component then leaves
@@ -79,11 +84,11 @@ export function AnnouncementBarView({
     };
   }, [ask, path, locale]);
 
-  const picked = path === "/" ? home : path in asked ? asked[path]! : sitewide;
+  // A page's own bar replaces the site-wide one; its "none" keeps the site-wide bar (no shift).
+  const picked = path === "/" ? home : (asked[path] ?? sitewide);
   // A bar never shows on the page its own link points at (the founding bar on /founding), whatever
   // the backend targets say and including the fallback words.
   const bar = picked && !linksToPage(path, picked.link.href) ? picked : null;
-  const key = bar?.dismissKey ?? null;
   const hidden = useSyncExternalStore(
     subscribe,
     () =>
@@ -98,7 +103,7 @@ export function AnnouncementBarView({
   // promotion, a revision) is not closed, so the stylesheet's hiding must go.
   useEffect(() => {
     if (!hidden) document.documentElement.removeAttribute(ANNOUNCEMENT_OFF_ATTR);
-  }, [hidden, key]);
+  }, [hidden]);
 
   if (!bar || hidden) return null;
 
@@ -110,6 +115,8 @@ export function AnnouncementBarView({
       closedHere.add(bar.dismissKey);
     }
     window.dispatchEvent(new Event(CHANGED));
+    // The button leaves the page with the bar: focus moves to the header's first link, not to <body>.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(".ld-header a[href]")?.focus());
   };
 
   return (
@@ -121,31 +128,37 @@ export function AnnouncementBarView({
           {bar.places ? <b> {bar.places}</b> : null}
         </span>
         {/* The link says "See the offer" beside the sentence; on a phone the sentence drops and the
-            link carries the message (CSS swaps the two spans). Its name is the label either way. */}
+            link carries the message (CSS swaps the two spans, display: none drops the other from the
+            name). Its name is its visible words (ACA-2264, label-content-name-mismatch): the label on a
+            wide screen; the sentence then the label (read only) on a phone. */}
         <SiteLink
-          aria-label={bar.link.label}
           className={`ld-more ld-annc-more${isExternal(bar.link.href) ? " is-ext" : ""}`}
           data-cta="announcement.link"
           href={bar.link.href}
           mark={false}
         >
           <span className="ld-annc-l-d">{bar.link.label}</span>
-          <span aria-hidden="true" className="ld-annc-l-p">
+          <span className="ld-annc-l-p">
             {bar.text}
+            <span className="sr-only">, {bar.link.label}</span>
           </span>
           {/* rtl-mirrored: .ld-more svg in land.css / kit-rules.css */}
           {isExternal(bar.link.href) ? <ExternalMark /> : <ArrowRight aria-hidden="true" />}
         </SiteLink>
       </p>
-      <button
-        aria-label={bar.dismiss}
-        className="ld-annc-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-        title={bar.dismiss}
-        type="button"
-        onClick={close}
-      >
-        <Xmark aria-hidden="true" />
-      </button>
+      <Tooltip delay={400}>
+        <Button
+          isIconOnly
+          aria-label={bar.dismiss}
+          className="ld-annc-x max-md:size-11 max-md:min-h-11 max-md:min-w-11"
+          size="sm"
+          variant="ghost"
+          onPress={close}
+        >
+          <Xmark aria-hidden="true" />
+        </Button>
+        <Tooltip.Content>{bar.dismiss}</Tooltip.Content>
+      </Tooltip>
     </div>
   );
 }

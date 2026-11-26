@@ -14,6 +14,8 @@ describe("facilities migrations", () => {
       "facility_hire_series",
       "venue_models",
       "venue_versions",
+      "hire_terms",
+      "hire_extras",
     ])
       expect(s.get(t), t).toMatchObject({
         enabled: true,

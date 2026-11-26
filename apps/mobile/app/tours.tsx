@@ -1,11 +1,11 @@
 import { useAssistantAvailability, useSavedGuides } from "@academorix/api/react";
-import { router } from "expo-router";
 import { Button, ListGroup } from "heroui-native";
-import { Text } from "react-native";
 
 import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
 import { GuideTarget } from "@/components/guides/guide-target";
+import { Empty } from "@/components/ui/empty";
 import { AiMark } from "@/components/ui/ai-mark";
+import { NavRow } from "@/components/ui/nav-row";
 import { Screen } from "@/components/ui/screen";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { useI18n } from "@/lib/i18n";
@@ -44,7 +44,10 @@ export default function Tours() {
     ]);
 
   return (
-    <Screen contentClassName="gap-4">
+    <Screen
+      contentClassName="gap-4"
+      onRefresh={() => Promise.all([availability.refetch(), guidesOn ? saved.refetch() : null])}
+    >
       <Button
         accessibilityLabel={t("mobile.guides.start")}
         size="sm"
@@ -55,21 +58,13 @@ export default function Tours() {
       </Button>
       <GuideTarget guideId="tours.welcome">
         <ListGroup className="rounded-md">
-          <ListGroup.Item
-            accessibilityRole="button"
-            accessibilityLabel={`${t("mobile.tours.welcome")}. ${t("mobile.tours.welcomeBody")}`}
-            onPress={() => router.push({ pathname: "/welcome", params: { replay: "1" } })}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">
-                {t("mobile.tours.welcome")}
-              </ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">
-                {t("mobile.tours.welcomeBody")}
-              </ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix />
-          </ListGroup.Item>
+          <NavRow
+            title={t("mobile.tours.welcome")}
+            description={t("mobile.tours.welcomeBody")}
+            labelJoin="period"
+            chevron="heroui"
+            href={{ pathname: "/welcome", params: { replay: "1" } }}
+          />
         </ListGroup>
       </GuideTarget>
       <GuideTarget guideId="tours.list">
@@ -79,42 +74,34 @@ export default function Tours() {
               const title = t(`mobile.tab.${s.surface.split(":")[2]}` as AcademorixMessageKey);
               const slides = t("mobile.tours.slides", { count: s.slides.length });
               return (
-                <ListGroup.Item
+                <NavRow
                   key={s.id}
                   testID={`tours.play.${s.id}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${title}. ${slides}`}
-                  onPress={() =>
-                    router.push({
-                      pathname: "/story/[id]",
-                      params: { id: s.id, trigger: "settings" },
-                    })
-                  }
-                >
-                  <ListGroup.ItemContent>
-                    <ListGroup.ItemTitle className="font-body-semibold">
-                      {title}
-                    </ListGroup.ItemTitle>
-                    <ListGroup.ItemDescription className="font-body">
-                      {slides}
-                    </ListGroup.ItemDescription>
-                  </ListGroup.ItemContent>
-                  <ListGroup.ItemSuffix />
-                </ListGroup.Item>
+                  title={title}
+                  description={slides}
+                  labelJoin="period"
+                  chevron="heroui"
+                  href={{
+                    pathname: "/story/[id]",
+                    params: { id: s.id, trigger: "settings" },
+                  }}
+                />
               );
             })}
           </ListGroup>
         ) : (
-          <Text className="px-1 font-body text-sm text-muted">{t("mobile.tours.empty")}</Text>
+          <Empty compact pictogram="next" title={t("mobile.tours.empty")} />
         )}
       </GuideTarget>
       {guidesOn && saved.data?.guides.length ? (
         <ListGroup className="rounded-md">
           {saved.data.guides.map((g) => (
-            <ListGroup.Item
+            <NavRow
               key={g.id}
               testID={`tours.guide.${g.id}`}
-              accessibilityRole="button"
+              title={g.title}
+              leading={<AiMark size={16} />}
+              chevron="heroui"
               accessibilityLabel={`${g.title}. ${t("mobile.guides.start")}`}
               onPress={() =>
                 playGuide(
@@ -126,15 +113,7 @@ export default function Tours() {
                   ),
                 )
               }
-            >
-              <ListGroup.ItemPrefix>
-                <AiMark size={16} />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{g.title}</ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix />
-            </ListGroup.Item>
+            />
           ))}
         </ListGroup>
       ) : null}

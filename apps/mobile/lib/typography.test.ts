@@ -40,9 +40,30 @@ describe("applyScriptTypography on native", () => {
     expect(calls).toHaveLength(2);
     for (const vars of calls)
       for (const [name, value] of Object.entries(vars)) {
-        if (name.startsWith("--tracking-")) expect(typeof value, name).toBe("number");
+        expect(name.startsWith("--tracking-") ? typeof value : "number", name).toBe("number");
         expect(String(value), name).not.toMatch(/em$|px$|oklch/);
       }
+  });
+
+  it("the four HeroUI weight variables follow the script (c-list 29)", () => {
+    const font = (script: "latin" | "arabic" | "cyrillic") => {
+      calls.length = 0;
+      applyScriptTypography(script);
+      return calls[0] as Record<string, string>;
+    };
+    expect(font("latin")["--font-semibold"]).toBe("Barlow_600SemiBold");
+    // Tajawal has no 600: semibold takes 700, like the body roles.
+    expect(font("arabic")["--font-semibold"]).toBe("Tajawal_700Bold");
+    expect(font("arabic")["--font-medium"]).toBe("Tajawal_500Medium");
+    expect(font("cyrillic")["--font-normal"]).toBe("Roboto_400Regular");
+    // Each equals its body role in every script.
+    for (const s of ["latin", "arabic", "cyrillic"] as const) {
+      const v = font(s);
+      expect(v["--font-normal"]).toBe(v["--font-body"]);
+      expect(v["--font-medium"]).toBe(v["--font-body-medium"]);
+      expect(v["--font-semibold"]).toBe(v["--font-body-semibold"]);
+      expect(v["--font-bold"]).toBe(v["--font-body-bold"]);
+    }
   });
 
   it("Arabic zeroes every tracking step", () => {

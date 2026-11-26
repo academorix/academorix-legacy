@@ -10,10 +10,10 @@ import {
   type RegistrationRequestValues,
 } from "@academorix/forms/schemas";
 import * as Haptics from "@/lib/haptics";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Text } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { familySafeMessage } from "@/components/commerce/feedback";
@@ -21,11 +21,13 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { LocalizedFormField } from "@/components/shared/localized-form-field";
 import { StoredFormFields, type StoredFormHandle } from "@/components/shared/stored-form-fields";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { FormScreen } from "@/components/ui/form-screen";
 import { QueryPending } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { clearPendingReferral, readPendingReferral } from "@/lib/referral";
-import { verticalScrollProps } from "@/lib/scroll";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
@@ -46,13 +48,21 @@ const SERVER_PATHS: Record<string, keyof RegistrationRequestValues> = {
  * Request a place (a native formSheet). The signed-in guardian asks for a child they already
  * have at the academy or a new one; fields and rules come from `registrationRequestForm`
  * (@academorix/forms → the domain's `validateRegistrationRequest`, which the API runs too).
+ *
+ * The look (mobile revamp B9, `MobileFamilyHousehold` frame 2): the tone pool behind the top in the
+ * chosen programme's tone (accent until a sport is picked), the title and what happens next, the
+ * fields, then the one accent action; the blocks arrive in order once. Opened from the Family tab
+ * (`?add=child`) it is titled "Add a child"; from Places it keeps "Request a place". Same form,
+ * same request, same errors either way.
  */
 export default function RequestPlace() {
   const { t } = useI18n();
+  const { add } = useLocalSearchParams<{ add?: string }>();
   const options = useRegistrationOptions();
   const family = useFamily();
   const submit = useSubmitRegistration();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [serverError, setServerError] = useState<string | null>(null);
   // Row 12.37: the academy's own questions, when it assigned a form to registration.
   const questions = useRef<StoredFormHandle>(null);
@@ -61,7 +71,8 @@ export default function RequestPlace() {
   useEffect(() => {
     void readPendingReferral().then(setReferralCode);
   }, []);
-  const definition = useMemo(() => registrationRequestForm(toIsoDate(new Date())), []);
+  const [today] = useState(() => toIsoDate(new Date()));
+  const definition = useMemo(() => registrationRequestForm(today), [today]);
   const form = useZodForm(definition, CTX_PLACEHOLDER, {
     mode: "onSubmit",
     defaultValues: REGISTRATION_REQUEST_EMPTY,
@@ -91,70 +102,78 @@ export default function RequestPlace() {
   const fields = definition.fieldsFor(ctx);
 
   if (options.isPending || family.isPending)
-    return <QueryPending query={[options, family]} rows={4} />;
+    return (
+      <QueryPending
+        query={[options, family]}
+        rows={4}
+        title={t("mobile.queryState.title.registration")}
+      />
+    );
 
   const academyForm = options.data?.form ?? null;
-  const send = form.handleSubmit(async (draft) => {
-    setServerError(null);
-    const answers = academyForm ? await questions.current?.answers() : null;
-    if (academyForm && !answers) return;
-    try {
-      const r = await submit.mutateAsync({
-        ...draft,
-        referralCode,
-        form:
-          academyForm && answers
-            ? { key: academyForm.key, version: academyForm.version, answers }
-            : null,
-      });
-      if (referralCode) void clearPendingReferral();
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({
-        variant: "success",
-        label: t("mobile.enrollment.register.sent"),
-        description: t("mobile.enrollment.register.sentDesc", {
-          academy: options.data?.academyName ?? t("mobile.enrollment.register.academyFallback"),
-          child: r.child.firstName,
-        }),
-      });
-      router.back();
-    } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      if (isApiError(e, "invalid_argument") && e.details.length) {
-        let shown = 0;
-        for (const [path, message] of Object.entries(serverErrorToFieldErrors(e)))
-          if (SERVER_PATHS[path]) {
-            form.setError(SERVER_PATHS[path], { message });
-            shown++;
-          }
-        // No field this form shows: the server's message, never silence.
-        if (!shown) setServerError(e.message);
-      } else {
-        // The academy changed its questions while this was open: load the current ones.
-        if (isApiError(e, "failed_precondition")) void options.refetch();
-        setServerError(
-          familySafeMessage(e) ?? (isApiError(e) ? e.message : t("mobile.auth.error.generic")),
-        );
+  // Built on press, so the questions ref is read in the handler and never during render.
+  const send = () =>
+    form.handleSubmit(async (draft) => {
+      setServerError(null);
+      const answers = academyForm ? await questions.current?.answers() : null;
+      if (academyForm && !answers) return;
+      try {
+        const r = await submit.mutateAsync({
+          ...draft,
+          referralCode,
+          form:
+            academyForm && answers
+              ? { key: academyForm.key, version: academyForm.version, answers }
+              : null,
+        });
+        if (referralCode) void clearPendingReferral();
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        toast.show({
+          variant: "success",
+          label: t("mobile.enrollment.register.sent"),
+          description: t("mobile.enrollment.register.sentDesc", {
+            academy: options.data?.academyName ?? t("mobile.enrollment.register.academyFallback"),
+            child: r.child.firstName,
+          }),
+        });
+        router.back();
+      } catch (e) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        if (isApiError(e, "invalid_argument") && e.details.length) {
+          let shown = 0;
+          for (const [path, message] of Object.entries(serverErrorToFieldErrors(e)))
+            if (SERVER_PATHS[path]) {
+              form.setError(SERVER_PATHS[path], { message });
+              shown++;
+            }
+          // No field this form shows: the server's message, never silence.
+          if (!shown) setServerError(e.message);
+        } else {
+          // The academy changed its questions while this was open: load the current ones.
+          if (isApiError(e, "failed_precondition")) void options.refetch();
+          setServerError(
+            familySafeMessage(e) ?? (isApiError(e) ? e.message : t("mobile.auth.error.generic")),
+          );
+        }
       }
-    }
-  });
+    })();
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1"
+    <FormScreen
+      contentClassName="gap-4 px-5 pb-10 pt-6"
+      glow={{ height: 220, programme: sportKey || undefined, testID: "register.glow" }}
     >
-      <ScrollView
-        {...verticalScrollProps()}
-        contentContainerClassName="gap-4 px-5 pb-10 pt-6"
-        keyboardShouldPersistTaps="handled"
-      >
-        <View className="gap-1">
-          <Title>{t("mobile.enrollment.requestPlace")}</Title>
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.enrollment.register.intro")}
-          </Text>
-        </View>
+      <Rise index={0} className="gap-1">
+        <Title>
+          {add === "child"
+            ? t("mobile.family.household.addChild")
+            : t("mobile.enrollment.requestPlace")}
+        </Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.enrollment.register.intro")}
+        </Text>
+      </Rise>
+      <Rise index={1} className="gap-4">
         {fields.map((f) =>
           f.hidden?.(values) ? null : (
             <LocalizedFormField
@@ -184,7 +203,15 @@ export default function RequestPlace() {
             {serverError}
           </Text>
         ) : null}
-        <Button size="lg" isDisabled={submit.isPending} onPress={() => void send()}>
+      </Rise>
+      <Rise index={2}>
+        <Button
+          size="lg"
+          testID="enrollment.register.send"
+          accessibilityLabel={t("mobile.enrollment.register.send")}
+          isDisabled={submit.isPending || !online}
+          onPress={() => void send()}
+        >
           {submit.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {submit.isPending
@@ -192,8 +219,13 @@ export default function RequestPlace() {
               : t("mobile.enrollment.register.send")}
           </Button.Label>
         </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        {!online ? (
+          <Text testID="enrollment.register.offline" className="pt-2 font-body text-sm text-muted">
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
+      </Rise>
+    </FormScreen>
   );
 }
 

@@ -13,8 +13,8 @@ export const STRINGS: Record<string, string> = {
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies LLC.":
     "تأتمننا الأكاديميات على سجلات الأطفال. تشرح هذه الصفحة كيف نحميها، وأين تحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل عليه. Academorix علامة تابعة لشركة Figentra Technologies LLC.",
   "Isolated per academy": "معزولة لكل أكاديمية",
-  "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic and Amazon Bedrock process Assistant questions only when it is on":
-    "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم Academorix يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic وAmazon Bedrock أسئلة المساعد فقط حين يكون مفعلا",
+  "A map of where data lives and who touches it: the academy's records are hosted on Google Cloud in Doha, Qatar; families, coaches, medical staff, academy staff and Academorix support read them within their role; Resend, Twilio and PostHog help run the service; Anthropic (United States) processes Assistant questions only when it is on":
+    "خريطة توضح أين تعيش البيانات ومن يصل إليها: سجلات الأكاديمية مستضافة على Google Cloud في الدوحة، قطر؛ والعائلات والمدربون والطاقم الطبي وموظفو الأكاديمية ودعم Academorix يقرؤونها ضمن أدوارهم؛ وتساعد Resend وTwilio وPostHog في تشغيل الخدمة؛ وتعالج Anthropic (الولايات المتحدة) أسئلة المساعد فقط حين يكون مفعلا",
   "Who reads it": "من يقرؤها",
   "Who helps run it": "من يساعد في التشغيل",
   "Their own child's records, and who opened them": "سجلات طفلهم فقط، ومن فتحها",
@@ -40,13 +40,12 @@ export const STRINGS: Record<string, string> = {
   "Processed, not used to train models. Never medical or safeguarding records.":
     "تعالج ولا تستخدم لتدريب النماذج. لا تشمل السجلات الطبية ولا سجلات الحماية أبدا.",
   Anthropic: "Anthropic",
-  "Amazon Bedrock": "Amazon Bedrock",
   "Data is backed up automatically in the same hosting region, with point-in-time recovery, and restores are rehearsed rather than assumed.":
     "تنسخ البيانات احتياطيا تلقائيا داخل منطقة الاستضافة نفسها مع استعادة إلى أي لحظة، ونتدرب على الاستعادة بدل أن نفترض نجاحها.",
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "تدعم الحسابات تسجيل الدخول بخطوتين ومفاتيح المرور، ويمكن للأكاديميات إلزام كل إداري بالخطوتين.",
-  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) when that environment is ready, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
-    "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (المنطقة me-central-1) عندما تصبح تلك البيئة جاهزة، ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة استضافة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
+  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
+    "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (المنطقة me-central-1) {{opensOn:uae}}، ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة استضافة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليله، والنسخ الاحتياطية، وسجلات النشاط",
   "No silent moves.": "لا نقل خفيا.",
@@ -64,8 +63,8 @@ export const STRINGS: Record<string, string> = {
     "ما تدخله يُستضاف على Google Cloud في الدوحة، قطر",
   "Assistant questions leave the hosting region only if your academy turns the Assistant on":
     "أسئلة المساعد لا تغادر منطقة الاستضافة إلا إذا فعلت أكاديميتك المساعد",
-  "Switch the Assistant off at any time: all AI processing outside the hosting region stops and everything else keeps working":
-    "أوقف المساعد في أي وقت: تتوقف كل معالجة الذكاء الاصطناعي خارج منطقة الاستضافة ويستمر كل شيء آخر بالعمل",
+  "Switch the Assistant off at any time: all AI processing by Anthropic in the United States stops and everything else keeps working":
+    "أوقف المساعد في أي وقت: تتوقف كل معالجة Anthropic للذكاء الاصطناعي في الولايات المتحدة ويستمر كل شيء آخر بالعمل",
   "Stored here": "مخزنة هنا",
   UAE: "الإمارات",
   "Encrypted in transit and at rest": "مشفرة أثناء النقل وعند التخزين",
@@ -88,19 +87,14 @@ export const STRINGS: Record<string, string> = {
   "A child's data only with their family's AI consent":
     "بيانات الطفل فقط بموافقة عائلته على الذكاء الاصطناعي",
   "Not used to train models by the provider": "لا يستخدمها المزود لتدريب النماذج",
-  "The answer comes back. Your academy's records stay in the hosting region. Turning the Assistant off stops all AI processing outside it.":
-    "تعود الإجابة. وتبقى سجلات أكاديميتك في منطقة الاستضافة. وإيقاف المساعد يوقف كل معالجة الذكاء الاصطناعي خارجها.",
+  "The answer comes back. Your academy's records stay stored in the hosting region. Turning the Assistant off stops all AI processing in the United States.":
+    "تعود الإجابة. وتبقى سجلات أكاديميتك مخزنة في منطقة الاستضافة. وإيقاف المساعد يوقف كل معالجة الذكاء الاصطناعي في الولايات المتحدة.",
   "Only when an academy turns the Assistant on": "فقط حين تفعل الأكاديمية المساعد",
   "Contact details removed; never medical or safeguarding records":
     "تحذف بيانات التواصل؛ ولا ترسل السجلات الطبية ولا سجلات الحماية أبدا",
-  "Sweden, EU": "السويد، الاتحاد الأوروبي",
   Sweden: "السويد",
-  "AI processing: Amazon Bedrock in the EU (Sweden), only if Academorix switches to it from the Claude API":
-    "معالجة الذكاء الاصطناعي: Amazon Bedrock في الاتحاد الأوروبي (السويد)، فقط إذا انتقلت Academorix إليه من Claude API",
   "Same rules as the US: contact details removed, never medical or safeguarding records":
     "القواعد نفسها كما في الولايات المتحدة: تحذف بيانات التواصل، ولا ترسل السجلات الطبية ولا سجلات الحماية أبدا",
-  "AI processing: Amazon Bedrock in the EU (Sweden), if Academorix switches to it from the Claude API":
-    "معالجة الذكاء الاصطناعي: Amazon Bedrock في الاتحاد الأوروبي (السويد)، إذا انتقلت Academorix إليه من Claude API",
   "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data":
     "PostHog: تحليلات المنتج، بموافقة. معرفات مبهمة وأحداث استخدام، ولا بيانات شخصية للأطفال أبدا",
   "PostHog: product analytics with consent, opaque ids only":
@@ -279,8 +273,8 @@ export const STRINGS: Record<string, string> = {
   "Uploads scanned before anyone can open them": "تفحص الملفات المرفوعة قبل أن يتمكن أحد من فتحها",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "التفاصيل البنكية مخفية في كل مكان؛ ولا تخرج القيمة الكاملة إلا في تصدير مدقق",
-  "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "النسخ الاحتياطية في إعدادات البيانات بوحدة التحكم: نسخ احتياطي تلقائي لقواعد البيانات والملفات في منطقة الاستضافة، واستعادة إلى أي لحظة مفعلة، وتدريب على الاستعادة مجدول، وتشفير أثناء النقل وعند التخزين.",
+  "Backups in the console's data settings: automatic backups of databases and files in Doha, Qatar, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
+    "النسخ الاحتياطية في إعدادات البيانات بوحدة التحكم: نسخ احتياطي تلقائي لقواعد البيانات والملفات في الدوحة، قطر، واستعادة إلى أي لحظة مفعلة، وتدريب على الاستعادة مجدول، وتشفير أثناء النقل وعند التخزين.",
   "sit in the same hosting region as the records, with point-in-time recovery.":
     "تقع في منطقة الاستضافة نفسها التي تقع فيها السجلات، مع استعادة إلى أي لحظة.",
   "Access control and roles": "التحكم بالوصول والأدوار",
@@ -317,13 +311,13 @@ export const STRINGS: Record<string, string> = {
     "فحص خلفية ورخصة تدريب وإسعافات أولية بتواريخ انتهاء",
   "Assignment warns or blocks when a credential lapses":
     "التكليف ينبه أو يمنع عند انتهاء صلاحية مستند",
-  "Identity checks for adults are coming as an add-on, {{price:meter.checks.identity}} a check":
-    "فحوص هوية البالغين قادمة كإضافة، بسعر {{price:meter.checks.identity}} للفحص",
-  "UAE background checks follow as an add-on, {{price:meter.checks.background}} a check":
-    "فحوص الخلفية في الإمارات تأتي لاحقا كإضافة، بسعر {{price:meter.checks.background}} للفحص",
+  "Identity checks for adults are an add-on, {{price:meter.checks.identity}} a check":
+    "فحوص هوية البالغين إضافة، بسعر {{price:meter.checks.identity}} للفحص",
+  "UAE background checks are an add-on, {{price:meter.checks.background}} a check":
+    "فحوص الخلفية في الإمارات إضافة، بسعر {{price:meter.checks.background}} للفحص",
   "Staff record of Omar Haddad, head coach at Downtown Sports Park, with his official photo approved, a valid background check and coaching licence, and first aid expiring on 22 November.":
     "سجل الموظف عمر حداد، المدرب الرئيسي في Downtown Sports Park، بصورته الرسمية المعتمدة، وفحص خلفية ساري، ورخصة تدريب، وإسعافات أولية تنتهي في 22 نوفمبر.",
-  "Identity and background checks are Coming.": "فحوص الهوية والخلفية قريبا.",
+  "Identity and background checks are an add-on.": "فحوص الهوية والخلفية متاحة كإضافة.",
   "Sample staff record.": "نموذج لسجل موظف.",
   "Every opening is on the record": "كل اطلاع مسجل",
   "The audit log is tamper-evident and written by the server. Personal and special-category values stay masked until someone with permission gives a reason, and that reveal is logged too.":
@@ -409,18 +403,17 @@ export const STRINGS: Record<string, string> = {
     "يؤدي كل مزود مهمة واحدة ولا يتلقى إلا ما تحتاجه تلك المهمة. وقائمة كاملة يمكن الاشتراك فيها قادمة، وتبين صفحة إقامة البيانات مكان كل منهم.",
   "Send us your security questionnaire": "أرسل لنا استبيان الأمان الخاص بك",
   "Data residency: where your children's data lives": "إقامة البيانات: أين تعيش بيانات أطفالك",
-  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE. What leaves the hosting region, and why.":
-    "سجلات الأكاديمية وملفاتها وفيديوهاتها ونسخها الاحتياطية مستضافة على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى AWS في الإمارات. ما الذي يغادر منطقة الاستضافة ولماذا.",
+  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves the hosting region, and why.":
+    "سجلات الأكاديمية وملفاتها وفيديوهاتها ونسخها الاحتياطية مستضافة على Google Cloud في الدوحة، قطر، وتنتقل إلى AWS في الإمارات {{opensOn:uae}}. ما الذي يغادر منطقة الاستضافة ولماذا.",
   "For procurement and data protection officers": "لفرق المشتريات ومسؤولي حماية البيانات",
-  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
-    "تُستضاف السجلات والملفات والفيديو والنسخ الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وتغادر منطقة الاستضافة أشياء قليلة لسبب معلن، وتسمي هذه الصفحة كل واحدة منها.",
+  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
+    "تُستضاف السجلات والملفات والفيديو والنسخ الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1) {{opensOn:uae}}، مع إشعار كتابي قبل 14 يوماً على الأقل. وتغادر منطقة الاستضافة أشياء قليلة لسبب معلن، وتسمي هذه الصفحة كل واحدة منها.",
   "Read the security page": "اقرأ صفحة الأمان",
-  "A map of where data lives: Doha, Qatar is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on":
-    "خريطة توضح أين تعيش البيانات: الدوحة، قطر تعمل، والسعودية قادمة، ويعالج المساعد في الولايات المتحدة أو الاتحاد الأوروبي فقط حين تفعله الأكاديمية",
+  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on":
+    "خريطة توضح أين تعيش البيانات: الدوحة، قطر تعمل، والسعودية تُفتح {{opensOn:ksa}}، ويعالج المساعد في الولايات المتحدة أو الاتحاد الأوروبي فقط حين تفعله الأكاديمية",
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. السجلات والملفات والفيديو والنسخ الاحتياطية.",
-  "Its own cell. Target: December 2026.": "خلية خاصة بها. الموعد المستهدف: ديسمبر 2026.",
-  "EU, Sweden": "الاتحاد الأوروبي، السويد",
+  "Its own cell.": "خلية خاصة بها.",
   "The Assistant only, when it is on.": "للمساعد فقط، حين يكون مفعلا.",
   "The Assistant only, when it is on. Not used to train models.":
     "للمساعد فقط، حين يكون مفعلا. لا يستخدم لتدريب النماذج.",
@@ -436,13 +429,13 @@ export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar: records, files, video, backups and logs":
     "مستضافة في الدوحة، قطر: السجلات والملفات والفيديو والنسخ الاحتياطية والسجلات",
   "One exception, switched off by one toggle": "استثناء واحد، يغلق بمفتاح واحد",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
-    "أين يحفظ كل نوع من البيانات، وقد فحص اليوم: سجلات اللاعبين والعائلات والموظفين، والحضور والجدول والمال، والمستندات، والصور والملفات، والفيديو وتحليله، والنسخ الاحتياطية وسجلات النشاط، كلها مخزنة ومعالجة في منطقة الاستضافة؛ وأسئلة المساعد تعالج في الولايات المتحدة أو الاتحاد الأوروبي بوصفها الاستثناء الوحيد، مع مفتاح لإيقاف المساعد.",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Qatar; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
+    "أين يحفظ كل نوع من البيانات، وقد فحص اليوم: سجلات اللاعبين والعائلات والموظفين، والحضور والجدول والمال، والمستندات، والصور والملفات، والفيديو وتحليله، والنسخ الاحتياطية وسجلات النشاط، كلها مخزنة ومعالجة في قطر؛ وأسئلة المساعد تعالج في الولايات المتحدة أو الاتحاد الأوروبي بوصفها الاستثناء الوحيد، مع مفتاح لإيقاف المساعد.",
   "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
     "ترى كل أكاديمية أين يحفظ كل نوع من بياناتها، ويفحص ذلك يوميا. بيانات تجريبية.",
   "In your settings.": "في إعداداتك.",
-  "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
-    "منطقتك، وتشمل 3 فروع، اختارها المالك عند التسجيل ولا تتغير إلا بنقل نجريه معك؛ مع روابط لتصدير كل بيانات الأكاديمية وتنزيل تقرير البيانات ومعرفة من اطلع على ماذا.",
+  "Data hosted on Google Cloud in Doha, Qatar, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
+    "البيانات مستضافة على Google Cloud في الدوحة، قطر، وتشمل 3 فروع؛ يحدد المالك مكانها عند التسجيل ولا يتغير إلا بنقل نجريه معك؛ مع روابط لتصدير كل بيانات الأكاديمية وتنزيل تقرير البيانات ومعرفة من اطلع على ماذا.",
   "Regional cells": "الخلايا الإقليمية",
   "One region per academy, a cell of its own": "منطقة واحدة لكل أكاديمية، وخلية خاصة بها",
   "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":
@@ -452,12 +445,13 @@ export const STRINGS: Record<string, string> = {
   "Where new academies are created": "أين تنشأ الأكاديميات الجديدة",
   "A cell of its own, so an academy there keeps its records, files and backups in the Kingdom.":
     "خلية خاصة بها، فتحتفظ الأكاديمية هناك بسجلاتها وملفاتها ونسخها الاحتياطية داخل المملكة.",
-  "Target: December 2026": "الموعد المستهدف: ديسمبر 2026",
   "Opens when its storage, outside services and privacy assessment are signed off":
     "تفتح عند اعتماد تخزينها وخدماتها الخارجية وتقييم الخصوصية",
   "ZATCA e-invoices follow with it": "وتتبعها فواتير ZATCA الإلكترونية",
   "A cell of its own for academies that need to be kept in the EU.":
     "خلية خاصة بها للأكاديميات التي تحتاج إلى البقاء داخل الاتحاد الأوروبي.",
+  "Opens {{opensOn:ksa}}": "تُفتح {{opensOn:ksa}}",
+  "Opens {{opensOn:eu}}": "تُفتح {{opensOn:eu}}",
   "Same design as the Doha cell": "التصميم نفسه كما في خلية الدوحة",
   "Academies can ask to be told when it opens": "يمكن للأكاديميات أن تطلب إبلاغها عند افتتاحها",
   "What leaves the hosting region, and why": "ما يغادر منطقة الاستضافة، ولماذا",
@@ -466,7 +460,6 @@ export const STRINGS: Record<string, string> = {
     "كل شيء آخر يبقى في الخلية. هذه هي الخدمات التي تحتاج قطعة من البيانات لتؤدي عملها، وما يتلقاه كل منها.",
   "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.":
     "سؤال بعد حذف بيانات التواصل وأرقام الهوية منه. لا سجلات طبية ولا سجلات حماية أبدا، وبيانات الطفل فقط بموافقة العائلة على الذكاء الاصطناعي. تعود الإجابة ولا يخزن هناك شيء.",
-  "United States, or the EU (Sweden)": "الولايات المتحدة، أو الاتحاد الأوروبي (السويد)",
   "Payments are made through Stripe, to the academy's own account.":
     "تتم المدفوعات عبر Stripe، إلى حساب الأكاديمية نفسها.",
   "Payment details, never stored by us": "بيانات الدفع، ولا نخزنها نحن أبدا",
@@ -517,8 +510,8 @@ export const STRINGS: Record<string, string> = {
   "Under-18 athletes never use the Assistant": "اللاعبون دون 18 سنة لا يستخدمون المساعد أبدا",
   "Not used to train models, by us or by the provider":
     "لا تستخدم لتدريب النماذج، لا منا ولا من المزود",
-  "Switch it off and all processing outside the hosting region stops":
-    "أوقفه فتتوقف كل معالجة خارج منطقة الاستضافة",
+  "Switch it off and all processing by Anthropic in the United States stops":
+    "أوقفه فتتوقف كل معالجة Anthropic في الولايات المتحدة",
   "Your data, your tools": "بياناتك وأدواتك",
   "Take it, check it, or close it": "خذها، أو تحقق منها، أو أغلقها",
   "After an academy closes, records are kept only for the periods the law and good practice ask: money records five years, safeguarding seven years, the audit log seven years.":
@@ -542,8 +535,8 @@ export const STRINGS: Record<string, string> = {
   "The region is chosen at sign-up by the owner. Moving later is a migration we do with you, and we tell you before any data moves.":
     "يختار المالك المنطقة عند التسجيل. والانتقال لاحقا نقل نجريه معك، ونبلغك قبل أن تتحرك أي بيانات.",
   "What if we switch the Assistant off?": "ماذا لو أوقفنا المساعد؟",
-  "Nothing is processed outside the hosting region. One switch in your settings turns it off, and it is not used to train models.":
-    "لا شيء يعالج خارج منطقة الاستضافة. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.",
+  "Your academy's data is stored in the UAE. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.":
+    "بيانات أكاديميتك مخزنة في الإمارات. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.",
   "Do you sign a data processing agreement?": "هل توقعون اتفاقية معالجة بيانات؟",
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "نعم، عند الطلب أثناء الانضمام. ونجيب أيضا عن استبيانات الإقامة، وإن كانت لدى جهتك قواعدها الخاصة فنبين كيف نلتزم بها.",
@@ -558,18 +551,17 @@ export const STRINGS: Record<string, string> = {
   "Processed only, not kept: the question is answered and the records stay in the hosting region.":
     "تُعالَج فقط ولا يُحتفظ بها: يُجاب عن السؤال وتبقى السجلات في منطقة الاستضافة.",
   "Anthropic, through its API, United States": "Anthropic، عبر واجهتها البرمجية، الولايات المتحدة",
-  "Amazon Bedrock, EU (Sweden)": "Amazon Bedrock، الاتحاد الأوروبي (السويد)",
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "تُعالَج لمهمة واحدة فقط: تحليلات المنتج، بموافقة ومعرّفات مبهمة.",
   "PostHog, European Union": "PostHog، الاتحاد الأوروبي",
-  "Nothing is stored here yet. It opens after its sign-off.":
-    "لا شيء مخزّن هنا بعد. تُفتح بعد اعتمادها.",
+  "Nothing is stored here yet. It opens {{opensOn:ksa}}, after its sign-off.":
+    "لا شيء مخزّن هنا بعد. تُفتح {{opensOn:ksa}}، بعد اعتمادها.",
+  "Nothing is stored here yet. It opens {{opensOn:eu}}, after its sign-off.":
+    "لا شيء مخزّن هنا بعد. تُفتح {{opensOn:eu}}، بعد اعتمادها.",
   "Data centre: Google Cloud in Doha, Qatar (region me-central1).":
     "مركز البيانات: Google Cloud في الدوحة، قطر (المنطقة me-central1).",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليل الفيديو، والنسخ الاحتياطية، وسجلات النشاط.",
-  "AI processing: Amazon Bedrock in the EU (Sweden), only if Academorix switches to it from the Claude API.":
-    "معالجة الذكاء الاصطناعي: Amazon Bedrock في الاتحاد الأوروبي (السويد)، فقط إذا انتقلت Academorix إليه من Claude API.",
   "AI processing: Anthropic, through its API.":
     "معالجة الذكاء الاصطناعي: Anthropic، عبر واجهتها البرمجية.",
   "Error reports": "تقارير الأخطاء",
@@ -591,11 +583,12 @@ export const STRINGS: Record<string, string> = {
     "نُقدّم لكل أكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
   "Hosted here: Google Cloud, Doha (me-central1)":
     "مستضافة هنا: Google Cloud، الدوحة (me-central1)",
-  "Nothing is stored here yet. Our planned home for academy data, when that environment is ready.":
-    "لا يُخزَّن هنا شيء بعد. هذه هي الاستضافة المخطّط لها لبيانات الأكاديميات، عندما تصبح تلك البيئة جاهزة.",
-  "Planned: Amazon Web Services in the UAE (region me-central-1). We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
-    "مخطّط لها: Amazon Web Services في الإمارات (المنطقة me-central-1). لا ننقل بيانات الأكاديميات إلى هنا إلا بعد إشعار كتابي قبل 14 يوماً على الأقل، ونحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً.",
-  "Planned: Amazon Web Services, me-central-1": "مخطّط لها: Amazon Web Services، me-central-1",
+  "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.":
+    "لا يُخزَّن هنا شيء بعد. هذه هي الاستضافة المخطّط لها لبيانات الأكاديميات، وتُفتح {{opensOn:uae}}.",
+  "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
+    "Amazon Web Services في الإمارات (المنطقة me-central-1)، وتُفتح {{opensOn:uae}}. لا ننقل بيانات الأكاديميات إلى هنا إلا بعد إشعار كتابي قبل 14 يوماً على الأقل، ونحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً.",
+  "Amazon Web Services, me-central-1, opening {{opensOn:uae}}":
+    "Amazon Web Services، me-central-1، وتُفتح {{opensOn:uae}}",
   "At least 14 days' written notice before any move": "إشعار كتابي قبل 14 يوماً على الأقل من أي نقل",
   "Copies in the old region, backups included, deleted within 90 days of a move":
     "تُحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً من النقل",
@@ -606,7 +599,7 @@ export const STRINGS: Record<string, string> = {
   "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out":
     "الاستضافة المخطّط لها في منطقته في الإمارات. ولا يتلقى بيانات الأكاديميات إلا بعد النقل، ومع الإشعار المنصوص عليه في اتفاقية معالجة البيانات الخاصة بنا",
   "No academy data until the move": "لا بيانات للأكاديميات قبل النقل",
-  "UAE · me-central-1 (planned)": "الإمارات · me-central-1 (مخطّط لها)",
+  "UAE · me-central-1 · {{opens:uae}}": "الإمارات · me-central-1 · {{opens:uae}}",
   "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
     "المدفوعات بالبطاقات وغيرها من المدفوعات الإلكترونية: رسوم الخطط، وكذلك، للأكاديميات التي تفعّل المدفوعات الإلكترونية، مدفوعات العائلات وصرف المستحقات (Stripe Connect)",
   "Delivery of transactional email": "إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات",
@@ -634,23 +627,21 @@ export const STRINGS: Record<string, string> = {
   "Crash and error reports, no personal data": "تقارير الأعطال والأخطاء، دون بيانات شخصية",
   "Academorix AI (the Claude API), only when an academy turns it on. Not used to train AI models":
     "Academorix AI (واجهة Claude البرمجية)، فقط عندما تفعّله الأكاديمية. ولا يُستخدم لتدريب نماذج الذكاء الاصطناعي",
-  "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API":
-    "Academorix AI، فقط عندما تفعّله الأكاديمية، وفقط إذا انتقلت Academorix إليه بدلاً من واجهة Claude البرمجية",
   "Where is your children's data? In Doha, Qatar, for now.":
     "أين بيانات أطفالكم؟ في الدوحة، قطر، حالياً.",
   "Hosting region": "منطقة الاستضافة",
   "Doha, Qatar": "الدوحة، قطر",
-  "Google Cloud today; AWS in the UAE is the planned move":
-    "Google Cloud حالياً؛ والنقل المخطّط له إلى AWS في الإمارات",
+  "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}":
+    "Google Cloud حالياً؛ والنقل إلى AWS في الإمارات {{opensOn:uae}}",
   "We give an academy at least 14 days' written notice before its data moves to another region.":
     "نُقدّم للأكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
-  "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.":
-    "Amazon Web Services، me-central-1: الاستضافة المخطّط لها لبيانات الأكاديميات، عندما تصبح تلك البيئة جاهزة.",
+  "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.":
+    "Amazon Web Services، me-central-1: الاستضافة المخطّط لها لبيانات الأكاديميات، وتُفتح {{opensOn:uae}}.",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   "Data is backed up automatically in the same hosting region.":
     "تُنسخ البيانات احتياطياً تلقائياً في منطقة الاستضافة نفسها.",
-  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.":
-    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تُعالَج طلباته خارج منطقة الاستضافة: لدى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو لدى Amazon Bedrock في الاتحاد الأوروبي (السويد) إذا انتقلت إليه Academorix. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
+  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وإذا فعّلت الأكاديمية الذكاء الاصطناعي، تعالج واجهة Claude البرمجية من Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "Doha, Qatar (me-central1)": "الدوحة، قطر (me-central1)",
   "Planned hosting, after at least 14 days' written notice":
     "استضافة مخطّط لها، بعد إشعار كتابي قبل 14 يوماً على الأقل",

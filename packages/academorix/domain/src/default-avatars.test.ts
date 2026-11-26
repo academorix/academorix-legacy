@@ -418,6 +418,31 @@ describe("athleteFace (AC-8)", () => {
     expect(athleteFace({ role: "athlete", seed, choice: "f02" })).toEqual({ kind: "initials" });
   });
 
+  it("answers a library pick (AC-1) from the profile's avatar object, and only a listed id", () => {
+    const seed = "ath_aaaaaaaaaaaaaaaaaaaaaaaaaa";
+    expect(athleteFace({ role: "athlete", seed, avatar: { character: "omar" } })).toEqual({
+      kind: "library",
+      id: "omar",
+    });
+    expect(
+      athleteFace({ role: "athlete", seed, avatar: { character: "omar", hair: "bob" } }),
+    ).toEqual({ kind: "library", id: "omar" });
+    expect(athleteFace({ role: "athlete", seed, avatar: { character: "nobody" } })).toEqual({
+      kind: "initials",
+    });
+    expect(athleteFace({ role: "athlete", seed, choice: "omar" })).toEqual({ kind: "initials" });
+  });
+
+  it("never draws a library pick for another role", () => {
+    expect(
+      athleteFace({
+        role: "coach",
+        seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa",
+        avatar: { character: "omar" },
+      }).kind,
+    ).toBe("character");
+  });
+
   it("keeps the character for every other role, picked or not, and leaves avatarCharacter as it is", () => {
     for (const role of ROLES.filter((r) => r !== "athlete"))
       expect(athleteFace({ role, seed: "usr_aaaaaaaaaaaaaaaaaaaaaaaaaa" })).toEqual({

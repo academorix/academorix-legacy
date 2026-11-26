@@ -42,7 +42,7 @@ export function workspaceProfiles(me: {
 export type StaffTab = "today" | "desk" | "athletes" | "incidents" | "inbox" | "me";
 
 /**
- * The tabs under `/staff`, in display order. Today, Inbox and Me show for every profile; Desk for
+ * Which tabs show under `/staff` (the layout owns their order). Today, Inbox and Me show for every profile; Desk for
  * `desk`; Athletes for `manager` and `desk`, and for `back_office` only with
  * `medical.clearance.manage`; Incidents for `manager` (row 15.10, wave 1). A tab whose module is
  * off is dropped.

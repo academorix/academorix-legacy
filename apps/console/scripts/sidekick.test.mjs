@@ -151,3 +151,11 @@ test("Permissions search keeps matching rows and the server's counts", () => {
   assert.equal(hit[0].total, 2);
   assert.deepEqual(filterGroups(groups, "nothing", label), []);
 });
+
+test("ACA-1995: the composer keeps focus while a reply runs, so Escape still closes the panel", () => {
+  const panel = src("dashboard/assistant/assistant-panel.tsx");
+  // A locked (disabled) textarea loses focus to the body, outside the dialog's Escape handling.
+  assert.match(panel, /<PromptInput[^>]*?lockInputOnRun=\{false\}/s);
+  // Sending during a run stays off (the library's default).
+  assert.doesNotMatch(panel, /\sallowSubmitWhileRunning(?=[\s=/>])/);
+});

@@ -8,21 +8,30 @@
  * takes no space, so nothing shifts. Built from the product bar's classes (`.lk-pbar`, land.css)
  * and mounted by the hero shell, not by the site shell.
  *
- * One IntersectionObserver on the hero's action row decides when it shows; a second reads which
- * section is current. The action is the page's lime one (`data-volt`, so the header's own action
- * steps down while this bar shows); on a Coming add-on it is the "Tell me when it is ready" button.
+ * One IntersectionObserver on the hero's action row decides when it shows; the top stack's line
+ * watch (shell/top-stack.tsx) reads which section is current. The action is the page's lime one; on
+ * a Coming add-on it is the "Tell me when it is ready" button. It is the page's sub-nav in the top
+ * stack (ui.md, "The landing's top stack"; ACA-2449): it pins under the banner and header and slides
+ * up into their place when they hide, takes the stack's glass and tone, a press scrolls to its
+ * section without moving the header (shell/section-scroll.ts), and its action shows only while the
+ * header is hidden (land.css `.lk-pbar-cta`).
  */
 import { cn } from "@heroui/styles";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { AoSubnav } from "@/lib/marketing/content";
 
 import { Cta } from "../../../kit/cta";
-import { useStageTone } from "../../../shell/stage-tone";
+import { NAV_SCROLL_END, navScrolling, onSectionLink } from "../../../shell/section-scroll";
+import { useLineWatch, useStackTone } from "../../../shell/top-stack";
+import { STACK_EVENT, stackLine } from "../../../shell/top-stack-state";
+import { useAfterChange } from "../../../util/use-after-change";
 import { AddOnNotifyOpen } from "./notify";
 
 /** The anchors the bar links to, in page order. */
 const TOPICS = ["need", "pricing", "faq"] as const;
+/** The scroll-spy's line sits this far under the bars' foot (px). */
+const SPY_SLACK = 24;
 
 export function AddOnSubnav({
   words,
@@ -38,10 +47,10 @@ export function AddOnSubnav({
   const nav = useRef<HTMLElement>(null);
   const [shown, setShown] = useState(false);
   const [current, setCurrent] = useState<string | null>(null);
-  // The stage under the bar decides Paper or Night (shell/stage-tone.ts, as the header does). The
-  // bar lives inside the hero, which may be a Night stage, so with no stage found it is Paper: an
-  // explicit tone class resets the hero's tokens and the labels never read dark on dark.
-  const tone = useStageTone(nav, shown);
+  // The section under the stack decides Paper or Night (shell/top-stack.tsx, as for the header).
+  // The bar lives inside the hero, which may be a Night stage, so it always carries an explicit
+  // tone class: it resets the hero's tokens and the labels never read dark on dark.
+  const tone = useStackTone();
 
   // Shown once the hero's action row is above the top of the window.
   useEffect(() => {
@@ -54,12 +63,19 @@ export function AddOnSubnav({
     return () => io.disconnect();
   }, []);
 
-  // The current topic: the last section whose top has passed under the header and this bar.
+  // Showing or going moves where the visible bars end: the stack's watchers read it again.
+  useAfterChange(shown, () => window.dispatchEvent(new Event(STACK_EVENT)));
+
+  // The current topic: the last section whose top has passed under the visible bars, read when a
+  // section crosses the line where they end (useLineWatch follows the stack as the header hides).
+  const spy = useRef<() => void>(() => {});
   useEffect(() => {
     let frame = 0;
     const read = () => {
       frame = 0;
-      const line = 72 + 56 + 24;
+      // a press has lit its topic already; the sections passed on the way never light
+      if (navScrolling()) return;
+      const line = stackLine() + SPY_SLACK;
       let hit: string | null = null;
       for (const a of TOPICS) {
         const el = document.getElementById(a);
@@ -70,15 +86,32 @@ export function AddOnSubnav({
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(read);
     };
+    spy.current = onScroll;
     read();
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener(NAV_SCROLL_END, onScroll);
+    window.addEventListener(STACK_EVENT, onScroll);
     return () => {
+      spy.current = () => {};
       if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener(NAV_SCROLL_END, onScroll);
+      window.removeEventListener(STACK_EVENT, onScroll);
     };
   }, []);
+  useLineWatch(
+    TOPICS.join(" "),
+    () =>
+      TOPICS.map((a) => document.getElementById(a)).filter((el): el is HTMLElement => el !== null),
+    () => spy.current(),
+    SPY_SLACK,
+  );
+
+  // A press scrolls to its section and lights that topic at once.
+  const onSection = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (onSectionLink(e, id, nav.current?.offsetHeight ?? 56))
+      setCurrent(TOPICS.includes(id as (typeof TOPICS)[number]) ? id : null);
+  };
 
   const topics: { id: (typeof TOPICS)[number]; label: string }[] = [
     { id: "need", label: words.need },
@@ -91,7 +124,10 @@ export function AddOnSubnav({
       ref={nav}
       aria-label={words.label}
       aria-hidden={shown ? undefined : true}
-      className={cn("lk-pbar is-stuck ao-subnav", shown && (tone === "dark" ? "dark" : "light"))}
+      className={cn(
+        "lk-pbar ld-glass is-stuck ao-subnav",
+        shown && (tone && tone !== "light" ? "dark" : "light"),
+      )}
       data-shown={shown ? "" : undefined}
       // `inert` keeps the hidden bar out of the tab order until it shows.
       inert={shown ? undefined : true}
@@ -107,6 +143,7 @@ export function AddOnSubnav({
               aria-current={current === null ? "location" : undefined}
               className="lk-pbar-t"
               href="#overview"
+              onClick={(e) => onSection(e, "overview")}
             >
               {words.overview}
             </a>
@@ -118,6 +155,7 @@ export function AddOnSubnav({
                 aria-current={current === t.id ? "location" : undefined}
                 className="lk-pbar-t"
                 href={`#${t.id}`}
+                onClick={(e) => onSection(e, t.id)}
               >
                 {t.label}
               </a>

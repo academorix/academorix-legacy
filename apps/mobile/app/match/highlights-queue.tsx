@@ -14,14 +14,23 @@ import { Button } from "heroui-native";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
 
+import { ReadNotice } from "@/components/development/read-notice";
+import { reviewShare } from "@/components/development/state-model";
 import { AiMark } from "@/components/ui/ai-mark";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Rise } from "@/components/ui/rise";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { useIsOnline } from "@/lib/connectivity";
 import { formatNumber, longDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
+import { programmeOf } from "@/lib/programme";
 
 /**
  * The coach's highlight reel approvals on the phone (video.highlights). Each reel shows one
@@ -37,20 +46,24 @@ export default function HighlightQueueScreen() {
   const q = useHighlightQueue(on);
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.video.highlights.queueTitle") }} />
-        <Empty
-          pictogram="athlete"
-          title={t("mobile.video.highlights.off.title")}
-          description={t("mobile.video.highlights.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.video.highlights.queueTitle")}
+        pictogram="athlete"
+        title={t("mobile.video.highlights.off.title")}
+        description={t("mobile.video.highlights.off.body")}
+      />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.highlights")}>
       {(reels) => (
         <Screen onRefresh={q.refetch}>
           <Stack.Screen options={{ title: t("mobile.video.highlights.queueTitle") }} />
+          <HeroPoster
+            index={0}
+            testID="video.highlights.poster"
+            eyebrow={t("mobile.video.highlights.title")}
+            title={t("mobile.video.highlights.queueTitle")}
+          />
           {reels.length === 0 ? (
             <Empty
               pictogram="athlete"
@@ -58,7 +71,11 @@ export default function HighlightQueueScreen() {
               description={t("mobile.video.highlights.queueEmpty.body")}
             />
           ) : (
-            reels.map((r) => <QueueItem key={r.id} reel={r} />)
+            reels.map((r, i) => (
+              <Rise key={r.id} index={i + 1}>
+                <QueueItem reel={r} />
+              </Rise>
+            ))
           )}
         </Screen>
       )}
@@ -70,43 +87,67 @@ function QueueItem({ reel: r }: { reel: HighlightReelView }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const reviewLabel = t("mobile.video.highlights.review");
+  const name = r.firstName;
   return (
-    <Section title={t("mobile.video.highlights.reelOf", { name: r.firstName })} pictogram="athlete">
-      <Card className="gap-3">
-        <Text className="font-body text-sm text-foreground">
-          {t("mobile.video.highlights.summary", {
-            date: longDate(r.startsAt),
-            clips: r.clipCount,
-            seconds: formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 }),
-          })}
-        </Text>
-        <View className="flex-row flex-wrap gap-2">
+    <StripeRow
+      testID={`video.highlights.reel.${r.id}`}
+      title={memberText(t("mobile.video.highlights.reelOf", { name }))}
+      subtitle={t("mobile.video.highlights.summary", {
+        date: longDate(r.startsAt),
+        clips: r.clipCount,
+        seconds: formatNumber(r.durationMs / 1000, { maximumFractionDigits: 0 }),
+      })}
+      subtitleLines={2}
+      programme={programmeOf(r.sportKey)}
+      leading={
+        <Face
+          kind="athlete"
+          size="base"
+          firstName={name}
+          lastName=""
+          seed={r.athleteId}
+          sportKey={r.sportKey}
+        />
+      }
+    >
+      <View className="flex-row flex-wrap gap-2">
+        <Pill
+          label={t("mobile.video.highlights.blurred", { count: r.blurredTracks })}
+          tone="neutral"
+          icon={null}
+          rowHeight
+        />
+        <Pill
+          label={t("mobile.video.highlights.othersVisible", { count: r.othersVisible })}
+          tone="neutral"
+          icon={null}
+          rowHeight
+        />
+        {r.retentionUntil ? (
           <Pill
-            label={t("mobile.video.highlights.blurred", { count: r.blurredTracks })}
+            label={t("mobile.video.highlights.keptUntil", { date: longDate(r.retentionUntil) })}
             tone="neutral"
             icon={null}
+            rowHeight
           />
-          <Pill
-            label={t("mobile.video.highlights.othersVisible", { count: r.othersVisible })}
-            tone="neutral"
-            icon={null}
-          />
+        ) : null}
+      </View>
+      {open ? (
+        <Decision reelId={r.id} name={name} onDone={() => setOpen(false)} />
+      ) : (
+        <View className="flex-row">
+          <Button
+            variant="secondary"
+            testID={`video.highlights.review.${r.id}`}
+            accessibilityLabel={`${reviewLabel}: ${name}`}
+            onPress={() => setOpen(true)}
+            className="min-h-11"
+          >
+            <Button.Label className="font-body-semibold">{reviewLabel}</Button.Label>
+          </Button>
         </View>
-        {open ? (
-          <Decision reelId={r.id} name={r.firstName} onDone={() => setOpen(false)} />
-        ) : (
-          <View className="flex-row">
-            <Button
-              variant="secondary"
-              accessibilityLabel={`${reviewLabel}: ${r.firstName}`}
-              onPress={() => setOpen(true)}
-            >
-              <Button.Label className="font-body-semibold">{reviewLabel}</Button.Label>
-            </Button>
-          </View>
-        )}
-      </Card>
-    </Section>
+      )}
+    </StripeRow>
   );
 }
 
@@ -124,7 +165,13 @@ function Decision({
   const play = usePlayHighlight();
   const approve = useApproveHighlight();
   const reject = useRejectHighlight();
+  const online = useIsOnline();
   const token = review.data?.approvalToken ?? null;
+  const shareState = reviewShare({
+    token,
+    hasData: review.data !== undefined,
+    isError: review.isError,
+  });
   const fail = (e: unknown, fallback: string) => Alert.alert(isApiError(e) ? e.message : fallback);
   const preview = async () => {
     try {
@@ -162,31 +209,68 @@ function Decision({
       <View className="flex-row flex-wrap gap-2">
         <Button
           variant="secondary"
-          isDisabled={play.isPending}
+          isDisabled={play.isPending || !online}
+          testID={`video.highlights.preview.${reelId}`}
           accessibilityLabel={`${previewLabel}: ${name}`}
           onPress={() => void preview()}
+          className="min-h-11"
         >
           {play.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{previewLabel}</Button.Label>
         </Button>
         <Button
           variant="primary"
-          isDisabled={!token || approve.isPending}
+          isDisabled={!token || approve.isPending || !online}
+          testID={`video.highlights.share.${reelId}`}
           accessibilityLabel={`${shareLabel}: ${name}`}
           onPress={() => void share()}
+          className="min-h-11"
         >
-          {approve.isPending ? <ButtonSpinner /> : <AiMark size={16} />}
+          {approve.isPending || shareState === "checking" ? (
+            <ButtonSpinner />
+          ) : (
+            <AiMark size={16} />
+          )}
           <Button.Label className="font-body-semibold">{shareLabel}</Button.Label>
         </Button>
         <Button
           variant="ghost"
-          isDisabled={reject.isPending}
+          isDisabled={reject.isPending || !online}
+          testID={`video.highlights.reject.${reelId}`}
           accessibilityLabel={`${rejectLabel}: ${name}`}
           onPress={() => void keepBack()}
+          className="min-h-11"
         >
+          {reject.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">{rejectLabel}</Button.Label>
         </Button>
       </View>
+      {shareState === "checking" ? (
+        <Text
+          testID={`video.highlights.checking.${reelId}`}
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.development.state.reviewChecking")}
+        </Text>
+      ) : null}
+      {shareState === "failed" ? (
+        <ReadNotice
+          testID={`video.highlights.reviewFailed.${reelId}`}
+          title={t("mobile.development.state.reviewFailed")}
+          error={review.error}
+          onRetry={() => void review.refetch()}
+        />
+      ) : null}
+      {!online ? (
+        <Text
+          testID={`video.highlights.offline.${reelId}`}
+          accessibilityLiveRegion="polite"
+          className="font-body text-xs text-muted"
+        >
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
     </View>
   );
 }

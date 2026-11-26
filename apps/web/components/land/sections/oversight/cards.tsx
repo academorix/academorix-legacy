@@ -8,14 +8,15 @@
  * - `shelf`          the head beside its sentence, then a full-bleed shelf that starts at the
  *                    column and runs to the window's end edge (a region the visitor can scroll);
  * - `stack`          the head on the start side (sticky) and the cards stacked on the end side;
- * - `stage`          the page's one inverse stage (PAGE-TYPES 18): a Paper panel on this dark page,
- *                    the words and a list on the start side, one light frame (the command centre
- *                    with its lifted scorecard) on the end side.
+ * - `stage`          the page's one inverse stage (PAGE-TYPES 18, the kit's `InverseStage`): Night
+ *                    on a light page, Paper on a dark page, the words and a list on the start
+ *                    side, one frame (the command centre with its lifted scorecard) on the end side.
  *
  * The `shelf` runs in the kit's `Rail` (fade mask, arrows that dim at the ends, one nudge).
  */
 import { cn } from "@heroui/styles";
 
+import { InverseStage } from "../../kit/inverse-stage";
 import { Rail } from "../../kit/rail";
 import { Shot } from "../../kit/shot";
 import type { OvsCardsSection } from "@/lib/marketing/content";
@@ -58,15 +59,10 @@ export function OvsCards({ section, site }: SectionProps<OvsCardsSection>) {
   );
 
   if (shape === "stage") {
-    // A Paper panel on the dark page: `data-ld-stage` makes it a panel (land.css 0d); it is not an
-    // `ov-sec`, which is the dark ground. The `light` class brings the Paper tokens.
+    // The kit's inverse stage: a panel (land.css 0d) in the opposite tone of the page; not an
+    // `ov-sec`, which is the page's ground.
     return (
-      <section
-        aria-labelledby={headingId}
-        className="ld-band light ov-stage"
-        data-ld-stage="inverse"
-        id={id}
-      >
+      <InverseStage aria-labelledby={headingId} className="ov-stage" id={id}>
         <div className="ld-wrap ov-stage-g">
           <div className="ov-stage-words">
             {head}
@@ -93,7 +89,7 @@ export function OvsCards({ section, site }: SectionProps<OvsCardsSection>) {
             </div>
           ) : null}
         </div>
-      </section>
+      </InverseStage>
     );
   }
 

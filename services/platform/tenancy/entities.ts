@@ -150,6 +150,8 @@ export const TenantPlanRow = defineEntity({
     status: p.text(),
     /** When the 15-day trial ends; null for an academy that never had one. */
     trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
+    /** The length in days this trial was made with (the catalogue's then); null = no trial, or the code's 15. */
+    trialDays: p.integer().nullable(),
     /** The last trial-day reminder sent (10, 14); null = none yet. */
     trialReminderDay: p.integer().nullable(),
     /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFERS) from the invite, or null. */

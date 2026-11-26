@@ -56,7 +56,7 @@ export function CareersBand({ section, site }: SectionProps<CareersBandSection>)
             ) : null}
           </div>
           <div className="flex flex-none flex-col items-start gap-3">
-            <Cta href={section.cta.href} size="lg" variant="outline">
+            <Cta href={section.cta.href} size="lg" variant="secondary">
               {section.cta.label}
             </Cta>
             {section.note ? <p className="ld-fine">{section.note}</p> : null}
@@ -72,7 +72,7 @@ export function CareersBand({ section, site }: SectionProps<CareersBandSection>)
  * LandCareersEmpty): a briefcase on its tile, "No roles open right now", one sentence, and the
  * two ways on (contact us, about us). Salaries are formatted from minor units.
  */
-export function CareersRoles({ section, site }: SectionProps<CareersRolesSection>) {
+export function CareersRoles({ section }: SectionProps<CareersRolesSection>) {
   const id = section.anchor ?? section._key;
   const roles = section.roles ?? [];
   if (!roles.length) {

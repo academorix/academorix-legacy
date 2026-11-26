@@ -1,12 +1,13 @@
 import { useNotificationPreferences, useOnboardingSummary } from "@academorix/api/react";
 import type { Href } from "expo-router";
-import { router } from "expo-router";
-import { ListGroup } from "heroui-native";
+import { LinkButton, ListGroup, useThemeColor } from "heroui-native";
 import { Check, Circle } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { NavRow } from "@/components/ui/nav-row";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import { CHECKLIST_LABELS, checklistItems, type ChecklistItemId } from "@/lib/first-run";
 import { setFirstRunFlag, useFirstRunFlag } from "@/lib/first-run-store";
 import { useI18n } from "@/lib/i18n";
@@ -35,6 +36,7 @@ export function FirstRunChecklist() {
   const prefs = useNotificationPreferences();
   const hidden = useFirstRunFlag("checklistHidden", userId);
   const invited = useFirstRunFlag("invited", userId);
+  const ring = useThemeColor("accent");
   const [granted, setGranted] = useState<boolean | undefined>(undefined);
   useEffect(() => {
     void push.getPermission().then((p) => setGranted(p === "granted"));
@@ -55,7 +57,14 @@ export function FirstRunChecklist() {
 
   return (
     <View className="gap-3" testID="first-run.checklist">
-      <View className="flex-row items-center justify-between px-1">
+      <View className="flex-row items-center justify-between gap-3 px-1">
+        <ProgressRing
+          size={40}
+          value={(done / items.length) * 100}
+          color={ring}
+          label={t("mobile.checklist.title")}
+          testID="first-run.ring"
+        />
         <View className="flex-1">
           <Text
             accessibilityRole="header"
@@ -67,48 +76,40 @@ export function FirstRunChecklist() {
             {t("mobile.checklist.progress", { done, total: items.length })}
           </Text>
         </View>
-        <Pressable
+        <LinkButton
+          size="sm"
           testID="first-run.hide"
-          accessibilityRole="button"
           accessibilityLabel={t("mobile.checklist.hide")}
           accessibilityHint={t("mobile.checklist.hideHint")}
           hitSlop={8}
-          className="min-h-11 justify-center px-2"
+          className="h-auto min-h-11 px-2"
           onPress={() => userId && void setFirstRunFlag("checklistHidden", userId)}
         >
-          <Text className="font-body-semibold text-sm text-link">{t("mobile.checklist.hide")}</Text>
-        </Pressable>
+          <LinkButton.Label className="font-body-semibold text-sm text-link">
+            {t("mobile.checklist.hide")}
+          </LinkButton.Label>
+        </LinkButton>
       </View>
       <ListGroup className="rounded-md">
         {items.map((i) => {
           const label = t(CHECKLIST_LABELS[i.id]);
           return (
-            <ListGroup.Item
+            <NavRow
               key={i.id}
               testID={`first-run.item.${i.id}`}
-              accessibilityRole="button"
+              title={label}
               accessibilityLabel={t(
                 i.done ? "mobile.checklist.itemDone" : "mobile.checklist.itemTodo",
-                {
-                  item: label,
-                },
+                { item: label },
               )}
               disabled={i.done}
-              onPress={() => router.push(HREF[i.id])}
-            >
-              <ListGroup.ItemPrefix>
-                {/* Tick vs empty circle: the state is a shape, not only a colour. */}
+              href={HREF[i.id]}
+              titleClassName={i.done ? "text-muted line-through" : ""}
+              chevron={i.done ? "none" : "heroui"}
+              leading={
                 <Icon as={i.done ? Check : Circle} size={20} color={i.done ? "success" : "muted"} />
-              </ListGroup.ItemPrefix>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle
-                  className={`font-body-semibold ${i.done ? "text-muted line-through" : ""}`}
-                >
-                  {label}
-                </ListGroup.ItemTitle>
-              </ListGroup.ItemContent>
-              {i.done ? null : <ListGroup.ItemSuffix />}
-            </ListGroup.Item>
+              }
+            />
           );
         })}
       </ListGroup>

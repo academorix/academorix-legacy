@@ -11,8 +11,8 @@ import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academori
 import { Button } from "heroui-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState, Linking, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BannerBar } from "@/components/ui/banner-bar";
 import { formatDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -214,17 +214,9 @@ export function MaintenanceScreen({
 /** Offline with no cache younger than 7 days: the app runs on built-in defaults (6.3). */
 export function LimitedModeNotice() {
   const { t } = useI18n();
-  const insets = useSafeAreaInsets();
   return (
-    <View
-      testID="banner.unreachable"
-      accessibilityRole="summary"
-      className="bg-warning-soft px-4 pb-2"
-      style={{ paddingTop: insets.top + 8 }}
-    >
-      <Text className="text-center text-sm text-warning-soft-foreground">
-        {t("mobile.configGate.limited")}
-      </Text>
-    </View>
+    <BannerBar tone="warning" centered snug testID="banner.unreachable">
+      {t("mobile.configGate.limited")}
+    </BannerBar>
   );
 }

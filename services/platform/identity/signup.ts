@@ -10,7 +10,13 @@ import { caller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
-import { getAuth, isTrustedCallbackURL, isTrustedHostname } from "./better-auth";
+import {
+  authTrustedOrigins,
+  getAuth,
+  isTrustedCallbackURL,
+  isTrustedHostname,
+} from "./better-auth";
+import { urlConfirmed } from "./workspace-host-guard";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { devSignInAllowed } from "./dev-sign-in";
@@ -103,8 +109,9 @@ function checkEmail(raw: string): string {
   return email;
 }
 
-function checkCallback(url: string): string {
-  if (!isTrustedCallbackURL(url))
+/** A trusted return address whose `<slug>.` host, if any, an academy holds (ACA-952 positive rule). */
+async function checkCallback(url: string): Promise<string> {
+  if (!isTrustedCallbackURL(url) || !(await urlConfirmed(url, authTrustedOrigins())))
     throw coded.invalidArgument(
       "identity_callbackurl_is_not_allowed",
       "callbackURL is not allowed",
@@ -256,7 +263,7 @@ export function signupPostRefusal(
   return null;
 }
 
-function assertSignupPostIsOurs(): void {
+async function assertSignupPostIsOurs(): Promise<void> {
   const req = currentRequest();
   const headers = (req && req.type === "api-call" ? req.headers : {}) as Record<
     string,
@@ -279,7 +286,15 @@ function assertSignupPostIsOurs(): void {
       "identity_signup_must_be_json",
       "Send the sign-up from the Academorix sign-up page.",
     );
-  if (refusal === "origin")
+  // ACA-952: an Origin only the wildcard admits must be an academy's confirmed `<slug>.` host.
+  const origin = one("origin")?.trim();
+  if (
+    refusal === "origin" ||
+    (refusal === null &&
+      origin &&
+      origin !== "null" &&
+      !(await urlConfirmed(origin, authTrustedOrigins())))
+  )
     throw coded.permissionDenied(
       "identity_signup_origin_refused",
       "This sign-up didn't come from an Academorix page. Open the sign-up page and try again.",
@@ -291,7 +306,7 @@ export const registerAccount = api(
   { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
   async (req: RegisterAccountRequest): Promise<RegisterAccountResponse> =>
     guard(async () => {
-      assertSignupPostIsOurs();
+      await assertSignupPostIsOurs();
       const email = checkEmail(req.email);
       const firstName = (req.firstName ?? "").trim();
       const lastName = (req.lastName ?? "").trim();
@@ -305,7 +320,7 @@ export const registerAccount = api(
           "identity_choose_password_or_sign_in_link",
           "choose a password or a sign-in link",
         );
-      const callbackURL = checkCallback(req.callbackURL);
+      const callbackURL = await checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
       // Closed (invite-only: staging and production): the same refusal for every
       // address (known or not), so it leaks nothing. Invited people already have an account
@@ -476,7 +491,7 @@ export const resendVerification = api(
   async (req: ResendRequest): Promise<{ status: "verification_sent" }> =>
     guard(async () => {
       const email = checkEmail(req.email);
-      const callbackURL = checkCallback(req.callbackURL);
+      const callbackURL = await checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
       const row = await db.queryRow<{ emailVerified: boolean }>`
         SELECT "emailVerified" FROM "user" WHERE email = ${email}`;
@@ -508,10 +523,11 @@ export const signupOutbox = api(
     const e = devOutboxEntry(normalizeEmail(req.email ?? ""));
     return {
       entry:
-        e && (e.kind === "verify_email" || e.kind === "magic_link")
+        e && e.kind === "verify_email"
           ? { kind: e.kind, url: e.url }
-          : e && e.kind === "operator_sign_in"
-            ? { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
+          : e && (e.kind === "magic_link" || e.kind === "operator_sign_in")
+            ? // A magic link of an existing account carries the typed sign-in code too (ACA-2246).
+              { kind: e.kind, url: e.url, ...(e.code ? { code: e.code } : {}) }
             : null,
     };
   },

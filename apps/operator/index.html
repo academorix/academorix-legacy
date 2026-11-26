@@ -10,9 +10,13 @@
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
-      /* The saved theme before first paint (night is the default). */
+      /* The saved theme before first paint (night is the default; "system" follows the device). */
       try {
-        if (localStorage.getItem("academorix.ops.theme") === "light") {
+        var saved = localStorage.getItem("academorix.ops.theme");
+        if (
+          saved === "light" ||
+          (saved === "system" && window.matchMedia("(prefers-color-scheme: light)").matches)
+        ) {
           document.documentElement.classList.remove("dark");
           document.documentElement.classList.add("light");
           document.documentElement.style.colorScheme = "light";

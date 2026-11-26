@@ -375,9 +375,17 @@ export const moduleChecklist = defineSection(
       ],
       radio: true,
     }),
-    objList("groups", "moduleCheckGroup", [str("title", req), str("note"), checks("items")], {
-      required: true,
-    }),
+    objList(
+      "groups",
+      "moduleCheckGroup",
+      [
+        str("title", req),
+        str("note"),
+        iconField("icon", { description: "The icon in the card's tile; without one, its number." }),
+        checks("items"),
+      ],
+      { required: true },
+    ),
     guides(),
     look(),
     ...phoneWords(),

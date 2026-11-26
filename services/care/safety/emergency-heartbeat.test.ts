@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
 import { emergencyPathReady } from "../../lib/heartbeat";
 import { emergencyHeartbeat, stuckEmergencyHandoffs } from "./emergency-heartbeat";
@@ -7,11 +7,12 @@ import { getOrm } from "./orm";
 
 /*
  * The thin DB part of the emergency Better Stack heartbeat (Encore test): which stored alerts
- * count as stuck mid hand-off. Other tests share the database, so every assertion is a change
- * from a baseline. Under `encore test` the secret reads as unset, so the endpoint skips.
+ * count as stuck mid hand-off. Other test files share the database and write alerts in parallel,
+ * so each test counts only its own academy (a fresh tenant per test; a global baseline drifted:
+ * ACA-2279). Under `encore test` the secret reads as unset, so the endpoint skips.
  */
 
-const tenant = fromPublicId("tenant", newPublicId("tenant"));
+let tenant = fromPublicId("tenant", newPublicId("tenant"));
 const sender = fromPublicId("user", newPublicId("user"));
 const made: string[] = [];
 
@@ -38,8 +39,11 @@ afterAll(async () => {
 });
 
 describe("stuckEmergencyHandoffs", () => {
+  beforeEach(() => {
+    tenant = fromPublicId("tenant", newPublicId("tenant"));
+  });
+
   it("counts an unfinished alert older than 2 minutes, and nothing else", async () => {
-    const before = await stuckEmergencyHandoffs();
     // Stuck: sent 5 min ago, hand-off not complete (notified or not).
     await addAlert({ sentAgo: "5 minutes" });
     await addAlert({ sentAgo: "5 minutes", set: "notified_at = now(), handed_off = 500" });
@@ -50,9 +54,30 @@ describe("stuckEmergencyHandoffs", () => {
     await addAlert({ sentAgo: "5 minutes", set: "closed_at = now()" });
     await addAlert({ sentAgo: "5 minutes", set: "discarded_at = now(), closed_at = now()" });
     await addAlert({ sentAgo: "3 days" });
-    const after = await stuckEmergencyHandoffs();
-    expect(after - before).toBe(2);
-    expect(emergencyPathReady({ handoffStuck: after })).toBe(false);
+    const stuck = await stuckEmergencyHandoffs(tenant);
+    expect(stuck).toBe(2);
+    expect(emergencyPathReady({ handoffStuck: stuck })).toBe(false);
+  });
+
+  it("an attempt still confirming chunks is not stuck; a crashed one or a give-up is (ACA-2190)", async () => {
+    // Not stuck: sent 5 min ago, the job holds the lease and its heartbeat moved on just now.
+    await addAlert({
+      sentAgo: "5 minutes",
+      set: "handoff_requested_at = sent_at, handoff_running = 1, handoff_started_at = now(), handoff_lease = gen_random_uuid()",
+    });
+    // Stuck: the attempt's heartbeat is older than STALE_ATTEMPT_MS (a crashed attempt).
+    await addAlert({
+      sentAgo: "5 minutes",
+      set: "handoff_requested_at = sent_at, handoff_running = 1, handoff_started_at = now() - interval '3 minutes'",
+    });
+    // Stuck: asked for, no attempt running (a lost job the sweeper has not resumed yet).
+    await addAlert({ sentAgo: "5 minutes", set: "handoff_requested_at = sent_at" });
+    // Stuck: the sweeper gave up (on-call was paged), even with a stale running marker left.
+    await addAlert({
+      sentAgo: "5 minutes",
+      set: "handoff_requested_at = sent_at, handoff_gave_up_at = now(), handoff_running = 1, handoff_started_at = now()",
+    });
+    expect(await stuckEmergencyHandoffs(tenant)).toBe(3);
   });
 });
 

@@ -304,10 +304,8 @@ describe("a signed-in caller over the wire", () => {
     });
     expect(sent.at(-1)!.status).toBe(202);
     expect(isPendingApproval(held)).toBe(true);
-    if (isPendingApproval(held)) {
-      expect(held.approvalId).toMatch(/^apr_/);
-      expect(held.approval).toBeTruthy();
-    }
+    expect(isPendingApproval(held) ? held.approvalId : "").toMatch(/^apr_/);
+    expect(isPendingApproval(held) ? held.approval : undefined).toBeTruthy();
     expect((await api.getCase({ caseId })).pendingSteps).toHaveLength(1);
   });
 

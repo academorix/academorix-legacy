@@ -50,6 +50,7 @@
       --color-academy-accent-soft-foreground: oklch(0.33 0.09 138);
       --color-mark: oklch(0.5 0.14 136);
       --color-keyline: oklch(0.2 0.012 120);
+      --color-chart-accent: oklch(0.92 0.209 130);
       --color-success: oklch(0.37 0.067 180);
       --color-success-foreground: oklch(1 0 0);
       --color-success-soft: oklch(0.95 0.03 180);
@@ -74,11 +75,11 @@
       --color-certificate-silver: #9aa4ad;
       --color-certificate-bronze: #b87333;
       --color-certificate-navy: #1f3a5f;
-      --color-settings-accent-account: oklch(0.92 0.209 130);
+      --color-settings-accent-account: oklch(0.5 0.14 136);
       --color-settings-accent-people: oklch(0.5 0.14 136);
-      --color-settings-accent-money: oklch(0.83 0.15 82);
+      --color-settings-accent-money: oklch(0.64 0.15 82);
       --color-settings-accent-communication: oklch(0.135 0.006 125);
-      --color-settings-accent-safety: oklch(0.83 0.15 82);
+      --color-settings-accent-safety: oklch(0.64 0.15 82);
       --color-settings-accent-data: oklch(0.2 0.012 120);
       --background: var(--color-background);
       --foreground: var(--color-foreground);
@@ -120,6 +121,7 @@
       --academy-accent-soft-foreground: var(--color-academy-accent-soft-foreground);
       --mark: var(--color-mark);
       --keyline: var(--color-keyline);
+      --chart-accent: var(--color-chart-accent);
       --success: var(--color-success);
       --success-foreground: var(--color-success-foreground);
       --success-soft: var(--color-success-soft);
@@ -195,6 +197,7 @@
       --color-academy-accent-soft-foreground: oklch(0.97 0.002 125);
       --color-mark: oklch(0.92 0.209 130);
       --color-keyline: oklch(0.52 0.15 134);
+      --color-chart-accent: oklch(0.92 0.209 130);
       --color-success: oklch(0.74 0.13 178);
       --color-success-foreground: oklch(0.135 0.006 125);
       --color-success-soft: oklch(0.3 0.05 178);
@@ -265,6 +268,7 @@
       --academy-accent-soft-foreground: var(--color-academy-accent-soft-foreground);
       --mark: var(--color-mark);
       --keyline: var(--color-keyline);
+      --chart-accent: var(--color-chart-accent);
       --success: var(--color-success);
       --success-foreground: var(--color-success-foreground);
       --success-soft: var(--color-success-soft);

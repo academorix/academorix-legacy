@@ -62,6 +62,8 @@ export function stampClientIp(headers: IncomingHttpHeaders): void {
 }
 
 const FIFTEEN_MIN = 15 * 60_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 /**
  * Per-address limits on Better Auth's email routes, on top of its per-network limiter: a
@@ -76,6 +78,10 @@ export type AddressRule = RateLimitRule & {
 export const AUTH_EMAIL_LIMITS: Record<string, AddressRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  // The typed code from the same mail (`/sign-in/email-otp`) has NO per-address rule, on purpose (CN-7, the lead's
+  // ruling of 19 Nov): a stranger who posts junk codes for an address must never lock that address out of its code.
+  // Its tries are counted per browser-bound code instead (sign-in-code.ts `CODE_TRIES_PER_BROWSER`), and only after
+  // the F46 check, so a try without the asking browser's cookie costs nobody anything.
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -140,7 +146,7 @@ export function addressKeyFor(rule: AddressRule, body: Record<string, unknown>):
 }
 
 /** The backend's stable 429 body (answered with `Retry-After`). */
-const tooManyBody = () => ({
+export const tooManyBody = () => ({
   code: "resource_exhausted",
   message: RATE_LIMITED,
   details: RATE_LIMITED_DETAILS,
@@ -202,9 +208,6 @@ export function emailRateLimitPlugin(
   };
 }
 
-const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
-
 /**
  * Per-user caps on `/phone-number/send-otp` for a signed-in caller (ACA-2221). A session may ask for a code to ANY
  * number (that is how a member attaches or changes their own number: send-otp, then verify with `updatePhoneNumber`),
@@ -258,7 +261,9 @@ type PhoneSendDecision =
  *      `n > PHONE_PAIR_ADMITTED` = admitted earlier today (a resend, not counted again); anything else = still being
  *      decided by a parallel request, or refused today: refused;
  *   3. the deciding request takes a slot on the daily distinct count (`consume`, fail closed); admitted, it adds
- *      `PHONE_PAIR_ADMITTED` to the pair. Refused, the pair stays refused for the day.
+ *      `PHONE_PAIR_ADMITTED` to the pair. Refused (the day is full), the pair stays refused for the day. A cache
+ *      error before the decision is final is not a refusal of the number: the decider undoes it
+ *      (`undecidePhonePair`), so the next request decides afresh (ACA-2231).
  * So parallel sends to a new number at the cap cannot pass: the one that decides is refused, and the others see
  * an undecided pair and are refused too. A double tap on a number not yet admitted gets one send and one 429.
  */
@@ -277,12 +282,18 @@ export async function consumePhoneSend(
     retryAfter: secondsLeft(limits.numbers, now),
   };
   const pairKey = rateLimitKey(limits.seen, `${userId}|${number}`, now);
+  const numbersKey = rateLimitKey(limits.numbers, userId, now);
+  let deciding = false;
+  let slotTaken = false;
   try {
     const n = await counter.increment(pairKey, 1);
     if (n > PHONE_PAIR_ADMITTED) return { allowed: true };
     if (n > 1) return numbersRefused;
-    const numbers = await consume(counter, limits.numbers, userId, now, true);
-    if (!numbers.allowed) return { ...numbersRefused, retryAfter: numbers.retryAfter };
+    deciding = true;
+    // Counted here, not with `consume`, so a cache error is told apart from a full day (ACA-2231).
+    const count = await counter.increment(numbersKey, 1);
+    if (count > limits.numbers.max) return numbersRefused;
+    slotTaken = true;
     await counter.increment(pairKey, PHONE_PAIR_ADMITTED);
     return { allowed: true };
   } catch (err) {
@@ -290,7 +301,39 @@ export async function consumePhoneSend(
       bucket: limits.seen.bucket,
       error: err instanceof Error ? err.message : String(err),
     });
+    if (deciding) await undecidePhonePair(counter, pairKey, slotTaken ? numbersKey : null);
     return { allowed: false, cap: "unavailable", retryAfter: secondsLeft(limits.codes, now) };
+  }
+}
+
+/**
+ * Undo a decision the cache cut short (ACA-2231). The request that saw `n = 1` owns the pair's decision; if the cache
+ * errors before that decision is final, the pair would otherwise read "being decided" for the rest of the day and
+ * refuse that number for the user until midnight. So the decider gives back the daily slot it took (if any) and
+ * deletes the pair, and the next request decides afresh. Slot first, so a fresh decision never finds it still taken.
+ * Best effort: if the cache is still failing, a slot left taken is only stricter, and a pair left behind keeps the
+ * number refused for the day, as before (that needs the cache to fail twice in a row).
+ *
+ * Safe against parallel requests: only the decider deletes, once; requests that saw `n > 1` meanwhile were refused,
+ * and after the delete exactly one request sees `n = 1` again. When the admission write reported an error but landed,
+ * the delete takes the admission away with the slot, so the next request re-counts it: never looser.
+ */
+async function undecidePhonePair(
+  counter: IntKeyspace<RateLimitKey>,
+  pairKey: RateLimitKey,
+  numbersKey: RateLimitKey | null,
+): Promise<void> {
+  if (numbersKey) {
+    try {
+      await counter.increment(numbersKey, -1);
+    } catch {
+      // Left taken: the daily cap is then a little stricter, never looser.
+    }
+  }
+  try {
+    await counter.delete(pairKey);
+  } catch {
+    // Left behind: the number stays refused for this user today (the cache failed again).
   }
 }
 

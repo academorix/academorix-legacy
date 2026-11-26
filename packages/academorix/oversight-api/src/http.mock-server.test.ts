@@ -170,6 +170,7 @@ describe("mock server: the same answers as the fixture, domain by domain", () =>
     expect(requests.total).toBeGreaterThanOrEqual(0);
     expect(evidence.total).toBeGreaterThanOrEqual(0);
     expect(alerts.total).toBeGreaterThanOrEqual(0);
+    const refusals: { method: string; http: string; direct: string }[] = [];
     for (const [method, input] of calls) {
       const run = () =>
         (t.api[method] as (i?: unknown) => Promise<unknown>)(
@@ -186,13 +187,14 @@ describe("mock server: the same answers as the fixture, domain by domain", () =>
       const res = await t.send(method, input);
       if (refused) {
         // A section this role lacks answers the same way over HTTP.
-        expect((await errorOf(res)).code, method).toBe(refused.code);
+        refusals.push({ method, http: (await errorOf(res)).code, direct: refused.code });
         continue;
       }
       expect(res.status, method).toBe(200);
       expect(await res.json(), method).toEqual(plain(direct));
       answered.add(method);
     }
+    expect(refusals.filter((r) => r.http !== r.direct)).toEqual([]);
     // Most of the calls are answered, not refused: the sample official sees what the role includes.
     expect(answered.size, [...answered].join(",")).toBeGreaterThanOrEqual(30);
   });

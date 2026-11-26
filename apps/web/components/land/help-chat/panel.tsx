@@ -85,10 +85,15 @@ export default function HelpChatPanel({
   }, [open, onClose]);
 
   // The newest turn or notice stays in view.
+  // Once on mount and after each commit that brought other turns or a changed notice.
+  const scrolledFor = useRef<{ turns: typeof turns; failed: boolean } | null>(null);
   useEffect(() => {
+    const was = scrolledFor.current;
+    if (was && Object.is(was.turns, turns) && was.failed === failed) return;
+    scrolledFor.current = { turns, failed };
     const el = log.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [turns, failed]);
+  });
 
   // Focus stays inside while the panel is open: Tab wraps at either end.
   function trap(e: KeyboardEvent<HTMLElement>) {
@@ -169,7 +174,6 @@ export default function HelpChatPanel({
         <Button
           isIconOnly
           aria-label={copy.close}
-          className="rounded-(--radius)"
           ref={closeBtn}
           size="sm"
           variant="ghost"
@@ -288,10 +292,10 @@ export default function HelpChatPanel({
               ref={input}
             />
             <Button
-              className="shrink-0 rounded-(--radius)"
+              className="shrink-0"
               isDisabled={blocked !== null || busy || !question.trim()}
               type="submit"
-              variant="secondary"
+              variant="primary"
             >
               {copy.send}
             </Button>

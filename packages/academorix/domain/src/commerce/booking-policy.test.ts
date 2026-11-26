@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  academyCancelOutcome,
   bookingPolicy,
   bookingPolicyFromSettings,
   DEFAULT_BOOKING_POLICY,
@@ -19,14 +20,31 @@ describe("bookingPolicy", () => {
     const p = bookingPolicy({
       cancelWindowHours: 0,
       lateCancel: "release",
-      academyCancel: "refund",
+      academyCancel: "release",
     });
     expect(p).toMatchObject({
       cancelWindowHours: 0,
       lateCancel: "release",
-      academyCancel: "refund",
+      academyCancel: "release",
     });
     expect(p.holdMinutes).toBe(10);
+  });
+
+  it("has no refund option for an academy cancel (ACA-2201); an old stored one reads as release", () => {
+    // A version stored before the option went behaved as `release` (units back, money back, no
+    // make-up lot): it must not fall back to the base's make-up.
+    expect(bookingPolicy({ academyCancel: "refund" }).academyCancel).toBe("release");
+    expect(
+      bookingPolicy(
+        { academyCancel: "refund" },
+        { ...DEFAULT_BOOKING_POLICY, academyCancel: "make_up" },
+      ).academyCancel,
+    ).toBe("release");
+    // The outcome carries no money switch: money is not a policy choice.
+    expect(Object.keys(academyCancelOutcome(DEFAULT_BOOKING_POLICY)).sort()).toEqual([
+      "makeUp",
+      "release",
+    ]);
   });
 });
 

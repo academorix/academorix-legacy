@@ -1,12 +1,13 @@
 import { formatNumber } from "@/components/dashboard/format";
 import type { ReportCatalog } from "@academorix/api";
-import { useExportReport } from "@academorix/api/react";
+import { useExportReport, useReportCatalog } from "@academorix/api/react";
 import {
   REPORT_PERIODS,
   formatMoney,
   type ReportCell,
   type ReportColumn,
   type ReportFilters,
+  type ReportPeriod,
   type ReportTable,
 } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
@@ -33,13 +34,25 @@ import { Mark } from "@/components/platform/mark";
  * the filter controls, the "Show as table" table, CSV download and the print layout.
  */
 
+/**
+ * What the caller may do with reports. `finance`, `export` and `schedule` are the server's own
+ * answer (the catalogue's `can`, the same query the catalogue page reads, so no extra request);
+ * false until it answers. `view`, `history` and `onboarding` have no server flag and stay a
+ * presentation hint (every read and write is re-checked by the server). `loaded` is true once the
+ * catalogue answered or failed, so a screen can wait instead of flashing "no access".
+ */
 export function useReportsCan() {
   const { me } = useConsoleSession();
   const role = me?.consoleRole ?? null;
+  const view = roleCan(role, "reports.view");
+  const catalog = useReportCatalog(view);
+  const can = catalog.data?.can;
   return {
-    view: roleCan(role, "reports.view"),
-    finance: roleCan(role, "reports.finance"),
-    export: roleCan(role, "reports.export"),
+    view,
+    finance: can?.finance ?? false,
+    export: can?.export ?? false,
+    schedule: can?.schedule ?? false,
+    loaded: !view || !!can || catalog.isError,
     /** The exports history reads the audit log. */
     history: roleCan(role, "audit.view"),
     /** The onboarding funnel (row 12.14) is the academy owner's / admin's. */
@@ -151,24 +164,33 @@ export function ReportFilterFields({
 export const filterCount = (f: ReportFilters) =>
   [f.branchScopeId, f.sportKey, f.teamId].filter(Boolean).length;
 
-/** The report periods with their labels in the UI language. */
-export function usePeriodOptions() {
+/**
+ * The report periods with their labels in the UI language. `withCustom` adds "Custom dates": only
+ * a screen that also draws the two day fields asks for it (the report page does).
+ */
+export function usePeriodOptions(withCustom = false) {
   const t = useT();
-  return REPORT_PERIODS.map((p) => ({
+  const options: { id: ReportPeriod; label: string }[] = REPORT_PERIODS.map((p) => ({
     id: p.id,
     label: t.dynamic(`console.ops.reports.period.${p.id}`, p.label),
   }));
+  return withCustom
+    ? [...options, { id: "custom" as const, label: t("console.ops.reports.period.custom") }]
+    : options;
 }
 
 export function PeriodSelect({
   value,
   onChange,
+  custom = false,
 }: {
   value: ReportFilters["period"];
   onChange: (p: ReportFilters["period"]) => void;
+  /** Offer "Custom dates" (the caller draws the from and to fields). */
+  custom?: boolean;
 }) {
   const t = useT();
-  const options = usePeriodOptions();
+  const options = usePeriodOptions(custom);
   return (
     <div className="w-44">
       <Bound
@@ -192,12 +214,15 @@ export function ReportDataTable({
   caption,
   rowHref,
   rowKeys,
+  headerOf,
 }: {
   table: ReportTable;
   caption: string;
   /** Link the first cell of a row (drill-down). */
   rowHref?: (i: number) => string | null;
   rowKeys?: readonly string[];
+  /** A column's header in the UI language; the server's own label when absent. */
+  headerOf?: (column: ReportColumn) => string;
 }) {
   const t = useT();
   const academyCurrency = useAcademyDefaults().currency;
@@ -211,7 +236,7 @@ export function ReportDataTable({
       rows={rows}
       columns={table.columns.map((c, j) => ({
         id: c.key,
-        header: c.label,
+        header: headerOf ? headerOf(c) : c.label,
         align: j ? "end" : "start",
         cell: (r: ReportCell[], i: number) => {
           const text = cellText(r[j] ?? null, c, table.currency ?? academyCurrency);
@@ -258,8 +283,11 @@ export function ChartWithTable({
 // --- export + print -----------------------------------------------------------------------
 
 /**
- * Print, and the CSV export — a background job (row 20.14): the press answers at once, the bell's
- * "Running" group follows it and the finished job offers the file there.
+ * Print or save as PDF, and the CSV export — both under `reports.export` (the server's answer,
+ * `canExport`). The CSV is a background job (row 20.14): the press answers at once, the bell's
+ * "Running" group follows it and the finished job offers the file there, audited as
+ * `report.exported`. Print is the browser's: the page prints as A4 through `PrintStyles`, and the
+ * browser reports nothing back, so a printed page is not in the audit log.
  */
 export function ExportButtons({
   input,
@@ -270,23 +298,22 @@ export function ExportButtons({
 }) {
   const t = useT();
   const ex = useExportReport();
+  if (!canExport) return null;
   return (
     <div className="flex items-center gap-2 print:hidden">
       <Button size="sm" variant="secondary" onPress={() => window.print()}>
         <Printer aria-hidden className="size-4" />
-        {t("console.ops.reports.print")}
+        {t("console.ops.reports.printPdf")}
       </Button>
-      {canExport ? (
-        <Button
-          isPending={ex.isPending}
-          size="sm"
-          variant="secondary"
-          onPress={() => void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))}
-        >
-          <ArrowDownToLine aria-hidden className="size-4" />
-          {t("console.ops.reports.exportCsv")}
-        </Button>
-      ) : null}
+      <Button
+        isPending={ex.isPending}
+        size="sm"
+        variant="secondary"
+        onPress={() => void runWithToast(() => ex.mutateAsync(input), exportQueuedMessage(t))}
+      >
+        <ArrowDownToLine aria-hidden className="size-4" />
+        {t("console.ops.reports.exportCsv")}
+      </Button>
     </div>
   );
 }

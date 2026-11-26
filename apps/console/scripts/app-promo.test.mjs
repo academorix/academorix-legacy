@@ -59,7 +59,7 @@ describe("app promotion", () => {
 });
 
 describe("open in the desktop app", () => {
-  const MAC =
+  const MAC_DESKTOP =
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130 Safari/537.36";
   const WIN =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36";
@@ -71,7 +71,7 @@ describe("open in the desktop app", () => {
   });
 
   it("is for a computer the app exists for", () => {
-    assert.equal(desktopOs({ userAgent: MAC }), "Mac");
+    assert.equal(desktopOs({ userAgent: MAC_DESKTOP }), "Mac");
     assert.equal(desktopOs({ userAgent: WIN }), "Windows");
     assert.equal(desktopOs({ userAgent: IPHONE }), null);
     assert.equal(desktopOs({ userAgent: ANDROID_PHONE }), null);

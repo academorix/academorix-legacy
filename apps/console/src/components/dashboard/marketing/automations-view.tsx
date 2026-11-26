@@ -99,72 +99,7 @@ export function AutomationsView() {
     : [];
 
   const columns = useMemo<readonly ResourceColumn<AutomationView>[]>(
-    () => [
-      {
-        id: "name",
-        header: t("marketing.automation.name"),
-        isPrimary: true,
-        sortable: true,
-        value: (a) => a.name,
-        cell: (a) => (
-          <span className="flex flex-col gap-0.5">
-            <span className="font-medium">{a.name}</span>
-            <span className="type-small text-muted">{channels(a.channels)}</span>
-          </span>
-        ),
-      },
-      {
-        id: "status",
-        header: t("marketing.automation.statusLabel"),
-        sortable: true,
-        card: "status",
-        value: (a) => a.status,
-        cell: (a) => <AutomationStatusChip status={a.status} />,
-      },
-      {
-        id: "audience",
-        header: t("marketing.automation.trigger"),
-        value: (a) => a.audienceName,
-        cell: (a) => a.audienceName || t("marketing.automation.audienceGone"),
-      },
-      {
-        id: "wait",
-        header: t("marketing.automation.waitColumn"),
-        value: (a) => a.delayDays,
-        cell: (a) => t("marketing.automation.waitDays", { count: a.delayDays }),
-      },
-      {
-        id: "waiting",
-        header: t("marketing.automation.waiting"),
-        align: "end",
-        sortable: true,
-        value: (a) => a.waiting,
-        cell: (a) => <span className="type-data tabular-nums">{n(a.waiting)}</span>,
-      },
-      {
-        id: "delivered",
-        header: t("marketing.automation.delivered"),
-        align: "end",
-        sortable: true,
-        value: (a) => a.results.delivered,
-        cell: (a) => <span className="type-data tabular-nums">{n(a.results.delivered)}</span>,
-      },
-      {
-        id: "updated",
-        header: t("marketing.common.updated"),
-        align: "end",
-        sortable: true,
-        value: (a) => a.updatedAt,
-        cell: (a) => (
-          <span className="flex flex-col gap-0.5 text-end">
-            <time dateTime={a.updatedAt} className="text-muted">
-              {when(a.updatedAt)}
-            </time>
-            <span className="type-small text-muted">{a.updatedByName}</span>
-          </span>
-        ),
-      },
-    ],
+    () => automationColumns(t, channels, when, n),
     [t, channels, when, n],
   );
 
@@ -201,4 +136,79 @@ export function AutomationsView() {
       </Card>
     </div>
   );
+}
+
+/** The automations table columns. Module-level: its cells are not components defined during render. */
+function automationColumns(
+  t: ReturnType<typeof useT>,
+  channels: ReturnType<typeof useChannelList>,
+  when: ReturnType<typeof useFormatDateTime>,
+  n: ReturnType<typeof useFormatNumber>,
+): readonly ResourceColumn<AutomationView>[] {
+  return [
+    {
+      id: "name",
+      header: t("marketing.automation.name"),
+      isPrimary: true,
+      sortable: true,
+      value: (a) => a.name,
+      cell: (a) => (
+        <span className="flex flex-col gap-0.5">
+          <span className="font-medium">{a.name}</span>
+          <span className="type-small text-muted">{channels(a.channels)}</span>
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("marketing.automation.statusLabel"),
+      sortable: true,
+      card: "status",
+      value: (a) => a.status,
+      cell: (a) => <AutomationStatusChip status={a.status} />,
+    },
+    {
+      id: "audience",
+      header: t("marketing.automation.trigger"),
+      value: (a) => a.audienceName,
+      cell: (a) => a.audienceName || t("marketing.automation.audienceGone"),
+    },
+    {
+      id: "wait",
+      header: t("marketing.automation.waitColumn"),
+      value: (a) => a.delayDays,
+      cell: (a) => t("marketing.automation.waitDays", { count: a.delayDays }),
+    },
+    {
+      id: "waiting",
+      header: t("marketing.automation.waiting"),
+      align: "end",
+      sortable: true,
+      value: (a) => a.waiting,
+      cell: (a) => <span className="type-data tabular-nums">{n(a.waiting)}</span>,
+    },
+    {
+      id: "delivered",
+      header: t("marketing.automation.delivered"),
+      align: "end",
+      sortable: true,
+      value: (a) => a.results.delivered,
+      cell: (a) => <span className="type-data tabular-nums">{n(a.results.delivered)}</span>,
+    },
+    {
+      id: "updated",
+      header: t("marketing.common.updated"),
+      align: "end",
+      sortable: true,
+      value: (a) => a.updatedAt,
+      cell: (a) => (
+        <span className="flex flex-col gap-0.5 text-end">
+          <time dateTime={a.updatedAt} className="text-muted">
+            {when(a.updatedAt)}
+          </time>
+          <span className="type-small text-muted">{a.updatedByName}</span>
+        </span>
+      ),
+    },
+  ];
 }

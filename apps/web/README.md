@@ -1,7 +1,14 @@
 # @academorix/web (the landing)
 
 The public marketing site: Next.js 16 + Sanity, deployed to Cloudflare Workers through OpenNext
-(`wrangler.jsonc`, not deployed yet).
+(`wrangler.jsonc`).
+
+**Status.** The Worker is `academorix-web` (`academorix.com`, `www.academorix.com`); `wrangler.jsonc` also declares
+`staging` (`staging.academorix.com`), `staging-aws` (`academorix.online`) and `dev` (`academorix-web-dev` on
+workers.dev). Deploys run from CI: `.github/workflows/frontends.yml` calls `tools/scripts/deploy-frontends.sh`
+(staging on a push to `main`, dev on a green push to `integrate/launch`, production through the `production` GitHub
+environment after the owner's approval; `previews.yml` per pull request). Deploy is the build lane's: nobody else
+runs it or starts the workflow. Which URL shows what: `docs/staging.md`, `docs/runbooks/review-loop.md`.
 
 **Agents and contributors: read [`AGENTS.md`](AGENTS.md) first** (the rules, the tests and gates, how to regenerate
 frames, dictionaries and add-on pages). How a page is built and the owner's page rules are in
@@ -10,12 +17,13 @@ behind the architecture are ADRs 0067 (architecture and delivery), 0068 (fifteen
 frames) and 0070 (website control from Ops).
 
 ```bash
-pnpm --filter @academorix/web dev          # http://localhost:3100
+pnpm --filter @academorix/web dev          # the Next dev server (on the build box use the lane's port range, `lane ports`)
 pnpm --filter @academorix/web build
 pnpm --filter @academorix/web build:cf     # OpenNext build for Cloudflare
 pnpm --filter @academorix/web smoke:cf     # run that build under local workerd and fetch a few pages
-pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs
-pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations
+pnpm --filter @academorix/web typecheck    # tsc --noEmit
+pnpm --filter @academorix/web test         # node tests in scripts/*.test.mjs (two chains; the second runs through scripts/run-node-tests.mjs)
+pnpm --filter @academorix/web lint         # oxlint, check-cursors, check-rtl, check-illustrations, check-states, check-words, check-pickers
 ```
 
 ## Layout
@@ -49,7 +57,7 @@ environment's secret store).
 | `NEXT_PUBLIC_DESKTOP_MAC_URL` / `NEXT_PUBLIC_DESKTOP_WINDOWS_URL` | public | a fixed installer URL (https) for `/download`'s Mac and Windows buttons. Unset: the stable addresses on our download host (`DOWNLOADS_URL` in `lib/marketing/site.ts`: `/mac/Academorix.dmg`, `/windows/Academorix-setup.exe`), once `/release.json` there lists a production release (`desktop-release.yml` publishes it); until then the button says "Coming soon" and offers the email sign-up | optional; set by a human only if installers are served from a fixed address |
 | `NEXT_PUBLIC_TESTFLIGHT_URL` / `NEXT_PUBLIC_PLAY_TESTING_URL` | public | the public beta links (TestFlight public link, Google Play testing opt-in, https) used by the store buttons and `/app` while a listing is unset | set by a human when each public beta opens |
 | `NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_GA_ID` | public | analytics, loaded only after consent                                                                                                | set by a human                                      |
-| `NEXT_PUBLIC_META_PIXEL_ID` / `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL` | public | ad conversion pixels (a sign-up CTA click), loaded only after the "Advertising" consent; set either and the banner offers that toggle | set by a human |
+| `NEXT_PUBLIC_META_PIXEL_ID` / `NEXT_PUBLIC_GOOGLE_ADS_ID` + `NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL` / `NEXT_PUBLIC_SNAP_PIXEL_ID` / `NEXT_PUBLIC_TIKTOK_PIXEL_ID` / `NEXT_PUBLIC_LINKEDIN_PARTNER_ID` (+ `NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID`, the Campaign Manager conversion for the sign-up CTA) | public | ad conversion pixels (a sign-up CTA click), loaded only after the "Advertising" consent; set any and the banner offers that toggle. No Google Tag Manager, on purpose: a container lets anyone add a tag past the consent and PII rules | set by a human |
 | `NEXT_PUBLIC_COOKIE_DOMAIN` | public | the parent domain of the shared `amx_ad` / `amx_gclid` cookies (row 20.16): the visitor's Advertising yes and the Google Ads click id, written only after that yes and cleared on no, so the console's sign-up can forward the ad attribution and fire its pixel with the server's event id. Unset: host-only cookies the console cannot read (no attribution) | `.academorix.com` |
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` / `NEXT_PUBLIC_BING_SITE_VERIFICATION` | public | optional ownership tags for Google Search Console (`google-site-verification`) and Bing Webmaster Tools (`msvalidate.01`), rendered in every page's `<head>` (`lib/marketing/verification.ts`). Unset: no tag. Not needed when the domain is verified by DNS TXT | the string each tool shows, set by a human (production only) |
 | `NEXT_PUBLIC_SENTRY_DSN` / `NEXT_PUBLIC_APP_ENV` / `NEXT_PUBLIC_APP_VERSION` | public | browser error reporting with no personal data (`lib/error-reporting.ts`); unset DSN: nothing is sent. `NEXT_PUBLIC_APP_ENV` names the Sentry environment, `NEXT_PUBLIC_APP_VERSION` the release | the `academorix-web` project DSN (Sentry EU org); `staging` / `production`; a version or commit sha |

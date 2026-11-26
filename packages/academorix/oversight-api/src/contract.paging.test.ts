@@ -129,7 +129,7 @@ describe.each(AUTHORITIES)("the fixture's lists page with cursors (%s)", (author
         expect(p.items).toHaveLength(3);
       }
       // If the list fits one page of 100, the walk saw all of it.
-      if (!everything.nextCursor) expect(flat).toHaveLength(everything.items.length);
+      expect(flat).toHaveLength(everything.nextCursor ? flat.length : everything.items.length);
     });
 
     it("has an opaque, stable cursor", async () => {

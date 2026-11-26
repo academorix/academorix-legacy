@@ -61,3 +61,16 @@ describe("join screen source", () => {
     expect(src).toMatch(/onAccept\(inv\.inviteId, plan\.extra\)/);
   });
 });
+
+describe("join screen: the date of birth is the person's own answer (98, 99, 100)", () => {
+  const src = readFileSync(join(__dirname, "..", "..", "app", "join", "[token].tsx"), "utf8");
+
+  it("the Choose button only opens the calendar, it never writes a date", () => {
+    expect(src).not.toContain('onChange("2000-01-01")');
+    expect(src).toContain("onPress={() => setOpen(true)}");
+  });
+
+  it("a refused accept on an adult athlete's invitation says the date may not match", () => {
+    expect(src).toContain("mobile.join.dobFailed");
+  });
+});

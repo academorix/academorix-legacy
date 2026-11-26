@@ -34,7 +34,9 @@ import { getOrm } from "./orm";
  *   GET  /tenancy/close                      the closure state (owner), for Settings → Data & privacy
  *   POST /tenancy/close                      the owner (settings.ownership.transfer) types the academy name
  *   POST /tenancy/close/cancel               the owner brings it back (works while read-only)
- *   POST /internal/tenancy/erasure/request   a platform operator, with a reason (support checks the roster)
+ *   POST /internal/tenancy/erasure/request   a platform operator, with a reason and optionally the day the
+ *                                            agreement ended (support checks the roster; ACA-2110)
+ *   POST /internal/tenancy/erasure/status    the progress (state, dates, services reported), for Ops
  *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period;
  *                                            also flips an erasing academy whose receipts are all in
  *   POST /internal/tenancy/erasure/retention-targets  academies erasing / erased + their retention
@@ -73,10 +75,34 @@ const wire = (t: Tenant): ClosureWire => ({
 });
 
 /** Move an academy into `closing`. Repeating it while closing is a no-op returning the state. */
+/**
+ * Pilot agreement v1.3 clause 9.3 (ACA-2110): the academy's data, backups included, is deleted
+ * within 90 days after the agreement ends. When an operator starts erasure for an agreement that
+ * has ended, the grace period is cut so `due` is published at the latest FINISH_DAYS before that
+ * deadline (time for every service's run and for backups to age out: 14-day PITR, AWS Backup),
+ * never later than the usual 30 days, and never sooner than a day from now (a mistaken request
+ * can still be cancelled by the owner).
+ */
+export const EXIT_DEADLINE_DAYS = 90;
+export const EXIT_FINISH_DAYS = 30;
+export const EXIT_MIN_GRACE_MS = DAY_MS;
+
+export function exitEraseAfter(now: Date, endedAt: Date | null): Date {
+  const usual = now.getTime() + GRACE_DAYS * DAY_MS;
+  if (!endedAt) return new Date(usual);
+  const latest = endedAt.getTime() + (EXIT_DEADLINE_DAYS - EXIT_FINISH_DAYS) * DAY_MS;
+  return new Date(Math.max(now.getTime() + EXIT_MIN_GRACE_MS, Math.min(usual, latest)));
+}
+
+/** The day erasure must be complete by (clause 9.3), from the agreement's end date. */
+export const exitDeadline = (endedAt: Date): Date =>
+  new Date(endedAt.getTime() + EXIT_DEADLINE_DAYS * DAY_MS);
+
 export async function beginClosing(
   tenantId: string,
   source: "owner" | "operator",
   reason: string | null,
+  endedAt: Date | null = null,
 ): Promise<{ closure: ClosureWire; changed: boolean }> {
   const orm = await getOrm();
   const out = await withGlobal(orm, async (em) => {
@@ -91,7 +117,7 @@ export async function beginClosing(
     const now = new Date();
     t.status = "closing";
     t.closingAt = now;
-    t.eraseAfter = new Date(now.getTime() + GRACE_DAYS * DAY_MS);
+    t.eraseAfter = exitEraseAfter(now, endedAt);
     t.closureSource = source;
     t.closureReason = reason;
     await em.flush();
@@ -236,15 +262,74 @@ export const cancelClosing = api(
     }),
 );
 
-/** Internal, for the Support Service's Operator Console, which checks the roster first. */
+/**
+ * Internal, for the Support Service's Operator Console, which checks the roster, the step-up and
+ * the typed academy name first. `endedAt` (optional, ISO): the day the academy's agreement ended
+ * (pilot agreement clause 9.3, ACA-2110); it brings `eraseAfter` forward so the 90-day deletion
+ * deadline holds. A day in the future, or not a date, is refused.
+ */
 export const operatorRequestErasure = api(
   { expose: false, method: "POST", path: "/internal/tenancy/erasure/request" },
-  async (req: { tenantId: string; reason: string }): Promise<ClosureWire> =>
+  async (req: {
+    tenantId: string;
+    reason: string;
+    endedAt?: string | null;
+  }): Promise<ClosureWire> =>
     guard(async () => {
       const reason = req.reason?.trim();
       if (!reason)
         throw coded.invalidArgument("tenancy_reason_is_required", "a reason is required");
-      return (await beginClosing(req.tenantId, "operator", reason)).closure;
+      let endedAt: Date | null = null;
+      if (req.endedAt != null && req.endedAt !== "") {
+        endedAt = new Date(req.endedAt);
+        if (Number.isNaN(endedAt.getTime()) || endedAt.getTime() > Date.now())
+          throw coded.invalidArgument(
+            "tenancy_ended_at_is_a_past_date",
+            "endedAt is the day the agreement ended, today or earlier",
+          );
+      }
+      return (await beginClosing(req.tenantId, "operator", reason, endedAt)).closure;
+    }),
+);
+
+export interface OperatorErasureWire extends ClosureWire {
+  /** `owner` / `operator`, while closing or after. */
+  source: string | null;
+  erasedAt: string | null;
+  /** Services that reported their erasure run (names only). */
+  reported: string[];
+  /** Services still to report; empty once erased. */
+  waiting: string[];
+}
+
+/**
+ * Internal, for the Operator Console: one academy's erasure progress — its state, dates and which
+ * services have reported (`tenant_erasure_receipts`). Names and dates only; never a reason, a
+ * count of records or anything from the academy.
+ */
+export const operatorErasureStatus = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/erasure/status" },
+  async (req: { tenantId: string }): Promise<OperatorErasureWire> =>
+    guard(async () => {
+      const orm = await getOrm();
+      return withGlobal(orm, async (em) => {
+        const t = await em.findOne(TenantRow, { id: req.tenantId as never });
+        if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+        const got = await em.execute<{ service: string }[]>(
+          `SELECT service FROM tenant_erasure_receipts WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", req.tenantId)],
+        );
+        const have = new Set(got.map((r) => r.service));
+        const started = t.status === "erasing" || t.status === "erased";
+        return {
+          ...wire(t),
+          source: t.closureSource ?? null,
+          erasedAt: t.erasedAt?.toISOString() ?? null,
+          reported: ERASURE_SERVICES.filter((s) => have.has(s)),
+          waiting:
+            started && t.status !== "erased" ? ERASURE_SERVICES.filter((s) => !have.has(s)) : [],
+        };
+      });
     }),
 );
 

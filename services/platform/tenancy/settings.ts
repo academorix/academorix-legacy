@@ -1,4 +1,18 @@
+import {
+  DEFAULT_TRADEMARKS,
+  RETENTION_WINDOW_KEYS,
+  RETENTION_WINDOWS,
+  retentionWindowProblem,
+  type RetentionWindowKey,
+  validateTrademarks,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
+
+import {
+  ADD_ON_TRIAL_DAYS_DEFAULT,
+  ADD_ON_TRIAL_DAYS_MAX,
+  trialDaysError,
+} from "./add-on-trial-rule";
 
 import {
   MAX_SOCIAL_LINKS,
@@ -197,6 +211,28 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // ACA-2114: the filings behind the trade mark sign. EMPTY by default: every claimed mark shows
+  // the trade mark sign, and a record with a certificate date AND number (a person checked the
+  // certificate) flips only that mark, type, country and class to the registered sign. The code
+  // seed of claimed marks and the one helper are in `@academorix/domain` `trademarks.ts`.
+  "platform.trademarks": {
+    type: "json",
+    default: DEFAULT_TRADEMARKS,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => validateTrademarks(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.trademarks",
+      description: "setting.platform.trademarks.description",
+    },
+    keywords: ["trademark", "trade mark", "brand", "registered", "certificate", "symbol"],
+    page: "platform",
+    group: "brand",
+    order: 1,
+    surfaces: ["console"],
+  },
   "branding.email.fromName": {
     type: "string",
     default: "", // "" = the academy name
@@ -330,6 +366,27 @@ export default defineSettings("tenancy", {
     page: "platform",
     group: "billing",
     order: 1,
+    surfaces: ["console"],
+  },
+  // P21 (ACA-764): how many days an academy's own trial of an add-on runs (add-on-trials.ts). Platform
+  // value an operator may set; the code's 14 days are the seed and the fallback.
+  "billing.addOns.trialDays": {
+    type: "integer",
+    default: ADD_ON_TRIAL_DAYS_DEFAULT,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: trialDaysError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.addOns.trialDays",
+      description: "setting.billing.addOns.trialDays.description",
+    },
+    keywords: ["add-on", "trial", "days", "apps"],
+    page: "platform",
+    group: "billing",
+    order: 3,
+    ui: { min: 1, max: ADD_ON_TRIAL_DAYS_MAX, unit: "setting.unit.days" },
     surfaces: ["console"],
   },
   "billing.dunning.suspendDays": {
@@ -629,7 +686,31 @@ export default defineSettings("tenancy", {
     ui: { control: "number", min: 13, max: 120, unit: "setting.unit.months" },
     surfaces: ["console"],
   },
+  // HARDCODED-SCAN-PLAN move 8 (ACA-1547): the fixed day-count windows (grace periods, 30 and 90
+  // day purges) an operator can set. Defaults, bounds and what each one covers: `RETENTION_WINDOWS`
+  // in @academorix/domain, which the services' fallback and the privacy notice read too.
+  ...Object.fromEntries(RETENTION_WINDOW_KEYS.map((key, i) => [key, retentionWindow(key, 10 + i)])),
 });
+
+function retentionWindow(key: RetentionWindowKey, order: number) {
+  const w = RETENTION_WINDOWS[key];
+  return {
+    type: "integer",
+    default: w.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) => retentionWindowProblem(key, v),
+    sensitivity: "public",
+    i18n: { label: `setting.${key}`, description: `setting.${key}.description` },
+    keywords: ["retention", "delete", "purge", "days", "privacy"],
+    page: "platform",
+    group: "retention",
+    order,
+    ui: { control: "number", min: w.min, max: w.max, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  } as const;
+}
 
 function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {
   return {

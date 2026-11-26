@@ -219,7 +219,7 @@ function refundsOf(x: Scope, cur: RangeWire, prev: RangeWire) {
  */
 function cardSuccessRate(x: Scope, r: RangeWire): number | null {
   const invoices = new Map(x.s.invoices.map((i) => [i.invoiceId, i]));
-  const facts = x.s.paymentAttempts
+  const attempts = x.s.paymentAttempts
     .filter((a) => {
       const inv = invoices.get(a.invoiceId);
       return (
@@ -231,7 +231,7 @@ function cardSuccessRate(x: Scope, r: RangeWire): number | null {
     .map((a) => ({ outcome: a.outcome, at: a.at.toISOString() }));
   const from = `${r.from}T00:00:00.000Z`;
   const to = new Date(Date.parse(`${r.to}T00:00:00Z`) + DAY).toISOString();
-  return cardSuccess(facts, from, to).rate;
+  return cardSuccess(attempts, from, to).rate;
 }
 
 /** Open (not draft / void) invoices in scope, with the day they were paid in full (if they were). */
@@ -352,7 +352,7 @@ function convertedCurrencies(x: Scope, now: Date): ConvertedTotalsWire[] {
     return r;
   };
   const xs = invoicesIn(x).filter((i) => i.own.currency !== x.s.currency);
-  for (const i of xs.filter((i) => inRange(i.issuedOn, mtd))) {
+  for (const i of xs.filter((inv) => inRange(inv.issuedOn, mtd))) {
     const r = row(i.own.currency);
     r.invoicedMinor += i.own.totalMinor;
     r.invoicedReportingMinor += i.totalMinor;

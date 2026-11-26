@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { useT } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 import { useRouteOn } from "@/lib/modules";
 
@@ -70,7 +71,7 @@ function LoadRow({ r, first }: { r: Row; first: boolean }) {
     <>
       <View className="flex-1 gap-0.5">
         <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
-          {r.athleteName}
+          {memberText(r.athleteName)}
         </Text>
         {status}
       </View>

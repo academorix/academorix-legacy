@@ -271,6 +271,7 @@ export const OPS_ROUTES: HttpRoutes = {
           kind: i.kind,
           granted: i.granted,
           note: i.note ?? null,
+          shownTextVersion: i.shownTextVersion ?? null,
         }),
       ),
   },
@@ -367,7 +368,12 @@ export const OPS_ROUTES: HttpRoutes = {
     service: "safety",
     endpoint: "PUT /safety/incidents/:incidentId/rtp",
     impl: (c) => (i) =>
-      wire(c.enc.safety.advanceRtp(i.incidentId, { idempotencyKey: i.idempotencyKey })),
+      wire(
+        c.enc.safety.advanceRtp(i.incidentId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.fromStage ? { fromStage: i.fromStage } : {}),
+        }),
+      ),
   },
   emergencyBroadcast: {
     service: "safety",

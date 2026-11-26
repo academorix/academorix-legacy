@@ -15,7 +15,7 @@ import type { Chosen, MethodPlan } from "./model";
 import { OrDivider, StepCard } from "./parts";
 
 /*
- * Step 2: what this account can use. "Email me a link" leads when the server offers it
+ * Step 2: what this account can use. "Email me a link and a code" leads when the server offers it
  * (the one accent button); the password is a normal option and stays one (owner, 16 Nov); then a
  * passkey, Google and Apple where configured, and UAE PASS only where it is switched on. Without
  * the emailed link the password button is the accent one.
@@ -94,7 +94,7 @@ export function MethodStep({
           {turnstile}
           <Button fullWidth isPending={busy === "code"} onPress={onCode}>
             <Envelope aria-hidden className="size-4" />
-            {t("auth.signIn.magicLink")}
+            {t("console.signIn.codeLink")}
           </Button>
           <OrDivider />
         </>

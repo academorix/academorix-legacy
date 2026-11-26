@@ -7,7 +7,7 @@
  * The first group is each plan's price in the visitor's currency and billing period; the others are
  * the document's rows (numbers there come from the price list, see the pricing document).
  */
-import { isAcademyPlanId, PLAN_CATALOGUE } from "@academorix/domain";
+import { isAcademyPlanId, PLAN_CATALOGUE } from "@/lib/marketing/plan-facts";
 import { Check, ChevronDown, CircleCheck, CircleXmark, Minus } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
@@ -198,7 +198,7 @@ export function PricingComparison({
           </colgroup>
           <thead>
             <tr>
-              <th className="sticky top-(--ld-header-h) z-10 bg-background" scope="col">
+              <th className="sticky top-(--ld-stack-h) z-10 bg-background" scope="col">
                 {caption ? (
                   <span className="ld-fine font-sans! text-[13px]! font-medium! normal-case! not-italic text-muted">
                     {caption}
@@ -209,7 +209,7 @@ export function PricingComparison({
                 <th
                   key={p.id}
                   className={cn(
-                    "sticky top-(--ld-header-h) z-10 bg-background",
+                    "sticky top-(--ld-stack-h) z-10 bg-background",
                     pick(i) && "border-t-2 border-t-mark bg-surface-secondary",
                   )}
                   scope="col"
@@ -250,7 +250,7 @@ export function PricingComparison({
               <td />
               {cols.map((p, i) => (
                 <td key={p.id} className={cn(pick(i) && "bg-surface-secondary")}>
-                  <Cta href={p.cta.href} size="sm" variant="outline">
+                  <Cta href={p.cta.href} size="sm" variant="secondary">
                     {p.cta.label}
                     <span className="sr-only">{fill(t.planCta, { plan: p.name })}</span>
                   </Cta>

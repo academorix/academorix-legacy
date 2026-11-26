@@ -1,9 +1,11 @@
 /* Styles of the "oversight" area: the Academorix Oversight page (`/oversight`, boards
-   LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43). A dark page (every section carries `.dark`) with
-   hairline column guides, in the Enterprise page's language. Tokens only; logical properties;
-   everything inside @layer components. Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
+   LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43), in the Enterprise page's language.
+   The page follows the visitor's theme (Light / Dark / System, ACA-2328; it was a dark page until
+   then), with one inverse stage ("Know", `.ov-stage`: Night on a light page, Paper on a dark
+   one). Tokens only; logical properties; everything inside @layer components.
+   Breakpoints: 640, 768, 1024 (docs/standards/ui.md 5g.2). */
 @layer components {
-  /* ── the page frame: dark sections, no guides, no rule between sections ──────────────── */
+  /* ── the page frame: sections on the page's ground, no guides, no rule between sections ─ */
   .ov-sec {
     /* the space between the column's edge and the window's edge: what a stage, a shelf or a picture
        that bleeds off the column adds to its margin (PAGE-TYPES 20) */
@@ -12,7 +14,7 @@
     overflow-x: clip;
     padding: 48px var(--ld-gutter);
     /* the header and the product bar (56 px) sit above an anchored section */
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   @media (min-width: 768px) {
     .ov-sec {
@@ -24,7 +26,7 @@
     z-index: 1;
   }
   .ov-next > .lk-next {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
 
   /* wide or phone picture of the same screen: CSS decides at first paint, nothing moves */
@@ -489,7 +491,7 @@
     }
     .ov-act-head {
       position: sticky;
-      top: calc(var(--ld-header-h) + 56px + 24px);
+      top: calc(var(--ld-stack-h) + 56px + 24px);
     }
   }
   @media (min-width: 768px) {
@@ -1023,62 +1025,6 @@
       padding: 20px;
     }
   }
-  /* "You oversee": one radio group drawn as a segmented row; the choices wrap on phones */
-  .ov-seg {
-    display: flex;
-    flex-wrap: wrap;
-    align-self: flex-start;
-    gap: 4px;
-    padding: 4px;
-    border-radius: var(--radius);
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .ov-seg .ov-seg-o {
-    margin: 0;
-  }
-  .ov-seg-c {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 36px;
-    padding: 0 12px;
-    border-radius: calc(var(--radius) - 2px);
-    font-size: 14px;
-    color: var(--muted);
-    transition:
-      background-color 140ms,
-      box-shadow 140ms,
-      color 140ms;
-  }
-  .ov-seg-c[data-hovered] {
-    background: var(--surface-secondary);
-    color: var(--foreground);
-  }
-  .ov-seg-c[data-pressed] {
-    background: var(--surface-tertiary);
-  }
-  .ov-seg-c[data-selected] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
-  .ov-seg-c[data-focus-visible] {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .ov-seg-mark {
-    display: none;
-    width: 14px;
-    height: 14px;
-    flex: none;
-  }
-  .ov-seg-c[data-selected] .ov-seg-mark {
-    display: block;
-  }
-  [lang="ar"] .ov-seg-c {
-    font-family: var(--font-arabic);
-  }
-
   /* ── v52 (landing canvas, 16 Nov): the hero's audience as tiles, a Paper stage for "Know", a rail
      for "Act", four centred checks for "Cases", lime numerals, the lime closing slab ─────────────── */
   .ov-aud {
@@ -1106,7 +1052,7 @@
     width: 40px;
     height: 40px;
     margin: 0;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--accent-soft);
     color: var(--mark);
   }
@@ -1117,7 +1063,7 @@
     font-size: 15px;
   }
 
-  /* the one inverse stage: a Paper panel on the dark page (the panel itself is land.css 0d) */
+  /* the one inverse stage, in the opposite tone of the page (the panel itself is land.css 0d) */
   .ov-stage {
     padding: 48px var(--ld-gutter);
     overflow: clip;
@@ -1164,7 +1110,7 @@
     place-items: center;
     width: 40px;
     height: 40px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--accent-soft);
     color: var(--accent-soft-foreground);
   }
@@ -1257,7 +1203,7 @@
      land.css 0d) with a Paper form card; the card's own button stays ink as the slab's (PAGE-TYPES 11) */
   .ov-slab {
     padding: 48px var(--ld-gutter);
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   @media (min-width: 768px) {
     .ov-slab {
@@ -1267,14 +1213,10 @@
   .ov-slab .ov-form {
     --accent: var(--ink);
     --accent-foreground: var(--chalk);
+    --key-edge: var(--ink);
     box-shadow: 0 24px 48px -24px color-mix(in oklch, var(--ink) 40%, transparent);
   }
 
-  /* the page is dark by rule: the ground between a panel and the window (the Paper stage, the slab)
-     is Night too, not the visitor's theme */
-  #main:has(> .ov-hero) {
-    background: var(--night);
-  }
   .ov-slab .ov-form [type="submit"] {
     background: var(--ink);
     color: var(--chalk);

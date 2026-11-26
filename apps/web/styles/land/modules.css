@@ -34,7 +34,7 @@
 
   /* ── anchors land under the header and the 56 px product bar ─────────────────────────────────── */
   .mod-anchor {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
 
   /* ── small parts ─────────────────────────────────────────────────────────────────────────────── */
@@ -124,11 +124,6 @@
     gap: 6px 8px;
     min-width: 0;
   }
-  .mod-checks.is-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 32px;
-  }
   [lang="ar"] :is(.mod-label, .mod-checks > li, .mod-lede, .mod-p) {
     font-family: var(--font-arabic);
     line-height: 1.75;
@@ -144,11 +139,13 @@
   /* ── hero ────────────────────────────────────────────────────────────────────────────────────── */
   .mod-hero {
     position: relative;
-    overflow: hidden;
+    /* no sideways scroll, but the foot lets a card's shadow out onto the next band (owner W2) */
+    overflow-x: clip;
+    overflow-y: visible;
     /* the product bar (56 px) sits in the top padding, as on the board */
     padding: calc(56px + 56px) var(--ld-gutter) 0;
     background: var(--background);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .mod-hero-t {
     display: flex;
@@ -254,7 +251,7 @@
       0 6px 16px -8px color-mix(in oklch, var(--foreground) 14%, transparent);
   }
   /* the panel is the edge: the screens inside lose their own hairline (no double border) */
-  .mod-figs.is-panel .mod-tray {
+  .mod-figs.is-panel .mod-tray::after {
     box-shadow: none;
   }
   .mod-figs.is-wideTwo > :first-child {
@@ -267,10 +264,34 @@
     margin: 0;
     min-width: 0;
   }
+  /* A tray does not clip: it would cut the shadow of a window or card that stands whole in it (owner W2,
+     "shadows never cut"). What fills the tray to its corner rounds its own corners to the tray's radius
+     (`--tray-r`) instead: the screen's root, a picture or video, and any other direct child that sets no
+     radius of its own (`:where`, so a child's own radius wins). The hairline is an overlay on top of the
+     content (an inset shadow would paint under a picture) and never takes a click. */
   .mod-tray {
-    overflow: hidden;
-    border-radius: var(--radius-lg);
+    --tray-r: var(--radius-lg);
+    position: relative;
+    border-radius: var(--tray-r);
+  }
+  .mod-tray::after,
+  .mod-split-s.is-tray::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
     box-shadow: inset 0 0 0 1px var(--border);
+    pointer-events: none;
+  }
+  :is(.mod-tray, .mod-split-s.is-tray) [data-ld-frame] > .axl {
+    border-radius: var(--tray-r);
+  }
+  .mod-tray :is(img, picture, video),
+  .mod-split-s.is-tray > :is(img, picture, video) {
+    border-radius: var(--tray-r);
+  }
+  :where(.mod-tray, .mod-split-s.is-tray) > :where(*) {
+    border-radius: var(--tray-r);
   }
   .mod-figure figcaption {
     display: flex;
@@ -346,9 +367,10 @@
     order: 2;
     padding-inline: 64px 0;
   }
+  /* runs to the viewport's edge: the page clips the sideways overflow (`.mod-sec`), so this box does not
+     clip, and a card near its foot keeps its shadow */
   .mod-split-s.is-bleed {
     margin-inline-end: calc(var(--ld-gutter) * -1);
-    overflow: hidden;
   }
   /* bare in its column: lifted cards whose own shadows are the frame (no tray, no bleed) */
   .mod-split-s.is-plain {
@@ -376,11 +398,22 @@
     margin-top: 8px;
     width: 100%;
   }
+  .mod-ck-col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .mod-ck-col > h3 {
+    margin: 0;
+  }
   .mod-split-s.is-tray {
+    --tray-r: calc(var(--radius-lg) * 1.5);
     justify-self: end;
     width: 100%;
-    overflow: hidden;
-    border-radius: calc(var(--radius-lg) * 1.5);
+    position: relative;
+    border-radius: var(--tray-r);
+  }
+  .mod-split-s.is-tray::after {
     box-shadow: inset 0 0 0 1px var(--separator);
   }
   .mod-pain {
@@ -491,41 +524,150 @@
     margin-top: 48px;
   }
 
-  /* ── checklist ───────────────────────────────────────────────────────────────────────────────── */
-  .mod-ck {
+  /* ── checklist (ACA-2299): one card per group ─────────────────────────────────────────────────── */
+  /* the cards sit on the white surface with one fine edge and no shadow (the surface ladder); three
+     across on a desktop, two or four groups two by two with their points in two columns, so no card
+     stands alone on a row; two across on a tablet (an odd last card takes the row), one on a phone */
+  .mod-ck-grid {
+    --ck-cols: 3;
+    --ck-list: 1;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-    gap: 64px;
-    align-items: start;
-  }
-  .mod-ck-cols {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px;
-  }
-  .mod-ck-col {
-    display: flex;
-    flex-direction: column;
+    grid-template-columns: repeat(var(--ck-cols), minmax(0, 1fr));
     gap: 16px;
   }
-  .mod-ck-col > h3 {
-    margin: 0;
+  .mod-ck-grid:is([data-groups="2"], [data-groups="4"]) {
+    --ck-cols: 2;
+    --ck-list: 2;
   }
-  .mod-ck-rows {
-    border-bottom: 1px solid var(--separator);
+  .mod-ck-grid[data-groups="1"] {
+    --ck-cols: 1;
+    --ck-list: 3;
   }
-  .mod-ck-row {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
-    gap: 32px;
-    padding-block: 28px;
-    border-top: 1px solid var(--separator);
+  .mod-ck-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
   }
-  .mod-ck-row > h3 {
+  .mod-ck-card-h {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-block-end: 20px;
+    border-block-end: 1px solid var(--separator);
+  }
+  .mod-ck-ico {
+    width: 40px;
+    height: 40px;
+  }
+  .mod-ck-ico svg {
+    width: 22px;
+    height: 22px;
+  }
+  .mod-ck-n {
+    font: 600 15px/1 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+  .mod-ck-card-t {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-width: 0;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .mod-ck-card-t h3 {
     margin: 0;
+    font: 600 18px/1.3 var(--font-sans);
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+  .mod-ck-card-t p {
+    margin: 0;
+    font: 400 14px/1.45 var(--font-sans);
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .mod-ck-list {
+    display: grid;
+    grid-template-columns: repeat(var(--ck-list), minmax(0, 1fr));
+    align-content: start;
+    gap: 12px 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mod-ck-list > li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-width: 0;
+    font: 400 15px/1.45 var(--font-sans);
+    color: var(--foreground);
+  }
+  /* the mark before a point: a tick, the brand slash, or a dashed ring for a point still to come
+     (the Coming chip after the words says it in words) */
+  .mod-ck-mk {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 3px;
+    color: var(--mark);
+  }
+  .mod-ck-mk.is-slash {
+    width: 6px;
+    height: 12px;
+    margin-top: 5px;
+    margin-inline: 5px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .mod-ck-list > li.is-coming > .mod-ck-mk {
+    color: var(--muted);
+  }
+  [lang="ar"] :is(.mod-ck-list > li, .mod-ck-card-t h3, .mod-ck-card-t p) {
+    font-family: var(--font-arabic);
+    line-height: 1.7;
+  }
+  [lang="ar"] .mod-ck-mk {
+    margin-top: 6px;
+  }
+  [lang="ar"] .mod-ck-mk.is-slash {
+    margin-top: 8px;
+  }
+  @media (max-width: 1099px) {
+    .mod-ck-grid[data-groups] {
+      --ck-cols: 2;
+      --ck-list: 1;
+    }
+    .mod-ck-grid[data-groups="1"] {
+      --ck-cols: 1;
+    }
+    .mod-ck-card:last-child:nth-child(odd) {
+      --ck-list: 2;
+      grid-column: 1 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    .mod-ck-grid[data-groups] {
+      --ck-cols: 1;
+      gap: 12px;
+    }
+    .mod-ck-card:last-child:nth-child(odd) {
+      --ck-list: 1;
+      grid-column: auto;
+    }
+    .mod-ck-card {
+      padding: 20px;
+      gap: 16px;
+    }
+    .mod-ck-card-h {
+      padding-block-end: 16px;
+    }
   }
 
   /* ── sample case ─────────────────────────────────────────────────────────────────────────────── */
@@ -770,16 +912,6 @@
   .mod-sec.is-bold .mod-figure-b {
     max-width: 48ch;
   }
-  .mod-sec.is-bold .mod-ck-row {
-    grid-template-columns: 260px minmax(0, 1fr);
-    gap: 48px;
-  }
-  .mod-sec.is-bold .mod-ck-row .ld-h4 {
-    font: 600 17px/1.35 var(--font-sans);
-  }
-  .mod-sec.is-bold .mod-checks.is-grid {
-    gap: 14px 32px;
-  }
   .mod-sec.is-bold .mod-case {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
     border-radius: 24px;
@@ -845,20 +977,15 @@
     .mod-says,
     .mod-plans,
     .mod-plans-extra,
-    .mod-ck,
-    .mod-ck-cols,
-    .mod-ck-row,
     .mod-case,
     .mod-faq,
     .mod-related,
     .mod-next-grid,
-    .mod-cta-grid,
-    .mod-checks.is-grid {
+    .mod-cta-grid {
       grid-template-columns: minmax(0, 1fr);
     }
     .mod-head.is-split,
     .mod-duo,
-    .mod-ck,
     .mod-faq,
     .mod-plans-extra,
     .mod-cta-grid {
@@ -898,19 +1025,9 @@
     .mod-hero-scene.is-bleed {
       display: none;
     }
-    .mod-ck-row {
-      gap: 16px;
-    }
-    .mod-checks.is-grid {
-      gap: 12px;
-    }
     .mod-sec.is-bold .mod-head.is-split,
-    .mod-sec.is-bold .mod-ck-row,
     .mod-sec.is-bold .mod-case {
       grid-template-columns: minmax(0, 1fr);
-    }
-    .mod-sec.is-bold .mod-ck-row {
-      gap: 16px;
     }
     .mod-sec.is-bold .mod-head.is-split {
       gap: 16px;
@@ -1636,4 +1753,104 @@
 .mm-staff-hero .axl .hx-chip {
   top: 648px !important;
   left: 240px !important; /* rtl-physical: product mockup annotation placed against the picture, not reading order */
+}
+
+/* "Tell families once" (ACA-2293): the screen's cards were placed by pixel in a 700 x 740 box, so
+   the gaps between them ran far wider than the cards. Here they stack as one group: content-sized
+   heights, one gap, one shared width and edge, the group centred beside the words. (The drawer's
+   overlapping pair is meant to overlap and keeps its own placement.) */
+.mod-split-s.is-plain .mm-schedule-families .lm-split-s {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 16px;
+  min-height: 0;
+  padding-inline: 24px;
+}
+.mod-split-s.is-plain .mm-schedule-families .lm-split-s > .lm-sc {
+  position: static;
+  inline-size: 100% !important; /* the shot's own inline width per card */
+  max-inline-size: 560px;
+  margin-inline: auto;
+}
+
+/* "Pitches, cover and match days" (ACA-2274): the facility board is a 780 px timetable with an
+   hour every 80 px, too small to read as one of three. It takes the whole first row and the
+   ratio guard and the call-up share the second, the group held to about the board's own size
+   (about 1.15x) so neither the board nor the two cards beside each other are zoomed past their
+   design. */
+.mod-figs.is-wideTwo:has(> .mod-figure > .mm-schedule-spaces-1) {
+  max-inline-size: 920px;
+  margin-inline: auto;
+}
+
+/* The phone composition of "Tell families once" (ACA-2293): the same stack as the wide one (one
+   edge, one gap, centred in its box) instead of two cards set 10 px apart by pixel. */
+.mod-split-s.is-plain .mm-schedule-families-phone .lm-split-s {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 0;
+  padding-inline: 16px; /* the cards keep the panel's ground on both sides, as on desktop */
+}
+.mod-split-s.is-plain .mm-schedule-families-phone .lm-split-s > .lm-sc {
+  position: static;
+  inline-size: 100% !important; /* one shared edge for both cards */
+}
+
+/* "At the door" (ACA-2275): the desk list is a whole 520 px card and the visitor log a whole 880 px
+   table, so the log takes the wider column (5 to 7 instead of 7 to 5) and both show at about their
+   own size, neither cut nor zoomed past its design. Below 1280 px the two would shrink to half
+   size side by side, so they stack: the log across the row, the list held near its own width. */
+@media (min-width: 1280px) {
+  .mod-figs.is-two:has(> .mod-figure > .mm-front-desk-door-3) {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .mod-figs.is-two:has(> .mod-figure > .mm-front-desk-door-3) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mod-figs.is-two > .mod-figure:has(> .mm-front-desk-door-1) {
+    max-inline-size: 560px;
+  }
+  .mod-figs.is-two > .mod-figure:has(> .mm-front-desk-door-3) {
+    max-inline-size: 960px;
+  }
+}
+
+/* Whole panels in a tray (ACA-2274, ACA-2275, ACA-2276, ACA-2288, ACA-2292, ACA-2325, ACA-2337): these
+   screens were re-grabbed as the whole panel, so nothing of the board runs on past the tray. The
+   tray fade (styles/land/enter.css, ".mod-tray [data-ld-frame] > .axl::after") is for a window the
+   board cuts; on a whole panel it washes out the last column, badge or button the reviews asked to
+   see (a "Matched" chip, "Mark as collected", "Remind 3 families"). Unlayered, like the fade. */
+.mod-tray
+  [data-ld-frame]:is(
+    [data-shot="modules/schedule-spaces-1"],
+    [data-shot="modules/schedule-spaces-2"],
+    [data-shot="modules/schedule-spaces-3"],
+    [data-shot="modules/front-desk-door-1"],
+    [data-shot="modules/front-desk-door-1-phone"],
+    [data-shot="modules/front-desk-door-3"],
+    [data-shot="modules/front-desk-door-3-phone"],
+    [data-shot="modules/front-desk-approvals-1"],
+    [data-shot="modules/front-desk-approvals-2"],
+    [data-shot="modules/front-desk-approvals-3"],
+    [data-shot="modules/staff-credentials-1"],
+    [data-shot="modules/staff-credentials-2"],
+    [data-shot="modules/branches-switch-1"],
+    [data-shot="modules/branches-switch-2"],
+    [data-shot="modules/branches-switch-3"],
+    [data-shot="tours-run/pay-billing-1"],
+    [data-shot="tours-run/pay-billing-1-phone"],
+    [data-shot="tours-run/pay-billing-2"],
+    [data-shot="tours-run/pay-billing-2-phone"],
+    [data-shot="tours-grow/setup-import-1"],
+    [data-shot="tours-grow/setup-import-2"],
+    [data-shot="tours-grow/setup-import-3"]
+  )
+  > .axl::after {
+  content: none;
 }

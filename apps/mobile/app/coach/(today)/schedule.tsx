@@ -2,17 +2,18 @@ import type { EventSummary } from "@academorix/api";
 import { useEvents, useMyTeams } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { useMemo, useState } from "react";
-import { Segment } from "heroui-native-pro";
+import { ViewSegment } from "@/components/ui/view-segment";
 import { ScrollView, View } from "react-native";
 
 import { bottomToolbarOn, filterToolbar } from "@/components/bottom-toolbar";
 import { FilterChip } from "@/components/coach/filter-chip";
+import { CoachSessionRow } from "@/components/coach/session-row";
 import { ScheduleAgenda } from "@/components/coach/schedule-agenda";
 import { DayStrip, dayKey } from "@/components/schedule/day-strip";
 import { SwipeableDays } from "@/components/schedule/swipeable-days";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
-import { EventCard } from "@/components/event-card";
 import { Empty } from "@/components/ui/empty";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 import { ListScreen, QueryState } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel } from "@/lib/format";
@@ -41,8 +42,9 @@ export default function CoachSchedule() {
   const { t } = useI18n();
   const allOf = useAllOfLevel();
   // Computed once per mount so the events query key stays stable.
+  const [mountedAt] = useState(() => new Date());
   const range = useMemo(() => {
-    const from = startOfDay(new Date());
+    const from = startOfDay(mountedAt);
     const to = new Date(from);
     to.setDate(from.getDate() + DAYS);
     const days = Array.from({ length: DAYS }, (_, i) => {
@@ -51,11 +53,11 @@ export default function CoachSchedule() {
       return d;
     });
     return { from: from.toISOString(), to: to.toISOString(), days };
-  }, []);
+  }, [mountedAt]);
   const [teamId, setTeamId] = useState<Id<"team"> | null>(null);
   const [day, setDay] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("list");
-  const [swipeDay, setSwipeDay] = useState(() => dayKey(new Date()));
+  const [swipeDay, setSwipeDay] = useState(() => dayKey(mountedAt));
 
   const query = useMemo(
     () => ({
@@ -127,7 +129,7 @@ export default function CoachSchedule() {
             <Section title={dayLabel(d.toISOString())}>
               <View className="gap-3">
                 {(byDay.get(k) ?? []).map((s) => (
-                  <EventCard key={s.event.id} summary={s} mode="coach" />
+                  <CoachSessionRow key={s.event.id} summary={s} />
                 ))}
               </View>
             </Section>
@@ -135,24 +137,25 @@ export default function CoachSchedule() {
         }
         wideGap
         onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}
-        pending={<QueryState query={eventsQ}>{() => null}</QueryState>}
+        pending={
+          <QueryState query={eventsQ} title={t("mobile.queryState.title.schedule")}>
+            {() => null}
+          </QueryState>
+        }
         header={
           <>
-            <Segment
+            <OfflineBanner />
+            <ViewSegment<Mode>
               value={mode}
-              onValueChange={(v: string) => setMode(v as Mode)}
+              onChange={setMode}
               accessibilityLabel={t("mobile.coach.schedule.modeA11y")}
               testID="coach.schedule.mode"
-            >
-              <Segment.Group>
-                <Segment.Indicator />
-                {MODES.map((m) => (
-                  <Segment.Item key={m} value={m} testID={`coach.schedule.mode.${m}`}>
-                    <Segment.Label className="font-body-semibold">{t(MODE_KEY[m])}</Segment.Label>
-                  </Segment.Item>
-                ))}
-              </Segment.Group>
-            </Segment>
+              options={MODES.map((m) => ({
+                value: m,
+                label: t(MODE_KEY[m]),
+                testID: `coach.schedule.mode.${m}`,
+              }))}
+            />
             {mode === "list" ? (
               <DayStrip
                 days={range.days}

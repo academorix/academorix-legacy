@@ -9,10 +9,10 @@ import type {
   Weekday,
 } from "@academorix/domain";
 
-import type { Tone } from "@/components/ui/pill";
+import type { StatusSpec } from "@/components/status";
 import type { AcademorixMessageKey, T } from "@/lib/message";
 
-type Labelled = { labelKey: AcademorixMessageKey; tone: Tone };
+type Labelled = StatusSpec;
 
 export const RELATIONSHIP_LABEL_KEYS: Record<PickupRelationship, AcademorixMessageKey> = {
   parent: "mobile.labels.pickupRelation.parent",

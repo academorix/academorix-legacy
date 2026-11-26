@@ -12,7 +12,11 @@ import { lessStrict } from "./stricter";
  *      specific layer is ignored (the nearest enforced ancestor wins);
  *   3. for a stricter-only key, a value less strict than the value chosen so far is skipped
  *      (clamped to the parent's) instead of taken;
- *   4. a plan-gated key whose gate the academy lacks resolves to its default.
+ *   4. a plan-gated key whose gate the academy lacks resolves to its default;
+ *   5. a numeric value outside the definition's current `ui.min` / `ui.max` (stored before the
+ *      range was tightened) reads as the nearest bound: a write could no longer store it, so a
+ *      read never answers it either. `clamped` stays about step 3 (the console's "held at the
+ *      parent's value"), this is not that.
  */
 
 export interface LayerValue {
@@ -102,7 +106,19 @@ export function resolveKey(
     entry.clamped = false;
     if (v.enforced && def.lockable) entry.locked = { scope: layer.scope, ref: layer.ref };
   }
+  entry.value = inRange(def, entry.value);
   return entry;
+}
+
+const NUMERIC_TYPES: ReadonlySet<string> = new Set(["integer", "number", "duration"]);
+
+/** Step 5: a stored number outside the definition's range, moved to the nearest bound. */
+function inRange(def: SettingDefinition, value: unknown): unknown {
+  if (!NUMERIC_TYPES.has(def.type) || typeof value !== "number" || !Number.isFinite(value))
+    return value;
+  if (def.ui?.min !== undefined && value < def.ui.min) return def.ui.min;
+  if (def.ui?.max !== undefined && value > def.ui.max) return def.ui.max;
+  return value;
 }
 
 /** The Effective Set for a chain of layers. */

@@ -22,6 +22,7 @@ import { SECTIONS as MODULES } from "./modules";
 import { SECTIONS as OVERSIGHT } from "./oversight";
 import { SECTIONS as INTEGRATIONS } from "./integrations";
 import { SECTIONS as ADDONS } from "./addons";
+import { SECTIONS as VERIFICATION } from "./verification";
 
 export const AREA_SECTIONS = {
   ...HOME,
@@ -47,4 +48,5 @@ export const AREA_SECTIONS = {
   ...OVERSIGHT,
   ...INTEGRATIONS,
   ...ADDONS,
+  ...VERIFICATION,
 };

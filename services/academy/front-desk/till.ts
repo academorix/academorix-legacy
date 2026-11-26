@@ -340,6 +340,9 @@ export const recordTillMovement = api(
  * Take a desk payment on the caller's open till: commerce settles the order's whole amount due
  * (cash drawer or card terminal → ledger, invoice + order paid, audited), then the till records
  * it with the next receipt number (returned). Refused without an open till.
+ * `card_on_file` (ACA-2442): commerce charges the payer's saved card (`paymentMethodId`) with the
+ * payer's consent (`payerConsented`); the invoice settles when the provider confirms, and the
+ * till keeps it as a card line (never the drawer's cash).
  */
 export const takeTillPayment = api(
   {
@@ -354,14 +357,18 @@ export const takeTillPayment = api(
     orderId: string;
     method: string;
     reference: string;
+    /** `card_on_file`: the payer's saved card to charge. */
+    paymentMethodId?: string | null;
+    /** `card_on_file`: staff confirm the payer agreed to the charge. */
+    payerConsented?: boolean;
   }): Promise<TillMovementWire> =>
     guard(async () => {
       const a = tenantCaller();
       requireDesk(a);
-      if (req.method !== "cash" && req.method !== "card_terminal")
+      if (req.method !== "cash" && req.method !== "card_terminal" && req.method !== "card_on_file")
         throw coded.invalidArgument(
           "front_desk_method_is_cash_or_card_terminal",
-          "method is cash or card_terminal",
+          "method is cash, card_terminal or card_on_file",
         );
       fromPublicId("order", req.orderId);
       return idempotent(
@@ -383,17 +390,42 @@ export const takeTillPayment = api(
           // Read before taking money: unreadable settings refuse the payment, not just the receipt.
           const prefix = await receiptPrefix();
           const before = await commerce.deskOrder({ id: req.orderId });
-          // Cash without a slip number: the order number is the commerce reference.
-          const reference = req.reference.trim() || before.number;
-          const after = await commerce.recordDeskPayment({
-            idempotencyKey: `till:${req.idempotencyKey}`,
-            id: req.orderId,
-            method: req.method as TillPaymentMethod,
-            reference,
-          });
-          // What the drawer / terminal took, cash rounding included (matches commerce's cash_desk).
-          const amountMinor =
-            after.deskTaken.amountMinor || before.invoice?.amountDue.amountMinor || 0;
+          // What the receipt keeps of the settled order (commerce's order view).
+          let after: {
+            id: string;
+            number: string;
+            currency: string;
+            invoice: { number: string } | null;
+            payer: { name: string };
+          };
+          let amountMinor: number;
+          let reference: string;
+          if (req.method === "card_on_file") {
+            const charged = await commerce.chargeDeskCardOnFile({
+              idempotencyKey: `till:${req.idempotencyKey}`,
+              id: req.orderId,
+              paymentMethodId: req.paymentMethodId ?? "",
+              payerConsented: req.payerConsented === true,
+            });
+            after = charged.order;
+            amountMinor = charged.cardCharge.amount.amountMinor;
+            // The receipt names the card the way a statement does: brand and last 4 only.
+            reference = `${charged.cardCharge.brand}${
+              charged.cardCharge.last4 ? ` •••• ${charged.cardCharge.last4}` : ""
+            }`;
+          } else {
+            // Cash without a slip number: the order number is the commerce reference.
+            reference = req.reference.trim() || before.number;
+            const paid = await commerce.recordDeskPayment({
+              idempotencyKey: `till:${req.idempotencyKey}`,
+              id: req.orderId,
+              method: req.method as Exclude<TillPaymentMethod, "card_on_file">,
+              reference,
+            });
+            after = paid;
+            // What the drawer / terminal took, cash rounding included (matches commerce's cash_desk).
+            amountMinor = paid.deskTaken.amountMinor || before.invoice?.amountDue.amountMinor || 0;
+          }
           const m = await withTenant(orm, a, async (em) => {
             const done = await em.findOne(TillMovementRow, {
               orderId: req.orderId,

@@ -18,20 +18,20 @@ import {
   Tabs,
   TextArea,
   TextField,
-  toast,
 } from "@heroui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip } from "@/components/tone-chip";
+import { notify } from "@/lib/notify";
 import {
   isRtlLocale,
   LANGUAGE_STATE,
   LOCALE_NATIVE_NAME,
   PROMOTION_STATE,
   PROVIDER_STATUS,
-  REASON_MAX,
   reasonOk,
   SITE_STATUS,
   VERSION_STATE,
@@ -349,7 +349,8 @@ export function ReasonField({
   isDisabled?: boolean;
 }) {
   const c = useWebsiteT(commonStrings);
-  const invalid = showError && (required ? !reasonOk(value) : value.trim().length > REASON_MAX);
+  const rule = useReasonRule();
+  const invalid = showError && (required ? !reasonOk(value, rule) : value.trim().length > rule.max);
   return (
     <TextField
       isDisabled={isDisabled}
@@ -366,11 +367,12 @@ export function ReasonField({
           {required ? c("reasonRequired") : c("reasonOptional")}
         </span>
       </Label>
-      <TextArea dir="auto" maxLength={REASON_MAX} rows={rows} />
+      <TextArea dir="auto" maxLength={rule.max} rows={rows} />
       <Description>
-        {c("reasonHint")} {"·"} {c("reasonCount", { count: value.trim().length })}
+        {c("reasonHint", { min: rule.min, max: rule.max })} {"·"}{" "}
+        {c("reasonCount", { count: value.trim().length, max: rule.max })}
       </Description>
-      <FieldError>{c("reasonShort")}</FieldError>
+      <FieldError>{c("reasonShort", { min: rule.min, max: rule.max })}</FieldError>
     </TextField>
   );
 }
@@ -397,12 +399,12 @@ export function useWriteErrorText(): (error: unknown) => string | null {
 
 /** A write went through (AGENTS.md rule 4): the toast says it; the screen's own notice keeps it. */
 export function toastDone(text: string): void {
-  toast.success(text);
+  notify.success(text);
 }
 
 /** A failed write as a toast (AGENTS.md rule 4): the server's own reason, once per failure. */
 export function toastFailed(text: string | null): void {
-  if (text) toast.danger(text);
+  if (text) notify.danger(text);
 }
 
 /**
@@ -473,13 +475,14 @@ export function ActionDialog({
   children?: ReactNode;
 }) {
   const c = useWebsiteT(commonStrings);
+  const rule = useReasonRule();
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const valid =
     reason === "required"
-      ? reasonOk(text)
+      ? reasonOk(text, rule)
       : reason === "optional"
-        ? text.trim().length <= REASON_MAX
+        ? text.trim().length <= rule.max
         : true;
   const close = () => {
     setText("");
@@ -675,21 +678,6 @@ export function FrameError({
   );
 }
 
-/**
- * The spoken half of the new-tab mark (ui.md 5e): put it last inside a link that opens a new tab
- * (the arrow icon is the seen half). `label` is for an icon-only link: the accessible name.
- */
-export function NewTabNote() {
-  const c = useWebsiteT(commonStrings);
-  return <span className="sr-only">({c("newTab")})</span>;
-}
-
-/** An icon-only link's accessible name with the new-tab words. */
-export function useNewTabLabel(): (name: string) => string {
-  const c = useWebsiteT(commonStrings);
-  return (name) => `${name} (${c("newTab")})`;
-}
-
 /** The operator lacks the `website` capability (the server answered `not_found` to a write). */
 export function FrameNoPermission({ onAskOwner }: { onAskOwner?: () => void }) {
   const c = useWebsiteT(commonStrings);
@@ -775,4 +763,16 @@ export function ScreenPlaceholder({ title, description }: { title: string; descr
       <PageHeader description={description ?? c("placeholder")} title={title} />
     </div>
   );
+}
+
+/** The spoken "opens in a new tab" note after a link that opens a new tab (screen readers only). */
+export function NewTabNote() {
+  const c = useWebsiteT(commonStrings);
+  return <span className="sr-only">({c("newTab")})</span>;
+}
+
+/** An icon-only link's accessible name with the new-tab words. */
+export function useNewTabLabel(): (name: string) => string {
+  const c = useWebsiteT(commonStrings);
+  return (name) => `${name} (${c("newTab")})`;
 }

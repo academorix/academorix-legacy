@@ -34,8 +34,6 @@
 /ar/integrations/freshdesk/opengraph-image
 /ar/integrations/google-calendar
 /ar/integrations/google-calendar/opengraph-image
-/ar/integrations/intercom
-/ar/integrations/intercom/opengraph-image
 /ar/integrations/meta
 /ar/integrations/meta/opengraph-image
 /ar/integrations/odoo
@@ -68,6 +66,8 @@
 /ar/integrations/zendesk
 /ar/integrations/zendesk/opengraph-image
 /ar/legal
+/ar/legal/child-safety
+/ar/legal/child-safety/opengraph-image
 /ar/legal/cookies
 /ar/legal/cookies/opengraph-image
 /ar/legal/delete-account
@@ -268,8 +268,6 @@
 /integrations/freshdesk/opengraph-image
 /integrations/google-calendar
 /integrations/google-calendar/opengraph-image
-/integrations/intercom
-/integrations/intercom/opengraph-image
 /integrations/meta
 /integrations/meta/opengraph-image
 /integrations/odoo
@@ -302,6 +300,8 @@
 /integrations/zendesk
 /integrations/zendesk/opengraph-image
 /legal
+/legal/child-safety
+/legal/child-safety/opengraph-image
 /legal/cookies
 /legal/cookies/opengraph-image
 /legal/delete-account
@@ -449,8 +449,6 @@
 /ru/integrations/freshdesk/opengraph-image
 /ru/integrations/google-calendar
 /ru/integrations/google-calendar/opengraph-image
-/ru/integrations/intercom
-/ru/integrations/intercom/opengraph-image
 /ru/integrations/meta
 /ru/integrations/meta/opengraph-image
 /ru/integrations/odoo
@@ -483,6 +481,8 @@
 /ru/integrations/zendesk
 /ru/integrations/zendesk/opengraph-image
 /ru/legal
+/ru/legal/child-safety
+/ru/legal/child-safety/opengraph-image
 /ru/legal/cookies
 /ru/legal/cookies/opengraph-image
 /ru/legal/delete-account

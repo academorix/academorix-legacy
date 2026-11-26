@@ -48,6 +48,7 @@ import {
   type BillingProvider,
   type ProviderSubscription,
 } from "./billing-provider";
+import { billingCatalogue } from "./billing-catalogue";
 import { idempotencyStore } from "./cache";
 import { TenantPlanRow } from "./entities";
 import { getOrm } from "./orm";
@@ -59,6 +60,7 @@ import {
   pricingQuoteOf,
   type AcademyPlanWire,
 } from "./plans";
+import { endAddOnsOffPlan } from "./add-on-downgrade";
 import { checkUrl } from "./return-url";
 import { subscriptionRow, type SubscriptionRow as Row } from "./subscription-row";
 
@@ -293,6 +295,8 @@ export const subscribeAcademyPlan = api(
         },
         async () => {
           const orm = await getOrm();
+          // One catalogue for this whole checkout: the quote, the offer and the amount all come from it.
+          const cat = await billingCatalogue(priceNow());
           const {
             row,
             trialEnd,
@@ -319,7 +323,7 @@ export const subscribeAcademyPlan = api(
               // finding 1). After the lock a new checkout, re-subscribe or plan switch is list
               // price; a subscription started inside the lock keeps its Stripe price.
               offer: ((): { key: string; offer: FoundingOffer } | null => {
-                const o = foundingOffer(planRow?.offer);
+                const o = foundingOffer(planRow?.offer, cat.foundingOffers);
                 return o && offerActive(o, planRow?.offerGrantedAt ?? null, new Date())
                   ? { key: planRow!.offer!, offer: o }
                   : null;
@@ -331,7 +335,7 @@ export const subscribeAcademyPlan = api(
           // D1 / M6 (2026-11-15): a live subscription keeps its pinned price for the plan it is on;
           // another plan, or a new subscription, is priced on the version in force now. The plan
           // view prices every plan with the same `chargeQuote` (H1), so the console shows this.
-          const quote = chargeQuote(pinnedQuote, row, plan, priceNow());
+          const quote = chargeQuote(pinnedQuote, row, plan, priceNow(), cat);
           // Re-pin once the change is made (a failed switch keeps the old pin and price). A row
           // with a subscription but no pin (from before price books) gets its book and currency
           // too (M7). On the Checkout path this runs when the session is opened, not paid: there
@@ -354,7 +358,7 @@ export const subscribeAcademyPlan = api(
           // The offer's price for its plan in the academy's market (book and currency); else the
           // price book. The amount is part of the Stripe price's lookup key, so it gets its own price.
           const offered = offer ? offeredPeriodMinor(offer.offer, plan, interval, quote) : null;
-          const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval);
+          const amountMinor = offered ?? quotedPeriodMinor(quote, plan, interval, cat.versions);
           if (amountMinor === null)
             throw coded.failedPrecondition(
               "tenancy_this_plan_has_no_price",
@@ -382,7 +386,7 @@ export const subscribeAcademyPlan = api(
                   {
                     field: "offerNotApplied",
                     after: `${heldOffer}: ${
-                      !foundingOffer(heldOffer)
+                      !foundingOffer(heldOffer, cat.foundingOffers)
                         ? "not_in_catalogue"
                         : !offer
                           ? "lock_ended"
@@ -426,6 +430,8 @@ export const subscribeAcademyPlan = api(
               applySubscription(em, sub, { plan, interval, eventAt: null }),
             );
             await repin();
+            // P21: held add-ons the new plan does not sell end with the paid period (or their year).
+            await endAddOnsOffPlan(a.tenantID, plan, sub.currentPeriodEnd);
           } else {
             const customerRef =
               row?.customer_ref ??
@@ -464,7 +470,7 @@ export const subscribeAcademyPlan = api(
               const rows = await em.execute<
                 { offer: string | null; granted: Date | string | null }[]
               >(`SELECT offer, offer_granted_at AS granted FROM tenant_plans FOR SHARE`);
-              const o = foundingOffer(rows[0]?.offer ?? null);
+              const o = foundingOffer(rows[0]?.offer ?? null, cat.foundingOffers);
               // Raw SQL hands timestamptz back as text: make it a Date before the lock rule reads it.
               const granted = rows[0]?.granted ? new Date(rows[0].granted) : null;
               return o && offerActive(o, granted, new Date()) ? rows[0]!.offer : null;
@@ -775,6 +781,8 @@ export async function handleBillingWebhook(
       change,
       root: root[0]?.path ?? "root",
       status: sub.status,
+      plan: isSelfServePlan(plan) ? plan : null,
+      periodEnd: sub.currentPeriodEnd,
     };
   });
   if (typeof res === "string") return { status: 200, outcome: res };
@@ -792,6 +800,9 @@ export async function handleBillingWebhook(
       subscriptionRef: obj.id,
       eventId: event.id,
     });
+  // P21: a plan changed in Stripe's portal ends the held add-ons it does not sell (idempotent).
+  if ("plan" in res && res.plan && res.status && LIVE.has(res.status))
+    await endAddOnsOffPlan(tenantId, res.plan, res.periodEnd);
   if (res.change && "root" in res) {
     const input: AuditInput = {
       action: "plan.changed",

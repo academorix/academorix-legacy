@@ -24,7 +24,11 @@ import {
   refundableMinor,
   statusAfterRefund,
   canTransitionOrder,
+  planRefundAsPaid,
+  refundWaysAsPaid,
   type OrderStatus,
+  type PaidByChannel,
+  type RefundWay,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -80,6 +84,11 @@ export async function targetOf(
 ) {
   const o = orderId ? await em.findOne(OrderRow, { id: orderId as never }) : null;
   if (orderId && !o) throw coded.notFound("commerce_order_not_found", "order not found");
+  // An order and an invoice given together must be the order's own invoice. A draft order (no
+  // invoice yet) never borrows another record's invoice: that would count another invoice's
+  // payments against this order's refunds and payer. Answered as not found, no existence leak.
+  if (o && invoiceId && (o.invoiceId ?? null) !== invoiceId)
+    throw coded.notFound("commerce_invoice_not_found", "invoice not found");
   const invId = o?.invoiceId ?? invoiceId;
   const inv = invId ? await em.findOne(InvoiceRow, { id: invId as never }) : null;
   if (!o && !inv)
@@ -229,6 +238,8 @@ export interface CreateRefundInput {
    * released): the payer is recorded as the requester and nobody is recorded as the decider.
    */
   bySystemRule?: boolean;
+  /** `as_paid`: asked for back the way it was paid (N6-7); recorded in the audit row. */
+  route?: "as_paid";
 }
 
 export async function createRefund(
@@ -333,6 +344,7 @@ export async function createRefund(
       { field: "destination", after: r.destination, class: "public" },
       { field: "reason", after: r.reason, class: "public" },
       { field: "needsApproval", after: needsApproval, class: "internal" },
+      ...(input.route ? [{ field: "route", after: input.route, class: "public" as const }] : []),
     ],
     reason: input.note || null,
   });
@@ -342,6 +354,102 @@ export async function createRefund(
     await processRefund(tx, r, o, inv!);
   } else await tx.emit({ topic: "refund-changed", message: await refundEvent(tx, r, "requested") });
   return r;
+}
+
+/*
+ * N6-7: refund the way it was paid. The default route back: the first way the invoice was paid
+ * (card, cash, bank transfer, card terminal, then wallet credit) that can take the whole amount.
+ * Never silently another way: when no single way can, it is refused with what each way can still
+ * take and that wallet credit is allowed. Never more than paid less earlier refunds (and disputes).
+ */
+
+/** What can go back the way it was paid on an order / invoice, by way. */
+export async function refundRouteAsPaid(
+  em: EntityManager,
+  o: Order | null,
+  inv: Invoice | null,
+): Promise<{
+  currency: string;
+  paidMinor: number;
+  refundableMinor: number;
+  channelLeft: PaidByChannel;
+  ways: RefundWay[];
+}> {
+  const { paid, left } = await refundable(em, o, inv);
+  const channelLeft: PaidByChannel = inv
+    ? await refundChannelsLeft(em, inv.id)
+    : { card: 0, cash: 0, bank_transfer: 0, card_terminal: 0 };
+  return {
+    currency: o?.currency ?? inv!.currency,
+    paidMinor: paid,
+    refundableMinor: left,
+    channelLeft,
+    ways: refundWaysAsPaid(left, channelLeft),
+  };
+}
+
+export interface RefundAsPaidInput {
+  orderId: string | null;
+  invoiceId: string | null;
+  /** Integer minor units; null = everything still refundable (a full refund). */
+  amountMinor: number | null;
+  reason: string;
+  note: string;
+}
+
+/**
+ * A staff refund back the way it was paid. The caller has checked the permission at the record's
+ * scope. The amount and the way are read under the invoice lock, and `createRefund` checks both
+ * again (threshold approval, four eyes, credit note and ledger as for any refund).
+ */
+export async function createRefundAsPaid(
+  tx: Tx,
+  settings: Settings,
+  input: RefundAsPaidInput,
+): Promise<Refund> {
+  const { o, inv } = await targetOf(tx.em, input.orderId, input.invoiceId);
+  if (inv) await syncInvoiceUnderLock(tx, inv);
+  const route = await refundRouteAsPaid(tx.em, o, inv);
+  const amountMinor = input.amountMinor ?? route.refundableMinor;
+  const plan = planRefundAsPaid({
+    amountMinor,
+    refundableMinor: route.refundableMinor,
+    channelLeft: route.channelLeft,
+    currency: route.currency,
+    cardAmountProblem: Number.isSafeInteger(amountMinor)
+      ? providerAmountProblem(amountMinor, route.currency)
+      : null,
+  });
+  if (!plan.ok) {
+    const details = {
+      code: "refund_as_paid_refused",
+      reason: plan.reason,
+      alternatives: plan.alternatives.map((w) => ({
+        destination: w.destination,
+        amountMinor: w.leftMinor,
+        currency: route.currency,
+      })),
+    };
+    if (plan.reason === "invalid_amount")
+      throw withCode(
+        APIError.invalidArgument(plan.problem).withDetails(details),
+        "commerce_refund_amount_must_be_positive_minor_units",
+      );
+    throw withCode(
+      APIError.failedPrecondition(plan.problem).withDetails(details),
+      "commerce_refund_as_paid_refused",
+    );
+  }
+  return createRefund(tx, settings, {
+    orderId: o?.id ?? null,
+    invoiceId: inv?.id ?? null,
+    amountMinor,
+    destination: plan.destination,
+    reason: input.reason,
+    note: input.note,
+    requestedBy: "staff",
+    route: "as_paid",
+  });
 }
 
 /**

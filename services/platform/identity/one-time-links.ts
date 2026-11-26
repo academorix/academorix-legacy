@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 /*
@@ -22,13 +22,25 @@ import type { IncomingMessage, ServerResponse } from "node:http";
  * origin. Like the Ops link (`POST /auth/operator-sign-in/link`), the token rides in the page the person
  * opened, never in a log, and the page loads nothing from anywhere.
  *
+ * ACA-2233 (the CTO's second read):
+ *   - the nonce cookie is per link (`nonceCookieFor`: its name carries a hash of the token), so a second emailed
+ *     link opened in another tab never breaks the first tab's button;
+ *   - a magic link a browser asked for works only in THAT browser (one-time-link-browser.ts): a full-browser
+ *     scanner that loads the page and presses the button gets "open it where you asked" and consumes nothing;
+ *   - a magic link that is already spent or out of date, confirmed with no callbackURL, is answered here (Better
+ *     Auth would redirect to the API root, and the app would read that page as data and show the wrong words);
+ *   - a consuming route is matched exactly after the base path, so another plugin's `/x/verify-email` is not one.
+ *
  * Other GET routes that carry a token (invite preview, authority invitation lookup, pay link, share, short
  * links) only READ; they are pinned by `one-time-links.test.ts` (an inventory of every Better Auth GET route).
  */
 
 export type LinkKind = "magic-link" | "email-verification" | "delete-user";
 
-/** Better Auth's consuming GET routes → kind (path suffixes, as `emailRuleFor` matches them). */
+/** Better Auth's base path (`ACADEMORIX_AUTH_SERVER.basePath`, pinned by a test). */
+export const AUTH_BASE_PATH = "/auth";
+
+/** Better Auth's consuming GET routes (relative to the base path) → kind. */
 export const CONSUMING_GET_ROUTES: Readonly<Record<string, LinkKind>> = {
   "/magic-link/verify": "magic-link",
   "/verify-email": "email-verification",
@@ -43,8 +55,17 @@ export const VERIFY_ROUTE: Readonly<Record<LinkKind, string>> = {
 };
 
 export const CONFIRM_ROUTE = "/auth/links/confirm";
+/** The page's nonce cookie: this prefix and a hash of the link's token (`nonceCookieFor`). */
 export const NONCE_COOKIE = "__Host-otl";
 const NONCE_TTL_SECONDS = 15 * 60;
+
+/**
+ * The nonce cookie of ONE link: each link's page has its own, so opening a second emailed link (in another tab, or
+ * after asking again) never replaces the first page's nonce. Sixteen hex characters of the token's SHA-256: enough to
+ * keep links apart, nothing to rebuild the token from.
+ */
+export const nonceCookieFor = (token: string): string =>
+  `${NONCE_COOKIE}-${createHash("sha256").update(token).digest("hex").slice(0, 16)}`;
 const MAX_BODY = 8 * 1024;
 
 /**
@@ -68,10 +89,15 @@ export function canonicalPath(pathname: string): string {
     .toLowerCase();
 }
 
+/**
+ * The kind of a consuming route, matched EXACTLY after the base path on the canonical form (ACA-2233 item 3): a suffix
+ * match would also take another plugin's route that merely ends the same way (`/email-otp/verify-email`).
+ */
 export function consumingKindOf(pathname: string): LinkKind | null {
   const p = canonicalPath(pathname);
-  const route = Object.keys(CONSUMING_GET_ROUTES).find((r) => p.endsWith(r));
-  return route ? CONSUMING_GET_ROUTES[route]! : null;
+  for (const [route, kind] of Object.entries(CONSUMING_GET_ROUTES))
+    if (p === `${AUTH_BASE_PATH}${route}`) return kind;
+  return null;
 }
 
 type Lang = "en" | "ar" | "ru";
@@ -107,7 +133,46 @@ export function langOf(header: string | undefined): Lang {
   return "en";
 }
 
+/** The two answers a confirm can get instead of going on (ACA-2233): another browser, a spent link. */
+export type Notice = "other-browser" | "spent";
+const NOTICES: Record<Notice, Record<Lang, { title: string; note: string }>> = {
+  "other-browser": {
+    en: {
+      title: "Open this link where you asked for it",
+      note: "This sign-in link works only in the browser where it was requested. Open it there; if the email has a code, you can type it in that tab instead. Nothing has happened here.",
+    },
+    ar: {
+      title: "افتح هذا الرابط حيث طلبته",
+      note: "يعمل رابط تسجيل الدخول هذا فقط في المتصفح الذي طُلب منه. افتحه هناك، وإذا احتوى البريد على رمز فيمكنك كتابته في تلك النافذة بدلًا من ذلك. لم يحدث شيء هنا.",
+    },
+    ru: {
+      title: "Откройте ссылку там, где вы её запросили",
+      note: "Эта ссылка для входа работает только в браузере, в котором её запросили. Откройте её там; если в письме есть код, его можно ввести в той вкладке. Здесь ничего не произошло.",
+    },
+  },
+  spent: {
+    en: {
+      title: "This link can't be used again",
+      note: "It has already been used or has expired. Ask for a new sign-in link.",
+    },
+    ar: {
+      title: "لا يمكن استخدام هذا الرابط مرة أخرى",
+      note: "استُخدم هذا الرابط من قبل أو انتهت صلاحيته. اطلب رابط تسجيل دخول جديدًا.",
+    },
+    ru: {
+      title: "Эту ссылку нельзя использовать снова",
+      note: "Она уже использована или срок её действия истёк. Запросите новую ссылку для входа.",
+    },
+  },
+};
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/** A notice page in the confirmation page's look: a title and a note, no button. */
+export function noticeHtml(notice: Notice, lang: Lang): string {
+  const w = NOTICES[notice][lang];
+  return pageHtml(lang, w.title, `<p>${esc(w.note)}</p>`);
+}
 
 /** The confirmation page. Self-contained: no script, no external resource, system fonts, light and dark. */
 export function interstitialHtml(input: {
@@ -118,15 +183,30 @@ export function interstitialHtml(input: {
   lang: Lang;
 }): string {
   const w = WORDS[input.kind][input.lang];
-  const dir = input.lang === "ar" ? "rtl" : "ltr";
+  return pageHtml(
+    input.lang,
+    w.title,
+    `<p>${esc(NOTE[input.lang])}</p>
+<form method="post" action="${CONFIRM_ROUTE}">
+<input type="hidden" name="kind" value="${input.kind}">
+<input type="hidden" name="token" value="${esc(input.token)}">
+<input type="hidden" name="callbackURL" value="${esc(input.callbackURL)}">
+<input type="hidden" name="nonce" value="${esc(input.nonce)}">
+<button type="submit">${esc(w.button)}</button>
+</form>`,
+  );
+}
+
+function pageHtml(lang: Lang, title: string, body: string): string {
+  const dir = lang === "ar" ? "rtl" : "ltr";
   return `<!doctype html>
-<html lang="${input.lang}" dir="${dir}">
+<html lang="${lang}" dir="${dir}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>${esc(w.title)}</title>
+<title>${esc(title)}</title>
 <style>
 :root{color-scheme:light dark;--bg:#fff;--fg:#14171a;--muted:#5b6670;--accent:#c8ff3d;--on:#14171a}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1113;--fg:#f2f4f5;--muted:#a3adb5}}
@@ -140,15 +220,8 @@ button:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 </head>
 <body>
 <main>
-<h1>${esc(w.title)}</h1>
-<p>${esc(NOTE[input.lang])}</p>
-<form method="post" action="${CONFIRM_ROUTE}">
-<input type="hidden" name="kind" value="${input.kind}">
-<input type="hidden" name="token" value="${esc(input.token)}">
-<input type="hidden" name="callbackURL" value="${esc(input.callbackURL)}">
-<input type="hidden" name="nonce" value="${esc(input.nonce)}">
-<button type="submit">${esc(w.button)}</button>
-</form>
+<h1>${esc(title)}</h1>
+${body}
 </main>
 </body>
 </html>`;
@@ -239,20 +312,63 @@ const json = (resp: ServerResponse, status: number, body: unknown) => {
 /**
  * Turn the request into another one in place. Encore's raw request (`encore.dev/api/node_http.ts` RawRequest)
  * exposes `method` and `headers` as getters with no setter, so assigning them throws (a 500 on every confirm).
- * Own properties shadow those getters for everything that reads the request afterwards (the checks in api.ts,
- * Better Auth's node handler, and RawRequest's own `rawHeaders` / `headersDistinct`, which read `this.headers`).
+ * Own properties shadow those getters for everything that reads the request afterwards (the checks in api.ts and
+ * Better Auth's node handler).
+ *
+ * The derived views are replaced too (ACA-2233 item 5): RawRequest CACHES `rawHeaders` and `headersDistinct` in
+ * `_rawHeaders` / `_headersDistinct` the first time they are read, so anything that read them before this point would
+ * keep seeing the old set (with `Origin`); a plain Node request keeps `rawHeaders` as data. Own `rawHeaders` and
+ * `headersDistinct` built from the new headers shadow both, whatever was read before.
  */
 export function replaceRequest(
   req: IncomingMessage,
   next: { method: string; url: string; headers: IncomingMessage["headers"] },
 ): void {
-  for (const [key, value] of Object.entries(next))
+  const entries = Object.entries(next.headers).filter(([, v]) => v !== undefined) as [
+    string,
+    string | string[],
+  ][];
+  const rawHeaders = entries.flatMap(([k, v]) =>
+    Array.isArray(v) ? v.flatMap((x) => [k, x]) : [k, String(v)],
+  );
+  const headersDistinct = Object.fromEntries(
+    entries.map(([k, v]) => [k, Array.isArray(v) ? [...v] : [String(v)]]),
+  );
+  for (const [key, value] of Object.entries({ ...next, rawHeaders, headersDistinct }))
     Object.defineProperty(req, key, {
       value,
       writable: true,
       configurable: true,
       enumerable: true,
     });
+}
+
+/** Where a confirm for a magic link comes from (one-time-link-browser.ts). */
+export type LinkBrowser = "unbound" | "this" | "other";
+
+/** What the guard asks the store about a magic link (one-time-link-browser.ts `linkChecks`; stubs in unit tests). */
+export interface LinkChecks {
+  /** "unbound" when no browser asked for the link, "this" when the request carries that browser's cookie, else "other". */
+  browserOf(token: string, cookieHeader: string | undefined): Promise<LinkBrowser>;
+  /** Whether the link is still unused and in date. */
+  isLive(token: string): Promise<boolean>;
+}
+
+/** A refusal: a page for the browser form, JSON for the app. */
+function refuse(
+  resp: ServerResponse,
+  input: ConfirmInput,
+  status: number,
+  notice: Notice,
+  lang: Lang,
+  body: { code: string; message: string },
+): true {
+  if (input.nonce === null) json(resp, status, body);
+  else {
+    resp.writeHead(status, PAGE_HEADERS);
+    resp.end(noticeHtml(notice, lang));
+  }
+  return true;
 }
 
 /**
@@ -262,7 +378,7 @@ export function replaceRequest(
 export async function handleOneTimeLink(
   req: IncomingMessage,
   resp: ServerResponse,
-  opts: { isTrustedOrigin: (origin: string) => boolean },
+  opts: { isTrustedOrigin: (origin: string) => boolean; links: LinkChecks },
 ): Promise<boolean> {
   const url = new URL(req.url ?? "", "http://x");
   const method = (req.method ?? "GET").toUpperCase();
@@ -295,7 +411,7 @@ export async function handleOneTimeLink(
       return true;
     }
     if (input.nonce !== null) {
-      const held = cookieOf(req.headers.cookie, NONCE_COOKIE);
+      const held = cookieOf(req.headers.cookie, nonceCookieFor(input.token));
       if (!held || !input.nonce || !equalStrings(held, input.nonce)) {
         json(resp, 403, {
           code: "permission_denied",
@@ -303,6 +419,22 @@ export async function handleOneTimeLink(
         });
         return true;
       }
+    }
+    if (input.kind === "magic-link") {
+      const lang = langOf([req.headers["accept-language"]].flat()[0]);
+      // ACA-2233 item 1: a link a browser asked for is confirmed only by that browser (one-time-link-browser.ts).
+      if ((await opts.links.browserOf(input.token, req.headers.cookie)) === "other")
+        return refuse(resp, input, 403, "other-browser", lang, {
+          code: "permission_denied",
+          message: "this link works only in the browser where it was requested",
+        });
+      // ACA-2233 item 6: with no callbackURL Better Auth answers a spent link with a redirect to the API root, which
+      // the app would read as data ("unauthenticated", wrong words). Answer it here, in Better Auth's own code.
+      if (!input.callbackURL && !(await opts.links.isLive(input.token)))
+        return refuse(resp, input, 400, "spent", lang, {
+          code: "INVALID_TOKEN",
+          message: "this link has already been used or has expired: ask for a new one",
+        });
     }
     // Hand the original verify request to Better Auth: the response, cookies and bearer are its own.
     // Replayed as the top-level GET the emailed link was: no body headers, and no Origin or Referer (a link
@@ -329,7 +461,7 @@ export async function handleOneTimeLink(
     const nonce = randomBytes(24).toString("base64url");
     resp.writeHead(200, {
       ...PAGE_HEADERS,
-      "set-cookie": `${NONCE_COOKIE}=${nonce}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${NONCE_TTL_SECONDS}`,
+      "set-cookie": `${nonceCookieFor(token)}=${nonce}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${NONCE_TTL_SECONDS}`,
     });
     if (method === "HEAD") resp.end();
     else

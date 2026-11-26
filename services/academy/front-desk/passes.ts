@@ -372,26 +372,26 @@ export const redeemDayPass = api(
           const day = await deskDay();
           const orm = await getOrm();
           const { p, venue } = await withTenant(orm, a, async (em) => {
-            const p = await em.findOne(PassRow, { id: req.passId as never });
-            if (!p) throw coded.notFound("front_desk_pass_not_found", "pass not found");
-            const venue = await em.findOne(VenueRow, { id: p.venueId as never });
+            const passRow = await em.findOne(PassRow, { id: req.passId as never });
+            if (!passRow) throw coded.notFound("front_desk_pass_not_found", "pass not found");
+            const venueRow = await em.findOne(VenueRow, { id: passRow.venueId as never });
             if (
-              !venue ||
+              !venueRow ||
               !(
-                can(a, "reception.use", venue.branchPath) ||
-                can(a, "visitors.manage", venue.branchPath)
+                can(a, "reception.use", venueRow.branchPath) ||
+                can(a, "visitors.manage", venueRow.branchPath)
               )
             )
               throw coded.notFound("front_desk_pass_not_found", "pass not found");
             const why = checkDayPassUse(
-              { status: p.status as "valid", validOn: p.validOn },
+              { status: passRow.status as "valid", validOn: passRow.validOn },
               day.today,
             );
             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
-            p.status = "used";
-            p.usedAt = new Date();
+            passRow.status = "used";
+            passRow.usedAt = new Date();
             await em.flush();
-            return { p, venue };
+            return { p: passRow, venue: venueRow };
           });
           await recordAudit(a, a.tenantID, {
             action: "day_pass.redeemed",

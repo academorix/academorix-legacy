@@ -3,10 +3,11 @@ import { useCommunityHome, useSetReaction } from "@academorix/api/react";
 import type { CommunityReactionSummary } from "@academorix/domain";
 import { COMMUNITY_QUICK_REACTIONS } from "@academorix/domain";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { expandAudiencePaths } from "@/lib/audience-paths";
 import { playCommunitySound } from "@/lib/community-sound";
 import * as Haptics from "@/lib/haptics";
@@ -84,8 +85,7 @@ export function useReact() {
       set
         .mutateAsync({ targetType, targetId, emoji: mine === emoji ? null : emoji })
         .catch((e: unknown) => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({ variant: "danger", label: errorText(t, e) });
+          toastFailure(toast, t("mobile.feedback.wentWrong"), e);
         });
     },
     [set, t, toast],
@@ -101,4 +101,4 @@ export const targetOfPost = (p: Pick<CommunityPostView, "kind">) =>
  * `QueryState` takes a `UseQueryResult`; an infinite query has the same loading / error / refetch
  * surface it reads (`data`, `isError`, `error`, `fetchStatus`, `refetch`), so it is passed as one.
  */
-export const asQuery = <T>(q: unknown) => q as import("@tanstack/react-query").UseQueryResult<T>;
+export const asQuery = <T>(q: unknown) => q as UseQueryResult<T>;

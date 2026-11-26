@@ -24,13 +24,16 @@ tags: [journey, coach, offline, android]
     timeout: 30000
 - takeScreenshot: offline-01-today
 - scrollUntilVisible:
-    element: "Take attendance for .*"
+    element:
+      id: "today.takeAttendance.*"
     direction: DOWN
     timeout: 30000
     label: "No register open for Lina today (seed expectation)"
-- tapOn: "Take attendance for .*"
+- tapOn:
+    id: "today.takeAttendance.*"
 - extendedWaitUntil:
-    visible: "Mark all present"
+    visible:
+      id: "attendance.markAllPresent"
     timeout: 20000
 - takeScreenshot: offline-02-register
 # Manual steps for offline testing on Android:

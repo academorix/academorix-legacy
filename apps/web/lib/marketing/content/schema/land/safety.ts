@@ -64,6 +64,8 @@ export interface SafetyRowSection extends SectionBase {
   title: string;
   points: SafetyPoint[];
   shot: ProductShot;
+  /** The same screen composed for a phone (one column), drawn instead of `shot` below 768 px. */
+  phoneShot?: ProductShot;
   /** How wide the screen is drawn on desktop, in px (the board's width); it narrows with its column. */
   shotWidth?: number;
   /** The element lifted in front of a zoomed phone. */

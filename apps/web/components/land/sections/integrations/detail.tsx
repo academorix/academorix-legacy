@@ -4,15 +4,24 @@
  * and three providers to look at next. Who the provider is (name, category, status, mark) comes
  * from the catalogue; the words from the page document.
  */
-import { ArrowLeft, ArrowRight, CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CircleCheck,
+  Clock,
+  ShieldCheck,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { notFound } from "next/navigation";
 
 import type {
   IntegrationAlikeSection,
   IntegrationBodySection,
+  IntegrationGalleryCard,
   IntegrationHeroSection,
+  IntegrationPreview,
 } from "@/lib/marketing/content";
 
 import { Checks, More } from "../../kit/base";
@@ -24,8 +33,9 @@ import {
   EntryStatus,
   MarkedHeading,
   ProviderCell,
+  SlashLabel,
   categoryName,
-  entryWords,
+  fill,
   variantFor,
   wordsOf,
 } from "./parts";
@@ -125,10 +135,23 @@ export function IntegrationHero({ section, doc, site }: SectionProps<Integration
               </div>
               {scene.log ? <SyncLog entry={entry} log={scene.log} words={words} /> : null}
             </div>
-          ) : (
-            <ProviderStage entry={entry} words={words} />
-          )}
+          ) : section.preview ? (
+            <ConnectorPreview entry={entry} preview={section.preview} words={words} />
+          ) : null}
         </div>
+        {section.gallery?.items.length ? (
+          <div className="dt-gal">
+            <SlashLabel>{section.gallery.label}</SlashLabel>
+            <ul className="dt-gal-row">
+              {section.gallery.items.map((c) => (
+                <li key={c.label}>
+                  <SampleCard card={c} />
+                  <p>{c.caption}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -173,38 +196,114 @@ function SyncLog({
   );
 }
 
-/** Without a scene: the provider's card, large, in the pale tray. */
-function ProviderStage({
+/**
+ * Without a board scene: the provider's own Connectors page in the console (the look of the
+ * captured `connector-footbar` screen), drawn from the page document's words.
+ */
+function ConnectorPreview({
   entry,
+  preview,
   words,
 }: {
   entry: IntegrationEntry;
+  preview: IntegrationPreview;
   words: ReturnType<typeof wordsOf>;
 }) {
-  const w = entryWords(words, entry.slug);
+  const live = entry.status === "live";
   return (
-    <div className="ig-scene dt-stage">
-      <div className="dt-stage-card">
-        <span className="ig-cell-h">
-          {entry.mark ? <ProviderTile entry={entry} size="lg" /> : null}
-          <span className="min-w-0">
+    <div className="ig-scene dt-pv-tray">
+      <div aria-label={fill(preview.label, { name: entry.name })} className="dt-pv" role="img">
+        <span className="dt-pv-bar">
+          {preview.crumb} · {categoryName(words, entry.category)}
+        </span>
+        <div className="dt-pv-body">
+          <span className="dt-pv-h">
+            {entry.mark ? <ProviderTile entry={entry} size="sm" /> : null}
             <b>{entry.name}</b>
-            <small>{categoryName(words, entry.category)}</small>
+            <span className={cn("ld-st", live ? "ok" : "coming")}>
+              {live ? <CircleCheck aria-hidden="true" /> : <Clock aria-hidden="true" />}
+              {preview.state}
+            </span>
           </span>
+          <div className={cn("dt-pv-cards", preview.cards.length < 2 && "one")}>
+            {preview.cards.map((c) => (
+              <div key={c.title} className="dt-pv-card">
+                <b>{c.title}</b>
+                <ul>
+                  {c.items.map((i) => (
+                    <li key={i}>
+                      <CircleCheck aria-hidden="true" />
+                      {i}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          {preview.foot ? (
+            <div className="dt-pv-card">
+              <b>{preview.foot.title}</b>
+              <dl>
+                {preview.foot.rows.map((r) => (
+                  <div key={r.label}>
+                    <dt>{r.label}</dt>
+                    <dd>{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          ) : null}
+          {preview.note ? <p className="dt-pv-note">{preview.note}</p> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CHIP_ICON = { ok: CircleCheck, wait: Clock, warn: TriangleExclamation } as const;
+const CHIP_TONE = { ok: "ok", wait: "new", warn: "warn" } as const;
+
+/** One small sample screen of the row under the header. */
+function SampleCard({ card }: { card: IntegrationGalleryCard }) {
+  const Icon = card.chip ? CHIP_ICON[card.chip.tone] : null;
+  return (
+    <div className="dt-gal-tray">
+      <div aria-label={card.label} className="dt-gal-card" role="img">
+        <span className="dt-gal-h">
+          <span className="min-w-0">
+            <b>{card.head}</b>
+            {card.sub ? <small>{card.sub}</small> : null}
+          </span>
+          {card.chip && Icon ? (
+            <span className={cn("ld-st", CHIP_TONE[card.chip.tone])}>
+              <Icon aria-hidden="true" />
+              {card.chip.label}
+            </span>
+          ) : null}
         </span>
-        <p>{w.blurb}</p>
-        <span className="ig-cell-f">
-          <EntryStatus entry={entry} words={words} />
-          <small>{w.price}</small>
-        </span>
+        {card.amount ? <span className="dt-gal-amt tabular-nums">{card.amount}</span> : null}
+        {card.rows?.map((r) => (
+          <span key={r.label} className="dt-gal-ln">
+            <span>{r.label}</span>
+            <b className="tabular-nums">{r.value}</b>
+          </span>
+        ))}
+        {card.note ? <small className="dt-gal-note">{card.note}</small> : null}
+        {card.buttons?.map((b, i) => (
+          <span key={b} className={cn("dt-gal-btn", i === 0 && "solid")}>
+            {b}
+          </span>
+        ))}
       </div>
     </div>
   );
 }
 
 /** `integrationBody` — the reading column and the facts panel. */
-export function IntegrationBody({ section, site }: SectionProps<IntegrationBodySection>) {
+export function IntegrationBody({ section, doc, site }: SectionProps<IntegrationBodySection>) {
   const id = section.anchor ?? section._key;
+  const words = wordsOf(doc);
+  const entry = section.provider ? (integrationBySlug(section.provider) ?? null) : null;
   const actions = [section.side.primary, section.side.secondary].filter(
     (a): a is NonNullable<typeof a> => Boolean(a),
   );
@@ -221,7 +320,14 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
           {section.does ? (
             <>
               <h3>{section.does.title}</h3>
-              <Checks items={section.does.items} />
+              <ul className="dt-does">
+                {section.does.items.map((d) => (
+                  <li key={d}>
+                    <CircleCheck aria-hidden="true" />
+                    {d}
+                  </li>
+                ))}
+              </ul>
             </>
           ) : null}
           {section.sync ? (
@@ -252,10 +358,13 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
             </>
           ) : null}
           {section.never ? (
-            <>
-              <h3>{section.never.title}</h3>
+            <div className="dt-sees">
+              <h3>
+                <ShieldCheck aria-hidden="true" />
+                {section.never.title}
+              </h3>
               <Checks items={section.never.items} />
-            </>
+            </div>
           ) : null}
           {section.shot ? (
             <Shot
@@ -281,6 +390,22 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
               </ol>
             </>
           ) : null}
+          {section.pricing ? (
+            <>
+              <h3>{section.pricing.title}</h3>
+              <p className="m">{section.pricing.lede}</p>
+              <ul className="dt-plans">
+                {section.pricing.plans.map((p) => (
+                  <li key={p.label}>
+                    <small>{p.label}</small>
+                    <b className="tabular-nums">{p.value}</b>
+                    <span>{p.body}</span>
+                  </li>
+                ))}
+              </ul>
+              {section.pricing.note ? <p className="dt-fine">{section.pricing.note}</p> : null}
+            </>
+          ) : null}
           {section.faq ? (
             <>
               <h3>{section.faq.title}</h3>
@@ -296,6 +421,33 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
           ) : null}
         </div>
         <aside aria-label={section.side.label} className="dt-side">
+          {entry ? (
+            <div className="dt-sum">
+              <span className="dt-sum-h">
+                {entry.mark ? <ProviderTile entry={entry} size="sm" /> : null}
+                <span className="min-w-0">
+                  <b>{entry.name}</b>
+                  <small>{words?.by}</small>
+                </span>
+              </span>
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <EntryStatus entry={entry} words={words} />
+                {section.side.price ? <b className="dt-sum-p">{section.side.price}</b> : null}
+              </span>
+            </div>
+          ) : null}
+          {actions.map((a) => (
+            // The hero holds the page's lime action; the side panel's are flat secondary buttons.
+            <Cta key={a.href + a.label} block href={a.href} variant="secondary">
+              {a.label}
+            </Cta>
+          ))}
+          {section.side.link ? (
+            <More className="self-center" href={section.side.link.href}>
+              {section.side.link.label}
+            </More>
+          ) : null}
+          <hr className="dt-rule" />
           <dl className="dt-facts">
             {section.side.facts.map((f) => (
               <div key={f.label}>
@@ -304,13 +456,6 @@ export function IntegrationBody({ section, site }: SectionProps<IntegrationBodyS
               </div>
             ))}
           </dl>
-          <hr className="dt-rule" />
-          {actions.map((a) => (
-            // The hero holds the page's lime action; the side panel's are outline buttons.
-            <Cta key={a.href + a.label} block href={a.href} variant="outline">
-              {a.label}
-            </Cta>
-          ))}
         </aside>
       </div>
     </section>

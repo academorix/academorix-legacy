@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button } from "@heroui/react";
 
 import { Actions, Cta } from "@/components/land/kit/cta";
 import { FlowHero } from "@/components/land/sections/flows/flow-hero";
@@ -48,24 +48,14 @@ export function ErrorPage({ reset }: { reset: () => void }) {
       titleId="error-heading"
     >
       <Actions>
-        <button
-          className={String(
-            cn(
-              buttonVariants({ variant: "primary", size: "lg" }),
-              "h-12 rounded-(--radius) px-5 text-base whitespace-nowrap shadow-[0_0_0_1.5px_var(--keyline)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-            ) ?? "",
-          )}
-          data-volt=""
-          onClick={reset}
-          type="button"
-        >
+        <Button data-volt="" size="lg" variant="primary" onPress={reset}>
           {copy.retry}
-        </button>
+        </Button>
         <Cta
           href={localePath(settings.notFound.primary.href, locale)}
           size="lg"
           track="error.home"
-          variant="outline"
+          variant="secondary"
         >
           {settings.notFound.primary.label}
         </Cta>

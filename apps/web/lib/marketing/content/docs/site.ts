@@ -50,6 +50,12 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   },
   preferences: {
     languageLabel: "Language",
+    languageCurrent: "Language: {language}",
+    languageSearch: "Search languages",
+    languageNoMatches: "No matches",
+    languageSuggested: "Suggested",
+    languageAll: "All languages",
+    languageSelected: "selected",
     currencyLabel: "Currency",
     currencies: [
       { id: "USD", label: "US dollar" },
@@ -500,6 +506,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       module: "Module",
       sample: "Sample",
       new: "New",
+      review: "In review",
     },
     roles: {
       owner: "Owners",

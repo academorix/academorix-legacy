@@ -69,7 +69,7 @@ export class BedrockAccessStack extends Stack {
       ],
     });
 
-    new CfnOutput(this, "BedrockUserName", { value: user.userName });
-    new CfnOutput(this, "BedrockPolicyArn", { value: policy.managedPolicyArn });
+    void new CfnOutput(this, "BedrockUserName", { value: user.userName });
+    void new CfnOutput(this, "BedrockPolicyArn", { value: policy.managedPolicyArn });
   }
 }

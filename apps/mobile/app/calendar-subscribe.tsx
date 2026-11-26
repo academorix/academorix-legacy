@@ -5,16 +5,24 @@ import {
   useRevokeCalendarFeed,
 } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
-import { Button } from "heroui-native";
-import { CalendarCheck, Check, Share2 } from "lucide-react-native";
+import { toastFailure } from "@/components/commerce/feedback";
+import { Button, Radio } from "heroui-native";
+import { RadioButtonGroup } from "heroui-native-pro";
+import { CalendarX, Share2 } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { Linking, ScrollView, Share, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { ExternalLink } from "@/components/ui/external-mark";
 import { Icon } from "@/components/ui/icon";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, usePullRefresh } from "@/components/ui/screen";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { Empty } from "@/components/ui/empty";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 
 /**
@@ -32,6 +40,7 @@ export default function CalendarSubscribe() {
   const create = useCreateCalendarFeed();
   const revoke = useRevokeCalendarFeed();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [choice, setChoice] = useState<string | null>(null);
   const [created, setCreated] = useState<CalendarFeedCreated | null>(null);
   const key = (o: FeedOwnerOption) => JSON.stringify(o.owner);
@@ -42,11 +51,17 @@ export default function CalendarSubscribe() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCreated(res);
     } catch (e) {
-      toast.show({
-        variant: "danger",
-        label: t("mobile.calendar.createFailed"),
-        description: e instanceof Error ? e.message : undefined,
-      });
+      toastFailure(toast, t("mobile.calendar.createFailed"), e);
+    }
+  };
+
+  const unlink = async (feedId: string) => {
+    try {
+      await revoke.mutateAsync({ feedId });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label: t("mobile.calendar.revoked") });
+    } catch (e) {
+      toastFailure(toast, t("mobile.calendar.revokeFailed"), e);
     }
   };
 
@@ -56,29 +71,36 @@ export default function CalendarSubscribe() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >
-      <View className="gap-1">
+      <ToneGlow testID="calendar.glow" height={220} />
+      <Rise index={0} className="gap-1">
         <Title>{t("mobile.header.subscribeCalendar")}</Title>
         <Text className="font-body text-sm text-muted">{t("mobile.calendar.intro")}</Text>
-      </View>
+      </Rise>
 
-      <QueryState query={feeds}>
+      <QueryState query={feeds} title={t("mobile.queryState.title.calendarFeeds")}>
         {(data) =>
           created ? (
-            <View className="gap-4">
-              <View className="flex-row items-center gap-2">
-                <Icon as={CalendarCheck} size={20} color="success" />
+            <Rise index={1} className="gap-4" testID="calendar.created">
+              <View className="flex-row items-center gap-3">
+                <SuccessTick
+                  size={48}
+                  label={t("mobile.calendar.ready", { label: created.feed.label })}
+                />
                 <Text className="flex-1 font-body-semibold text-base text-foreground">
                   {t("mobile.calendar.ready", { label: created.feed.label })}
                 </Text>
               </View>
               <Text className="font-body text-sm text-muted">{t("mobile.calendar.shareNow")}</Text>
               <Button
+                testID="calendar.open"
+                className="min-h-11"
                 accessibilityLabel={t("mobile.calendar.openA11y")}
                 onPress={() =>
-                  void Linking.openURL(created.webcalUrl).catch(() => {
-                    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                    toast.show({ variant: "danger", label: t("mobile.calendar.openFailed") });
-                  })
+                  void Linking.openURL(created.webcalUrl).catch((e: unknown) =>
+                    toastFailure(toast, t("mobile.calendar.openFailed"), e, {
+                      fallback: t("mobile.feedback.wentWrong"),
+                    }),
+                  )
                 }
               >
                 <Button.Label className="font-body-semibold">
@@ -87,6 +109,8 @@ export default function CalendarSubscribe() {
               </Button>
               <Button
                 variant="secondary"
+                testID="calendar.share"
+                className="min-h-11"
                 accessibilityLabel={t("mobile.calendar.shareA11y")}
                 onPress={() => void Share.share({ message: created.url, url: created.url })}
               >
@@ -95,59 +119,64 @@ export default function CalendarSubscribe() {
                   {t("mobile.calendar.share")}
                 </Button.Label>
               </Button>
-              <Button variant="ghost" onPress={() => void Linking.openURL(created.googleUrl)}>
-                <Button.Label className="font-body-semibold">
-                  {t("mobile.calendar.google")}
-                </Button.Label>
-              </Button>
-            </View>
+              <ExternalLink
+                testID="calendar.google"
+                label={t("mobile.calendar.google")}
+                url={created.googleUrl}
+              />
+            </Rise>
           ) : (
-            <View className="gap-4">
+            <Rise index={1} className="gap-4">
               <Eyebrow accessibilityRole="header">{t("mobile.calendar.which")}</Eyebrow>
-              <View className="gap-2" accessibilityRole="radiogroup">
-                {data.options.map((o, i) => {
-                  const selected = (choice ?? key(data.options[0]!)) === key(o);
-                  return (
-                    <Pressable
-                      key={key(o)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: selected }}
-                      accessibilityLabel={
-                        o.feedId
-                          ? t("mobile.calendar.optionSubscribedA11y", { label: o.label })
-                          : o.label
-                      }
-                      onPress={() => {
-                        void Haptics.selectionAsync();
-                        setChoice(key(o));
-                      }}
-                      className={`flex-row items-center gap-3 rounded-md border px-3 py-3 ${selected ? "border-foreground bg-surface" : "border-border bg-surface"}`}
-                    >
-                      <View
-                        className={`size-5 items-center justify-center rounded-full border ${selected ? "border-foreground bg-foreground" : "border-border"}`}
-                      >
-                        {selected ? <Icon as={Check} size={12} color="background" /> : null}
-                      </View>
-                      <View className="flex-1">
-                        <Text className="font-body-semibold text-sm text-foreground">
-                          {o.label}
+              {data.options.length === 0 ? (
+                <Empty
+                  compact
+                  testID="calendar.noOptions"
+                  icon={CalendarX}
+                  title={t("mobile.studio.state.calendarNoOptionsTitle")}
+                  description={t("mobile.studio.state.calendarNoOptionsBody")}
+                />
+              ) : null}
+              <RadioButtonGroup
+                className="gap-2"
+                value={choice ?? (data.options[0] ? key(data.options[0]) : undefined)}
+                onValueChange={(v: string) => {
+                  void Haptics.selectionAsync();
+                  setChoice(v);
+                }}
+              >
+                {data.options.map((o, i) => (
+                  <RadioButtonGroup.Item
+                    key={key(o)}
+                    testID={`calendar.option.${i}`}
+                    value={key(o)}
+                    accessibilityLabel={
+                      o.feedId
+                        ? t("mobile.calendar.optionSubscribedA11y", { label: o.label })
+                        : o.label
+                    }
+                    className="min-h-14 px-3 py-3"
+                  >
+                    <RadioButtonGroup.ItemContent className="flex-1">
+                      <Text className="font-body-semibold text-sm text-foreground">{o.label}</Text>
+                      {o.feedId ? (
+                        <Text className="font-body text-xs text-muted">
+                          {t("mobile.calendar.subscribed")}
                         </Text>
-                        {o.feedId ? (
-                          <Text className="font-body text-xs text-muted">
-                            {t("mobile.calendar.subscribed")}
-                          </Text>
-                        ) : i === 0 ? (
-                          <Text className="font-body text-xs text-muted">
-                            {t("mobile.calendar.recommended")}
-                          </Text>
-                        ) : null}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                      ) : i === 0 ? (
+                        <Text className="font-body text-xs text-muted">
+                          {t("mobile.calendar.recommended")}
+                        </Text>
+                      ) : null}
+                    </RadioButtonGroup.ItemContent>
+                    <Radio />
+                  </RadioButtonGroup.Item>
+                ))}
+              </RadioButtonGroup>
               <Button
-                isDisabled={create.isPending || data.options.length === 0}
+                testID="calendar.create"
+                className="min-h-11"
+                isDisabled={create.isPending || data.options.length === 0 || !online}
                 onPress={() => {
                   const opt = data.options.find((o) => key(o) === choice) ?? data.options[0];
                   if (opt) void make(opt);
@@ -158,6 +187,11 @@ export default function CalendarSubscribe() {
                   {t("mobile.calendar.create")}
                 </Button.Label>
               </Button>
+              {!online ? (
+                <Text testID="calendar.offline" className="font-body text-sm text-muted">
+                  {t("mobile.offline.needsConnection")}
+                </Text>
+              ) : null}
               <Text className="font-body text-xs text-muted">{t("mobile.calendar.privacy")}</Text>
 
               {data.feeds.some((f) => f.active) ? (
@@ -187,19 +221,15 @@ export default function CalendarSubscribe() {
                         <Button
                           size="sm"
                           variant="danger-soft"
+                          testID={`calendar.revoke.${f.id}`}
                           accessibilityLabel={t("mobile.calendar.revokeA11y", { label: f.label })}
-                          onPress={() =>
-                            void revoke.mutateAsync({ feedId: f.id }).then(() => {
-                              void Haptics.notificationAsync(
-                                Haptics.NotificationFeedbackType.Success,
-                              );
-                              toast.show({
-                                variant: "success",
-                                label: t("mobile.calendar.revoked"),
-                              });
-                            })
-                          }
+                          className="min-h-11"
+                          isDisabled={revoke.isPending || !online}
+                          onPress={() => void unlink(f.id)}
                         >
+                          {revoke.isPending && revoke.variables?.feedId === f.id ? (
+                            <ButtonSpinner />
+                          ) : null}
                           <Button.Label className="font-body-semibold">
                             {t("mobile.calendar.revoke")}
                           </Button.Label>
@@ -208,7 +238,7 @@ export default function CalendarSubscribe() {
                     ))}
                 </View>
               ) : null}
-            </View>
+            </Rise>
           )
         }
       </QueryState>

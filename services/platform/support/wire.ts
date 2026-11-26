@@ -43,6 +43,29 @@ export interface SupportActivityEntryWire {
   redacted: boolean;
 }
 
+/** One request support served in an academy (the Ops workbench's request log, ACA-2445). */
+export interface OperatorRequestLogEntryWire {
+  id: string;
+  at: string;
+  /** Null while the request is still running (or it never finished). */
+  endedAt: string | null;
+  method: string;
+  service: string;
+  /** The route without its query; a special-category route shows only its service. */
+  route: string;
+  /** `ok`, `error:<code>`, `refused:financial`; null when unfinished. */
+  outcome: string | null;
+  redacted: boolean;
+  sessionId: string;
+  grantId: string;
+}
+
+export interface OperatorRequestLogWire {
+  /** Newest first. */
+  entries: OperatorRequestLogEntryWire[];
+  nextCursor: string | null;
+}
+
 export interface SupportActivityWire {
   grant: SupportGrantWire;
   sessions: {
@@ -307,8 +330,9 @@ export interface HelpArticleWire {
 export interface HelpWire {
   route: string;
   articles: HelpArticleWire[];
+  /** The Help Centre; "" while `support.helpCentre.url` is unset (ACA-2124): show no link. */
   helpCentreUrl: string;
-  /** Help Centre search, shown when `articles` is empty (criterion 6.6). */
+  /** Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above. */
   searchUrl: string;
 }
 

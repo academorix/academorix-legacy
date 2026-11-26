@@ -392,6 +392,24 @@ describe("TenantProvider + hooks", () => {
     expect(first("ar", ownerAtAce)).toBe("<span>كل squads|Squad</span>");
   });
 
+  it("useScopeLabel names a level in the reader's language, the tenant's rename winning (ACA-2154)", () => {
+    function Probe() {
+      const label = useScopeLabel();
+      return <span>{`${label("region", { plural: true })}|${label("team")}`}</span>;
+    }
+    const first = (locale: "en" | "ar" | "ru", snapshot: TenancySnapshot) =>
+      render(
+        <I18nProvider catalogs={ACADEMORIX_CATALOGS} locale={locale} locales={ACADEMORIX_LOCALES}>
+          <TenantProvider scopeTypes={ACADEMORIX_SCOPE_TYPES} snapshot={snapshot}>
+            <Probe />
+          </TenantProvider>
+        </I18nProvider>,
+      );
+    expect(first("en", ownerAtElite)).toBe("<span>Regions|Team</span>");
+    expect(first("ar", ownerAtElite)).toBe("<span>مناطق|فريق</span>");
+    expect(first("ar", ownerAtAce)).toBe("<span>مناطق|Squad</span>");
+  });
+
   it("useActiveScope still throws outside a TenantProvider", () => {
     function Probe() {
       useActiveScope();

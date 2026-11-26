@@ -3,10 +3,12 @@ import { formatMoney } from "@academorix/domain";
 import { Text, View } from "react-native";
 
 import { MEMBERSHIP } from "@/components/status";
-import { Avatar } from "@/components/ui/avatar";
 import { Pill } from "@/components/ui/pill";
-import { Card } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { shortDate } from "@/lib/format";
+import { programmeOf } from "@/lib/programme";
+import { primarySportKey } from "@/lib/sport-theme";
 
 import { MembershipActions } from "./membership-actions";
 import { PayerNote } from "./payer-note";
@@ -20,35 +22,39 @@ const CADENCE = {
   annual: "mobile.family.membershipCard.perYear",
 } as const;
 
-/** One child's membership (D4: one per child). Payer gets "Manage"; other guardians read only (D5). */
+/**
+ * One child's membership (D4: one per child). The card belongs to the child, so it wears their
+ * programme stripe and drawn face. The plan price is integer money through `formatMoney`, never
+ * animated. Payer gets "Manage"; other guardians read only (D5).
+ */
 export function MembershipCard({ child }: { child: ChildSummary }) {
   const { t } = useI18n();
-  const { athlete, membership: m, isPayer } = child;
+  const { athlete, membership: m, isPayer, enrollments } = child;
+  const sportKey = primarySportKey(enrollments);
   return (
-    <Card className="gap-3">
-      <View className="flex-row items-center gap-3">
-        <Avatar
-          role="athlete"
+    <StripeRow
+      testID={`payments.membership.${athlete.id}`}
+      programme={sportKey ? programmeOf(sportKey) : undefined}
+      title={`${athlete.firstName} ${athlete.lastName}`}
+      subtitle={m ? m.plan.name : t("mobile.family.childCard.noMembership")}
+      leading={
+        <Face
+          kind="athlete"
+          size="base"
           firstName={athlete.firstName}
           lastName={athlete.lastName}
           photoUrl={athlete.photoUrl}
           seed={athlete.id}
           avatar={athlete.avatar}
-          size="sm"
+          sportKey={sportKey}
         />
-        <View className="flex-1">
-          <Text className="font-body-semibold text-base text-foreground">
-            {athlete.firstName} {athlete.lastName}
-          </Text>
-          <Text numberOfLines={1} className="font-body text-xs text-muted">
-            {m ? m.plan.name : t("mobile.family.childCard.noMembership")}
-          </Text>
-        </View>
-        {m ? (
+      }
+      trailing={
+        m ? (
           <Pill label={t(MEMBERSHIP[m.status].labelKey)} tone={MEMBERSHIP[m.status].tone} />
-        ) : null}
-      </View>
-
+        ) : null
+      }
+    >
       {m ? (
         <>
           <View className="flex-row items-baseline gap-1">
@@ -99,7 +105,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
           </View>
         </>
       ) : null}
-    </Card>
+    </StripeRow>
   );
 }
 

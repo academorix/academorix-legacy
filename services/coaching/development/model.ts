@@ -1,4 +1,5 @@
 import { coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 import {
   ageOn,
   buildPlayerCard,
@@ -87,7 +88,9 @@ export interface Viewer {
 
 export async function loadViewer(em: Em, a: Caller): Promise<Viewer> {
   const links = await em.find(DevGuardianRow, { userId: a.userID as never });
-  const self = await em.findOne(DevAthleteRow, { selfUserId: a.userID as never });
+  const row = await em.findOne(DevAthleteRow, { selfUserId: a.userID as never });
+  // G-1: a login people linked while an academy allowed 8 stays stored but is no self under 13.
+  const self = row && ownLoginOf(row.selfUserId, row.dateOfBirth) ? row : null;
   return {
     a,
     staff: isStaffView(a),

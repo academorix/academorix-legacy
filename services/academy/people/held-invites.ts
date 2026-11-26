@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
@@ -177,7 +177,7 @@ export async function releaseHeldForTenant(tenantId: string): Promise<ReleaseHel
     }
     return { sent, remaining: await stillHeld(tenantId) };
   } catch (e) {
-    log.warn("held family invites not all released", {
+    warn("held family invites not all released", {
       sent,
       error: e instanceof Error ? e.message : String(e),
     });

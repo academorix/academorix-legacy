@@ -2,6 +2,7 @@ import { useDismissals } from "@academorix/api/react";
 import { Button } from "@heroui/react";
 
 import { Notice } from "@/components/platform/notice";
+import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { useOpenPageHelp, useRouteHelp } from "./page-help";
@@ -18,13 +19,16 @@ const ALL = "tour:all";
  * goes only when dismissed.
  */
 export function GetStartedCard() {
+  const v2 = useShellV2();
   const { t } = useI18n();
   const dismissals = useDismissals();
   const open = useOpenPageHelp();
   const page = useRouteHelp();
   const id = page ? `tour:${page}` : "";
   const helpReady = useDeferredCatalog("help", Boolean(page));
+  // New shell: tips live in the title's info card (`useGetStartedTips`), never on the page.
   if (
+    v2 ||
     !page ||
     !helpReady ||
     !dismissals.ready ||

@@ -20,7 +20,7 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
-| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod) | everything |
+| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
 
 A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
 push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
@@ -323,6 +323,46 @@ yet listed under `standard`, and the package script `lighthouse` does not exist)
 there: it stays in the script, run by `build`. Because `ci.yml` stops the platform gate at `figentra validate`, the
 `size`, `a11y` and `lighthouse` checks of the manifests run only by hand through `pnpm ci:gate`.
 
+## 9. Landing a branch: `pnpm regen:landing`
+
+A branch's generated files go stale the moment another lane lands first, and merging a generated file by hand is
+how a stale or half-merged one reaches the base. **After you merge the base into a branch, and before its pull
+request, run one command:**
+
+```bash
+pnpm regen:landing                  # write every generated file, then run each generator's own check
+pnpm regen:landing --check-only     # write nothing: what CI would say
+pnpm regen:landing --list           # the generators, their write and check commands
+pnpm regen:landing --only ids,i18n --skip client --include theming --offline --no-install --no-heavy-wrap --json
+```
+
+What it does, in order: `pnpm install --frozen-lockfile` (verifies the lockfile; it never edits it: a stale lockfile
+is reported and fixed with a plain `pnpm install` on the branch), then each generator's write and its check, then
+the migration-number check (the PR 904 gate). It prints which files changed, per generator and in total. **It never
+commits or pushes:** read the list, then commit the files by path as `chore: regenerate for landing`.
+
+| Generator | Writes | Check it runs |
+| --- | --- | --- |
+| `ids` | domain `generated/id-types.ts` | `id-types.mjs --check` |
+| `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
+| `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
+| `settings` | api `generated/settings.ts` | `settings:gen:check` |
+| `inventory` | `tests/e2e/api/inventory.json` | `api-inventory.mjs --check` |
+| `actions`, `events`, `measures`, `addons`, `privacy` | `docs/api/*.json`, `docs/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
+| `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
+| `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |
+| `help` | the assistant's `generated/help-corpus.ts` | `help-corpus:gen --check` |
+| `oversight` | `docs/specs/oversight-api.*` | `gen:spec:check` |
+| `mobile` | `docs/specs/050-mobile-e2e/inventory.generated.md` | route and tour inventory `--check` |
+| `theming` (only with `--include theming`: theme files, HIGH RISK) | `theming css/*.css` | the theming tests |
+
+The heavy generators (`client`, `contract`, `hooks`, `inventory`) run through `box-heavy` on the build box (it
+queues; `--no-heavy-wrap` turns that off). The authored locale files (`en.json`, `ar.json`, `ru.json`, the beta
+languages) are not generated: a conflict in them is resolved by a person, then `i18n` checks the result. The
+registry lives in `tools/scripts/regen-landing.mjs`; its test fails when a generator points at a script, a
+package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
+Exit code: 1 when a check fails or the lockfile is stale.
+
 ## Production approval
 
 Production never changes without the owner's explicit yes. The repository is private and the plan has no
@@ -452,6 +492,9 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
    stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
    fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
    revalidates the pages.
+4. If the import job fails, do not use "Re-run failed jobs": a re-run would import on the earlier `/approve`, so the
+   import job stops on any run attempt after the first. Start a new content-import run (step 1); it plans again and
+   needs a fresh `/approve` (ACA-2150).
 
 `--replace` discards Studio edits made to those documents since the last import: compare the live document first
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`

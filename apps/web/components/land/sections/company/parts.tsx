@@ -15,13 +15,13 @@ import {
   Picture,
 } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { AE, QA, SA } from "country-flag-icons/react/3x2";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import type { CompanyFlag, CompanyIconKey, IconKey } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
 import { Picto } from "../../kit/base";
+import { CountryFlag } from "../../kit/country-flag";
 
 const EXTRA: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   question: CircleQuestion,
@@ -57,23 +57,9 @@ export function CompanyPicto({
   );
 }
 
-const FLAGS = { AE, QA, SA } as const;
-
-/** A country flag. Decorative: the words beside it name the country. */
+/** A country flag. Decorative: the words beside it name the country (the one flag set, ACA-2321). */
 export function Flag({ code, className }: { code: CompanyFlag; className?: string }) {
-  const F = FLAGS[code];
-  if (!F) return null;
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "inline-block h-3.5 w-[21px] flex-none overflow-hidden rounded-[2px] align-[-2px] shadow-[0_0_0_1px_var(--separator)]",
-        className,
-      )}
-    >
-      <F className="block size-full" />
-    </span>
-  );
+  return <CountryFlag className={cn("align-[-2px]", className)} code={code} size="sm" />;
 }
 
 /** Flags in a row, or nothing. */

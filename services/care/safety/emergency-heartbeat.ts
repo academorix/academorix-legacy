@@ -12,6 +12,7 @@ import {
   type HeartbeatResult,
 } from "../../lib/heartbeat";
 import { readAppSecret } from "../../lib/secrets";
+import { STALE_ATTEMPT_MS } from "./emergency-handoff";
 import { getOrm } from "./orm";
 
 /*
@@ -20,9 +21,14 @@ import { getOrm } from "./orm";
  *
  *   emergency_broadcasts  handoff_completed_at IS NULL (not every recipient handed to
  *                         notifications), closed_at IS NULL, discarded_at IS NULL, and sent_at
- *                         older than 2 minutes (a hand-off attempt older than that is stale, see
- *                         STALE_ATTEMPT_MS in emergency-handoff.ts) and younger than 24 hours
- *                         (older ones are abandoned: staff can Discard or Close them).
+ *                         older than 2 minutes and younger than 24 hours (older ones are
+ *                         abandoned: staff can Discard or Close them), AND no live attempt holds
+ *                         it: no running attempt whose heartbeat (`handoff_started_at`, moved on
+ *                         by every confirmed chunk) is inside STALE_ATTEMPT_MS (emergency-handoff.ts).
+ *
+ * Since the hand-off left the request (ACA-2190) a large alert is delivered by the job in chunks
+ * over several minutes; while that attempt keeps confirming chunks it is not stuck. A crashed or
+ * lost attempt is (until the sweeper resumes it), and so is an alert the sweeper gave up on.
  *
  * The queue itself (the `emergency-handoff` Pub/Sub topic) has no queryable depth; its backlog
  * shows as exactly this state, because the job only finishes a broadcast by setting
@@ -32,16 +38,29 @@ import { getOrm } from "./orm";
  */
 const betterStackHeartbeatEmergency = secret("BetterStackHeartbeatEmergency");
 
-/** How many alerts are stuck, across every academy. Throws when the database does not answer. */
-export async function stuckEmergencyHandoffs(): Promise<number> {
+/**
+ * How many alerts are stuck, across every academy. Throws when the database does not answer.
+ * `onlyTenant` narrows the count to one academy (tests, which share the database with other files
+ * writing alerts in parallel: ACA-2279); the heartbeat itself always counts every academy.
+ */
+export async function stuckEmergencyHandoffs(onlyTenant?: string): Promise<number> {
   return withGlobal(await getOrm(), async (em) => {
     await em.execute("select set_config('app.bypass_rls', 'on', true)");
     const rows = await em.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM emergency_broadcasts
         WHERE handoff_completed_at IS NULL AND closed_at IS NULL AND discarded_at IS NULL
           AND sent_at < now() - (? * interval '1 second')
-          AND sent_at > now() - (? * interval '1 second')`,
-      [EMERGENCY_STUCK_MS / 1000, EMERGENCY_LOOKBACK_MS / 1000],
+          AND sent_at > now() - (? * interval '1 second')
+          AND NOT (handoff_running > 0 AND handoff_gave_up_at IS NULL
+                   AND handoff_started_at > now() - (? * interval '1 second'))
+          AND (?::uuid IS NULL OR tenant_id = ?::uuid)`,
+      [
+        EMERGENCY_STUCK_MS / 1000,
+        EMERGENCY_LOOKBACK_MS / 1000,
+        STALE_ATTEMPT_MS / 1000,
+        onlyTenant ?? null,
+        onlyTenant ?? null,
+      ],
     );
     return rows[0]?.n ?? 0;
   });

@@ -28,11 +28,11 @@ import {
 // `rrule` ships a UMD main (CommonJS-compatible) and an ESM module. Bundlers (Vite, Rollup, esbuild)
 // pick the named exports from the ESM build. Node's ESM loader (Encore backend, Node test runner)
 // sees the default export from the CommonJS build. We unwrap both cases.
-const rrule: typeof rruleNs =
+const rruleLib: typeof rruleNs =
   "RRule" in rruleNs && rruleNs.RRule
     ? rruleNs
     : (rruleNs as unknown as { default: typeof rruleNs }).default;
-const { RRule, Weekday } = rrule;
+const { RRule, Weekday } = rruleLib;
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;

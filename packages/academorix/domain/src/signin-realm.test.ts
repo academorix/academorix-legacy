@@ -105,8 +105,8 @@ describe("sign-in policy", () => {
       "academy",
     );
     expect(r.ok).toBe(false);
-    if (!r.ok)
-      expect(r.problems.map((p) => p.field).sort()).toEqual(["methods.required", "sso.required"]);
+    const fields = r.ok ? [] : r.problems.map((p) => p.field).sort();
+    expect(fields).toEqual(["methods.required", "sso.required"]);
   });
 
   it("clamps lengths to the floors and ceilings", () => {
@@ -120,10 +120,10 @@ describe("sign-in policy", () => {
       "organization",
     );
     expect(r.ok).toBe(false);
-    if (!r.ok)
-      expect(r.problems.map((p) => p.field)).toEqual(
-        expect.arrayContaining(["session.idleMinutes", "session.absoluteHours", "stepUp.minutes"]),
-      );
+    const fields = r.ok ? [] : r.problems.map((p) => p.field);
+    expect(fields).toEqual(
+      expect.arrayContaining(["session.idleMinutes", "session.absoluteHours", "stepUp.minutes"]),
+    );
   });
 
   it("refuses an idle limit longer than the session", () => {

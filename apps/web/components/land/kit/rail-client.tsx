@@ -4,20 +4,41 @@
  * The client part of `Rail` (./rail). No layout read in a scroll handler: the two ends are watched
  * by an IntersectionObserver on the first and last card (root: the row), which sets
  * `data-more-start` / `data-more-end` on the rail (the mask and blur follow in CSS) and disables the
- * arrow at an end. Card widths are read only when an arrow or a key is pressed.
+ * arrow at an end. That observer reads where the row is scrolled, not when anything plays, so it is
+ * not the in-view rule. Card widths are read only when an arrow or a key is pressed.
+ *
+ * When it moves by itself it follows the kit's in-view rule (`useDemoInView`, ui.md 5g.11 "In view",
+ * ACA-2385): a picture row with `autoplay` is a looped demo (the first card moves 1.2 s after the row
+ * comes into view, then one every 4 s, back to the start after the last; it waits while hovered,
+ * focused, off screen or in a hidden tab, and a new round starts again from the first card); any
+ * other row nudges once on its first arrival (a hint that it scrolls), never again. Both stop for
+ * good when the visitor moves the row themself (a sideways drag, swipe or wheel, the arrows, the
+ * keys: never the page scrolled up or down over it), and neither runs under reduced motion.
  */
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
+import { useDemoInView, useLoop } from "./in-view";
+import { nextEdges, RAIL_START } from "./rail-edges";
 import type { RailLabels } from "./rail";
 
-/** How far the arrival nudge goes, and when it goes and comes back (the lab's 260 / 1050 ms). */
+/** How far the arrival nudge goes, and when it goes and comes back after the row arrives (the lab's 260 / 1050 ms). */
 const NUDGE_PX = 132;
 const NUDGE_OUT_MS = 260;
 const NUDGE_BACK_MS = 1050;
 /** Picture rows: one card every 4 s. */
 const AUTOPLAY_MS = 4000;
+/** How far a finger moves (px) before its direction counts. */
+const TOUCH_SLOP_PX = 10;
 
 export function RailClient({
   children,
@@ -44,32 +65,32 @@ export function RailClient({
 }) {
   const railRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLUListElement>(null);
-  const prevRef = useRef<HTMLButtonElement>(null);
-  const nextRef = useRef<HTMLButtonElement>(null);
+  /** Which arrows are off, driven by the row's ends (the arrows' `isDisabled` follows it). */
+  const [edges, setEdges] = useState(RAIL_START);
   /** Set once the visitor moves the row themself: no nudge back, no autoplay. */
   const touched = useRef(false);
 
+  const demo = useDemoInView(railRef);
+  const { entered, reduced, round, markChange } = demo;
+  const behavior: ScrollBehavior = reduced ? "auto" : "smooth";
+  /** Mirrors the end watch below for the loop: the last card is wholly in view. */
+  const atEndRef = useRef(false);
+
+  // the two ends (scroll position, not motion) and the visitor's own moves
   useEffect(() => {
     const rail = railRef.current;
     const row = rowRef.current;
     if (!rail || !row) return;
     const first = row.firstElementChild;
     const last = row.lastElementChild;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
-    /** +1 when the row's end is to the right, -1 in right to left. */
-    const dir = getComputedStyle(row).direction === "rtl" ? -1 : 1;
     let atStart = true;
     let atEnd = false;
-    let inView = false;
-    let hover = false;
-    let focus = false;
 
     const sync = () => {
+      atEndRef.current = atEnd;
       rail.dataset.moreStart = String(!atStart);
       rail.dataset.moreEnd = String(!atEnd);
-      if (prevRef.current) prevRef.current.disabled = atStart;
-      if (nextRef.current) nextRef.current.disabled = atEnd;
+      setEdges((cur) => nextEdges(cur, atStart, atEnd));
     };
 
     const ends = new IntersectionObserver(
@@ -86,72 +107,82 @@ export function RailClient({
     if (first) ends.observe(first);
     if (last && last !== first) ends.observe(last);
 
-    const timers: number[] = [];
-    let nudged = false;
-    const arrival = new IntersectionObserver(
-      ([e]) => {
-        inView = Boolean(e?.isIntersecting && e.intersectionRatio >= 0.6);
-        if (!inView || nudged) return;
-        nudged = true;
-        if (reduce || atEnd || touched.current) return;
-        timers.push(
-          window.setTimeout(() => {
-            if (!touched.current) row.scrollBy({ left: dir * NUDGE_PX, behavior });
-          }, NUDGE_OUT_MS),
-          window.setTimeout(() => {
-            if (!touched.current) row.scrollTo({ left: 0, behavior });
-          }, NUDGE_BACK_MS),
-        );
-      },
-      { threshold: [0, 0.6] },
-    );
-    arrival.observe(row);
-
-    const touch = () => {
-      touched.current = true;
+    // Only a sideways move is the visitor moving the row: the page scrolled up or down with the
+    // pointer or a finger on the row (a trackpad's wheel, a swipe on a phone) is not.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) touched.current = true;
     };
-    const onEnter = () => (hover = true);
-    const onLeave = () => (hover = false);
-    const onFocusIn = () => (focus = true);
-    const onFocusOut = (e: FocusEvent) => {
-      if (!rail.contains(e.relatedTarget as Node | null)) focus = false;
+    let touchAt: { x: number; y: number } | null = null;
+    const onTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      touchAt = t ? { x: t.clientX, y: t.clientY } : null;
     };
-    row.addEventListener("wheel", touch, { passive: true });
-    row.addEventListener("touchstart", touch, { passive: true });
-    row.addEventListener("pointerdown", touch);
-    rail.addEventListener("pointerenter", onEnter);
-    rail.addEventListener("pointerleave", onLeave);
-    rail.addEventListener("focusin", onFocusIn);
-    rail.addEventListener("focusout", onFocusOut);
-
-    let auto = 0;
-    if (autoplay && !reduce) {
-      auto = window.setInterval(() => {
-        if (touched.current) {
-          window.clearInterval(auto);
-          return;
-        }
-        if (hover || focus || !inView || document.hidden) return;
-        if (atEnd) row.scrollTo({ left: 0, behavior });
-        else row.scrollBy({ left: dir * step(row), behavior });
-      }, AUTOPLAY_MS);
-    }
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!touchAt || !t) return;
+      const dx = Math.abs(t.clientX - touchAt.x);
+      const dy = Math.abs(t.clientY - touchAt.y);
+      if (Math.max(dx, dy) < TOUCH_SLOP_PX) return;
+      touchAt = null;
+      if (dx > dy) touched.current = true;
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") touched.current = true;
+    };
+    row.addEventListener("wheel", onWheel, { passive: true });
+    row.addEventListener("touchstart", onTouchStart, { passive: true });
+    row.addEventListener("touchmove", onTouchMove, { passive: true });
+    row.addEventListener("pointerdown", onPointerDown);
 
     sync();
     return () => {
       ends.disconnect();
-      arrival.disconnect();
-      for (const t of timers) window.clearTimeout(t);
-      if (auto) window.clearInterval(auto);
-      row.removeEventListener("wheel", touch);
-      row.removeEventListener("touchstart", touch);
-      row.removeEventListener("pointerdown", touch);
-      rail.removeEventListener("pointerenter", onEnter);
-      rail.removeEventListener("pointerleave", onLeave);
-      rail.removeEventListener("focusin", onFocusIn);
-      rail.removeEventListener("focusout", onFocusOut);
+      row.removeEventListener("wheel", onWheel);
+      row.removeEventListener("touchstart", onTouchStart);
+      row.removeEventListener("touchmove", onTouchMove);
+      row.removeEventListener("pointerdown", onPointerDown);
     };
-  }, [autoplay]);
+  }, []);
+
+  // the arrival nudge: once per page view, on the first arrival, for a row that does not play by
+  // itself (a one-time hint, so leaving the view does not cut it short)
+  const nudged = useRef(false);
+  const nudgeTimers = useRef<number[]>([]);
+  useEffect(() => () => nudgeTimers.current.forEach((t) => window.clearTimeout(t)), []);
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!entered || nudged.current || !row) return;
+    nudged.current = true;
+    if (autoplay || reduced || atEndRef.current || touched.current) return;
+    const dir = getComputedStyle(row).direction === "rtl" ? -1 : 1;
+    nudgeTimers.current.push(
+      window.setTimeout(() => {
+        if (touched.current) return;
+        markChange();
+        row.scrollBy({ left: dir * NUDGE_PX, behavior: "smooth" });
+      }, NUDGE_OUT_MS),
+      window.setTimeout(() => {
+        if (!touched.current) row.scrollTo({ left: 0, behavior: "smooth" });
+      }, NUDGE_BACK_MS),
+    );
+  }, [entered, autoplay, reduced, markChange]);
+
+  // a picture row's autoplay: a looped demo while it is in view; a new round starts from the first card
+  useEffect(() => {
+    const row = rowRef.current;
+    if (autoplay && round > 1 && row && !touched.current) row.scrollTo({ left: 0, behavior });
+  }, [autoplay, round, behavior]);
+  useLoop(demo, {
+    every: AUTOPLAY_MS,
+    steps: autoplay ? undefined : 0,
+    onStep: () => {
+      const row = rowRef.current;
+      if (!row || touched.current) return;
+      const dir = getComputedStyle(row).direction === "rtl" ? -1 : 1;
+      if (atEndRef.current) row.scrollTo({ left: 0, behavior });
+      else row.scrollBy({ left: dir * step(row), behavior });
+    },
+  });
 
   /** `toward` 1 = the next cards (the end), -1 = the previous ones (the start). */
   const go = (toward: 1 | -1) => {
@@ -159,8 +190,7 @@ export function RailClient({
     if (!row) return;
     touched.current = true;
     const dir = getComputedStyle(row).direction === "rtl" ? -1 : 1;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    row.scrollBy({ left: toward * dir * step(row), behavior: reduce ? "auto" : "smooth" });
+    row.scrollBy({ left: toward * dir * step(row), behavior });
   };
 
   const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
@@ -169,12 +199,8 @@ export function RailClient({
     e.preventDefault();
     const row = e.currentTarget;
     touched.current = true;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // the arrow keys follow the screen: right shows what is to the right, in either direction
-    row.scrollBy({
-      left: (e.key === "ArrowRight" ? 1 : -1) * step(row),
-      behavior: reduce ? "auto" : "smooth",
-    });
+    row.scrollBy({ left: (e.key === "ArrowRight" ? 1 : -1) * step(row), behavior });
   };
 
   return (
@@ -189,27 +215,30 @@ export function RailClient({
       <div className="ld-rail-bar">
         {head}
         <span className="ld-rail-arrows">
-          <button
+          <Button
+            isIconOnly
             aria-label={labels.previous}
-            className="ld-rail-arrow ld-press"
-            disabled
-            onClick={() => go(-1)}
-            ref={prevRef}
-            type="button"
+            className="ld-rail-arrow"
+            isDisabled={edges.start}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(-1)}
           >
             {/* rtl-mirrored: .ld-rail-arrow svg in motion.css */}
             <ChevronLeft aria-hidden="true" />
-          </button>
-          <button
+          </Button>
+          <Button
+            isIconOnly
             aria-label={labels.next}
-            className="ld-rail-arrow ld-press"
-            onClick={() => go(1)}
-            ref={nextRef}
-            type="button"
+            className="ld-rail-arrow"
+            isDisabled={edges.end}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(1)}
           >
             {/* rtl-mirrored: .ld-rail-arrow svg in motion.css */}
             <ChevronRight aria-hidden="true" />
-          </button>
+          </Button>
         </span>
       </div>
       <div className="ld-rail-wrap">

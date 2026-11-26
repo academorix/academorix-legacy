@@ -767,6 +767,10 @@
           "op": "get",
           "hooks": [{ "name": "useStaffAssignments", "nullable": true }]
         },
+        "tenancy.staffTransferInbox": {
+          "op": "get",
+          "hooks": [{ "name": "useStaffTransferInbox", "key": ["staffAssignments", "inbox"] }]
+        },
         "tenancy.assignStaff": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["admin"] }]
@@ -1155,7 +1159,8 @@
         "opsReleasesLive",
         "opsRoster",
         "opsTrail",
-        "opsJobs"
+        "opsJobs",
+        "opsRequests"
       ],
       "endpoints": {
         "support.operatorTicket": { "hooks": [{ "nullable": true }] },
@@ -1183,7 +1188,8 @@
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["support"] }]
         },
-        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] }
+        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] },
+        "support.operatorTenantRequests": { "hooks": [{}] }
       }
     },
     "scheduling": {

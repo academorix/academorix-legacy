@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BEDROCK_AREAS,
   BEDROCK_MODEL,
+  BEDROCK_OFFERS,
   BEDROCK_REGION,
+  BEDROCK_REGIONS,
+  bedrockAreaOf,
   bedrockModelFrom,
+  bedrockOffered,
+  bedrockOfferRefused,
   bedrockRegionFrom,
 } from "./bedrock-policy";
 import {
@@ -20,6 +26,7 @@ import {
   capabilityExceptions,
   choiceOf,
   defaultProviderFrom,
+  environmentDefaultProvider,
   flagOnFromStore,
   noticeNamesBedrock,
   noticeVersionAtLeast,
@@ -111,6 +118,21 @@ describe("provider resolution (one pure function)", () => {
       expect(defaultProviderFrom(v)).toBe("anthropic");
   });
 
+  it("follows the environment while the platform default is unset: production Claude, staging Bedrock", () => {
+    for (const env of ["production-gcp", "prod-aws", "production", "local", "test", "", "other"])
+      expect(environmentDefaultProvider(env)).toBe("anthropic");
+    for (const env of ["staging-gcp", "staging-aws", "staging", "dev", "pr123"])
+      expect(environmentDefaultProvider(env)).toBe("bedrock");
+    // Production is matched first: a name holding "prod" never defaults to Bedrock.
+    expect(environmentDefaultProvider("staging-prod-copy")).toBe("anthropic");
+    // Unset follows the environment; an explicit value is Ops' choice; a typo is the Claude API.
+    expect(defaultProviderFrom("", "bedrock")).toBe("bedrock");
+    expect(defaultProviderFrom(undefined, "bedrock")).toBe("bedrock");
+    expect(defaultProviderFrom("anthropic", "bedrock")).toBe("anthropic");
+    expect(defaultProviderFrom("bedrock", "anthropic")).toBe("bedrock");
+    expect(defaultProviderFrom("aws", "bedrock")).toBe("anthropic");
+  });
+
   it("reads per-capability overrides entry by entry; anything malformed is ignored", () => {
     expect(byCapabilityFrom("")).toEqual({});
     expect(byCapabilityFrom("not json")).toEqual({});
@@ -160,7 +182,7 @@ describe("Bedrock waits for a notice that names it (ai-consent-texts.md A9, adde
   });
 });
 
-describe("Bedrock is locked to GLM-5 in eu-north-1 (owner decision 2026-11-12)", () => {
+describe("Bedrock runs its allow-list only (AI-D7; today GLM-5 in eu-north-1)", () => {
   it("allows GLM-5 only; empty means GLM-5; anything else is refused (null)", () => {
     expect(BEDROCK_MODEL).toBe("zai.glm-5");
     expect(bedrockModelFrom("")).toBe("zai.glm-5");
@@ -181,6 +203,37 @@ describe("Bedrock is locked to GLM-5 in eu-north-1 (owner decision 2026-11-12)",
     expect(bedrockRegionFrom("eu-north-1")).toBe("eu-north-1");
     for (const v of ["eu-west-1", "me-central-1", "us-east-1", "eu-west-2", "eu-north-2"])
       expect(bedrockRegionFrom(v), v).toBeNull();
+  });
+});
+
+describe("the Bedrock allow-list (AI-D7, ACA-1383)", () => {
+  it("every offer is in an EU, US or UAE Region; the default is an offer", () => {
+    for (const o of BEDROCK_OFFERS) {
+      const area = bedrockAreaOf(o.region);
+      expect(area, o.region).not.toBeNull();
+      expect(BEDROCK_AREAS).toContain(area);
+    }
+    expect(bedrockOffered(BEDROCK_MODEL, BEDROCK_REGION)).toBe(true);
+  });
+
+  it("the Region setting accepts exactly the Regions holding an offer", () => {
+    expect([...BEDROCK_REGIONS].sort()).toEqual(
+      [...new Set(BEDROCK_OFFERS.map((o) => o.region))].sort(),
+    );
+    // A known Region with no offer is refused, not silently replaced.
+    expect(bedrockAreaOf("me-central-1")).toBe("uae");
+    expect(bedrockRegionFrom("me-central-1")).toBe(
+      BEDROCK_REGIONS.includes("me-central-1") ? "me-central-1" : null,
+    );
+    expect(bedrockAreaOf("ap-south-1")).toBeNull();
+  });
+
+  it("a model runs only in a Region that offers it", () => {
+    expect(bedrockOffered("zai.glm-5", "eu-north-1")).toBe(true);
+    expect(bedrockOffered("zai.glm-5", "us-east-1")).toBe(false);
+    expect(bedrockOffered("zai.glm-5.1", "eu-north-1")).toBe(false);
+    expect(bedrockOfferRefused("zai.glm-5", "us-east-1")).toContain("eu-north-1");
+    expect(bedrockOfferRefused("nope", "us-east-1")).toContain("no Region");
   });
 });
 

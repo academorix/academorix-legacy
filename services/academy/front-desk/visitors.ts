@@ -168,7 +168,7 @@ export const checkInVisitor = api(
             ]);
             await rememberTenant(em, a.tenantID);
             const onSite = await em.find(VisitorRow, { outAt: null });
-            const v = em.create(VisitorRow, {
+            const visitor = em.create(VisitorRow, {
               id: newPublicId("visitor"),
               tenantId: a.tenantID as never,
               name: req.name.trim(),
@@ -188,7 +188,7 @@ export const checkInVisitor = api(
               redactedAt: null,
             });
             await em.flush();
-            return v;
+            return visitor;
           });
           await recordAudit(a, a.tenantID, {
             action: "visitor.checked_in",
@@ -258,10 +258,10 @@ export const checkOutVisitor = api(
         },
         async () => {
           const now = new Date();
-          const v = await visitorWrite(a, req.visitorId, (v) => {
-            const why = checkVisitorCheckOut(entryOf(v), now.toISOString());
+          const v = await visitorWrite(a, req.visitorId, (row) => {
+            const why = checkVisitorCheckOut(entryOf(row), now.toISOString());
             if (why) throw coded.failedPrecondition("front_desk_failed_precondition", why);
-            v.outAt = now;
+            row.outAt = now;
           });
           await recordAudit(a, a.tenantID, {
             action: "visitor.checked_out",
@@ -309,15 +309,15 @@ export const assignVisitorEscort = api(
         async () => {
           const name = req.escortUserId ? await escortName(a, req.escortUserId) : null;
           let before: string | null = null;
-          const v = await visitorWrite(a, req.visitorId, (v) => {
-            if (v.outAt)
+          const v = await visitorWrite(a, req.visitorId, (row) => {
+            if (row.outAt)
               throw coded.failedPrecondition(
                 "front_desk_this_visitor_has_already_signed_out",
                 "this visitor has already signed out",
               );
-            before = v.escortUserId ?? null;
-            v.escortUserId = req.escortUserId;
-            v.escortName = name;
+            before = row.escortUserId ?? null;
+            row.escortUserId = req.escortUserId;
+            row.escortName = name;
           });
           await recordAudit(a, a.tenantID, {
             action: "visitor.escorted",

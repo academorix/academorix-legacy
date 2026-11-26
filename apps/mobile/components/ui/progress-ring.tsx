@@ -39,6 +39,7 @@ export function ProgressRing({
   size = 64,
   label,
   children,
+  valueHidden = false,
   testID,
 }: {
   /** Percent, 0 to 100 (clamped). */
@@ -50,6 +51,11 @@ export function ProgressRing({
   label: string;
   /** Replaces the centre text (the percent). Keep it short; the value is still read from the ring. */
   children?: ReactNode;
+  /**
+   * Draw the fill but give no figure: no accessibility value and no centre percent (pass `children`
+   * for the centre). For a goal under `numbersHidden`, where only the fraction may be shown.
+   */
+  valueHidden?: boolean;
   testID?: string;
 }) {
   const { t } = useI18n();
@@ -89,12 +95,16 @@ export function ProgressRing({
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{
-        min: 0,
-        max: 100,
-        now: pct,
-        text: t("mobile.kit.progress.valueText", { value: pct }),
-      }}
+      accessibilityValue={
+        valueHidden
+          ? undefined
+          : {
+              min: 0,
+              max: 100,
+              now: pct,
+              text: t("mobile.kit.progress.valueText", { value: pct }),
+            }
+      }
       testID={testID}
       style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}
     >
@@ -120,15 +130,16 @@ export function ProgressRing({
         importantForAccessibility="no-hide-descendants"
         style={{ position: "absolute", alignItems: "center", justifyContent: "center" }}
       >
-        {children ?? (
-          <Text
-            className={`font-body-bold text-foreground ${TEXT_CLASS[size]}`}
-            style={{ fontVariant: ["tabular-nums"] }}
-            maxFontSizeMultiplier={1.4}
-          >
-            {`${pct}%`}
-          </Text>
-        )}
+        {children ??
+          (valueHidden ? null : (
+            <Text
+              className={`font-body-bold text-foreground ${TEXT_CLASS[size]}`}
+              style={{ fontVariant: ["tabular-nums"] }}
+              maxFontSizeMultiplier={1.4}
+            >
+              {`${pct}%`}
+            </Text>
+          ))}
       </View>
     </View>
   );

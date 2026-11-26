@@ -5,11 +5,11 @@
  *   SmsHero     a Night stage; the headline is split left and right of a phone lock screen
  *               ("A name," / "not a number") and four texts change their sender from a long number
  *               to the academy's name, newest first, 450 ms apart. One slow breathing glow while it
- *               is the live moment. Plays once, rests on the names.
+ *               is the live moment. Loops while on screen (`LoopStage`), resting on the names.
  *   SmsRequest  Paper: the name drawn as letter cells, the two providers as plain tiles, then the
  *               request as a five-step track. The fill grows to "Provider review", the two done
- *               steps pop in, the one in review pops in and rings slowly. Plays once when it comes
- *               into view.
+ *               steps pop in, the one in review pops in and rings slowly. Loops while on screen
+ *               (`LoopStage`: pauses on hover, focus, a hidden tab; restarts on return).
  *
  * The shared parts (needs, price by plan, questions, related, the closing band) are in `../shared`.
  * CSS: `styles/land/addons-sms-sender.css`, prefixed `.ao-sms-`; every start state sits under
@@ -22,6 +22,7 @@ import type { CSSProperties } from "react";
 import type { AoSmsHeroSection, AoSmsRequestSection } from "@/lib/marketing/content";
 
 import { Chip, Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { AoMarked } from "../shared/marked";
@@ -54,7 +55,7 @@ export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
       section={s}
       site={site}
     >
-      <div aria-label={s.alt} className="ao-sms-phone" role="img">
+      <LoopStage aria-label={s.alt} className="ao-sms-phone" every={6500} role="img">
         <div aria-hidden="true" className="ao-sms-screen">
           <span className="ao-sms-bars">
             <i />
@@ -84,7 +85,7 @@ export function SmsHero({ section: s, site }: SectionProps<AoSmsHeroSection>) {
             ))}
           </div>
         </div>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }
@@ -147,7 +148,13 @@ export function SmsRequest({ section: s }: SectionProps<AoSmsRequestSection>) {
           </div>
         </div>
 
-        <div aria-label={t.alt} className="ao-sms-track" data-motion="live" role="img">
+        <LoopStage
+          aria-label={t.alt}
+          className="ao-sms-track"
+          data-motion="live"
+          every={6000}
+          role="img"
+        >
           <div aria-hidden="true" className="contents">
             <div className="ao-sms-th">
               <span>
@@ -193,7 +200,7 @@ export function SmsRequest({ section: s }: SectionProps<AoSmsRequestSection>) {
               ))}
             </ul>
           </div>
-        </div>
+        </LoopStage>
 
         <div className="ao-sms-facts">
           {s.facts.map((f) => (

@@ -11,5 +11,6 @@ import type { JobsPort } from "../../lib/queued-jobs";
 /** Open and update the member's background job (notifications). */
 export const jobs: JobsPort = {
   startBackgroundJob: (req) => notifications.startBackgroundJob(req),
+  findJobByIdempotencyKey: (req) => notifications.findJobByIdempotencyKey(req),
   updateBackgroundJob: (req) => notifications.updateBackgroundJob(req),
 };

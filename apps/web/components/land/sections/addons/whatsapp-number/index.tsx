@@ -5,15 +5,17 @@
  *   WaHero       Night stage; a tall WhatsApp chat in a phone, cut by the foot of the stage, with the
  *                headline and the price capsule beside it (under it on a phone). Typing dots, then the
  *                session-move bubble, the family's reply, the invoice reminder, the receipt (about 5 s,
- *                plays once, rests with every message shown). One slow loop: a ring on the business tick.
+ *                then a rest with every message shown). Loops while on screen (`LoopStage`: pauses on
+ *                hover, focus, a hidden tab; restarts on return; settled under reduced motion). One
+ *                slow endless loop on its own: a ring on the business tick.
  *   WaTemplates  Paper stage, "From draft to approved": five example templates start as a fanned pile in
  *                Draft and slide across three lanes (down the page on a phone), scrubbed by scroll
  *                (animation-timeline: view()); the state chip on each card and the lane counters change
  *                as it moves. Where scroll timelines do not exist the cards rest in their last lane.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones
- * (`../shared`). CSS: `styles/land/addons-whatsapp-number.css`, every class `.ao-wa-`. Coming add-on: the
- * action is the shell's "Tell me when it is ready"; nothing here claims it is live.
+ * (`../shared`). CSS: `styles/land/addons-whatsapp-number.css`, every class `.ao-wa-`. Live add-on (day one): the
+ * action is the shell's "Book a demo".
  */
 import {
   ArrowRight,
@@ -36,6 +38,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Bars, Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
@@ -73,7 +76,7 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
       section={s}
       site={site}
     >
-      <div aria-label={s.alt} className="ao-wa-phone light" role="img">
+      <LoopStage aria-label={s.alt} className="ao-wa-phone light" every={8500} role="img">
         <div aria-hidden="true" className="ao-wa-screen">
           <div className="ao-wa-top">
             <div className="ao-wa-status">
@@ -148,7 +151,7 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
             ))}
           </div>
         </div>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }

@@ -1,0 +1,54 @@
+# Wallet: child profile "Add to Wallet" entry -> the wallet pass sheet -> "What the pass shows". Written without being run.
+# Stops before issuing a pass: never taps walletpass.add. Needs a child Sara can manage who has no pass yet for the last check.
+appId: app.academorix.mobile
+name: family — child profile wallet entry opens the pass sheet
+tags: [journey, family, wallet]
+---
+- runFlow:
+    file: ../subflows/sign-in-persona.yaml
+    env:
+      NAME: Sara Al Mansoori
+      EMAIL: '${typeof EMAIL_SARA !== "undefined" ? EMAIL_SARA : typeof MAESTRO_EMAIL_SARA !== "undefined" ? MAESTRO_EMAIL_SARA : ""}'
+      DEMO_PASSWORD: '${typeof DEMO_PASSWORD !== "undefined" ? DEMO_PASSWORD : MAESTRO_DEMO_PASSWORD}'
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: 'home\.child\.[^.]+' # a child card (not its .attendance ring)
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: 'home\.child\.[^.]+'
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: 'player\.wallet\.[^.]+' # the entry button (not player.wallet.face.<id>)
+    direction: DOWN
+    timeout: 20000
+    label: "No wallet entry on the child profile (Sara must manage this child)"
+- assertVisible:
+    id: 'player\.wallet\.face\..*'
+- takeScreenshot: wallet-01-entry
+- tapOn:
+    id: 'player\.wallet\.[^.]+'
+- extendedWaitUntil:
+    visible:
+      id: "walletpass.face"
+    timeout: 20000
+    label: "Wallet pass sheet did not open"
+# The section has no testID, so it is read by its English title; it shows only before a pass is issued.
+- runFlow:
+    when:
+      visible:
+        id: "walletpass.add"
+    commands:
+      - scrollUntilVisible:
+          element: "What the pass shows"
+          direction: DOWN
+          timeout: 15000
+      - takeScreenshot: wallet-02-what-the-pass-shows
+- swipe:
+    direction: DOWN # dismiss the formSheet without adding a pass
+- back
+- runFlow: ../subflows/sign-out-persona.yaml

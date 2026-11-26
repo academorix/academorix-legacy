@@ -23,7 +23,7 @@ describe("safetyRatioGuard (safety RatioRule → scheduling RatioGuard)", () => 
       ageGroupOf: () => null, // would be the open 1:16 rule
       athletesOf: () => [
         { dateOfBirth: "2020-01-01" },
-        ...Array(9).fill({ dateOfBirth: "2012-01-01" }),
+        ...Array.from({ length: 9 }, () => ({ dateOfBirth: "2012-01-01" })),
       ],
     });
     expect(guard.evaluate({ teamId: team, athleteCount: 10, coachCount: 1 })?.severity).toBe(

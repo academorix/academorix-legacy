@@ -142,6 +142,9 @@ export type AuditTargetType =
   | "facility_hire_series"
   // Venue in 3D: a venue's shape (ADR 0058)
   | "venue"
+  // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
+  | "hire_extra"
+  | "hire_quote"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -308,6 +311,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   ladder_challenge: "Ladder challenge",
   facility_hire_series: "Recurring hire",
   venue: "Venue",
+  hire_extra: "Hire extra",
+  hire_quote: "Hire quote",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -616,6 +621,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  // ACA-2442: reception charged the payer's saved card (consent recorded on the entry)
+  "invoice.card_on_file_charged": a(
+    "Card on file charged at the desk",
+    "billing",
+    "invoice",
+    "create",
+    "financial",
+  ),
   "invoice.payment_link_created": a(
     "Payment link sent",
     "billing",
@@ -913,6 +926,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
+  // ACA-2144: the invite link exchanged for the pending-invite cookie (single-use), or refused.
+  "staff_invite.opened": a(
+    "Staff invite opened",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
+  "staff_invite.open_refused": a(
+    "Staff invite link refused",
     "access",
     "staff_invite",
     "transition",
@@ -1338,6 +1366,27 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "venue.draft_saved": a("Venue plan draft saved", "facilities", "venue", "update"),
   "venue.published": a("Venue plan published", "facilities", "venue", "transition"),
   "venue.restored": a("Venue plan version restored", "facilities", "venue", "transition"),
+  // Venue income (wave 6; behind `facilities.hireIncome`): ids, words and numbers only, never a hirer's contact or a name
+  "hire.terms_set": a("Hire terms of a space set", "facilities", "facility", "update"),
+  "hire.terms_off": a("A space taken off hire", "facilities", "facility", "update"),
+  "hire.extra_created": a("Hire extra added", "facilities", "hire_extra", "create"),
+  "hire.extra_updated": a("Hire extra changed", "facilities", "hire_extra", "update"),
+  "hire.extra_switched": a("Hire extra switched on or off", "facilities", "hire_extra", "update"),
+  "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
+  "hire.quote_status": a(
+    "Hire quote status changed",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
+  "hire.quote_replaced": a(
+    "Hire quote replaced by a new version",
+    "facilities",
+    "hire_quote",
+    "transition",
+    "financial",
+  ),
   // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
   "venue.draft_suggested": a(
     "Venue plan draft suggested by the Assistant",
@@ -1536,6 +1585,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "injury.updated": a("Injury timeline updated", "medical", "injury", "update"),
   // scheduling + attendance (agent-be-ops)
   "session.created": a("Session scheduled", "scheduling", "session", "create"),
+  // The upcoming-sessions import of a migrating academy (ACA-686): one record per run, counts and ids only.
+  "scheduling_session.upcoming_imported": a(
+    "Upcoming sessions imported",
+    "scheduling",
+    "session",
+    "create",
+  ),
   "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
   "session.coach_assigned": a("Coach added to a session", "scheduling", "session", "update"),
   "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),

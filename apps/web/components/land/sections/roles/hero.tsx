@@ -1,5 +1,5 @@
 import { ChevronRight } from "@gravity-ui/icons";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { localePath } from "@/lib/i18n/locale";
 import { getPage, pathOf, type RoleHeroSection } from "@/lib/marketing/content";
@@ -81,7 +81,7 @@ export async function RoleHero({ section, doc, site }: SectionProps<RoleHeroSect
                     key={c.href + c.label}
                     href={c.href}
                     size="lg"
-                    variant={c.variant === "primary" ? "primary" : "outline"}
+                    variant={c.variant === "primary" ? "primary" : "secondary"}
                   >
                     {c.label}
                   </Cta>

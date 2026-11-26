@@ -5,7 +5,7 @@ import { toPublicId, uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { APIError as AuthAPIError, getSessionFromCtx } from "better-auth/api";
 import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
-import { info } from "encore.dev/log";
+import { info, warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 import pg from "pg";
 
@@ -31,6 +31,11 @@ import {
 } from "./signup-gate";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
+import {
+  bindLinkToBrowser,
+  MAGIC_LINK_TTL_SECONDS,
+  markLinkBrowser,
+} from "./one-time-link-browser";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { mintAppleClientSecret } from "./apple-client-secret";
 import {
@@ -53,6 +58,13 @@ import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
+import { workspaceHostGuardPlugin } from "./workspace-host-guard";
+import {
+  APP_SCHEME_ORIGIN,
+  authTrustedOrigins,
+  isUnlistedSignInUrl,
+  trustedOriginsFor,
+} from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
@@ -60,6 +72,14 @@ import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
+import {
+  bindCodeToBrowser,
+  issueSignInCode,
+  markAskingBrowser,
+  retireSibling,
+  signInCodePlugin,
+} from "./sign-in-code";
+import { DISABLED_CODE_PATHS } from "./sign-in-code-rule";
 import {
   claimOwnVerification,
   clearOwnVerification,
@@ -80,46 +100,13 @@ import {
 // the service refuses to start while it is set (the origins come from code only; F72).
 assertNoTrustedOriginsEnv(process.env, isLocal());
 
-const LOCAL_ORIGINS = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://localhost:3200", // console dev server (VITE_API_MODE=http)
-  "http://localhost:4200", // e2e: console `vite preview` (tests/e2e)
-  "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
-  "http://localhost:3000",
-  "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
-  "http://localhost:8081",
-];
+// The trusted origins (and the local dev servers) and the hosts that may sign in live in sign-in-hosts.ts (lead F45), which
+// the site-origin guard reads too; re-exported here for the callers that import them from here.
+export { APP_SCHEME_ORIGIN, authTrustedOrigins, trustedOriginsFor };
 
 // The dashboard plugin is only built where BetterAuthApiKey is set, so its package loads then (ACA-2096).
 const loadInfra = lazyRequire<typeof BetterAuthInfra>("@better-auth/infra");
 
-/** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
-export function authTrustedOrigins(): string[] {
-  return trustedOriginsFor(envConfig().trustedOrigins, isLocal());
-}
-
-/**
- * The trusted origins of an environment (pure): the static list, that environment's own hosts
- * (env-config `trustedOrigins`: `*.academorix.online` on staging-aws, the exact workers.dev
- * consoles on dev and in a preview; never another environment's), the app scheme, and the local
- * dev servers on a local run only.
- */
-export function trustedOriginsFor(own: readonly string[], local: boolean): string[] {
-  return [
-    ...ACADEMORIX_AUTH_SERVER.trustedOrigins,
-    ...own,
-    APP_SCHEME_ORIGIN,
-    ...(local ? LOCAL_ORIGINS : []),
-  ];
-}
-
-/**
- * The mobile app's URL scheme (apps/mobile app.json `scheme`). Trusted only as a magic-link
- * `callbackURL`: Better Auth checks the callback against these origins. The native app sends no
- * `Origin` header, so this never widens the cookie-session CSRF check for a browser.
- */
-export const APP_SCHEME_ORIGIN = "academorix://";
 /** The callbackURL the app asks for; its magic link is then the app link below, not the API's. */
 export const APP_MAGIC_LINK_CALLBACK = "academorix://magic-link";
 
@@ -168,6 +155,8 @@ export function isTrustedUrlFor(
   // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
   if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
   if (isSiteHost(u.hostname, denied)) return false;
+  // A wildcard names the academy hosts only (sign-in-hosts.ts): any other host under it is refused.
+  if (isUnlistedSignInUrl(url, origins)) return false;
   return origins.some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;
@@ -303,7 +292,8 @@ function create(
     database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
     trustedOrigins: authTrustedOrigins(),
     // ACA-2197: the phone-number password reset is off (no client uses it; reset is by email, password-reset.ts).
-    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS],
+    // ACA-2246: of the email-code plugin only the sign-in route is wanted (identity/sign-in-code.ts).
+    disabledPaths: [...PHONE_PASSWORD_RESET_PATHS, ...DISABLED_CODE_PATHS],
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       // The Platform Minimum's length bounds; the rest of the rule (common list, breach check,
@@ -428,10 +418,12 @@ function create(
               },
             };
           },
-          after: async (session) => {
+          after: async (session, ctx) => {
             // The phone app's sessions are marked as such on the row (desktop-sign-in.ts reads it).
             await markAppSession({ id: session.id }, sessionClientOf(session.userAgent));
             await noteSignIn(session);
+            // A sign-in with the typed code retires the address's links (a link sign-in retires nothing).
+            await retireSibling(session.userId, ctx?.path);
             // Sign-in by realm, step f: how the session was made (sign-in-method.ts).
             await recordSecurityEvent({
               action: "sign_in.succeeded",
@@ -503,8 +495,12 @@ function create(
     plugins: [
       // ADR-0021 §4: an academy website is never an Origin or a callback of sign-in.
       siteOriginGuardPlugin(),
+      // ACA-952 (PL-2): a `<slug>.` host the wildcard admits signs in only once tenancy confirms
+      // an academy or organization holds that slug; reserved hosts (`send.`, `bounce.` …) never.
+      workspaceHostGuardPlugin(authTrustedOrigins),
       // L.6: per-address limits on the email and phone routes (`rateLimit` above is the per-network one). Before the
       // password policy, so a refused request costs no breach lookup (ACA-2197).
+      // The typed code has no per-address rule (CN-7): `signInCodePlugin` counts its tries per browser-bound code.
       emailRateLimitPlugin(signupAttempts, limits),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
@@ -546,21 +542,36 @@ function create(
       }),
       // rpID is the console's registrable domain, not the API host (baseURL) — see envConfig.
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
-      // allowPasswordless: an account with no password (an operator signs in to Ops with a
-      // passkey or an email link) can still turn two-step verification on; an account that has
-      // a password is still asked for it. For an operator and any account with no password,
-      // operator-sign-in.ts decides first (an existing factor needs a session that proved one).
+      // allowPasswordless lets an account with no password enable, disable or regenerate two-step
+      // verification with a session alone. It is on ONLY because operator-sign-in.ts refuses every
+      // such account on those routes unless it is on the Ops roster AND the platform flag
+      // identity.operatorSignIn is on (verdict SI-3, ON by default with a kill switch; ACA-777, ACA-1976), and then judges an
+      // existing factor (a session that proved one) and a fresh session. An account that has a
+      // password is still asked for it.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
-        expiresIn: 15 * 60,
+        // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts). Tokens are stored
+        // plain (`magic-link:<token>`), which `isMagicLinkLive` reads.
+        expiresIn: MAGIC_LINK_TTL_SECONDS,
         sendMagicLink: async ({ email, url, token }, ctx) => {
-          // Delivered by notifications (Resend); never logged — the link is a credential. A
-          // magic link for a new address also creates the account, already verified.
+          // Delivered by notifications (Resend); never logged — the link and the code are
+          // credentials. A magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
+          // F46 (ACA-2246): a browser's request (it has an Origin; the native app sends none and
+          // has no code step) gets its cookie, set for every address before anything is decided,
+          // so the answer's cookies say nothing about accounts (identity/sign-in-code.ts).
+          const browser =
+            ctx?.request && ctx.headers?.get("origin") ? markAskingBrowser(ctx) : null;
+          // ACA-2233: the same browser's link cookie (one value per browser, for every address), so the link
+          // mailed below works only where it was asked for (identity/one-time-link-browser.ts).
+          const linkBrowser =
+            ctx?.request && ctx.headers?.get("origin") ? markLinkBrowser(ctx) : null;
+          // One lookup for both rules below, whatever the answer.
+          const exists = await accountExists(email);
           // Only while sign-up is closed (invite-only: staging and production):
           // an unknown address gets no link (and no account); the caller still sees the neutral
           // "sent" answer, so nothing says whether the address has an account.
-          if (!signupAllowed() && !(await accountExists(email))) return;
+          if (!signupAllowed() && !exists) return;
           // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
           // enforcement is on, a link to an address with no VERIFIED account counts against the
           // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
@@ -571,13 +582,37 @@ function create(
             if (policy.enforce && !(await verifiedAccountExists(email)))
               if (!(await takeNativeMagicLinkSlot(policy))) return;
           }
+          // The typed code (identity/sign-in-code.ts, ACA-2246) rides in the SAME email, for an
+          // existing account only and only for a browser request (it works only in the browser
+          // that asked): the code signs in, it never creates an account. Any earlier code of the
+          // address is replaced. If the code can't be stored the link still goes out alone.
+          let code: string | undefined;
+          if (exists && ctx && browser) {
+            try {
+              const issued = await issueSignInCode(ctx.context.internalAdapter, email);
+              await bindCodeToBrowser(ctx.context.internalAdapter, email, browser);
+              code = issued;
+            } catch (e) {
+              warn("sign-in code not issued", {
+                emailDomain: email.split("@")[1] ?? "",
+                error: e instanceof Error ? e.name : "unknown",
+              });
+            }
+          }
+          // Bound before it is mailed; if the binding can't be stored, no link goes out (fail closed).
+          if (ctx && linkBrowser)
+            await bindLinkToBrowser(ctx.context.internalAdapter, token, linkBrowser);
           await sendAuthEmail({
             to: email,
             kind: "magic_link",
             url: magicLinkURL({ url, token }, envConfig().siteUrl),
+            ...(code ? { code } : {}),
           });
         },
       }),
+      // Sign-in by the code that same email carries (the plugin and its rules: sign-in-code.ts).
+      // Its tries are counted per browser-bound code after the F46 check, never per address (CN-7).
+      signInCodePlugin({ counter: signupAttempts, enabled: limits }),
       // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
       // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
       // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists

@@ -85,6 +85,8 @@ export interface MediaStageProps {
   uri?: string | null | undefined;
   /** Tone of the ground while loading or absent; none = academy lime. */
   programme?: Programme | undefined;
+  /** A personal picture (a receipt): kept out of the disk image cache. */
+  noDiskCache?: boolean;
   /** Darken the top and the bottom so type on the picture stays readable. */
   scrim?: boolean;
   /** Fill the parent (full-screen stories) instead of reserving a ratio box. */
@@ -111,6 +113,7 @@ export function MediaStage({
   label,
   uri,
   programme,
+  noDiskCache = false,
   scrim = false,
   fill = false,
   rounded = false,
@@ -143,6 +146,7 @@ export function MediaStage({
             label={label}
             className="absolute inset-0 h-full w-full"
             adaptive={false}
+            noDiskCache={noDiskCache}
           />
         ) : null}
         {scrim ? <Scrim /> : null}
@@ -217,7 +221,11 @@ export function GlassTag({
   const content = (
     <>
       {leading}
-      <Text numberOfLines={1} className="font-body-semibold text-sm text-chalk">
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.4}
+        className="font-body-semibold text-sm text-chalk"
+      >
         {label}
       </Text>
     </>
@@ -269,6 +277,7 @@ export function Sticker({
       <View style={{ transform: [{ skewX: counterLeanSkew() }] }}>
         <Text
           numberOfLines={1}
+          maxFontSizeMultiplier={1.4}
           className={`font-display uppercase ${small ? "text-lg" : "text-[26px] leading-[28px]"} ${
             tone === "dark" ? "text-chalk" : "text-accent-foreground"
           }`}

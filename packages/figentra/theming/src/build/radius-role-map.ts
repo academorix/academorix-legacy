@@ -1,7 +1,7 @@
 /*
  * Which corner role each HeroUI and HeroUI Pro part takes (docs/plans/radius-and-field-unification.md
  * 3.2). The selectors are the ones the installed stylesheets use, read from
- * `@heroui/styles/dist/heroui.min.css` (3.2.6) and `@heroui-pro/react/dist/heroui-pro.min.css`
+ * `@heroui/styles/dist/heroui.min.css` (3.2.8) and `@heroui-pro/react/dist/heroui-pro.min.css`
  * (1.0.0-beta.10): every rule that sets a radius other than 0 or inherit, split by comma, in source
  * order, with the corners it sets (`radius` = all four; `start-start`, `end-start` … = logical
  * corners). `renderWebRolesCss` (theme-css.ts) turns it into the component layer of css/roles.css.
@@ -25,7 +25,7 @@ export type RadiusRole = "mark" | "control" | "surface" | "pill" | "avatar" | "f
 /** [role, corners it sets, selector]. */
 export type RoleRule = readonly [role: RadiusRole, corners: string, selector: string];
 
-/** `@heroui/styles` 3.2.6. */
+/** `@heroui/styles` 3.2.8. */
 export const HEROUI_RADIUS_RULES: readonly RoleRule[] = [
   ["control", "radius", ".close-button"],
   ["mark", "radius", ".accordion__item:after"],
@@ -191,6 +191,7 @@ export const HEROUI_RADIUS_RULES: readonly RoleRule[] = [
   ["pill", "radius", ".slider .slider__track"],
   ["pill", "radius", ".slider .slider__thumb"],
   ["pill", "radius", ".slider .slider__thumb:after"],
+  ["pill", "radius", ".slider .slider__step"],
   ["pill", "radius", ".switch__control"],
   ["pill", "radius", ".switch--sm .switch__control"],
   ["pill", "radius", ".switch__thumb"],
@@ -251,7 +252,7 @@ export const HEROUI_RADIUS_RULES: readonly RoleRule[] = [
     "start-end end-end",
     ".table__row:is(:focus-visible,[data-focus-visible=true])>:last-child:not(:only-child) :is(.table__cell,.table__column)",
   ],
-  ["mark", "radius", ".table__column-resizer"],
+  ["mark", "radius", ".table__column-resizer:before"],
   ["surface", "radius", ".alert"],
   ["mark", "radius", ".skeleton"],
   ["mark", "radius", ".meter .meter__track"],
@@ -274,6 +275,7 @@ export const HEROUI_RADIUS_RULES: readonly RoleRule[] = [
   ["mark", "radius", ".input-otp__separator"],
   ["field", "radius", ".input"],
   ["field", "radius", ".input-group"],
+  ["field", "radius", ".input-group__input"],
   ["field", "start-start end-start", ".input-group__prefix"],
   ["field", "start-end end-end", ".input-group__suffix"],
   ["field", "radius", ".number-field__group"],
@@ -361,8 +363,6 @@ export const HEROUI_RADIUS_RULES: readonly RoleRule[] = [
   ["surface", "radius", ".card"],
   ["mark", "radius", ".separator"],
   ["avatar", "radius", ".avatar"],
-  ["avatar", "radius", ".avatar--sm"],
-  ["avatar", "radius", ".avatar--lg"],
   ["surface", "radius", ".alert-dialog__dialog"],
   ["control", "radius", ".alert-dialog__icon"],
   ["surface", "start-start start-end", ".drawer__dialog[data-placement=bottom]"],
@@ -386,6 +386,18 @@ export const HEROUI_RADIUS_RULES: readonly RoleRule[] = [
   ["shipped", "radius", ".typography-prose pre"],
   ["shipped", "radius", ".typography-prose img"],
   ["shipped", "radius", ".typography--code"],
+  // Sheet, in @heroui/react since 3.2.7 (the same parts and roles as HeroUI Pro's sheet below).
+  ["surface", "top-left top-right", ".sheet__content--bottom"],
+  ["surface", "bottom-right bottom-left", ".sheet__content--top"],
+  ["surface", "top-right bottom-right", ".sheet__content--left"],
+  ["surface", "top-left bottom-left", ".sheet__content--right"],
+  ["surface", "radius", ".sheet__content[data-detached]"],
+  ["surface", "radius", ".sheet__content[data-detached] .sheet__dialog"],
+  ["surface", "top-left top-right", ".sheet__dialog--bottom"],
+  ["surface", "bottom-right bottom-left", ".sheet__dialog--top"],
+  ["surface", "top-right bottom-right", ".sheet__dialog--left"],
+  ["surface", "top-left bottom-left", ".sheet__dialog--right"],
+  ["pill", "radius", ".sheet__handle-bar"],
 ];
 
 /** `@heroui-pro/react` 1.0.0-beta.10 (every part, so a part the console adopts later is already placed). */

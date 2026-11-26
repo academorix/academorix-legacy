@@ -9,17 +9,21 @@ import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/cont
 import { organizationId, websiteLd } from "@/lib/marketing/ld";
 import { organizationLd, pricingCountries } from "@/lib/marketing/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/marketing/site";
+import { manifestPath } from "@/lib/marketing/web-app";
 import { visualEditingEnabled } from "@/lib/sanity/fetch";
 
 import { MotionRuntime } from "../kit/motion";
 import { JsonLd } from "../util/json-ld";
 import { SiteCopyProvider } from "../util/site-copy";
+import { SliderLocale } from "../util/slider-locale";
 import { AnnouncementBar } from "./announcement-bar";
 import { LandFooter } from "./footer";
 import { FontPreload } from "./font-preload";
 import { LandHeader, type HeaderPage } from "./header";
 import { FeatureCard, MegaPanel, MenuBanner, MenuFoot, type LatestChange } from "./mega-panel";
+import { PageNav, PageTransition } from "./page-nav";
 import { ProductBar } from "./product-bar";
+import { TopStack } from "./top-stack";
 
 /**
  * The document for one locale: `<html lang dir>`, fonts, providers and the site shell (skip link,
@@ -94,6 +98,13 @@ export async function RootShell({ locale, children }: { locale: Locale; children
   const headerNav = { ...nav, productBar: undefined };
   return (
     <html suppressHydrationWarning dir={meta.dir} lang={meta.htmlLang}>
+      <head>
+        {/* The page's one manifest link (metadata sets `manifest: null`). Browsers fetch a
+            manifest without cookies unless told otherwise; behind Cloudflare Access (previews)
+            that request is sent to the login page and fails CORS. Same origin and no Access in
+            production, so the credentials mode changes nothing there. */}
+        <link crossOrigin="use-credentials" href={manifestPath(locale)} rel="manifest" />
+      </head>
       {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
           hydrates; this only silences attribute mismatches on this one element. */}
       <body
@@ -102,53 +113,65 @@ export async function RootShell({ locale, children }: { locale: Locale; children
       >
         <FontPreload locale={locale} />
         <SiteCopyProvider value={{ locale, settings }}>
-          <Providers>
-            <div className="ld-page min-h-screen overflow-x-clip">
-              {/* states: the skip link shows only on keyboard focus */}
-              <a
-                className="sr-only z-50 rounded-(--radius) bg-accent px-4 py-2 font-semibold text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
-                href="#main"
-              >
-                {settings.chrome.skipToContent}
-              </a>
-              {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). */}
-              <AnnouncementBar locale={locale} />
-              <LandHeader
-                locale={locale}
-                nav={headerNav}
-                pages={pages}
-                panels={panels}
-                phonePanels={phonePanels}
-              />
-              <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
-                <ProductBar nav={nav} settings={settings} />
-                {children}
-              </main>
-              <LandFooter
-                darkPaths={darkPaths}
-                locale={locale}
-                nav={headerNav}
-                settings={settings}
-              />
-              <HelpChat />
-              <MotionRuntime />
-              <JsonLd data={organizationLd(settings, areaServed)} />
-              <JsonLd
-                data={websiteLd({
-                  name: SITE_NAME,
-                  url: SITE_URL,
-                  inLanguage: LOCALE_META[locale].htmlLang,
-                  publisherId: organizationId(SITE_URL),
-                })}
-              />
-              {editing && (
-                <>
-                  <VisualEditing />
-                  <DraftModeToolbar />
-                </>
-              )}
-            </div>
-          </Providers>
+          {/* React Aria reads the browser's language, not <html dir>: every control (arrow keys,
+              popover side, number format) follows the page's language, not the visitor's browser. */}
+          <SliderLocale>
+            <Providers>
+              <div className="ld-page min-h-screen overflow-x-clip">
+                {/* states: the skip link shows only on keyboard focus */}
+                <a
+                  className="sr-only z-50 rounded-(--radius) bg-accent px-4 py-2 font-semibold text-accent-foreground focus:not-sr-only focus:fixed focus:start-4 focus:top-3 focus:outline-2 focus:outline-offset-2 focus:outline-focus"
+                  href="#main"
+                >
+                  {settings.chrome.skipToContent}
+                </a>
+                {/* Order of a page: announcement bar, header, hero (PAGE-TYPES section 11). The bar
+                    and the header are one sticky stack with one controller; the page's sub-nav pins
+                    under it (top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449). */}
+                <TopStack>
+                  <AnnouncementBar locale={locale} />
+                  <LandHeader
+                    locale={locale}
+                    nav={headerNav}
+                    pages={pages}
+                    panels={panels}
+                    phonePanels={phonePanels}
+                  />
+                </TopStack>
+                {/* Page changes and section links (ui.md 5g.3 "Landing navigation"): before <main>,
+                    so the new page is put at its top before the page's own layout effects. */}
+                <PageNav />
+                <main className="flex-1 focus:outline-none" id="main" tabIndex={-1}>
+                  <ProductBar nav={nav} settings={settings} />
+                  {/* only the page's own content cross-fades; the header and the bar stay */}
+                  <PageTransition>{children}</PageTransition>
+                </main>
+                <LandFooter
+                  darkPaths={darkPaths}
+                  locale={locale}
+                  nav={headerNav}
+                  settings={settings}
+                />
+                <HelpChat />
+                <MotionRuntime />
+                <JsonLd data={organizationLd(settings, areaServed)} />
+                <JsonLd
+                  data={websiteLd({
+                    name: SITE_NAME,
+                    url: SITE_URL,
+                    inLanguage: LOCALE_META[locale].htmlLang,
+                    publisherId: organizationId(SITE_URL),
+                  })}
+                />
+                {editing && (
+                  <>
+                    <VisualEditing />
+                    <DraftModeToolbar />
+                  </>
+                )}
+              </div>
+            </Providers>
+          </SliderLocale>
         </SiteCopyProvider>
       </body>
     </html>

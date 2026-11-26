@@ -20,7 +20,7 @@
     2  Type ............... .ld-eyebrow .ld-hero-t .ld-display .ld-h1 .ld-h2 .ld-h3 .ld-h4 .ld-lead .ld-body
                             .ld-small .ld-fine .ld-label .ld-hl .ld-ph
     3  Actions ............ .ld-actions .ld-more
-    4  Header and menu .... .ld-header .ld-menu .ld-mega .ld-mcol .ld-mlink .ld-fcard
+    4  Header and menu .... .ld-header .ld-mega .ld-mcol .ld-mlink .ld-fcard
     5  Footer ............. .ld-footer .ld-fcols .ld-fcol .ld-legal
     6  Hero bands ......... .ld-hero .ld-slab .ld-bars .ld-rule
     7  Product shots ...... .ld-shot .ld-browser .ld-bbar .ld-url .ld-screen .ld-device .ld-detail
@@ -64,6 +64,18 @@
   --ld-col-gap: clamp(32px, 4.45vw, 64px); /* text beside a shot */
   --ld-head-gap: clamp(32px, 3.34vw, 48px); /* a section head to its content */
   --ld-header-h: 72px;
+  /* The top stack (banner and header, shell/top-stack.tsx): its height, measured by the controller
+     and written inline on <html>; until then the header alone, or the header and a one-line banner.
+     --ld-stack-y is how far the stack covers the top of the window right now: all of it while it
+     shows, 0 while it is hidden (the pinned sub-nav sits there; ui.md, "The landing's top stack"). */
+  --ld-stack-h: var(--ld-header-h);
+  --ld-stack-y: var(--ld-stack-h);
+}
+:root:has(.ld-stack .ld-annc):not([data-annc-off]) {
+  --ld-stack-h: calc(var(--ld-header-h) + 44px);
+}
+html[data-head="hide"] {
+  --ld-stack-y: 0px;
 }
 @media (max-width: 767px) {
   :root {
@@ -90,11 +102,18 @@
    its own ground.
    Cards sit on the ground as surface + a border hairline (in dark also a faint top edge). In dark the
    brand's lifted surfaces (brand 1.1, approved) are one step lighter than Night for the card and its
-   edge, so a card reads without a band behind it. */
+   edge, so a card reads without a band behind it.
+   --ld-frame-ground is the ground under every product picture (ACA-2304; owner, 26 Nov: "all screens
+   should have white background like the others"): the tray ring around a window, the mat, bleed or
+   stage a screen sits on, and the kit's Stage. It is the Surface (white in light, the dark Surface in
+   dark), the same on every page, never the grey Surface secondary and never the page's Paper / Night;
+   the app screen inside keeps its own colours. The overrides for the generated frames are in
+   styles/land/frame-grounds.css, the one edge around a picture in styles/land/frame-edge.css. */
 :root,
 .light,
 [data-theme="light"] {
   --ld-band: var(--background);
+  --ld-frame-ground: var(--surface);
   --ld-lift-edge: 0 0 0 0 transparent;
   --surface-shadow:
     0 0 0 1px var(--border), var(--ld-lift-edge),
@@ -103,6 +122,7 @@
 .dark,
 [data-theme="dark"] {
   --ld-band: var(--background);
+  --ld-frame-ground: var(--surface);
   --ld-lift-edge: inset 0 1px 0 0 color-mix(in oklch, var(--chalk) 9%, transparent);
   --surface-shadow: 0 0 0 1px var(--border), var(--ld-lift-edge);
 }
@@ -122,8 +142,6 @@
   --overlay: oklch(0.235 0.008 125);
   --muted: oklch(0.76 0.005 125);
   --default: oklch(0.32 0.008 125);
-  --field-background: oklch(0.215 0.008 125);
-  --field-border: oklch(0.58 0.006 125);
   --border: oklch(0.39 0.008 125);
   --separator: oklch(0.3 0.008 125);
   --field-placeholder: oklch(
@@ -148,11 +166,11 @@
    band is the exception in dark: it is drawn as a lifted `surface` panel with a `border` hairline (the
    card studio's gradient stays inside it).
    Not panels: a hero (the header and the hero are one surface, PAGE-TYPES 11), the first section
-   of a page, and the Oversight / Enterprise bands: those are dark pages by rule, every band is
-   the ground itself, so there is nothing to float on.
-   The header (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
-   context (overflow: clip does not make one), so panels scroll under them. The stuck header reads
-   the tone of the panel under it (shell/stage-tone.ts); between two panels it reads the page ground.
+   of a page, and the Oversight / Enterprise bands (`.ov-sec`, `.en-band`): each is the page's
+   ground itself, in the visitor's theme (ACA-2328); their one inverse stage is a panel.
+   The top stack (z-index 40) and the product bar (39) sit above every panel: a panel is not a stacking
+   context (overflow: clip does not make one), so panels scroll under them. The stack reads the tone
+   of the panel under it (shell/top-stack.tsx); between two panels it reads the page ground.
    `--ld-in-panel` is the gap a panel holds around itself: a bleeding shelf inside it stops at the
    panel's edge instead of the window's (styles/land/motion.css); it is 0 on the ground. */
 :root {
@@ -225,7 +243,7 @@
   .ld-sec {
     position: relative;
     padding: var(--ld-sec) var(--ld-gutter);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ld-sec.tight {
     padding-block: var(--ld-sec-tight);
@@ -447,50 +465,106 @@
   }
 
   /* ── 4 · header and menu ────────────────────────────────────────────────────────────────────────── */
-  .ld-header {
+  /* The top stack (shell/top-stack.tsx; ui.md, "The landing's top stack"; ACA-2449): the banner and
+     the header in one sticky box, always in that order, with the page's sub-nav pinned under it. Its
+     height stays in the flow; one controller sets <html data-head>, and while it is "hide" the stack
+     slides up by its own height with `translate` only (the pinned sub-nav slides into its place by
+     the same --ld-stack-y), so nothing under it moves. Reduced motion: no slide.
+     Seamless with the sub-nav: the stack travels exactly its own height, the same distance and curve
+     as the sub-nav's --ld-stack-y, so the two edges move together; an extra 2 px here opened a gap
+     of up to 2 px between them in the middle of every slide. The sub-nav sits at the measured height
+     snapped down to a device pixel (top-stack.tsx), so it is never below the header's foot either. */
+  .ld-stack {
     position: sticky;
     top: 0;
     z-index: 40;
-    border-block-end: 1px solid var(--separator);
-    /* stuck: the page's own ground at about 85% with the blur and a hairline, never a grey film
-       (PAGE-TYPES 11). The header carries .dark / .light from the stage under it (header.tsx), so
-       --background is Paper over a light stage and Night over a dark one. Mixed in oklab (an oklch
-       mix with transparent shifts the hue) and the blur is written unprefixed only: with both
-       spellings the CSS minifier kept only the -webkit- one and Chromium drew no blur. */
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    backdrop-filter: blur(18px) saturate(1.2);
-    transition:
-      background-color 140ms ease-out,
-      border-color 140ms ease-out;
   }
-  /* Headroom (W3): the header hides on scroll down and returns on any scroll up (useHeadroom sets
-     <html data-head>). `translate` only, so the box keeps its place in the flow; the pinned product
-     bar follows (.lk-pbar.is-stuck below). Reduced motion: it still hides and returns, without the slide. */
-  html[data-head="hide"] .ld-header {
-    translate: 0 calc(-100% - 2px);
-    box-shadow: none;
+  html[data-head="hide"] .ld-stack {
+    translate: 0 -100%;
   }
-  html[data-head] .ld-header {
-    transition:
-      translate var(--motion-sweep) var(--ease-press),
-      background-color 140ms ease-out,
-      border-color 140ms ease-out;
+  html[data-head] .ld-stack {
+    transition: translate var(--motion-sweep) var(--ease-press);
   }
   @media (prefers-reduced-motion: reduce) {
-    html[data-head] .ld-header {
+    html[data-head] .ld-stack {
       transition: none;
     }
   }
+  /* The header's ground is the stack's glass (`.ld-glass`, styles/land/glass.css): the recipe of the
+     section under the stack, with the text tokens of that tone (.dark / .light from header.tsx). No
+     colour transition (ACA-2301): a fade from Paper to Night passes through grey. */
+  .ld-header {
+    position: relative;
+    z-index: 1;
+    border-block-end: 1px solid var(--separator);
+  }
+  /* Page change (ui.md 5g.3 "Landing navigation", shell/page-nav.tsx): a link to another page
+     cross-fades the main content only, 160 ms (2 x --motion-instant). The old page fades out where it
+     was seen, the new one in at its top; nothing slides or scales. The top stack and the stuck bar are
+     captured on their own while a transition runs, above the fading page, and swap at once; the rest
+     of the page (the root) swaps at once too. Reduced motion starts no transition (page-nav.tsx), and
+     the tokens are 0 ms there anyway. Browsers without View Transitions swap the page. */
+  html:active-view-transition .ld-stack {
+    view-transition-name: ld-top;
+  }
+  html:active-view-transition .lk-pbar:not([aria-hidden]) {
+    view-transition-name: ld-subnav;
+  }
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(ld-top),
+  ::view-transition-new(ld-top),
+  ::view-transition-group(ld-subnav),
+  ::view-transition-new(ld-subnav) {
+    animation: none;
+  }
+  ::view-transition-old(ld-top),
+  ::view-transition-old(ld-subnav) {
+    display: none;
+  }
+  ::view-transition-group(.ld-page-out),
+  ::view-transition-group(.ld-page-in) {
+    animation: none;
+  }
+  ::view-transition-old(.ld-page-out) {
+    animation: ld-page-out calc(var(--motion-instant) * 2) var(--ease-enter) both;
+  }
+  ::view-transition-new(.ld-page-in) {
+    animation: ld-page-in calc(var(--motion-instant) * 2) var(--ease-enter) both;
+  }
+  @keyframes ld-page-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes ld-page-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(.ld-page-out),
+    ::view-transition-new(.ld-page-in) {
+      animation: none;
+    }
+  }
+  /* The new page's heading takes focus after a page change so a screen reader announces it; it is
+     not a control, so it draws no ring. */
+  #main h1[data-page-heading]:focus {
+    outline: none;
+  }
   /* Header and hero are one surface (PAGE-TYPES section 11): at the top of the page the header has
-     the hero's ground (a hero on another ground sets --ld-ground), no line and no blur; the box
-     is the same, so nothing shifts when the page scrolls and it takes its hairline and blur. */
+     the hero's ground (a hero on another ground sets --ld-ground), no line, no blur and no glass; the
+     box is the same, so nothing shifts when the page scrolls and it takes its glass. */
   .ld-header.ld-header-flush {
     background: var(--ld-ground, var(--background));
     border-block-end-color: transparent;
     backdrop-filter: none;
+    box-shadow: none;
   }
   /* a page with a product bar keeps the hairline between the two bars */
-  .ld-page:has([data-pbar]) > .ld-header.ld-header-flush {
+  .ld-page:has([data-pbar]) .ld-header.ld-header-flush {
     border-block-end-color: var(--separator);
   }
   .ld-header-in {
@@ -501,52 +575,6 @@
     padding-inline: var(--ld-gutter);
     max-width: calc(var(--ld-wrap) + 2 * var(--ld-gutter));
     margin-inline: auto;
-  }
-  .ld-menu {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .ld-menu > * {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 40px;
-    padding: 0 12px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-    font: 500 15px/1 var(--font-sans);
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .ld-menu > * svg {
-    width: 14px;
-    height: 14px;
-    color: var(--muted);
-    transition: transform 160ms ease-out;
-  }
-  .ld-menu > :is(:hover, .on, [aria-expanded="true"], [aria-current="page"]) {
-    background: var(--default);
-  }
-  .ld-menu > :is(.on, [aria-expanded="true"], [aria-current="page"]) {
-    font-weight: 600;
-  }
-  /* AI is a branded item: the brand tint, never the grey box */
-  .ld-menu > .ai:is(:hover, [aria-current="page"]) {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-  }
-  .ld-menu > [aria-expanded="true"] svg {
-    transform: rotate(180deg);
-  }
-  .ld-menu > :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  [lang="ar"] .ld-menu > * {
-    font-family: var(--font-arabic);
   }
   /* A mega menu is a full-width panel docked to the header's bottom edge, over the page; its
      content sits on the header's container grid (docs/standards/ui.md, "where menus open"). */
@@ -559,7 +587,7 @@
     color: var(--foreground);
     border-block: 1px solid var(--separator);
     box-shadow: 0 24px 32px -24px oklch(0 0 0 / 0.28);
-    max-height: calc(100dvh - var(--ld-header-h));
+    max-height: calc(100dvh - var(--ld-stack-h));
     overflow-y: auto;
   }
   .ld-mega-in {
@@ -600,18 +628,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   /* Stacked pressable items never touch (docs/standards/ui.md): the list carries a 4px gap, each
-     item keeps its own corners, and the current item (accent tint) never looks like the hovered one. */
-  .ld-mlink:hover {
-    background: var(--default);
-  }
-  .ld-mlink:is(.on, [aria-current="page"]) {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-  }
-  .ld-mlink:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
-  }
+     item keeps its own corners. Hover, pressed, focus and current: styles/land/selection.css (ACA-2286). */
   .ld-mlink b {
     display: block;
     font: 600 15px/1.3 var(--font-sans);
@@ -1084,12 +1101,13 @@
     padding: 16px 20px;
     border-block-end: 1px solid var(--separator);
   }
-  /* the stage: a component or a fragment without a device, on a surface panel in the page's theme */
+  /* the stage: a component or a fragment without a device, on the page's own ground with a hairline (ACA-2304) */
   .ld-stage {
     position: relative;
     padding: 24px;
     border-radius: 16px;
-    background: var(--surface-secondary);
+    background: var(--ld-frame-ground);
+    box-shadow: inset 0 0 0 1px var(--separator);
     color: var(--foreground);
     overflow: hidden;
   }
@@ -1121,7 +1139,7 @@
     }
   }
   /* ── 7b · product frames, 15 Nov (PAGE-TYPES section 7) ──────────────────────────────────────────
-     fr-tray: a screen that stands alone sits in a 10px pale tray with its own hairline.
+     fr-tray: a screen that stands alone sits in a 10px tray of the page's ground with its own hairline.
      fr-bare: no bar (the default for console screens). lk-flush-b / -r / -l: an edge the section
      cuts is straight (no radius, no shadow on it; -r is the inline end, -l the inline start).
      lk-crop + lk-phonecrop: the zoomed phone cut by its card's bottom edge. lk-lift: one element
@@ -1130,7 +1148,7 @@
     box-shadow:
       var(--fr-ring),
       0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-      0 0 0 10px color-mix(in oklch, var(--surface) 55%, var(--surface-secondary)),
+      0 0 0 10px var(--ld-frame-ground),
       0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
       0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
       0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
@@ -1155,7 +1173,7 @@
   .ld-browser.fr-tray.lk-flush-b {
     box-shadow:
       var(--fr-ring),
-      0 0 0 10px color-mix(in oklch, var(--surface) 55%, var(--surface-secondary)),
+      0 0 0 10px var(--ld-frame-ground),
       0 0 0 11px color-mix(in oklch, var(--foreground) 7%, transparent),
       0 -16px 32px -16px color-mix(in oklch, var(--ink) 9%, transparent);
   }
@@ -1206,14 +1224,17 @@
     height: auto;
     border-radius: inherit;
   }
-  .fr-cap {
+  /* the caption under a shot or a photo: one short sentence */
+  .fr-cap,
+  .ld-cap {
     display: flex;
     align-items: flex-start;
     gap: 8px;
     font: 400 14px/1.45 var(--font-sans);
     color: var(--muted);
   }
-  .fr-cap::before {
+  .fr-cap::before,
+  .ld-cap::before {
     content: "";
     width: 4px;
     height: 12px;
@@ -1229,23 +1250,6 @@
     z-index: 2;
     top: 12px;
     inset-inline-end: 12px;
-  }
-  /* the caption under a shot or a photo: one short sentence */
-  .ld-cap {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font: 400 14px/1.45 var(--font-sans);
-    color: var(--muted);
-  }
-  .ld-cap::before {
-    content: "";
-    width: 4px;
-    height: 12px;
-    margin-top: 4px;
-    background: var(--mark);
-    transform: skewX(var(--lean));
-    flex: none;
   }
   [lang="ar"] .ld-cap {
     font-family: var(--font-arabic);
@@ -1497,7 +1501,9 @@
     font: italic 800 28px/1 var(--font-display);
     text-transform: uppercase;
   }
-  [lang="ar"] .ld-plan-n {
+  [lang="ar"] .ld-plan-n,
+  [lang="ar"] .ld-compare thead th,
+  [lang="ar"] .mod-sec.is-bold .mod-case-t .ld-h2 {
     font-family: var(--font-arabic-display);
     font-style: normal;
     line-height: 1.3;
@@ -1538,6 +1544,11 @@
     border-collapse: collapse;
     font-size: 14px;
   }
+  /* a table's sideways-scrolling card is a keyboard stop (ACA-2264) */
+  .ld-scroll-x:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
   .ld-compare th,
   .ld-compare td {
     padding: 12px 16px;
@@ -1554,11 +1565,6 @@
     font: italic 800 20px/1 var(--font-display);
     text-transform: uppercase;
     border-block-end: 1px solid var(--border);
-  }
-  [lang="ar"] .ld-compare thead th {
-    font-family: var(--font-arabic-display);
-    font-style: normal;
-    line-height: 1.3;
   }
   .ld-compare tbody th {
     font-weight: 500;
@@ -1580,7 +1586,8 @@
     font-size: 13.5px;
     white-space: nowrap;
   }
-  .ld-yes svg {
+  .ld-yes svg,
+  .dt-sync td:nth-child(2) svg {
     width: 16px;
     height: 16px;
     color: var(--mark);
@@ -1623,10 +1630,33 @@
     height: 18px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   details[open] > .ld-faq-q svg {
     transform: rotate(180deg);
+  }
+  /* ── every disclosure opens and closes with one motion (ACA-2329) ─────────────────────────────────
+     All the site's accordions are native <details> (FAQs, the pricing comparison, the footer's phone
+     columns, the trust lists, the organisations timeline, Oversight's FAQ): the body's own reveal is
+     a short height + opacity transition on the `::details-content` box and the chevron turns with it,
+     both on --motion-snap / --ease-press, which the brand tokens set to 0ms under
+     prefers-reduced-motion (instant). Where `::details-content` or `interpolate-size` is missing the
+     panel simply opens at once, as before. */
+  :root {
+    interpolate-size: allow-keywords;
+  }
+  details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      block-size var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1)),
+      opacity var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1)),
+      content-visibility var(--motion-snap, 200ms) allow-discrete;
+  }
+  details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
   }
   .ld-faq-q:focus-visible {
     outline: 2px solid var(--focus);
@@ -1764,17 +1794,22 @@
   .ld-only-phone {
     display: none;
   }
-  /* the phone's sticky action bar: one lime button, always reachable */
+  /* the phone's sticky action bar: one lime button, always reachable. It floats (ACA-2365): inset
+     from the edges, rounded, above the home bar, in the header's glass (same mix and blur as
+     .ld-header), so the page shows softly through it instead of a flat block. */
   .ld-sticky {
     position: fixed;
     z-index: 39;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     display: none;
     gap: 8px;
-    padding: 12px var(--ld-gutter) max(12px, env(safe-area-inset-bottom));
-    background: var(--background);
-    border-block-start: 1px solid var(--separator);
+    padding: 8px;
+    border: 1px solid var(--separator);
+    border-radius: calc(var(--radius) + 8px);
+    background: color-mix(in oklab, var(--background) 85%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 12px 32px -16px color-mix(in oklch, var(--ink) 55%, transparent);
   }
 
   @media (max-width: 1099px) {
@@ -1873,9 +1908,11 @@
 
   /* ── 14b · overlays (docs/standards/ui.md, "Overlays") ─────────────────────────────────────────────
      Every dialog, drawer, focus modal and search opens over the scrim: the page colour at 55% with a
-     6px blur. A native <dialog> opened with showModal() gets it here (and makes the page inert,
-     closes on Escape and returns focus by itself); anything else uses .ld-scrim behind its panel. */
+     6px blur. The library's Modal and Drawer (React Aria: inert page, Escape, focus return) and any
+     native <dialog> opened with showModal() get it here; anything else uses .ld-scrim behind its panel. */
   dialog::backdrop,
+  .modal__backdrop,
+  .drawer__backdrop,
   .ld-scrim {
     background: color-mix(in oklch, var(--background) 55%, transparent);
     /* unprefixed only: the minifier drops one of a prefixed pair (see .ld-header) */
@@ -1934,8 +1971,6 @@
     }
   }
   /* pressed: one step further than hover; buttons and pressable cards give a little */
-  .ld-menu > :active,
-  .ld-mlink:active,
   a.ld-chip:active,
   button.ld-chip:active {
     background: var(--surface-tertiary);
@@ -1943,8 +1978,7 @@
   .ld-faq-q:active {
     opacity: 0.8;
   }
-  .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
-  dialog :where(.button):active {
+  .ld-page :where(a.ld-feat, a.ld-fcard):active {
     transform: scale(0.98);
   }
   a.ld-feat:active {
@@ -1960,12 +1994,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .ld-page :where(.button, a.ld-feat, a.ld-fcard):active,
-    dialog :where(.button):active {
+    .ld-page :where(a.ld-feat, a.ld-fcard):active {
       transform: none;
     }
     .ld-more svg,
-    .ld-menu > * svg,
     .ld-faq-q svg,
     a.ld-feat {
       transition: none;
@@ -1979,11 +2011,11 @@
      lk-next the previous / next cards. Tokens only; logical properties; light and dark from the
      theme (a night page or band takes .dark). */
 
-  /* ld-annc: the announcement bar (PAGE-TYPES section 11). The first thing on a page, above the
-     header: ink ground on every page, a lime tag, one sentence, one link and a close button. It
-     is not sticky (it scrolls away with the page) and lies under the header and its menus. A
-     visitor who closed it never sees it again: the shell's inline script marks <html> before the
-     first paint, so the bar is hidden then and nothing shifts. */
+  /* ld-annc: the announcement bar (PAGE-TYPES section 11). The first thing on a page, the top of the
+     top stack (.ld-stack): ink ground on every page (solid, never glass), a lime tag, one sentence,
+     one link and a close button. It slides away with the header and comes back with it; only its
+     close button removes it. A visitor who closed it never sees it again: the shell's inline script
+     marks <html> before the first paint, so the bar is hidden then and nothing shifts. */
   .ld-annc {
     position: relative;
     z-index: 1;
@@ -2017,7 +2049,7 @@
     align-items: center;
     height: 22px;
     padding: 0 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--accent);
     color: var(--accent-foreground);
     font: 700 12px/1 var(--font-sans);
@@ -2038,22 +2070,12 @@
   .ld-annc-more:active {
     opacity: 0.8;
   }
+  /* the close is a library icon button: only its place is ours */
   .ld-annc-x {
     position: absolute;
     top: 50%;
     inset-inline-end: 12px;
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    margin-top: -18px;
-    border-radius: var(--radius);
-    color: var(--foreground);
-    transition: background-color 140ms ease-out;
-  }
-  .ld-annc-x svg {
-    width: 16px;
-    height: 16px;
+    translate: 0 -50%;
   }
   /* on a phone the sentence drops (screen readers still read it) and the link carries the message */
   @media (max-width: 767px) {
@@ -2079,29 +2101,24 @@
     }
     .ld-annc-x {
       inset-inline-end: 4px;
-      width: 44px;
-      height: 44px;
-      margin-top: -22px;
     }
   }
 
-  /* lk-head: the site header. No translate or transition on .ld-header (a page hides it). */
+  /* lk-head: the site header. No translate or transition on .ld-header: the stack moves (.ld-stack). */
   .lk-head {
     color: var(--foreground);
   }
   .lk-head .ld-header-in {
     gap: 24px;
   }
-  .lk-head .ld-menu {
-    margin-inline-start: 8px;
-  }
-  /* the header's lime action steps down to outline: same box in both steps (no layout shift) */
+  /* the header's action is the brand's primary (lime) key, always (owner, 25 Nov, ACA-2380); a page
+     that passes another variant gets the flat edge, in the same box (no layout shift) */
   .lk-head-cta {
     min-width: 7.5rem;
     border-width: 0;
     box-shadow: 0 0 0 1.5px var(--keyline);
   }
-  .lk-head-cta:not([data-volt]):where(:not(:hover)) {
+  .lk-head-cta:not(.button--primary):where(:not(:hover)) {
     box-shadow: inset 0 0 0 1px var(--border);
   }
   @media (max-width: 767px) {
@@ -2109,8 +2126,8 @@
       gap: 8px;
     }
   }
-  /* A page with a product bar: the header is sticky like any other (headroom); the bar pins under it
-     while it shows and at the top while it is hidden (.lk-pbar.is-stuck). */
+  /* A page with a product bar: the bar pins under the top stack while it shows and at the top while
+     it is hidden (.lk-pbar.is-stuck, --ld-stack-y). */
 
   /* the mega menu (LandNavMega B): four groups, the feature card, the footer row, the band */
   .lk-mgrid {
@@ -2314,7 +2331,7 @@
     align-items: center;
     height: 20px;
     padding: 0 6px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: color-mix(in oklch, var(--ink) 72%, transparent);
     color: var(--white);
     font: 600 12px/1 var(--font-sans);
@@ -2613,12 +2630,18 @@
   }
   /* row: the phone menu's taller row after Pricing */
   .lk-ovs-card.row {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 12px;
+    gap: 8px 12px;
     min-height: 72px;
     padding: 12px;
     background: var(--surface-secondary);
+  }
+  /* the chip sits under the words, so the words keep the row's width on a phone */
+  .lk-ovs-card.row .lk-ovs-chip {
+    grid-column: 2;
+    justify-self: start;
   }
   .lk-ovs-card.row .lk-ovs-b {
     font-size: 13px;
@@ -2667,6 +2690,11 @@
   }
   .lk-ovs-link {
     gap: 6px;
+  }
+  @media (hover: hover) {
+    .lk-ovs-card:hover {
+      background: var(--surface-secondary);
+    }
   }
   .lk-ovs-card:focus-visible {
     outline: 2px solid var(--focus);
@@ -2730,6 +2758,8 @@
   }
   /* --lk-pbar-h is set on the page wrapper (.ld-page, below) so a hero can add the bar's height to
      its top padding: 56px, 48px on a phone, 0 without a bar. */
+  /* Its ground is the stack's glass (`.ld-glass`, styles/land/glass.css), the same recipe as the
+     header's, so the two bars never show two grounds. */
   .lk-pbar {
     position: absolute;
     z-index: 30;
@@ -2737,20 +2767,15 @@
     inset-inline: 0;
     height: var(--lk-pbar-h);
     border-block-end: 1px solid var(--separator);
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    backdrop-filter: blur(18px) saturate(1.2);
     color: var(--foreground);
   }
   .lk-pbar.is-stuck {
     position: fixed;
     z-index: 39;
-    /* under the header while it shows; the page's headroom (html[data-head="hide"]) lifts it to the top */
-    translate: 0 var(--ld-header-h);
-    background: color-mix(in oklab, var(--background) 85%, transparent);
-    box-shadow: 0 10px 28px -20px color-mix(in oklch, var(--ink) 55%, transparent);
-  }
-  html[data-head="hide"] .lk-pbar.is-stuck {
-    translate: 0 0;
+    /* under the top stack while it shows, at the top while it is hidden (html[data-head="hide"]
+       sets --ld-stack-y to 0): it slides up into the header's place with the stack */
+    translate: 0 var(--ld-stack-y);
+    --ld-glass-drop: 0 10px 28px -20px color-mix(in oklch, var(--ink) 55%, transparent);
   }
   /* the slide plays only once the bar has settled in its pinned place (.is-settled, product-bar-client):
      becoming stuck is a change of place, not of translate, so it must not animate */
@@ -2764,9 +2789,7 @@
   }
   .dark .lk-pbar.is-stuck,
   .lk-pbar.dark.is-stuck {
-    box-shadow:
-      0 1px 0 var(--separator),
-      0 14px 32px -20px color-mix(in oklch, var(--night) 90%, transparent);
+    --ld-glass-drop: 0 14px 32px -20px color-mix(in oklch, var(--night) 90%, transparent);
   }
   .lk-pbar-in {
     display: flex;
@@ -2815,10 +2838,7 @@
     height: 14px;
     color: var(--muted);
     flex: none;
-    transition: transform 160ms ease-out;
-  }
-  .lk-pbar-name[aria-expanded="true"] {
-    background: var(--default);
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .lk-pbar-name[aria-expanded="true"] .lk-pbar-chev,
   .lk-pbar-more-wrap [aria-expanded="true"] .lk-pbar-chev {
@@ -2871,18 +2891,8 @@
     text-decoration: none;
     white-space: nowrap;
   }
-  .lk-pbar-t[aria-current]:not([aria-current="false"]) {
-    color: var(--foreground);
-    font-weight: 600;
-  }
-  .lk-pbar-t[aria-current]:not([aria-current="false"])::after {
-    content: "";
-    position: absolute;
-    inset-inline: 10px;
-    bottom: calc((36px - var(--lk-pbar-h)) / 2);
-    height: 2px;
-    background: var(--mark);
-  }
+  /* the current topic (only one is ever current), hover, pressed and focus: styles/land/selection.css,
+     the landing's one selected and hover look (ACA-2286). */
   .lk-pbar-t .ld-st,
   .lk-pbar-mi .ld-st {
     height: 18px;
@@ -2916,13 +2926,22 @@
     width: 1px;
     background: var(--separator);
   }
+  /* One Book a demo on screen (owner, 25 Nov, ACA-2380): the bar's action shows only while it is
+     pinned AND the header is hidden; it waits for the header to slide away (the header's slide,
+     --motion-sweep), and goes at once when the header comes back. */
   .lk-pbar-cta {
     display: inline-flex;
     flex: none;
     visibility: hidden;
   }
-  .lk-pbar.is-stuck .lk-pbar-cta {
+  html[data-head="hide"] .lk-pbar.is-stuck .lk-pbar-cta {
     visibility: visible;
+    transition: visibility 0s linear var(--motion-sweep);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-head="hide"] .lk-pbar.is-stuck .lk-pbar-cta {
+      transition: none;
+    }
   }
   .lk-pbar-more-wrap {
     position: relative;
@@ -2990,14 +3009,6 @@
     transform: skewX(var(--lean));
     flex: none;
   }
-  .lk-pbar-mi[aria-current]:not([aria-current="false"]) {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
-  .lk-pbar-mi[aria-current]:not([aria-current="false"])::before {
-    background: var(--mark);
-  }
   .lk-pbar-mi .ld-st {
     margin-inline-start: auto;
   }
@@ -3022,75 +3033,19 @@
     height: 14px;
     color: var(--mark);
   }
-  /* states: hover lightens, pressed one step further, focus ring, current keeps its tint */
-  @media (hover: hover) {
-    :is(.lk-pbar-name, .lk-pbar-t):hover {
-      background: var(--default);
-      color: var(--foreground);
-    }
-    .lk-pbar-mi:hover:not([aria-current]:not([aria-current="false"])),
-    .lk-pbar-mall:hover {
-      background: var(--default);
-    }
-  }
-  :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall):active {
-    background: var(--surface-tertiary);
-  }
-  :is(.lk-pbar-name, .lk-pbar-t, .lk-pbar-mi, .lk-pbar-mall, .lk-pbar-x):focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
-  }
-  /* the phone's sibling sheet (nothing floats at phone width) */
-  .lk-pbar-sheet {
-    width: 100%;
-    max-width: 100%;
-    max-height: 85dvh;
-    margin: auto 0 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--overlay);
-    color: var(--foreground);
-    box-shadow: var(--overlay-shadow);
-  }
+  /* states (hover never reads as a second current topic, ACA-2380; pressed, focus ring, current):
+     styles/land/selection.css, the landing's one selected and hover look (ACA-2286). */
+  /* the phone's sibling sheet (nothing floats at phone width): a library bottom Drawer
+     (product-bar-client.tsx); the box, handle, close button, scrim and corners are the library's */
   .lk-pbar-sheet-in {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 6px var(--ld-gutter) max(16px, env(safe-area-inset-bottom));
-  }
-  .lk-pbar-sheet-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 48px;
+    padding-block-end: env(safe-area-inset-bottom);
   }
   .lk-pbar-sheet .lk-pbar-mi {
     min-height: 48px;
     font-size: 15px;
-  }
-  .lk-pbar-x {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    margin-inline-end: -10px;
-    border: 0;
-    border-radius: var(--radius);
-    background: transparent;
-    color: var(--foreground);
-  }
-  .lk-pbar-x svg {
-    width: 18px;
-    height: 18px;
-  }
-  .lk-pbar-x:active {
-    background: var(--surface-tertiary);
-  }
-  @media (hover: hover) {
-    .lk-pbar-x:hover {
-      background: var(--default);
-    }
   }
   /* phone: one row; the name is a picker, the topics scroll sideways under a fade; no lime */
   @media (max-width: 767px) {
@@ -3142,9 +3097,6 @@
     .lk-pbar-t {
       height: 44px;
     }
-    .lk-pbar-t[aria-current]:not([aria-current="false"])::after {
-      bottom: calc((44px - var(--lk-pbar-h)) / 2);
-    }
     .lk-pbar-help,
     .lk-pbar-more-wrap,
     .lk-pbar-cta {
@@ -3168,18 +3120,13 @@
     letter-spacing: 0;
     text-transform: none;
   }
-  /* an anchored section lands under the header (every page), and on a page with a product bar
-     under the header plus the bar (56px; 48px on a phone). The bar's scroll-spy reads the same. */
+  /* an anchored section lands under the top stack (every page), and on a page with a product bar
+     under the stack plus the bar (56px; 48px on a phone). The bar's scroll-spy reads the same. */
   #main [id] {
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ld-page:has([data-pbar]) #main [id] {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
-  }
-  @media (max-width: 767px) {
-    .ld-page:has([data-pbar]) #main [id] {
-      scroll-margin-top: calc(var(--ld-header-h) + 48px);
-    }
+    scroll-margin-top: calc(var(--ld-stack-h) + var(--lk-pbar-h));
   }
 
   /* lk-cta: the closing band, the last section before the footer (LandCtaBand): the lime slab with
@@ -3306,15 +3253,6 @@
     font: 500 14px/1.3 var(--font-sans);
     text-underline-offset: 3px;
   }
-  .lk-flag {
-    display: inline-block;
-    width: 18px;
-    height: 12px;
-    border-radius: 2px;
-    overflow: hidden;
-    box-shadow: 0 0 0 1px var(--separator);
-    flex: none;
-  }
   .lk-foot-cols {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -3424,7 +3362,7 @@
     width: 18px;
     height: 18px;
     color: var(--muted);
-    transition: transform 160ms ease-out;
+    transition: transform var(--motion-snap, 200ms) var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
   }
   .lk-foot-d[open] > .lk-foot-q svg {
     transform: rotate(180deg);
@@ -3542,37 +3480,6 @@
     box-shadow: 0 0 0 1px var(--separator);
     overflow: hidden;
   }
-  .lk-next-card::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: 3px;
-    background: var(--mark);
-    opacity: 0;
-  }
-  .lk-next-card.is-next {
-    align-items: flex-end;
-    text-align: end;
-  }
-  .lk-next-card.is-next::before {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-  .lk-next-dir {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 600 12px/1.2 var(--font-sans);
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .lk-next-dir svg {
-    width: 14px;
-    height: 14px;
-    color: var(--mark);
-  }
   .lk-next-card b {
     font: 600 20px/1.25 var(--font-sans);
   }
@@ -3584,12 +3491,9 @@
     color: var(--muted);
   }
   @media (hover: hover) {
+    /* its background step lives in styles/land/selection.css (ACA-2286): no start bar */
     .lk-next-card:hover {
-      background: var(--surface-secondary);
       box-shadow: 0 0 0 1px var(--border);
-    }
-    .lk-next-card:hover::before {
-      opacity: 1;
     }
   }
   .lk-next-card:active {
@@ -3637,7 +3541,7 @@
 /* ── the lime closing slab (PAGE-TYPES 11 and 18) ───────────────────────────────────────────────────
    Unlayered, because it re-scopes theme tokens and the brand's .dark tokens are unlayered too. Inside
    the slab the page is ink on lime in both themes: the primary Cta (a lime button everywhere else)
-   becomes the ink button, the outline button an ink ring, the marked word an ink bar with chalk
+   becomes the ink button, the flat secondary button a 12% ink tint, the marked word an ink bar with chalk
    letters, the eyebrow slash ink. The header's action is outline while a slab is on screen
    (shell/volt.ts). A `.dark` tone on the band changes nothing: the slab is lime in both themes. */
 .lk-cta,
@@ -3654,11 +3558,20 @@
   --mark: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--chalk);
+  /* L19: the band re-sets the key's face, its text and its ledge: ink on lime 16:1, chalk on ink 18:1,
+     the ink ledge against the lime band 16:1, the same in both themes (the slab is lime in both). */
+  --key-edge: var(--ink);
+  --accent-soft-foreground: var(
+    --ink
+  ); /* the flat secondary button's label: chalk in dark was 1.4:1 on lime */
   --keyline: var(--ink);
   --border: var(--ink);
   --field-border: var(--ink);
   --separator: color-mix(in oklch, var(--ink) 22%, transparent);
   --default: color-mix(in oklch, var(--ink) 12%, transparent);
+  /* the flat secondary button's face is the surface (theming controls.css C1): white with an ink edge
+     on the lime in both themes; the dark surface made it a near-black key with ink type (1.1:1) */
+  --surface: var(--white);
   --focus: var(--ink);
   background: var(--volt);
   color: var(--ink);
@@ -3698,4 +3611,21 @@
   --danger-soft-foreground: oklch(0.43 0.13 25);
   --accent-soft: oklch(0.95 0.08 130);
   --accent-soft-foreground: var(--volt-900);
+  /* the focus ring is lime in dark: lime on a lime hero cannot be seen, so it is ink here (ui 5g.10) */
+  --focus: var(--ink);
+}
+
+/* The closing slab in DARK: its flat secondary and outline buttons take --surface (theming
+   controls.css C1), dark there, under the slab's ink label (1.1:1). White as in light (ACA-2323). */
+:is(.dark, [data-theme="dark"]) .lk-cta {
+  --surface: oklch(1 0 0);
+}
+
+/* The briefing form's white card on the lime slab: the card's own `.light` scope (unlayered) puts the
+   lime accent back, which overrode the ink accent of `.ov-slab .ov-form` (oversight.css, layered), so
+   the selected radio card's ring and check were lime on white (1.2:1). The ink accent again. */
+.ov-slab .ov-form.light {
+  --accent: var(--ink);
+  --accent-foreground: var(--chalk);
+  --key-edge: var(--ink);
 }

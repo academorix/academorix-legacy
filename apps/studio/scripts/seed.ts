@@ -163,7 +163,7 @@ const REPLACE_EN = new Set([
   "page-about",
   // 2026-10-11 (landing launch): hosting stated truthfully as EU (Encore Cloud, Ireland) in the
   // Trust center, page-safety, page-ai and the legal drafts (above); sub-processor rows for
-  // Neon, Twilio / Unifonic and Intercom; Careers points to the contact page; siteSettings-en
+  // Neon and Twilio / Unifonic (an Intercom row was seeded then; Intercom left the stack on 2026-11-17); Careers points to the contact page; siteSettings-en
   // gained `forms.beta` and the store buttons' beta labels. page-download is new (imported by
   // `--missing`).
   "page-careers",
@@ -239,6 +239,10 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "navigation-en",
     "siteSettings-en",
   ],
+  // ACA-971 (2026-11-26): the child safety standards, a draft for counsel review (notice,
+  // noindex), its card on the legal index and its footer link. The page itself is served from the
+  // snapshot until this is imported (`docs/land` lists it); diff page-legal and navigation-en first.
+  "change-child-safety.ndjson": ["legal-child-safety", "page-legal", "navigation-en"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

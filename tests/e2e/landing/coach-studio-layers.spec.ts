@@ -33,11 +33,11 @@ const progress = (page: Page) =>
 
 /** Scrolls so the pin has travelled `f` (0 to 1) of its run, and waits for the page to follow. */
 async function scrubTo(page: Page, f: number) {
-  await page.locator(".csl-scrub").evaluate((el, f) => {
+  await page.locator(".csl-scrub").evaluate((el, fInner) => {
     const pin = el.querySelector<HTMLElement>("[data-scrub-pin]")!;
     const stick = parseFloat(getComputedStyle(pin).top) || 0;
     const run = (el as HTMLElement).offsetHeight - pin.offsetHeight;
-    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - stick + run * f);
+    window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - stick + run * fInner);
   }, f);
   await expect.poll(() => progress(page), { timeout: 5000 }).toBeCloseTo(f, 1);
   // the transforms are CSS: let the frame after the property land
@@ -136,8 +136,11 @@ test.describe("scrolling the hero's layers", () => {
     const sp = await progress(page);
     const liftBefore = await lift(page, 3);
 
-    await page.getByRole("radio", { name: "Volleyball" }).click();
-    await expect(page.getByRole("radio", { name: "Volleyball" })).toBeChecked();
+    await page.getByRole("tab", { name: "Volleyball" }).click();
+    await expect(page.getByRole("tab", { name: "Volleyball" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - y)).toBeLessThan(2);
     expect(Math.abs((await progress(page)) - sp)).toBeLessThan(0.02);
     // the new surface is drawn with the same layers apart
@@ -202,7 +205,7 @@ test.describe("Arabic", () => {
   }) => {
     await open(page, `/ar${PATH}`);
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    const chips = page.locator(".csl-sports [role=radio]");
+    const chips = page.locator(".csl-switch [role=tab]");
     const first = await chips.first().boundingBox();
     const last = await chips.last().boundingBox();
     expect(first!.x).toBeGreaterThan(last!.x);

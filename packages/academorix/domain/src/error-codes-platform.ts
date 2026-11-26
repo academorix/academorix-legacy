@@ -256,6 +256,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_email_for_this_notice_is_fixed",
   "notifications_enter",
   "notifications_enter_your_number_as_971501234567",
+  "notifications_idempotency_key_reused",
   "notifications_invalid_argument",
   "notifications_job_not_found",
   "notifications_job_not_retryable",
@@ -379,6 +380,7 @@ export const PLATFORM_ERROR_CODES = [
   // support
   "support_academy_has_no_root_scope",
   "support_academy_not_found",
+  "support_operator_invite_is_off",
   "support_operator_invite_needs_email_and_name",
   "support_operator_already_on_roster",
   "support_account_not_found",
@@ -386,6 +388,8 @@ export const PLATFORM_ERROR_CODES = [
   "support_access_is_not_active",
   "support_ai_triage_academy_ai_off",
   "support_ai_triage_special_category",
+  "support_ai_assistant_question_length",
+  "support_ai_assistant_special_category",
   "support_at_most_attachments",
   "support_attachments_must_be_uploaded_files",
   "support_capabilities_must_be_support_roster_verification",
@@ -552,6 +556,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_policy_can_hold_up_to_characters",
   "tenancy_purpose_must_be_console_or_website",
   "tenancy_reason_is_required",
+  "tenancy_ended_at_is_a_past_date",
   "tenancy_records_you_added_use_sample_data",
   "tenancy_region_not_found",
   "tenancy_registration_window_not_found",
@@ -626,6 +631,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_this_academy_pays_by_subscription_change",
   "tenancy_this_domain_cannot_be_verified",
   "tenancy_custom_domain_after_trial",
+  "tenancy_price_book_version_unavailable",
   "tenancy_this_plan_has_no_price",
   "tenancy_this_region_already_has_invoices",
   "tenancy_time_zone_is_iana_name",
@@ -693,6 +699,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_node_rows_need_nodeid",
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",
+  "support_type_academy_name_exactly_to_confirm",
   "tenancy_academy_founding_offer_changed_while_this_checkout",
   "tenancy_vat_number_not_valid",
   "tenancy_founding_grants_failed_precondition",
@@ -791,6 +798,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_refid_is_required_1_64_letters_digits",
   "tenancy_subscription_billing_is_not_configured_for_this",
   "tenancy_unknown_video_pack",
+  // the add-ons an academy has (tenancy/add-ons.ts, P21)
+  "tenancy_unknown_add_on",
   "tenancy_video_packs_arent_sold_in_your_currency",
   "tenancy_video_packs_off",
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)
@@ -823,4 +832,10 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_requirements_signer_name",
   "tenancy_requirements_unknown_decision",
   "tenancy_requirements_unknown_key",
+  // an academy's own trial of an add-on (tenancy/add-on-trials.ts, P21)
+  "tenancy_add_on_included",
+  "tenancy_add_on_not_for_trial",
+  "tenancy_add_on_not_launched",
+  "tenancy_add_on_running",
+  "tenancy_add_on_trial_used",
 ] as const;

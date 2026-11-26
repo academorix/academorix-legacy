@@ -2,8 +2,9 @@ import type { CommunityAuthor } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/native";
 import { useCommunityComments, useEndLiveSession, useLiveSession } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Flag, Radio, SquareX, Video, X, type LucideIcon } from "lucide-react-native";
+import { Button } from "heroui-native";
+import { router, Stack, useLocalSearchParams, type ErrorBoundaryProps } from "expo-router";
+import { Flag, SquareX, Video, X, type LucideIcon } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
@@ -15,14 +16,18 @@ import { ClipPlayer } from "@/components/community/clip-player";
 import { CommentComposer, usePendingComments } from "@/components/community/comments";
 import { myReaction } from "@/components/community/hooks";
 import { LiveStatePill } from "@/components/community/live-pill";
+import { liveRoomId } from "@/components/community/live-room";
 import { useCommunityOn } from "@/components/community/on";
 import { ReactButton, ReactionSummary, useFloaters } from "@/components/community/reaction-ui";
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { Icon } from "@/components/ui/icon";
+import { MessageScreen } from "@/components/ui/message-screen";
 import { QueryState } from "@/components/ui/screen";
 import { playCommunitySound } from "@/lib/community-sound";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { reportError } from "@/lib/error-reporting";
 import { useReducedMotion } from "@/lib/motion";
 import { useToast } from "@/lib/toast";
 import { memberText } from "@/lib/member-text";
@@ -33,26 +38,33 @@ function Rail({
   onPress,
   testID,
   danger,
+  disabled,
+  hint,
 }: {
   icon: LucideIcon;
   label: string;
   onPress: () => void;
   testID: string;
   danger?: boolean;
+  /** Not usable right now (offline): dimmed, not pressable. */
+  disabled?: boolean;
+  hint?: string;
 }) {
   return (
-    <Pressable
+    <Button
+      isIconOnly
+      variant="ghost"
       testID={testID}
-      accessibilityRole="button"
       accessibilityLabel={label}
+      {...(hint ? { accessibilityHint: hint } : {})}
+      isDisabled={!!disabled}
       hitSlop={6}
       onPress={onPress}
-      className={`size-12 items-center justify-center rounded-full border bg-black/45 ${
-        danger ? "border-danger" : "border-white/60"
-      }`}
+      className={`size-11 min-h-11 min-w-11 rounded-full ${danger ? "border border-danger" : ""}`}
+      background={<Button.Background className="rounded-full bg-black/50" />}
     >
       <Icon as={icon} size={22} rawColor="white" />
-    </Pressable>
+    </Button>
   );
 }
 
@@ -61,13 +73,11 @@ function Rail({
  * neutral card while there is no playback URL), live comments floating over the lower
  * third, a reaction burst, and a report button that is always visible to a viewer.
  */
-export default function LiveSession() {
+function LiveRoom({ liveId }: { liveId: Id<"communityLive"> }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const insets = useSafeAreaInsets();
   const track = useTrack();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const liveId = id as Id<"communityLive">;
   const on = useCommunityOn();
   const session = useLiveSession(liveId, on);
   const comments = useCommunityComments(
@@ -75,6 +85,7 @@ export default function LiveSession() {
     { live: session.data?.state === "live", enabled: on },
   );
   const end = useEndLiveSession();
+  const online = useIsOnline();
   const joined = useRef(false);
   const [composerH, setComposerH] = useState(80);
   const pending = usePendingComments();
@@ -146,7 +157,7 @@ export default function LiveSession() {
       {/* Not showing the room (loading, or gone for this member after their own report): the
           header and its back button return, since the room's own close button is not there. */}
       {session.data === undefined ? <Stack.Screen options={{ headerShown: true }} /> : null}
-      <QueryState query={session}>
+      <QueryState query={session} title={t("mobile.queryState.title.liveSession")}>
         {(s) => {
           return (
             <View className="flex-1 bg-black" testID="community.live.screen">
@@ -211,29 +222,31 @@ export default function LiveSession() {
                         className="shrink font-body-bold text-base text-white"
                         numberOfLines={1}
                       >
-                        {s.startedByName}
+                        {memberText(s.startedByName)}
                       </Text>
                       {/* Paused for review never reads as live (walkthrough defect 8). */}
                       <LiveStatePill state={s.state} paused={s.paused} />
                     </View>
-                    <Text className="font-body text-xs text-white/80" numberOfLines={1}>
-                      {s.audience.label}
+                    <Text className="font-body text-xs text-white/90" numberOfLines={1}>
+                      {memberText(s.audience.label)}
                     </Text>
                     <Text className="font-heading-semibold text-sm text-white" numberOfLines={1}>
-                      {s.title}
+                      {memberText(s.title)}
                     </Text>
                   </View>
                 </View>
-                <Pressable
+                <Button
+                  isIconOnly
+                  variant="ghost"
                   testID="community.live.close"
-                  accessibilityRole="button"
                   accessibilityLabel={t("mobile.community.live.close")}
                   hitSlop={8}
                   onPress={() => router.back()}
-                  className="size-10 items-center justify-center rounded-full bg-black/45"
+                  className="size-11 min-h-11 min-w-11 rounded-full"
+                  background={<Button.Background className="rounded-full bg-black/50" />}
                 >
                   <Icon as={X} size={22} rawColor="white" />
-                </Pressable>
+                </Button>
               </View>
 
               {/*
@@ -311,7 +324,9 @@ export default function LiveSession() {
                         />
                       )}
                       <View className="shrink rounded-2xl bg-black/50 px-3 py-1.5">
-                        <Text className="font-body-bold text-xs text-white/80">{c.name}</Text>
+                        <Text className="font-body-bold text-xs text-white/90">
+                          {memberText(c.name)}
+                        </Text>
                         <Text className="font-body text-sm text-white">{memberText(c.body)}</Text>
                       </View>
                     </Pressable>
@@ -355,6 +370,8 @@ export default function LiveSession() {
                     testID="community.live.end"
                     icon={SquareX}
                     danger
+                    disabled={!online}
+                    {...(!online ? { hint: t("mobile.offline.needsConnection") } : {})}
                     label={t("mobile.community.live.end")}
                     onPress={() =>
                       Alert.alert(
@@ -375,10 +392,7 @@ export default function LiveSession() {
                                   toast.show({ label: t("mobile.community.live.ended") });
                                 })
                                 .catch((e: unknown) => {
-                                  void Haptics.notificationAsync(
-                                    Haptics.NotificationFeedbackType.Error,
-                                  );
-                                  toast.show({ variant: "danger", label: errorText(t, e) });
+                                  toastFailure(toast, t("mobile.feedback.wentWrong"), e);
                                 }),
                           },
                         ],
@@ -403,17 +417,30 @@ export default function LiveSession() {
                 style={{ paddingBottom: insets.bottom + 8 }}
               >
                 {s.state === "ended" ? (
-                  <Text className="font-body text-sm text-muted">
+                  <Text className="font-body text-sm text-white/90">
                     {t("mobile.community.live.endedNote")}
                   </Text>
                 ) : (
-                  <CommentComposer
-                    target={{ targetType: "live", targetId: s.id }}
-                    canComment={s.canComment}
-                    pending={pending}
-                    pill
-                    blockedText={null}
-                  />
+                  <>
+                    {comments.isError ? (
+                      <View
+                        testID="community.live.commentsPaused"
+                        accessibilityRole="alert"
+                        className="mb-2 self-start rounded-full bg-black/60 px-3 py-1"
+                      >
+                        <Text className="font-body text-xs text-white">
+                          {t("mobile.community.state.commentsPaused")}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <CommentComposer
+                      target={{ targetType: "live", targetId: s.id }}
+                      canComment={s.canComment}
+                      pending={pending}
+                      pill
+                      blockedText={null}
+                    />
+                  </>
                 )}
               </View>
             </View>
@@ -421,5 +448,81 @@ export default function LiveSession() {
         }}
       </QueryState>
     </>
+  );
+}
+
+/*
+ * The route (walkthrough defect 7, COM-14): a "live now" push tapped while the arrival journey is
+ * open, or a link with no usable id, or the community switched off for this academy, shows a calm
+ * message with a way back; the room itself only mounts with a valid id and the module on. The
+ * route's `ErrorBoundary` below catches anything the room still throws (a native player that
+ * can't start), so the journey underneath is never taken down with it.
+ */
+export default function LiveSession() {
+  const { t } = useI18n();
+  const { id } = useLocalSearchParams<{ id?: string | string[] }>();
+  const liveId = liveRoomId(id);
+  const on = useCommunityOn();
+  if (!on)
+    return (
+      <MessageScreen
+        shell="plain"
+        calm
+        testID="community.live.off"
+        icon={Video}
+        title={t("mobile.queryState.notAvailable.title")}
+        description={t("mobile.queryState.notAvailable.description")}
+        action={{
+          label: t("mobile.queryState.back"),
+          testID: "community.live.off.back",
+          onPress: () => (router.canGoBack() ? router.back() : router.replace("/")),
+        }}
+      />
+    );
+  if (liveId === null)
+    return (
+      <MessageScreen
+        shell="plain"
+        calm
+        testID="community.live.invalid"
+        icon={Video}
+        title={t("mobile.queryState.notFound.title")}
+        description={t("mobile.queryState.notFound.description")}
+        action={{
+          label: t("mobile.queryState.back"),
+          testID: "community.live.invalid.back",
+          onPress: () => (router.canGoBack() ? router.back() : router.replace("/")),
+        }}
+      />
+    );
+  return <LiveRoom liveId={liveId as Id<"communityLive">} />;
+}
+
+/** A calm state instead of a crash: the room failed to draw; try again or go back. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { t } = useI18n();
+  // This boundary catches before the root one, so report it here (a value-free context only).
+  useEffect(() => {
+    reportError(error, { area: "community.live" });
+  }, [error]);
+  return (
+    <MessageScreen
+      shell="plain"
+      calm
+      testID="community.live.failed"
+      icon={Video}
+      title={t("mobile.queryState.error.title")}
+      description={t("mobile.queryState.error.server")}
+      action={{
+        label: t("mobile.queryState.retry"),
+        testID: "community.live.failed.retry",
+        onPress: () => void retry(),
+      }}
+      secondaryAction={{
+        label: t("mobile.queryState.back"),
+        testID: "community.live.failed.back",
+        onPress: () => (router.canGoBack() ? router.back() : router.replace("/")),
+      }}
+    />
   );
 }

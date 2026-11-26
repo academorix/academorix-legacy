@@ -11,7 +11,13 @@
  */
 import type { LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
+import type { PictogramName } from "@academorix/brand/pictograms";
+
+import type { BrandColour } from "../../../brand-palette";
+import type { PressFileKey } from "../../../press-files";
 import type { ProductShot, ShipStatus } from "../land";
+import type { PlayerCardData, PlayerCardLabels } from "./home";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
 export type CompanyFlag = "AE" | "SA" | "QA";
@@ -64,9 +70,20 @@ export interface ContactFormCopy {
   successTitle: string;
   /** `{email}` is the sender's address. */
   successBody: string;
-  errors: { topic: string; message: string };
+  /** `email`: this form's own address note (families write here too: not a "work" email). */
+  errors: { topic: string; message: string; email?: string };
   /** The states beyond the fields (board LandFormStates): sent, server error, too many tries. */
   states: ContactFormStates;
+  /**
+   * Under the topic chips while the topic came from the visitor's choice in the contact hero's
+   * picker ("Set from your choice above."); gone once they pick a topic themself.
+   */
+  presetNote?: string;
+  /**
+   * Above the fields while "Worried about a child" is chosen in the picker. The safeguarding words
+   * already approved for the page (the emergency notice); new wording needs the owner's approval.
+   */
+  childNote?: string;
 }
 
 /** The words of the contact form's states. */
@@ -92,28 +109,39 @@ export interface ContactFormStates {
 /**
  * `companyHero` — the hero of a company page (boards LandAboutP1, LandContact, LandCareers,
  * LandPressKitP1): the words on the start side and the page's own card on the end side. One of:
- * `mission` (About: the line and the team by role), `values` (Careers: what we value), `contact`
- * (Contact: the form and where we are), `kit` (Press: the kit's preview).
+ * `mission` (About: the line and the team by role), `values` (Careers: what we value), `kit`
+ * (Press: the kit's preview). The contact page has its own hero since ACA-2339 (`contactHero`).
  */
 export interface CompanyHeroSection extends SectionBase {
   _type: "companyHero";
   title: string;
   body: string;
   actions?: CompanyHeroAction[];
-  /** A fine line under the actions ("ZIP · 1.7 MB · updated 15 Nov 2026"). */
+  /**
+   * A fine line under the actions ("ZIP · {mb} MB · updated {date}"): `{mb}`, `{files}` and
+   * `{date}` are read from `noteFile`'s ZIP and the kit's date (`press-files.ts`), never typed.
+   */
   note?: string;
+  /** The press kit file the note's `{mb}` / `{files}` describe. */
+  noteFile?: PressFileKey;
   /** Hero bottom padding as the board draws it: `tight` (Contact) or `short` (48 px). */
   bottom?: "tight" | "short";
   mission?: {
-    /** What the card shows, for people who cannot see it. */
+    /** What the card shows, for people who cannot see it (with `index`: the nav's name). */
     label: string;
     eyebrow: string;
     quote: string;
     /**
      * The team by role. A portrait (`photo`, a library id) only once the person has agreed and an
      * official photo exists; until then the role's icon tile (never a sample academy's person).
+     * Not drawn when `index` is set (the team then shows in `aboutTeam` only).
      */
-    people: { role: string; icon?: CompanyIconKey; photo?: string }[];
+    people?: { role: string; icon?: CompanyIconKey; photo?: string }[];
+    /**
+     * The page's chapters as numbered anchor links (About story, ACA-2336): drawn instead of the
+     * team, and the card becomes a `nav` named by `label`.
+     */
+    index?: { label: string; href: string; icon?: CompanyIconKey }[];
     tags: string[];
   };
   values?: {
@@ -121,29 +149,41 @@ export interface CompanyHeroSection extends SectionBase {
     eyebrow: string;
     items: { title: string; body: string; icon?: CompanyIconKey }[];
   };
-  contact?: {
-    form: ContactFormCopy;
-    place: { title: string; body: string };
-  };
+  /**
+   * Press: the wordmark on the two grounds the brand allows (LOGO.md: paper and night), side by
+   * side on the slash field (the hero's stage), each named under it.
+   */
   kit?: {
     label: string;
-    title: string;
-    /** The chip beside the title ("Updated 15 Nov 2026"). */
-    updated: string;
-    /** The grounds the brand allows the wordmark on (LOGO.md: paper and night). */
-    grounds: ("light" | "dark")[];
-    files: { label: string; format: string; icon?: CompanyIconKey; status?: ShipStatus }[];
+    grounds: { ground: "light" | "dark"; caption: string }[];
   };
+}
+
+/** A week drawn as seven days, the working ones marked by fill and outline (never colour alone). */
+export interface CompanyWeek {
+  /** The week in words, read out instead of the seven boxes ("Working days: Sunday to Thursday"). */
+  label: string;
+  /** Seven short day names in the week's order; `on` marks a working day. */
+  days: { name: string; on?: boolean }[];
 }
 
 /**
  * `companyFacts` — short facts about the company: where it works, its languages, its prices,
  * where personal data is stored. `strip` draws them as the About page's ruled strip under a
- * section head; `columns` as the contact page's three columns, each with an icon on its tile.
+ * section head; `columns` as the contact page's three columns, each with an icon on its tile;
+ * `grid` as cards with the title in display type (About "Where Academorix stands today": a
+ * number in the title rolls once into place).
  */
 export interface CompanyFactsSection extends SectionBase {
   _type: "companyFacts";
-  layout?: "strip" | "columns";
+  layout?: "strip" | "columns" | "grid" | "place";
+  /** The plate's caption (layout `place`): the place in words, so the drawing can stay decorative. */
+  place?: {
+    title: string;
+    body?: string;
+    /** The time zone in the plate's corner ("GMT+4"). */
+    zone?: string;
+  };
   items: {
     title: string;
     body: string;
@@ -151,6 +191,8 @@ export interface CompanyFactsSection extends SectionBase {
     flags?: CompanyFlag[];
     icon?: CompanyIconKey;
     link?: LinkRef;
+    /** The working week under the body (layout `place`). */
+    week?: CompanyWeek;
   }[];
 }
 
@@ -217,6 +259,110 @@ export interface ContactRoutesSection extends SectionBase {
     /** A warning line inside the card. */
     notice?: string;
   }[];
+}
+
+/**
+ * Who a visitor of /contact can say they are (ACA-2339). The choice lives in the URL hash
+ * (`#owner` … `#child`), shared by the hero's picker and the desk below through one hook.
+ */
+export const CONTACT_AUDIENCE_IDS = [
+  "owner",
+  "staff",
+  "family",
+  "press",
+  "privacy",
+  "child",
+] as const;
+export type ContactAudienceId = (typeof CONTACT_AUDIENCE_IDS)[number];
+
+/** One audience of the contact picker and the route it leads to. */
+export interface ContactAudience {
+  id: ContactAudienceId;
+  label: string;
+  icon?: CompanyIconKey;
+  /** The `contactDesk` route shown for this audience (its `id`). */
+  route: string;
+  /** One line for this audience above the route's own words. */
+  lead?: string;
+  /** Other routes shown under it, compact (their `id`s). */
+  also?: string[];
+  /** The form's topic this choice fills (a topic `id` of the form); none for "Worried about a child". */
+  topic?: string;
+  /** `warning`: drawn on the warning surface (the safeguarding choice). */
+  tone?: "warning";
+}
+
+/**
+ * `contactHero` — the contact page's hero (ACA-2339): the words, the reply promise, the
+ * safeguarding strip (always painted, never animated) and the "I am…" picker beside them.
+ */
+export interface ContactHeroSection extends SectionBase {
+  _type: "contactHero";
+  title: string;
+  body: string;
+  /** The reply promise as a chip ("We reply within one working day, Sunday to Thursday"). */
+  reply: string;
+  /** The safeguarding strip: the emergency notice and where concerns are explained. */
+  notice: { text: string; link?: LinkRef };
+  picker: {
+    /** The group's visible label ("I am…"). */
+    label: string;
+    /** Beside the label ("Choose one"). */
+    hint?: string;
+    /** Under the options ("Your choice sets the topic of the form below."). */
+    foot?: string;
+    audiences: ContactAudience[];
+  };
+}
+
+/** One way to reach us on the contact desk. */
+export interface ContactDeskRoute {
+  /** What an audience names it by (`sales`, `safeguarding` …). */
+  id: string;
+  title: string;
+  body: string;
+  icon?: CompanyIconKey;
+  /** A button at the foot ("Book a demo"). Never the page's lime action. */
+  action?: LinkRef;
+  links?: ContactRouteLink[];
+  /** An address at the foot, drawn as a mailto link (and with a copy button in the band). */
+  email?: string;
+  /** A warning line, drawn large with its icon. */
+  notice?: string;
+  /** Always on: drawn in the band under the desk whatever is chosen, never in the compact list. */
+  pinned?: boolean;
+}
+
+/**
+ * `contactDesk` — the contact page's desk (ACA-2339): the route that fits the visitor's choice
+ * in the hero's picker (every everyday route before a choice and without JavaScript) beside the
+ * "Write to us" form, then the always-on band of the pinned routes (safeguarding, data and
+ * privacy).
+ */
+export interface ContactDeskSection extends SectionBase {
+  _type: "contactDesk";
+  /** Accessible name of the desk ("Your route and the contact form"). */
+  label: string;
+  /** Over the chosen route ("Your route"). */
+  yourRoute: string;
+  /** Over the list before a choice ("Every route"). */
+  everyRoute: string;
+  /** Under it ("Choose who you are above and we'll show the route that fits. Or pick from here:"). */
+  everyHint: string;
+  /** Under the list ("Safeguarding and Data and privacy are always below."). */
+  pinnedHint: string;
+  routes: ContactDeskRoute[];
+  form: ContactFormCopy;
+  /** The band of the pinned routes. */
+  always: {
+    anchor?: string;
+    eyebrow?: string;
+    title: string;
+    titleMark?: string;
+    /** The copy button beside an address ("Copy", "Copied"). */
+    copy: string;
+    copied: string;
+  };
 }
 
 /**
@@ -294,15 +440,19 @@ export interface PressDownload {
   title: string;
   body: string;
   icon?: CompanyIconKey;
-  /** The file's kind and size as people know it ("ZIP · 0.3 MB", "Page"). */
+  /**
+   * The file's kind and size as people know it ("ZIP · {mb} MB", "Page"); `{mb}` and `{files}`
+   * come from `file`'s ZIP (`press-files.ts`), never typed. `{files}` may appear in `body` too.
+   */
   format: string;
-  /** The file (a download) or a page; unset while `status` is `coming`. */
-  href?: string;
+  /** The press kit ZIP this card downloads (its size and file count fill the words). */
+  file?: PressFileKey;
+  /** The file (a download), a page or an anchor on this page (`#brand-guide`). */
+  href: string;
   /** The link's words ("Download", "Open the page"). */
   linkLabel?: string;
   /** True when `href` is a file to save (it gets the download attribute and the new-tab mark). */
   download?: boolean;
-  status?: ShipStatus;
 }
 
 /** `pressDownloads` — the press kit's files: logo pack, product pictures, brand guide, fact sheet. */
@@ -319,14 +469,30 @@ export interface PressLogoFile {
   href: string;
 }
 
+/** The marks the logo section draws: the wordmark, the Arabic wordmark and the symbol alone. */
+export const PRESS_MARKS = ["wordmark", "wordmark-ar", "symbol"] as const;
+export type PressMark = (typeof PRESS_MARKS)[number];
+
 /**
- * `pressLogos` — the wordmark on the grounds the brand allows (LOGO.md: paper and night), the
- * files for each, and what to do and not do with them.
+ * `pressLogos` — the three marks, each on paper and night (LOGO.md allows those two) with its
+ * files; the clear space (one slash around the wordmark, one x around the symbol) and the minimum
+ * size drawn to scale (the numbers from `brand-facts.ts` `LOGO_RULES`); what to do and not do.
  */
 export interface PressLogosSection extends SectionBase {
   _type: "pressLogos";
-  /** `files` (optional): the files for that ground, as links under its caption. */
-  grounds: { ground: "light" | "dark"; caption: string; files?: PressLogoFile[] }[];
+  /** The two grounds' names, under each mark ("Paper", "Night"). */
+  grounds: { light: string; dark: string };
+  marks: { mark: PressMark; label: string; files?: PressLogoFile[] }[];
+  clearSpace: {
+    title: string;
+    body: string;
+    /** The wordmark's unit, on the drawing ("1 slash"). */
+    slash: string;
+    /** The symbol's unit ("x"). */
+    x: string;
+  };
+  /** `value`: "{px} px · {mm} mm", filled from LOGO.md's rule. */
+  minSize: { title: string; body: string; value: string };
   dos: { title: string; items: string[] };
   donts: { title: string; items: string[] };
 }
@@ -354,16 +520,243 @@ export interface PressFactsSection extends SectionBase {
   contact: { heading: string; body: string; email: string };
 }
 
+/* ------------------------------------------------------------------ the About story (ACA-2336) */
+
+/** A status chip in a sample screen: always an icon and a word (`new` is the accent tone). */
+export interface AboutStatus {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  /** Defaults by kind: check (ok), clock (warn), bell (new), lock (neutral). */
+  icon?: IconKey;
+}
+
+/** One row of a sample screen: a title, a quiet detail and its status. */
+export interface AboutRow {
+  title: string;
+  detail?: string;
+  status?: AboutStatus;
+}
+
+/**
+ * `aboutProblem` — the prologue: the patchwork an academy runs on (fragments from a group chat, a
+ * spreadsheet, a payment link, a paper form) beside the same day in one place. Sample words only;
+ * no child is named.
+ */
+export interface AboutProblemSection extends SectionBase {
+  _type: "aboutProblem";
+  before: {
+    /** "Before: five places to look". */
+    label: string;
+    /** `source` is where the line lives ("Group chat"); `warning` a short chip ("No receipt"). */
+    fragments: { source: string; line: string; warning?: string }[];
+  };
+  after: {
+    /** "With Academorix: one place". */
+    label: string;
+    /** The card's own line ("Today · Thursday"). */
+    title: string;
+    rows: AboutRow[];
+  };
+  /** Under the card: "Sample academy and data." */
+  caption: string;
+}
+
+/** What a chapter's proof draws: a sample screen made from the kit's parts. */
+export type AboutProofKind =
+  | "pickup"
+  | "register"
+  | "schedule"
+  | "invoices"
+  | "playerCard"
+  | "concern";
+
+/**
+ * A chapter's proof: where the answer shows in the product, as a small sample screen. Every word
+ * of the screen is here (so it is translated); amounts are integer minor units, formatted on the
+ * page. `alt` says the whole screen in words; `caption` sits under it and says it is a sample.
+ */
+export interface AboutProof {
+  kind: AboutProofKind;
+  alt: string;
+  caption: string;
+  /** The window's bar words ("Register", "console.academorix.com", "Invoices"). */
+  bar?: string;
+  title?: string;
+  /** Beside the title ("5:30 pm", "3 registers"). */
+  meta?: string;
+  rows?: AboutRow[];
+  /** A line under the rows: the register's count, the concern's lock line. */
+  note?: string;
+  /** pickup: the notification at the top of the phone. */
+  notice?: { title: string; detail: string };
+  /** pickup: the one-time code (`value` one character per cell; `label` read out). */
+  code?: { title: string; value: string; label: string; status: AboutStatus; expires: string };
+  /**
+   * invoices: `{amount}` in `line` is `overdue`, `{amount}` in `invoice` is `item`, both integer
+   * minor units of `currency`. `states` play once, in order, and rest on the last.
+   */
+  money?: { currency: string; overdue: number; item: number };
+  line?: string;
+  action?: string;
+  invoice?: string;
+  states?: AboutStatus[];
+  /** playerCard: the one player card (labels from the sport registry), turned over once. */
+  card?: PlayerCardData;
+  cardLabels?: PlayerCardLabels;
+}
+
+/**
+ * `aboutChapters` — one chapter per seat at the academy, in story order: the pain, what we built
+ * (claims the site already makes on the role, safety and home pages) and the proof. A sticky rail
+ * of the chapters shows from 1100 px.
+ */
+export interface AboutChaptersSection extends SectionBase {
+  _type: "aboutChapters";
+  /** The rail's name ("Chapters"). */
+  railLabel: string;
+  /** The chips' words: "The pain", "What we built". */
+  painLabel: string;
+  builtLabel: string;
+  items: {
+    /** The chapter's own anchor ("families"), linked from the hero's index. */
+    anchor: string;
+    icon?: CompanyIconKey;
+    /** Who the chapter is about ("Families and guardians"). */
+    segment: string;
+    /** The pain, as the chapter's heading. */
+    pain: string;
+    painBody: string;
+    built: string[];
+    link?: LinkRef;
+    proof: AboutProof;
+  }[];
+}
+
+/** A link to a part of the press page (`#logo`). */
+export interface PressAnchor {
+  label: string;
+  href: string;
+}
+
+/**
+ * `pressGuide` — the brand guide's head (ACA-2340): the jump bar to every part of the page (plain
+ * chips, not sticky), the title and lede, and the guide's parts numbered in reading order. Its
+ * anchor is `brand-guide`, the target of the Downloads card "Brand guide".
+ */
+export interface PressGuideSection extends SectionBase {
+  _type: "pressGuide";
+  /** The jump bar's label ("On this page"). */
+  jumpLabel: string;
+  /** Every part of the page, in order. */
+  jump: PressAnchor[];
+  /** The guide's own parts (Logo, Colours, Type, The slash, Drawings), numbered on the page. */
+  parts: PressAnchor[];
+}
+
+/** The brand colours a swatch can show (`lib/marketing/brand-palette.ts`, read from tokens.css). */
+export const PRESS_COLOURS = [
+  "volt",
+  "grass-volt",
+  "night",
+  "graphite",
+  "chalk",
+  "paper",
+  "volt-100",
+  "volt-300",
+  "volt-900",
+] as const satisfies readonly BrandColour[];
+
+/**
+ * `pressColours` — the brand colours: each swatch with its name, role, token and values (HEX, RGB
+ * and OKLCH, converted from the token, never typed) and a copy button; the lime scale; and the
+ * contrast pairs, each ratio computed and judged against WCAG AA (`pass` / `fail` words).
+ */
+export interface PressColoursSection extends SectionBase {
+  _type: "pressColours";
+  swatches: { colour: BrandColour; name: string; role: string }[];
+  /** The scale's accessible name ("The lime scale, light to dark"). */
+  scaleLabel: string;
+  /** The lime scale, light to dark ("500 volt"). */
+  scale: { colour: BrandColour; label: string }[];
+  /** Text on a ground: `fg` on `bg`, with the pair's name ("Graphite on volt"). */
+  pairs: { fg: BrandColour; bg: BrandColour; label: string }[];
+  /** After the ratio of a pair that meets AA ("text") and of one that does not ("never text"). */
+  pass: string;
+  fail: string;
+  /** The copy button ("Copy HEX") and its confirmation ("Copied"). */
+  copy: string;
+  copied: string;
+}
+
+/** The type faces the guide shows, by role (`lib/marketing/brand-facts.ts` `TYPE_FACES`). */
+export const PRESS_TYPE_FACES = ["display", "sans", "endorse", "arabic", "cyrillic"] as const;
+export type PressTypeFace = (typeof PRESS_TYPE_FACES)[number];
+
+/**
+ * `pressType` — one specimen row per face: a sample set in that face, its role, and the
+ * families, weights, stack token and licence (from `brand-facts.ts`, never typed) with a link to
+ * each family's Google Fonts page. Samples stay in their own script in every language.
+ */
+export interface PressTypeSection extends SectionBase {
+  _type: "pressType";
+  rows: {
+    face: PressTypeFace;
+    /** What the face is for ("Display and titles, italic capitals"). */
+    role: string;
+    /** The specimen (`**word**` is set bold in a reading-text sample). */
+    sample: string;
+    /** A second, reading-size line (the Arabic row's text face). */
+    sampleBody?: string;
+  }[];
+  /** The link to the families' pages ("Get it from Google Fonts"). */
+  linkLabel: string;
+}
+
+/** The brand patterns (`@academorix/brand/patterns.css` `brand-pattern-*`). */
+export const PRESS_PATTERNS = ["slash-field", "lanes", "tick-rows", "programme-field"] as const;
+export type PressPattern = (typeof PRESS_PATTERNS)[number];
+
+/**
+ * `pressSlash` — the slash at the lean on its stage (the slash field allowed there: a stage), and
+ * the four brand patterns, each with where it belongs.
+ */
+export interface PressSlashSection extends SectionBase {
+  _type: "pressSlash";
+  /** The stage's accessible name ("The slash, leaning 12 degrees, on the slash field"). */
+  label: string;
+  patterns: { pattern: PressPattern; title: string; body: string }[];
+}
+
+/**
+ * `pressDrawings` — brand drawings (`@academorix/brand/illustrations`; the lede's `{count}` is
+ * the set's size, counted), the brand pictograms, and the AI mark with its rule.
+ */
+export interface PressDrawingsSection extends SectionBase {
+  _type: "pressDrawings";
+  drawings: { name: BrandIllustrationName; label: string }[];
+  pictograms: { title: string; items: { name: PictogramName; label: string }[] };
+  aiMark: { title: string; body: string };
+}
+
 export type LandCompanySection =
+  | AboutProblemSection
+  | AboutChaptersSection
   | CompanyHeroSection
   | CompanyFactsSection
   | AboutTeamSection
   | CareersBandSection
   | ContactRoutesSection
+  | ContactHeroSection
+  | ContactDeskSection
   | HelpChatBandSection
   | CareersRolesSection
   | CareersHiringSection
   | PressDownloadsSection
   | PressLogosSection
   | PressPicturesSection
-  | PressFactsSection;
+  | PressFactsSection
+  | PressGuideSection
+  | PressColoursSection
+  | PressTypeSection
+  | PressSlashSection
+  | PressDrawingsSection;

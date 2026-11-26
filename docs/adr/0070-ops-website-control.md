@@ -42,17 +42,15 @@ services already deviate with self-gated routes (`verification/review.ts`, the s
 4. **The price catalogue is a versioned record behind one flag.** Versions are imported from the code price book by an
    operator, edited as drafts, pass six checks (complete, governance, charged-equals-billing, Stripe dry run, effective
    date on the first of a month at 00:00 Dubai time at least 30 days away, second operator) and are scheduled.
-   `billing.catalogue.fromRecord` is off everywhere: off means the code price book, on means the approved version in
-   force (`catalogueInForce` is the one resolver). Billing is not rewired; the README's "Before the flag" list must be
-   done first, and the flag goes on staging first, before Oryx (owner, 16 Nov). Existing subscribers keep their quote.
+   `billing.catalogue.fromRecord`: off means the code price book, on means the approved version in force
+   (`catalogueInForce` is the one resolver; billing reads the same stored versions, ACA-1543). Existing subscribers keep their quote.
 5. **Public endpoints are cached reads with a code fallback.** `GET /website/public/{catalogue,promotions,status,providers,redirects}`
    need no sign-in, return visitor-safe fields only, are rate limited per visitor and answer `Cache-Control: public,
    max-age=60`. The landing reads them through `lib/website` (60 s Next cache, 4 s timeout); when the backend does not
    answer it draws the code price book (and a page document's own founding words for the announcement bar) and reports the fallback (`POST /website/public/fallback-report`),
    which Ops lists. The two counting beacons do not yet require the edge proof (`BEACON_NEEDS_EDGE_PROOF`), so their
-   counts are indicative. A status chip tied to an add-on that is not on sale can only be Coming, except the owner's
-   explicit `OWNER_LIVE_OVERRIDES` (own domain, payroll and WPS, Shop, Operations: Live, 16 Nov), deleted as the price
-   book catches up.
+   counts are indicative. A status chip tied to an add-on that is not on sale can only be Coming. The owner's
+   `OWNER_LIVE_OVERRIDES` (Live, 16 Nov) is deleted: the price book says `live` for every add-on (ACA-1542).
 6. **Ops screens call `/website/operator/*` directly** through the `@academorix/api/react` hooks (`"website"` is in the
    `services` list of `apps/operator/src/lib/backend.ts`), not through `/support/operator/*`. `apps/operator/AGENTS.md`
    records the exception. Strings of the Website section live in typed per-screen bundles in English and Arabic
@@ -66,8 +64,10 @@ services already deviate with self-gated routes (`verification/review.ts`, the s
 - The site keeps working when the backend is down (cached page, then the code price book), at the cost of possibly
   stale prices for the cache time plus the outage, which Ops can see in Fallbacks.
 - The site and the invoice can disagree if the flag is turned on before billing reads the catalogue; the runbook and
-  the README forbid it. Until `BILLING_READS_RESOLVER` is true, `chargedFromCodeProblems` keeps the catalogue equal to
-  what is charged.
+  the README forbid it. Since ACA-1543 (19 Nov) billing reads the stored catalogue and `BILLING_READS_RESOLVER` is
+  true; the flag is on in staging and production, with the code as seed and fallback (README, "Billing reads the
+  stored catalogue"). Amendment, 19 Nov: a stored version that changes a plan price becomes a new price-book version
+  numbered 100 + its catalogue version, so pins and grandfathering are untouched.
 - One more owner step set (a Sanity Editor token via Infisical, roster capabilities, the first catalogue import).
 - Reviewers get an Ops exception that is written down. The Website section's string bundles are a known divergence
   from ui.md 5g.9 ("every string in the shared catalogues, en, ar, ru") until the language job; if the owner prefers,
@@ -92,6 +92,6 @@ What changed on the second branch. Facts only; the decision above stands and the
 
 - **The beacons require the edge proof.** `BEACON_NEEDS_EDGE_PROOF` is now `true` in `services/platform/website/limit-rule.ts`: `POST /website/public/fallback-report` and `POST /website/public/redirect-hit` answer `not_found` (`website_not_found`) without the header `x-academorix-edge-proof` (the value of `EdgeWorkerSharedSecret`, checked constant-time as in marketing's website-leads; an unset or placeholder secret never proves anything). The landing sends it from the server on `fallback-report` (`apps/web/lib/edge-headers.ts` `edgeProofHeader()`, `lib/website/client.ts`); the Worker needs the `EDGE_WORKER_SHARED_SECRET` binding, and without it the counts stay empty and nothing breaks. The landing does not send `redirect-hit` yet. Counts are therefore no longer "indicative" once the binding is set. `limit-rule.test.ts` covers the refusal; under `encore test` a call has no headers, so the proof is not asked there. Not yet run: `encore test` for the service.
 - **The website service and the Ops pages board cover all fifteen site languages** for page-level status (`services/platform/website/locales.ts`, `LOCALES` in `content-rule.ts`, `apps/operator/src/lib/website/site-languages.ts`): the Pages list and filters, page detail, publish and schedule `locales`, structure (one `navigation-<language>` document each), activity, fallback counters and `missingByLocale`. The beacon `locale` accepts any of the fifteen ids. **Wording an editor writes in Ops stays English, Arabic and Russian**; every other language reads the English words (`asLocale`). Parity tests keep the service, `WEBSITE_LOCALES`, the landing and the Ops list equal.
-- **Add-on and status chips.** Migration 5 seeds every add-on page chip Live (sixteen pages, Workforce replacing Operations at `/pricing/add-ons/workforce`), the topic chips that stand for an add-on, `/product/shop` and `/status`; `OWNER_LIVE_OVERRIDES` in `status-rule.ts` now covers the add-ons the price book still lacks or marks "soon" (video analysis, Showcase, Shop, Workforce, and the others listed there) and is deleted when the build lane flips the price book.
+- **Add-on and status chips.** Migration 5 seeds every add-on page chip Live (sixteen pages, Workforce replacing Operations at `/pricing/add-ons/workforce`), the topic chips that stand for an add-on, `/product/shop` and `/status`; `OWNER_LIVE_OVERRIDES` in `status-rule.ts` was deleted when the price book was flipped to `live` for every add-on (ACA-1542, 19 Nov).
 - **The certificate check is not part of this service.** The landing's public `/check`, `/check/<number>` and `/c/<token>` read the recognition service's public endpoints through a typed client (`apps/web/lib/recognition/client.ts`, contract `.claude/worktrees/PUBLIC-CERTIFICATE-CHECK-CONTRACT.md`); the generated `@academorix/api` client has no such functions yet. Paths carrying a number or token are masked in analytics and error reports (`lib/recognition/private-path.ts`).
-- The catalogue flag `billing.catalogue.fromRecord` stays off in every environment (test added in `33c8eef11`, on the first branch).
+- The catalogue flag `billing.catalogue.fromRecord` was off in every environment until ACA-1543; it is now on in staging and production (`flags.test.ts` follows).

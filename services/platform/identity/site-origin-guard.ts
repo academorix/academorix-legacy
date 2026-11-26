@@ -8,6 +8,7 @@ import {
   isSiteUrl,
   siteRedirectIn,
 } from "../../lib/site-hosts";
+import { authTrustedOrigins, isUnlistedSignInUrl, unlistedRedirectIn } from "./sign-in-hosts";
 
 /*
  * Academy websites are never a trusted origin (ADR-0021 §4, review S1). While they live under
@@ -34,19 +35,24 @@ export const SITE_CALLBACK_REFUSAL = "That return address isn't allowed.";
 
 /**
  * The hosts refused as an Origin or a return address: every academy-website apex, plus this
- * environment's `untrustedHosts` (staging-aws's internal `360.` and `pitch.` sites, which a
- * `*.academorix.online` wildcard would otherwise let in). `denied` is injectable for tests.
+ * environment's `untrustedHosts` (staging-aws's internal `360.` and `pitch.` sites). `denied` is
+ * injectable for tests. On top of these, any host that a trusted wildcard covers but does not name
+ * (not an academy host, not a product host: `sign-in-hosts.ts`, lead F45) is refused the same way.
  */
 const refusedHosts = (denied: readonly string[]): readonly string[] => [
   ...ALL_SITE_APEXES,
   ...denied,
 ];
 
-/** True when an `Origin` header value is an academy website or a denied internal host. */
+/**
+ * True when an `Origin` header value is an academy website, a denied internal host, or a host
+ * under a trusted wildcard that may not sign in. `origins` is injectable for tests.
+ */
 export const isSiteOrigin = (
   origin: string | null | undefined,
   denied: readonly string[] = envConfig().untrustedHosts,
-): boolean => isSiteUrl(origin, refusedHosts(denied));
+  origins: readonly string[] = authTrustedOrigins(),
+): boolean => isSiteUrl(origin, refusedHosts(denied)) || isUnlistedSignInUrl(origin, origins);
 
 /** `Origin: null` sent with the session cookie: a page hiding where it came from (review R5). */
 export const isOpaqueSessionOrigin = isOpaqueOriginWithSession;
@@ -60,11 +66,21 @@ export function siteRefusal(
     query?: unknown;
   },
   denied: readonly string[] = envConfig().untrustedHosts,
+  origins: readonly string[] = authTrustedOrigins(),
 ): "origin" | "callback" | null {
   const hosts = refusedHosts(denied);
-  if (isSiteOrigin(input.origin, denied) || isOpaqueOriginWithSession(input.origin, input.cookie))
+  if (
+    isSiteOrigin(input.origin, denied, origins) ||
+    isOpaqueOriginWithSession(input.origin, input.cookie)
+  )
     return "origin";
-  if (siteRedirectIn(input.body, hosts) || siteRedirectIn(input.query, hosts)) return "callback";
+  if (
+    siteRedirectIn(input.body, hosts) ||
+    siteRedirectIn(input.query, hosts) ||
+    unlistedRedirectIn(input.body, origins) ||
+    unlistedRedirectIn(input.query, origins)
+  )
+    return "callback";
   return null;
 }
 
@@ -88,9 +104,10 @@ export function apiOriginRule(
     authorization?: string | null;
   },
   denied: readonly string[] = envConfig().untrustedHosts,
+  origins: readonly string[] = authTrustedOrigins(),
 ): "refuse" | "anonymous" | "proceed" {
   const credential = !!p.authorization?.trim() || hasSessionCookie(p.cookie);
-  if (isSiteOrigin(p.origin, denied)) return credential ? "refuse" : "anonymous";
+  if (isSiteOrigin(p.origin, denied, origins)) return credential ? "refuse" : "anonymous";
   if (!p.authorization?.trim() && isOpaqueOriginWithSession(p.origin, p.cookie)) return "anonymous";
   return "proceed";
 }

@@ -73,7 +73,6 @@ import { driveProvision, startProvisionIn } from "./workflows";
 export type Caller = AuthData & { tenantID: string };
 export type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
-const DAY = 86_400_000;
 
 // --- wire ------------------------------------------------------------------------------------------
 
@@ -514,7 +513,7 @@ export const adminStructure = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
         a.tenantID,
         x.teams.map((t) => t.id),
@@ -622,7 +621,7 @@ export const adminSeasons = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
         a.tenantID,
         x.teams.map((t) => t.id),
@@ -671,7 +670,7 @@ export const adminSeason = api(
       const a = tenantCaller();
       needView(a);
       fromPublicId("season", id);
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const s = x.seasons.find((z) => z.id === id);
       if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
       const counts = await enrollmentCounts(
@@ -750,7 +749,7 @@ async function createSeasonAs(
   req: SeasonCreateInput,
   idempotencyKey: string,
 ): Promise<SeasonWire> {
-  const x = await read(a, (_em, x) => x);
+  const x = await read(a, (_em, academy) => academy);
   const org = req.organizationScopeId ?? x.organizations.find((o) => o.isDefault)!.scopeId;
   if (!x.organizations.some((o) => o.scopeId === org))
     throw coded.notFound("tenancy_organization_not_found", "organization not found");
@@ -832,7 +831,7 @@ export const updateSeasonStatus = api(
         async () => {
           // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
           // existence in this academy.
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const s = x.seasons.find((z) => z.id === req.seasonId);
           if (!s) throw coded.notFound("tenancy_season_not_found", "season not found");
           const why = checkSeasonTransition(
@@ -901,7 +900,7 @@ export const adminSports = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
         a.tenantID,
         x.teams.map((t) => t.id),
@@ -972,7 +971,7 @@ export const setSportEnabled = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const current = x.tenantSports.find((o) => o.sportKey === req.sportKey);
           if (!req.enabled) {
             const teams = x.teams.filter((t) => t.sportKey === req.sportKey).map((t) => t.id);
@@ -1036,7 +1035,7 @@ export const setSportTerminology = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const current = x.tenantSports.find((o) => o.sportKey === req.sportKey);
           const overrides = normalizeTerminologyOverrides(
             req.sportKey as SportKey,
@@ -1097,7 +1096,7 @@ export const setSportAttributes = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const current = x.tenantSports.find((o) => o.sportKey === key);
           const keys = normalizeActiveAttributeKeys(key, req.activeAttributeKeys);
           const { activeAttributeKeys: _old, ...row }: TenantSport = {
@@ -1808,7 +1807,7 @@ export const adminTeams = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const counts = await enrollmentCounts(
         a.tenantID,
         x.teams.map((t) => t.id),
@@ -2079,7 +2078,7 @@ export const applyOnboardingStructure = api(
             if (!b.city.trim())
               throw coded.invalidArgument("tenancy_branch_needs_city", "a branch needs a city");
           }
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           if (!x.organizations.some((o) => o.scopeId === req.organizationScopeId))
             throw coded.notFound("tenancy_organization_not_found", "organization not found");
           const live = x.seasons.find(
@@ -2238,8 +2237,8 @@ export const adminStaff = api(
     guard(async () => {
       const a = tenantCaller();
       needView(a);
-      const { x, photos } = await read(a, async (em, x) => ({
-        x,
+      const { x, photos } = await read(a, async (em, academy) => ({
+        x: academy,
         // One extra query: each staff record's official photo state (RLS keeps it to the tenant).
         photos: new Map(
           (
@@ -2384,8 +2383,8 @@ export const branchStaff = api(
       const a = tenantCaller();
       needView(a);
       fromPublicId("scope", req.branchId);
-      const { x, notes } = await read(a, async (em, x) => ({
-        x,
+      const { x, notes } = await read(a, async (em, academy) => ({
+        x: academy,
         notes: await branchNotes(em, a.tenantID, req.branchId),
       }));
       const branch = x.branches.find((b) => b.scopeId === req.branchId);
@@ -2507,7 +2506,7 @@ export const updateStaff = api(
         async () => {
           // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
           // existence in this academy.
-          const x = await read(a, (_em, x) => x);
+          const x = await read(a, (_em, academy) => academy);
           const s = x.staff.find((z) => z.staffId === req.staffId && z.status === "active");
           if (!s) throw coded.notFound("tenancy_staff_member_not_found", "staff member not found");
           const before = { name: s.name, title: staffTitle(s.title) };
@@ -2563,7 +2562,7 @@ export const myTeams = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const me = x.staff.find((s) => s.userId === a.userID && s.status === "active");
       const mine = x.teams.filter(
         (t) =>
@@ -2616,7 +2615,7 @@ export const teamDetail = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("team", teamId);
-      const x = await read(a, (_em, x) => x);
+      const x = await read(a, (_em, academy) => academy);
       const t = x.teams.find((z) => z.id === teamId);
       // A staff grant on (or above) the team: a guardian's grant sits on the academy root and
       // must not open every team (api-e2e, ACA-482).

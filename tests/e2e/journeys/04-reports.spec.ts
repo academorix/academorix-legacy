@@ -1,7 +1,7 @@
 import { apiAs, asNumber, dig, expectOk } from "../support/live/api";
 import { ELITE, staff } from "../support/live/personas";
 import { expect, test } from "../support/live/test";
-import { openConsole } from "../support/live/ui";
+import { figureOf, openConsole } from "../support/live/ui";
 
 /*
  * J4 — reports and analytics render real figures (owner, Elite). "Real" means: the numbers on
@@ -12,18 +12,6 @@ import { openConsole } from "../support/live/ui";
 test.use({ persona: "owner" });
 
 const BROKEN = /\bNaN\b|\bundefined\b|\bInfinity\b|\[object Object\]/;
-
-/**
- * A KPI tile's figure. The tile's link is an overlay with no text of its own (MetricKpi: a stretched
- * \`<Link aria-label>\`; the visible value sits under it, outside the link), so the figure is read from the
- * link's accessible name, "{label}: {value}, {change}, {comparison} — open the details": the part after the
- * label up to the first comma. A dash or a skeleton has no digit there (the comparison's "30" does not count).
- */
-export const figureOf = (name: string, label: string): string => {
-  const at = name.indexOf(`${label}:`);
-  if (at < 0) return "";
-  return (name.slice(at + label.length + 1).split(/, | — open/)[0] ?? "").trim();
-};
 
 test("the academy dashboard's KPI strip carries real figures", async ({ page }) => {
   await openConsole(page, "/");

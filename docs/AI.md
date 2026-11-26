@@ -1156,10 +1156,16 @@ that never saved one follows the platform. A value already saved there is kept a
 choice: an academy that saved "anthropic" stays on the Claude API whatever the platform default
 says (never moved to Bedrock without choosing it).
 
-Bedrock is **locked** (`services/platform/ai/bedrock-policy.ts`): `ai.bedrock.model` and
-`ai.bedrock.smallModel` accept only `zai.glm-5` (empty = GLM-5) and `ai.bedrock.region` only
-`eu-north-1` (empty = eu-north-1). Any other value is **refused** (failed_precondition, before
-Bedrock is called), never replaced silently; Settings → AI then shows Bedrock as not callable.
+Bedrock runs **an allow-list** (AI-D7, `services/platform/ai/bedrock-policy.ts`
+`BEDROCK_OFFERS`): one entry per model per Region, each Region in the EU, the US or the UAE
+(`BEDROCK_REGION_AREA`). `ai.bedrock.model` and `ai.bedrock.smallModel` accept an allow-listed
+model (empty = GLM-5), `ai.bedrock.region` a Region holding at least one offer (empty =
+eu-north-1), and the pair must be an offer. Every offer has its own price per model and Region
+(`prices.ts` `regional`, checked by `prices.test.ts`). Any other value is **refused**
+(failed_precondition, before Bedrock is called), never replaced silently; Settings → AI then
+shows Bedrock as not callable. Today the list holds one offer, `zai.glm-5` in `eu-north-1`; adding
+one means confirming In-Region availability in the AWS model card, a new price table with its
+regional price, the entry, and the flag's format in `packages/academorix/api/src/flags.ts`.
 
 ### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
 

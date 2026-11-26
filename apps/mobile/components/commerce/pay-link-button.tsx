@@ -9,6 +9,7 @@ import { Text, View } from "react-native";
 
 import { familySafeMessage, toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -26,12 +27,10 @@ const MONEY_READS = ["commerce", "invoices", "invoice", "family", "notifications
 export function PayLinkButton({
   invoiceId,
   amount,
-  overdue = false,
   isPaid,
 }: {
   invoiceId: Id<"invoice">;
   amount: Money;
-  overdue?: boolean;
   /** Re-reads the invoice and says whether it is now paid. */
   isPaid: () => Promise<boolean>;
 }) {
@@ -40,6 +39,9 @@ export function PayLinkButton({
   const qc = useQueryClient();
   const mint = useCreateMyInvoicePayLink();
   const [inBrowser, setInBrowser] = useState(false);
+  const online = useIsOnline();
+  // Display only: true from the browser closing until the payment has been looked up.
+  const [checking, setChecking] = useState(false);
   // Every money read (invoice, invoices, family, wallet, notifications) by its root key.
   const refresh = () =>
     qc.invalidateQueries({
@@ -74,27 +76,43 @@ export function PayLinkButton({
       setInBrowser(false);
     }
     // Back from the browser: the webhook may land a moment later, so read now and again shortly.
-    await refresh();
-    if (await isPaid()) {
+    setChecking(true);
+    let paidNow: boolean;
+    try {
+      await refresh();
+      paidNow = await isPaid();
+    } catch (e) {
+      // A failed read must not become an unhandled rejection from `void open()` (items 50, 52).
+      setChecking(false);
+      toastFailure(toast, t("mobile.pay.link.couldntCheck"), e);
+      return;
+    }
+    if (paidNow) {
+      setChecking(false);
       toastSuccess(toast, t("mobile.pay.link.paid", { amount: formatMoney(amount) }));
       return;
     }
     setTimeout(() => {
-      void refresh().then(async () => {
-        if (await isPaid())
-          toastSuccess(toast, t("mobile.pay.link.paid", { amount: formatMoney(amount) }));
-      });
+      void refresh()
+        .then(async () => {
+          if (await isPaid())
+            toastSuccess(toast, t("mobile.pay.link.paid", { amount: formatMoney(amount) }));
+        })
+        .catch((e) => toastFailure(toast, t("mobile.pay.link.couldntCheck"), e))
+        .finally(() => setChecking(false));
     }, 2500);
   };
 
-  const busy = mint.isPending || inBrowser;
+  // Disabled while the payment is being checked too: a second pay link must not be minted for a payment
+  // that is still settling (items 6, 7, 49, 51).
+  const busy = mint.isPending || inBrowser || checking;
   return (
     <View className="gap-1.5">
       <Button
         testID="invoice.payLink"
         size="lg"
-        variant={overdue ? "danger" : "primary"}
-        isDisabled={busy}
+        variant="primary"
+        isDisabled={busy || !online}
         onPress={() => void open()}
         accessibilityLabel={t("mobile.pay.link.a11y", { amount: formatMoney(amount) })}
       >
@@ -103,7 +121,13 @@ export function PayLinkButton({
           {t("mobile.invoice.pay", { amount: formatMoney(amount) })}
         </Button.Label>
       </Button>
-      <Text className="font-body text-xs text-muted">{t("mobile.pay.link.hint")}</Text>
+      <Text
+        testID={checking ? "invoice.payLink.checking" : undefined}
+        accessibilityLiveRegion="polite"
+        className="font-body text-xs text-muted"
+      >
+        {checking ? t("mobile.payments.state.checking") : t("mobile.pay.link.hint")}
+      </Text>
     </View>
   );
 }

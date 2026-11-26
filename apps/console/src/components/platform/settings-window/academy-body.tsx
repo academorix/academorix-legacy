@@ -1,6 +1,6 @@
 import { ChevronRight } from "@gravity-ui/icons";
 import { clsx } from "clsx";
-import { Suspense } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { Link, Outlet } from "react-router";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
@@ -51,9 +51,10 @@ function ScopePicker() {
 }
 
 /**
- * The body of an Academy page: the page's sections as tabs (each is today's route and page component,
- * unchanged), the full-page links, the scope picker for a branch-level section, the banner slot, then
- * the section itself through the router's `<Outlet />` (so its drawers stay child routes).
+ * The body of an Academy page, in the board's order (the window's header row sits above it): the page's
+ * banner, the sections as tabs (each is today's route and page component, unchanged), the full-page
+ * links, the scope picker for a branch-level section, then the section itself through the router's
+ * `<Outlet />` (so its drawers stay child routes). The window's body gives the 16px rhythm and the padding.
  */
 export function AcademyBody({
   page,
@@ -74,17 +75,27 @@ export function AcademyBody({
       : [];
   });
   const tabs = page?.items ?? [];
+  // The current section's tab is scrolled into view: a long row scrolls sideways (ACA-2371).
+  const tabList = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (!activeItem) return;
+    tabList.current
+      ?.querySelector<HTMLElement>(`[data-testid="settings-item-${activeItem}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [activeItem]);
 
   return (
     <>
+      <SettingsBannerSlot page={page?.page.id ?? null} />
       {tabs.length > 1 ? (
         <nav
           aria-label={t("settingsWindow.sections", {
             page: t.dynamic(`settingsWindow.page.${page?.page.id}`, page?.page.id ?? ""),
           })}
-          className="shrink-0 border-b border-separator px-4 pt-3"
+          className="shrink-0 border-b border-border"
         >
-          <ul className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
+          {/* The window's header row holds the close button, so the tab row never runs under it. */}
+          <ul ref={tabList} className="-mb-px flex gap-5 overflow-x-auto [scrollbar-width:none]">
             {tabs.map((id) => {
               const item = settingsItem(id);
               if (!item) return null;
@@ -97,9 +108,9 @@ export function AcademyBody({
                   <Link
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "block rounded-t-control border-b-2 px-3 py-2 type-small whitespace-nowrap focus-visible:outline-2 focus-visible:outline-focus",
+                      "inline-flex h-10 items-center pointer-coarse:h-11 border-b-[3px] type-small whitespace-nowrap focus-visible:outline-2 focus-visible:outline-focus",
                       active
-                        ? "border-keyline font-semibold"
+                        ? "border-mark font-semibold"
                         : "border-transparent text-muted hover:text-foreground",
                     )}
                     data-testid={`settings-item-${id}`}
@@ -114,39 +125,27 @@ export function AcademyBody({
           </ul>
         </nav>
       ) : null}
-      <div className="flex flex-col gap-4 px-4 pt-4">
-        {links.length ? (
-          <ul
-            aria-label={t("settingsWindow.fullPages")}
-            className="divide-y divide-separator rounded-surface border border-separator"
-          >
-            {links.map((l) => (
-              <li key={l.id}>
-                <Link
-                  className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 type-small font-medium hover:bg-default focus-visible:outline-2 focus-visible:outline-focus"
-                  state={FROM_SETTINGS}
-                  to={l.to}
-                >
-                  <span className="truncate">{l.name}</span>
-                  <ChevronRight
-                    aria-hidden
-                    className="size-4 shrink-0 text-muted rtl:-scale-x-100"
-                  />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {level === "scope" ? <ScopePicker /> : null}
-        <SettingsBannerSlot page={page?.page.id ?? null} />
-      </div>
-      <Suspense
-        fallback={
-          <div className="px-4 py-6">
-            <FormSkeleton label={t("console.settings.loading")} rows={6} />
-          </div>
-        }
-      >
+      {links.length ? (
+        <ul
+          aria-label={t("settingsWindow.fullPages")}
+          className="divide-y divide-separator rounded-surface border border-separator"
+        >
+          {links.map((l) => (
+            <li key={l.id}>
+              <Link
+                className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 type-small font-medium hover:bg-default focus-visible:outline-2 focus-visible:outline-focus"
+                state={FROM_SETTINGS}
+                to={l.to}
+              >
+                <span className="truncate">{l.name}</span>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {level === "scope" ? <ScopePicker /> : null}
+      <Suspense fallback={<FormSkeleton label={t("console.settings.loading")} rows={6} />}>
         <Outlet />
       </Suspense>
     </>

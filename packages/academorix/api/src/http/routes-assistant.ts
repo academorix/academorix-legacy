@@ -51,6 +51,12 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "POST /ai/settings/check",
     impl: (c) => (i) => wire(c.enc.ai.checkAiProvider(i)),
   },
+  // Operator-only, tagged operator-system in ai, so it is reachable outside a support session.
+  aiProviderHealth: {
+    service: "ai",
+    endpoint: "GET /ai/operator/providers",
+    impl: (c) => () => wire(c.enc.ai.providerHealthLines()),
+  },
   myAiCredits: {
     service: "ai",
     endpoint: "GET /ai/credits/me",
@@ -95,6 +101,17 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     service: "support",
     endpoint: "GET /support/operator/tenants/:id/ai-health",
     impl: (c) => (i) => wire(c.enc.support.operatorAcademyAiHealth(i.id)),
+  },
+  operatorAssistant: {
+    service: "support",
+    endpoint: "POST /support/operator/assistant",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorAssistant({
+          question: i.question,
+          ...(i.academyId !== undefined ? { academyId: i.academyId } : {}),
+        }),
+      ),
   },
   assistantInterest: {
     service: "assistant",

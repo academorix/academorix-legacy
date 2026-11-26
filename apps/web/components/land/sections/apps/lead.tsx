@@ -51,6 +51,7 @@ function Variant({
   othersHref,
   stores,
   storeLabels,
+  inReview,
   shown,
 }: {
   action: LeadAction | null;
@@ -60,6 +61,7 @@ function Variant({
   othersHref: string;
   stores: StoreLinks;
   storeLabels: UiLabels["store"];
+  inReview: string;
   shown: boolean;
 }) {
   const phone = action?.platform === "ios" || action?.platform === "android";
@@ -95,6 +97,7 @@ function Variant({
       <div className="flex shrink-0 flex-col items-start gap-2 md:items-end">
         {action && phone ? (
           <StoreBadges
+            inReview={inReview}
             labels={storeLabels}
             links={stores}
             only={action.platform as "ios" | "android"}
@@ -130,6 +133,7 @@ export function LeadPanel({
   othersHref,
   stores,
   storeLabels,
+  inReview,
 }: {
   actions: LeadAction[];
   fallbackTitle: string;
@@ -138,10 +142,11 @@ export function LeadPanel({
   othersHref: string;
   stores: StoreLinks;
   storeLabels: UiLabels["store"];
+  inReview: string;
 }) {
   const platform = useVisitorPlatform();
   const lead = actions.find((a) => a.platform === platform) ?? null;
-  const common = { fallbackTitle, fallbackBody, others, othersHref, stores, storeLabels };
+  const common = { fallbackTitle, fallbackBody, others, othersHref, stores, storeLabels, inReview };
   return (
     <div
       className="ap-lead relative grid rounded-(--radius-lg) bg-surface p-6 shadow-(--surface-shadow) md:px-8 md:py-7"

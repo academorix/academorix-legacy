@@ -1,6 +1,7 @@
 import {
   CONCERN_CATEGORIES,
   INCIDENT_KIND_LABELS,
+  RTP_STAGES,
   SESSION_STAGE_LABELS,
   advanceRtp as advanceRtpPlan,
   assignmentBlockedMessage,
@@ -12,20 +13,24 @@ import {
   currentStage,
   decidePickup,
   incidentReportedIntents,
+  isRtpStage,
   medicalAccess,
   medicalWindow,
   pickupBlockedIntents,
   pickupCompletedIntents,
+  rtpStaleAdvance,
+  rtpStaleAdvanceMessage,
   sessionStageIntents,
   staffIntents,
   validateConcern,
   validateIncidentDraft,
+  type MedicalCardDecision,
   type PickupPresentation,
   type SessionStage,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { files } from "~encore/clients";
-import { api, type Header } from "encore.dev/api";
+import { api, type APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
@@ -107,6 +112,7 @@ import type {
   ConcernReceiptWire,
   EmergencyBroadcastWire,
   IncidentWire,
+  MedicalAccessWire,
   SessionSafetyWire,
   VerifyPickupResultWire,
 } from "./wire";
@@ -232,6 +238,21 @@ async function rosterViews(
   return out;
 }
 
+/**
+ * The session's medical WINDOW only (ACA-2151 follow-up). This decision is for the session, not
+ * one child, and takes no consent, so its `cardScope` would say nothing true: it is left out. How
+ * much of a card a coach sees is medical's answer per child (`medicalCard` / `cardScope`).
+ */
+function sessionWindow(d: MedicalCardDecision): MedicalAccessWire {
+  return {
+    allowed: d.allowed,
+    basis: d.basis,
+    reason: d.reason,
+    eventId: d.eventId,
+    window: d.window ? { ...d.window } : null,
+  };
+}
+
 async function sessionView(
   em: Em,
   a: Caller,
@@ -251,9 +272,20 @@ async function sessionView(
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
   // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
   const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
+  // A recipient the hand-off hasn't reached yet (no `notified_at` of their own) doesn't see the alert;
+  // console staff and people who aren't recipients are unaffected.
+  const waiting = new Set(
+    (
+      await em.find(RecipientRow, {
+        userId: a.userID as never,
+        notifiedAt: null,
+        broadcastId: { $in: alerts.map((x) => x.id) as never[] },
+      })
+    ).map((r) => r.broadcastId as string),
+  );
   const active = [];
   for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
-    active.push(await alertView(em, b, a.userID));
+    if (isConsole(a) || !waiting.has(b.id as string)) active.push(await alertView(em, b, a.userID));
   return {
     session: sessionRef(s),
     ratio,
@@ -269,23 +301,25 @@ async function sessionView(
       };
     }),
     roster,
-    medical: medicalAccess({
-      viewerUserId: a.userID,
-      viewerRoles: rolesOf(a) as never,
-      isGuardian: false,
-      athleteId: ids[0] ?? "",
-      now,
-      sessions: [
-        {
-          eventId: s.event.id as never,
-          startsAt: s.event.startsAt,
-          endsAt: s.event.endsAt,
-          // On duty means ASSIGNED to this session, not team membership (ACA-2202).
-          onDutyUserIds: assignedCoach ? [a.userID] : [],
-          athleteIds: ids,
-        },
-      ],
-    }),
+    medical: sessionWindow(
+      medicalAccess({
+        viewerUserId: a.userID,
+        viewerRoles: rolesOf(a) as never,
+        isGuardian: false,
+        athleteId: ids[0] ?? "",
+        now,
+        sessions: [
+          {
+            eventId: s.event.id as never,
+            startsAt: s.event.startsAt,
+            endsAt: s.event.endsAt,
+            // On duty means ASSIGNED to this session, not team membership (ACA-2202).
+            onDutyUserIds: assignedCoach ? [a.userID] : [],
+            athleteIds: ids,
+          },
+        ],
+      }),
+    ),
     canStart: ratio.ok,
     started: !!(await em.findOne(StartRow, { eventId: s.event.id as never })),
     activeAlerts: active,
@@ -427,27 +461,27 @@ export const pickupPersonPhoto = api(
           "A pickup photo is shown only around the session",
         );
       const p = await withTenant(await getOrm(), a, async (em) => {
-        const p = await em.findOne(AuthorisationRow, {
+        const authorisation = await em.findOne(AuthorisationRow, {
           id: authorisationId as never,
           revokedAt: null,
         });
         if (
-          !p?.photoRef ||
-          !tryFromPublicId("file", p.photoRef) ||
-          !s.roster.some((r) => r.athleteId === p.athleteId)
+          !authorisation?.photoRef ||
+          !tryFromPublicId("file", authorisation.photoRef) ||
+          !s.roster.some((r) => r.athleteId === authorisation.athleteId)
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
           { userId: a.userID, name: a.displayName, role: primaryRole(a) },
           a.tenantID,
-          await athleteOr404(em, p.athleteId),
+          await athleteOr404(em, authorisation.athleteId),
           "photos",
           `Pickup at ${s.event.title}`,
           s.event.id,
           a,
         );
-        return p;
+        return authorisation;
       });
       return files.ownedFileUrl({
         fileId: p.photoRef!,
@@ -1026,6 +1060,12 @@ async function incidentStaffIntents(
   }
 }
 
+/** Adds one field detail beside the stable code (the client reads `rtpStage` to name the stage). */
+function withDetail(e: APIError, d: { field: string; message: string }): APIError {
+  const prev = (e.details ?? {}) as { fields?: unknown[] };
+  return e.withDetails({ ...prev, fields: [...(prev.fields ?? []), d] });
+}
+
 export const advanceRtp = api(
   {
     expose: true,
@@ -1037,10 +1077,21 @@ export const advanceRtp = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
+    /**
+     * The stage the caller saw in progress when they confirmed (CN-24). When the plan has moved
+     * since, the advance is refused (`aborted`, `safety_rtp_already_moved`, naming where the plan
+     * is now) instead of skipping a stage. Older clients that send none keep the plain advance.
+     */
+    fromStage?: string;
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      let step: { recordId: string; athleteId: string } | null = null;
+      if (req.fromStage !== undefined && !isRtpStage(req.fromStage))
+        throw coded.invalidArgument(
+          "safety_rtp_unknown_stage",
+          `fromStage is one of ${RTP_STAGES.map((s) => s.stage).join(", ")}`,
+        );
+      let step: { recordId: string; athleteId: string; cleared: boolean } | null = null;
       const out = await write(a, "advanceRtp", req.idempotencyKey, async (em) => {
         const { i, x } = await incidentOr404(em, a, req.incidentId);
         if (!(await coachesAthlete(em, a, x.id)) && !can(a, "safety.manage", null))
@@ -1053,6 +1104,14 @@ export const advanceRtp = api(
             "safety_this_incident_has_no_return",
             "This incident has no return-to-play plan",
           );
+        if (req.fromStage !== undefined && isRtpStage(req.fromStage)) {
+          const stale = rtpStaleAdvance(i.rtp, req.fromStage, new Date());
+          if (stale)
+            throw withDetail(
+              coded.aborted("safety_rtp_already_moved", rtpStaleAdvanceMessage(stale)),
+              { field: "rtpStage", message: stale.cleared ? "cleared" : stale.now },
+            );
+        }
         try {
           i.rtp = advanceRtpPlan(i.rtp, a.userID as never, new Date());
         } catch (e) {
@@ -1068,15 +1127,24 @@ export const advanceRtp = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
-        step = { recordId: `${i.id}:${i.rtp.completed.length}`, athleteId: x.id as string };
+        step = {
+          recordId: `${i.id}:${i.rtp.completed.length}`,
+          athleteId: x.id as string,
+          // The server's clear flag: this advance completed the protocol.
+          cleared: i.rtp.completed.length >= RTP_STAGES.length,
+        };
         return (await incidentViews(em, a, [i]))[0]!;
       });
-      // After the step committed: guardians and coaches hear a status word, nothing more.
-      if (step)
+      // After the step committed: guardians and coaches hear a status word, nothing more; the
+      // last step tells them the athlete is cleared to play.
+      if (step) {
+        const done = step as { recordId: string; athleteId: string; cleared: boolean };
         await notifyRtp(a, {
-          ...(step as { recordId: string; athleteId: string }),
-          status: "step",
+          recordId: done.recordId,
+          athleteId: done.athleteId,
+          status: done.cleared ? "cleared" : "step",
         });
+      }
       return out;
     }),
 );
@@ -1340,7 +1408,7 @@ export const emergencyBroadcast = api(
         // Anything else answers like an unknown id.
         const allowed =
           !!b &&
-          ((!!staffRecipient && (!!b.notifiedAt || isConsole(a))) ||
+          ((!!staffRecipient && (!!staffRecipient.notifiedAt || isConsole(a))) ||
             (isConsole(a) && alertInReach(a, b, await sessionPaths(b.eventIds))));
         if (!b || !allowed) throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);

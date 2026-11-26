@@ -87,9 +87,15 @@ export const FOUNDING_OFFER_KEYS = Object.keys(FOUNDING_OFFERS) as readonly Foun
 export const isFoundingOfferKey = (v: unknown): v is FoundingOfferKey =>
   typeof v === "string" && Object.hasOwn(FOUNDING_OFFERS, v);
 
-/** The offer behind a stored key, or null for none / an unknown (retired) key. */
-export const foundingOffer = (key: string | null | undefined): FoundingOffer | null =>
-  isFoundingOfferKey(key) ? FOUNDING_OFFERS[key] : null;
+/**
+ * The offer behind a stored key, or null for none / an unknown (retired) key. `offers` is the
+ * code's list unless the caller passes the billing catalogue's (`billing-catalogue.ts`).
+ */
+export const foundingOffer = (
+  key: string | null | undefined,
+  offers: Readonly<Record<string, FoundingOffer>> = FOUNDING_OFFERS,
+): FoundingOffer | null =>
+  typeof key === "string" && Object.hasOwn(offers, key) ? offers[key]! : null;
 
 /** The part of a price quote an offer is matched on. */
 export interface OfferMarket {
@@ -158,8 +164,9 @@ export function offerGrantRefusal(
   key: string | null | undefined,
   held: number,
   now: Date,
+  offers: Readonly<Record<string, FoundingOffer>> = FOUNDING_OFFERS,
 ): OfferGrantRefusal | null {
-  const offer = foundingOffer(key);
+  const offer = foundingOffer(key, offers);
   if (!offer) return "unknown_offer";
   if (now.getTime() > new Date(offer.grantableUntil).getTime()) return "offer_closed";
   if (held >= offer.maxGrants) return "offer_full";

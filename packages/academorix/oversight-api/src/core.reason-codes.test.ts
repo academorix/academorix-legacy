@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ERROR_CODE_SHAPE, isErrorCode } from "@academorix/domain";
+import { ERROR_CODE_SHAPE, ERROR_CODES, isErrorCode } from "@academorix/domain";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -31,18 +31,22 @@ const files = (dir: string): string[] =>
     return name.endsWith(".ts") && !name.includes(".test.") ? [path] : [];
   });
 
-/** The reasons written as a string in `new ApiError(code, message, details, "<reason>")`. */
+/**
+ * The reasons written as a string in `new ApiError(code, message, details, "<reason>")`.
+ *
+ * Cheap on purpose (item 32 of the red list: this scan timed out at 5 s on a loaded machine). It used
+ * to parse every source file with parent links, though only the files that contain `new ApiError`
+ * can hold a literal reason: a text test now skips the rest, and the parse keeps no parent links (the
+ * node's text is read from its source file instead). Same result.
+ */
 function literalReasons(): Map<string, string> {
   const found = new Map<string, string>();
   for (const file of files(src)) {
-    const source = ts.createSourceFile(
-      file,
-      readFileSync(file, "utf8"),
-      ts.ScriptTarget.Latest,
-      true,
-    );
+    const text = readFileSync(file, "utf8");
+    if (!/\bnew\s+ApiError\b/.test(text)) continue;
+    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
     const visit = (node: ts.Node) => {
-      if (ts.isNewExpression(node) && node.expression.getText() === "ApiError") {
+      if (ts.isNewExpression(node) && node.expression.getText(source) === "ApiError") {
         const reason = node.arguments?.[3];
         if (reason && ts.isStringLiteral(reason)) found.set(reason.text, file);
       }
@@ -105,9 +109,11 @@ describe("the codes", () => {
   });
 
   it("are a proposal, `oversight_<reason>`, for every other reason", () => {
-    for (const reason of OVERSIGHT_REASONS)
-      if (!(reason in PLATFORM_REASON_CODES) && !(reason in SIGN_IN_SESSION_REASON_CODES))
-        expect(OVERSIGHT_REASON_CODES[reason]).toBe(`oversight_${reason}`);
+    const proposed = OVERSIGHT_REASONS.filter(
+      (reason) => !(reason in PLATFORM_REASON_CODES) && !(reason in SIGN_IN_SESSION_REASON_CODES),
+    );
+    for (const reason of proposed)
+      expect(OVERSIGHT_REASON_CODES[reason]).toBe(`oversight_${reason}`);
     expect(OVERSIGHT_PROPOSED_CODES.length).toBe(
       OVERSIGHT_REASONS.length -
         Object.keys(PLATFORM_REASON_CODES).length -
@@ -145,6 +151,23 @@ describe("the codes", () => {
       if (code === null || OVERSIGHT_FAMILY_PROPOSED_CODES.includes(code)) continue;
       expect(isErrorCode(code), `${family} -> ${code}`).toBe(true);
     }
+  });
+});
+
+describe("the catalogue", () => {
+  it("registers every Oversight code, and no other oversight_ code", () => {
+    const ours = [...OVERSIGHT_PROPOSED_CODES, ...OVERSIGHT_FAMILY_PROPOSED_CODES].sort();
+    expect(ours.length).toBe(174);
+    for (const code of ours) expect(isErrorCode(code), code).toBe(true);
+    // OVERSIGHT_ERROR_CODES (error-codes-oversight.ts) is the only source of oversight_ codes.
+    expect(ERROR_CODES.filter((c) => c.startsWith("oversight_")).sort()).toEqual(ours);
+  });
+
+  it("holds every code a reason is sent as and every family default", () => {
+    for (const reason of OVERSIGHT_REASONS)
+      expect(isErrorCode(reasonCode(reason)), reason).toBe(true);
+    for (const code of Object.values(FAMILY_DEFAULT_CODES))
+      if (code !== null) expect(isErrorCode(code), code).toBe(true);
   });
 });
 

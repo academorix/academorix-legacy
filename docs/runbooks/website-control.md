@@ -52,13 +52,29 @@ those screens say "the content engine is not set up"; the public site and the ot
 4. **Schedule** an effective date: the 1st of a month at 00:00 Dubai time, at least 30 days away (all six checks).
 5. Until the flag below is on, the site and billing both read the code price book.
 
-## 5. The flag and "Before the flag"
+## 5. The flag and what billing reads
 
-`billing.catalogue.fromRecord` is OFF everywhere. Billing is **not** rewired to the catalogue yet. Do not turn the
-flag on in production until the list "Before the flag" in `services/platform/website/README.md` is done: each
-billing reader must take its prices from the catalogue resolver and the price-book version numbering on
-subscriptions must be reconciled. Turning it on early changes only the public site and the promotions'
-placeholders, not what billing charges, so the site and the invoice could disagree.
+`billing.catalogue.fromRecord` is ON in staging and production (OFF in development) since ACA-1543, and billing
+reads the stored catalogue: plan prices (AED, SAR, USD of the Gulf book), founding offers and the trial length
+(`services/platform/website/README.md`, "Billing reads the stored catalogue"). Until an operator imports and
+schedules a version nothing changes: the code is charged. Rules for operators:
+
+- A price change is dated: first of a month, 00:00 Dubai, at least 30 days away, approved by a second operator.
+  Academies already subscribed keep the price they were quoted; new subscriptions and plan changes use the new one.
+- The AED list price cannot be edited yet (the console and the landing still read it from the code); the draft is
+  blocked with "AED price differs from ACADEMY_PLANS". SAR and USD can.
+- **Never turn the flag off after a change has taken effect.** An academy pinned to the changed prices could not be
+  charged (`tenancy_price_book_version_unavailable`). To undo a change, publish a new version with the old numbers.
+- **The trial length is an Ops setting, 15 days by default** (`trial.days` in the catalogue, 1 to 90). A new trial
+  takes the length in force when it starts and stores it (`tenant_plans.trial_days`); a running trial keeps its own
+  length and its own end date. The reminders are five days before the end and the day before it (days 10 and 14 of 15;
+  days 25 and 29 of 30), worked out from the trial's own stored length, so changing the setting never shifts a trial
+  that is already running.
+- **After a cold start with the website service down**, tenancy has never read the stored list and charges from the
+  code (the same prices as the import) until its next successful read (every 30 seconds while the service answers; it
+  keeps the last list it read through a later outage).
+- Staging first: import, approve and schedule a version there, subscribe a test academy before and after its
+  effective date, and compare the invoice with the public price book.
 
 ## 6. Pages, structure, redirects
 

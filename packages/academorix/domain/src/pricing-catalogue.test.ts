@@ -155,7 +155,7 @@ describe("plans (§3.1, D1, D2, D3, D23, D24)", () => {
       const p = PLAN_CATALOGUE[plan];
       expect(p.monthly).toEqual({ AED: aed, SAR: aed, USD: usd });
       expect(ACADEMY_PLANS[plan].monthlyPriceMinor).toBe(aed);
-      if (yearly !== null) expect(academyPlanAnnualMonthlyPrice(plan).amountMinor).toBe(yearly);
+      expect(yearly === null ? null : academyPlanAnnualMonthlyPrice(plan).amountMinor).toBe(yearly);
       expect(p.capacity).toMatchObject({ athletes, academies, branches, staffLogins: staff });
       expect(athleteTolerance(plan)).toBe(tolerance);
       expect(p.athleteOverage).toEqual({ AED: overAed, SAR: overAed, USD: overUsd });
@@ -302,23 +302,21 @@ describe("add-on prices by plan (table 2.4)", () => {
     const a = ADD_ONS[id];
     expect(a.minimumPlan).toBe(minimumPlan);
     const cells = [s, p, b, e];
-    PLANS.forEach((plan, i) => {
-      const on = a.perPlan[plan];
-      const want = cells[i];
-      if (want === "incl") expect(on.kind).toBe("included");
-      else if (want === "—") expect(on.kind).toBe("not_sold");
-      else if (want === "contract") expect(on.kind).toBe("contract");
-      else {
-        expect(on).toMatchObject({ kind: "price", amount: { AED: want, SAR: want } });
-        if (setup !== null) expect(on).toMatchObject({ setup: { AED: setup, SAR: setup } });
-      }
+    const wanted = cells.map((want) => {
+      if (want === "incl") return { kind: "included" };
+      if (want === "—") return { kind: "not_sold" };
+      if (want === "contract") return { kind: "contract" };
+      return {
+        kind: "price",
+        amount: { AED: want, SAR: want },
+        ...(setup === null ? {} : { setup: { AED: setup, SAR: setup } }),
+      };
     });
-    if (usdLowest !== null) {
-      const usd = PLANS.map((plan) => a.perPlan[plan])
-        .filter((on) => on.kind === "price")
-        .map((on) => (on.kind === "price" ? on.amount.USD : 0));
-      expect(Math.min(...usd)).toBe(usdLowest);
-    }
+    expect(PLANS.map((plan) => a.perPlan[plan])).toMatchObject(wanted);
+    const usd = PLANS.map((plan) => a.perPlan[plan])
+      .filter((on) => on.kind === "price")
+      .map((on) => (on.kind === "price" ? on.amount.USD : 0));
+    expect(usdLowest === null ? null : Math.min(...usd)).toBe(usdLowest);
   });
 
   it("per-unit and per-check prices: payroll +9 / 9 / 7 / 5, wearables 6 / 5 / 4 / 3, checks 5 and 235", () => {
@@ -343,11 +341,11 @@ describe("add-on prices by plan (table 2.4)", () => {
     expect(ADD_ONS.live_streaming.needsDpia).toBe(true);
   });
 
-  it("the branded app is billed yearly; sender IDs are not listed (D4, D14)", () => {
+  it("the branded app is billed yearly; sender IDs are Live at price on request (D4, D14)", () => {
     expect(ADD_ONS.branded_app.billing).toBe("year");
-    expect(ADD_ONS.sms_sender_ae.launchState).toBe("unlisted");
-    expect(ADD_ONS.sms_sender_sa.launchState).toBe("unlisted");
-    expect(ADD_ONS.ads_connector.launchState).toBe("after_launch");
+    expect(ADD_ONS.sms_sender_ae.launchState).toBe("live");
+    expect(ADD_ONS.sms_sender_sa.launchState).toBe("live");
+    expect(ADD_ONS.ads_connector.launchState).toBe("live");
   });
 
   it("every amount is a non-negative integer in every currency", () => {
@@ -699,17 +697,27 @@ describe("fix round (review 2026-11-14)", () => {
   });
 });
 
-describe("launch state tells the truth (review 2026-11-14)", () => {
-  it("no add-on with a price is live: priced add-ons are coming until they can be bought", () => {
+describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542)", () => {
+  /** An add-on that is not Live, with the plan's reason. Empty today: add one here, or it fails. */
+  const COMING_ADD_ONS: Readonly<Record<string, string>> = {};
+
+  it("no add-on is left Coming unless the plan says so", () => {
+    const notLive = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "live");
+    expect(notLive.filter((id) => !(id in COMING_ADD_ONS))).toEqual([]);
+    expect(notLive.length).toBe(Object.keys(COMING_ADD_ONS).length);
+  });
+
+  it("no add-on is unlisted, and the SMS sender IDs carry no invented price (D4: price on request)", () => {
+    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "unlisted")).toEqual([]);
+    for (const id of ["sms_sender_ae", "sms_sender_sa"] as const)
+      expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "contract")).toBe(true);
+  });
+
+  it("the priced add-ons are Live", () => {
     const priced = ADD_ON_IDS.filter((id) =>
       Object.values(ADD_ONS[id].perPlan).some((on) => on.kind === "price"),
     );
     expect(priced.length).toBeGreaterThan(0);
-    expect(priced.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([]);
-    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([
-      "basic_look",
-      "e_signatures",
-      "developer_api",
-    ]);
+    expect(priced.filter((id) => ADD_ONS[id].launchState !== "live")).toEqual([]);
   });
 });

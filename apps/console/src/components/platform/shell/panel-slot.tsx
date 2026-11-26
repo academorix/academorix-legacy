@@ -15,10 +15,12 @@ import {
 import { useT } from "@/lib/i18n";
 
 import { nextPanel, type PanelId, type PanelRequest } from "./panel-model";
+import { PanelResizeEdge, type PanelWidth } from "./panel-width";
 
 /*
- * The one panel slot (R1-05): AppLayout's right aside, 400 px, pushing the page, one panel at a
- * time. Activity, Assistant and Help are its three panels. A panel's body is registered with
+ * The one panel slot (R1-05): AppLayout's aside at the inline end, pushing the page, one panel at a
+ * time. On desktop it opens 460 px wide and the person resizes it by its inner edge (ACA-2434,
+ * panel-width.tsx); on a phone it is a sheet. Activity, Assistant and Help are its three panels. A panel's body is registered with
  * `registerPanel(id, render)` (or `useRegisterPanel`) by whatever owns it; the top bar shows an
  * Activity button only once something is registered for it. Escape closes the open panel and
  * focus goes back to the control that opened it.
@@ -127,8 +129,8 @@ export function PanelSlotProvider({ children }: { children: ReactNode }) {
 
 // --- the slot ---------------------------------------------------------------------------------
 
-/** The `aside` of AppLayout. */
-export function PanelSlot() {
+/** The `aside` of AppLayout. `resize`: the desktop width and its edge (none in the phone sheet). */
+export function PanelSlot({ resize }: { resize?: PanelWidth } = {}) {
   const t = useT();
   const { openId, close } = usePanelSlot();
   const titles: Record<PanelId, string> = {
@@ -147,7 +149,7 @@ export function PanelSlot() {
     <section
       ref={section}
       aria-label={openId ? titles[openId] : t("console.shell.panelRegion")}
-      className="flex min-h-0 flex-1 flex-col outline-none"
+      className="relative flex min-h-0 flex-1 flex-col outline-none"
       data-testid="panel-slot"
       inert={openId === null}
       tabIndex={-1}
@@ -160,6 +162,7 @@ export function PanelSlot() {
     >
       {openId ? (
         <>
+          {resize ? <PanelResizeEdge panel={resize} /> : null}
           <header className="flex shrink-0 items-center gap-2 border-b border-separator ps-4 pe-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
             <h2 className="type-h3 min-w-0 flex-1 truncate">{titles[openId]}</h2>
             <Button

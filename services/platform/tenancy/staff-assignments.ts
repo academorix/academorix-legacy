@@ -588,6 +588,65 @@ export const decideStaffTransfer = api(
     }),
 );
 
+export interface StaffTransferInboxItemWire extends StaffTransferWire {
+  staffName: string;
+  /** The caller may approve or reject it (structure.edit on the target branch). */
+  canDecide: boolean;
+  /** The caller may cancel it (the requester, or structure.edit on either branch). */
+  canCancel: boolean;
+}
+export interface StaffTransferInboxWire {
+  /** Waiting for a decision, oldest request first. */
+  requested: StaffTransferInboxItemWire[];
+  /** Approved and waiting for their date, soonest first. */
+  approved: StaffTransferInboxItemWire[];
+}
+
+/**
+ * `GET /tenancy/staff-transfers/inbox` — the academy's staff transfer approvals inbox (row 2.13):
+ * open requests and approved moves waiting for their date, narrowed to transfers that touch a
+ * branch the caller holds `structure.edit` on (or that they requested). Staff who left and
+ * archived target branches still show, so a stale request can be cancelled.
+ */
+export const staffTransferInbox = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/staff-transfers/inbox" },
+  async (): Promise<StaffTransferInboxWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      needView(a);
+      return read(a, async (em, x) => {
+        const rows = await em.execute<TransferRow[]>(
+          `SELECT ${T_COLS} FROM staff_transfers
+            WHERE status IN ('requested', 'approved')
+            ORDER BY effective_on ASC, requested_at ASC
+            LIMIT 500`,
+        );
+        const edits = (scopeId: string) => {
+          const b = x.branches.find((z) => z.scopeId === scopeId);
+          return !!b && can(a, "structure.edit", b.path);
+        };
+        const out: StaffTransferInboxWire = { requested: [], approved: [] };
+        for (const r of rows) {
+          const t = transferOf(r);
+          const canDecide = edits(t.toBranchScopeId);
+          const canCancel = t.requestedBy === a.userID || canDecide || edits(t.fromBranchScopeId);
+          if (!canCancel) continue;
+          const item: StaffTransferInboxItemWire = {
+            ...t,
+            fromBranchName: branchName(x, t.fromBranchScopeId),
+            toBranchName: branchName(x, t.toBranchScopeId),
+            staffName: x.staff.find((z) => z.staffId === t.staffId)?.name ?? "Unknown",
+            canDecide: canDecide && t.status === "requested",
+            canCancel,
+          };
+          (t.status === "requested" ? out.requested : out.approved).push(item);
+        }
+        out.requested.sort((p, q) => p.requestedAt.localeCompare(q.requestedAt));
+        return out;
+      });
+    }),
+);
+
 /** Internal (cron): completes approved staff transfers whose date has come, tenant by tenant. */
 export const staffTransferSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/staff-transfers/sweep" },

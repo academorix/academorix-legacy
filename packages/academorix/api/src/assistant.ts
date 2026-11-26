@@ -237,6 +237,38 @@ export interface AiProviderCheck {
   settings: AiSettings;
 }
 
+/** Ops > System health: one AI provider's health line (AI-D10, ACA-1389). */
+export interface AiProviderHealthLine {
+  provider: string;
+  /** The model id calls use now. */
+  model: string;
+  /** Bedrock: the Region calls run in; null for the Claude API. */
+  region: string | null;
+  configured: boolean;
+  /** Whether the operator flag lets calls use it (always true for the Claude API). */
+  allowed: boolean;
+  /** engine_off · not_allowed · not_configured · unchecked · healthy · stale · failing. */
+  health:
+    | "engine_off"
+    | "not_allowed"
+    | "not_configured"
+    | "unchecked"
+    | "healthy"
+    | "stale"
+    | "failing";
+  /** The last recorded outcome ("unknown" before any). */
+  status: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
+  /** The provider's HTTP status at that outcome (0: never called); null before any. */
+  httpStatus: number | null;
+  checkedAt: Iso | null;
+}
+
+export interface AiProviderHealth {
+  /** The platform kill switch `ai.engine`. */
+  engineOn: boolean;
+  providers: readonly AiProviderHealthLine[];
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
@@ -398,6 +430,11 @@ export interface AssistantApi extends AiCreditsApi {
    * academy data, no credit). Refused while the platform switch is off; once a minute per academy.
    */
   checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
+  /**
+   * Platform operators: the health line per AI provider for Ops > System health (recorded
+   * outcomes and flags only; never calls a provider).
+   */
+  aiProviderHealth(): Promise<AiProviderHealth>;
   /**
    * The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first,
    * at most 50; empty while every workflow flag is off.
@@ -788,6 +825,10 @@ export {
   BLOCK_UNITS,
   BLOCK_WIRE_KINDS,
   BlockInput,
+  DRAFT_AUDIENCES,
+  DRAFT_BODY_MAX,
+  DRAFT_CHANNELS,
+  DRAFT_TITLE_MAX,
   MAX_BLOCKS,
   MAX_BLOCK_ITEMS,
   ShowBlocksInput,
@@ -795,6 +836,8 @@ export {
   type AskRecordKind,
   type BlockAction,
   type BlockKind,
+  type DraftAudience,
+  type DraftChannel,
 } from "@academorix/domain";
 
 /** One record in an answer block; clients build the link from `{ kind, id }` through their routes. */
@@ -827,7 +870,15 @@ export type AssistantBlockAction =
  * carries an arrow and a sign, never colour alone.
  */
 export interface AssistantBlock {
-  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source" | "guide";
+  kind:
+    | "kpi"
+    | "trend"
+    | "record_list"
+    | "timeline"
+    | "action"
+    | "source"
+    | "guide"
+    | "message_draft";
   label?: string;
   title?: string;
   value?: number;
@@ -840,6 +891,20 @@ export interface AssistantBlock {
   action?: AssistantBlockAction;
   /** guide: an AI guide for the app's guide player (`ai.guides`; already filtered for the person). */
   guide?: AssistantGuide;
+  /**
+   * message_draft (ACA-2434): a message the AI wrote for staff, with the audience and channels it
+   * suggests. Show it labelled as an AI draft, editable; Use opens the announcement composer
+   * prefilled. Nothing is sent from the assistant.
+   */
+  draft?: AssistantMessageDraft;
+}
+
+/** An AI-written message draft for an announcement (title, body, suggested audience and channels). */
+export interface AssistantMessageDraft {
+  title: string;
+  body: string;
+  audience: readonly ("guardian" | "athlete" | "coach" | "staff")[];
+  channels: readonly ("push" | "email")[];
 }
 
 /** The checked arguments of a `ui` frame; `record` is the resolved record (never a handle). */

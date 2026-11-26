@@ -1,8 +1,8 @@
 /**
  * New section types of the "oversight" area of the 2026-11 redesign: the Academorix Oversight page
- * (`/oversight`, boards LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43), a dark page for sports
- * authorities and federations, in beta by invitation. Each is `{ _type, _key, ...fields }`
- * extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/oversight.ts` and
+ * (`/oversight`, boards LandOversightP1–P4 and LandOversightPhoneP1–P5, canvas v43), in the
+ * visitor's theme (ACA-2328), for sports authorities and federations, in beta by invitation. Each
+ * is `{ _type, _key, ...fields }` extending `SectionBase`; mirrored in `apps/studio/schemaTypes/sections/land/oversight.ts` and
  * drawn by `apps/web/components/land/sections/oversight/`.
  *
  * Every word is here. The authority in the pictures is invented (the National Youth Sport
@@ -82,8 +82,8 @@ export interface OvsCard {
  * (PAGE-TYPES 20, sections change shape): `row` (the default) a centred head over three cards;
  * `shelf` the head beside its sentence over a full-bleed shelf that runs to the window's end edge;
  * `stack` the head on the start side (sticky) and the cards stacked on the end side, 5 to 7;
- * `stage` (LandOversight v52) the page's one inverse stage: a Paper panel on this dark page, the
- * words and the cards' titles as a list on the start side and `stageShot` (the command centre
+ * `stage` (LandOversight v52) the page's one inverse stage (Night on a light page, Paper on a
+ * dark page), the words and the cards' titles as a list on the start side and `stageShot` (the command centre
  * with its lifted scorecard) on the end side.
  */
 export interface OvsCardsSection extends SectionBase {

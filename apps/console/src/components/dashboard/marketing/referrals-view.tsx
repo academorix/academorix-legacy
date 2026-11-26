@@ -75,63 +75,7 @@ export function MarketingReferralsView() {
     }
   };
 
-  const columns: readonly ResourceColumn<ReferralView>[] = [
-    {
-      id: "referrer",
-      header: t("marketing.referrals.referrer"),
-      isPrimary: true,
-      sortable: true,
-      value: (r) => r.referrerName,
-      cell: (r) => <span className="font-semibold">{r.referrerName || "—"}</span>,
-    },
-    {
-      id: "referee",
-      header: t("marketing.referrals.referee"),
-      sortable: true,
-      card: "subtitle",
-      value: (r) => r.refereeName,
-    },
-    {
-      id: "status",
-      header: t("marketing.referrals.status"),
-      sortable: true,
-      card: "status",
-      value: (r) => t(`marketing.referrals.state.${r.status}`),
-      cell: (r) =>
-        r.status === "qualified" ? (
-          <ToneChip
-            icon={CircleCheck}
-            label={t("marketing.referrals.state.qualified")}
-            tone="success"
-          />
-        ) : (
-          <ToneChip icon={Clock} label={t("marketing.referrals.state.pending")} tone="default" />
-        ),
-    },
-    {
-      id: "referrerReward",
-      header: t("marketing.referrals.referrerReward"),
-      card: "field",
-      value: (r) => r.referrerReward ?? "",
-      cell: (r) => <RewardChip state={r.referrerReward} />,
-    },
-    {
-      id: "refereeReward",
-      header: t("marketing.referrals.refereeReward"),
-      card: "field",
-      value: (r) => r.refereeReward ?? "",
-      cell: (r) => <RewardChip state={r.refereeReward} />,
-    },
-    {
-      id: "created",
-      header: t("marketing.referrals.created"),
-      align: "end",
-      sortable: true,
-      card: "field",
-      value: (r) => r.createdAt,
-      cell: (r) => <time dateTime={r.createdAt}>{when(r.createdAt)}</time>,
-    },
-  ];
+  const columns = referralColumns(t, when);
 
   const sideAction = (side: Side): RowAction<ReferralView> => ({
     id: `apply-${side}`,
@@ -271,4 +215,68 @@ export function MarketingReferralsView() {
       </Card>
     </div>
   );
+}
+
+/** The referrals table columns. Module-level: its cells are not components defined during render. */
+function referralColumns(
+  t: ReturnType<typeof useT>,
+  when: ReturnType<typeof useFormatDateTime>,
+): readonly ResourceColumn<ReferralView>[] {
+  return [
+    {
+      id: "referrer",
+      header: t("marketing.referrals.referrer"),
+      isPrimary: true,
+      sortable: true,
+      value: (r) => r.referrerName,
+      cell: (r) => <span className="font-semibold">{r.referrerName || "—"}</span>,
+    },
+    {
+      id: "referee",
+      header: t("marketing.referrals.referee"),
+      sortable: true,
+      card: "subtitle",
+      value: (r) => r.refereeName,
+    },
+    {
+      id: "status",
+      header: t("marketing.referrals.status"),
+      sortable: true,
+      card: "status",
+      value: (r) => t(`marketing.referrals.state.${r.status}`),
+      cell: (r) =>
+        r.status === "qualified" ? (
+          <ToneChip
+            icon={CircleCheck}
+            label={t("marketing.referrals.state.qualified")}
+            tone="success"
+          />
+        ) : (
+          <ToneChip icon={Clock} label={t("marketing.referrals.state.pending")} tone="default" />
+        ),
+    },
+    {
+      id: "referrerReward",
+      header: t("marketing.referrals.referrerReward"),
+      card: "field",
+      value: (r) => r.referrerReward ?? "",
+      cell: (r) => <RewardChip state={r.referrerReward} />,
+    },
+    {
+      id: "refereeReward",
+      header: t("marketing.referrals.refereeReward"),
+      card: "field",
+      value: (r) => r.refereeReward ?? "",
+      cell: (r) => <RewardChip state={r.refereeReward} />,
+    },
+    {
+      id: "created",
+      header: t("marketing.referrals.created"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.createdAt,
+      cell: (r) => <time dateTime={r.createdAt}>{when(r.createdAt)}</time>,
+    },
+  ];
 }

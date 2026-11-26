@@ -300,6 +300,12 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     expires: "2027-03-31",
     reason: "off until the CRM secrets exist and sales wants the hand-off",
   },
+  "identity.operatorSignIn": {
+    owner: "platform",
+    permanent: true,
+    reason:
+      "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
+  },
   "collaboration.liveBoards": {
     owner: "coaching",
     permanent: true,
@@ -315,6 +321,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     permanent: true,
     reason: "operator kill switch, on from launch (owner decision 2026-11-14)",
+  },
+  "facilities.hireIncome": {
+    owner: "billing",
+    expires: "2027-03-31",
+    reason:
+      "wave 6: off until the owner launches Hire, Sponsors and Rent (money and a hirer's contact details)",
+    removal: "docs/plans/venue-income-backend-2026-11-17.md",
   },
   "facilities.hireDeposits": {
     owner: "billing",
@@ -528,7 +541,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "billing",
     expires: "2026-12-31",
     reason:
-      "off everywhere until billing's readers use the approved catalogue version and a staging run passes; goes on before the Oryx import, staging first",
+      "on in staging and production since ACA-1543: billing's readers use the approved catalogue versions, with the code as seed and fallback; inert until an operator imports a version",
     removal: "services/platform/website/README.md, section Before the flag",
   },
   "ai.uiTools": {

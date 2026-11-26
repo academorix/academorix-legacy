@@ -4,7 +4,7 @@ import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { TenantRow } from "./entities";
-import { erasureDue } from "./erasure";
+import { erasureDue, exitDeadline, exitEraseAfter, GRACE_DAYS } from "./erasure";
 import { getOrm } from "./orm";
 
 /* Closing an academy: owner-only, fresh second factor, typed name, read-only grace, cancellable. */
@@ -92,6 +92,52 @@ describe("tenant closure", () => {
       reason: "Chargeback abuse",
     });
     expect(r.status).toBe("closing");
+  });
+});
+
+describe("operator exit erasure (ACA-2110, pilot agreement clause 9.3)", () => {
+  const DAY = 86_400_000;
+  const now = new Date("2027-04-01T00:00:00Z");
+
+  it("keeps the usual grace without an end date, or when the end is recent", () => {
+    expect(exitEraseAfter(now, null).getTime()).toBe(now.getTime() + GRACE_DAYS * DAY);
+    expect(exitEraseAfter(now, now).getTime()).toBe(now.getTime() + GRACE_DAYS * DAY);
+  });
+
+  it("brings due forward so the 90-day deadline holds, never sooner than a day", () => {
+    const ended = new Date("2027-03-14T00:00:00Z");
+    const after = exitEraseAfter(now, ended);
+    expect(after.getTime()).toBe(ended.getTime() + 60 * DAY);
+    expect(after.getTime()).toBeLessThanOrEqual(exitDeadline(ended).getTime() - 30 * DAY);
+    const long = new Date("2026-12-01T00:00:00Z");
+    expect(exitEraseAfter(now, long).getTime()).toBe(now.getTime() + DAY);
+  });
+
+  it("refuses an end date in the future; reports progress by service name", async () => {
+    const A = await academy("opexit");
+    expect(
+      await code(
+        tenancy.operatorRequestErasure({
+          tenantId: A.tenantId,
+          reason: "Pilot ended",
+          endedAt: new Date(Date.now() + 3 * DAY).toISOString(),
+        }),
+      ),
+    ).toBe("invalid_argument");
+    const ended = new Date(Date.now() - 80 * DAY).toISOString();
+    const r = await tenancy.operatorRequestErasure({
+      tenantId: A.tenantId,
+      reason: "Pilot ended",
+      endedAt: ended,
+    });
+    expect(r.status).toBe("closing");
+    const lag = new Date(r.eraseAfter!).getTime() - Date.now();
+    expect(lag).toBeGreaterThan(DAY - 60_000);
+    expect(lag).toBeLessThan(DAY + 60_000);
+    const s = await tenancy.operatorErasureStatus({ tenantId: A.tenantId });
+    expect(s.source).toBe("operator");
+    expect(s.reported).toEqual([]);
+    expect(s.waiting).toEqual([]);
   });
 });
 

@@ -1,4 +1,5 @@
 import * as Haptics from "@/lib/haptics";
+import { Button } from "heroui-native";
 import { AtSign, Keyboard, List, ListOrdered, type LucideIcon } from "lucide-react-native";
 import {
   useCallback,
@@ -8,7 +9,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Pressable, View, type TextInputInstance } from "react-native";
+import { View, type TextInputInstance } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import {
   KeyboardController,
@@ -106,16 +107,17 @@ function BarButton({
   testID: string;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Button
+      isIconOnly
+      size="sm"
+      variant="ghost"
       accessibilityLabel={label}
       testID={testID}
-      hitSlop={6}
       onPress={onPress}
-      className="size-10 items-center justify-center rounded-full"
+      className="size-11"
     >
       <Icon as={icon} size={20} />
-    </Pressable>
+    </Button>
   );
 }
 

@@ -20,7 +20,8 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig, shortLinkUrl } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { idempotencyStore } from "./cache";
+import { hitIp } from "../../lib/rate-limit";
+import { goLimits, idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
 
 /*
@@ -36,6 +37,11 @@ import { getOrm } from "./orm";
  * `<shortLinkOrigin>/<code>` reaches `GET /go/<code>` through a Cloudflare rewrite (owner set-up);
  * without an origin the API host's `/go/` path is the short host. Marketing's links share the
  * origin under `/l/<code>` (#15: one domain for every public link).
+ *
+ * One link rule (ACA-2146, ui.md 5g.16): only a public QR link counts its scans. A link in a
+ * message to a person (SMS, WhatsApp, push) or a secure code (its target holds an invite, pay or
+ * sign token) is never tracked: it redirects and records nothing. Every resolve is rate-limited
+ * per IP, so neither kind of code can be walked.
  */
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -92,9 +98,22 @@ async function tenantOfCode(code: string): Promise<string | null> {
   return rows[0] ? toPublicId("tenant", rows[0].tenant_id) : null;
 }
 
+/**
+ * ACA-2146: whether a resolve counts a scan. Only a public QR code (a poster, a flyer) does; a
+ * personal message link or a secure code is never tracked.
+ */
+export const countsScans = (code: string, channel: string): boolean =>
+  channel === "qr" && code.length !== SECURE_SHORT_CODE_LENGTH;
+
+/** Per resolving IP: generous for a poster in a busy reception, tight enough to stop walking codes. */
+const RESOLVE_LIMIT = { bucket: "go-ip", max: 60, windowMs: 60_000 };
+
 export type Resolution = { status: 302; location: string } | { status: 404 | 410; location: null };
 
-/** What `GET /go/:code` answers; an active hit bumps today's scan count (exported for tests). */
+/**
+ * What `GET /go/:code` answers; an active hit on a public QR code bumps today's scan count
+ * (`countsScans`; exported for tests).
+ */
 export async function resolveShortLink(code: string, now: Date): Promise<Resolution> {
   const gone = { status: 404, location: null } as const;
   if (!isShortCode(code)) return gone;
@@ -102,13 +121,14 @@ export async function resolveShortLink(code: string, now: Date): Promise<Resolut
   if (!tenantID) return gone;
   return withTenant(await getOrm(), { tenantID }, async (em) => {
     const [row] = await em.execute<
-      { target: string; expires_at: Date | null; revoked_at: Date | null }[]
-    >("SELECT target, expires_at, revoked_at FROM short_links WHERE code = ?", [code]);
+      { target: string; channel: string; expires_at: Date | null; revoked_at: Date | null }[]
+    >("SELECT target, channel, expires_at, revoked_at FROM short_links WHERE code = ?", [code]);
     if (!row) return gone;
     const status = shortLinkStatus({ expiresAt: row.expires_at, revokedAt: row.revoked_at }, now);
     if (status !== "active") return { status: 410, location: null } as const;
     // Defence in depth: a row written before an allow-list change must not redirect off-site.
     if (!allowedTarget(row.target)) return gone;
+    if (!countsScans(code, row.channel)) return { status: 302, location: row.target } as const;
     await em.execute(
       `INSERT INTO short_link_scans (tenant_id, code, day, scans)
        VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, 1)
@@ -124,10 +144,22 @@ const GONE_TEXT: Record<404 | 410, string> = {
   410: "This link has expired.\nانتهت صلاحية هذا الرابط.\nСрок действия этой ссылки истёк.",
 };
 
+const TOO_MANY_TEXT =
+  "Too many requests. Try again in a minute.\nطلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.\nСлишком много запросов. Повторите через минуту.";
+
 /** `GET /go/:code` — PUBLIC by design (people tap it in SMS / WhatsApp or scan it). */
 export const goRedirect = api.raw(
   { expose: true, auth: false, method: "GET", path: "/go/:code" },
   async (req, resp) => {
+    try {
+      await hitIp(goLimits, RESOLVE_LIMIT);
+    } catch {
+      resp.statusCode = 429;
+      resp.setHeader("cache-control", "no-store");
+      resp.setHeader("content-type", "text/plain; charset=utf-8");
+      resp.end(TOO_MANY_TEXT);
+      return;
+    }
     let r: Resolution;
     try {
       const path = (req.url ?? "").split("?")[0] ?? "";

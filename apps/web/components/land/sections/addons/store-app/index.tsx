@@ -1,12 +1,13 @@
 /**
- * Branded store app (`/pricing/add-ons/store-app`, Coming), boards LandAddOnStoreAppP1 / P2 and the
+ * Branded store app (`/pricing/add-ons/store-app`), boards LandAddOnStoreAppP1 / P2 and the
  * three phone parts. Its own parts:
  *
  *   StoreHero      the lime stage (no slanted panel in a hero, PAGE-TYPES 11): the headline runs across
  *                  the whole stage, a phone home screen stands in the middle and bleeds off the bottom,
  *                  a store page preview on the right.
  *                  The academy's icon drops into the empty slot, bounces, a ring flashes once and its
- *                  name types under it. Plays once, rests.
+ *                  name types under it. Loops while on screen (`LoopStage`: pauses on hover,
+ *                  focus, a hidden tab; restarts on return), resting on the named icon between plays.
  *   StoreStands    Paper: "Where it stands", five steps with no dates as a stepped track that rises
  *                  one step after another. One slow pulse on the step being built.
  *   StoreListing   a Night stage: the store texts in English and Arabic side by side.
@@ -44,6 +45,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Chip, Eyebrow, Head, Title } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 
@@ -89,7 +91,7 @@ export function StoreHero({ section: s, site }: SectionProps<AoStoreHeroSection>
   const after = h.apps.slice(5);
   return (
     <AddOnHeroShell className="ao-sa-hero ao-panel" section={s} site={site}>
-      <div className="ao-sa-stage">
+      <LoopStage className="ao-sa-stage" every={5500}>
         <div aria-label={s.alt} className="ao-sa-pwrap" role="img">
           <div aria-hidden="true" className="ao-sa-phone">
             <div className="ao-sa-scr">
@@ -189,7 +191,7 @@ export function StoreHero({ section: s, site }: SectionProps<AoStoreHeroSection>
             <p className="ao-sa-desc">{l.text}</p>
           </div>
         </div>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }

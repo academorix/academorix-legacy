@@ -460,7 +460,7 @@ export const STRINGS: Record<string, string> = {
     "حصص وأحزمة وشرائط واختبارات أحزمة وتقييم للتقنية، مع كاراتيه مدمجة.",
   "Karate and martial arts academy software": "برنامج لأكاديميات الكاراتيه والفنون القتالية",
   "Classes, belts and stripes, gradings and technique ratings, with karate built in. Academorix speaks karate and martial arts: gradings, dojo and class.":
-    "حصص وأحزمة وشرائط واختبارات أحزمة وتقييم للتقنية، مع كاراتيه مدمجة. Academorix يتحدث لغة الكاراتيه والفنون القتالية: اختبارات الأحزمة والدوجو والحصة.",
+    "حصص وأحزمة وشرائط واختبارات أحزمة وتقييم للتقنية، مع كاراتيه مدمجة. Academorix يتحدث لغة الكاراتيه والفنون القتالية: اختبارات الأحزمة والدوجو والمجموعة.",
   "Martial arts · karate built in": "الفنون القتالية · الكاراتيه مدمجة",
   "Grading day without the paperwork": "يوم اختبار الأحزمة بلا أوراق",
   "Classes in the dojo, belts and stripes, grading days with results on the record, and kihon, kata and kumite rated along the way. Karate is built in today.":

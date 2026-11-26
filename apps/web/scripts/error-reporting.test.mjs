@@ -20,7 +20,8 @@ describe("scrubEvent", () => {
       },
     });
     assert.equal(e.user, undefined);
-    assert.deepEqual(e.request, { url: "https://academorix.com/join/abc" });
+    // `/join/<token>` is a credential in the path: the route is kept, the token and query go.
+    assert.deepEqual(e.request, { url: "https://academorix.com/join/:token" });
   });
 
   it("masks a certificate number and a QR token in the address and the transaction", () => {
@@ -31,6 +32,30 @@ describe("scrubEvent", () => {
     });
     assert.equal(e.request.url, "https://academorix.com/check/:number");
     assert.equal(e.transaction, "/ar/c/:token");
+  });
+
+  it("masks a pay token, a join token, a share token and a signing id in the address and the transaction", () => {
+    const pay = scrubEvent({
+      type: undefined,
+      transaction: "/pay/Xk3_aB9-LmN0pQrStUvWxYz1234567890abcdefghi",
+      request: { url: "https://academorix.com/ar/pay/Xk3_aB9?redirect_status=succeeded#x" },
+    });
+    assert.equal(pay.request.url, "https://academorix.com/ar/pay/:token");
+    assert.equal(pay.transaction, "/pay/:token");
+    const sign = scrubEvent({
+      type: undefined,
+      transaction: "/zh-hans/documents/sign/doc_123/",
+      request: { url: "https://academorix.com/documents/sign/doc_123?x=1" },
+    });
+    assert.equal(sign.request.url, "https://academorix.com/documents/sign/:id");
+    assert.equal(sign.transaction, "/zh-hans/documents/sign/:id/");
+    const share = scrubEvent({
+      type: undefined,
+      transaction: "/s/abc123",
+      request: { url: "https://academorix.com/s/abc123" },
+    });
+    assert.equal(share.request.url, "https://academorix.com/s/:token");
+    assert.equal(share.transaction, "/s/:token");
   });
 });
 

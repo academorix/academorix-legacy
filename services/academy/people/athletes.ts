@@ -35,6 +35,7 @@ import {
   contentKey,
   failOnRunProblems,
   JobFailure,
+  jobOfIdempotencyKey,
   queueJob,
   rowRun,
   runInline,
@@ -1234,6 +1235,16 @@ export const importAthletes = api(
           "people_file_is_too_large_2",
           "the file is too large (2 MB max)",
         );
+      // The same key for a different file is a mistake, never a replay: refused before the
+      // response cache can answer the first file's result (the durable job holds the file's key).
+      if (!req.dryRun)
+        await jobOfIdempotencyKey({
+          jobs,
+          actor: a,
+          kind: "import",
+          idempotencyKey: req.idempotencyKey,
+          dedupeKey: `importAthletes:${contentKey(req.csv)}`,
+        });
       return idempotent(
         idempotencyStore,
         {
@@ -1254,6 +1265,25 @@ export const importAthletes = api(
               incomplete: [],
               jobId: null,
               queued: false,
+            };
+          // A replay of a queued import answers its first job, found by the key in notifications
+          // (durable; the response cache above is best effort and may have lost the answer).
+          const first = await jobOfIdempotencyKey({
+            jobs,
+            actor: a,
+            kind: "import",
+            idempotencyKey: req.idempotencyKey,
+            dedupeKey: `importAthletes:${contentKey(req.csv)}`,
+          });
+          if (first)
+            return {
+              report: wire,
+              dryRun: false,
+              created: [],
+              failed: [],
+              incomplete: [],
+              jobId: first,
+              queued: true,
             };
           if (report.fileErrors.length)
             throw coded.failedPrecondition("people_failed_precondition", report.fileErrors[0]!);
@@ -1281,6 +1311,7 @@ export const importAthletes = api(
               link: IMPORT_LINK,
               service: "people",
               ...keys,
+              idempotencyKey: req.idempotencyKey,
               op: "importAthletes",
               input: { csv: req.csv, ...opts },
               publish: (m) => peopleJobRequested.publish(m),

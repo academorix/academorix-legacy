@@ -67,16 +67,20 @@ display name does (edit `NAME:` in the flow).
 
 ## CI
 
-- **EAS (primary):** `apps/mobile/.eas/workflows/e2e.yml` — PR: `--include-tags smoke` on an
-  iPhone 17 Pro and an iPad Pro 13" simulator, English; `main` / manual: every journey except the
-  `android` tag, English then Arabic. Values come from the EAS `preview` environment as
+- **EAS (primary):** `apps/mobile/.eas/workflows/e2e.yml` — manual run (the only trigger since
+  2026-10-18, each run is a paid build): every journey except the `android` and `dev-only` tags on an
+  iPhone 17 Pro and an iPad Pro 13" simulator, English then Arabic. Its PR jobs (`--include-tags
+  smoke`, English) wait for a PR trigger. Values come from the EAS `preview` environment as
   `MAESTRO_DEMO_PASSWORD` and `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA` (secrets, set by a
   human). The job cannot pass `-e`, so every flow reads `X` when given with `-e` and falls back to
   `MAESTRO_X`. Keep that pattern in new flows.
-- **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`; the plain names
-  from Infisical `/ci` are passed with `-e`. Reports, screenshots and diffs are uploaded.
+- **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`, suite `smoke` or
+  `full`; the plain names from Infisical `/ci` (OIDC; repository secrets of the same names only
+  while the vault is not wired) are passed with `-e`. Reports, screenshots and diffs are uploaded.
 - **Release gate:** `production.yml` stops unless an `e2e.yml` run on the same commit is green,
   and a release also needs a signed [`docs/standards/device-checklist.md`](../../../../docs/standards/device-checklist.md).
+  A local release build has no workflow to stop it, so the runbook's gate step
+  (`docs/runbooks/mobile-release.md` §4 step 2) asks for the same two things by hand.
 - Tag a journey `smoke` to run it on every PR; keep the smoke set short.
 
 ## Prerequisites per flow
@@ -122,6 +126,16 @@ when it is stale. Not part of `config.yaml`; run by hand:
   from the console journey `02-owner-invoice`, or re-seed).
 - Screenshots land in `~/.maestro/tests/…`; none of these flows type a card number outside the
   Stripe test value above, and the password is only ever read from `-e DEMO_PASSWORD`.
+
+### Mobile revamp journeys (written, not yet run)
+
+| Flow | Persona | What it proves |
+| --- | --- | --- |
+| `family-security-devices.yaml` | Sara | Settings → security → signed-in devices; the "sign out everywhere else" alert opens and is cancelled (never confirmed) |
+| `coach-register-sent.yaml` | Lina | mark all present → submit → the sent view (tick) → Done back to Today; a variation on J3 |
+| `staff-desk-payment-receipt.yaml` (`dev-only`) | Hessa | desk payment: pick a payer, cash, receipt, Done; skipped when `frontDesk.mobilePayments` is off (`desk.payment.noAccess`); records a real payment |
+| `family-shop-basket.yaml` | Sara | shop home "not open yet" state; `/shop/basket` empty basket and its way back |
+| `family-wallet-pass-sheet.yaml` | Sara | child profile Add to Wallet entry → pass sheet → "What the pass shows"; never issues a pass |
 
 ### Spec 053 walkthrough stories (scaffolded, not yet run)
 

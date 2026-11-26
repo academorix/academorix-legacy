@@ -61,12 +61,29 @@ export function latestRelease(
   return best;
 }
 
-/** The release to show this person on `surface`, or null when they have seen it already. */
+/**
+ * The release to show this person on `surface`, or null when they have seen it already.
+ *
+ * `accountCreatedAt` is when the person's account was made (`Me.user.createdAt`, from the
+ * server). With no Seen Record yet, a release that shipped before the account existed is not
+ * news to them (ACA-2229): a brand-new account's first screen is not a release-notes dialog. The
+ * next release, shipped after the account was made, is shown as usual. Absent or unreadable =
+ * the old rule (an older payload, a fixture).
+ */
 export function whatsNewDue(
   surface: WhatsNewSurface,
   seen: SeenMap,
+  accountCreatedAt: string | null = null,
   notes: readonly ReleaseNote[] = RELEASE_NOTES,
 ): ReleaseNote | null {
   const latest = latestRelease(surface, notes);
-  return latest && latest.release > (seen[WHATS_NEW_ID]?.version ?? 0) ? latest : null;
+  if (!latest) return null;
+  const record = seen[WHATS_NEW_ID];
+  if (latest.release <= (record?.version ?? 0)) return null;
+  if (!record && accountCreatedAt) {
+    const created = Date.parse(accountCreatedAt);
+    // The release day starts at 00:00 UTC; an account made on or after it already had it.
+    if (!Number.isNaN(created) && created >= Date.parse(latest.date)) return null;
+  }
+  return latest;
 }

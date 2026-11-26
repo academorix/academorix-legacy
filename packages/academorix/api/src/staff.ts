@@ -26,7 +26,9 @@ import type { Idempotent } from "./idempotency";
  *   front-desk member by email; the invitee signs in with that address and accepts, which gives
  *   the membership, the role and their staff record. Open invites count against the plan's
  *   staff logins (Free: the owner only → `failed_precondition` with the plan-limit field).
- *   The accept link is `/invite/accept?token=…` on the console.
+ * The invite email carries a short code on the console (`/i/K7QM-4XPA`, ACA-2144): the console
+ *   exchanges it once for an httpOnly pending-invite cookie, then `pendingStaffInvite` and
+ *   `acceptStaffInvite` read that cookie. The code never rides in a URL, history or `?next=`.
  */
 
 export type StaffInviteRole =
@@ -215,6 +217,23 @@ export interface StaffAssignmentsView {
   can: { assign: boolean; requestTransfer: boolean };
 }
 
+/** One staff transfer in the approvals inbox, with the staff member's name and what the caller may do. */
+export interface StaffTransferInboxItem extends StaffTransferView {
+  staffName: string;
+  /** Approve or reject (`structure.edit` on the target branch, still waiting). */
+  canDecide: boolean;
+  /** Cancel (the requester, or `structure.edit` on either branch). */
+  canCancel: boolean;
+}
+
+/** The academy's staff transfer approvals inbox, narrowed by the server to what the caller may act on. */
+export interface StaffTransferInbox {
+  /** Waiting for a decision, oldest request first. */
+  requested: readonly StaffTransferInboxItem[];
+  /** Approved and waiting for their date, soonest first. */
+  approved: readonly StaffTransferInboxItem[];
+}
+
 export interface StaffApi {
   /** `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch. */
   staffAssignments(input: { staffId: Id<"staff"> }): Promise<StaffAssignmentsView>;
@@ -245,6 +264,8 @@ export interface StaffApi {
       note?: string | null;
     },
   ): Promise<StaffAssignmentsView>;
+  /** `GET /tenancy/staff-transfers/inbox` — open and approved staff transfers the caller may act on. */
+  staffTransferInbox(): Promise<StaffTransferInbox>;
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
   /** `PUT /tenancy/branches/:branchId/notes` — replace the notes (`structure.edit`, audited). */
@@ -324,6 +345,24 @@ export interface StaffApi {
    * membership turns active when they open the verification link (spec 4.1).
    */
   acceptStaffInvite(
-    input: Idempotent & { token: string },
+    input: Idempotent,
   ): Promise<{ tenantId: Id<"tenant">; role: StaffInviteRole; active: boolean }>;
+  /**
+   * The invite link, read once (ACA-2144; no sign-in needed): the emailed code, or the token of a
+   * link sent before the code existed. Spends it and sets an httpOnly cookie that holds the
+   * pending invite for an hour. Answers the academy's public name only; any refusal is
+   * `not_found`, and repeated attempts `resource_exhausted`.
+   */
+  exchangeStaffInvite(
+    input: { code: string } | { token: string },
+  ): Promise<{ academy: InviteAcademy | null }>;
+  /** Whether this browser holds an opened invite (the cookie), and its academy. No sign-in needed. */
+  pendingStaffInvite(): Promise<{ pending: boolean; academy: InviteAcademy | null }>;
+}
+
+/** The public part of an invite's academy (heading and brand panel of the invite page). */
+export interface InviteAcademy {
+  id: Id<"tenant">;
+  slug: string;
+  name: string;
 }

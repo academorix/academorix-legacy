@@ -465,8 +465,8 @@ export function findElement(b: BoardContent, id: string): BoardElement | null {
   if (t) return { el: "token", ...t };
   const a = b.arrows.find((x) => x.id === id);
   if (a) return { el: "arrow", ...a };
-  const z = b.zones.find((x) => x.id === id);
-  if (z) return { el: "zone", ...z };
+  const zone = b.zones.find((x) => x.id === id);
+  if (zone) return { el: "zone", ...zone };
   const e = b.equipment.find((x) => x.id === id);
   if (e) return { el: "equipment", ...e };
   const n = b.notes.find((x) => x.id === id);

@@ -6,10 +6,12 @@ import { envConfig } from "../../lib/env-config";
 import { db } from "./db";
 
 /*
- * Invite-only sign-up. `envConfig().signupOpen` is false in staging and production: an account
- * is created only by an invitation (staff / guardian invites create the user server-side through
- * `POST /internal/identity/users`, which runs under `withSignupAllowed`), never by a visitor.
- * Sign-in for an existing account is unaffected.
+ * Sign-up gate. `envConfig().signupOpen` is true in every environment (owner decision, 23 Nov,
+ * ACA-2170): a visitor can create an account, subject to the sign-up rate limits. Were it false
+ * (invite-only), an account would be created only by an invitation (staff / guardian invites
+ * create the user server-side through `POST /internal/identity/users`, which runs under
+ * `withSignupAllowed`, so invites work in both modes). Sign-in for an existing account is
+ * unaffected.
  */
 
 export const SIGNUP_CLOSED_MESSAGE =

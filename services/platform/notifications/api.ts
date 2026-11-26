@@ -790,7 +790,14 @@ export interface NotificationTemplateWire {
   mandatory: boolean;
   /** Deliveries of this kind in the last 30 days. */
   sent30d: number;
+  /**
+   * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+   * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+   */
+  copy: TemplateCopyState;
 }
+
+export type TemplateCopyState = "standard" | "draft" | "published";
 
 export interface AdminSettingsWire {
   templates: NotificationTemplateWire[];
@@ -806,6 +813,23 @@ export interface AdminSettingsWire {
   /** The WhatsApp template notifications send and Meta's approval status per language. */
   whatsappTemplate: { name: string; languages: TemplateReadiness[] };
   canEdit: boolean;
+}
+
+/** The academy's own copy per catalogue key: published wins over a draft (ACA-379). */
+async function copyByTemplate(
+  em: EntityManager,
+  tenantUuid: string,
+): Promise<Map<string, TemplateCopyState>> {
+  const rows = await em.execute<{ key: string; published: boolean; draft: boolean }[]>(
+    `SELECT key, bool_or(status = 'published') AS published, bool_or(status = 'draft') AS draft
+       FROM notification_template_overrides
+      WHERE tenant_id = ?::uuid
+      GROUP BY key`,
+    [tenantUuid],
+  );
+  return new Map(
+    rows.map((r) => [r.key, r.published ? "published" : r.draft ? "draft" : "standard"]),
+  );
 }
 
 /** Deliveries per `category.kind` in the last 30 days (the template list's "sent" column). */
@@ -824,6 +848,7 @@ const adminView = (
   d: AcademyDefaults,
   canEdit: boolean,
   sent: Map<string, number>,
+  copies: Map<string, TemplateCopyState>,
   avail: Partial<Record<string, boolean>>,
   whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
   moduleOn: ModuleOn,
@@ -835,6 +860,7 @@ const adminView = (
       t.key === "payments.payment_failed" ||
       CATEGORY_INFO[t.category as NotificationCategory].mandatory,
     sent30d: sent.get(t.key) ?? 0,
+    copy: copies.get(t.key) ?? "standard",
   })),
   defaults: d.matrix as never,
   modes: d.mode as never,
@@ -862,6 +888,7 @@ export const adminNotificationSettings = api(
           await loadDefaults(em),
           can(a, "notifications.settings.edit", null),
           await sentByTemplate(em, tenantUuid),
+          await copyByTemplate(em, tenantUuid),
           await channelAvailability(em),
           await templateStatus(em),
           moduleOn,
@@ -913,6 +940,7 @@ export const updateNotificationDefaults = api(
             return {
               d,
               sent: await sentByTemplate(em, tenantUuid),
+              copies: await copyByTemplate(em, tenantUuid),
               avail: await channelAvailability(em),
               wa: await templateStatus(em),
             };
@@ -930,7 +958,15 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail, next.wa, await categoryModulesOn());
+          return adminView(
+            next.d,
+            true,
+            next.sent,
+            next.copies,
+            next.avail,
+            next.wa,
+            await categoryModulesOn(),
+          );
         },
       );
     }),

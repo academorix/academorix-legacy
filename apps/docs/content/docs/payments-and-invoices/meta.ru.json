@@ -1,4 +1,10 @@
 {
   "title": "Платежи и счета",
-  "pages": ["invoices", "taking-payments", "refunds", "memberships-and-pricing"]
+  "pages": [
+    "invoices",
+    "taking-payments",
+    "refunds",
+    "memberships-and-pricing",
+    "orders-discounts-and-returns"
+  ]
 }

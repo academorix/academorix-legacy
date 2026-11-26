@@ -87,7 +87,10 @@ export function resolveCardPayments(
   return { state, key, wallet, academyTakesCards: !!remote && remote.methods.includes("card") };
 }
 
-export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
+/** `opened: false` — the card form never opened (set-up failed), so the provider refused nothing. */
+export type SheetResult =
+  | { ok: true }
+  | { ok: false; cancelled: boolean; message: string; opened?: boolean };
 
 const BASE = {
   merchantDisplayName: "Academorix",
@@ -101,6 +104,7 @@ async function present(
     return {
       ok: false,
       cancelled: false,
+      opened: false,
       message: prepared.error.localizedMessage ?? prepared.error.message,
     };
   const shown = await presentPaymentSheet();

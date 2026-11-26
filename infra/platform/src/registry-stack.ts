@@ -52,7 +52,7 @@ export class RegistryStack extends Stack {
 
     if (!props.config.registry.rule) return;
 
-    new ecr.CfnPullThroughCacheRule(this, "DockerHub", {
+    void new ecr.CfnPullThroughCacheRule(this, "DockerHub", {
       ecrRepositoryPrefix: PULL_THROUGH_PREFIX,
       upstreamRegistry: "docker-hub",
       upstreamRegistryUrl: "registry-1.docker.io",

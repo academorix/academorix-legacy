@@ -36,6 +36,13 @@ export const DEMO_ROLES = [
   { id: "other", label: "Something else" },
 ] as const;
 
+/** When the visitor would like the call, in their own time (ACA-2153). Optional. */
+export const DEMO_TIMES = [
+  { id: "morning", label: "Morning, 9:00 – 12:00" },
+  { id: "afternoon", label: "Afternoon, 12:00 – 16:00" },
+  { id: "evening", label: "Evening, 16:00 – 19:00" },
+] as const;
+
 export const DEMO_SIZES = [
   { id: "lt50", label: "Fewer than 50 athletes" },
   { id: "50-150", label: "50 – 150 athletes" },
@@ -140,7 +147,17 @@ export const demoSchema = z.object({
   /** Registry sport keys, or "other". */
   sports: z.array(z.string()).min(1, "Choose at least one sport."),
   message: z.string().trim().max(2000, "Keep it under 2,000 characters."),
+  /** Preferred time for the call (`DEMO_TIMES`); none chosen is sent as null or left out. */
+  time: z
+    .enum(ids(DEMO_TIMES), { error: "Choose a time from the list, or leave it empty." })
+    .nullish()
+    .transform((v) => v ?? undefined),
   consent: z.literal(true, { error: "We need your permission to contact you about the demo." }),
+  /**
+   * Marketing opt-in (ACA-2153): unticked unless the visitor ticks it. Separate from `consent`,
+   * which only covers contact about this demo. Recorded with the lead; nothing is sent from it.
+   */
+  marketing: z.boolean().default(false),
   /** Pricing plan the visitor came from (`/demo?plan=pro`); ids of the pricing page's plans. */
   plan: z.enum(["starter", "pro", "business", "enterprise"]).optional(),
 });
@@ -157,7 +174,9 @@ export const DEMO_EMPTY = {
   country: null,
   sports: [],
   message: "",
+  time: null,
   consent: false,
+  marketing: false,
 };
 
 export const demoForm = defineForm<
@@ -206,7 +225,7 @@ export const demoForm = defineForm<
       kind: "select",
       required: true,
       wide: true,
-      options: LANDING_COUNTRIES.map((c) => ({ id: c, label: c })),
+      options: LANDING_COUNTRIES.map((name) => ({ id: name, label: name })),
     },
     {
       name: "sports",
@@ -304,6 +323,47 @@ export const enterpriseForm = defineForm({
     },
   ],
 });
+
+// --- Oversight briefing request (/oversight) ----------------------------------------------
+
+/** What the official does (ids match the CMS section `ovsBriefing.form.roles`). */
+export const OVERSIGHT_ROLES = [
+  { id: "licensing", label: "Licensing" },
+  { id: "inspection", label: "Inspection" },
+  { id: "safeguarding", label: "Safeguarding" },
+  { id: "leadership", label: "Leadership" },
+  { id: "it-data-protection", label: "IT or data protection" },
+] as const;
+
+/** What the visitor oversees (ids match `ovsBriefing.form.scopes`). */
+export const OVERSIGHT_SCOPES = [
+  { id: "one-office", label: "One office" },
+  { id: "several-offices", label: "Several offices" },
+  { id: "federation", label: "A federation" },
+] as const;
+
+/**
+ * The Oversight page's "Request a briefing" form: an official of an authority or federation. Names
+ * and a work address only, never a child or an academy's record; the optional message is free text
+ * the page tells the visitor not to put a person in.
+ */
+export const oversightSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name.").max(120, "Keep it under 120 characters."),
+  email: workEmail,
+  organization: z
+    .string()
+    .trim()
+    .min(2, "Enter your authority or federation.")
+    .max(200, "Keep it under 200 characters."),
+  role: z.enum(ids(OVERSIGHT_ROLES), { error: "Choose your role." }),
+  scope: z.enum(ids(OVERSIGHT_SCOPES), { error: "Choose what you oversee." }),
+  message: z.string().trim().max(2000, "Keep it under 2,000 characters.").optional(),
+  consent: z.literal(true, {
+    error: "We need your permission to contact you about this request.",
+  }),
+});
+export type OversightInput = z.input<typeof oversightSchema>;
+export type OversightRequest = z.output<typeof oversightSchema>;
 
 // --- DPA request (/trust) ----------------------------------------------------------------
 

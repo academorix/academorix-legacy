@@ -1,4 +1,4 @@
-import { tierFrame, beltSwatch, type TierFrameColors } from "@academorix/brand/card-frames";
+import { beltSwatch, type TierFrameColors } from "@academorix/brand/card-frames";
 import {
   tierHasSheen,
   type CardPortrait as Portrait,
@@ -10,7 +10,6 @@ import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
-import { useUniwind } from "uniwind";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { SportSurface } from "@/components/brand/sport-surface";
@@ -20,6 +19,7 @@ import { PLAYER_TIER_KEY, SPECIAL_CARD_KEY, sportNameOf } from "@/lib/domain-lab
 import { useT } from "@/lib/i18n";
 import { pictogramOf } from "@/lib/sport-theme";
 
+import { useCardDress } from "./card-colours";
 import { CardPortrait } from "./card-portrait";
 import { EliteSheen } from "./elite-sheen";
 import { SPECIAL_DESIGNS } from "./special-designs";
@@ -45,6 +45,7 @@ export function PlayerCard({
   badges,
   extraBadges,
   size = "regular",
+  still = false,
 }: {
   card: PlayerCardView;
   /** History thumbnails: headline only. */
@@ -58,12 +59,11 @@ export function PlayerCard({
   extraBadges?: readonly ExtraBadge[];
   /** `large` on wide screens (tablets). */
   size?: "regular" | "large";
+  /** No sheen: the share picture is a snapshot and must not be caught mid-motion. */
+  still?: boolean;
 }) {
-  const { theme } = useUniwind();
   const t = useT();
-  const frame = tierFrame(card.tier);
-  const design = card.special ? SPECIAL_DESIGNS[card.special.kind] : null;
-  const c = design ? design.colors : theme === "dark" ? frame.dark : frame.light;
+  const { colours: c, design, edgeWidth, edgeStyle, notches } = useCardDress(card);
   const pictogram: PictoName = pictogramOf(card.pictogram);
   const large = size === "large" && !compact;
   const tierWord = card.tier ? t(PLAYER_TIER_KEY[card.tier]) : null;
@@ -77,13 +77,13 @@ export function PlayerCard({
       style={{
         backgroundColor: c.ground,
         borderColor: c.edge,
-        borderWidth: design ? design.edgeWidth : frame.edgeWidth,
-        borderStyle: design?.edgeStyle ?? "solid",
+        borderWidth: edgeWidth,
+        borderStyle: edgeStyle,
         borderCurve: "continuous",
       }}
     >
       <SportSurface pattern={card.pattern} color={c.pattern} opacity={0.9} />
-      {tierHasSheen(card.tier) && !compact ? <EliteSheen /> : null}
+      {tierHasSheen(card.tier) && !compact && !still ? <EliteSheen /> : null}
       {design?.innerRule ? (
         <View
           pointerEvents="none"
@@ -103,7 +103,7 @@ export function PlayerCard({
             {sportNameOf(t, card.sportKey)}
             {card.season ? ` · ${card.season}` : ""}
           </Text>
-          <Notches count={frame.notches} color={c.edge} />
+          <Notches count={notches} color={c.edge} />
           {tierWord ? (
             <Text className="font-body-bold text-xs uppercase" style={{ color: c.ink }}>
               {tierWord}

@@ -21,6 +21,9 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/cases", "financeOps"],
   ["/return", "financeOps"],
   ["/wallet", "financeOps"],
+  // The membership Wallet pass sheet sits with the family wallet: same module, so a hidden wallet
+  // hides the pass sheet and the safety hub's pass row too.
+  ["/wallet-pass", "financeOps"],
   ["/refund", "payments"],
   ["/orders", "payments"],
   ["/competition", "competition"],
@@ -37,6 +40,7 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   ["/front-desk", "frontDesk"],
   ["/staff/approval", "frontDesk"],
   ["/staff/expense", "expenses"],
+  ["/staff/expense-new", "expenses"],
   ["/staff/clearance", "medicalRecords"],
   // Staff push landings (row 15.12).
   ["/staff/registration", "enrollment"],

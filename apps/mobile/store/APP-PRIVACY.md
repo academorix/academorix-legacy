@@ -5,8 +5,9 @@ does **not** set these answers; a person enters them by hand. Every answer comes
 this commit and from the modules that are **on in production** (`packages/academorix/api/src/flags.ts`,
 `pilot: true`; mobile routes are mapped in `apps/mobile/lib/modules.ts`). If a module is switched on
 later (live card payments, marketing, global ids), revisit this page
-**before** that release. See "When to revisit" at the bottom. (2026-10-14: messaging, medical
-profiles and Footbar are on for pilot academies and are declared above.)
+**before** that release. See "When to revisit" at the bottom. (2026-10-14: messaging and medical
+profiles are on for pilot academies and are declared above. Footbar wearables are **off** in
+production, so no fitness data is declared until `wearables` is turned on.)
 
 Privacy policy URL: `https://academorix.com/legal/privacy` (ar: `https://academorix.com/ar/legal/privacy`).
 
@@ -38,7 +39,7 @@ life.
 | **Contact Info → Physical Address** | No | — | — | — | Not asked in the app. |
 | **Contact Info → Other User Contact Info** | No | — | — | — | — |
 | **Health & Fitness → Health** | Yes | Yes | No | App Functionality | Incident and injury reports (`app/safety/report-incident.tsx`, module `incidents` on) and each athlete's medical **status** (available / injured / cleared; module `medical` on). Full medical profiles (allergies, conditions, medication, clearances) are **on** for pilot academies (`medicalRecords: pilot true`). |
-| **Health & Fitness → Fitness** | Yes | Yes | No | App Functionality | Footbar wearable session data (distance, sprints, speeds), only after a guardian's consent (`wearables: pilot true`). |
+| **Health & Fitness → Fitness** | No (v1.0) | — | — | — | The `wearables` (Footbar) module is **off** in production (`wearables: pilot false`, `PILOT_OFF_MODULES` in `packages/academorix/api/src/flags.ts`; no Footbar client is configured), so the app collects no wearable session data and `/footbar` shows Coming soon. Change to **Yes / Linked / App Functionality** the day an operator turns `wearables` on for a pilot academy (see "When to revisit"). |
 | **Financial Info → Payment Info** | No (v1.0) | — | — | — | Card payment uses Stripe PaymentSheet, but `apps/mobile/lib/stripe.ts` refuses any live key, so no card can be entered in a production build. Change to **Yes / Linked / App Functionality** the day live card payments ship (the card number stays inside Stripe's SDK, but Apple counts third-party SDK collection as yours). |
 | **Financial Info → Credit Info / Other Financial Info** | No | — | — | — | — |
 | **Location → Precise / Coarse** | No | — | — | — | No `expo-location`, no geofence on mobile. The "location" field on an incident report is free text typed by the coach. |
@@ -90,7 +91,7 @@ life.
 | `messages` on | User Content → Emails or Text Messages: Yes, Linked, App Functionality. Also update the age rating (Messaging and chat). |
 | Live Stripe key accepted by `lib/stripe.ts` | Financial Info → Payment Info: Yes, Linked, App Functionality. |
 | `medicalRecords` on | Health: already Yes; add "allergies, conditions, medication" to the privacy policy if not already listed. |
-| `wearables` (Footbar) on | Health & Fitness → Fitness: Yes, Linked, App Functionality. |
+| `wearables` (Footbar) on (off today: `pilot: false`) | Health & Fitness → Fitness: Yes, Linked, App Functionality. Also update the Play Console data safety form (Fitness info) and the privacy policy. |
 | `marketing` on | Add the Developer's Advertising or Marketing purpose to the contact rows. |
 | `expo-observe` / `expo-app-metrics` added | Not allowed without a new Families review: sends device model, locale, battery and network type with the install id and no way to switch the id off. |
 | Sentry performance tracing or session replay turned on | Diagnostics → Performance Data (and Other Diagnostic Data if replay is on): Yes, Not linked, App Functionality. |

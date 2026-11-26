@@ -1,9 +1,9 @@
 import * as Haptics from "@/lib/haptics";
 import type { LucideIcon } from "lucide-react-native";
-import { Pressable } from "react-native";
 
 import { GlassSurface } from "./glass";
 import { Icon } from "./icon";
+import { PressableScale } from "./press";
 
 /*
  * Floating action button on glass (row 4.23): a round `GlassSurface` control pinned to the end
@@ -27,7 +27,7 @@ export function GlassFab({
       className="size-14 items-center justify-center overflow-hidden rounded-full"
       style={{ position: "absolute", bottom: 24, end: 16, borderRadius: 28 }}
     >
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel={label}
         testID={testID}
@@ -38,7 +38,7 @@ export function GlassFab({
         className="size-14 items-center justify-center"
       >
         <Icon as={icon} size={22} />
-      </Pressable>
+      </PressableScale>
     </GlassSurface>
   );
 }

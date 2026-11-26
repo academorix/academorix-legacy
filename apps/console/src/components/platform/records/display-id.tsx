@@ -31,7 +31,20 @@ async function copy(text: string, done: string) {
   }
 }
 
-export function DisplayId({ publicId, className }: { publicId: string; className?: string }) {
+export function DisplayId({
+  publicId,
+  className,
+  inRow,
+}: {
+  publicId: string;
+  className?: string;
+  /**
+   * In a list row (board "Rows"): the id is one line, and Copy and More show while the row is
+   * hovered or has the focus (always on a touch screen), so the cell stays as high as its row.
+   * The list puts the `.row-quick` reveal rules on its body.
+   */
+  inRow?: boolean;
+}) {
   const { t } = useI18n();
   const ref = useRecordRef(publicId);
   const [qrOpen, setQrOpen] = useState(false);
@@ -39,52 +52,60 @@ export function DisplayId({ publicId, className }: { publicId: string; className
   if (!ref.data) return null;
   const id = ref.data.displayId;
   return (
-    <span className={`inline-flex items-center gap-1 ${className ?? ""}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap ${className ?? ""}`}>
       <span
-        className="rounded-surface border border-separator px-1.5 py-0.5 font-mono type-data tabular-nums"
+        className="rounded-surface border border-separator px-1.5 py-0.5 font-mono type-data whitespace-nowrap tabular-nums"
         dir="ltr"
         translate="no"
       >
         {id}
       </span>
-      <Button
-        isIconOnly
-        aria-label={t("console.records.copyIdOf", { id })}
-        size="sm"
-        variant="ghost"
-        onPress={() => void copy(id, t("console.records.copied", { id }))}
+      <span
+        className={
+          inRow
+            ? "row-quick inline-flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 [@media(pointer:coarse)]:opacity-100"
+            : "contents"
+        }
       >
-        <Copy aria-hidden className="size-3.5" />
-      </Button>
-      <Dropdown>
         <Button
           isIconOnly
-          aria-label={t("console.records.moreOf", { id })}
+          aria-label={t("console.records.copyIdOf", { id })}
           size="sm"
           variant="ghost"
+          onPress={() => void copy(id, t("console.records.copied", { id }))}
         >
-          <Ellipsis aria-hidden className="size-3.5" />
+          <Copy aria-hidden className="size-3.5" />
         </Button>
-        <Dropdown.Popover placement="bottom end">
-          <Dropdown.Menu
+        <Dropdown>
+          <Button
+            isIconOnly
             aria-label={t("console.records.moreOf", { id })}
-            onAction={(key) => {
-              if (key === "link")
-                void copy(recordLink(id), t("console.records.linkCopied", { id }));
-              if (key === "qr") setQrOpen(true);
-            }}
+            size="sm"
+            variant="ghost"
           >
-            <Dropdown.Item id="link" textValue={t("console.records.copyLink")}>
-              <LinkIcon aria-hidden className="size-4" />
-              <Label>{t("console.records.copyLink")}</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="qr" textValue={t("console.records.qr.open")}>
-              <QrCode aria-hidden className="size-4" />
-              <Label>{t("console.records.qr.open")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Menu>
-        </Dropdown.Popover>
-      </Dropdown>
+            <Ellipsis aria-hidden className="size-3.5" />
+          </Button>
+          <Dropdown.Popover placement="bottom end">
+            <Dropdown.Menu
+              aria-label={t("console.records.moreOf", { id })}
+              onAction={(key) => {
+                if (key === "link")
+                  void copy(recordLink(id), t("console.records.linkCopied", { id }));
+                if (key === "qr") setQrOpen(true);
+              }}
+            >
+              <Dropdown.Item id="link" textValue={t("console.records.copyLink")}>
+                <LinkIcon aria-hidden className="size-4" />
+                <Label>{t("console.records.copyLink")}</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="qr" textValue={t("console.records.qr.open")}>
+                <QrCode aria-hidden className="size-4" />
+                <Label>{t("console.records.qr.open")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Menu>
+          </Dropdown.Popover>
+        </Dropdown>
+      </span>
       <QrDialog displayId={id} isOpen={qrOpen} publicId={publicId} onOpenChange={setQrOpen} />
     </span>
   );

@@ -52,7 +52,7 @@ export default function VideoWhoRoute() {
           headerShown: false,
         }}
       />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.videoWho")}>
         {(d) => {
           const track = d.identities.find((x) => x.trackId === trackId);
           if (!track) return <Missing />;

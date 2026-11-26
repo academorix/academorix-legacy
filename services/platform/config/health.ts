@@ -1,6 +1,6 @@
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
-import { notifications } from "~encore/clients";
+import { commerce, identity, notifications } from "~encore/clients";
 
 import { db } from "./db";
 import { cachedDeepCheck } from "./deep-health";
@@ -29,14 +29,22 @@ const deepCheck = cachedDeepCheck({
     await db.queryRow`SELECT 1`;
   },
   lastJobRun: async () => (await notifications.jobsHeartbeat()).lastRunAt,
+  signIn: async () => {
+    await identity.healthProbe();
+  },
+  payments: async () => {
+    await commerce.healthProbe();
+  },
 });
 
 /**
  * Public by design, for the status page: a deeper signal than `/health`. Proves the config
- * database answers and the cron-driven background work ran in the last 15 minutes (the
- * notifications delivery run, every minute). `jobs: "unknown"` (nothing ever ran) does not fail.
- * 200 when ok, 503 otherwise. The body is three fields, with no tenant, person, secret, version
- * or host, and is held in memory for 15 s so a monitor cannot hammer the database.
+ * database answers, the cron-driven background work ran in the last 15 minutes (the
+ * notifications delivery run, every minute), and that sign-in (identity), payments (commerce)
+ * and notifications answer and read their databases (row 0.15; read-only probes, never a provider
+ * call, 3 s each). `jobs: "unknown"` (nothing ever ran) does not fail. 200 when ok, 503
+ * otherwise. The body is ok, the component words and the time, with no tenant, person, secret,
+ * version or host, and is held in memory for 15 s so a monitor cannot hammer the databases.
  */
 export const healthDeep = api.raw(
   { expose: true, auth: false, method: "GET", path: "/health/deep" },

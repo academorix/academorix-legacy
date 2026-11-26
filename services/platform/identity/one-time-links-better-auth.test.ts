@@ -1,26 +1,37 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { describe, expect, it } from "vitest";
+import {
+  createServer,
+  request,
+  type IncomingHttpHeaders,
+  type IncomingMessage,
+  type Server,
+  type ServerResponse,
+} from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity } from "~encore/clients";
 
 import { testSlug } from "../../lib/testing";
+import { betterAuth } from "./api";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import {
-  CONFIRM_ROUTE,
-  CONSUMING_GET_ROUTES,
-  NONCE_COOKIE,
-  handleOneTimeLink,
-} from "./one-time-links";
-import { queryFields, siteRefusal } from "./site-origin-guard";
+import { isMagicLinkLive, linkBrowserCookieName } from "./one-time-link-browser";
+import { CONFIRM_ROUTE, CONSUMING_GET_ROUTES, nonceCookieFor } from "./one-time-links";
 
 /*
  * ACA-2199 against the REAL Better Auth: the emailed link (from the local dev outbox) is opened by GET any
  * number of times without effect, and only the confirm POST (form with the page's nonce, or JSON) consumes it:
  * once. Plus an inventory of every Better Auth GET route: a new plugin route fails here until someone says
  * whether it consumes anything.
+ *
+ * ACA-2233 item 4: every request goes through the REAL raw handler (`betterAuth` in api.ts, the `api.raw` export),
+ * served by a plain Node HTTP server, so the guard, the support-access and academy-website checks, the client-IP
+ * stamp and Better Auth's node handler run exactly as deployed, on a real Node request. Item 1: a sign-in link a
+ * browser asked for is confirmed only by that browser.
  */
 
 const CALLBACK = "http://localhost:3200/sign-up?verified=1";
+/** The console, as the browser that asks for a sign-in link. */
+const WEB = "http://localhost:3200";
 const address = (label: string) => `${testSlug(label)}@example.test`;
 const register = (email: string, password: string | null) =>
   identity.registerAccount({
@@ -45,58 +56,70 @@ const sessionsOf = async (email: string) =>
     )?.n ?? "0",
   );
 
-function fake(opts: {
+/** The `/auth/*path` raw endpoint, served as Encore serves it: every request is handed to the handler. */
+let server: Server;
+let host = "";
+beforeAll(async () => {
+  server = createServer((req: IncomingMessage, res: ServerResponse) => {
+    Promise.resolve(betterAuth(req, res) as unknown).catch(() => {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  host = `127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => new Promise<void>((done) => server.close(() => done())));
+
+interface Answer {
+  status: number;
+  headers: IncomingHttpHeaders;
+  body: string;
+}
+
+/** One HTTP request to the raw handler (redirects are not followed: the answer is the handler's own). */
+function throughApi(input: {
   method: string;
   url: string;
   headers?: Record<string, string>;
   body?: string;
-}) {
-  const req = Object.assign(
-    (async function* () {
-      if (opts.body) yield Buffer.from(opts.body);
-    })(),
-    { method: opts.method, url: opts.url, headers: { host: "api.test", ...opts.headers } },
-  ) as unknown as IncomingMessage;
-  const out = { status: 0, headers: {} as Record<string, string>, body: "" };
-  const resp = {
-    writeHead(status: number, headers: Record<string, string>) {
-      out.status = status;
-      out.headers = headers;
-      return resp;
-    },
-    end(body?: string) {
-      out.body = body ?? "";
-    },
-  } as unknown as ServerResponse;
-  return { req, resp, out };
+}): Promise<Answer> {
+  return new Promise((resolve, reject) => {
+    const [hostname, port] = host.split(":");
+    const r = request(
+      {
+        hostname,
+        port: Number(port),
+        method: input.method,
+        path: input.url,
+        headers: {
+          ...(input.body ? { "content-length": String(Buffer.byteLength(input.body)) } : {}),
+          ...input.headers,
+        },
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on("data", (c: Buffer) => chunks.push(c));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 0,
+            headers: res.headers,
+            body: Buffer.concat(chunks).toString("utf8"),
+          }),
+        );
+      },
+    );
+    r.on("error", reject);
+    if (input.body) r.write(input.body);
+    r.end();
+  });
 }
-const trust = { isTrustedOrigin: () => false };
-
-/**
- * The raw `/auth/*` handler's steps (api.ts): our guard, then the academy-website check on the request as the guard
- * left it, then Better Auth's own handler with the request's own headers (cookie, origin).
- */
-async function throughApi(input: Parameters<typeof fake>[0]) {
-  const { req, resp, out } = fake(input);
-  const answered = await handleOneTimeLink(req, resp, trust);
-  if (answered) return { answered, out, auth: null as Response | null, refused: null };
-  const refused = siteRefusal(
-    {
-      origin: [req.headers.origin].flat()[0],
-      cookie: req.headers.cookie,
-      query: queryFields(req.url),
-    },
-    [],
-  );
-  if (refused) return { answered, out, auth: null as Response | null, refused };
-  const headers = new Headers();
-  for (const [k, v] of Object.entries(req.headers))
-    if (typeof v === "string" && k !== "host") headers.set(k, v);
-  const auth = await getAuth().handler(
-    new Request(`http://api.test${req.url}`, { method: req.method, headers }),
-  );
-  return { answered, out, auth, refused };
-}
+const setCookies = (a: Answer): string[] => [a.headers["set-cookie"] ?? []].flat();
+/** The value a `Set-Cookie` gives the named cookie, or null. */
+const cookieValue = (a: Answer, name: string): string | null => {
+  const line = setCookies(a).find((c) => c.startsWith(`${name}=`));
+  return line ? line.split(";")[0]!.slice(name.length + 1) : null;
+};
 
 const linkOf = async (email: string, kind: string) => {
   const { entry } = await identity.signupOutbox({ email });
@@ -105,16 +128,36 @@ const linkOf = async (email: string, kind: string) => {
 };
 const pathOf = (u: URL) => u.pathname + u.search;
 
-const confirmForm = (kind: string, token: string, callbackURL: string, nonce: string) => ({
+/** The page's form, pressed in a browser that holds the page's nonce (plus any other cookies it has). */
+const confirmForm = (
+  kind: string,
+  token: string,
+  callbackURL: string,
+  nonce: string,
+  more: { cookie?: string; origin?: string } = {},
+) => ({
   method: "POST",
   url: CONFIRM_ROUTE,
   headers: {
     "content-type": "application/x-www-form-urlencoded",
-    cookie: `${NONCE_COOKIE}=${nonce}`,
-    origin: "http://api.test",
+    cookie: [`${nonceCookieFor(token)}=${nonce}`, ...(more.cookie ? [more.cookie] : [])].join("; "),
+    origin: more.origin ?? `http://${host}`,
   },
   body: new URLSearchParams({ kind, token, callbackURL, nonce }).toString(),
 });
+
+/** A browser asks for a sign-in link (as the console does), carrying `cookie` if it has one. */
+const askForLink = (email: string, cookie?: string) =>
+  throughApi({
+    method: "POST",
+    url: "/auth/sign-in/magic-link",
+    headers: {
+      "content-type": "application/json",
+      origin: WEB,
+      ...(cookie ? { cookie } : {}),
+    },
+    body: JSON.stringify({ email, callbackURL: CALLBACK }),
+  });
 
 describe("email verification link (GET /verify-email)", () => {
   it("GETs leave it unused; one form POST with the nonce consumes it; a second does not", async () => {
@@ -127,11 +170,11 @@ describe("email verification link (GET /verify-email)", () => {
     // A scanner and a preview: GET twice, HEAD once. Nothing changes.
     for (const method of ["GET", "GET", "HEAD"]) {
       const r = await throughApi({ method, url: pathOf(link) });
-      expect(r.answered).toBe(true);
-      expect(r.out.status).toBe(200);
-      // The only cookie a GET sets is the page's nonce: never a session.
-      expect(r.out.headers["set-cookie"]).toMatch(new RegExp(`^${NONCE_COOKIE}=`));
-      expect(r.out.headers["set-cookie"]).not.toMatch(/session/i);
+      expect(r.status).toBe(200);
+      // The only cookie a GET sets is this link's nonce: never a session.
+      expect(setCookies(r)).toHaveLength(1);
+      expect(setCookies(r)[0]).toMatch(new RegExp(`^${nonceCookieFor(token)}=`));
+      expect(setCookies(r)[0]).not.toMatch(/session/i);
     }
     expect(await verified(email)).toBe(false);
     expect(await sessionsOf(email)).toBe(0);
@@ -139,8 +182,7 @@ describe("email verification link (GET /verify-email)", () => {
     // The button (with the nonce the page set) verifies and signs in, once.
     const nonce = "z".repeat(32);
     const ok = await throughApi(confirmForm("email-verification", token, cb, nonce));
-    expect(ok.answered).toBe(false);
-    expect(ok.auth!.status).toBe(302);
+    expect(ok.status).toBe(302);
     expect(await verified(email)).toBe(true);
     expect(await sessionsOf(email)).toBe(1);
 
@@ -158,34 +200,35 @@ describe("email verification link (GET /verify-email)", () => {
       ...confirmForm("email-verification", token, CALLBACK, "n".repeat(32)),
       headers: { "content-type": "application/x-www-form-urlencoded" },
     });
-    expect(noCookie.answered).toBe(true);
-    expect(noCookie.out.status).toBe(403);
+    expect(noCookie.status).toBe(403);
     const cross = await throughApi({
       ...confirmForm("email-verification", token, CALLBACK, "n".repeat(32)),
       headers: {
         "content-type": "application/x-www-form-urlencoded",
         origin: "https://evil.test",
-        cookie: `${NONCE_COOKIE}=${"n".repeat(32)}`,
+        cookie: `${nonceCookieFor(token)}=${"n".repeat(32)}`,
       },
     });
-    expect(cross.out.status).toBe(403);
+    expect(cross.status).toBe(403);
     expect(await verified(email)).toBe(false);
     expect(await sessionsOf(email)).toBe(0);
   });
 });
 
 describe("magic link (GET /magic-link/verify)", () => {
-  it("GETs leave it unused; one JSON POST (the app) consumes it; a second does not", async () => {
+  it("GETs leave it unused; one JSON POST (the app) consumes it; a second gets INVALID_TOKEN, not the API root", async () => {
     const email = address("magic-json");
     await register(email, null);
     const link = await linkOf(email, "magic_link");
     const token = link.searchParams.get("token")!;
     for (const method of ["GET", "GET", "HEAD"]) {
       const r = await throughApi({ method, url: pathOf(link) });
-      expect(r.answered).toBe(true);
+      expect(r.status).toBe(200);
     }
     expect(await verified(email)).toBe(false);
     expect(await sessionsOf(email)).toBe(0);
+    // Better Auth stores the token plain; the guard's liveness check reads that row.
+    expect(await isMagicLinkLive(token)).toBe(true);
 
     const json = {
       method: "POST",
@@ -194,13 +237,16 @@ describe("magic link (GET /magic-link/verify)", () => {
       body: JSON.stringify({ kind: "magic-link", token }),
     };
     const ok = await throughApi(json);
-    expect(ok.answered).toBe(false);
-    expect(ok.auth!.status).toBeLessThan(400);
+    expect(ok.status).toBeLessThan(400);
     expect(await verified(email)).toBe(true);
     expect(await sessionsOf(email)).toBe(1);
+    expect(await isMagicLinkLive(token)).toBe(false);
 
+    // ACA-2233 item 6: spent, no callbackURL: Better Auth would redirect to the API root; the guard answers.
     const again = await throughApi(json);
-    expect(again.auth!.status).toBeGreaterThanOrEqual(300);
+    expect(again.status).toBe(400);
+    expect(again.headers.location).toBeUndefined();
+    expect(JSON.parse(again.body)).toMatchObject({ code: "INVALID_TOKEN" });
     expect(await sessionsOf(email)).toBe(1);
   });
 
@@ -213,7 +259,7 @@ describe("magic link (GET /magic-link/verify)", () => {
     const ok = await throughApi(
       confirmForm("magic-link", token, link.searchParams.get("callbackURL") ?? "", nonce),
     );
-    expect(ok.answered).toBe(false);
+    expect(ok.status).toBeLessThan(400);
     expect(await sessionsOf(email)).toBe(1);
     await throughApi(
       confirmForm("magic-link", token, link.searchParams.get("callbackURL") ?? "", nonce),
@@ -227,19 +273,16 @@ describe("magic link (GET /magic-link/verify)", () => {
     const link = await linkOf(email, "magic_link");
     const token = link.searchParams.get("token")!;
     const nonce = "o".repeat(32);
-    const browser = {
-      ...confirmForm("magic-link", token, link.searchParams.get("callbackURL") ?? "", nonce),
-      headers: {
-        "content-type": "application/x-www-form-urlencoded",
-        cookie: `${NONCE_COOKIE}=${nonce}; better-auth.session_token=stale`,
-        origin: "null",
-      },
-    };
+    const browser = confirmForm(
+      "magic-link",
+      token,
+      link.searchParams.get("callbackURL") ?? "",
+      nonce,
+      { cookie: "better-auth.session_token=stale", origin: "null" },
+    );
     const ok = await throughApi(browser);
-    expect(ok.answered).toBe(false);
-    expect(ok.refused).toBeNull();
-    expect(ok.auth!.status).toBeLessThan(400);
-    expect(ok.auth!.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
+    expect(ok.status).toBeLessThan(400);
+    expect(setCookies(ok).join("\n")).toMatch(/session_token=/);
     expect(await sessionsOf(email)).toBe(1);
     await throughApi(browser);
     expect(await sessionsOf(email)).toBe(1);
@@ -252,24 +295,25 @@ describe("magic link (GET /magic-link/verify)", () => {
     await register(email, null);
     const link = await linkOf(email, "magic_link");
     const callbackURL = link.searchParams.get("callbackURL") ?? CALLBACK;
-    expect(new URL(callbackURL).origin).not.toBe("http://api.test");
+    expect(new URL(callbackURL).host).not.toBe(host);
 
     const page = await throughApi({ method: "GET", url: pathOf(link) });
-    const csp = page.out.headers["content-security-policy"] ?? "";
+    const csp = String(page.headers["content-security-policy"] ?? "");
     expect(csp).toContain("default-src 'none'");
     expect(csp).not.toMatch(/form-action/i);
-    const nonce = /name="nonce" value="([^"]+)"/.exec(page.out.body)![1]!;
-    expect(page.out.headers["set-cookie"]).toContain(`${NONCE_COOKIE}=${nonce};`);
+    const nonce = /name="nonce" value="([^"]+)"/.exec(page.body)![1]!;
+    const token = link.searchParams.get("token")!;
+    expect(cookieValue(page, nonceCookieFor(token))).toBe(nonce);
 
     // Press the button: the form exactly as the page wrote it.
     const field = (name: string) =>
-      new RegExp(`name="${name}" value="([^"]*)"`).exec(page.out.body)![1]!.replace(/&#38;/g, "&");
+      new RegExp(`name="${name}" value="([^"]*)"`).exec(page.body)![1]!.replace(/&#38;/g, "&");
     const ok = await throughApi({
       method: "POST",
       url: CONFIRM_ROUTE,
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        cookie: `${NONCE_COOKIE}=${nonce}`,
+        cookie: `${nonceCookieFor(token)}=${nonce}`,
         origin: "null",
       },
       body: new URLSearchParams({
@@ -279,13 +323,12 @@ describe("magic link (GET /magic-link/verify)", () => {
         nonce: field("nonce"),
       }).toString(),
     });
-    expect(ok.answered).toBe(false);
-    expect(ok.auth!.status).toBe(302);
+    expect(ok.status).toBe(302);
     // Follow it: the browser lands on the callbackURL (another trusted origin), signed in.
-    const location = new URL(ok.auth!.headers.get("location")!, "http://api.test");
+    const location = new URL(String(ok.headers.location), `http://${host}`);
     expect(location.origin).toBe(new URL(callbackURL).origin);
     expect(location.pathname).toBe(new URL(callbackURL).pathname);
-    expect(ok.auth!.headers.get("set-cookie") ?? "").toMatch(/session_token=/);
+    expect(setCookies(ok).join("\n")).toMatch(/session_token=/);
     expect(await sessionsOf(email)).toBe(1);
   });
 
@@ -297,6 +340,91 @@ describe("magic link (GET /magic-link/verify)", () => {
     const direct = await getAuth().handler(new Request(`http://api.test${pathOf(link)}`));
     expect(direct.status).toBeLessThan(400);
     expect(await sessionsOf(email)).toBe(1);
+  });
+});
+
+describe("a sign-in link works only in the browser that asked for it (ACA-2233 item 1)", () => {
+  it("another browser's button consumes nothing; the asking browser's signs in", async () => {
+    const email = address("bound-link");
+    await register(email, null);
+    const asked = await askForLink(email);
+    expect(asked.status).toBe(200);
+    const value = cookieValue(asked, linkBrowserCookieName());
+    expect(value).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const link = await linkOf(email, "magic_link");
+    const token = link.searchParams.get("token")!;
+    const cb = link.searchParams.get("callbackURL") ?? "";
+    const nonce = "b".repeat(32);
+
+    // A scanner (or a forwarded mail) loads the page and presses the button: no browser cookie, or another one.
+    for (const other of [
+      undefined,
+      `${linkBrowserCookieName()}=${"x".repeat(43)}`,
+      `academorix-link-browser-production=${value}`,
+    ]) {
+      const r = await throughApi(confirmForm("magic-link", token, cb, nonce, { cookie: other }));
+      expect(r.status).toBe(403);
+      expect(String(r.headers["content-type"])).toContain("text/html");
+      expect(r.body).not.toContain("<form");
+      expect(setCookies(r).join("\n")).not.toMatch(/session_token=/);
+    }
+    // The app's JSON path can't skip it either.
+    const json = await throughApi({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "magic-link", token }),
+    });
+    expect(json.status).toBe(403);
+    expect(await sessionsOf(email)).toBe(0);
+    expect(await isMagicLinkLive(token)).toBe(true);
+
+    // The browser that asked presses the same button: signed in, once.
+    const own = `${linkBrowserCookieName()}=${value}`;
+    const ok = await throughApi(confirmForm("magic-link", token, cb, nonce, { cookie: own }));
+    expect(ok.status).toBe(302);
+    expect(await sessionsOf(email)).toBe(1);
+  });
+
+  it("a browser keeps one value, so asking again never breaks the first link", async () => {
+    const email = address("bound-twice");
+    await register(email, null);
+    const first = await askForLink(email);
+    const value = cookieValue(first, linkBrowserCookieName())!;
+    const linkA = await linkOf(email, "magic_link");
+    const own = `${linkBrowserCookieName()}=${value}`;
+    const second = await askForLink(email, own);
+    expect(cookieValue(second, linkBrowserCookieName())).toBe(value);
+    const linkB = await linkOf(email, "magic_link");
+    expect(linkB.searchParams.get("token")).not.toBe(linkA.searchParams.get("token"));
+
+    const tokenA = linkA.searchParams.get("token")!;
+    const ok = await throughApi(
+      confirmForm(
+        "magic-link",
+        tokenA,
+        linkA.searchParams.get("callbackURL") ?? "",
+        "c".repeat(32),
+        {
+          cookie: own,
+        },
+      ),
+    );
+    expect(ok.status).toBe(302);
+    expect(await sessionsOf(email)).toBe(1);
+  });
+
+  it("every address gets the same cookie, known or not (the answer says nothing about accounts)", async () => {
+    const known = address("bound-known");
+    await register(known, null);
+    const a = await askForLink(known);
+    const b = await askForLink(address("bound-nobody"));
+    const shape = (r: Answer) =>
+      setCookies(r)
+        .filter((c) => c.startsWith(`${linkBrowserCookieName()}=`))
+        .map((c) => c.replace(/=[^;]*/, "=<value>"));
+    expect(shape(a)).toHaveLength(1);
+    expect(shape(a)).toEqual(shape(b));
   });
 });
 

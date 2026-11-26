@@ -84,7 +84,7 @@
 | Erasure marks (ACA-2211)           | `erased_members` (user_id, erased_at) | internal | user id and time only; nothing is sent to the member afterwards (dispatcher, digests, WhatsApp fallback) and no hash, provider id or link is written for them; RLS ENABLE + FORCE |
 | Family invite texts (NS11)         | `notifications` / `deliveries` (kind `announcements.family_invite`), `short_links` | internal | data: invite id, secure short link (its target holds the invite token: the credential), expiry; never in the inbox; kind-only words, never a child's name |
 | Marketing consent read model       | `marketing_consents`           | internal             | user id × channel × value; kept in step by marketing                  |
-| Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user |
+| Short links (row 20.21)            | `short_links`, `short_link_scans` | internal          | target URL on an Academorix host only; scans are (code, UTC day) counts — no IP, UA, device or user — and only for a public QR code: a message link (SMS, WhatsApp, push) or a secure code is never counted (ACA-2146, ui.md 5g.16); the resolver is rate-limited per IP (salted hash only) |
 | Workflow runs (BL 14.15, `message-fallback`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS), `workflow_queue` (global: ids and times) | internal | delivery id in, hop channel + status out, provider error codes; never a number, address or body; runs view shows names, states and codes only |
 | Academy notification wording (2.47) | `notification_template_overrides` | internal          | academy-written copy + editor user id; `{{variables}}` limited to the per-key allow-list in `copy.ts` (no contact details); audit records ids / status / version, never the copy |
 | Preview recorded inbox (row 14.25) | `test_outbox` (RLS ENABLE + FORCE; `tenant_id NULL` system rows for messages of no academy) | pii (fake demo data) | every send of a preview's fake providers: number / address / push user id, text, subject, Verify codes; written only where `services/lib/provider-mode.ts` allows fakes (`encore test`, previews), never staging / production; read and cleared only through support's operator-only `/ops/test/outbox` |
@@ -103,3 +103,6 @@ notification's screen; email never does (owner decision). A `payments.payment_du
 pay page instead (row 2.59, `reminderPayLink`, minted per send): e-mail carries it whole, SMS / WhatsApp shorten it with
 the pay link's own expiry. That short link's target holds the pay token, so treat a reminder's short link as the credential. `GET /go/:code` is public; its one cross-academy read
 (`tenantOfCode`) sets the bypass clause for a single `SELECT tenant_id`, then the redirect runs in withTenant.
+One link rule (ACA-2146, `docs/standards/ui.md` 5g.16): only a public QR code counts its scans (`countsScans`); a
+link in a message to a person and a secure code redirect and record nothing. `GET /go/:code` is limited to 60 resolves
+a minute per IP (`goLimits`).

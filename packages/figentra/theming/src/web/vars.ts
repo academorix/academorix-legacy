@@ -6,6 +6,7 @@
 
 import { toHex, toOklch } from "../core/color";
 import type { ThemeOutput } from "../core/compute";
+import { rowSelectedColour } from "../core/semantic";
 import { TOKEN_NAMES, type ColorMode, type ModePreference } from "../core/tokens";
 
 export type CssVars = Record<`--${string}`, string>;
@@ -20,6 +21,8 @@ export const MANAGED_VARS: readonly `--${string}`[] = [
   ...TOKEN_NAMES.map((n) => `--${n}` as const),
   "--radius",
   "--field-radius",
+  // The selected row, reduced per academy (CN-1d); the baseline keeps the stylesheet's mix.
+  "--surface-selected",
   // Fonts are no longer written inline (R1-38c): an inline value beats the `:lang(ar)` rules.
   // The names stay managed so a value an older session left inline is removed on the next apply.
   "--font-sans",
@@ -41,6 +44,9 @@ export function cssVariables(output: ThemeOutput, mode: ColorMode): CssVars {
   if (output.isBaseline) return {};
   const vars: CssVars = {};
   for (const n of TOKEN_NAMES) if (!ROLES_OWN.has(n)) vars[`--${n}`] = output[mode][n];
+  // CN-1d: the stylesheet mixes the accent in at a fixed share, which an academy's darker accent
+  // can push below 4.5:1 for muted text; the run time writes the reduced mix (rowSelectedMix).
+  vars["--surface-selected"] = rowSelectedColour(output[mode], mode);
   return vars;
 }
 
@@ -61,14 +67,24 @@ export function fontIdOf(output: ThemeOutputWithFont): string | null {
 /** Root font size for a text scale ("" = the stylesheet's own 100%). */
 export const rootFontSize = (scale: number): string => (scale === 1 ? "" : `${scale * 100}%`);
 
+/**
+ * The Pre-paint Theme record's version. Readers (`createThemeStorage().read`, the Pre-paint
+ * Script inlined in apps/console/index.html) ignore any other version, so the page then paints
+ * with the stylesheet's default tokens and the real theme applies on load. Bump it whenever the
+ * variables a record carries change meaning.
+ *
+ * 4: a personal colour recolours accent surfaces only (ACA-2372): a record written before it has
+ * no `--chart-accent` and still carries the old tinted surfaces for a person with a preset
+ * colour, which would flash the old look on the first paint after the deploy.
+ * 3: no inline fonts, the academy font travels as `font` (an attribute). A version 2 record
+ * still carries inline fonts that would beat the Arabic rules, and a version 1 record paints the
+ * old corners.
+ */
+export const PREPAINT_VERSION = 4 as const;
+
 /** What the Pre-paint Theme stores (small, JSON-safe, enough to paint without computing). */
 export interface PrePaintRecord {
-  /**
-   * 3: no inline fonts, the academy font travels as `font` (an attribute). A version 2 record
-   * still carries inline fonts that would beat the Arabic rules, and a version 1 record paints the
-   * old corners, so both are ignored.
-   */
-  v: 3;
+  v: typeof PREPAINT_VERSION;
   hash: string;
   mode: ModePreference;
   vars: Record<ColorMode, CssVars>;
@@ -87,7 +103,7 @@ export interface PrePaintRecord {
 
 export function prePaintRecord(output: ThemeOutputWithFont): PrePaintRecord {
   return {
-    v: 3,
+    v: PREPAINT_VERSION,
     hash: output.hash,
     mode: output.mode,
     vars: { light: cssVariables(output, "light"), dark: cssVariables(output, "dark") },

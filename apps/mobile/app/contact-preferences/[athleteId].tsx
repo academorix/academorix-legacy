@@ -8,19 +8,24 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, ListGroup, Switch, TextField } from "heroui-native";
-import { Segment } from "heroui-native-pro";
-import { useEffect, useState } from "react";
+import { Button, ListGroup } from "heroui-native";
+import { ViewSegment } from "@/components/ui/view-segment";
+import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
 import { CHANNELS } from "@/components/athlete-profile/labels";
+import { prefsToAdopt } from "@/components/family/contact-prefs-model";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { QueryPending, usePullRefresh } from "@/components/ui/screen";
-import { Eyebrow, Title } from "@/components/ui/typography";
+import { Face } from "@/components/ui/staff-avatar";
+import { ToneGlow } from "@/components/ui/tone-glow";
+import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useSignedIn } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError } from "@/components/ui/form-field";
 
 /**
  * How the academy reaches this guardian about this child: channels (in the order switched
@@ -39,11 +44,13 @@ export default function ContactPreferences() {
   const [error, setError] = useState<string | null>(null);
   const refresh = usePullRefresh(() => q.refetch());
 
-  useEffect(() => {
-    if (mine && !prefs) setPrefs(mine.communication);
-  }, [mine, prefs]);
+  // Taken once, while rendering, the moment this guardian's link arrives (guarded, so a later
+  // refetch never replaces what the person is editing): not an effect.
+  const adopt = prefsToAdopt(prefs, mine);
+  if (adopt) setPrefs(adopt);
 
-  if (!q.data || !prefs) return <QueryPending query={q} rows={3} />;
+  if (!q.data || !prefs)
+    return <QueryPending query={q} rows={3} title={t("mobile.queryState.title.contactPrefs")} />;
 
   const toggle = (c: CommunicationChannel, on: boolean) => {
     void Haptics.selectionAsync();
@@ -72,11 +79,24 @@ export default function ContactPreferences() {
 
   return (
     <ScrollView {...refresh} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <View className="gap-1">
-        <Title>{t("mobile.contact.title")}</Title>
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.contact.about", { name: q.data.athlete.firstName })}
-        </Text>
+      <ToneGlow testID="contact.glow" programme={q.data.enrollments[0]?.sportKey} height={200} />
+      <View className="flex-row items-center gap-3">
+        <Face
+          kind="athlete"
+          size="lg"
+          firstName={q.data.athlete.firstName}
+          lastName={q.data.athlete.lastName}
+          photoUrl={q.data.athlete.photoUrl}
+          seed={q.data.athlete.id}
+          avatar={q.data.athlete.avatar}
+          sportKey={q.data.enrollments[0]?.sportKey}
+        />
+        <View className="flex-1 gap-1">
+          <Title>{t("mobile.contact.title")}</Title>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.contact.about", { name: q.data.athlete.firstName })}
+          </Text>
+        </View>
       </View>
 
       <View className="gap-3">
@@ -86,37 +106,40 @@ export default function ContactPreferences() {
             const rank = prefs.channels.indexOf(c.key);
             const on = rank >= 0;
             return (
-              <ListGroup.Item
+              <SwitchRow
                 key={c.key}
-                accessibilityRole="switch"
-                accessibilityLabel={
+                testID={`contact.channel.${c.key}`}
+                switchTestID={`contact.channel.${c.key}.switch`}
+                title={t(c.labelKey)}
+                description={
+                  on
+                    ? rank === 0
+                      ? t("mobile.contact.firstChoice")
+                      : t("mobile.contact.choice", { rank: rank + 1 })
+                    : undefined
+                }
+                selected={on}
+                onRowPress={() => toggle(c.key, !on)}
+                onSelectedChange={(v) => toggle(c.key, v)}
+                rowAccessibilityLabel={
                   on
                     ? t("mobile.contact.choiceA11y", { channel: t(c.labelKey), rank: rank + 1 })
                     : t(c.labelKey)
                 }
-                accessibilityState={{ checked: on }}
-                onPress={() => toggle(c.key, !on)}
-              >
-                <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">
-                    {t(c.labelKey)}
-                  </ListGroup.ItemTitle>
-                  {on ? (
-                    <ListGroup.ItemDescription className="font-body">
-                      {rank === 0
-                        ? t("mobile.contact.firstChoice")
-                        : t("mobile.contact.choice", { rank: rank + 1 })}
-                    </ListGroup.ItemDescription>
-                  ) : null}
-                </ListGroup.ItemContent>
-                <ListGroup.ItemSuffix>
-                  <Switch
-                    isSelected={on}
-                    onSelectedChange={(v) => toggle(c.key, v)}
-                    accessibilityLabel={t(c.labelKey)}
-                  />
-                </ListGroup.ItemSuffix>
-              </ListGroup.Item>
+                accessibilityLabel={t(c.labelKey)}
+                leading={
+                  /* The order is a number in a ring, so it never rests on colour alone. */
+                  <View
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    className={`size-8 items-center justify-center rounded-full border ${
+                      on ? "border-mark bg-accent-soft" : "border-border"
+                    }`}
+                  >
+                    {on ? <DataNum className="text-sm">{String(rank + 1)}</DataNum> : null}
+                  </View>
+                }
+              />
             );
           })}
         </ListGroup>
@@ -125,38 +148,22 @@ export default function ContactPreferences() {
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("common.language")}</Eyebrow>
-        <Segment
+        <ViewSegment
+          accessibilityLabel={t("common.language")}
+          testID="contact.language"
           value={prefs.language}
-          onValueChange={(v: string) => {
-            void Haptics.selectionAsync();
-            setPrefs({ ...prefs, language: v === "ar" ? "ar" : "en" });
-          }}
-        >
-          <Segment.Group>
-            <Segment.ScrollView>
-              <Segment.Indicator />
-              <Segment.Item value="en">
-                <Segment.Label className="font-body-semibold">
-                  {t("setting.option.locale.en")}
-                </Segment.Label>
-              </Segment.Item>
-              <Segment.Item value="ar">
-                <Segment.Label className="font-body-semibold">
-                  {t("setting.option.locale.ar")}
-                </Segment.Label>
-              </Segment.Item>
-            </Segment.ScrollView>
-          </Segment.Group>
-        </Segment>
+          onChange={(v) => setPrefs({ ...prefs, language: v === "ar" ? "ar" : "en" })}
+          options={[
+            { value: "en", label: t("setting.option.locale.en"), testID: "contact.language.en" },
+            { value: "ar", label: t("setting.option.locale.ar"), testID: "contact.language.ar" },
+          ]}
+        />
       </View>
 
-      {error ? (
-        <TextField isInvalid>
-          <FieldError>{error}</FieldError>
-        </TextField>
-      ) : null}
+      {error ? <FormError>{error}</FormError> : null}
 
       <Button
+        testID="contact.save"
         size="lg"
         isDisabled={save.isPending}
         onPress={() => void submit()}

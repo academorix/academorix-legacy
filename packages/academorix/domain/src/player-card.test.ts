@@ -30,15 +30,15 @@ describe("SportConfig.card", () => {
       const cfg = SPORTS[key].card;
       expect(cfg).toBe(CARD_CONFIGS[key]);
       const keys = SPORTS[key].attributeSet.attributes.map((a) => a.key);
-      for (const s of cfg.stats.filter((s) => s.source === "attribute"))
+      for (const s of cfg.stats.filter((sInner) => sInner.source === "attribute"))
         expect(keys).toContain(s.key);
       for (const m of [...cfg.meta, ...(cfg.position ? [cfg.position] : [])])
         expect(keys).toContain(m);
-      if (cfg.grade) {
-        expect(keys).toContain(cfg.grade.attribute);
-        // A level card (gymnastics) has a grade but no stripes.
-        if (cfg.grade.stripesAttribute) expect(keys).toContain(cfg.grade.stripesAttribute);
-      }
+      // A level card (gymnastics) has a grade but no stripes.
+      const gradeKeys = cfg.grade
+        ? [cfg.grade.attribute, ...(cfg.grade.stripesAttribute ? [cfg.grade.stripesAttribute] : [])]
+        : [];
+      for (const k of gradeKeys) expect(keys).toContain(k);
     }
   });
 

@@ -7,18 +7,20 @@ import { Share, Text, View } from "react-native";
 import { FAILURE_KEY } from "@/components/ai/ai-result";
 import { AiMark } from "@/components/ui/ai-mark";
 import { AiStatus } from "@/components/ui/ai-status";
-import { AiThinking } from "@/components/ui/ai-thinking";
+import { AiPanel } from "@/components/ai/ai-panel";
+import { SpeedBars } from "@/components/ui/speed-bars";
 import { Icon } from "@/components/ui/icon";
 import { formatNumber } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
 import { ApprovalCard } from "./approval-card";
 import { AskCard, type AskAnswer } from "./ask-card";
 import type { BlockRoute } from "./blocks-model";
-import { StepProgress } from "./step-progress";
+import { StepProgress, useElapsed } from "./step-progress";
 
 /*
  * One question and its answer in the assistant sheet (docs/standards/ui.md "Assistant
@@ -58,13 +60,16 @@ export function ChatTurn({
   const { t } = useI18n();
   const running = turnIsOpen(turn);
   const myCredits = useMyAiCredits(turn.status === "failed" && turn.failure === "cap");
+  // "Working · 6s": the status chip with the mark's bars sprinting while the turn runs and nothing
+  // has been written yet (the steps accordion takes over once the agent reports a step).
+  const elapsed = useElapsed(running ? (turn.startedAt ?? null) : null);
   const waiting = turn.status === "streaming" && !turn.text && !(turn.steps ?? []).length;
   const answered = turn.status === "done" && !turn.promptRefused;
   return (
     <View className="gap-3">
-      <View className="self-end rounded-md bg-surface-secondary px-3 py-2">
+      <View className="max-w-[88%] self-end rounded-2xl rounded-ee-md bg-surface-secondary px-3.5 py-2.5">
         <Text selectable className="font-body-semibold text-base text-foreground">
-          {turn.prompt}
+          {memberText(turn.prompt)}
         </Text>
       </View>
       {turn.web ? (
@@ -95,8 +100,10 @@ export function ChatTurn({
             {e.tier === "undo" && e.status === "done" && onUndo ? (
               <Button
                 accessibilityLabel={t("mobile.ai.ui.undo")}
+                testID="ai-ui-undo"
                 size="sm"
                 variant="ghost"
+                className="min-h-11"
                 onPress={() => onUndo(e.uiId)}
               >
                 <Button.Label>{t("mobile.ai.ui.undo")}</Button.Label>
@@ -107,8 +114,8 @@ export function ChatTurn({
           <Text key={i} className="font-body text-sm text-muted">
             {e.kind === "ask"
               ? e.answer
-                ? t("mobile.ai.ask.answered", { answer: e.answer })
-                : t("mobile.ai.ask.skipped", { question: e.question })
+                ? t("mobile.ai.ask.answered", { answer: memberText(e.answer) })
+                : t("mobile.ai.ask.skipped", { question: memberText(e.question) })
               : e.approved
                 ? t("mobile.ai.approval.approved", { title: e.title })
                 : t("mobile.ai.approval.declined", { title: e.title })}
@@ -125,7 +132,7 @@ export function ChatTurn({
 
       {waiting ? (
         <View className="py-1">
-          <AiThinking label={t("mobile.ai.steps.working")} />
+          <AiStatus state="working" seconds={Math.floor((elapsed ?? 0) / 1000)} />
         </View>
       ) : null}
 
@@ -140,7 +147,7 @@ export function ChatTurn({
       ) : null}
 
       {turn.text && turn.status !== "failed" ? (
-        <View className="gap-2">
+        <AiPanel testID="ai-answer">
           <View className="flex-row items-center gap-1.5">
             <AiMark size={14} />
             <Text className="font-body-semibold text-xs text-muted">
@@ -148,7 +155,7 @@ export function ChatTurn({
             </Text>
           </View>
           <AnswerText text={turn.text} />
-        </View>
+        </AiPanel>
       ) : null}
 
       {turn.blocks && turn.blocks.length > 0 && !running ? (
@@ -157,15 +164,28 @@ export function ChatTurn({
 
       {/* The server's ledger (ai.credits.tokenPriced on, ADR 0038), never the model's words. */}
       {turn.status === "done" && typeof turn.credits === "number" ? (
-        <Text className="font-body text-xs text-muted" testID="ai-turn-credits">
-          {t("ai.draftLabel.credits", { count: turn.credits })}
-          {typeof turn.remaining === "number" && typeof turn.allowance === "number"
-            ? ` · ${t("mobile.ai.credits.left", {
-                remaining: formatNumber(turn.remaining),
-                allowance: formatNumber(turn.allowance),
-              })}`
-            : ""}
-        </Text>
+        <View className="gap-1.5">
+          <Text className="font-body text-xs text-muted" testID="ai-turn-credits">
+            {t("ai.draftLabel.credits", { count: turn.credits })}
+            {typeof turn.remaining === "number" && typeof turn.allowance === "number"
+              ? ` · ${t("mobile.ai.credits.left", {
+                  remaining: formatNumber(turn.remaining),
+                  allowance: formatNumber(turn.allowance),
+                })}`
+              : ""}
+          </Text>
+          {typeof turn.allowance === "number" &&
+          turn.allowance > 0 &&
+          typeof turn.remaining === "number" ? (
+            <SpeedBars
+              value={((turn.allowance - turn.remaining) / turn.allowance) * 100}
+              height={4}
+              showValue={false}
+              label={t("mobile.ai.credits.usedBar")}
+              testID="ai-turn-credits-bar"
+            />
+          ) : null}
+        </View>
       ) : null}
       {turn.status === "done" && turn.nearCap ? (
         <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
@@ -202,7 +222,9 @@ export function ChatTurn({
             <Button
               size="sm"
               variant="ghost"
+              className="min-h-11"
               isDisabled={busy}
+              testID="ai-regenerate"
               accessibilityLabel={
                 turn.status === "done" ? t("mobile.ai.regenerate") : t("mobile.ai.retry")
               }
@@ -222,7 +244,9 @@ export function ChatTurn({
               <Button
                 isIconOnly
                 size="sm"
+                className="size-11"
                 variant={turn.feedback === "useful" ? "secondary" : "ghost"}
+                testID="ai-feedback-up"
                 accessibilityLabel={t("mobile.ai.feedback.up")}
                 accessibilityState={{ selected: turn.feedback === "useful" }}
                 onPress={() => onRate("useful")}
@@ -237,7 +261,9 @@ export function ChatTurn({
               <Button
                 isIconOnly
                 size="sm"
+                className="size-11"
                 variant={turn.feedback === "wrong" ? "secondary" : "ghost"}
+                testID="ai-feedback-down"
                 accessibilityLabel={t("mobile.ai.feedback.down")}
                 accessibilityState={{ selected: turn.feedback === "wrong" }}
                 onPress={() => onRate("wrong")}
@@ -255,7 +281,9 @@ export function ChatTurn({
             <Button
               isIconOnly
               size="sm"
+              className="size-11"
               variant="ghost"
+              testID="ai-share"
               accessibilityLabel={t("mobile.ai.share")}
               onPress={() => {
                 void Haptics.selectionAsync();

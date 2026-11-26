@@ -162,3 +162,39 @@ describe("resolve", () => {
     expect(resolveKey(gated, layers, { planHas: () => true })).toMatchObject({ value: 9 });
   });
 });
+
+describe("a stored number outside a tightened range (step 5, G-1)", () => {
+  const D = defineSettings("test", {
+    "t.age": {
+      ...base,
+      type: "integer",
+      default: 13,
+      ui: { min: 13, max: 18 },
+      i18n: { label: "l" },
+    },
+    "t.text": { ...base, type: "string", default: "", ui: { min: 13 }, i18n: { label: "l" } },
+  });
+  const at = (value: unknown, scope: Scope = "tenant"): Layer[] => [
+    { scope, ref: null, values: { "t.age": { value, enforced: false } } },
+  ];
+
+  it("reads a value below the minimum as the minimum, and one above the maximum as the maximum", () => {
+    expect(resolveKey(D["t.age"], at(8)).value).toBe(13);
+    expect(resolveKey(D["t.age"], at(12)).value).toBe(13);
+    expect(resolveKey(D["t.age"], at(25)).value).toBe(18);
+    const e = resolveKey(D["t.age"], at(8));
+    // Where it came from is unchanged, and it is not the "held at the parent's value" clamp.
+    expect(e.source).toBe("tenant");
+    expect(e.clamped).toBe(false);
+  });
+
+  it("leaves values inside the range, the default and non-numeric keys alone", () => {
+    expect(resolveKey(D["t.age"], at(13)).value).toBe(13);
+    expect(resolveKey(D["t.age"], at(16)).value).toBe(16);
+    expect(resolveKey(D["t.age"], []).value).toBe(13);
+    const text: Layer[] = [
+      { scope: "tenant", ref: null, values: { "t.text": { value: "8", enforced: false } } },
+    ];
+    expect(resolveKey(D["t.text"], text).value).toBe("8");
+  });
+});

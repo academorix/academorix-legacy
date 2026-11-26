@@ -10,11 +10,11 @@ import { deliverIntent } from "./core";
  * preferences can't mute them. Redelivery-safe: the dedupe key is (tenant, trial day).
  */
 
-export function trialReminderCopy(m: Pick<TrialReminderV1, "daysLeft">) {
+export function trialReminderCopy(m: Pick<TrialReminderV1, "daysLeft" | "trialDays">) {
   const days = m.daysLeft === 1 ? "1 day" : `${m.daysLeft} days`;
   return {
     title: `Your free trial ends in ${days}`,
-    body: `Your ${TRIAL_DAYS}-day trial ends in ${days}. Choose a plan to keep working — after the trial your academy becomes read-only until you do. Nothing is deleted.`,
+    body: `Your ${m.trialDays ?? TRIAL_DAYS}-day trial ends in ${days}. Choose a plan to keep working — after the trial your academy becomes read-only until you do. Nothing is deleted.`,
   };
 }
 
@@ -31,7 +31,12 @@ export async function onTrialReminder(m: TrialReminderV1): Promise<number> {
         dedupeKey: `trial_reminder:${m.day}`,
         channels: ["in_app", "email"],
         ...copy,
-        data: { day: m.day, daysLeft: m.daysLeft, trialEndsAt: m.trialEndsAt },
+        data: {
+          day: m.day,
+          daysLeft: m.daysLeft,
+          trialEndsAt: m.trialEndsAt,
+          trialDays: m.trialDays ?? TRIAL_DAYS,
+        },
       }),
     );
     if (!r.duplicate) sent += 1;

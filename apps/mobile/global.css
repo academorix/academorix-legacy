@@ -9,7 +9,7 @@
 /*
  * THE semantic theme (light + dark), shared 1:1 with the console and the landing: every role as
  * `--color-<role>` (what the tenant runtime updates) with each HeroUI Native `--<role>` pointed
- * at it, borderless filled fields and the radius. Generated from
+ * at it, filled fields and the radius (the phone's own control rules follow below). Generated from
  * packages/figentra/theming/src/core/semantic.ts — overrides native.css's roles. Never hand-edit it.
  */
 @import "@academorix/theming/native.css";
@@ -29,6 +29,13 @@
   --font-body-medium: "Barlow_500Medium";
   --font-body-semibold: "Barlow_600SemiBold";
   --font-body-bold: "Barlow_700Bold";
+  /* C-list item 29: the four weights HeroUI's own labels use (`font-normal`, `font-medium`,
+     `font-semibold`, `font-bold`), so a library label is Barlow without a class override. The
+     Arabic and Russian swap in lib/typography.ts maps them like the body roles. */
+  --font-normal: "Barlow_400Regular";
+  --font-medium: "Barlow_500Medium";
+  --font-semibold: "Barlow_600SemiBold";
+  --font-bold: "Barlow_700Bold";
   /* h2/h3 role (card and section headings): Barlow 600. */
   --font-heading: "Barlow_600SemiBold";
   --font-heading-semibold: "Barlow_600SemiBold";
@@ -114,6 +121,11 @@
   border-radius: var(--radius);
 }
 
+/* C9 touch height: the small button is 44 (the library draws 40). md 48 and lg 56 stand. */
+.button__root--size-sm {
+  height: 44px;
+}
+
 .surface__root,
 .surface__background {
   border-radius: calc(var(--radius) * 1.5);
@@ -121,7 +133,7 @@
 
 /*
  * One volt action per view. The primary (volt) button carries the keyline: graphite on
- * paper so the fill clears 3:1, volt on night (invisible). Secondary buttons are neutral —
+ * paper so the fill clears 3:1, a dark green on night (set in the theme layer below). Secondary buttons are neutral —
  * HeroUI tints their label with accent-soft-foreground (a dark green on paper); the brand
  * keeps green for the one primary action, so the label takes the default foreground.
  */
@@ -132,4 +144,133 @@
 
 .button__label--variant-secondary {
   color: var(--color-default-foreground);
+}
+
+/*
+ * THE ONE LOOK FOR EVERY CONTROL (the "C" rules; mobile list items 3, 5, 8, 11, 12, 14, 17).
+ * Only class-name rules that set a part's resting look and the library's own selected/invalid
+ * classes: Uniwind's CSS parser takes no state variants (`active:`, `focus:`, `ios:`) in custom
+ * classes, so the press stays the library's (scale + highlight, set once by the button itself).
+ * No ledge on the phone: the main action is solid volt with its keyline (above). Tokens only.
+ */
+
+/* Item 8: fields carry one even 1 px edge (--color-field-border), the same in light and dark. The
+   shared theme draws the same width everywhere (C4); it is restated here so the phone does not
+   depend on it. The library reads this one variable in input, text area, select, OTP, checkbox
+   and radio. */
+@layer theme {
+  :root {
+    @variant light {
+      --field-border-width: 1px;
+      /* Item 5: the edge of the red key, used only inside a confirm step. */
+      --color-danger-keyline: oklch(0.34 0.13 25);
+    }
+
+    @variant dark {
+      --field-border-width: 1px;
+      /* Item 1: on night the main action's edge is a dark green, so the volt face shows its keyline.
+         The shared theme now carries the same value; it is restated here so the phone does not
+         depend on it. */
+      --color-keyline: oklch(0.52 0.15 134);
+      --color-danger-keyline: oklch(0.44 0.15 25);
+    }
+  }
+}
+
+/* Item 3: the secondary button is flat: surface face, one edge, the same in light and dark. The
+   label colour rule above stays. The library press (default-hover highlight) stays. */
+.button__root--variant-secondary {
+  background-color: var(--color-surface);
+  border-width: 1px;
+  border-color: var(--color-field-border);
+}
+
+/* Item 5: the red key (variant "danger") is for a confirm step only; its edge is the danger keyline.
+   Elsewhere a destructive action is the flat "danger-soft" (no edge). */
+.button__root--variant-danger {
+  border-width: 1.5px;
+  border-color: var(--color-danger-keyline);
+}
+
+/* Item 11, Segment look A: one bordered group. The track is the surface with a 1 px edge; the
+   thumb is the lit block (accent-soft face, no edge of its own: L14) the library slides by its own spring.
+   The library's separator between unselected items is hidden (lead decision 7). */
+.tabs__list--variant-primary {
+  background-color: var(--color-surface);
+  border-width: 1px;
+  border-color: var(--color-field-border);
+}
+
+.tabs__indicator--variant-primary {
+  /* THEME-S (the lead's ruling of 19 Nov, shared with the console): the chosen item is the shared
+     `segment` fill with ONE 1 px `segment-edge`: the fill alone is under 3:1 against its track
+     (1.12:1 light, 1.02:1 dark), so the edge carries the contrast (3.38:1 light, 3.18:1 dark).
+     This replaces L14's "no second edge" for the segment only. `--color-segment-edge` comes from
+     the shared theme (@academorix/theming/native.css). */
+  background-color: var(--color-segment);
+  border-width: 1px;
+  border-color: var(--color-segment-edge);
+}
+
+.tabs__label--is-selected {
+  color: var(--color-accent-soft-foreground);
+}
+
+.tabs__separator {
+  background-color: transparent;
+}
+
+/* Item 12: a segment option is 44 pt tall (the library draws 36 + padding). */
+.segment__item--size-md,
+.segment__item--size-lg {
+  min-height: 44px;
+}
+
+/* Item 14: secondary tabs: the open tab is a lit flat block, no underline, no one-sided stripe. */
+.tabs__list--variant-secondary {
+  border-bottom-width: 0;
+}
+
+.tabs__indicator--variant-secondary {
+  border-bottom-width: 0;
+  background-color: var(--color-accent-soft);
+  border-radius: var(--radius-lg);
+}
+
+/* Item 17: a chosen chip takes the library's own selected look (accent-soft all over, a fine edge in
+   the mark colour; the label changes colour only, its weight stays the chip's own); an unchosen one
+   is a flat surface chip with the field edge. No font family on the chip: a rule that names a face
+   would override the Arabic font (lead rule L6). */
+.toggle-button__root--is-selected {
+  border-width: 1px;
+  border-color: var(--color-mark);
+}
+
+.toggle-button__root--variant-default--is-selected-false {
+  background-color: var(--color-surface);
+  border-width: 1px;
+  border-color: var(--color-field-border);
+}
+
+/* The surface ladder (owner rule of 19 Nov, /work/handover/SURFACE-LADDER.md, rule 3): a table sits
+   inside a surface (the screen wraps it: one edge, no shadow); its header is on that same surface,
+   muted and small-caps (the library label is already muted xs), with a hairline below, no grey
+   band; hover and selected rows are a tint of the accent, never grey. No letter-spacing on the
+   label: it would break the joins of Arabic letters. */
+.table__column--variant-secondary {
+  background-color: transparent;
+  border-bottom-width: 1px;
+  border-bottom-color: var(--color-border);
+}
+
+.table__column-label {
+  text-transform: uppercase;
+}
+
+.table__row--variant-secondary--is-pressed {
+  background-color: color-mix(in oklab, var(--color-accent-soft) 60%, transparent);
+}
+
+.table__row--variant-secondary--is-selected {
+  background-color: var(--color-accent-soft);
 }

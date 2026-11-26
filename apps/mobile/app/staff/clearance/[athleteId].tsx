@@ -9,25 +9,29 @@ import {
   type Id,
 } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button, FieldError, Input, Label, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Lock } from "lucide-react-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { FilterChip } from "@/components/coach/filter-chip";
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
+import { splitName } from "@/components/safety/labels";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
-import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
+import { useStaffTaskDone } from "@/lib/staff-task";
 import { useToast } from "@/lib/toast";
 import { validationMessage } from "@/lib/validation-messages";
+import { FormError, FormField } from "@/components/ui/form-field";
 
 const KINDS: readonly [ClearanceKind, AcademorixMessageKey][] = [
   ["pre_participation", "mobile.medical.kind.preParticipation"],
@@ -62,21 +66,42 @@ export default function RecordClearanceScreen() {
         }}
       />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q}>
+        <QueryState query={q} title={t("mobile.queryState.title.clearance")}>
           {(p) => (
             <>
-              <Text className="font-heading-semibold text-xl text-foreground">{p.athleteName}</Text>
-              <View className="flex-row flex-wrap gap-2">
-                <Pill label={t(INJURY_WORD[p.status.status])} tone={STATUS_TONE[p.status.status]} />
-                <Pill
-                  label={t(CLEARANCE_WORD[p.clearance].labelKey)}
-                  tone={CLEARANCE_WORD[p.clearance].tone}
+              <View className="flex-row items-center gap-3">
+                <Face
+                  kind="athlete"
+                  size="lg"
+                  face="initials"
+                  {...splitName(p.athleteName)}
+                  seed={p.athleteId}
                 />
+                <View className="min-w-0 flex-1 gap-2">
+                  <Text
+                    accessibilityRole="header"
+                    className="font-heading-semibold text-xl text-foreground"
+                  >
+                    {p.athleteName}
+                  </Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    <Pill
+                      rowHeight
+                      label={t(INJURY_WORD[p.status.status])}
+                      tone={STATUS_TONE[p.status.status]}
+                    />
+                    <Pill
+                      rowHeight
+                      label={t(CLEARANCE_WORD[p.clearance].labelKey)}
+                      tone={CLEARANCE_WORD[p.clearance].tone}
+                    />
+                  </View>
+                </View>
               </View>
               {p.canManageClearances ? (
                 <ClearanceForm p={p} />
               ) : (
-                <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
+                <View className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3">
                   <Icon as={Lock} size={16} color="muted" />
                   <Text className="flex-1 font-body text-sm text-foreground">
                     {t("mobile.staff.clearance.medicalOnly")}
@@ -96,6 +121,8 @@ function ClearanceForm({ p }: { p: MedicalProfileView }) {
   const { toast } = useToast();
   const online = useIsOnline();
   const record = useRecordClearance();
+  const taskDone = useStaffTaskDone();
+  const [openedAt] = useState(() => Date.now());
   const openInjuries = p.injuries.filter((i) => i.status === "open");
   const [kind, setKind] = useState<ClearanceKind>(
     openInjuries.length ? "return_to_play" : "pre_participation",
@@ -123,12 +150,12 @@ function ClearanceForm({ p }: { p: MedicalProfileView }) {
     if (problem) return;
     try {
       await record.mutateAsync({ athleteId: p.athleteId, ...draft });
+      taskDone("clearance_recorded", openedAt);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({ variant: "success", label: t("mobile.staff.clearance.saved") });
       router.back();
     } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: errorText(t, e) });
+      toastFailure(toast, t("mobile.feedback.wentWrong"), e);
     }
   };
 
@@ -176,35 +203,31 @@ function ClearanceForm({ p }: { p: MedicalProfileView }) {
       </Section>
       <Card className="gap-3">
         {outcome !== "cleared" ? (
-          <TextField isRequired={outcome === "cleared_with_restrictions"}>
-            <Label>{t("mobile.staff.clearance.restrictions")}</Label>
-            <Input
-              value={restrictions}
-              onChangeText={setRestrictions}
-              placeholder={t("mobile.staff.clearance.restrictionsHint")}
-              maxLength={200}
-            />
-          </TextField>
-        ) : null}
-        <TextField isRequired>
-          <Label>{t("mobile.staff.clearance.issuedOn")}</Label>
-          <Input
-            value={issuedOn}
-            onChangeText={setIssuedOn}
-            placeholder={t("mobile.staff.clearance.datePlaceholder")}
-            style={LTR_INPUT}
+          <FormField
+            label={t("mobile.staff.clearance.restrictions")}
+            required={outcome === "cleared_with_restrictions"}
+            value={restrictions}
+            onChangeText={setRestrictions}
+            placeholder={t("mobile.staff.clearance.restrictionsHint")}
+            inputProps={{ maxLength: 200 }}
           />
-        </TextField>
-        <TextField>
-          <Label>{t("mobile.staff.clearance.reference")}</Label>
-          <Input value={reference} onChangeText={setReference} style={LTR_INPUT} />
-        </TextField>
+        ) : null}
+        <FormField
+          label={t("mobile.staff.clearance.issuedOn")}
+          required
+          ltr
+          value={issuedOn}
+          onChangeText={setIssuedOn}
+          placeholder={t("mobile.staff.clearance.datePlaceholder")}
+        />
+        <FormField
+          label={t("mobile.staff.clearance.reference")}
+          ltr
+          value={reference}
+          onChangeText={setReference}
+        />
       </Card>
-      {submitted && problem ? (
-        <TextField isInvalid>
-          <FieldError>{problem}</FieldError>
-        </TextField>
-      ) : null}
+      {submitted && problem ? <FormError>{problem}</FormError> : null}
       {!online ? (
         <Text className="px-1 font-body text-sm text-muted">
           {t("mobile.staff.decide.offline")}

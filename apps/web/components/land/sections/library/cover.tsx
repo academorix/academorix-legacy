@@ -6,7 +6,9 @@
  * - `Picture`: a captured screen or page drawn live (the board's markup) with the picture as its
  *   fallback, no frame;
  * - `CutShot`: a screen at real size in its calm frame, cut by its box (a part of the screen,
- *   never the whole: PAGE-TYPES section 7).
+ *   never the whole: PAGE-TYPES section 7);
+ * - `FitShot`: a whole screen at its own proportions in its calm frame, on a pad that fits it
+ *   (the releases: ACA-2346).
  */
 import type { BrandIllustrationName } from "@academorix/brand/illustrations";
 import { ILLUSTRATION_NAMES } from "@academorix/brand/illustrations";
@@ -140,6 +142,30 @@ export function CutShot({
       }
     >
       <Shot caption={false} flush={["r", "b"]} shot={shot} sizes={`${width}px`} />
+    </div>
+  );
+}
+
+/**
+ * A whole screen in the calm frame, centred on a pad that fits it: never cut, never stretched and
+ * never drawn larger than it was captured (the picture is three times its board size, so a
+ * third of its width is the screen's own width); only made smaller to fit its column. Where the
+ * CSS gives the pad a height (cards in a row, `.rs-rels`), the screen is made small enough to fit
+ * inside it whole (`--far` is its aspect ratio).
+ */
+export function FitShot({ shot, className }: { shot: ProductShot; className?: string }) {
+  const natural = Math.round(shot.width / 3);
+  return (
+    <div
+      className={cn("rs-fit", className)}
+      style={
+        {
+          ["--fw" as string]: `${natural}px`,
+          ["--far" as string]: `${shot.width / shot.height}`,
+        } as CSSProperties
+      }
+    >
+      <Shot caption={false} shot={shot} sizes={`${natural}px`} />
     </div>
   );
 }

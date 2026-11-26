@@ -1,6 +1,5 @@
 import { isApiError } from "@academorix/api";
 import { ApiProvider, useSupportSession } from "@academorix/api/react";
-import { Toast, toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -13,14 +12,17 @@ import {
 } from "react-router";
 
 import { AppShell } from "./components/app-shell";
+import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
+import { FeedbackSettingsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
+import { notify, NotifyRegion } from "./lib/notify";
 import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
@@ -28,6 +30,8 @@ import { AccessScreen } from "./screens/access";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { AssistantScreen } from "./screens/assistant";
+import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
@@ -35,6 +39,7 @@ import { HistoryScreen } from "./screens/history";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
+import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PricesScreen } from "./screens/prices";
@@ -44,6 +49,7 @@ import { SignInLink } from "./screens/sign-in-link";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
+import { WorkbenchScreen } from "./screens/workbench";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
@@ -65,9 +71,11 @@ const SCREENS: Record<string, ReactNode> = {
   dashboard: <DashboardScreen />,
   tenants: <TenantsScreen />,
   leads: <LeadsScreen />,
+  requirements: <RequirementsScreen />,
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
+  calculator: <CalculatorScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   releases: <ReleasesScreen />,
@@ -79,6 +87,7 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
 };
@@ -186,6 +195,7 @@ const router = createBrowserRouter([
       })),
       ...WEBSITE_ROUTES,
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
+      { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
@@ -205,7 +215,7 @@ export function App() {
         <OpsI18n>
           <RouterProvider router={router} />
           <StepUpDialog />
-          <Toast.Provider placement="bottom end" />
+          <NotifyRegion />
         </OpsI18n>
       </ApiProvider>
     </QueryClientProvider>
@@ -255,7 +265,7 @@ function Shell() {
     if (out === "ended") return;
     signedOutByUser.current = false;
     // Still signed in on the server: say so instead of pretending, and stay where we are.
-    toast.danger(t("ops.signOut.failed"), {
+    notify.danger(t("ops.signOut.failed"), {
       description: out.failed instanceof Error ? out.failed.message : undefined,
     });
   }
@@ -323,11 +333,18 @@ function OperatorGate({
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
-    <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
-      {policy ? (
-        <IdleLock expiresAt={policy.expiresAt} idleMinutes={policy.idleMinutes} onExpiry={reread} />
-      ) : null}
-      <Outlet />
-    </AppShell>
+    <ReasonRuleProvider>
+      <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        {policy ? (
+          <IdleLock
+            expiresAt={policy.expiresAt}
+            idleMinutes={policy.idleMinutes}
+            onExpiry={reread}
+          />
+        ) : null}
+        <FeedbackSettingsBridge />
+        <Outlet />
+      </AppShell>
+    </ReasonRuleProvider>
   );
 }

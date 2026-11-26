@@ -13,13 +13,20 @@ import { ALLERGY_SEVERITY } from "./labels";
 import { medicalCardParts } from "./medical-card-parts";
 import { useI18n } from "@/lib/i18n";
 
-/** Read-only medical card: allergies first (with what to do), then conditions, medication, contacts. */
+/**
+ * Read-only medical card: allergies first (with what to do), then conditions, medication, contacts.
+ * `heldBack`: sharing is off, so only the emergency parts show (ACA-2107). `updatedKnown` false: the
+ * card has no edit time of its own (the profile read carries only a version), so the footer says when
+ * it was read, never "last updated".
+ */
 export function MedicalCardView({
   card,
   heldBack = false,
+  updatedKnown = true,
 }: {
   card: MedicalCard;
   heldBack?: boolean;
+  updatedKnown?: boolean;
 }) {
   const { t } = useI18n();
   const parts = new Set<string>(medicalCardParts(heldBack));
@@ -45,7 +52,7 @@ export function MedicalCardView({
                 >
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="font-body-bold text-base text-foreground">{a.name}</Text>
-                    <Pill label={t(sev.labelKey)} tone={sev.tone} />
+                    <Pill rowHeight label={t(sev.labelKey)} tone={sev.tone} />
                   </View>
                   {a.action ? (
                     <Text className="font-body text-sm text-foreground">
@@ -114,6 +121,7 @@ export function MedicalCardView({
           {card.emergencyContacts.map((c, i) => (
             <Pressable
               key={`${c.phone}-${i}`}
+              testID={`medical.contact.${i}`}
               accessibilityRole="button"
               accessibilityLabel={t("mobile.safety.medicalCardView.callA11y", {
                 name: c.name,
@@ -121,7 +129,7 @@ export function MedicalCardView({
                 phone: c.phone,
               })}
               onPress={() => void Linking.openURL(`tel:${c.phone.replace(/[^\d+]/g, "")}`)}
-              className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""}`}
+              className={`flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${i ? "border-t border-border" : ""}`}
             >
               <View className="flex-1">
                 <Text className="font-body-semibold text-base text-foreground">{c.name}</Text>
@@ -146,7 +154,12 @@ export function MedicalCardView({
         </View>
       ) : null}
       <Text className="px-1 font-body text-xs text-muted">
-        {t("mobile.safety.medicalCardView.lastUpdated", { date: shortDate(card.updatedAt) })}
+        {t(
+          updatedKnown
+            ? "mobile.safety.medicalCardView.lastUpdated"
+            : "mobile.safety.medicalCardView.readOn",
+          { date: shortDate(card.updatedAt) },
+        )}
       </Text>
     </View>
   );

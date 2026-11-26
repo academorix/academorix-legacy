@@ -139,13 +139,13 @@ export async function saveGuardianLinkAs(
   const orm = await getOrm();
   const athlete = await withTenant(orm, a, async (em) => {
     const v = await loadViewer(em, a);
-    const { athlete } = await visibleAthlete(em, v, req.athleteId);
-    if (!can(a, "guardians.manage", athlete.scopePath))
+    const { athlete: athleteInner3 } = await visibleAthlete(em, v, req.athleteId);
+    if (!can(a, "guardians.manage", athleteInner3.scopePath))
       throw coded.permissionDenied(
         "people_your_role_cannot_manage_guardians",
         "your role can't manage guardians",
       );
-    return athlete;
+    return athleteInner3;
   });
   const g = await resolveGuardian(
     a.tenantID,
@@ -156,7 +156,9 @@ export async function saveGuardianLinkAs(
       athleteId: athlete.id as never,
       userId: g.userId as never,
     });
-    const before = prev ? { relationship: prev.relationship, isPrimary: prev.isPrimary } : null;
+    const beforeInner2 = prev
+      ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
+      : null;
     if (prev && req.isPrimary === false && prev.isPrimary) {
       const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
       if (links.length > 1) {
@@ -185,7 +187,7 @@ export async function saveGuardianLinkAs(
       actorOf(a),
     );
     await em.flush();
-    return { before, isNew: !prev };
+    return { before: beforeInner2, isNew: !prev };
   });
   // The link (its photo consent, above all) is part of the athlete snapshot: publish after commit.
   await publishAthleteUpdated(a.tenantID, athlete.id);
@@ -259,28 +261,28 @@ export const removeGuardianLink = api(
           const orm = await getOrm();
           const athlete = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.athleteId);
-            if (!can(a, "guardians.manage", athlete.scopePath))
+            const { athlete: athleteInner2 } = await visibleAthlete(em, v, req.athleteId);
+            if (!can(a, "guardians.manage", athleteInner2.scopePath))
               throw coded.permissionDenied(
                 "people_your_role_cannot_manage_guardians",
                 "your role can't manage guardians",
               );
-            const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
+            const links = await em.find(GuardianLinkRow, { athleteId: athleteInner2.id as never });
             const why = checkGuardianRemoval({
-              athlete,
+              athlete: athleteInner2,
               links: links.map((l) => ({ userId: l.userId as never })),
               userId: req.userId,
-              payerUserIds: athlete.payerUserId ? [athlete.payerUserId] : [],
+              payerUserIds: athleteInner2.payerUserId ? [athleteInner2.payerUserId] : [],
               now: new Date(),
             });
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
             const gone = links.find((l) => l.userId === req.userId)!;
             em.remove(gone);
-            await dropFromInvites(em, athlete.id, req.userId);
+            await dropFromInvites(em, athleteInner2.id, req.userId);
             const rest = links.filter((l) => l !== gone);
             renumber(rest);
             await em.flush();
-            return athlete;
+            return athleteInner2;
           });
           // Publish first: a throw in a later step must not skip it (the owed marker is the net).
           await publishAthleteUpdated(a.tenantID, athlete.id);
@@ -337,30 +339,30 @@ export const setConsents = api(
           const orm = await getOrm();
           const { athlete, target, before, after } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.athleteId);
-            const as = guardianOrStaff(v, athlete, "guardians.manage", "record consent");
-            const target =
+            const { athlete: athleteInner } = await visibleAthlete(em, v, req.athleteId);
+            const as = guardianOrStaff(v, athleteInner, "guardians.manage", "record consent");
+            const targetInner =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
-            if (as === "guardian" && target !== a.userID)
+            if (as === "guardian" && targetInner !== a.userID)
               throw coded.permissionDenied(
                 "people_guardians_record_their_own_consent_only",
                 "guardians record their own consent only",
               );
-            if (!target)
+            if (!targetInner)
               throw coded.invalidArgument(
                 "people_choose_which_guardian_gave_this_consent",
                 "choose which guardian gave this consent",
               );
             const link = await em.findOne(GuardianLinkRow, {
-              athleteId: athlete.id as never,
-              userId: target as never,
+              athleteId: athleteInner.id as never,
+              userId: targetInner as never,
             });
             if (!link)
               throw coded.notFound(
                 "people_guardian_not_linked_to_this_athlete",
                 "guardian not linked to this athlete",
               );
-            const before = { ...link.consents };
+            const beforeInner = { ...link.consents };
             const next = consentsFrom(
               req.consents as Partial<Record<ConsentKind, boolean>>,
               actorOf(a),
@@ -370,7 +372,12 @@ export const setConsents = api(
             link.consentLog = next.consentLog;
             link.updatedAt = new Date();
             await em.flush();
-            return { athlete, target, before, after: { ...next.consents } };
+            return {
+              athlete: athleteInner,
+              target: targetInner,
+              before: beforeInner,
+              after: { ...next.consents },
+            };
           });
           // Publish first (consent is the most sensitive field): an audit failure must not skip it.
           await publishAthleteUpdated(a.tenantID, athlete.id);
@@ -426,35 +433,36 @@ export const setGuardianPreferences = api(
           const orm = await getOrm();
           const { athlete, target, before } = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            const { athlete: athleteRow } = await visibleAthlete(em, v, req.athleteId);
             const as = guardianOrStaff(
               v,
-              athlete,
+              athleteRow,
               "guardians.manage",
               "change contact preferences",
             );
-            const target =
+            const targetId =
               as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
-            if (as === "guardian" && target !== a.userID)
+            if (as === "guardian" && targetId !== a.userID)
               throw coded.permissionDenied(
                 "people_guardians_change_their_own_preferences_only",
                 "guardians change their own preferences only",
               );
-            if (!target) throw coded.invalidArgument("people_choose_guardian", "choose a guardian");
+            if (!targetId)
+              throw coded.invalidArgument("people_choose_guardian", "choose a guardian");
             const link = await em.findOne(GuardianLinkRow, {
-              athleteId: athlete.id as never,
-              userId: target as never,
+              athleteId: athleteRow.id as never,
+              userId: targetId as never,
             });
             if (!link)
               throw coded.notFound(
                 "people_guardian_not_linked_to_this_athlete",
                 "guardian not linked to this athlete",
               );
-            const before = { ...link.communication };
+            const previousComm = { ...link.communication };
             link.communication = toComm(req.communication as CommunicationPrefs);
             link.updatedAt = new Date();
             await em.flush();
-            return { athlete, target, before };
+            return { athlete: athleteRow, target: targetId, before: previousComm };
           });
           await recordAudit(a, a.tenantID, {
             action: "guardian_link.saved",

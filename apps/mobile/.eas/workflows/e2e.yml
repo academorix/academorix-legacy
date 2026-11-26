@@ -1,7 +1,10 @@
 # Mobile E2E gate (spec 050 tasks 11.1-11.4): build the `e2e` profile (Release iOS simulator,
 # staging API) and run the Maestro journeys on an iPhone and an iPad simulator.
-#   - pull request touching the app or shared packages: the `smoke` tag, English, iPhone + iPad
-#   - push to main / manual run: every journey, English first, then Arabic (device locale `ar`)
+#   - manual run (the only trigger today): every journey, English first, then Arabic (device locale
+#     `ar`), on the iPhone and the iPad
+#   - the `smoke_*` jobs (the `smoke` tag, English, iPhone + iPad) run only for a pull_request
+#     event; they stay ready for when a PR trigger comes back, and a smoke-only run never exists
+#     today, so every green run of this workflow is the full suite
 # production.yml refuses to build unless a run of this workflow on the same commit succeeded.
 # Manual run: `eas workflow:run .eas/workflows/e2e.yml` (in apps/mobile).
 #

@@ -1,6 +1,6 @@
 import type { CompetitionRow } from "@academorix/api";
 import { useCompetitions, useFixtures } from "@academorix/api/react";
-import { COMPETITION_FORMAT_LABEL, competitionRecords, sport } from "@academorix/domain";
+import { COMPETITION_FORMAT_LABEL, competitionRecords } from "@academorix/domain";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
@@ -10,6 +10,7 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
+import { formatLabel, sportLabel } from "../sports-labels";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
@@ -39,65 +40,7 @@ export function CompetitionHistoryView() {
   const pending = competitions.isPending || results.isPending;
   // Loading → skeleton; failed → "—".
   const figure = (v: number | null) => (ready ? v : pending ? undefined : null);
-  const record = (c: CompetitionRow) => records.byCompetition.get(c.id);
-
-  const columns: readonly ResourceColumn<CompetitionRow>[] = [
-    {
-      id: "name",
-      header: t("console.rest.competition.col.competition"),
-      isPrimary: true,
-      minWidth: 200,
-      value: (c) => c.name,
-      cell: (c) => (
-        <span>
-          <span className="font-semibold">{c.name}</span>
-          <span className="type-small block text-muted">
-            {sport(c.sportKey).name} · {c.ageGroup} · {COMPETITION_FORMAT_LABEL[c.format]}
-          </span>
-        </span>
-      ),
-    },
-    {
-      id: "dates",
-      header: t("console.competition.history.col.dates"),
-      value: (c) => c.startsOn,
-      cell: (c) => (
-        <span className="type-small tabular-nums">
-          {formatDate(c.startsOn)}
-          {c.endsOn ? ` – ${formatDate(c.endsOn)}` : ""}
-        </span>
-      ),
-    },
-    {
-      id: "status",
-      header: t("console.competition.history.col.status"),
-      value: (c) => t(`console.competition.history.status.${c.status}`),
-    },
-    {
-      id: "record",
-      header: t("console.competition.history.col.record"),
-      align: "end",
-      value: (c) => {
-        const r = record(c);
-        return r ? `${r.wins} · ${r.draws} · ${r.losses}` : "—";
-      },
-    },
-    {
-      id: "winPct",
-      header: t("console.competition.history.col.winRate"),
-      align: "end",
-      value: (c) => {
-        const pct = record(c)?.winPct;
-        return pct === null || pct === undefined ? "—" : `${pct}%`;
-      },
-    },
-    {
-      id: "position",
-      header: t("console.rest.competition.col.position"),
-      align: "end",
-      value: (c) => c.ourPosition ?? "—",
-    },
-  ];
+  const columns = historyColumns(t, records);
 
   const titles = rows.filter((c) => c.ourPosition === 1 && c.status !== "active").length;
   const error = competitions.error ?? results.error;
@@ -154,4 +97,70 @@ export function CompetitionHistoryView() {
       </div>
     </PageShell>
   );
+}
+
+/** The history table columns. Module-level: its cells are not components defined during render. */
+function historyColumns(
+  t: ReturnType<typeof useT>,
+  records: ReturnType<typeof competitionRecords>,
+): readonly ResourceColumn<CompetitionRow>[] {
+  const record = (c: CompetitionRow) => records.byCompetition.get(c.id);
+  return [
+    {
+      id: "name",
+      header: t("console.rest.competition.col.competition"),
+      isPrimary: true,
+      minWidth: 200,
+      value: (c) => c.name,
+      cell: (c) => (
+        <span>
+          <span className="font-semibold">{c.name}</span>
+          <span className="type-small block text-muted">
+            {sportLabel(t, c.sportKey)} · {c.ageGroup} ·{" "}
+            {formatLabel(t, c.format, COMPETITION_FORMAT_LABEL[c.format])}
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: "dates",
+      header: t("console.competition.history.col.dates"),
+      value: (c) => c.startsOn,
+      cell: (c) => (
+        <span className="type-small tabular-nums">
+          {formatDate(c.startsOn)}
+          {c.endsOn ? ` – ${formatDate(c.endsOn)}` : ""}
+        </span>
+      ),
+    },
+    {
+      id: "status",
+      header: t("console.competition.history.col.status"),
+      value: (c) => t(`console.competition.history.status.${c.status}`),
+    },
+    {
+      id: "record",
+      header: t("console.competition.history.col.record"),
+      align: "end",
+      value: (c) => {
+        const r = record(c);
+        return r ? `${r.wins} · ${r.draws} · ${r.losses}` : "—";
+      },
+    },
+    {
+      id: "winPct",
+      header: t("console.competition.history.col.winRate"),
+      align: "end",
+      value: (c) => {
+        const pct = record(c)?.winPct;
+        return pct === null || pct === undefined ? "—" : `${pct}%`;
+      },
+    },
+    {
+      id: "position",
+      header: t("console.rest.competition.col.position"),
+      align: "end",
+      value: (c) => c.ourPosition ?? "—",
+    },
+  ];
 }

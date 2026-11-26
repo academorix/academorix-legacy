@@ -1,11 +1,18 @@
-import { Globe, Moon, Sun } from "@gravity-ui/icons";
+import { Display, Globe, Moon, Sun } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
-import { useState } from "react";
+import { Segment } from "@heroui-pro/react/segment";
+import { useEffect, useState } from "react";
 
 import { OPS_LOCALES, useI18n } from "@/lib/i18n";
-import { applyTheme, currentTheme, otherTheme, type Theme } from "@/lib/theme";
+import {
+  applyThemeChoice,
+  currentThemeChoice,
+  followDeviceTheme,
+  THEME_CHOICES,
+  type ThemeChoice,
+} from "@/lib/theme";
 
-/* The two per-browser preferences Ops has: language and light / dark. Both sit in every top bar. */
+/* The two per-browser preferences Ops has: language and light / dark / system. Both sit in every top bar. */
 
 export function LanguageMenu() {
   const { t, locale, setLocale } = useI18n();
@@ -37,26 +44,39 @@ export function LanguageMenu() {
   );
 }
 
-export function ThemeToggle() {
+const THEME_ICONS = { light: Sun, dark: Moon, system: Display } as const;
+
+/**
+ * Light / Dark / System as one Segment (rule L21: one choice out of a few, every option visible).
+ * Small, like the language button beside it. From sm up each item shows its word; on a phone the
+ * three are icons with the word as their accessible name, so the bar never needs a sideways scroll.
+ */
+export function ThemeSegment() {
   const { t } = useI18n();
-  const [theme, setTheme] = useState<Theme>(currentTheme);
-  const next = otherTheme(theme);
+  const [choice, setChoice] = useState<ThemeChoice>(currentThemeChoice);
+  // "System" moves with the device while the page is open.
+  useEffect(() => followDeviceTheme(), []);
   return (
-    <Button
-      isIconOnly
-      aria-label={t(next === "light" ? "ops.theme.toLight" : "ops.theme.toDark")}
+    <Segment
+      aria-label={t("ops.theme.label")}
+      selectedKey={choice}
       size="sm"
-      variant="ghost"
-      onPress={() => {
-        applyTheme(next);
-        setTheme(next);
+      onSelectionChange={(key) => {
+        const next = THEME_CHOICES.find((c) => c === String(key));
+        if (!next || next === choice) return;
+        applyThemeChoice(next);
+        setChoice(next);
       }}
     >
-      {theme === "dark" ? (
-        <Sun aria-hidden className="size-4" />
-      ) : (
-        <Moon aria-hidden className="size-4" />
-      )}
-    </Button>
+      {THEME_CHOICES.map((c) => {
+        const Icon = THEME_ICONS[c];
+        return (
+          <Segment.Item key={c} aria-label={t(`ops.theme.${c}`)} id={c}>
+            <Icon aria-hidden className="size-4 shrink-0" />
+            <span className="max-sm:sr-only">{t(`ops.theme.${c}`)}</span>
+          </Segment.Item>
+        );
+      })}
+    </Segment>
   );
 }

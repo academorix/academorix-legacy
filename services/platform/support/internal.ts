@@ -1,12 +1,16 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
+import { config } from "~encore/clients";
 
 import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
+import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
+import { OPERATOR_REASON_MAX_BOUNDS } from "../../lib/operator-authority";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -26,8 +30,8 @@ import {
   requireOperatorFlag,
   rootPathOf,
   selfLockout,
-  validReason,
 } from "./policy";
+import { operatorReason } from "./settings-read";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 
@@ -246,22 +250,18 @@ export interface RosterChange {
 }
 
 /**
- * Who may change the roster: an Operator (outside a session) holding `roster`. The very first
- * operator is added with no caller at all (Encore's internal tooling, run by a human) and only
- * while the roster is empty — the bootstrap.
+ * Who may change the roster: an Operator (outside a session) holding `roster`. A request with NO caller is always
+ * refused (ACA-2142): the first operators come from the `OpsBootstrapOperators` secret (ops-bootstrap.ts, applied once on
+ * an empty roster), not from an unauthenticated route.
  */
 export async function assertRosterAuthority(): Promise<string | null> {
   const a = getAuthData();
+  if (!a)
+    throw coded.permissionDenied(
+      "support_roster_is_changed_by_operator",
+      "the roster is changed by an operator with roster",
+    );
   const orm = await getOrm();
-  if (!a) {
-    const n = await withGlobal(orm, (em) => em.count(OperatorRosterRow, {}));
-    if (n > 0)
-      throw coded.permissionDenied(
-        "support_roster_is_changed_by_operator",
-        "the roster is changed by an operator with roster",
-      );
-    return null;
-  }
   if (a.actingFor || a.operator !== true)
     throw coded.permissionDenied(
       "support_roster_is_changed_by_operator",
@@ -283,6 +283,40 @@ export async function assertRosterAuthority(): Promise<string | null> {
 
 /** How long an invited (or reset) operator may enrol a first second factor. */
 export const OPERATOR_ENROL_WINDOW_MS = 7 * 86_400_000;
+
+/** A successful flag read is reused for this long, so the invite is not one config call per request. */
+const FLAG_CACHE_MS = 5_000;
+let flagCache: { on: boolean; at: number } | null = null;
+
+/**
+ * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, ON
+ * everywhere with a platform kill switch; ACA-777, ACA-1976), read per call. Inviting an operator by email (an account with no password)
+ * is the first half of it, so `inviteOperator` is refused while it is off. Fails closed: an
+ * unreadable flag store, or the config answering its defaults, means off and is never remembered.
+ * The 7-day enrolment window is NOT gated: identity's enrolment guard stays on whatever the flag
+ * says, so an operator added or reset with it off still needs the window to set up a first factor.
+ */
+async function readOperatorSignInFlag(): Promise<boolean> {
+  if (flagCache && Date.now() - flagCache.at < FLAG_CACHE_MS) return flagCache.on;
+  try {
+    const answer = await config.platformCapabilityFlag({ key: OPERATOR_SIGN_IN_FLAG });
+    // The config endpoint answers its catalogue default with source "defaults" when its store is
+    // unreadable (it does not throw): that is not a reading. Off here, and never remembered.
+    if (answer.source !== "store") return false;
+    flagCache = { on: answer.on, at: Date.now() };
+    return answer.on;
+  } catch (e) {
+    warn("support: operator sign-in flag unreadable; treating it as off", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return false;
+  }
+}
+
+/** Where the flag is read; a test switches the feature on in its own process by replacing `read`. */
+export const operatorSignInGate = { read: readOperatorSignInFlag };
+
+export const operatorSignInOn = (): Promise<boolean> => operatorSignInGate.read();
 
 /**
  * Put an operator back in "invited, not yet enrolled" (after a roster holder reset their
@@ -329,7 +363,7 @@ export async function rosterAdd(
 ): Promise<{ userId: string; capabilities: string[] }> {
   fromPublicId("user", req.userId);
   const capabilities = validCapabilities(req.capabilities);
-  const reason = validReason(req.reason);
+  const reason = await operatorReason(req.reason);
   if (by && selfLockout(by, req.userId, capabilities))
     throw coded.failedPrecondition(
       "support_you_cannot_remove_roster_from_yourself",
@@ -370,7 +404,7 @@ export async function rosterRemove(
   by: string | null,
   req: RosterChange,
 ): Promise<{ removed: boolean }> {
-  const reason = validReason(req.reason);
+  const reason = await operatorReason(req.reason);
   if (by && selfLockout(by, req.userId, null))
     throw coded.failedPrecondition(
       "support_you_cannot_remove_yourself_from_roster",
@@ -450,13 +484,21 @@ export interface RecordOperatorActionRequest {
   after?: unknown;
 }
 
+const TRAIL_BODY_MAX = OPERATOR_REASON_MAX_BOUNDS.max + 600;
+
 export const recordOperatorAction = api(
   { expose: false, auth: true, method: "POST", path: "/internal/support/trail/record" },
   async (req: RecordOperatorActionRequest): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = caller();
       requireOperatorFlag(a);
-      if (!/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) || !req.body.trim() || req.body.length > 2000)
+      // Room for the longest operator reason the platform allows (`ops.reason.maxLength`, up to
+      // 2000) plus the caller's key / selector prefix (settings: "<key> @ <selector> — <reason>").
+      if (
+        !/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) ||
+        !req.body.trim() ||
+        req.body.length > TRAIL_BODY_MAX
+      )
         throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
       await logOperatorAction(
         a,

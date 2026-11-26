@@ -1,5 +1,5 @@
 import type { Id, Iso, IsoDate } from "../ids";
-import type { Money } from "../billing";
+import { formatMoney, type Money } from "../billing";
 import type { CreditNoteId, OrderId, OrderLineId, RefundId, ReturnId } from "./ids";
 
 /*
@@ -170,6 +170,146 @@ export function refundDecisionBlocker(
   if (r.requestedBy === "staff" && r.requestedByUserId === deciderUserId)
     return "Someone else must approve a refund you requested";
   return null;
+}
+
+// --- refund the way it was paid (N6-7) ----------------------------------------------------------
+
+/** A way an invoice was paid that can still give money back, and how much (integer minor units). */
+export interface RefundWay {
+  destination: RefundDestination;
+  leftMinor: number;
+}
+
+/** The order the ways are tried in when more than one could take the refund. Wallet comes last. */
+export const REFUND_WAYS_ORDER = [
+  "card",
+  "cash",
+  "bank_transfer",
+  "card_terminal",
+  "wallet",
+] as const satisfies readonly RefundDestination[];
+
+/**
+ * The ways an invoice was paid and what each can still give back. Each channel is capped by what is
+ * still refundable on the invoice. The `wallet` way is the refundable part no channel took (it was
+ * paid from wallet credit), so it goes back to the wallet. Ways with nothing left are left out.
+ */
+export function refundWaysAsPaid(stillRefundable: number, channelLeft: PaidByChannel): RefundWay[] {
+  const left = Math.max(0, stillRefundable);
+  const ways: RefundWay[] = [];
+  let channelled = 0;
+  for (const c of ["card", "cash", "bank_transfer", "card_terminal"] as const) {
+    const there = Math.max(0, channelLeft[c]);
+    channelled += there;
+    const m = Math.min(there, left);
+    if (m > 0) ways.push({ destination: c, leftMinor: m });
+  }
+  const wallet = Math.max(0, left - channelled);
+  if (wallet > 0) ways.push({ destination: "wallet", leftMinor: wallet });
+  return ways;
+}
+
+/** Why a refund "the way it was paid" was refused (a stable reason a client can branch on). */
+export type RefundAsPaidRefusal =
+  | "invalid_amount"
+  | "nothing_to_refund"
+  | "over_refundable"
+  | "card_cannot_take_amount"
+  | "no_single_way";
+
+export type RefundAsPaidPlan =
+  | { ok: true; destination: RefundDestination; ways: RefundWay[] }
+  | {
+      ok: false;
+      reason: RefundAsPaidRefusal;
+      problem: string;
+      /** What is allowed instead: each way it was paid up to its amount, and wallet credit. */
+      alternatives: RefundWay[];
+      ways: RefundWay[];
+    };
+
+const WAY_WORDS: Record<RefundDestination, string> = {
+  card: "by card",
+  cash: "in cash",
+  bank_transfer: "by bank transfer",
+  card_terminal: "on the card terminal",
+  wallet: "from wallet credit",
+};
+
+/**
+ * Plan a refund back the way it was paid. The first way (card, cash, bank transfer, card terminal,
+ * then wallet credit) that can take the whole amount is the destination. Never silently a different
+ * way: when no single way can take it, the refusal says what each way can still take and that
+ * wallet credit is allowed. Integer minor units only; never more than is still refundable.
+ */
+export function planRefundAsPaid(input: {
+  amountMinor: number;
+  refundableMinor: number;
+  channelLeft: PaidByChannel;
+  currency: string;
+  /** The card provider's rule for this amount (null = it takes it). */
+  cardAmountProblem?: string | null;
+}): RefundAsPaidPlan {
+  const { amountMinor, currency } = input;
+  const stillRefundable = input.refundableMinor;
+  const ways = refundWaysAsPaid(stillRefundable, input.channelLeft);
+  const fmt = (minor: number) => formatMoney({ amountMinor: minor, currency }, "en");
+  const wallet = (upTo: number): RefundWay => ({ destination: "wallet", leftMinor: upTo });
+  // Nothing left answers first: a full refund of a fully refunded record asks for 0, and the
+  // honest answer is "nothing left", not "enter a positive amount".
+  const amountProblem =
+    stillRefundable <= 0
+      ? "Nothing left to refund"
+      : checkRefundAmount(amountMinor, stillRefundable);
+  if (amountProblem) {
+    const reason: RefundAsPaidRefusal =
+      stillRefundable <= 0
+        ? "nothing_to_refund"
+        : !Number.isSafeInteger(amountMinor) || amountMinor <= 0
+          ? "invalid_amount"
+          : "over_refundable";
+    return {
+      ok: false,
+      reason,
+      problem:
+        reason === "over_refundable"
+          ? `${amountProblem}: ${fmt(Math.max(0, stillRefundable))} is still refundable.`
+          : amountProblem,
+      alternatives: reason === "over_refundable" ? ways : [],
+      ways,
+    };
+  }
+  let cardRefused = false;
+  for (const d of REFUND_WAYS_ORDER) {
+    const way = ways.find((w) => w.destination === d);
+    if (!way || way.leftMinor < amountMinor) continue;
+    if (d === "card" && input.cardAmountProblem) {
+      cardRefused = true;
+      continue;
+    }
+    return { ok: true, destination: d, ways };
+  }
+  const alternatives = [
+    ...ways.filter((w) => w.destination !== "wallet" && !(cardRefused && w.destination === "card")),
+    wallet(amountMinor),
+  ];
+  if (cardRefused)
+    return {
+      ok: false,
+      reason: "card_cannot_take_amount",
+      problem: `${input.cardAmountProblem} Or refund ${fmt(amountMinor)} to wallet credit.`,
+      alternatives,
+      ways,
+    };
+  const paid = ways.map((w) => `${fmt(w.leftMinor)} ${WAY_WORDS[w.destination]}`).join(", ");
+  const most = ways.reduce((m, w) => Math.max(m, w.leftMinor), 0);
+  return {
+    ok: false,
+    reason: "no_single_way",
+    problem: `No single way this was paid can take ${fmt(amountMinor)} back (still refundable: ${paid}). Refund up to ${fmt(most)} the way it was paid, or refund ${fmt(amountMinor)} to wallet credit.`,
+    alternatives,
+    ways,
+  };
 }
 
 // --- returns (kit only) --------------------------------------------------------------------

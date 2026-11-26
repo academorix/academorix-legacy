@@ -7,7 +7,7 @@ import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hook
 import { endpointSpecs } from "../query-keys";
 
 /*
- * tenancy: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
+ * tenancy: hooks for 12 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for identity.switchTenant: react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot.
  * No hook for tenancy.setScopeLevels: react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing).
@@ -55,3 +55,7 @@ export const useSaveRegionMutation = () =>
 /** `GET /tenancy/staff/:staffId/assignments` (tenancy.staffAssignments). Pass null (or undefined) until ready. */
 export const useStaffAssignments = (staffId: In<"staffAssignments"> | null | undefined) =>
   useEndpointQuery(E.staffAssignments, { staffId }, (api) => api.staffAssignments(staffId as In<"staffAssignments">), { enabled: staffId != null });
+
+/** `GET /tenancy/staff-transfers/inbox` (tenancy.staffTransferInbox). */
+export const useStaffTransferInbox = () =>
+  useEndpointQuery(E.staffTransferInbox, {}, (api) => api.staffTransferInbox());

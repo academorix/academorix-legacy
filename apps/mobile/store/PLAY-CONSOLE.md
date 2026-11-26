@@ -9,9 +9,11 @@ Target audience: recorded owner decision (2026-10-04) is **include under-13**, s
 **Families policy** applies (§5). Row 19.12 recommends **13 and over** instead unless children under 13
 sign in themselves; the owner confirms which before submitting (§5).
 
-Updated 2026-10-18 (row 19.12): `messages`, `medicalRecords` and Footbar wearables are on (owner decision
-054 OD-3), so §4 interaction is **Yes** and §6 declares messages and fitness data. §12 lists the
-declared Android permissions.
+Updated 2026-10-18 (row 19.12): `messages` and `medicalRecords` are on (owner decision
+054 OD-3), so §4 interaction is **Yes** and §6 declares messages and health data. Footbar wearables
+are **off** in production (`wearables: pilot false` in `packages/academorix/api/src/flags.ts`), so §6
+declares no fitness data until an operator turns the module on. §12 lists the declared Android
+permissions.
 
 ## 1. Privacy policy
 
@@ -29,7 +31,8 @@ declared Android permissions.
 - Username: `review@academorix.com` (guardian in the dedicated review academy)
 - Password: prod `DemoAccountPassword` (Infisical prod `/services/backend`) — **entered by the owner**.
 - Other information: the review notes from `store.config.json` (`apple.review.notes`), shortened:
-  no public sign-up; accounts are created by the academy; email + password only; the account is a
+  no public sign-up; accounts are created by the academy; use the demo email and password (Apple and Google
+  sign-in are offered but an uninvited account has no academy); the account is a
   guardian in a test academy with fictional children.
   From 1.1.0 add the community paragraph (report, block, who moderates, response time) from the
   same notes, unchanged.
@@ -124,7 +127,7 @@ in the form.
 | Personal info → User IDs | Yes | Required | App functionality, Account management |
 | Personal info → Other info (child DOB, gender in "Request a place") | Yes | Optional | App functionality |
 | Health and fitness → Health info (medical card, medical profile, incident reports, clearances) | Yes | Optional | App functionality |
-| Health and fitness → Fitness info (Footbar wearable sessions, after guardian consent) | Yes | Optional | App functionality |
+| Health and fitness → Fitness info (Footbar wearable sessions; module off in v1.0, declare it the day `wearables` is turned on) | No (v1.0) | — | — |
 | Photos and videos → Photos (pickup-person photos, athlete photos) | Yes | Optional | App functionality |
 | Messages → Other in-app messages (staff ↔ family threads) | Yes | Optional | App functionality |
 | Audio → Voice or sound recordings (voice messages in a conversation, recorded only on request) | Yes | Optional | App functionality |
@@ -154,6 +157,25 @@ no payments, loans, banking or crypto.)
 **My app doesn't have any health features.** ⚠ Borderline: incident reports and a medical status
 exist, but they are record-keeping for the academy, not health or medical functionality. If Google
 pushes back, tick "Health and fitness → Medical record management".
+
+## 9a. Child safety standards
+
+Google Play's Child Safety Standards policy asks apps in the Social and Dating categories for a
+declaration; the app is in **Sports**, so Play Console may not show the form. If it does (App content
+→ **Child safety standards**), answer (ACA-971):
+
+- Published standards against child sexual abuse and exploitation (CSAE):
+  `https://academorix.com/legal/child-safety` (public, names CSAE and CSAM, Academorix and Figentra
+  Technologies LLC; a draft for counsel review, so it carries the "Pending legal review" notice).
+- In-app reporting: **Yes**. Press and hold a message → "Report to the safeguarding lead" (and Report
+  on a community post or comment where an academy has the community on).
+- Addressing CSAM: **Yes** (removal, account suspension, reporting to the authorities; §5 of the page).
+- Compliance with child safety laws: **Yes** (§7 of the page).
+- Child safety point of contact: the address in §8 of the page (`legal@academorix.com` until the owner
+  names a dedicated one: change `CHILD_SAFETY_EMAIL` in `apps/web/lib/marketing/content/docs/legal.ts`
+  and the Arabic and Russian sentences that name it).
+
+Owner: confirm the contact, then enter the URL and the contact in Play Console.
 
 ## 10. Store settings
 

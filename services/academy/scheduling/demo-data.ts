@@ -10,7 +10,7 @@ import {
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
 import { assertDemoSeedAllowedFor } from "../../lib/seed/review-guard";
-import { EventRow, TeamRow, type Event } from "./entities";
+import { EventRow, TeamRow, type Event, type Team } from "./entities";
 import { getOrm } from "./orm";
 import { publishSessionChanges } from "./publish";
 import { addEvent } from "./sessions";
@@ -82,18 +82,35 @@ export const seedDemoPastSessions = api(
     const { ids, created } = await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
       const out: string[] = [];
       const fresh: Event[] = [];
+      // ACA-2157: the "already there?" check is ONE read for the whole batch, not a findOne per
+      // session. A findOne on EventRow after an em.create flushed the pending session and its
+      // invitations first (MikroORM's auto flush), so every session was its own round of
+      // single-row inserts; now the batch is one flush at the end. Same dedupe key (team, start,
+      // title), also across duplicates inside one request.
+      const sessionKey = (teamId: string, start: Date, title: string) =>
+        `${teamId}|${start.getTime()}|${title}`;
+      const already = new Map<string, string>();
+      if (req.sessions.length) {
+        const rows = await em.find(EventRow, {
+          teamId: { $in: [...new Set(req.sessions.map((s) => s.teamId))] } as never,
+          startsAt: { $in: req.sessions.map((s) => new Date(s.startsAt)) },
+        });
+        for (const r of rows) already.set(sessionKey(r.teamId, r.startsAt, r.title), r.id);
+      }
+      const teams = new Map<string, Team | null>();
       for (const s of req.sessions) {
         const start = new Date(s.startsAt);
-        const existing = await em.findOne(EventRow, {
-          teamId: s.teamId as never,
-          startsAt: start,
-          title: s.title,
-        });
-        if (existing) {
-          out.push(existing.id);
+        const known = already.get(sessionKey(s.teamId, start, s.title));
+        if (known) {
+          out.push(known);
           continue;
         }
-        const team = await em.findOne(TeamRow, { id: s.teamId as never, status: "active" });
+        if (!teams.has(s.teamId))
+          teams.set(
+            s.teamId,
+            await em.findOne(TeamRow, { id: s.teamId as never, status: "active" }),
+          );
+        const team = teams.get(s.teamId);
         if (!team) throw coded.notFound("scheduling_team_not_found", "team not found");
         const e = await addEvent(em, req.tenantId, {
           team,
@@ -110,6 +127,7 @@ export const seedDemoPastSessions = api(
         });
         out.push(e.id);
         fresh.push(e);
+        already.set(sessionKey(s.teamId, start, s.title), e.id);
       }
       await em.flush();
       return { ids: out, created: fresh };

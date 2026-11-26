@@ -28741,17 +28741,21 @@ export namespace commerce {
          * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
          * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
          * `q` narrows by payer name, email or child name (case-insensitive); `limit` caps the list (≤ 500).
+         * `ids` (comma-separated user ids, at most 100) narrows to those payers only, so a screen that already holds a few
+         * payer ids asks for exactly them instead of paging the whole list; an id that is not a payer here is left out.
          * shortcut: no cursor and no phone match (commerce holds no phones; the desk finds a payer by
          * phone through `/front-desk/walk-in`) — page with a cursor if an academy outgrows 500 payers.
          */
         public async adminPayers(params: {
     q?: string
     limit?: number
+    ids?: string
 }): Promise<{
     payers: PayerOptionWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
+                ids:   params.ids,
                 limit: params.limit === undefined ? undefined : String(params.limit),
                 q:     params.q,
             })

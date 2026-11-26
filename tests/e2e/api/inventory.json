@@ -31334,6 +31334,15 @@
      "schema": {
       "type": "number"
      }
+    },
+    {
+     "name": "ids",
+     "wireName": "ids",
+     "in": "query",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -31403,7 +31412,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1434"
+   "source": "services/money/commerce/api-billing.ts:1436"
   },
   {
    "service": "commerce",

@@ -11,6 +11,7 @@ import {
   dictationProblem,
   onDeviceSpeech,
   onDeviceSpeechPacks,
+  speechLang,
   speechOptions,
   speechPlan,
   type DictationProblem,
@@ -25,7 +26,8 @@ import {
  * On-device recognition needs the language's pack (ACA-2435). Where the browser can check for it
  * (`SpeechRecognition.available`), the button hides when the device can't do the language, and a
  * press first fetches a missing pack (`install`, on the device too) with a "Downloading speech for
- * <language>…" state, then listens. A browser without that check keeps the plain path.
+ * <language>…" state, then says the language is ready; the next press listens. The language is a
+ * regional tag (`speechLang`). A browser without that check keeps the plain path.
  */
 
 interface Recognition {
@@ -77,6 +79,8 @@ export function DictationButton({
   const rec = useRef<Recognition | null>(null);
   const live = useRef(true);
   const language = t(LANGUAGE_KEY[assistantLocale(lang)]);
+  // Language packs are regional: "en-GB" from the browser's list, else "en-US" / "ar-AE" / "ru-RU".
+  const tag = speechLang(lang, typeof navigator === "undefined" ? [] : navigator.languages);
 
   useEffect(() => {
     live.current = true;
@@ -91,7 +95,7 @@ export function DictationButton({
     const packs = onDeviceSpeechPacks(window);
     if (!packs) return;
     let current = true;
-    packs.available(speechOptions(lang)).then(
+    packs.available(speechOptions(tag)).then(
       (answer) => {
         if (current) setHidden(speechPlan(answer, true) === "hide");
       },
@@ -100,7 +104,7 @@ export function DictationButton({
     return () => {
       current = false;
     };
-  }, [lang]);
+  }, [tag]);
 
   const tell = (problem: DictationProblem | null) => {
     if (problem) notify.danger(t(PROBLEM_KEY[problem], { language }));
@@ -111,7 +115,7 @@ export function DictationButton({
     const R = w.SpeechRecognition ?? w.webkitSpeechRecognition;
     if (!R) return;
     const r = new R();
-    r.lang = lang;
+    r.lang = tag;
     r.continuous = false;
     r.interimResults = false;
     r.processLocally = true;
@@ -144,7 +148,7 @@ export function DictationButton({
     if (phase === "downloading") return;
     const packs = onDeviceSpeechPacks(window);
     if (packs) {
-      const options = speechOptions(lang);
+      const options = speechOptions(tag);
       // A failed check keeps today's path (start, and the error says why).
       const answer = await packs.available(options).catch(() => undefined);
       if (!live.current) return;
@@ -163,10 +167,10 @@ export function DictationButton({
         );
         if (!live.current) return;
         setPhase("idle");
-        if (!ok) {
-          tell("failed");
-          return;
-        }
+        // Never listen by itself after a download: the person presses the microphone again.
+        if (ok) notify.success(t("console.assistant.dictation.ready", { language }));
+        else tell("failed");
+        return;
       }
     }
     listen();

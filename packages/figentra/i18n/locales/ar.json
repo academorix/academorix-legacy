@@ -423,6 +423,7 @@
   "console.assistant.dictation.failed": "تعذّر بدء الإملاء على هذا الجهاز",
   "console.assistant.dictation.blocked": "الميكروفون محظور لهذا الموقع",
   "console.assistant.dictation.downloading": "جارٍ تنزيل التعرّف على الكلام باللغة: {language}…",
+  "console.assistant.dictation.ready": "التعرّف على الكلام باللغة {language} جاهز. اضغط على الميكروفون للبدء.",
   "console.assistant.dictation.language": "الإملاء باللغة {language} غير متاح على هذا الجهاز",
   "console.assistant.dictation.noSpeech": "لم نسمع شيئًا",
   "console.assistant.lookingAt": "ينظر في",

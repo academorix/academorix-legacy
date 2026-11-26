@@ -87,6 +87,25 @@ export function onDeviceSpeechPacks(g: unknown): OnDeviceSpeechPacks | null {
   };
 }
 
+/** The regional tag each AI locale falls back to when the browser lists none for it. */
+export const SPEECH_TAG_FALLBACK: Readonly<Record<string, string>> = {
+  en: "en-US",
+  ar: "ar-AE",
+  ru: "ru-RU",
+};
+
+/**
+ * The regional tag dictation asks for (language packs are regional): the first of the browser's
+ * `navigator.languages` with a region for the AI locale ("en-GB"), else `SPEECH_TAG_FALLBACK`.
+ */
+export function speechLang(locale: string, languages: readonly unknown[] = []): string {
+  const base = locale.slice(0, 2).toLowerCase();
+  const hit = languages.find(
+    (l): l is string => typeof l === "string" && l.toLowerCase().startsWith(`${base}-`),
+  );
+  return hit ?? SPEECH_TAG_FALLBACK[base] ?? locale;
+}
+
 /** The options for one language, processed on the device. */
 export const speechOptions = (lang: string): OnDeviceSpeechOptions => ({
   langs: [lang],

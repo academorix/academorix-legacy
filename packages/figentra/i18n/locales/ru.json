@@ -425,6 +425,7 @@
   "console.assistant.dictation.failed": "Не удалось начать диктовку на этом устройстве",
   "console.assistant.dictation.blocked": "Микрофон заблокирован для этого сайта",
   "console.assistant.dictation.downloading": "Загружаем распознавание речи, язык: {language}…",
+  "console.assistant.dictation.ready": "Распознавание речи готово, язык: {language}. Нажмите на микрофон, чтобы начать.",
   "console.assistant.dictation.language": "Диктовка недоступна на этом устройстве для языка: {language}",
   "console.assistant.dictation.noSpeech": "Ничего не слышно",
   "console.assistant.lookingAt": "Смотрит на",

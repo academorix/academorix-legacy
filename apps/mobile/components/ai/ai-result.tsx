@@ -51,7 +51,8 @@ export function AiResult({ state, onRetry }: { state: AiRunState; onRetry: () =>
     return (
       <View accessibilityLiveRegion="polite" className="gap-2 py-1">
         <Text className="font-body text-sm text-foreground">{t(FAILURE_KEY[state.failure])}</Text>
-        {state.failure === "generic" || state.failure === "rate" || state.failure === "budget" ? (
+        {/* No retry for "budget": the same question would spend a credit and stop again. */}
+        {state.failure === "generic" || state.failure === "rate" ? (
           <Button
             size="sm"
             variant="secondary"

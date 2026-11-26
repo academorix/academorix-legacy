@@ -423,6 +423,7 @@
   "console.assistant.dictation.failed": "Dictation could not start on this device",
   "console.assistant.dictation.blocked": "Microphone is blocked for this site",
   "console.assistant.dictation.downloading": "Downloading speech for {language}…",
+  "console.assistant.dictation.ready": "Speech for {language} is ready. Press the microphone to start.",
   "console.assistant.dictation.language": "Dictation in {language} isn't available on this device",
   "console.assistant.dictation.noSpeech": "Didn't hear anything",
   "console.assistant.lookingAt": "Looking at",

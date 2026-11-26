@@ -140,12 +140,13 @@ async function turnBudget(
     em.execute<
       {
         step: number | string;
+        provider: string;
         input_tokens: number | string;
         output_tokens: number | string;
         cache_read_tokens: number | string;
       }[]
     >(
-      `SELECT step, input_tokens, output_tokens, cache_read_tokens
+      `SELECT step, provider, input_tokens, output_tokens, cache_read_tokens
          FROM ai_usage
         WHERE tenant_id = ? AND turn_id = ? AND user_id = ? AND step IS NOT NULL
         ORDER BY step`,
@@ -155,6 +156,7 @@ async function turnBudget(
   return turnBudgetOf(
     rows.map((r) => ({
       step: Number(r.step),
+      provider: String(r.provider),
       inputTokens: Number(r.input_tokens),
       outputTokens: Number(r.output_tokens),
       cacheReadTokens: Number(r.cache_read_tokens),

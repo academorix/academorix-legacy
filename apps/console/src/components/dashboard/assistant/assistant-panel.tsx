@@ -1200,7 +1200,8 @@ function Reply({
               : t("console.assistant.error.askAdmin")
             : null}
         </ChatMessage.Content>
-        {f === "generic" || f === "rate" || f === "budget" ? rerun : null}
+        {/* No retry for "budget": the same question would spend a credit and stop again. */}
+        {f === "generic" || f === "rate" ? rerun : null}
       </>
     );
   }

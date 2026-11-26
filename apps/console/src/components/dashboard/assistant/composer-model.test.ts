@@ -7,6 +7,7 @@ import {
   mentionHits,
   onDeviceSpeech,
   onDeviceSpeechPacks,
+  speechLang,
   speechOptions,
   speechPlan,
 } from "./composer-model.ts";
@@ -107,6 +108,21 @@ test("dictationProblem maps the recognition error codes", () => {
   assert.equal(dictationProblem("aborted"), null);
   for (const code of ["network", "audio-capture", "bad-grammar", undefined, 3])
     assert.equal(dictationProblem(code), "failed");
+});
+
+test("speechLang asks for a regional tag: the browser's first, else a fixed one", () => {
+  // The browser's own regional entry for the AI locale wins, in the browser's order.
+  assert.equal(speechLang("en", ["fr-FR", "en", "en-GB", "en-US"]), "en-GB");
+  assert.equal(speechLang("ar", ["ar-SA", "en-US"]), "ar-SA");
+  assert.equal(speechLang("ru", ["RU-ru"]), "RU-ru");
+  // A bare "en" or another language is not a regional tag for it: the fallback.
+  assert.equal(speechLang("en", ["en", "fr-FR"]), "en-US");
+  assert.equal(speechLang("ar", []), "ar-AE");
+  assert.equal(speechLang("ru"), "ru-RU");
+  // "es-…" never matches "en"; a non-string entry is skipped.
+  assert.equal(speechLang("en", [3, "enx-US", "es-ES"]), "en-US");
+  // A locale with no fallback keeps what it was given.
+  assert.equal(speechLang("xx", []), "xx");
 });
 
 test("onDeviceSpeechPacks turns a thrown check into a rejection", async () => {

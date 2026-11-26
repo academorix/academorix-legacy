@@ -5,11 +5,12 @@ import { looksLikeHowTo } from "./help-corpus-build";
  * academy's `ai.helpDocs` AND the operator's `ai.routing.smallModel` are on, the chat asks the
  * small tier one word — "help" (how to use the app), "records" (this academy's own data) or
  * "task" (write or draft something: a message, a plan, a summary) — before deciding whether the
- * public help goes with the question. Only "help" gets it: the help block is about 30 000 tokens
- * on every step, and a drafting request offered just two words was read as "help" (ACA-2435).
- * Anything else (routing off, an engine error, an unclear answer, a refusal) falls back to the
- * local `looksLikeHowTo` guess, so the answer never depends on the extra call. The question alone is sent: no records, no
- * tools, no history. Pure.
+ * public help goes with the question. "help" gets it, and so does a "task" that the local guess
+ * reads as a how-to: the help block is about 30 000 tokens on every step, and a drafting request
+ * offered just two words was read as "help" (ACA-2435). Anything else (routing off, an engine
+ * error, an unclear answer, a refusal) falls back to the local `looksLikeHowTo` guess, so the
+ * answer never depends on the extra call. The question alone is sent: no records, no tools, no
+ * history. Pure.
  */
 
 export const CLASSIFY_CAPABILITY = "assistant.classify";
@@ -33,7 +34,11 @@ export function parseQuestionKind(text: unknown): QuestionKind | null {
 export const classifyWithModel = (o: { helpOn: boolean; routingOn: boolean }): boolean =>
   o.helpOn && o.routingOn;
 
-/** The decision: the model's word when it gave one, else the local guess. */
+/**
+ * The decision: the model's word when it gave one, else the local guess. A "task" that reads as
+ * a how-to ("how do I write a message to parents?") keeps the help: the local guess wins there.
+ */
 export function helpByKind(question: string, kind: QuestionKind | null): boolean {
-  return kind === null ? looksLikeHowTo(question) : kind === "help";
+  if (kind === null || kind === "task") return looksLikeHowTo(question);
+  return kind === "help";
 }

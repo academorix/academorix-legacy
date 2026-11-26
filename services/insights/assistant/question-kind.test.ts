@@ -29,6 +29,9 @@ describe("question kind", () => {
   it("sends no help block with a drafting request (ACA-2435)", () => {
     expect(helpByKind("Draft a welcome message", "task")).toBe(false);
     expect(helpByKind("Draft a welcome message", null)).toBe(false);
+    // A how-to the model called a task still gets the help.
+    expect(helpByKind("How do I write a message to all parents?", "task")).toBe(true);
+    expect(helpByKind("Help me set up a welcome message", "task")).toBe(true);
     expect(CLASSIFY_SYSTEM).toMatch(/"task" if it asks you to write or draft something/);
   });
 });

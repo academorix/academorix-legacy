@@ -92,6 +92,25 @@ export const operatorRosterFixture: Res<support.ServiceClient, "operatorRoster">
   ],
 };
 
+/** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests) */
+export const operatorTenantRequestsFixture: Res<support.ServiceClient, "operatorTenantRequests"> = {
+  entries: [
+    {
+      id: "id",
+      at: "at",
+      endedAt: null,
+      method: "method",
+      service: "service",
+      route: "route",
+      outcome: null,
+      redacted: false,
+      sessionId: "sessionId",
+      grantId: "grantId",
+    },
+  ],
+  nextCursor: null,
+};
+
 /** `GET /support/operator/tickets/:id` (support.operatorTicket) */
 export const operatorTicketFixture: Res<support.ServiceClient, "operatorTicket"> = {
   ticket: {
@@ -196,6 +215,7 @@ export const opsConsoleFixtures = {
   "support.operatorResolveTicket": { method: "PUT", path: "/support/operator/tickets/:id/resolve", response: operatorResolveTicketFixture },
   "support.operatorRetryDeadLetter": { method: "POST", path: "/support/operator/jobs/dead-letters/:id/retry", response: operatorRetryDeadLetterFixture },
   "support.operatorRoster": { method: "GET", path: "/support/operator/roster", response: operatorRosterFixture },
+  "support.operatorTenantRequests": { method: "GET", path: "/support/operator/tenants/:id/requests", response: operatorTenantRequestsFixture },
   "support.operatorTicket": { method: "GET", path: "/support/operator/tickets/:id", response: operatorTicketFixture },
   "support.operatorTickets": { method: "GET", path: "/support/operator/tickets", response: operatorTicketsFixture },
   "support.operatorTrail": { method: "GET", path: "/support/operator/trail", response: operatorTrailFixture },

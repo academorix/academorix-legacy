@@ -398,6 +398,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_grant_hours_rule",
   "support_grant_not_found",
   "support_invalid_cursor",
+  "support_invalid_tenant",
   "support_keep_banner_under_280_characters",
   "support_message_must_be_characters",
   "support_not_available_under_support_access",

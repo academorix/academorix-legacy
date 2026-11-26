@@ -177,10 +177,6 @@ jobs:
           scope=(); [ "$AFFECTED" = true ] && scope=(--affected)
           pnpm turbo run test --concurrency="$c" --filter='!@academorix/backend' "${scope[@]}"
 
-
-  # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
-  # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
-  # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
   hosted-production-path:
     # ACA-2115 part 1b: production deploys run on GitHub-hosted runners only (ci/scripts/prod-jobs-hosted.mjs).
     # On a pull request that changes the CI setup, prove that a hosted runner still installs the Pro packages
@@ -213,6 +209,9 @@ jobs:
           pnpm turbo run build --filter=@academorix/console
           pnpm --filter @academorix/mobile typecheck
 
+  # ACA-1990: jobs on the self-hosted label land on either runner host, and only box 2 has the GitHub
+  # CLI. Proof on whichever host this lands on, with NO gh reachable: the deploys' wait for "verify"
+  # reads a real commit's check run, and the gh installer fetches, checks and runs its pinned release.
   runner-tools:
     name: runner tools without gh
     runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}

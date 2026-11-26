@@ -1,6 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { foundingOffer, offerGrantRefusal, type OfferGrantRefusal } from "@academorix/domain";
+import {
+  isFoundingOfferKey,
+  offerGrantRefusal,
+  type FoundingOfferKey,
+  type OfferGrantRefusal,
+} from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { uuidv7 } from "@academorix/db";
 import { api } from "encore.dev/api";
@@ -8,16 +13,15 @@ import { api } from "encore.dev/api";
 import { identity } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
-import { billingCatalogue } from "./billing-catalogue";
 import { db } from "./db";
 import {
   assertGrantable,
-  offerNow,
   offersHeld,
   recordGrant,
   releaseOrphanGrant,
   withOfferLock,
 } from "./founding-grants";
+import { foundingTerms } from "./founding-terms";
 
 /*
  * Operator-issued academy invites. Sign-up is open in every environment (owner decision, 23 Nov,
@@ -43,19 +47,18 @@ export const INVITE_REFUSED_MESSAGE =
  * used, revoked, expired or someone else's code: nothing says which. Answers the invite id and the
  * founding offer it carries (L13), null when none or no longer in the catalogue.
  *
- * L13 review (finding 2): an offer invite becomes a grant in the same locked transaction, so the cap
- * counts it throughout. Past the offer's deadline (or, after an operator change, over its cap) the
- * academy is still founded, at list price: `offer` is null and `offerRefused` says why, for the
- * founding audit. The founder is never blocked by the offer.
+ * L13 review (finding 2): an offer invite becomes a grant in the same locked transaction, so the
+ * places count it throughout. Over the places (after an operator lowered the setting) the academy is
+ * still founded, at list price: `offer` is null and `offerRefused` says why, for the founding audit.
+ * The founder is never blocked by the offer. There is no closing date (ACA-2135).
  */
 export async function redeemAcademyInvite(
   code: string | undefined,
   userId: string,
   email: string,
-  now: Date = offerNow(),
 ): Promise<{
   id: string;
-  offer: string | null;
+  offer: FoundingOfferKey | null;
   offerRefused: { key: string; reason: OfferGrantRefusal } | null;
 }> {
   if (!code || typeof code !== "string" || !CODE_SHAPE.test(code.trim()))
@@ -65,8 +68,7 @@ export async function redeemAcademyInvite(
     SELECT offer FROM academy_invites WHERE code_hash = ${hash}`;
   const key = peek?.offer ?? null;
   const addr = normalizeEmail(email);
-  const offers = (await billingCatalogue(now)).foundingOffers;
-  if (!key || !foundingOffer(key, offers)) {
+  if (!key || !isFoundingOfferKey(key)) {
     const row = await db.queryRow<{ id: string; offer: string | null }>`
       UPDATE academy_invites SET redeemed_at = now(), redeemed_by = ${userId}
       WHERE code_hash = ${hash}
@@ -87,7 +89,7 @@ export async function redeemAcademyInvite(
     if (!row)
       throw coded.failedPrecondition("tenancy_invite_refused_message", INVITE_REFUSED_MESSAGE);
     // This invite was counted while open; now it is redeemed, so it is not double counted.
-    const refusal = offerGrantRefusal(key, await offersHeld(tx, key), now, offers);
+    const refusal = offerGrantRefusal(key, await offersHeld(tx, key), await foundingTerms());
     if (refusal) return { id: row.id, offer: null, offerRefused: { key, reason: refusal } };
     await recordGrant(tx, { key, by: userId, inviteId: row.id });
     return { id: row.id, offer: key, offerRefused: null };
@@ -162,7 +164,7 @@ interface IssueRequest {
   email?: string | null;
   note?: string;
   ttlDays?: number;
-  /** A founding offer key (`@academorix/domain` FOUNDING_OFFERS), or null / absent for none. */
+  /** The founding offer key (`@academorix/domain` FOUNDING_OFFER_KEY), or null / absent for none. */
   offer?: string | null;
 }
 
@@ -183,7 +185,7 @@ export const opsIssueAcademyInvite = api(
           "keep the note under 200 characters",
         );
       const offer = req.offer ?? null;
-      if (offer !== null && !foundingOffer(offer, (await billingCatalogue()).foundingOffers))
+      if (offer !== null && !isFoundingOfferKey(offer))
         throw coded.invalidArgument("tenancy_unknown_founding_offer", "unknown founding offer");
       const days = req.ttlDays ?? INVITE_TTL_DAYS_DEFAULT;
       if (!Number.isInteger(days) || days < 1 || days > INVITE_TTL_DAYS_MAX)
@@ -191,9 +193,10 @@ export const opsIssueAcademyInvite = api(
           "tenancy_expiry_is_1_to_days",
           `expiry is 1 to ${INVITE_TTL_DAYS_MAX} days`,
         );
-      // L13 review: refuse a full or closed offer before anything is created (the founder's
+      // L13 review: refuse when the places are used up before anything is created (the founder's
       // account below); the authoritative check runs again under the lock with the insert.
-      if (offer) await withOfferLock(offer, (tx) => assertGrantable(tx, offer, offerNow()));
+      const terms = offer ? await foundingTerms() : null;
+      if (offer && terms) await withOfferLock(offer, (tx) => assertGrantable(tx, offer, terms));
       // Invite-only sign-up: an invited founder has no other way to get an account, so one is
       // created for the bound address (passwordless, unverified, no email of its own: they sign
       // in with a magic link, which verifies it). An existing account is reused silently.
@@ -210,25 +213,25 @@ export const opsIssueAcademyInvite = api(
         });
       }
       const code = randomBytes(24).toString("base64url");
-      // An offer invite keeps its normal expiry (L13 re-review): a founder who redeems it after the
-      // offer's deadline is founded at list price with the reason audited, never refused.
+      // An offer invite keeps its normal expiry (L13 re-review).
       const expires = new Date(Date.now() + days * 86_400_000);
       const id = uuidv7();
       const codeHash = hashCode(code);
-      // L13 review (finding 2): an offer invite takes a place under the cap at once, checked and
-      // written under the offer's lock; past the deadline or at the cap it is refused in words.
+      // L13 review (finding 2): an offer invite takes a place at once, checked and written under
+      // the offer's lock; with the places used up it is refused in words (ACA-2135).
       // L13 confirming read: an invite's audit names the offer key only, never an amount: the
       // academy's market (book and currency) is unknown until it is founded. The founding audit
       // (signup.ts) and the operator's set (support) record the amount for the market.
-      const row = offer
-        ? await withOfferLock(offer, async (tx) => {
-            await assertGrantable(tx, offer, offerNow());
-            return tx.queryRow<InviteRow>`
+      const row =
+        offer && terms
+          ? await withOfferLock(offer, async (tx) => {
+              await assertGrantable(tx, offer, terms);
+              return tx.queryRow<InviteRow>`
               INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
               VALUES (${id}, ${codeHash}, ${email}, ${note}, ${offer}, ${req.operatorId}, ${expires})
               RETURNING id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at`;
-          })
-        : await db.queryRow<InviteRow>`
+            })
+          : await db.queryRow<InviteRow>`
             INSERT INTO academy_invites (id, code_hash, email, note, offer, created_by, expires_at)
             VALUES (${id}, ${codeHash}, ${email}, ${note}, null, ${req.operatorId}, ${expires})
             RETURNING id, email, note, offer, created_by, created_at, expires_at, redeemed_at, revoked_at`;

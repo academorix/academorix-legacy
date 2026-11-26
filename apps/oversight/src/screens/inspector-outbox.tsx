@@ -7,6 +7,7 @@ import { Loading } from "@/components/kit";
 import { StatusChip } from "@/components/kit-console/status-chip";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { OverlayConfirm } from "@/components/overlay";
+import { SharedDeviceNotice } from "@/components/shared-device-notice";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useInspectorHomeView, useOutbox, useOutboxActions } from "@/lib/inspector-outbox";
@@ -244,6 +245,8 @@ export function OutboxView() {
           )}
         </div>
       ) : null}
+
+      <SharedDeviceNotice enabled />
 
       {empty ? (
         <EmptyState

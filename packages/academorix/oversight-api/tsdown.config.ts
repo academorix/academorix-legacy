@@ -9,6 +9,7 @@ export default defineConfig({
     "src/fixture/index.ts",
     "src/fixture/demo-proofs.ts",
     "src/approvals/index.ts",
+    "src/device-vault/index.ts",
     "src/privacy/index.ts",
     "src/checklist/index.ts",
     "src/http/index.ts",

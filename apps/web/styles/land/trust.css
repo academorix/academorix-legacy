@@ -593,7 +593,7 @@
   /* ── /security, /trust/data-residency and the grouped provider table ─────────────────────────── */
   /* a section is the target of in-page links: room for the header and the 56px product bar */
   .tr-anchor {
-    scroll-margin-top: calc(var(--ld-header-h) + 56px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 56px);
   }
   .tr-row,
   .tr-split {
@@ -1589,7 +1589,7 @@
     }
     .tr-pr-head {
       position: sticky;
-      top: calc(var(--ld-header-h) + 32px);
+      top: calc(var(--ld-stack-h) + 32px);
       align-self: start;
     }
   }

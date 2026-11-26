@@ -85,9 +85,12 @@
 
 /* a frame is never drawn larger than its design size times the site's reference scale (LiveShot writes the
    design width as --ld-view-w): text inside a frame is the same size on every page, and a narrow screen in a
-   wide slot stays centred instead of growing. A zoom on purpose (a phone crop, a lift) is exempt. */
+   wide slot stays centred instead of growing. A zoom on purpose (a phone crop, a lift) is exempt.
+   The reference scale is the one the module pages' regular slots already draw at (a 384 px board card in
+   a 416 px slot, 13 / 12): at 1.25 a card in a wider slot still read about a fifth larger than its
+   neighbours, and on Safari the owner asked "why too big?" (26 Nov, enrolment "Leads and trials"). */
 :root {
-  --ld-frame-ref-scale: 1.25;
+  --ld-frame-ref-scale: 1.0834;
 }
 [data-ld-frame] {
   max-inline-size: calc(var(--ld-view-w, 100000px) * var(--ld-frame-ref-scale));

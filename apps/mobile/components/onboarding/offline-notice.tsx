@@ -24,7 +24,6 @@ export function OfflineNotice({
       tone="warning"
       icon={CloudOff}
       title={title}
-      radius="lg"
       role="alert"
       liveRegion="polite"
       testID={testID}

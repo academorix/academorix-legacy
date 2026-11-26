@@ -226,7 +226,7 @@ async function credentialState(
 }
 
 export interface SignupAvailabilityResponse {
-  /** false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes). */
+  /** false: sign-up is by invitation only (the Ops setting `signup.inviteOnly` is on). */
   open: boolean;
   /**
    * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
@@ -239,7 +239,7 @@ export const signupAvailability = api(
   // Public on purpose: the sign-up screens show the invite-only message when closed (staging and production).
   { expose: true, auth: false, method: "GET", path: "/signup/availability" },
   async (): Promise<SignupAvailabilityResponse> => ({
-    open: signupAllowed(),
+    open: await signupAllowed(),
     captcha: (await turnstilePolicy({ whenUnknown: "default" })).enforce,
   }),
 );
@@ -322,10 +322,10 @@ export const registerAccount = api(
         );
       const callbackURL = await checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
-      // Closed (invite-only: staging and production): the same refusal for every
+      // Closed (invite-only: the Ops setting `signup.inviteOnly`, ACA-2135): the same refusal for every
       // address (known or not), so it leaks nothing. Invited people already have an account
       // (created by the invite) and sign in with a link, open or closed.
-      if (!signupAllowed())
+      if (!(await signupAllowed()))
         throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
       // Cloudflare Turnstile (ACA-2430): asked of every caller while enforcement is on (the native
       // apps never call this endpoint), before anything is looked up or created.

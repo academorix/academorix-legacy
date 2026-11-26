@@ -1,9 +1,9 @@
 import { useAssistantAvailability, useSavedGuides } from "@academorix/api/react";
 import { Button, ListGroup } from "heroui-native";
-import { Text } from "react-native";
 
 import { assistantGuideSteps, playGuide } from "@/components/guides/guide-host";
 import { GuideTarget } from "@/components/guides/guide-target";
+import { Empty } from "@/components/ui/empty";
 import { AiMark } from "@/components/ui/ai-mark";
 import { NavRow } from "@/components/ui/nav-row";
 import { Screen } from "@/components/ui/screen";
@@ -44,7 +44,10 @@ export default function Tours() {
     ]);
 
   return (
-    <Screen contentClassName="gap-4">
+    <Screen
+      contentClassName="gap-4"
+      onRefresh={() => Promise.all([availability.refetch(), guidesOn ? saved.refetch() : null])}
+    >
       <Button
         accessibilityLabel={t("mobile.guides.start")}
         size="sm"
@@ -87,7 +90,7 @@ export default function Tours() {
             })}
           </ListGroup>
         ) : (
-          <Text className="px-1 font-body text-sm text-muted">{t("mobile.tours.empty")}</Text>
+          <Empty compact pictogram="next" title={t("mobile.tours.empty")} />
         )}
       </GuideTarget>
       {guidesOn && saved.data?.guides.length ? (

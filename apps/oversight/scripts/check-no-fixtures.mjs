@@ -28,13 +28,10 @@ import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { FIXTURE_ONLY, mockFlags, productionFindings } from "./dist-rules.mjs";
+import { lineFindings } from "./import-rules.mjs";
 import { demoOnlyPhrases } from "./mode-catalogue.mjs";
 
 const app = join(dirname(fileURLToPath(import.meta.url)), "..");
-const ALLOWED = new Set(["src/lib/backend.ts"]);
-const ADAPTER =
-  /from\s+["']@academorix\/oversight-api\/(fixture|http)["']|import\(\s*["']@academorix\/oversight-api\/(fixture|http)["']\s*\)/;
-const DEEP = /["'`][^"'`]*oversight-api\/src\//;
 /*
  * The demo-grade device proofs (a signature anyone can write, a keyless handshake code): the package's
  * `demo-proofs` entry may be imported only by `src/demo/device-proofs.ts`, and that file only by `src/main.tsx`,
@@ -60,8 +57,6 @@ const DEMO_HOOK =
   /\b(useDemo|useAcademyViewers|useStartSignIn|useStartEmailSignIn|useRedeemBetaCode|useAskForAccess)\b\s*\(/;
 /** The two files that may name a demo file, and only to load it behind `isDemo`. */
 const DEMO_LOADERS = new Set(["src/app.tsx", "src/components/app-shell.tsx"]);
-const NETWORK =
-  /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bnew\s+EventSource\b|\bsendBeacon\s*\(/;
 
 function files(dir, match = /\.(ts|tsx)$/) {
   const out = [];
@@ -174,10 +169,7 @@ for (const file of files(join(app, "src"))) {
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((line, i) => {
     const at = `${rel}:${i + 1}`;
-    if (ADAPTER.test(line) && !ALLOWED.has(rel))
-      findings.push(
-        `${at}: imports an adapter; only src/lib/backend.ts may. Use the hooks of @academorix/oversight-api/react.`,
-      );
+    for (const f of lineFindings(rel, line)) findings.push(`${at}: ${f}`);
     if (!DEMO_FILE.test(rel) && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
       if (DEMO_HOOK.test(line))
         findings.push(
@@ -203,10 +195,6 @@ for (const file of files(join(app, "src"))) {
           `${at}: names the demo's device proofs; only src/main.tsx loads them, by import(), behind isDemo.`,
         );
     }
-    if (DEEP.test(line))
-      findings.push(`${at}: deep import into the package's src/; import it by its exports.`);
-    if (NETWORK.test(line) && !/^\s*(\/\/|\*|\/\*)/.test(line))
-      findings.push(`${at}: calls the network; a screen reads and writes through the hooks only.`);
   });
 }
 if (findings.length) {

@@ -21,6 +21,10 @@
 - The package has no runtime logic beyond the typed exports (`pictograms.ts`, `illustrations.ts`, `ai-mark.ts`, `avatars.ts`, `avatar-parts.ts`, `avatar-overlays.ts`,
   `card-frames.ts`, and so on). Keep it that way; a new rule belongs in the consuming package.
 - Never import from `services/` or `apps/`.
+- Key green is the mark token (`--mark`: volt-700 on light, volt on dark), never a new colour. A
+  place that cannot read `var(--mark)` (boot splash, e-mail, OG image, native config) hard-codes
+  `KEY_GREEN` from `key-green.ts` and is listed in `KEY_GREEN_COPIES`; `key-green.test.mjs` fails
+  when a copy drifts from the tokens (ACA-1289).
 
 ## PII
 

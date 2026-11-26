@@ -27,11 +27,8 @@
       /* The saved language's lang/dir before first paint (the i18n provider keeps them in sync). */
       try {
         var l = localStorage.getItem("academorix.ops.locale");
-        if (l === "ar") {
-          document.documentElement.dir = "rtl";
-          document.documentElement.lang = "ar";
-        }
-        if (l === "ru") document.documentElement.lang = "ru";
+        if (l === "ar" || l === "ur" || l === "fa") document.documentElement.dir = "rtl";
+        if (l && /^(?:[a-z]{2,3}|zh-Hans|pt-BR)$/.test(l)) document.documentElement.lang = l;
       } catch (e) {}
     </script>
     <!-- The one loading screen (W1): SPLASH_CSS and splashHtml() from @academorix/brand/splash,

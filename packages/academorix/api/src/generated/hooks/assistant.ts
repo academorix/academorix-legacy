@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -19,16 +19,16 @@ export const useAiSettings = (enabled = true) =>
   useEndpointQuery(E.aiSettings, {}, (api) => api.aiSettings(), { enabled, staleTime: 60000 });
 
 /** `POST /ai/settings/check` (ai.checkAiProvider); the idempotency key is added here. Refreshes: assistant. */
-export const useCheckAiProviderMutation = () =>
-  useEndpointMutation(E.checkAiProvider, (api, input: In<"checkAiProvider">) => api.checkAiProvider(input));
+export const useCheckAiProviderMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.checkAiProvider, (api, input: In<"checkAiProvider">) => api.checkAiProvider(input), options);
 
 /** `PUT /ai/settings` (ai.updateAiSettings); the idempotency key is added here. Refreshes: assistant. */
-export const useUpdateAiSettingsMutation = () =>
-  useEndpointMutation(E.updateAiSettings, (api, input: In<"updateAiSettings">) => api.updateAiSettings(input));
+export const useUpdateAiSettingsMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateAiSettings, (api, input: In<"updateAiSettings">) => api.updateAiSettings(input), options);
 
 /** `POST /assistant/run` (assistant.assistantRun); the idempotency key is added here. Refreshes: assistant. */
-export const useAssistantRunMutation = () =>
-  useEndpointMutation(E.assistantRun, (api, input: In<"assistantRun">) => api.assistantRun(input));
+export const useAssistantRunMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.assistantRun, (api, input: In<"assistantRun">) => api.assistantRun(input), options);
 
 /** `GET /assistant/jobs` (assistant.myAssistantJobs). */
 export const useMyAssistantJobs = () =>

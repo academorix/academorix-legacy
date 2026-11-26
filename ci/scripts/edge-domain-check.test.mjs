@@ -276,7 +276,8 @@ test("live: the zone's Custom Domains and routes are read page by page and judge
   assert.deepEqual(clean, { errors: [], pending: [] });
   const bad = checkLive("staging", {
     customDomains: [],
-    routes: [{ pattern: "*.sites-staging.academorix.com/*", script: "academorix-sites-staging" }],
+    // ACA-2171: the owned staging sites pattern is the single-level one.
+    routes: [{ pattern: "*-sites-staging.academorix.com/*", script: "academorix-sites-staging" }],
   });
   assert.equal(bad.errors.length, 1);
 });

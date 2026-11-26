@@ -55,7 +55,7 @@ export function DemoDoneIntro({
     <div
       ref={ref}
       aria-labelledby={headingId}
-      className="flex min-w-0 scroll-mt-[calc(var(--ld-header-h,72px)+24px)] flex-col items-start gap-6 focus:outline-none min-[1000px]:pt-6"
+      className="flex min-w-0 scroll-mt-[calc(var(--ld-stack-h,72px)+24px)] flex-col items-start gap-6 focus:outline-none min-[1000px]:pt-6"
       role="status"
       tabIndex={-1}
     >

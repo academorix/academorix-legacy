@@ -53,6 +53,7 @@ import {
 } from "./core";
 import {
   AccessRow,
+  AthleteRow,
   AuthorisationRow,
   BroadcastRow,
   CodeRow,
@@ -1032,9 +1033,29 @@ export const acknowledgeEmergency = api(
           throw coded.failedPrecondition("safety_failed_precondition", (e as Error).message);
         }
         const ack = next.recipients[0]!.ack!;
+        const before = r.ackAt ? (r.ackStatus ?? null) : null;
         r.ackAt = new Date(ack.at);
         r.ackStatus = ack.status;
         r.ackNote = ack.note;
+        // The person's own answer is a fact on the alert and on each child's timeline (ACA-2369):
+        // one `emergency.acknowledged` per child they answered for (the status words only, never
+        // the note), and only when the answer changed (the same answer again keeps the first).
+        if (before !== ack.status) {
+          const kids = r.athleteIds.length
+            ? await em.find(AthleteRow, { id: { $in: r.athleteIds as never[] } })
+            : [];
+          const targets = kids.length
+            ? kids.map((k) => ({ athleteId: k.id as string | null, scopePath: k.scopePath }))
+            : [{ athleteId: null, scopePath: a.grantedPaths[0] ?? "" }];
+          for (const t of targets)
+            await recordAudit(a, a.tenantID, {
+              action: "emergency.acknowledged",
+              scopePath: t.scopePath,
+              target: { type: "emergency", id: b.id, label: b.title, athleteId: t.athleteId },
+              changes: [{ field: "ackStatus", before, after: ack.status, class: "internal" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+        }
         return alertView(em, b, a.userID);
       });
     }),

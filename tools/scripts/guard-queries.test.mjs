@@ -1,6 +1,6 @@
 // node tools/scripts/guard-queries.test.mjs  (pnpm queries:test)
 import assert from "node:assert/strict";
-import { directQueries, isEndpointFile } from "./guard-queries.mjs";
+import { directQueries, isEndpointFile, MIN_COVERED_FILES } from "./guard-queries.mjs";
 
 // A planted direct query fails, wherever it sits.
 assert.deepEqual(
@@ -38,7 +38,18 @@ assert.deepEqual(directQueries(`// never use orm.em here\n * orm.em is global`),
 assert.equal(isEndpointFile("care/documents/api.ts"), true);
 assert.equal(isEndpointFile("coaching/development/api-goals.ts"), true);
 assert.equal(isEndpointFile("care/documents/api.test.ts"), false);
+// After the unit-standard move an endpoint lives in <verb>-<noun>.action.ts or <noun>.query.ts.
+assert.equal(isEndpointFile("care/documents/src/modules/forms/actions/sign-form.action.ts"), true);
+assert.equal(isEndpointFile("care/documents/src/modules/forms/queries/list-forms.query.ts"), true);
+assert.equal(
+  isEndpointFile("care/documents/src/modules/forms/actions/__tests__/sign-form.action.test.ts"),
+  false,
+);
+assert.equal(isEndpointFile("care/documents/src/modules/forms/models/form.model.ts"), false);
 assert.equal(isEndpointFile("care/documents/internal.ts"), false);
 assert.equal(isEndpointFile("platform/identity/api-keys.ts"), true);
 
 console.log("guard-queries self-test passed");
+
+// The floor is the coverage of 17 Nov 2026: a smaller one would let a rename switch the guard off.
+assert.equal(MIN_COVERED_FILES, 63);

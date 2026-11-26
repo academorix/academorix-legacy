@@ -12,7 +12,7 @@ import {
   useSessionEndReason,
   useSignInContext,
 } from "@academorix/oversight-api/react";
-import { RouterProvider as AriaRouter, Toast } from "@heroui/react";
+import { RouterProvider as AriaRouter } from "@heroui/react";
 import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -51,6 +51,7 @@ import { OversightI18n } from "./lib/i18n";
 import { isDemo } from "./lib/mode";
 import { MUTATION_NETWORK_MODE, QUERY_NETWORK_MODE } from "./lib/network";
 import { homeFor, NAV_ITEMS } from "./lib/nav";
+import { NotifyRegion } from "./lib/notify";
 import { useSessionContext } from "./lib/session";
 import { NotAvailableScreen } from "./screens/not-available";
 import { InvitationScreen } from "./screens/invitation";
@@ -997,7 +998,7 @@ export function App({ api }: { api: OversightApi }) {
           <FailureHost />
           <UpdateHost router={router} />
           <SessionEndingNotice />
-          <Toast.Provider placement="bottom" />
+          <NotifyRegion />
         </Host>
       </OversightApiProvider>
     </QueryClientProvider>

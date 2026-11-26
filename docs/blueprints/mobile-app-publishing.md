@@ -663,7 +663,7 @@ E2E; never the shared dev simulator.
 
 ### 7.3 Device QA matrix
 
-Template `docs/standards/device-checklist.md` (copy per release into `docs/releases/`, sign each row, never
+Template `docs/standards/device-checklist.md` (copy per release into `docs/release/`, sign each row, never
 record a password):
 
 | Row | Check |

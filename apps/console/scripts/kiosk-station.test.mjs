@@ -204,7 +204,7 @@ test("H3: the station's search is the station-only lookup, not the reception sea
 test("M2: the station reads counts and ids, never the reception board with its names", () => {
   const station = source(`${dir}kiosk-station.tsx`);
   assert.match(station, /useStationBoard\(\)/);
-  assert.match(station, /useStationCheckIn\(\)/);
+  assert.match(station, /useStationCheckIn\(\{ networkMode: "always" \}\)/);
   assert.doesNotMatch(
     station,
     /useReceptionBoard|useDeskCheckIn|useDeskBranch|useActiveScope|\.arrivals|pickupList|photoUrl/,
@@ -295,7 +295,7 @@ test("desktop: the app offers no check-in station entry (browser-only for launch
   const reception = source("src/components/dashboard/front-desk/reception-view.tsx");
   assert.match(
     reception,
-    /\{!isDesktop\(\) \? \(\s*<Button[\s\S]*?console\.kiosk\.reception\.open/,
+    /\{(?:allowed\.desk && )?!isDesktop\(\) \? \(\s*<Button[\s\S]*?console\.kiosk\.reception\.open/,
   );
   const model = source("src/lib/apps-page-model.ts");
   assert.match(
@@ -351,7 +351,7 @@ test("N9: the station empties the query cache on mount, and a pickup / check-in 
   const hooks = source("../../packages/academorix/api/src/react/front-desk.tsx");
   assert.match(
     hooks,
-    /useDeskVerifyPickup = \(\) => useDeskWrite\("deskVerifyPickup", \["safety"\], 0\)/,
+    /useDeskVerifyPickup = \(\) =>\s+useDeskWrite\("deskVerifyPickup", \["safety"\], 0, \{ networkMode: "always" \}\)/,
   );
   assert.match(hooks, /\.\.\.\(gcTime !== undefined \? \{ gcTime \} : \{\}\)/);
 });
@@ -588,4 +588,26 @@ test("S5: the hold matches by session user where no member is loaded, and waits 
     source("src/routes/auth-status.tsx"),
     /if \(!mounted\.current\) return;\s*window\.location\.replace/,
   );
+});
+
+// --- ACA-722 -------------------------------------------------------------------------------------
+
+test("ACA-722: the desk's check-in and visitor writes are tried at once, never paused offline", () => {
+  const always = '({ networkMode: "always" })';
+  const sites = {
+    "src/components/dashboard/front-desk/reception-view.tsx": ["useDeskCheckIn"],
+    "src/components/dashboard/front-desk/visitors-view.tsx": [
+      "useCheckOutVisitor",
+      "useAssignVisitorEscort",
+      "useCheckInVisitor",
+    ],
+    [`${dir}kiosk-station.tsx`]: ["useStationCheckIn"],
+  };
+  for (const [file, hooks] of Object.entries(sites)) {
+    const s = source(file);
+    for (const hook of hooks) {
+      assert.ok(s.includes(`${hook}${always}`), `${file}: ${hook}`);
+      assert.ok(!s.includes(`${hook}()`), `${file}: ${hook}() left`);
+    }
+  }
 });

@@ -36,7 +36,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
 | ACADEMIES (registration applications, compare and the score guide are in this domain) | 18 | 5 |
-| INSPECTIONS (the field app and the corrective actions are in this domain) | 64 | 37 |
+| INSPECTIONS (the field app and the corrective actions are in this domain) | 65 | 37 |
 | CASES (appeals and the ladder are in this domain) | 13 | 7 |
 | SAFEGUARDING (the referral hand-off is in this domain) | 5 | 2 |
 | REPORTS (schedules, runs and deliveries are in this domain) | 13 | 7 |
@@ -58,7 +58,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **356** | **186** |
+| **All** | **357** | **186** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -500,6 +500,7 @@ CcCorrective. Contract `src/contracts/field.ts` (`FieldApi`), same switch as INS
 | `getInspectionRoute({ date, scope?, inspectorId? })` | `GET /oversight/inspections/routes` | A, B | `inspections` section | no | 200; session official; query `date`, `scope`, `inspectorId` | a day's visits as each inspector's route: stops in the order of the day (the visit row, started / ended, checklist `{ items, fromRecords }`, `placeApproximate` when the academy sent an address and no pin: the stop is then the area's centre, `moved`, `legBefore { minutes, via, from?, to? }`, `lock { state, presenceLock, amended? }`: not today, locked until the place is confirmed, ready, started, paused, closed or reassigned, and how many amendments after the close), `sentToPhoneAt?`, `canSendToPhone`; `travelAsOf` for today, `null` otherwise. Stops are branches, never homes. An unannounced visit still to come follows the calendar's rule |
 | `sendRouteToPhone({ date, inspectorId })` | `POST /oversight/inspections/routes/send` | B | `can.planInspections` | yes | 200; session official; body `date`, `inspectorId`; `X-Oversight-Request`, `Idempotency-Key` | `not_found` for an inspector with no visit in reach that day. Audited |
 | `getInspectorHome()` | `GET /oversight/inspector/home` | B | `can.conductInspections` | no | 200; session official | the caller's own day: today's stops, the next visits, what was sent today, the findings recorded today |
+| `getInspectorDeviceKey()` | `GET /oversight/inspector/device/key` | B | `can.conductInspections` | no | 200; session official | the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out |
 | `getVisitChecklist({ inspectionId })` | `GET /oversight/inspections/:inspectionId/checklist` | B | `inspections` section, visit in reach | no | 200; session official | the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recordedBeforeEvidenceRule` on an older answer kept as it was before the evidence and reason rules, `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one |
 | `startVisit({ inspectionId, stampId? })` | `POST /oversight/inspections/:inspectionId/start` | B | `can.conductInspections`, the visit's own inspector | yes | 200; session official; body `stampId`; `X-Oversight-Request`, `Idempotency-Key` | records the arrival; the academy sees it at once. `failed_precondition`: `not_today`, `already_started`. With the presence lock on, a start needs the start stamp (`stampId`) with `startAllowed`: `failed_precondition` `place_not_confirmed` |
 | `answerChecklistItem({ inspectionId, itemId, answer, note?, photos?, photoFileIds? })` | `PUT /oversight/inspections/:inspectionId/checklist/:itemId` | B | the visit's own inspector | yes | 200; session official; body `answer`, `note`, `photos`, `photoFileIds`; `X-Oversight-Request`, `Idempotency-Key` | `met`, `not_met`, `not_seen`, `not_applicable`. `photos` (names with no file) and `photoFileIds` (uploaded, `clean`) are the item's photos after this answer and replace its list; leave both out to keep them. A file the scan refused is `invalid_argument` (`photo_refused`) at `photoFileIds`, one still being scanned `failed_precondition` `scan_pending`. `failed_precondition`: `not_started`, `visit_closed`. An answer other than `not_met` drops the item's finding |
@@ -530,6 +531,28 @@ Details the server must honour:
   cancelled or reassigned meanwhile is `failed_precondition` (`visit_closed`) or `not_found`: the app
   keeps it and says "Not sent". The arrival and the close are stamped on receipt (no `capturedAt` yet:
   a gap listed in the app's hand-over).
+- **The outbox is encrypted at rest (IN-7).** `getInspectorDeviceKey` gives the signed-in
+  inspector the key their device seals the outbox with: 32 random bytes (AES-256-GCM, base64url),
+  one per official, the caller's own only, with a `keyId` that stays the same until the server
+  rotates it and an `expiresAt` after which the device asks again. The answer is
+  `Cache-Control: no-store`, never logged or audited by value. The device imports it
+  non-extractable and holds it in memory only (never in storage, a cache or the outbox) and drops
+  it at sign-out; `@academorix/oversight-api/device-vault` seals each entry with a fresh IV and
+  binds its id, key id, official and sealing time into the seal, so storage holds ciphertext and
+  those four fields only. Entries another official sealed on a shared device stay sealed and are
+  deleted 14 days after they were sealed (`OTHER_OFFICIAL_MAX_AGE_DAYS`); the official's own
+  entries are kept until sent.
+- **Another official's items on a shared phone (IN-6, the lead's yes of 19 Nov 2026).** The
+  outbox tells the signed-in inspector how many sealed items of another official wait on the
+  device, how many officials they belong to (never who), that only their owner can send them by
+  signing in on that device, and the day the oldest is deleted (`others()`, `othersOnDevice`).
+  The inspector may discard them sooner, unread and unsent, with `discardOthers(proof)`: it
+  deletes every entry of another official and keeps the inspector's own, and refuses with
+  `step_up_required` unless the session's own answer (`auth.authLevel` `elevated` and
+  `auth.stepUpUntil` after `auth.serverNow`) shows a step-up that still counts. The step-up's
+  purpose is `security_setting` (`DISCARD_OTHERS_STEP_UP`, always asked). Nothing reaches the
+  server: the discard is a device action, and the step-up sheet asks the person to press again
+  rather than discarding behind their back.
 - **Photos are of places.** A photo is kept only when the device's check finds no person in it;
   otherwise it is deleted on the device and nothing of it is sent. A reply from an academy whose
   attachment names children is `blocked`: not opened, not kept, and the academy is told to send a
@@ -1326,7 +1349,9 @@ sample figures with the triage fields left out.
 
 Inspections in the field on sample data. The device is the browser's: the inspector app keeps its
 own outbox in IndexedDB and sends it through the same calls (the fixture knows nothing of an
-offline switch). A photo is a file the person takes or picks and uploads (`visit_photo`,
+offline switch). The demo's device key
+(`getInspectorDeviceKey`) is worked out from the official's id so a reload answers the same key; it
+is not secret and is no stand-in for the server's random one. A photo is a file the person takes or picks and uploads (`visit_photo`,
 `quick_note_photo`); the fixture's "check for a person" is a test of the file's name (a name with
 person, people, face, child, kid, selfie, team, group or player in it is taken for a photo with a
 person). There is no signature

@@ -19,7 +19,54 @@
  *    role and the background follows their id; neither can be changed.
  *
  * Lists are ordered and append-only: a default indexes into them, so never reorder or remove.
+ *
+ * An athlete may also pick a ready-made **character** (`AVATAR_CHARACTERS`, owner 15 Nov 2026,
+ * `.claude/worktrees/ATHLETE-CHARACTERS-DAY1.md`): one drawn child in the plain product kit, no
+ * photo involved. It is one more optional id on the same object, set only for an athlete. It is
+ * not a builder part (`FIELDS`, `avatarOptions().fields`): when it is set the renderers draw the
+ * character and ignore the builder parts. A config without it is read exactly as before.
  */
+
+/**
+ * The ready-made characters an athlete can pick: the 32 `char-lib-<id>` rows of the design lane's
+ * cast (`imagery/cast-v2/CAST.tsv`). Append-only: never rename, reorder or reuse an id (a stored
+ * choice names it and the drawn files are keyed by it).
+ */
+export const AVATAR_CHARACTERS = [
+  "omar",
+  "salma",
+  "yusuf",
+  "mariam",
+  "kofi",
+  "sara",
+  "adam",
+  "reem",
+  "arjun",
+  "mei",
+  "khalid",
+  "dana",
+  "faris",
+  "jude",
+  "tariq",
+  "amal",
+  "samir",
+  "nadia",
+  "leo",
+  "zara",
+  "hamza",
+  "yara",
+  "ilyas",
+  "farah",
+  "musa",
+  "noura",
+  "lina",
+  "zayd",
+  "maya",
+  "hana",
+  "idris",
+  "layla",
+] as const;
+export type AvatarCharacterId = (typeof AVATAR_CHARACTERS)[number];
 
 export const AVATAR_STYLES = ["soft3d", "flat"] as const;
 export type AvatarCharacterStyle = (typeof AVATAR_STYLES)[number];
@@ -165,6 +212,8 @@ export interface AvatarConfig {
   expression?: AvatarExpression;
   background?: AvatarBackground;
   extras?: readonly AvatarExtra[];
+  /** A ready-made character (athletes only); when set it is what is drawn. */
+  character?: AvatarCharacterId;
 }
 
 /** The same object as it is stored and sent: every key present, null where there is no choice. */
@@ -176,6 +225,8 @@ export interface AvatarConfigWire {
   expression: string | null;
   background: string | null;
   extras: string[];
+  /** Present only when a character was picked (athletes); old rows and members never carry it. */
+  character?: string;
 }
 
 /** Whose avatar it is. Athletes are children: the two audiences get different parts. */
@@ -193,6 +244,9 @@ export const AVATAR_EDITABLE: Readonly<
     extras: ["tone", "kit", "wear", "belt", "season", "badge"],
   },
 };
+
+/** Who may pick a ready-made character: athletes (their guardians and themselves), never members. */
+export const AVATAR_CHARACTER_AUDIENCES: readonly AvatarAudience[] = ["athlete"];
 
 export type AvatarParse = { ok: true; config: AvatarConfig | null } | { ok: false; reason: string };
 
@@ -215,6 +269,16 @@ export function parseAvatarConfig(value: unknown, audience: AvatarAudience): Ava
   const config: { -readonly [K in keyof AvatarConfig]: AvatarConfig[K] } = {};
   for (const [key, raw] of Object.entries(value)) {
     if (key === "extras") continue;
+    if (key === "character") {
+      const raw = own(value, "character");
+      if (raw === null || raw === undefined) continue;
+      if (typeof raw !== "string" || !(AVATAR_CHARACTERS as readonly string[]).includes(raw))
+        return { ok: false, reason: "That character is not one of the choices" };
+      if (!AVATAR_CHARACTER_AUDIENCES.includes(audience))
+        return { ok: false, reason: "The character cannot be changed for this avatar" };
+      config.character = raw as AvatarCharacterId;
+      continue;
+    }
     if (!(key in FIELDS)) return { ok: false, reason: "The avatar has a part that does not exist" };
     if (raw === null || raw === undefined) continue;
     const field = key as AvatarField;
@@ -257,6 +321,9 @@ export function readAvatarConfig(value: unknown): AvatarConfig | null {
     if (typeof raw === "string" && (FIELDS[field] as readonly string[]).includes(raw))
       config[field] = raw;
   }
+  const character = own(value, "character");
+  if (typeof character === "string" && (AVATAR_CHARACTERS as readonly string[]).includes(character))
+    config.character = character;
   const list = own(value, "extras");
   if (Array.isArray(list)) {
     const seen = new Set<AvatarExtraGroup>();
@@ -282,6 +349,7 @@ export function avatarConfigWire(config: AvatarConfig | null): AvatarConfigWire 
     expression: config.expression ?? null,
     background: config.background ?? null,
     extras: [...(config.extras ?? [])],
+    ...(config.character ? { character: config.character } : {}),
   };
 }
 
@@ -352,6 +420,8 @@ export function storedAvatar(avatar: unknown, legacyChoice?: unknown): AvatarCon
 // ── The builder ──────────────────────────────────────────────────────────────────────────────
 
 export interface AvatarOptions {
+  /** The ready-made characters this audience may pick; absent for members. */
+  characters?: readonly AvatarCharacterId[];
   fields: Readonly<{ [F in AvatarField]?: readonly (typeof FIELDS)[F][number][] }>;
   extras: Readonly<{ [G in AvatarExtraGroup]?: readonly (typeof AVATAR_EXTRAS)[G][number][] }>;
 }
@@ -360,6 +430,7 @@ export interface AvatarOptions {
 export function avatarOptions(audience: AvatarAudience): AvatarOptions {
   const allowed = AVATAR_EDITABLE[audience];
   return {
+    ...(AVATAR_CHARACTER_AUDIENCES.includes(audience) ? { characters: AVATAR_CHARACTERS } : {}),
     fields: Object.fromEntries(allowed.fields.map((f) => [f, FIELDS[f]])),
     extras: Object.fromEntries(allowed.extras.map((g) => [g, AVATAR_EXTRAS[g]])),
   };

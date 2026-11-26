@@ -525,6 +525,20 @@ export function academyInfoOf(b: Branding | null): AcademyInfo {
   };
 }
 
+/**
+ * ACA-2179: the Reply-To on a marketing campaign email. The campaign's `marketing.emailReplyTo`
+ * is honoured only when it is the address the academy verified by code (`verified`, branding's
+ * `email.replyTo`, which tenancy answers only after the V.7 verification); any other address is
+ * dropped for the verified one, else none. An unverified address never becomes a Reply-To.
+ */
+export function marketingReplyTo(requested: string | null, verified: string | null): string | null {
+  if (!verified) return null;
+  if (!requested) return verified;
+  return requested.trim().toLowerCase() === verified.trim().toLowerCase()
+    ? requested.trim()
+    : verified;
+}
+
 /** #65: the email frame for an academy — logo pair, palette and footer contact, one shape everywhere. */
 export function emailAcademy(academy: AcademyInfo): Academy {
   return {
@@ -1514,11 +1528,12 @@ async function attemptOn(
       // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
       // `account` notices (trial, subscription, operator) stay on the root domain.
       sender: n.category === "account" ? "account" : "academy",
-      // The academy's verified reply-to (spec 057); marketing carries its own. None: the sender
-      // class falls back to notifications@<root> (providers/email.ts `replyToFor`).
+      // The academy's verified reply-to (spec 057). Marketing may name its own, but only the
+      // address the academy proved by code is used (ACA-2179, `marketingReplyTo`). None: the
+      // sender class falls back to notifications@<root> (providers/email.ts `replyToFor`).
       replyTo:
         n.category === "marketing"
-          ? str(d.replyTo)
+          ? marketingReplyTo(str(d.replyTo), academy.replyTo ?? null)
           : n.category === "account"
             ? null
             : (academy.replyTo ?? null),
@@ -1905,9 +1920,11 @@ interface Claimed {
  * for. `deliveryId` names one row to retry whatever its schedule; otherwise a row is due when it
  * is queued (not a digest) and its time has come, or failed and its retry is due.
  *
- * The claim time is the database's clock (`now()`), the same clock the reaper's cutoff is taken
- * on, so a dispatcher whose clock runs behind never makes a fresh claim look interrupted
- * (ACA-1157). `now` only decides what is due.
+ * The claim time is the database's clock, the same clock the reaper's cutoff is taken on, so a
+ * dispatcher whose clock runs behind never makes a fresh claim look interrupted (ACA-1157). It is
+ * `clock_timestamp()`, the moment the row is taken, not `now()` (the transaction's start) nor the
+ * run's start time, so the reaper's stuck window counts from the claim itself (ACA-2187). `now`
+ * only decides what is due.
  */
 async function claimDue(
   tenantId: string,
@@ -1942,7 +1959,7 @@ async function claimDue(
          SELECT id, status, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
           ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
-       UPDATE deliveries d SET status = 'sending', updated_at = now(), provider_call_at = NULL
+       UPDATE deliveries d SET status = 'sending', updated_at = clock_timestamp(), provider_call_at = NULL
          FROM due WHERE d.id = due.id
        RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at`,
       params,
@@ -2080,7 +2097,7 @@ async function releaseClaim(
   try {
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE deliveries SET status = ?, updated_at = now()
+        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp()
           WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
             AND provider_call_at IS NULL`,
         [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
@@ -2159,7 +2176,8 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
  * whoever is on call is paged by the log alert. Returns how many rows were touched.
  */
 export async function reapInterruptedDeliveries(tenantId: string): Promise<number> {
-  // Both the claim time and this cutoff are the database's clock (ACA-1157).
+  // Both the claim time and this cutoff are the database's clock (ACA-1157); the claim stamps
+  // clock_timestamp(), so a cutoff taken later never sees a fresh claim as stale (ACA-2187).
   const minutes = await sendingStuckMinutes();
   const tenant = fromPublicId("tenant", tenantId);
   const stale = `updated_at < now() - make_interval(mins => ?::int)`;

@@ -230,6 +230,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_signup_must_be_json",
   "identity_signup_origin_refused",
   "identity_step_up_bad_code",
+  "identity_step_up_code_not_for_enrolled",
+  "identity_step_up_code_not_for_operators",
   "identity_step_up_no_factor",
   "identity_support_access_has_expired",
   "identity_switching_needs_session_sign_in_again",

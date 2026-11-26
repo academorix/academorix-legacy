@@ -138,6 +138,34 @@ separate sites domain is bought, slug hosts are `<slug>.sites.academorix.com` in
   and JSON-LD ids already come from `primaryHost`, so they switch with the config. Keep the old
   wildcard DNS and route until search engines have followed the redirects.
 
+**Amendment, 2026-11-26 — staging site hosts on `academorix.com` are one label (ACA-2171, CTO
+decision under the owner's "apply all recommendations").** `<slug>.sites-staging.academorix.com` is
+two levels under the zone. Universal SSL covers `academorix.com` and `*.academorix.com` only, so
+those hosts never completed a TLS handshake, and the edge host check failed on them. Staging
+academy sites on this zone move to the single-level host **`<slug>-sites-staging.academorix.com`**,
+which the free certificate covers. No Advanced Certificate is bought.
+
+- **Edge.** The staging edge Worker owns `*-sites-staging.academorix.com/*` (`apps/edge/src/owned.ts`)
+  and sends `<one label>-sites-staging.academorix.com` to the sites Worker (`apps/edge/src/table.ts`,
+  a `join: "-"` family). The leading-wildcard route is more specific than production's
+  `*.academorix.com/*`, so it wins; the edge host check probes
+  `edge-check-sites-staging.academorix.com` and proves it (the edge header, below 500). The
+  two-level route is retired: never owned again, handed back to `academorix-sites-staging` if it
+  still points at the edge, and deleted by the owner (`docs/runbooks/edge.md`).
+- **Reserved suffix.** A workspace slug ending in `-sites-staging` is refused (the `-staging`
+  pattern of `RESERVED_WORKSPACE_SLUG_PATTERNS`, `packages/academorix/domain`), so a production
+  academy host `<slug>.academorix.com` can never be a staging site host. The sites Worker's preview
+  check never treats a `-staging` label as a console origin.
+- **Production is unchanged:** `<slug>.academorix.site`, and `<slug>.sites.academorix.com`
+  redirecting to it.
+- **The cookie note above still holds.** `<slug>-sites-staging.academorix.com` is inside
+  production's cookie domain exactly like the two-level host was; the Worker wrapper and its build
+  gate stay the mitigation.
+- **Still to do (services).** The host → academy lookup (`parseSiteHost`, `envConfig().sites`,
+  `isSiteHost`) reads `<slug>.<apex>` forms only. Until it also reads
+  `<slug>-sites-staging.academorix.com`, such a host reaches the sites Worker and answers its 404
+  page; staging's primary site apex stays `academorix.online` (25 Nov).
+
 ### 5. Public surface
 
 `GET /sites/resolve` is `auth: false` by design (published site content), rate-limited per IP,

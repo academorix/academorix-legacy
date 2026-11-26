@@ -64,6 +64,13 @@ describe("workspace slugs", () => {
     }
   });
 
+  it("no academy can take a staging academy-site label `<slug>-sites-staging` (ACA-2171)", () => {
+    // `<slug>-sites-staging.academorix.com` is a staging academy website: never a production host.
+    for (const s of ["falcons-sites-staging", "al-noor-fc-sites-staging", "Oryx-Sites-Staging"])
+      expect(workspaceSlugProblem(normalizeWorkspaceSlug(s))).toBe("reserved");
+    expect(workspaceSlugProblem("sites-staging-fc")).toBe(null);
+  });
+
   it("no academy can take the mail, preview, staging or build hosts (ACA-952)", () => {
     for (const s of ["send", "bounce", "preview", "staging", "turbo"]) {
       expect(RESERVED_WORKSPACE_SLUGS.has(s)).toBe(true);

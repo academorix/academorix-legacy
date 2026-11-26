@@ -136,6 +136,12 @@ export const STRUCTURE_ROUTE_SERVES = {
     fits<Serves<Wire<"iam", "importStaffInvites">, Out<"importStaffInvites">>>(true),
   revokeStaffInvite: fits<Serves<Wire<"iam", "revokeStaffInvite">, Out<"revokeStaffInvite">>>(true),
   acceptStaffInvite: fits<Serves<Wire<"iam", "acceptStaffInvite">, Out<"acceptStaffInvite">>>(true),
+  exchangeStaffInvite:
+    fits<Serves<Omit<Wire<"iam", "exchangeStaffInvite">, "setCookie">, Out<"exchangeStaffInvite">>>(
+      true,
+    ),
+  pendingStaffInvite:
+    fits<Serves<Wire<"iam", "pendingStaffInvite">, Out<"pendingStaffInvite">>>(true),
   adminRosters: fits<Serves<Wire<"people", "adminRosters">, Out<"adminRosters">>>(true),
   addToRoster: fits<Serves<Wire<"people", "addToRoster">, Out<"addToRoster">>>(true),
   updateRosterEntry:

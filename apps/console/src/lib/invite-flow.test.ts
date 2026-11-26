@@ -3,56 +3,52 @@ import { describe, it } from "node:test";
 
 import type { BootstrapConfig, Cached } from "@academorix/api";
 
-import { bootstrapSeed, inviteBrandToken } from "./invite-flow";
+/*
+ * ACA-2145 under ACA-2144's rule: the invite journey keeps the inviting academy's brand, by the
+ * academy's public slug, never by the invite in a URL. Node has no sessionStorage: a stand-in.
+ */
+const store = new Map<string, string>();
+(globalThis as { sessionStorage?: unknown }).sessionStorage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, v),
+  removeItem: (k: string) => void store.delete(k),
+};
+(globalThis as { localStorage?: unknown }).localStorage = {
+  getItem: () => null,
+  setItem: () => undefined,
+  removeItem: () => undefined,
+};
 
-/* ACA-2145: the invite journey keeps the inviting academy's brand from the invite to accepting. */
+const { bootstrapSeed, forgetInvite, inviteAcademySlug, rememberInvite, setInviteAcademySlug } =
+  await import("./invite-flow");
 
-const TOKEN = "ten_8f2k1q9x.Zq3v-Abc_def";
-const OTHER = "ten_7a1b2c3d.Other-token";
-const at = (pathname: string, search = "") => ({ pathname, search });
-
-describe("inviteBrandToken", () => {
-  it("brands the invite page with its own token", () => {
-    assert.equal(inviteBrandToken(at("/invite/accept", `?token=${TOKEN}`), null, false), TOKEN);
-    // The page's own link wins over another invite kept in the tab.
-    assert.equal(inviteBrandToken(at("/invite/accept", `?token=${TOKEN}`), OTHER, false), TOKEN);
+describe("the invite academy's slug (brand)", () => {
+  it("survives a reload of a page in this tab's invite journey", () => {
+    // A fresh module (a reload): only this tab's storage knows the slug.
+    store.set("academorix.console.invite", "1");
+    store.set("academorix.console.invite.academy", "elite-fc");
+    assert.equal(inviteAcademySlug(), "elite-fc");
   });
 
-  it("keeps the brand on sign-in from its way back to the invite, in any tab", () => {
-    const next = encodeURIComponent(`/invite/accept?token=${TOKEN}`);
-    assert.equal(inviteBrandToken(at("/sign-in", `?next=${next}`), null, false), TOKEN);
+  it("is kept when the exchange names it, and dropped with the invite", () => {
+    rememberInvite();
+    setInviteAcademySlug("oryx-academy");
+    assert.equal(inviteAcademySlug(), "oryx-academy");
+    forgetInvite();
+    assert.equal(inviteAcademySlug(), null);
+    assert.equal(store.has("academorix.console.invite.academy"), false);
   });
 
-  it("keeps the brand on sign-up from its ?invite=", () => {
-    assert.equal(inviteBrandToken(at("/sign-up", `?invite=${TOKEN}`), null, false), TOKEN);
-  });
-
-  it("falls back to the invite this tab is accepting on the journey's pages", () => {
-    for (const p of ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/sign-in/"])
-      assert.equal(inviteBrandToken(at(p), TOKEN, false), TOKEN, p);
-  });
-
-  it("brands nothing else: the console, onboarding, other public pages", () => {
-    for (const p of ["/", "/settings/users", "/onboarding/personal", "/handoff", "/signed-out"])
-      assert.equal(inviteBrandToken(at(p), TOKEN, false), null, p);
-  });
-
-  it("leaves an academy host's own brand alone off the invite page", () => {
-    assert.equal(inviteBrandToken(at("/sign-in"), TOKEN, true), null);
-    assert.equal(inviteBrandToken(at("/invite/accept", `?token=${TOKEN}`), null, true), TOKEN);
-  });
-
-  it("ignores anything that is not an invite token", () => {
-    assert.equal(inviteBrandToken(at("/invite/accept", "?token=x"), null, false), null);
-    assert.equal(inviteBrandToken(at("/sign-in", "?next=%2Fsettings"), "bad token!", false), null);
-    assert.equal(
-      inviteBrandToken(
-        at("/sign-in", `?next=${encodeURIComponent("/elsewhere?token=" + TOKEN)}`),
-        null,
-        false,
-      ),
-      null,
-    );
+  it("brands nothing outside an invite journey, and refuses anything that is not a slug", () => {
+    store.clear();
+    store.set("academorix.console.invite.academy", "elite-fc");
+    assert.equal(inviteAcademySlug(), null);
+    rememberInvite();
+    setInviteAcademySlug("Not a slug!");
+    assert.equal(inviteAcademySlug(), null);
+    store.set("academorix.console.invite.academy", "ten_x.token-like");
+    assert.equal(inviteAcademySlug(), null);
+    forgetInvite();
   });
 });
 

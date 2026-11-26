@@ -22,7 +22,7 @@ import {
   capPhoneSend,
   type PhoneSendUserLimits,
 } from "./auth-rate-limit";
-import { codeTriesDaily, phoneSendUserAttempts, signupAttempts } from "./cache";
+import { phoneSendUserAttempts, signupAttempts } from "./cache";
 import {
   SIGNUP_CLOSED_MESSAGE,
   accountExists,
@@ -516,8 +516,8 @@ function create(
       siteOriginGuardPlugin(),
       // L.6: per-address limits on the email and phone routes (`rateLimit` above is the per-network one). Before the
       // password policy, so a refused request costs no breach lookup (ACA-2197).
-      // The typed code's rolling daily cap counts in its own two-day store (ACA-2246).
-      emailRateLimitPlugin(signupAttempts, limits, codeTriesDaily),
+      // The typed code has no per-address rule (CN-7): `signInCodePlugin` counts its tries per browser-bound code.
+      emailRateLimitPlugin(signupAttempts, limits),
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),
       // 7.13: per-account lockout after repeated wrong passwords (magic link / passkey still work).
@@ -618,8 +618,8 @@ function create(
         },
       }),
       // Sign-in by the code that same email carries (the plugin and its rules: sign-in-code.ts).
-      // Mounted after the per-address limits (`emailRateLimitPlugin`), which count every try.
-      signInCodePlugin(),
+      // Its tries are counted per browser-bound code after the F46 check, never per address (CN-7).
+      signInCodePlugin({ counter: signupAttempts, enabled: limits }),
       // Phone sign-in / verification for families on mobile (backlog 13.3). Twilio Verify issues,
       // rate-limits and checks the code (WhatsApp copy-code, SMS fallback), so Better Auth's own
       // code is unused. Off without the Verify secrets. No sign-up on verify: an account exists

@@ -1,9 +1,12 @@
 import { emailOTP } from "better-auth/plugins";
 import { describe, expect, it } from "vitest";
 
+import { AUTH_EMAIL_LIMITS, emailRuleFor } from "./auth-rate-limit";
 import {
   CODE_SIGN_IN_PATH,
+  CODE_TRIES_PER_BROWSER,
   codeIdentifier,
+  codeTryKey,
   DISABLED_CODE_PATHS,
   INVALID_CODE,
   isCodeStateError,
@@ -59,5 +62,22 @@ describe("sign-in code rule", () => {
     expect(isCodeStateError("TOO_MANY_ATTEMPTS")).toBe(true);
     for (const c of ["INVALID_OTP", "INVALID_EMAIL", undefined, null, ""])
       expect(isCodeStateError(c)).toBe(false);
+  });
+
+  it("counts tries per browser-bound code, never per address (CN-7)", () => {
+    // Junk codes posted for an address must never lock that address out: no per-address rule on the code route.
+    expect(Object.keys(AUTH_EMAIL_LIMITS)).not.toContain(CODE_SIGN_IN_PATH);
+    expect(emailRuleFor(`/auth${CODE_SIGN_IN_PATH}`)).toBeNull();
+    expect(Object.values(AUTH_EMAIL_LIMITS).map((r) => r.bucket)).not.toContain(
+      CODE_TRIES_PER_BROWSER.bucket,
+    );
+    expect(CODE_TRIES_PER_BROWSER).toEqual({
+      bucket: "auth-code-browser",
+      max: 10,
+      windowMs: 15 * 60_000,
+    });
+    // One counter per (address, asking browser): another browser's tries never share it.
+    expect(codeTryKey(" Layla@Example.TEST ", "b1")).toBe("layla@example.test|b1");
+    expect(codeTryKey("layla@example.test", "b1")).not.toBe(codeTryKey("layla@example.test", "b2"));
   });
 });

@@ -5,16 +5,21 @@ import type { GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
 import { warn } from "encore.dev/log";
+import type { IntKeyspace } from "encore.dev/storage/cache";
 
+import { consume, type RateLimitKey } from "../../lib/rate-limit";
+import { tooManyBody } from "./auth-rate-limit";
 import { db } from "./db";
 import { authSecret } from "./secrets";
 import {
   CODE_BROWSER_COOKIE,
   CODE_SIGN_IN_PATH,
+  CODE_TRIES_PER_BROWSER,
   codeBrowserIdentifier,
   codeIdentifier,
   INVALID_CODE,
   isCodeStateError,
+  codeTryKey,
   retiredBySignIn,
   SIGN_IN_CODE_LENGTH,
   SIGN_IN_CODE_TRIES,
@@ -58,10 +63,13 @@ import {
  *   accounts    the code signs in an EXISTING account only (`disableSignUp`): the link of a new
  *               address (sign-up) still creates its account, the code never does; a code for an
  *               address nobody holds answers the same "invalid" as a wrong one.
- *   limits      per address (auth-rate-limit.ts: 10 tries per 15 minutes and a rolling 30 a day,
- *               fail-closed, read from the body Better Auth parsed) and per network (the plugin's
- *               own rule below); the request is the magic-link request, with its own per-address
- *               limit. Ops never takes this route: its origin is refused (operator-sign-in.ts
+ *   limits      per BROWSER-BOUND code, never per address (CN-7, the lead's ruling of 19 Nov):
+ *               `CODE_TRIES_PER_BROWSER` (10 per 15 minutes, fail-closed), counted right after the
+ *               F46 check passes, so a stranger posting junk codes for an address without its
+ *               browser's cookie is refused uncounted and can never lock that address out. Plus
+ *               per network (the plugin's own rule below) and the code's own five tries. The
+ *               request is the magic-link request, with its own per-address limit and Turnstile:
+ *               that limit is what bounds tries across codes (each code is five at most). Ops never takes this route: its origin is refused (operator-sign-in.ts
  *               `OPS_REFUSED_PATHS`), it has its own code (`/operator-sign-in/code`).
  *   answers     one answer for every refusal (`INVALID_CODE`, 400): wrong, expired, used up by five
  *               tries, never issued, or no such account. Better Auth would answer "expired" and "too
@@ -137,23 +145,31 @@ export async function issueSignInCode(store: VerificationStore, email: string): 
   return code;
 }
 
-/** Whether the code sign-in comes from the browser its address's code was issued to. */
-async function fromAskingBrowser(ctx: GenericEndpointContext): Promise<boolean> {
+/**
+ * The browser-bound code a code sign-in tries: its counter key (`codeTryKey`) when the request comes from the browser
+ * its address's code was issued to, else null (another browser, no cookie, no code, or an expired binding).
+ */
+async function askingBrowserCode(ctx: GenericEndpointContext): Promise<string | null> {
   const email = (ctx.body as { email?: unknown } | undefined)?.email;
-  if (typeof email !== "string") return false;
+  if (typeof email !== "string") return null;
   const value = ctx.getCookie(ctx.context.createAuthCookie(CODE_BROWSER_COOKIE).name);
-  if (!value) return false;
+  if (!value) return null;
+  const address = normalizeEmail(email);
   const row = await ctx.context.internalAdapter.findVerificationValue(
-    codeBrowserIdentifier(normalizeEmail(email)),
+    codeBrowserIdentifier(address),
   );
-  if (!row || row.expiresAt.getTime() <= Date.now()) return false;
+  if (!row || row.expiresAt.getTime() <= Date.now()) return null;
   const stored = Buffer.from(row.value);
   const given = Buffer.from(hashBrowserValue(value));
-  return stored.length === given.length && timingSafeEqual(stored, given);
+  if (stored.length !== given.length || !timingSafeEqual(stored, given)) return null;
+  return codeTryKey(address, row.value);
 }
 
+/** Where the plugin counts tries per browser-bound code (`limits` above); off where limits are off (local). */
+export type SignInCodeLimits = { counter: IntKeyspace<RateLimitKey>; enabled: boolean };
+
 /** The Better Auth plugin: sign-in by emailed code, sending only from the link request. */
-export function signInCodePlugin() {
+export function signInCodePlugin(limits?: SignInCodeLimits) {
   const plugin = emailOTP({
     otpLength: SIGN_IN_CODE_LENGTH,
     expiresIn: SIGN_IN_CODE_TTL_SECONDS,
@@ -194,10 +210,17 @@ export function signInCodePlugin() {
         // (emailOTP has no before-hooks of its own.)
         {
           // F46: another browser's code is refused before it is looked at (see `browser` above).
+          // CN-7: only then is the try counted, per browser-bound code (see `limits` above).
           matcher: (ctx: { path?: string }) => ctx.path === CODE_SIGN_IN_PATH,
           handler: createAuthMiddleware(async (ctx) => {
-            if (!(await fromAskingBrowser(ctx)))
-              throw new APIError("BAD_REQUEST", { ...INVALID_CODE });
+            const key = await askingBrowserCode(ctx);
+            if (!key) throw new APIError("BAD_REQUEST", { ...INVALID_CODE });
+            if (!limits?.enabled || !ctx.request) return;
+            const d = await consume(limits.counter, CODE_TRIES_PER_BROWSER, key, Date.now(), true);
+            if (!d.allowed)
+              throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
+                "retry-after": String(d.retryAfter),
+              });
           }),
         },
       ],

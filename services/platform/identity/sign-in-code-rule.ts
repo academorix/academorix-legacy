@@ -8,6 +8,8 @@
  * existing account, the code, and ONE email carries both (better-auth.ts `sendMagicLink`).
  */
 
+import type { RateLimitRule } from "../../lib/rate-limit";
+
 /** Digits in the code. */
 export const SIGN_IN_CODE_LENGTH = 6;
 
@@ -20,6 +22,27 @@ export const SIGN_IN_CODE_TTL_SECONDS = 10 * 60;
  * kill it and a new one must be requested.
  */
 export const SIGN_IN_CODE_TRIES = 5;
+
+/**
+ * CN-7 (the lead's ruling, 19 Nov): tries of the typed code are counted per BROWSER-BOUND code, never per address.
+ * Keyed on the asking browser's binding (`codeTryKey` below), counted only once the F46 check has passed,
+ * every try right or wrong (a right one ends the sign-in, so in practice the count is of wrong ones). Fails CLOSED:
+ * six digits are a million values, so no try runs unmetered while the cache is down. A per-address count would let
+ * anyone who posts junk codes for an address lock that address out of its own code.
+ *
+ * Ten in fifteen minutes: the code itself dies after `SIGN_IN_CODE_TRIES` wrong ones, so this only bites a caller
+ * hammering a binding after its code is gone. Across codes the bound is the link request's own per-address limit
+ * (auth-rate-limit.ts `/sign-in/magic-link`, with Turnstile): each code is one request and five tries at most.
+ */
+export const CODE_TRIES_PER_BROWSER: RateLimitRule = {
+  bucket: "auth-code-browser",
+  max: 10,
+  windowMs: 15 * 60_000,
+};
+
+/** The counter key of a code try: the binding's keyed hash, scoped to the address it was issued for. */
+export const codeTryKey = (email: string, browserHash: string): string =>
+  `${email.trim().toLowerCase()}|${browserHash}`;
 
 /** Better Auth route paths (relative to `/auth`) the code and the link sign in through. */
 export const CODE_SIGN_IN_PATH = "/sign-in/email-otp";

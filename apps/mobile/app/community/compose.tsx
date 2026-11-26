@@ -506,7 +506,6 @@ function HeldNote({ children }: { children: ReactNode }) {
       tone="warning"
       icon={ShieldCheck}
       compact
-      radius="lg"
       bordered={false}
       role="none"
       accessible={false}

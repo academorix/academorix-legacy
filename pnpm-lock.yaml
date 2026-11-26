@@ -1183,6 +1183,9 @@ importers:
       '@academorix/theming':
         specifier: workspace:^
         version: link:../../packages/figentra/theming
+      '@academorix/ui':
+        specifier: workspace:^
+        version: link:../../packages/academorix/ui
       '@expo-google-fonts/barlow':
         specifier: 'catalog:'
         version: 0.4.1

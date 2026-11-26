@@ -2,6 +2,8 @@ import { CircleCheck, CircleExclamation, CircleInfo, TriangleExclamation } from 
 import { Toast, toast, type ToastProviderProps } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { FEEDBACK_MAX_VISIBLE, FEEDBACK_MS } from "../feedback";
+
 /*
  * ONE `notify` for the console, Ops and Oversight (owner OK, lead decisions as drawn; docs/standards/ui.md
  * "Feedback"). It is HeroUI's own toast, styled once by `feedback.css`, with the rules in one place:
@@ -20,8 +22,8 @@ import type { ReactNode } from "react";
 export type NotifyKind = "success" | "info" | "warning" | "danger";
 
 /** How long a toast stays, in ms; 0 = until it is closed. */
-export const NOTIFY_MS = { success: 4000, info: 4000, warning: 6000, withAction: 8000 } as const;
-export const NOTIFY_MAX_VISIBLE = 3;
+export const NOTIFY_MS = FEEDBACK_MS;
+export const NOTIFY_MAX_VISIBLE = FEEDBACK_MAX_VISIBLE.web;
 export const NOTIFY_WIDTH = 460;
 
 /** The duration for a kind (0 = stays): danger never leaves by itself; an action makes it 8 s. */

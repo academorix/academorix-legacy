@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowsRotateRight, Pause, Play } from "@gravity-ui/icons";
-import { Button, ToggleButton } from "@heroui/react";
+import { Button } from "@heroui/react";
 import {
   createContext,
   memo,
@@ -76,19 +76,20 @@ const PlayContext = createContext<Play | null>(null);
 
 /**
  * The pause control that sits in the shelf's bar: "Pause" while the shelf plays, "Play" once it has
- * stopped or rested. Its state is the stage's.
+ * stopped or rested. Its state is the stage's. The name says what pressing does, so it is a plain
+ * button, not also a pressed toggle: `aria-pressed` on a button whose name flips reads as a
+ * contradiction ("Play, pressed"). WEB-T26.
  */
 export function PauseControl({ labels }: { labels: Labels }) {
   const p = useContext(PlayContext);
   if (!p || p.reduced) return null;
   const playing = p.on;
   return (
-    <ToggleButton
+    <Button
       aria-label={playing ? labels.pause : labels.play}
-      isSelected={!playing}
       size="sm"
       variant="ghost"
-      onChange={p.toggle}
+      onPress={p.toggle}
     >
       {playing ? (
         <Pause aria-hidden="true" className="size-3.5" />
@@ -96,7 +97,7 @@ export function PauseControl({ labels }: { labels: Labels }) {
         <Play aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
       )}
       <span>{playing ? labels.pauseShort : labels.playShort}</span>
-    </ToggleButton>
+    </Button>
   );
 }
 
@@ -292,7 +293,6 @@ export function SportStage({
             ) : null}
             <div className="hsc-ctrl">
               <Button
-                aria-pressed={back}
                 className="whitespace-nowrap"
                 size="sm"
                 variant="secondary"

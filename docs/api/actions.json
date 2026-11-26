@@ -14,7 +14,7 @@
   },
   "exposedWritesWithPermission": 368,
   "exposedWritesWithGuardOnly": 154,
-  "exposedWritesWithAudit": 409,
+  "exposedWritesWithAudit": 410,
   "exposedWritesIdempotent": 678,
   "withRisk": 608,
   "withResource": 272,
@@ -57963,7 +57963,9 @@
    "guards": [],
    "risk": null,
    "idempotency": "required",
-   "audit": [],
+   "audit": [
+    "emergency.acknowledged"
+   ],
    "resource": null,
    "invalidates": [],
    "app": null,

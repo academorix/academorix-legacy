@@ -1658,6 +1658,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "safeguarding",
   ),
+  // A recipient's own answer to an alert ("safe" / "need help"), per child, status words only.
+  "emergency.acknowledged": a(
+    "Emergency alert answered",
+    "safety",
+    "emergency",
+    "transition",
+    "safeguarding",
+  ),
   // An alert stored but not handed to notifications (ids and counts only), and one staff discarded
   // instead of sending again. `emergency.sent` is recorded only once the hand-off succeeded.
   "emergency.send_failed": a(

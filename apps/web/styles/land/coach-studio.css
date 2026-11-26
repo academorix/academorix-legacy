@@ -1580,3 +1580,23 @@
     clip-path: inset(-6px 100% -6px -6px);
   }
 }
+
+/* ── the pieces beside a lifted layer answer a press (sections/coach-studio/parts-client.tsx): a chip
+   with a state is a toggle button, the step chips a segment, the card's buttons and the play button
+   show the example note. Their own look stays; the states come from .ld-ex-opt / .ld-ex-press. ── */
+@layer components {
+  .csl-chips button.csl-lchip,
+  .csl-tl .csl-step,
+  .csl-extra button.csl-mbtn,
+  .csl-extra button.csl-playb {
+    border: 0;
+    margin: 0;
+    cursor: var(--cursor-interactive, pointer);
+  }
+  .csl-chips button.csl-lchip.csl-off svg {
+    color: var(--muted);
+  }
+  .csl-tl .csl-stepchips {
+    flex-wrap: wrap;
+  }
+}

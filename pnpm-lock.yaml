@@ -849,6 +849,9 @@ importers:
       '@academorix/identity':
         specifier: workspace:^
         version: link:../../packages/figentra/identity
+      '@academorix/logic':
+        specifier: workspace:^
+        version: link:../../packages/figentra/logic
       '@academorix/tenancy':
         specifier: workspace:^
         version: link:../../packages/figentra/tenancy
@@ -1495,6 +1498,9 @@ importers:
       '@academorix/i18n':
         specifier: workspace:^
         version: link:../../packages/figentra/i18n
+      '@academorix/logic':
+        specifier: workspace:^
+        version: link:../../packages/figentra/logic
       '@academorix/oversight-api':
         specifier: workspace:^
         version: link:../../packages/academorix/oversight-api

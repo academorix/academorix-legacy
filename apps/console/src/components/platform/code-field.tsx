@@ -1,4 +1,4 @@
-import { InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
+import { InputOTP, Label } from "@heroui/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import {
@@ -19,6 +19,8 @@ import {
  * success wave across the cells; a wrong code shakes the row exactly once; a code that is only
  * shown (`display`) arrives once, when it scrolls into view. Reduced motion shows the settled
  * state. Digits are Latin in every language and the cells stay left to right inside Arabic.
+ * No input `pattern`: a Latin-only pattern would refuse an Arabic-Indic or Persian digit before
+ * `normaliseCode` (the shared `digitCells`) can fold it to Latin (FS-1).
  * The status is also written out, never colour alone.
  */
 
@@ -168,7 +170,6 @@ export function CodeField({
           isInvalid={invalid}
           maxLength={length}
           name={name}
-          pattern={REGEXP_ONLY_DIGITS}
           readOnly={display}
           value={value}
           onChange={(v) => onChange?.(normaliseCode(v, length))}

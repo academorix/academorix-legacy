@@ -7,10 +7,10 @@
  */
 import { Clock, Flask } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { AE, BH, SA } from "country-flag-icons/react/3x2";
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 
+import { CountryFlag } from "../../kit/country-flag";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import type { EntCrop, EntLabel as EntLabelData, ProductShot } from "@/lib/marketing/content";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
@@ -94,17 +94,9 @@ export function EntCrest({ size }: { size?: "s" | "l" }) {
   return <span aria-hidden="true" className={cn("en-crest", size)} />;
 }
 
-const FLAGS = { AE, BH, SA } as const;
-
-/** The flag of a country beside its name (decorative: the name says it). */
+/** The flag of a country beside its name (decorative: the name says it; the one flag set, ACA-2321). */
 export function EntFlag({ country }: { country: string }) {
-  const F = FLAGS[country as keyof typeof FLAGS];
-  if (!F) return null;
-  return (
-    <span aria-hidden="true" className="en-flag">
-      <F className="block size-full" />
-    </span>
-  );
+  return <CountryFlag code={country} size="xs" />;
 }
 
 /**

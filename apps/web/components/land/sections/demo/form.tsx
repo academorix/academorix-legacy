@@ -24,7 +24,6 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { QA } from "country-flag-icons/react/3x2";
 import type { FormEvent } from "react";
 
 import type { FormsCopy, LabeledOption } from "@/lib/marketing/content";
@@ -32,6 +31,7 @@ import type { DemoBookingCopy } from "@/lib/marketing/content/schema/land/demo";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 
 import { SmartLink } from "../../util/smart-link";
+import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
 import { FieldMessage, LabelText, Picker } from "./pickers";
 import { FIELD_ORDER, type Errors, type Field, type Values } from "./values";
@@ -344,9 +344,7 @@ export function DemoFields({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
-        <span className="mt-0.5 block h-3.5 w-[21px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
-          <QA aria-label={booking.flag} className="block size-full" role="img" />
-        </span>
+        <CountryFlag className="mt-0.5" code="QA" label={booking.flag} size="sm" />
         <span>
           {privacyBefore}
           <SmartLink

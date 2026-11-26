@@ -39,7 +39,7 @@ import { Shot } from "../../kit/shot";
 import { RelatedFor } from "../../util/related-products";
 import type { SectionProps } from "../types";
 import { InverseStage } from "../../kit/inverse-stage";
-import { Flag, isFlagCode } from "./flag";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ProviderName } from "./provider-name";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };

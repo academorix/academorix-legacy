@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
 
+import { realFlags } from "./live-shot-flags";
 import { characterHeads } from "./live-shot-heads";
 import { inertAnchors } from "./live-shot-html";
 
@@ -56,7 +57,7 @@ export async function LiveShot({
   const mode = theme ?? shot.theme;
   let html = SAFE_HTML.get(name);
   if (html === undefined) {
-    html = characterHeads(inertAnchors(shot.html));
+    html = realFlags(characterHeads(inertAnchors(shot.html)));
     SAFE_HTML.set(name, html);
   }
   // The screen keeps its own direction (the console is left to right even on Arabic pages); the

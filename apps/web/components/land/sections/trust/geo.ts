@@ -5,8 +5,10 @@
  */
 import type { TrustPlace, TrustPlaceKind } from "@/lib/marketing/content";
 
-/** The flags the map uses (`country-flag-icons`), by ISO code. */
-export type FlagCode = "AE" | "US" | "EU" | "SA" | "QA";
+import type { CountryCode } from "../../kit/country-flag";
+
+/** A flag the map shows: the site's one flag set (`kit/country-flag.tsx`, ACA-2321). */
+export type FlagCode = CountryCode;
 
 /**
  * Where academy data is hosted, for places the data-region registry does not list (ACA-2108, DPA
@@ -61,7 +63,7 @@ export const FLAG: Record<string, FlagCode> = {
   "uae-aws": "AE",
   ksa: "SA",
   "us-ai": "US",
-  "se-ai": "EU",
+  "se-ai": "SE",
   "us-subs": "US",
   "eu-subs": "EU",
   "eu-region": "EU",

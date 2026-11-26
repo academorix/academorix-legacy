@@ -573,7 +573,7 @@ const TRUST: PageDoc = {
                 "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API",
               data: "Same rules. Not used to train models",
               location: "Sweden, EU",
-              country: "EU",
+              country: "SE",
               provider: "Amazon Bedrock",
             },
           ],

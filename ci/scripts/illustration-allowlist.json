@@ -63,6 +63,7 @@
   "apps/web/lib/marketing/og/assets.embedded.ts": "embedded brand logos for share images",
   "packages/figentra/analytics/src/web/consent-banner.tsx": "UI glyphs (close, shield, chevron) inline, so the shared consent banner carries no icon library",
   "packages/figentra/tenancy/src/web/parts.tsx": "UI glyphs (check, chevron) inline, so the shared tenancy switcher carries no icon library",
+  "apps/web/components/land/kit/live-shot-flags.ts": "country and EU flags (country-flag-icons artwork, the site's one flag set, ACA-2321) set into a product screen's stand-in flags",
   "apps/web/components/land/kit/provider.tsx": "third-party provider marks (Simple Icons, CC0), owner approved 15 Nov, drawn from path data in kit/provider-marks.ts",
   "apps/web/components/land/kit/motion.tsx": "the landing's animated attendance line, drawn from its values (data)",
   "apps/web/components/land/sections/addons/e-signatures/sign-mark.tsx": "to be replaced by a brand illustration, owed by the design lane",

@@ -200,15 +200,6 @@
     width: 30px;
     height: 34px;
   }
-  .en-flag {
-    display: inline-block;
-    width: 18px;
-    height: 12px;
-    overflow: hidden;
-    border-radius: 2px;
-    box-shadow: 0 0 0 1px var(--separator);
-    flex: none;
-  }
   .en-sample {
     background: var(--surface);
     color: var(--foreground);

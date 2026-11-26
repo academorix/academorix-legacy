@@ -49,12 +49,16 @@ test("a founding benefit shows the flag with the new or the old field", () => {
 test("the footer, the founding form and the benefits draw the QA flag named by the fallback", () => {
   const src = (f) => readFileSync(join(WEB, f), "utf8");
   const footer = src("components/land/shell/footer.tsx");
-  assert.match(footer, /<QA\s+aria-label=\{hostingFlagLabel\(settings\.land, locale\)\}/);
+  // drawn by the site's one flag set (kit/country-flag.tsx, ACA-2321)
+  assert.match(
+    footer,
+    /<CountryFlag\s+code="QA"\s+label=\{hostingFlagLabel\(settings\.land, locale\)\}/,
+  );
   const benefits = src("components/land/sections/founding/benefits.tsx");
   assert.match(benefits, /showsHostingFlag\(f\)/);
   assert.match(
     benefits,
-    /<QA\s+aria-label=\{hostingFlagLabel\(site\.settings\.land, site\.locale\)\}/,
+    /<CountryFlag\s+code="QA"\s+label=\{hostingFlagLabel\(site\.settings\.land, site\.locale\)\}/,
   );
   assert.match(
     src("components/land/sections/founding/apply.tsx"),
@@ -62,7 +66,7 @@ test("the footer, the founding form and the benefits draw the QA flag named by t
   );
   assert.match(
     src("components/land/sections/founding/apply-form.tsx"),
-    /<QA aria-label=\{hostingFlag\}/,
+    /<CountryFlag\b[^>]*code="QA"\s+label=\{hostingFlag\}/,
   );
-  for (const f of [footer, benefits]) assert.doesNotMatch(f, /uaeFlag|<AE\b/);
+  for (const f of [footer, benefits]) assert.doesNotMatch(f, /uaeFlag|<AE\b|code="AE"/);
 });

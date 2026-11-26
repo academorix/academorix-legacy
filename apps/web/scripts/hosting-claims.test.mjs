@@ -319,8 +319,9 @@ test("the residency line, the founding benefit and the demo privacy line draw th
     "components/land/sections/demo/form.tsx",
   ]) {
     const src = readFileSync(join(WEB, file), "utf8");
-    assert.match(src, /<QA\b/, file);
-    assert.doesNotMatch(src, /<AE\b/, file);
+    // the site's one flag set (kit/country-flag.tsx, ACA-2321)
+    assert.match(src, /<CountryFlag\b[^>]*code="QA"/, file);
+    assert.doesNotMatch(src, /<AE\b|code="AE"/, file);
   }
   assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Qatar");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);

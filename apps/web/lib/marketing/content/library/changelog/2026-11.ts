@@ -187,49 +187,6 @@ export const RELEASES_2026_11 = [
     },
   ),
   change(
-    { slug: "academorix-ai", date: "2026-11-12", version: "2026.11.12", type: "new" },
-    {
-      en: {
-        title: "Academorix AI for every role",
-        summary:
-          "An assistant in the console and the app that answers from your academy's records, within what each person may see.",
-        points: [
-          "**Sidekick:** an assistant for coaches, the office, families and adult athletes, in the console and the app.",
-          "It reads only what the signed-in person is allowed to see, and anything it writes for you is sent only after you confirm it.",
-          "A child's records are used only with the child's AI consent: a guardian decides for a child, and from 18 the athlete decides.",
-          "Each academy turns AI on and accepts the AI notice first. Each person has presets and switches for what the assistant may do.",
-          "A monthly AI credit allowance on every plan. Owners see the use by feature.",
-          "Nothing you ask or share is used to train models.",
-        ],
-      },
-      ar: {
-        title: "Academorix AI لكل دور",
-        summary: "مساعد في لوحة التحكم والتطبيق يجيب من سجلات أكاديميتك، ضمن ما يحق لكل شخص رؤيته.",
-        points: [
-          "**Sidekick:** مساعد للمدرّبين والإدارة والعائلات والرياضيين البالغين، في لوحة التحكم والتطبيق.",
-          "لا يقرأ إلا ما يحق للشخص الذي سجّل الدخول رؤيته، ولا يُرسل أي شيء يكتبه لك إلا بعد تأكيدك.",
-          "لا تُستخدم سجلات الطفل إلا بموافقته على الذكاء الاصطناعي: يقرر ولي الأمر عن الطفل، ومن سن 18 يقرر الرياضي بنفسه.",
-          "تفعّل كل أكاديمية الذكاء الاصطناعي وتقبل إشعاره أولاً. ولكل شخص إعدادات مسبقة ومفاتيح لما يحق للمساعد فعله.",
-          "رصيد شهري من أرصدة الذكاء الاصطناعي في كل باقة. ويرى المالكون الاستخدام بحسب الميزة.",
-          "لا يُستخدم أي شيء تسأله أو تشاركه لتدريب النماذج.",
-        ],
-      },
-      ru: {
-        title: "Academorix AI для каждой роли",
-        summary:
-          "Помощник в панели управления и приложении, который отвечает по данным вашей академии в пределах того, что может видеть каждый человек.",
-        points: [
-          "**Sidekick:** помощник для тренеров, администрации, семей и взрослых спортсменов в панели управления и приложении.",
-          "Он читает только то, что может видеть вошедший человек, а всё, что он пишет за вас, отправляется только после вашего подтверждения.",
-          "Данные ребёнка используются только с согласием на ИИ: за ребёнка решает опекун, а с 18 лет спортсмен решает сам.",
-          "Сначала академия включает ИИ и принимает уведомление об ИИ. У каждого человека есть готовые наборы и переключатели того, что может делать помощник.",
-          "Ежемесячный лимит кредитов ИИ на каждом тарифе. Владельцы видят расход по функциям.",
-          "Ничто из того, что вы спрашиваете или передаёте, не используется для обучения моделей.",
-        ],
-      },
-    },
-  ),
-  change(
     {
       slug: "console-imports-reply-to",
       date: "2026-11-10",

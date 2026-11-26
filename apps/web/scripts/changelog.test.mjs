@@ -64,7 +64,7 @@ const BANNED = [
 ];
 
 test("the snapshot is the changelog, newest first, in every language", () => {
-  assert.ok(CHANGELOG.length >= 30, `only ${CHANGELOG.length} releases`);
+  assert.ok(CHANGELOG.length >= 29, `only ${CHANGELOG.length} releases`);
   for (const l of LOCALES) {
     assert.deepEqual(
       LOCAL_LIBRARY.changelogEntry[l].map((d) => d._id),

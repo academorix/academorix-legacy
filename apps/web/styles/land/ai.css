@@ -205,39 +205,32 @@
     width: max(66%, calc(100% - (100vw - var(--ld-wrap)) / 2 - 360px));
     pointer-events: none;
   }
-  /* The AI card on the photo: a message from Academorix AI about this sport (ACA-2319). A head with
-     the AI avatar (the mark on a volt tile), the sender's name and the time; the scene in small muted
-     words; the message itself on a faint AI tint with a lime keyline on its start edge; the line that
-     says what it is (a draft, a suggestion) under a hairline. Its shadow is soft and fades into the
-     photo, never a hard edge (ACA-2290); the hero's foot is open (enter.css), so nothing cuts it. */
-  .aj-hero-cards > .aj-hero-card {
+  /* The AI card on the photo: a message from Academorix AI about this sport (ACA-2319), in the
+     brand's AI look only (docs/standards/ui.md, "Academorix AI"; brand ai.css). The one AI edge
+     (`.ai-edge`, 1.5 px) frames it and sweeps once as the card appears, still under reduced motion;
+     inside: the mark on a volt tile (marketing only) beside the sender's name with the moment under
+     it, the message, and the AI label under a hairline with the 12 px mark in the AI ink, as under
+     any text AI wrote. Colour is never the only sign: the name and the label say it in words. */
+  .aj-hero-card {
+    --aj-card-r: 16px;
     position: absolute;
     inset-inline-end: clamp(16px, 3vw, 40px);
     bottom: clamp(24px, 3.4vw, 48px);
     z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
     width: min(380px, calc(100% - 32px));
-    padding: 16px 18px 14px;
-    border-radius: 16px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    box-shadow:
-      var(--ld-lift-edge),
-      0 1px 2px 0 color-mix(in oklch, var(--ink) 8%, transparent),
-      0 10px 24px -10px color-mix(in oklch, var(--ink) 22%, transparent),
-      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
+    border-radius: calc(var(--aj-card-r) + var(--ai-edge-width));
+    box-shadow: var(--overlay-shadow);
     color: var(--foreground);
     outline: none;
     pointer-events: auto;
   }
-  :is(.dark, [data-theme="dark"]) .aj-hero-cards > .aj-hero-card {
-    box-shadow:
-      var(--ld-lift-edge),
-      0 1px 2px 0 oklch(0 0 0 / 0.3),
-      0 12px 28px -10px oklch(0 0 0 / 0.5),
-      0 32px 64px -28px oklch(0 0 0 / 0.6);
+  .aj-hero-card-in {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px 14px;
+    border-radius: var(--aj-card-r);
+    background: var(--surface);
   }
   .aj-hero-card[data-inert] {
     visibility: hidden;
@@ -247,7 +240,12 @@
     outline-offset: 2px;
   }
   .aj-hero-card:not([data-inert]) {
-    animation: aj-rise var(--aj-dur-rise) var(--aj-ease-out) both;
+    animation:
+      aj-rise 520ms var(--ease-burst) both,
+      ai-sweep var(--ai-sweep-duration) var(--ai-sweep-ease) 1 both;
+  }
+  [dir="rtl"] .aj-hero-card:not([data-inert]) {
+    animation-direction: normal, reverse;
   }
   .aj-hero-card-head {
     display: flex;
@@ -259,46 +257,37 @@
     display: inline-grid;
     flex: none;
     place-items: center;
-    width: 32px;
-    height: 32px;
+    width: 36px;
+    height: 36px;
     border-radius: 10px;
     background: var(--volt);
     color: var(--ai-on-volt);
   }
-  .aj-hero-card-mark {
-    width: 20px;
-    height: 20px;
+  .aj-hero-card-avatar-mark {
+    width: 22px;
+    height: 22px;
   }
   .aj-hero-card-from {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 8px;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
-    line-height: 1.3;
   }
   .aj-hero-card-name {
     font-weight: 600;
     font-size: 14px;
-  }
-  .aj-hero-card-time {
-    color: var(--muted);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
   }
   .aj-hero-card-moment {
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
   .aj-hero-card-msg {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border-inline-start: 3px solid var(--ai-ink);
-    background: color-mix(in oklch, var(--ai-ink) 9%, var(--surface));
   }
   .aj-hero-card-title {
     font-weight: 600;
@@ -307,14 +296,22 @@
   }
   .aj-hero-card-body {
     font-size: 14px;
-    line-height: 1.45;
+    line-height: 1.5;
   }
   .aj-hero-card-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     padding-top: 10px;
     border-top: 1px solid var(--separator);
     color: var(--muted);
     font-size: 12px;
     line-height: 1.4;
+  }
+  .aj-hero-card-label-mark {
+    width: 12px;
+    height: 12px;
+    color: var(--ai-ink);
   }
   /* The sport tabs (the library Tabs) and the pause button beside them. */
   .aj-sports {

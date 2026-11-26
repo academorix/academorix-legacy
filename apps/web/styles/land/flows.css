@@ -669,26 +669,30 @@
     inset-block-end: 24px;
   }
 }
-/* the main view (not the preferences, which hold the category list) */
-[data-consent-banner] > div:not(:has(ul)) {
+/* the main view (not the preferences, which hold the category list), named by the banner's own
+   `data-view`. No `:has()` here: `div:not(:has(ul))` and `span:has(+ h2)` made every div and icon
+   span of the page a `:has()` anchor, and with them each change a reel or a count-up made re-styled
+   the whole document, about 160 ms a frame while scrolling the home page (ACA-2449 scroll lag). */
+[data-consent-banner][data-view="main"] > div {
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
-[data-consent-banner] > div:not(:has(ul)) > :is(div:first-child, p) {
+[data-consent-banner][data-view="main"] > div > :is(div:first-child, p) {
   flex: 1 0 100%;
 }
-[data-consent-banner] > div:not(:has(ul)) > div:has(> .button) {
+/* the row of the two buttons (the only other div of the main view) */
+[data-consent-banner][data-view="main"] > div > div:not(:first-child) {
   display: contents;
 }
-[data-consent-banner] > div:not(:has(ul)) .button {
+[data-consent-banner][data-view="main"] > div .button {
   width: auto;
   margin: 0;
   align-self: center;
 }
-/* the board has no icon tile beside the title */
-[data-consent-banner] span[aria-hidden="true"]:has(+ h2) {
+/* the board has no icon tile beside the title (the main view's title row starts with it) */
+[data-consent-banner] > div > div:first-child > span[aria-hidden="true"]:first-child {
   display: none;
 }
 [data-consent-banner] h2 {

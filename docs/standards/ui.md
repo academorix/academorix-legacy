@@ -1738,6 +1738,17 @@ sport and resource pages; the add-on navigation on add-on pages). Owner round 2,
 - **MUST** Hiding is a transform: the stack slides up by its height and the pinned sub-nav slides up into
   its place by the same amount, on `--motion-sweep` / `--ease-press`. No `top`, `height` or margin
   changes, so nothing under the stack moves. Under reduced motion the change is instant.
+- **MUST** The header and the pinned sub-nav meet with no gap, shown, hidden and in the middle of a
+  slide, in every tone: the stack travels exactly its own height (`-100%`, nothing extra), the same
+  distance and curve as the sub-nav, and `--ld-stack-h` is the stack's real height snapped _down_ to a
+  device pixel, so the sub-nav's top is at most a fraction of a device pixel under the header's foot,
+  never below it. One hairline between them: the header's edge. ACA-2449, Safari seam, 26 Nov.
+- **MUST** No `:has()` whose subject is a bare tag or a broad attribute (`div:not(:has(ul))`,
+  `span[aria-hidden]:has(+ h2)`) and no sibling `:has()` inside `:is()`: Chromium then re-styles the
+  whole page on every DOM change a reel, an entrance or a count-up makes, about 30 full-page restyles
+  (5 s of main thread) per scroll of the home page. Name the state with an attribute instead
+  (`data-view`). The one such rule HeroUI ships (the range calendar's
+  `td:has(+ [aria-disabled])`) is dropped at build by `apps/web/scripts/postcss-lean-has.cjs`.
 - **MUST** The stack reserves its height in the flow (it is sticky, not fixed); anchors land under the
   visible bars (`scroll-margin-top` from `--ld-stack-h` plus the sub-nav), and a sub-nav press scrolls
   to just under the bars that will show when it arrives.

@@ -1,9 +1,11 @@
 /*
  * Saved clips (FA-12a): a member's own list of clips to come back to. THE CONTRACT THE PHONE IS BUILT
- * AGAINST: no service implements it yet (it is not registered in `client.ts`, not in the endpoint
- * registry, and not exported from the package index, so nothing generated or checked depends on it).
- * When the service lands (Encore, community or video-analysis), it answers these three calls and this
- * file is wired in one small step: add the part to `AcademorixApi`, run `gen:contract` and `gen:hooks`.
+ * AGAINST. It is a part of `AcademorixApi` (generated `academorix-client.ts`), exported from the package
+ * index, and read through `useSavedClips` / `useSaveClip` / `useRemoveSavedClip`
+ * (`react/saved-clips.tsx`). No service implements it yet: its three methods have no endpoint, so the
+ * HTTP adapter rejects them with `NotAvailableError` and the phone shows its failed state. When the
+ * service lands (Encore, community or video-analysis), it answers these three calls and `gen:contract`
+ * picks the endpoints up; the hooks need no change.
  *
  * Rules the service is asked to keep:
  * - the list is the member's own, in their active academy (tenant and member come from the session,

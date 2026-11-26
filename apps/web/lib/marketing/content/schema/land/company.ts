@@ -64,9 +64,20 @@ export interface ContactFormCopy {
   successTitle: string;
   /** `{email}` is the sender's address. */
   successBody: string;
-  errors: { topic: string; message: string };
+  /** `email`: this form's own address note (families write here too: not a "work" email). */
+  errors: { topic: string; message: string; email?: string };
   /** The states beyond the fields (board LandFormStates): sent, server error, too many tries. */
   states: ContactFormStates;
+  /**
+   * Under the topic chips while the topic came from the visitor's choice in the contact hero's
+   * picker ("Set from your choice above."); gone once they pick a topic themself.
+   */
+  presetNote?: string;
+  /**
+   * Above the fields while "Worried about a child" is chosen in the picker. The safeguarding words
+   * already approved for the page (the emergency notice); new wording needs the owner's approval.
+   */
+  childNote?: string;
 }
 
 /** The words of the contact form's states. */
@@ -136,14 +147,30 @@ export interface CompanyHeroSection extends SectionBase {
   };
 }
 
+/** A week drawn as seven days, the working ones marked by fill and outline (never colour alone). */
+export interface CompanyWeek {
+  /** The week in words, read out instead of the seven boxes ("Working days: Sunday to Thursday"). */
+  label: string;
+  /** Seven short day names in the week's order; `on` marks a working day. */
+  days: { name: string; on?: boolean }[];
+}
+
 /**
  * `companyFacts` — short facts about the company: where it works, its languages, its prices,
  * where personal data is stored. `strip` draws them as the About page's ruled strip under a
- * section head; `columns` as the contact page's three columns, each with an icon on its tile.
+ * section head; `columns` as three columns, each with an icon on its tile; `place` (the contact
+ * page, ACA-2339) as the drawn plate of where we are beside the facts in rows.
  */
 export interface CompanyFactsSection extends SectionBase {
   _type: "companyFacts";
-  layout?: "strip" | "columns";
+  layout?: "strip" | "columns" | "place";
+  /** The plate's caption (layout `place`): the place in words, so the drawing can stay decorative. */
+  place?: {
+    title: string;
+    body?: string;
+    /** The time zone in the plate's corner ("GMT+4"). */
+    zone?: string;
+  };
   items: {
     title: string;
     body: string;
@@ -151,6 +178,8 @@ export interface CompanyFactsSection extends SectionBase {
     flags?: CompanyFlag[];
     icon?: CompanyIconKey;
     link?: LinkRef;
+    /** The working week under the body (layout `place`). */
+    week?: CompanyWeek;
   }[];
 }
 
@@ -217,6 +246,110 @@ export interface ContactRoutesSection extends SectionBase {
     /** A warning line inside the card. */
     notice?: string;
   }[];
+}
+
+/**
+ * Who a visitor of /contact can say they are (ACA-2339). The choice lives in the URL hash
+ * (`#owner` … `#child`), shared by the hero's picker and the desk below through one hook.
+ */
+export const CONTACT_AUDIENCE_IDS = [
+  "owner",
+  "staff",
+  "family",
+  "press",
+  "privacy",
+  "child",
+] as const;
+export type ContactAudienceId = (typeof CONTACT_AUDIENCE_IDS)[number];
+
+/** One audience of the contact picker and the route it leads to. */
+export interface ContactAudience {
+  id: ContactAudienceId;
+  label: string;
+  icon?: CompanyIconKey;
+  /** The `contactDesk` route shown for this audience (its `id`). */
+  route: string;
+  /** One line for this audience above the route's own words. */
+  lead?: string;
+  /** Other routes shown under it, compact (their `id`s). */
+  also?: string[];
+  /** The form's topic this choice fills (a topic `id` of the form); none for "Worried about a child". */
+  topic?: string;
+  /** `warning`: drawn on the warning surface (the safeguarding choice). */
+  tone?: "warning";
+}
+
+/**
+ * `contactHero` — the contact page's hero (ACA-2339): the words, the reply promise, the
+ * safeguarding strip (always painted, never animated) and the "I am…" picker beside them.
+ */
+export interface ContactHeroSection extends SectionBase {
+  _type: "contactHero";
+  title: string;
+  body: string;
+  /** The reply promise as a chip ("We reply within one working day, Sunday to Thursday"). */
+  reply: string;
+  /** The safeguarding strip: the emergency notice and where concerns are explained. */
+  notice: { text: string; link?: LinkRef };
+  picker: {
+    /** The group's visible label ("I am…"). */
+    label: string;
+    /** Beside the label ("Choose one"). */
+    hint?: string;
+    /** Under the options ("Your choice sets the topic of the form below."). */
+    foot?: string;
+    audiences: ContactAudience[];
+  };
+}
+
+/** One way to reach us on the contact desk. */
+export interface ContactDeskRoute {
+  /** What an audience names it by (`sales`, `safeguarding` …). */
+  id: string;
+  title: string;
+  body: string;
+  icon?: CompanyIconKey;
+  /** A button at the foot ("Book a demo"). Never the page's lime action. */
+  action?: LinkRef;
+  links?: ContactRouteLink[];
+  /** An address at the foot, drawn as a mailto link (and with a copy button in the band). */
+  email?: string;
+  /** A warning line, drawn large with its icon. */
+  notice?: string;
+  /** Always on: drawn in the band under the desk whatever is chosen, never in the compact list. */
+  pinned?: boolean;
+}
+
+/**
+ * `contactDesk` — the contact page's desk (ACA-2339): the route that fits the visitor's choice
+ * in the hero's picker (every everyday route before a choice and without JavaScript) beside the
+ * "Write to us" form, then the always-on band of the pinned routes (safeguarding, data and
+ * privacy).
+ */
+export interface ContactDeskSection extends SectionBase {
+  _type: "contactDesk";
+  /** Accessible name of the desk ("Your route and the contact form"). */
+  label: string;
+  /** Over the chosen route ("Your route"). */
+  yourRoute: string;
+  /** Over the list before a choice ("Every route"). */
+  everyRoute: string;
+  /** Under it ("Choose who you are above and we'll show the route that fits. Or pick from here:"). */
+  everyHint: string;
+  /** Under the list ("Safeguarding and Data and privacy are always below."). */
+  pinnedHint: string;
+  routes: ContactDeskRoute[];
+  form: ContactFormCopy;
+  /** The band of the pinned routes. */
+  always: {
+    anchor?: string;
+    eyebrow?: string;
+    title: string;
+    titleMark?: string;
+    /** The copy button beside an address ("Copy", "Copied"). */
+    copy: string;
+    copied: string;
+  };
 }
 
 /**
@@ -360,6 +493,8 @@ export type LandCompanySection =
   | AboutTeamSection
   | CareersBandSection
   | ContactRoutesSection
+  | ContactHeroSection
+  | ContactDeskSection
   | HelpChatBandSection
   | CareersRolesSection
   | CareersHiringSection

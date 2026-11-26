@@ -69,6 +69,8 @@ export const ERROR_CODES = [
   "wallet_athlete_not_found",
   "wallet_pass_id_invalid",
   "wallet_pass_not_found",
+  "wallet_kind_unsupported",
+  "wallet_staff_only",
   // academy and care services (error-codes-academy-care.ts)
   ...ACADEMY_CARE_ERROR_CODES,
   // money, comms, coaching and insights services (error-codes-services.ts)

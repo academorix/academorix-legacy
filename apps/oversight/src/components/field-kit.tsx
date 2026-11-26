@@ -17,6 +17,7 @@ import {
   Pencil,
   Picture,
   TriangleExclamation,
+  ClockArrowRotateLeft,
 } from "@gravity-ui/icons";
 import { Segment } from "@heroui-pro/react/segment";
 import { Button, Checkbox } from "@heroui/react";
@@ -296,6 +297,15 @@ export function ItemCard({
         <div className="flex flex-wrap items-center gap-1.5">
           {item.fromRecords ? (
             <StatusChip icon={FileText} label={t("oversight.field.fromRecords")} tone="default" />
+          ) : null}
+          {item.recordedBeforeEvidenceRule ? (
+            <span title={t("oversight.field.beforeEvidenceRuleHint")}>
+              <StatusChip
+                icon={ClockArrowRotateLeft}
+                label={t("oversight.field.beforeEvidenceRule")}
+                tone="default"
+              />
+            </span>
           ) : null}
           {item.findingId ? (
             <StatusChip

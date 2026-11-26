@@ -287,6 +287,11 @@ export interface StoredAnswer {
   note?: string;
   photos?: string[];
   photoFileIds?: string[];
+  /**
+   * Written (or last edited) through the older call after the evidence and reason rules reached it (ACA-865), so a
+   * close holds it to them. An answer without it was recorded before the rule and is never rewritten.
+   */
+  underRule?: true;
 }
 
 export interface StoredFinding {

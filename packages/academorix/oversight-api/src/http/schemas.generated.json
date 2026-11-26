@@ -21992,6 +21992,10 @@
      },
      "description": "The photos of facilities on this item, one object each: never a picture of a person. A write\nsends them back by `photoFileIds` (the ones with a file) and `photos` (a name with none), so\nnothing depends on their order."
     },
+    "recordedBeforeEvidenceRule": {
+     "type": "boolean",
+     "description": "The answer was recorded through the older call before the evidence and reason rules reached it, and is kept\nexactly as it was: the close does not hold it to them. Its next edit or resubmit is held to them, and the marker\ngoes (ACA-865)."
+    },
     "recheck": {
      "$ref": "#/$defs/RecheckFinding"
     },

@@ -170,6 +170,12 @@ export interface ChecklistItem {
    * nothing depends on their order.
    */
   photoList: readonly VisitPhoto[];
+  /**
+   * The answer was recorded through the older call before the evidence and reason rules reached it, and is kept
+   * exactly as it was: the close does not hold it to them. Its next edit or resubmit is held to them, and the marker
+   * goes (ACA-865).
+   */
+  recordedBeforeEvidenceRule?: true;
   recheck?: RecheckFinding;
   /** The finding recorded on this item during this visit. */
   findingId?: string;

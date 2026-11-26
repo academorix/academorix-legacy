@@ -333,6 +333,10 @@ function checklist(caller: Caller, rt: FixtureRuntime, i: InspectionRecord): Vis
       answer,
       note: stored?.note,
       photoList: photoListOf(rt, stored?.photos, stored?.photoFileIds),
+      // Recorded through the older call before the evidence rule, and never edited since: kept as it was (ACA-865).
+      ...(stored && !stored.underRule && !peekSpine(rt, i.id)?.answers[it.key]
+        ? { recordedBeforeEvidenceRule: true as const }
+        : {}),
       recheck: it.recheck
         ? {
             severity: it.recheck.severity,
@@ -937,6 +941,8 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
           note: note || (input.note === undefined ? before?.note : undefined),
           photos: touched ? names : before?.photos,
           photoFileIds: touched ? uploaded.ids : before?.photoFileIds,
+          // A new answer, an edit or a resubmit is held to the evidence and reason rules at the close (ACA-865).
+          underRule: true,
         };
         syncVisitFiles(visit.id);
         // An item that is no longer "not met" carries no finding.

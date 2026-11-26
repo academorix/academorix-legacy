@@ -3020,6 +3020,8 @@
   "oversight.field.finding.whatCounter": "{count} of {max} characters",
   "oversight.field.finding.whatHint": "Places, equipment and documents. Never a child's name.",
   "oversight.field.finding.queued": "The finding is saved on this device and goes to the authority in order",
+  "oversight.field.beforeEvidenceRule": "Recorded before the evidence rule",
+  "oversight.field.beforeEvidenceRuleHint": "Recorded before photos and reasons were required. It is kept as it was; an edit now needs them.",
   "oversight.field.fromRecords": "From records",
   "oversight.field.item.background_checks": "Background check valid for everyone working with children",
   "oversight.field.item.changing_rooms_rule": "Changing rooms rule on display and followed",

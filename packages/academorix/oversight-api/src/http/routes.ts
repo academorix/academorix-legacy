@@ -1365,7 +1365,7 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     service: "oversight",
     domain: "inspections",
     group: "field",
-    note: "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one",
+    note: "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recordedBeforeEvidenceRule` on an older answer kept as it was before the evidence and reason rules, `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one",
   },
   startVisit: {
     verb: "POST",

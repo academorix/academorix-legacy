@@ -579,17 +579,31 @@ describe.each(AUTHORITIES)("what blocks the close, and the close (%s)", (authori
       idempotencyKey: key(),
     });
     const before = await t.api.getVisitClosePreview({ inspectionId: ON_SITE });
-    expect(before.missing).toEqual([{ itemKey: "fence_no_gap", kind: "finding_missing" }]);
+    // A new answer through the older call is held to the evidence rule too (ACA-865).
+    expect(before.missing).toEqual([
+      { itemKey: "fence_no_gap", kind: "finding_missing" },
+      { itemKey: "fence_no_gap", kind: "evidence_missing" },
+    ]);
     expect(before.canClose).toBe(false);
     const refused = await failure(() =>
       t.api.closeVisit({ inspectionId: ON_SITE, receipt: "declined", idempotencyKey: key() }),
     );
-    expect(refused.reason).toBe("finding_missing");
+    expect(["finding_missing", "evidence_missing"]).toContain(refused.reason);
     await t.api.recordFinding({
       inspectionId: ON_SITE,
       itemId: "fence_no_gap",
       severity: "critical",
       what: "A gap under the fence.",
+      idempotencyKey: key(),
+    });
+    // The answer is new, so it is held to the evidence rule too (ACA-865): a "not met" needs its photo.
+    const noPhoto = await t.api.getVisitClosePreview({ inspectionId: ON_SITE });
+    expect(noPhoto.missing).toEqual([{ itemKey: "fence_no_gap", kind: "evidence_missing" }]);
+    await t.api.answerChecklistItem({
+      inspectionId: ON_SITE,
+      itemId: "fence_no_gap",
+      answer: "not_met",
+      photos: ["fence-gap.jpg"],
       idempotencyKey: key(),
     });
     const after = await t.api.getVisitClosePreview({ inspectionId: ON_SITE });

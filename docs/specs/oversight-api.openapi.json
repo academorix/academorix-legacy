@@ -5822,7 +5822,7 @@
      "inspections"
     ],
     "summary": "A visit's checklist.",
-    "description": "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one\n\nContract: A visit's checklist.\n\nWho: `inspections` section, visit in reach. Levels: B.",
+    "description": "the visit row, the academy's standing (licence, band, score), who meets the inspector (the owner: an adult, name and phone), `state`, `startedAt`, `moved`, `academyToldOn`, the sections with their items (`textKey`, `source`, `fromRecords`, `evidence`, `ask`, `answer`, `note`, `photoList` (one object per photo: `name`, `fileId` when there is a file, `state` of its scan), `recordedBeforeEvidenceRule` on an older answer kept as it was before the evidence and reason rules, `recheck` for an open finding with the academy's reply, `findingId`), totals, the findings recorded in the visit, the severity rules, `canAnswer`, `startBlocked`, the `report` once closed. Nothing about a child: no field can hold one\n\nContract: A visit's checklist.\n\nWho: `inspections` section, visit in reach. Levels: B.",
     "parameters": [
      {
       "name": "inspectionId",
@@ -47627,6 +47627,10 @@
        "$ref": "#/components/schemas/VisitPhoto"
       },
       "description": "The photos of facilities on this item, one object each: never a picture of a person. A write\nsends them back by `photoFileIds` (the ones with a file) and `photos` (a name with none), so\nnothing depends on their order."
+     },
+     "recordedBeforeEvidenceRule": {
+      "type": "boolean",
+      "description": "The answer was recorded through the older call before the evidence and reason rules reached it, and is kept\nexactly as it was: the close does not hold it to them. Its next edit or resubmit is held to them, and the marker\ngoes (ACA-865)."
      },
      "recheck": {
       "$ref": "#/components/schemas/RecheckFinding"

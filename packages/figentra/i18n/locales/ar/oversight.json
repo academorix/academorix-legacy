@@ -3020,6 +3020,8 @@
   "oversight.field.finding.whatCounter": "{count} من {max} حرفًا",
   "oversight.field.finding.whatHint": "أماكن ومعدّات ومستندات. لا تكتب اسم طفل أبدًا.",
   "oversight.field.finding.queued": "حُفظت الملاحظة على هذا الجهاز وتصل إلى الجهة بالترتيب",
+  "oversight.field.beforeEvidenceRule": "سُجّل قبل قاعدة الأدلة",
+  "oversight.field.beforeEvidenceRuleHint": "سُجّل قبل اشتراط الصور والأسباب، ويبقى كما هو. أي تعديل عليه الآن يحتاج إليها.",
   "oversight.field.fromRecords": "من السجلات",
   "oversight.field.item.background_checks": "فحص السجل ساري لكل من يعمل مع الأطفال",
   "oversight.field.item.changing_rooms_rule": "قاعدة غرف تبديل الملابس معلّقة ومطبّقة",

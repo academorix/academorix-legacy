@@ -152,7 +152,9 @@ type Caller = ReturnType<FixtureRuntime["caller"]>;
 /**
  * What a close needs. A visit answered through the typed call closes against its whole pinned pack and
  * is held to the evidence and reason rules; one answered through the older call closes against the older
- * checklist, where only an unanswered item blocks it.
+ * checklist, where an unanswered item or a missing finding blocks it, and an answer written or edited through
+ * the older call is held to the evidence and reason rules too. An answer recorded before those rules is kept
+ * as it was (`recordedBeforeEvidenceRule` on the read) and does not block (ACA-865).
  */
 export function closePreviewOf(
   rt: FixtureRuntime,
@@ -191,7 +193,9 @@ export function closePreviewOf(
       )
     )
       missing.push({ itemKey: item.key, kind: "finding_missing" });
-    if (!typed) continue;
+    // An older-checklist answer is held to the evidence and reason rules once it was written or edited under
+    // them; one recorded before the rule is kept as it was and never rewritten (ACA-865).
+    if (!typed && !v.answers[item.key]?.underRule) continue;
     if (evidenceMissingFor(item, outcome, evidenceCountOf(rt, visit, item.key)))
       missing.push({ itemKey: item.key, kind: "evidence_missing" });
     // An answer sent by the older call carries no reason: a typed visit needs one for these two.

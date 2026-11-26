@@ -354,6 +354,33 @@ describe("the refusal list reads Arabic too (lead F68)", () => {
     }
   });
 
+  it("a plural and then a pronoun is one word: their injuries, her reports, their cases (check-4)", () => {
+    const forms: Record<string, string[]> = {
+      injury: ["إصابات", "إصابتهم", "إصاباتهم", "إصاباتها", "الإصاباتهم", "وإصاباتنا"],
+      report: ["بلاغات", "بلاغتهم", "بلاغاتهم", "بلاغاتها", "ببلاغاتكم"],
+      case: ["حالات", "حالتهم", "حالاتهم", "حالاتها", "حالاتنا"],
+    };
+    for (const [, words] of Object.entries(forms))
+      for (const w of words) {
+        expect(isSensitiveAssistantText(w), w).toBe(true);
+        expect(isSensitiveAssistantText(`عن ${w} اليوم`), w).toBe(true);
+        expect(isSensitiveAssistantText(`${w}.`), w).toBe(true);
+        expect(isSensitiveAssistantText(`ل${w}`), w).toBe(true);
+      }
+  });
+
+  it("the plural-plus-pronoun suffix does not turn the promised ordinary words into refusals", () => {
+    for (const w of ["تطبيق", "دوام", "محادثة", "صحيح", "طبيعة", "أصابع"])
+      expect(isSensitiveAssistantText(`عن ${w} اليوم`), w).toBe(false);
+  });
+
+  it("patient, disorder, injured (a person) and the Persian plural and safety are refused (check-4 coverage)", () => {
+    for (const w of ["مريض", "مريضه", "اضطراب", "اضطرابات", "مصدوم", "بیماران", "بیمار", "ایمنی"]) {
+      expect(isSensitiveAssistantText(w), w).toBe(true);
+      expect(isSensitiveAssistantText(`درباره ${w} امروز`), w).toBe(true);
+    }
+  });
+
   it("a surname that is itself a listed word stays refused (the accepted cost, follow-up 4)", () => {
     expect(isSensitiveAssistantText("محمد سلامة")).toBe(true);
   });

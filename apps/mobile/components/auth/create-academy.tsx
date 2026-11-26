@@ -1,8 +1,11 @@
 import { useSignupAvailability } from "@academorix/api/react";
 import * as WebBrowser from "expo-web-browser";
 import { Button } from "heroui-native";
+import { ExternalLink } from "lucide-react-native";
+import { useRef } from "react";
 import { AppState, Platform, Text, View } from "react-native";
 
+import { Icon } from "@/components/ui/icon";
 import { consoleSignupUrl } from "@/lib/console-url";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
@@ -13,14 +16,17 @@ import { useToast } from "@/lib/toast";
  * `openBrowserAsync` as soon as it opens (iOS answers when the sheet closes), so "back in the app"
  * there is the app turning active again.
  */
-function nextForeground(): Promise<void> {
-  return new Promise((resolve) => {
+function nextForeground(): { promise: Promise<void>; cancel: () => void } {
+  let cancel = () => {};
+  const promise = new Promise<void>((resolve) => {
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") return;
       sub.remove();
       resolve();
     });
+    cancel = () => sub.remove();
   });
+  return { promise, cancel };
 }
 
 /**
@@ -40,18 +46,25 @@ export function CreateAcademy({
   const t = useT();
   const { toast } = useToast();
   const availability = useSignupAvailability();
+  // One browser at a time: a second tap while it is open does nothing (no double toast).
+  const opening = useRef(false);
   const url = consoleSignupUrl();
   if (availability.data?.open !== true || !url) return null;
 
   const label = t("mobile.createAcademy.button");
   const open = async () => {
+    if (opening.current) return;
+    opening.current = true;
     void Haptics.selectionAsync();
+    const back = Platform.OS === "android" ? nextForeground() : null;
     try {
-      const back = Platform.OS === "android" ? nextForeground() : null;
       await WebBrowser.openBrowserAsync(url);
-      if (back) await back;
+      if (back) await back.promise;
     } catch {
+      back?.cancel();
       return;
+    } finally {
+      opening.current = false;
     }
     toast.show({ variant: "default", label: t("mobile.createAcademy.returned") });
   };
@@ -67,6 +80,8 @@ export function CreateAcademy({
       onPress={() => void open()}
     >
       <Button.Label className="font-body-semibold">{label}</Button.Label>
+      {/* Opens a browser window: the new-tab mark (docs/standards/ui.md). */}
+      <Icon as={ExternalLink} mirror size={16} />
     </Button>
   );
 

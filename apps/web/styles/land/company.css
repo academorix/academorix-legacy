@@ -185,7 +185,7 @@
     color: var(--foreground);
   }
   .co-form :where(textarea) {
-    min-height: 64px;
+    min-height: 120px;
   }
 
   /* ── the contact page (ACA-2339, design ui-landing-pages-designs/contact.html) ─────────────── */
@@ -343,6 +343,130 @@
     background: var(--mark);
     box-shadow: none;
     color: var(--background);
+  }
+
+  /* the form's card: the title in display type, fields and the button one height (48 px) */
+  .co-form-card {
+    padding: 28px;
+  }
+  @media (max-width: 479px) {
+    .co-form-card,
+    .co-route,
+    .co-aud-card {
+      padding: 20px;
+    }
+  }
+  .co-form .co-form-t {
+    margin: 0;
+    font: italic 800 clamp(30px, 3.6vw, 40px) / 0.96 var(--font-display);
+    text-transform: uppercase;
+  }
+  [lang="ar"] .co-form .co-form-t {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    text-transform: none;
+    line-height: 1.3;
+  }
+  [lang="ru"] .co-form .co-form-t {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .co-form :where(input:not([type="radio"], [type="checkbox"])) {
+    min-height: 48px;
+  }
+  /* the message is a white well like the inputs (theming C4 maps only .input--secondary) */
+  .co-form .textarea--secondary {
+    --textarea-bg: var(--field-background);
+    --textarea-bg-hover: var(--field-hover);
+    --textarea-bg-focus: var(--field-focus);
+  }
+  /* the topic chips (the Pro radio group in its flex layout) */
+  .co-topics.radio-button-group {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .co-topics .co-topics-label,
+  .co-topics .co-topics-preset,
+  .co-topics .co-topics-error {
+    flex-basis: 100%;
+  }
+  .co-topics .radio-button-group__item.co-topic {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-color: transparent;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+  }
+  @media (max-width: 767px), (pointer: coarse) {
+    .co-topics .radio-button-group__item.co-topic,
+    .co-aud .radio-button-group__item.co-aud-o {
+      min-height: 44px;
+    }
+  }
+  .co-topics .radio-button-group__item.co-topic:hover {
+    background: var(--surface-tertiary);
+  }
+  .co-topics .radio-button-group__item.co-topic[data-selected="true"] {
+    --tw-ring-color: var(--mark);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .co-topics .radio-button-group__item.co-topic[data-invalid="true"] {
+    box-shadow: inset 0 0 0 1.5px var(--danger);
+  }
+  .co-topics .co-topic label {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .co-topics .co-topic[data-selected="true"] label {
+    font-weight: 600;
+  }
+  /* the chip's check shows only when chosen (the tint and the ring say it too) */
+  .co-topics .radio-button-group__indicator.co-topic-tick {
+    display: none;
+    order: -1;
+  }
+  .co-topics .co-topic-tick svg {
+    width: 14px;
+    height: 14px;
+  }
+  .co-topics [data-selected="true"] > .radio-button-group__indicator.co-topic-tick {
+    display: grid;
+    color: inherit;
+  }
+  .co-topics-preset {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .co-topics-preset svg {
+    width: 14px;
+    height: 14px;
+  }
+  .co-child-note {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr);
+    gap: 10px;
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .co-child-note svg {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
   }
 
   /* ── the press kit's pictures: a part of a screen on a pale tile, cut by its bottom edge ──── */

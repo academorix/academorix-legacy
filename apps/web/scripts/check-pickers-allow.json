@@ -5,11 +5,6 @@
     "reason": "Role field in the beta request (who you are): five fixed options (read 17 Nov)."
   },
   {
-    "file": "components/land/sections/company/contact-form.tsx",
-    "maxOptions": 6,
-    "reason": "Topic of the message: six fixed options (read 17 Nov)."
-  },
-  {
     "file": "components/land/sections/demo/pickers.tsx",
     "maxOptions": 7,
     "reason": "The demo form's role, academy size and country: one choice from a short list (7 at most). The picker switches itself to the library Autocomplete with a search field from eight options, and for several choices (the sports)."

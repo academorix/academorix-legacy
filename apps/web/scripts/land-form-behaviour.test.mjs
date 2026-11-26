@@ -136,16 +136,19 @@ describe("land form behaviour fixtures", () => {
     });
 
     it("lets the documented double-submit difference through, and only that", () => {
-      const live = clone();
+      // The contact fixture was re-recorded on the hook (ACA-2339): the enterprise one still holds
+      // the old code's two requests and the documented difference.
+      const ent = fixture("enterprise");
+      const live = JSON.parse(JSON.stringify(ent));
       const sync = live.flows.sync;
       sync[1].requests = 1;
       sync[1].held = 1;
       sync.at(-1).requests = sync.at(-1).requests.slice(0, 1);
-      const rows = compareForms(fx, live);
+      const rows = compareForms(ent, live);
       assert.equal(rows.filter((r) => r.status === "FAIL").length, 0);
       assert.ok(rows.filter((r) => r.status === "EXPECTED").length >= 2);
       live.flows.sync[1].text = "changed";
-      assert.equal(compareForms(fx, live).filter((r) => r.status === "FAIL").length, 1);
+      assert.equal(compareForms(ent, live).filter((r) => r.status === "FAIL").length, 1);
     });
   });
 

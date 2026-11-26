@@ -20,6 +20,7 @@ import {
   cssVariables,
   FONT_ATTRIBUTE,
   MANAGED_VARS,
+  PREPAINT_VERSION,
   prePaintRecord,
   prePaintScript,
   themeColor,
@@ -351,11 +352,12 @@ describe("cssVariables", () => {
     expect(MANAGED_VARS).toContain("--field-background");
   });
 
-  it("the stored record is version 3; version 1 and 2 records are ignored (storage and pre-paint)", () => {
+  it("the stored record is version 4; older records (1 to 3) are ignored (storage and pre-paint)", () => {
     const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
-    expect(prePaintRecord(out).v).toBe(3);
+    expect(prePaintRecord(out).v).toBe(4);
+    expect(PREPAINT_VERSION).toBe(4);
     const script = prePaintScript({ prefix: "test", defaultMode: "dark" });
-    for (const old of [1, 2]) {
+    for (const old of [1, 2, 3]) {
       const kv = memoryKv();
       const store = createThemeStorage("test", kv);
       store.write("ten_a", { ...prePaintRecord(out), v: old } as never);

@@ -560,6 +560,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_region_not_found",
   "tenancy_registration_window_not_found",
   "tenancy_reset_wipes_every_app_table_confirm",
+  "tenancy_residency_cross_region",
   "tenancy_review_academy_changed_since_tenancy_step",
   "tenancy_role_is_owner_admin_or_viewer",
   "tenancy_sandbox_is_always_live_there",

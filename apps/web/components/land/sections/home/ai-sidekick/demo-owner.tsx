@@ -384,6 +384,7 @@ export function OwnerDemo({
               <i />
               <i />
             </span>
+            {/* words-ok: the brand name in the console mock, never translated */}
             ACADEMORIX
           </span>
           <span aria-hidden="true" className="aiso-sep" />

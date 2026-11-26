@@ -275,6 +275,7 @@ export function CoachDemo({
       role="group"
     >
       <div className="aisc-top">
+        {/* words-ok: the brand name, never translated */}
         <Wordmark className="aisc-logo" locale={loc} title="Academorix" />
         <span aria-hidden="true" className="aisc-sep" />
         <span className="aisc-academy">{COACH_ACADEMY[rtl ? "ar" : "en"]}</span>

@@ -462,6 +462,15 @@ const costs = (name: string) => ({
   a: `No. Connecting is free on every plan. ${name} bills you for its own service.`,
 });
 
+/**
+ * A provider that is not built yet: when it can be used (the status fact and the Connectors note,
+ * as a question), so a coming provider's page still answers what a reader asks first.
+ */
+const whenShips = (name: string) => ({
+  q: "When can I use it?",
+  a: `When ${name} ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.`,
+});
+
 /** "QuickBooks'", "Xero's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
 
@@ -850,6 +859,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         never: [
           "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection",
         ],
+        faq: [whenShips(e.name)],
       };
     case "tiktok":
       return {
@@ -859,6 +869,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         never: [
           "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection",
         ],
+        faq: [whenShips(e.name)],
       };
     case "uae-pass":
       return {
@@ -874,6 +885,10 @@ function detailWords(e: IntegrationEntry): DetailWords {
         title: `Answer families from your own ${e.name}`,
         mark: `your own ${e.name}`,
         lead: blurb(e),
+        faq: [
+          { q: "Does it cost anything?", a: "No. Connecting will be free on every plan." },
+          whenShips(e.name),
+        ],
       };
     case "zapier":
       return {

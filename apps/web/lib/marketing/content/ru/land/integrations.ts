@@ -655,6 +655,20 @@ export const STRINGS: Record<string, string> = {
   Payouts: "Выплаты",
   "To your bank, on Stripe's schedule": "В ваш банк, по графику Stripe",
   "Coming soon. Nothing to set up yet.": "Скоро. Пока настраивать нечего.",
+  // Coming providers' questions (ACA-2280).
+  "When can I use it?": "Когда можно будет пользоваться?",
+  "No. Connecting will be free on every plan.":
+    "Нет. Подключение будет бесплатным на любом тарифе.",
+  "When Meta ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "Когда интеграция с Meta выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
+  "When TikTok ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "Когда интеграция с TikTok выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
+  "When Zendesk ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "Когда интеграция с Zendesk выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
+  "When Freshdesk ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "Когда интеграция с Freshdesk выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
+  "When Tawk.to ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "Когда интеграция с Tawk.to выйдет, она появится в «Приложениях» в консоли, и вы подключите её там. До этого настраивать нечего.",
 };
 
 export const MARKS: Record<string, string> = {

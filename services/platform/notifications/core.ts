@@ -518,6 +518,20 @@ export function academyInfoOf(b: Branding | null): AcademyInfo {
   };
 }
 
+/**
+ * ACA-2179: the Reply-To on a marketing campaign email. The campaign's `marketing.emailReplyTo`
+ * is honoured only when it is the address the academy verified by code (`verified`, branding's
+ * `email.replyTo`, which tenancy answers only after the V.7 verification); any other address is
+ * dropped for the verified one, else none. An unverified address never becomes a Reply-To.
+ */
+export function marketingReplyTo(requested: string | null, verified: string | null): string | null {
+  if (!verified) return null;
+  if (!requested) return verified;
+  return requested.trim().toLowerCase() === verified.trim().toLowerCase()
+    ? requested.trim()
+    : verified;
+}
+
 /** #65: the email frame for an academy — logo pair, palette and footer contact, one shape everywhere. */
 export function emailAcademy(academy: AcademyInfo): Academy {
   return {
@@ -1506,11 +1520,12 @@ async function attemptOn(
       // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
       // `account` notices (trial, subscription, operator) stay on the root domain.
       sender: n.category === "account" ? "account" : "academy",
-      // The academy's verified reply-to (spec 057); marketing carries its own. None: the sender
-      // class falls back to notifications@<root> (providers/email.ts `replyToFor`).
+      // The academy's verified reply-to (spec 057). Marketing may name its own, but only the
+      // address the academy proved by code is used (ACA-2179, `marketingReplyTo`). None: the
+      // sender class falls back to notifications@<root> (providers/email.ts `replyToFor`).
       replyTo:
         n.category === "marketing"
-          ? str(d.replyTo)
+          ? marketingReplyTo(str(d.replyTo), academy.replyTo ?? null)
           : n.category === "account"
             ? null
             : (academy.replyTo ?? null),

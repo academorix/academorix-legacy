@@ -1032,6 +1032,84 @@ passes its own words and the choice (`value`, `onChange`); it never draws its ow
 - **Keyboard and screen readers.** Arrow keys move, Enter selects, Esc closes. A screen reader hears the native
   name, then the translated name, then "selected".
 
+### Shared parts (owner feedback, 19 Nov 2026)
+
+One set of parts for the landing AND the console, in `packages/academorix/ui` (`@academorix/ui/web`, styles
+`@academorix/ui/parts.css`, imported after the HeroUI styles and the theming layer). Fix a cause here, never page
+by page. The words always come from the app.
+
+- **B1 Header over a hero.** A hero declares its tone (`data-hero-tone`, `HeaderToneProvider`, `ImmersiveHero`).
+  At the top, both bars (the main bar and the product sub-bar) are transparent over the hero and use its text
+  colours; once the hero has scrolled away they both become the solid header of the page theme. There is never a
+  grey sub-bar: the sub-bar follows the main bar. The app's header reads `useHeaderMode()` and sets
+  `data-header-mode` (`over-hero` | `solid`) and `data-header-tone` (`dark` | `light`) on its root.
+- **C1 Segmented and radio groups.** Concentric radii: the inner radius is the outer radius minus the inset, with a
+  2 to 3 px inset (`--seg-inset`, 3 px) on every side, so the selected pill never touches the group's edge. A group
+  we draw carries `data-segmented`; the Pro `Segment` parts follow the same rule.
+- **C2 Select-like triggers** (select, dropdown, language, date, combo, autocomplete): the default is the white
+  `surface` with ONE edge. Hover: the edge strengthens, the fill stays white. Pressed or open: the accent focus
+  ring, and the chevron turns. Disabled: muted text, the edge does not change.
+- **C3 `ArrowLink`.** The one text link with an arrow. Hover and focus: the arrow moves 4 px in the reading
+  direction (150 ms ease-out; mirrored in Arabic) and the text gains an underline with a 4 px offset. The colour does
+  not change (colour is never the only signal). Reduced motion: the underline only.
+- **C4 `Callout`.** One family for info, warning, danger and success: the same radius, padding, icon slot, tint and
+  edge rule; the tone changes two variables only. A warning in a frame and a callout in the text are the same part;
+  "The pain" is one of them, never a red-edged box of its own.
+- **G `ImmersiveHero`** (approved by the lead; the page wiring waits for the concept board). Full bleed, starting under
+  the header, which is transparent on it (B1); the copy stays on the page grid and the picture uses the whole width.
+  Motion with meaning: its pieces arrive in reading order (`heroStep(n)`), it replays when it scrolls into view,
+  rests after about 6 s (never an endless loop), and under reduced motion, and with no script, the final still frame
+  shows.
+- **I1 `LogoMarquee`** ("Works with"). One row, a continuous slow scroll of about 40 s a loop, paused on hover and
+  focus, faded edges; real logos at one height on the ground in monochrome, each vendor's own mark under its brand
+  terms, no boxes and no letter avatars, accessible text on every logo; a logo that is not available yet carries a
+  small "Coming" chip inline; reduced motion shows a still, wrapped row; Arabic scrolls the other way. Limits: only
+  providers we really integrate with in code (the services inventory is the source), and NEVER a customer's or an
+  academy's logo (no customer logos or figures).
+- **I2 `FeatureThumb`.** A composed miniature, not a crop of a full screen: ONE focal element of the screen (a card,
+  a list or a chart), whole and centred, at the section-card scale (type 13 px, never larger than the page's body
+  text); at most one edge fades, and nothing is cut mid-word or mid-button (text ends in an ellipsis); a white surface
+  with one edge on the ground ("Surfaces"); "Coming" chips sit inside the padding, never on the frame edge. A
+  placeholder (a dashed poster box, grey bars) is never a thumbnail: it gets real demo-world content or goes. Each
+  thumbnail is rendered per language.
+
+### Feedback: toasts, alerts and notices (owner OK, 19 Nov 2026)
+
+One look for every message a screen gives back, on the web in `@academorix/ui` (`@academorix/ui/feedback.css`,
+imported after the HeroUI styles; `notify` and `NotifyRegion` from `@academorix/ui/web`) and on the phone through
+HeroUI Native `Alert` and `useToast` with the same words and durations. It is HeroUI `Toast`, `Alert` and
+`AlertDialog` themed once; no app writes its own toast, banner or notice box. The proposal and its boards:
+`FEEDBACK-PATTERNS-PROPOSAL.md`.
+
+- **The recipe.** A soft tint of the status, ONE 1 px edge all the way round, the Surface corner (6 px), no bar on
+  any side, an icon at the start (20 px in an alert, 16 px in a toast), the title (14 px, 600), one line of body
+  (14 px, 13 px in a toast), at most one action, then close. An alert in the page is flat; only a floating toast and
+  a dialog carry the one soft shadow. The same recipe in dark: the dark soft token as the fill, the icon in the base
+  status colour, the title in the normal text colour. The academy's brand colour never changes it.
+- **Six statuses.** Neutral (this is `info`; it is not lime and not blue), success, warning, danger, Academorix AI
+  (the AI mark and the AI edge on a neutral fill, no colour of its own) and loading (a spinner that tracks real
+  work). A status is never colour alone: icon and words. The tip is neutral with a light bulb (the sparkle belongs to
+  AI only).
+- **Time.** `notify`: success and info 4 s, warning 6 s, a toast with an action 8 s, danger and loading until they
+  are done or dismissed; hover or focus pauses; a danger toast is never pushed out by a newer success. "Keep
+  messages on screen longer" multiplies the times (`scale`) and never shortens them.
+- **Place.** Web: bottom centre, 460 px wide (the screen minus 2 rem when narrower), at most three visible, older
+  ones wait. Phone: at the top under the status bar, two visible, swipe away.
+- **Loading, then the result.** `notify.promise(promise, { loading, success, error })`, our own: the loading toast
+  closes and the result is a new toast, success for 4 s or a danger that STAYS. The library's own `toast.promise`
+  lets an error leave after 4 s and is not used.
+- **Action.** One flat secondary small button ("View", "Undo", "Reload"). The ledge key belongs to the main action of
+  a view and to the confirm of a dangerous dialog (the red key on its ledge on the web, solid red with no ledge on
+  the phone). Undo's accessible name says what it undoes.
+- **Announced.** Only danger is `role="alert"` (an inline danger alert also moves focus to the first wrong field);
+  warning, success and info are `role="status"`. The web toast keeps the library's assertive announcement.
+- **Field messages** are text under the field, not a box: a hint in muted, an error in danger with its icon and words
+  that say how to fix it (12 px, `.field-error`); the field takes the danger edge.
+- **The story callout.** A sentence in website copy ("Saturday, 18:05. The drawer is short...") is content, not a
+  status: neutral fill, the one edge, no bar, no red; the time sits above as a small muted eyebrow. Red is for errors.
+- **One per level.** App strip, page, section, overlay, field, toast: Notices ("Where a notice may appear") stays the
+  rule; this section only changes how each one looks.
+
 ### Choosing how something looks: picture choices
 
 A choice that changes how something looks or is laid out is offered as picture choice cards (owner
@@ -2434,8 +2512,9 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
-  person just did, never for something to read later (5e notice table). Read by screen readers through a polite
-  live region without moving focus. On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  person just did, never for something to read later (5e notice table). The web toast keeps the library's
+  announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
+  On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
   it fills in each toast's duration from its variant and action (`lib/toast-rules.ts`: danger `'persistent'`, a
   toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
   The times are settings, not constants: the numbers above are the defaults; Ops sets the platform defaults

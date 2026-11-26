@@ -29573,5 +29573,8 @@
   "console.ops.reports.filter.rangeInvalid": "Дата окончания не может быть раньше даты начала",
   "console.coachNotes.feedEmpty": "Заметок тренеров пока нет",
   "console.playerCard.family.numbersShown": "Цифры: показаны.",
-  "console.ops.reports.schedule.waitingBody": "Расписания сохраняются и доступны для предпросмотра, но письма не уходят, пока не настроен почтовый провайдер."
+  "console.ops.reports.schedule.waitingBody": "Расписания сохраняются и доступны для предпросмотра, но письма не уходят, пока не настроен почтовый провайдер.",
+  "console.schemaForm.timeOf": "{label}: время",
+  "console.schemaForm.uploading": "Дождитесь окончания загрузки файла.",
+  "console.schemaForm.optional": "{label} (необязательно)"
 }

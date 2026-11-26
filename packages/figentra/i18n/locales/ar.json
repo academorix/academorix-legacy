@@ -29573,5 +29573,8 @@
   "console.ops.reports.view.update": "تحديث",
   "console.playerCard.share.minorNote": "تعرض البطاقةُ المشاركة الاسم الأول فقط ({name})، دون المجموعة أو المدرسة أو المكان، ودون أي صورة.",
   "ops.leads.view.list": "قائمة",
-  "setting.retention.leads.days.description": "عدد الأيام التي ينتظر فيها طلب العرض التجريبي أو معالجة البيانات في قائمة CRM ثم يُحذف."
+  "setting.retention.leads.days.description": "عدد الأيام التي ينتظر فيها طلب العرض التجريبي أو معالجة البيانات في قائمة CRM ثم يُحذف.",
+  "console.schemaForm.timeOf": "{label}: الوقت",
+  "console.schemaForm.optional": "{label} (اختياري)",
+  "console.schemaForm.uploading": "انتظر حتى يكتمل رفع الملف."
 }

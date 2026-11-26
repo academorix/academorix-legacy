@@ -29573,5 +29573,8 @@
   "console.sportsMap.result.times": "Times",
   "console.care.care.messages.unarchivedDone": "Back in your list",
   "console.website.shareImage.added": "Sharing image added. Link previews show it once you publish.",
-  "console.sportsSettings.rules.surface.football-11": "Full pitch · 11-a-side"
+  "console.sportsSettings.rules.surface.football-11": "Full pitch · 11-a-side",
+  "console.schemaForm.timeOf": "{label}: time",
+  "console.schemaForm.uploading": "Wait for the upload to finish.",
+  "console.schemaForm.optional": "{label} (optional)"
 }

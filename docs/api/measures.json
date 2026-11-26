@@ -18,7 +18,7 @@
   "workspaces": {
    "apps/console": {
     "asAny": 0,
-    "asNever": 70,
+    "asNever": 73,
     "asUnknownAs": 22
    },
    "apps/docs": {
@@ -90,6 +90,11 @@
     "asAny": 4,
     "asNever": 24,
     "asUnknownAs": 19
+   },
+   "packages/academorix/ui": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
    },
    "packages/academorix/venue": {
     "asAny": 0,

@@ -720,6 +720,13 @@ const KIT: LibraryKitSection = {
   },
   // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "console-new-look", area: "Console", art: "appearance" },
+    { slug: "website-fifteen-languages", area: "Website", art: "language" },
+    { slug: "staff-official-photos", area: "People", shot: REL_PHOTOS },
+    { slug: "help-centre", area: "Help", art: "onboarding" },
+    { slug: "match-day", area: "Match day", art: "perf-match" },
+    { slug: "academorix-ai", area: "Academorix AI", art: "ai-sidekick" },
+    { slug: "console-imports-reply-to", area: "Console", art: "preferences" },
     { slug: "android-blank-screen-fix", area: "The app", art: "primer-profile" },
     { slug: "app-private-sessions-messages", area: "The app", art: "primer-calendar" },
     { slug: "academorix-1-0", area: "Product", art: "pennant-win" },

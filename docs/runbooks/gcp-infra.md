@@ -165,19 +165,25 @@ check still fails the plan.
 
 ## 6. Turning scanning on (a one-line follow-up piece)
 
-`services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace `null` with
-`{ url: "<scan_url>", region: "<the environment's region>" }` for `staging-gcp`, then (after the
-production apply) for `production-gcp`. Until then uploads on those environments stay `scanning`
-(fail-closed). The region must match `GCP_REGION_BY_ENV_NAME`, or the backend ignores the scanner.
+`services/platform/files/scan-gcp.ts`, `GCP_SCANNER_BY_ENV_NAME`: replace the placeholder
+`<STAGING_SCANNER_URL>` with the staging `scan_url` exactly as `terraform output -raw scan_url` prints
+it (no trailing slash: it is also the ID token's audience), then, after the production apply and the
+staging proof, `<PRODUCTION_SCANNER_URL>` with the production one. A placeholder, or anything
+`isScannerUrl` refuses (not https, not an `academorix-scan-…run.app` host, a path or slash after the
+host), means no scanner: uploads on that environment are refused (`files_scanning_unavailable`,
+fail-closed). The region must match `GCP_REGION_BY_ENV_NAME`, or the backend ignores the scanner.
+The change reaches the environment with the next backend deploy.
 
 After that, the owner removes the `ScanAws*` secrets from the GCP environments (Encore Cloud,
 environment secrets): they are never read there.
 
 ## 7. EICAR end-to-end check (staging)
 
-After §6 for staging: upload a text file containing the EICAR test string through the staging app.
-Within a minute it must end `quarantined` (verdict `infected`), never downloadable. Upload a normal
-PDF: it must become downloadable. Then a password-protected zip: `quarantined` (`unscannable`).
+After §6 for staging: upload a file containing only the EICAR test string, **named `.pdf`** (uploads
+accept PDF and images only; a `.txt` is refused before any scan) through the staging app. Within a
+minute or two it must end `infected` ("Failed the virus scan and was removed"), never downloadable.
+Upload a normal PDF: it must become `clean` ("Ready") and open. A password-protected PDF:
+`unscannable` ("Couldn't be checked for viruses (password-protected?) and was removed").
 The container smoke test (`infra/gcp-app/scan/image/test/smoke.mjs`) runs the same checks against
 a fake bucket in every CI run.
 

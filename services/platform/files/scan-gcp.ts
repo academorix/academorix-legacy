@@ -37,13 +37,24 @@ export interface GcpScanner {
 }
 
 /**
- * Scan services by Encore environment NAME. `null` until the scan service is deployed through CI
- * (ACA-2103 piece 2), so uploads on these environments stay `scanning` (fail-closed) until then.
- * Exact names only: an unknown name never borrows another environment's scanner or region.
+ * Scan services by Encore environment NAME. Exact names only: an unknown name never borrows another
+ * environment's scanner or region.
+ *
+ * Each `url` is the owner's `terraform output -raw scan_url` for that environment, pasted exactly
+ * (runbook docs/runbooks/gcp-infra.md §6). Until it is pasted the entry holds a `<…_SCANNER_URL>`
+ * placeholder, which is not a scanner URL (`isScannerUrl`): `gcpScannerFor` answers null, so
+ * `scanAvailable()` is false and uploads there are refused (`files_scanning_unavailable`,
+ * fail-closed). Staging first; production only after the staging EICAR proof passed.
  */
 export const GCP_SCANNER_BY_ENV_NAME: Readonly<Record<string, GcpScanner | null>> = {
-  "production-gcp": null,
-  "staging-gcp": null,
+  "production-gcp": {
+    url: "<PRODUCTION_SCANNER_URL>",
+    region: "me-central1",
+  },
+  "staging-gcp": {
+    url: "<STAGING_SCANNER_URL>",
+    region: "europe-west1",
+  },
 };
 
 /** The region each GCP environment keeps its uploads in (a scanner must be in the same one). */
@@ -52,10 +63,35 @@ export const GCP_REGION_BY_ENV_NAME: Readonly<Record<string, string>> = {
   "staging-gcp": "europe-west1",
 };
 
+/**
+ * Whether `url` is a scan service URL exactly as Terraform prints it: https, a Cloud Run host of the
+ * academorix-scan service (`academorix-scan-<hash>-<region code>.a.run.app` or
+ * `academorix-scan-<project number>.<region>.run.app`), and nothing after the host. It is also the
+ * ID token's audience, so a trailing slash, path, query, port or credentials are refused rather than
+ * fixed up. A placeholder (`<…_SCANNER_URL>`) is not a URL at all.
+ */
+export function isScannerUrl(url: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  return (
+    u.protocol === "https:" &&
+    u.port === "" &&
+    u.origin === url &&
+    u.hostname.startsWith("academorix-scan-") &&
+    u.hostname.endsWith(".run.app")
+  );
+}
+
 /** The scanner for an Encore environment name, or null (not deployed, or not a GCP scan env). */
 export function gcpScannerFor(encoreEnvName: string): GcpScanner | null {
   if (!Object.hasOwn(GCP_SCANNER_BY_ENV_NAME, encoreEnvName)) return null;
   const s = GCP_SCANNER_BY_ENV_NAME[encoreEnvName] ?? null;
+  // Not filled in yet (a placeholder) or not a scan service URL: no scanner (fail-closed).
+  if (s && !isScannerUrl(s.url)) return null;
   // A scanner outside the environment's own region is never used (files never leave the region).
   if (s && s.region !== GCP_REGION_BY_ENV_NAME[encoreEnvName]) return null;
   return s;

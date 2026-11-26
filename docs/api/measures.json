@@ -4,7 +4,7 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1806,
-  "sourceLines": 362075,
+  "sourceLines": 362137,
   "testFiles": 995,
   "testLines": 212033,
   "endpoints": 2112
@@ -586,7 +586,7 @@
    }
   },
   "config": {
-   "sourceLines": 2685,
+   "sourceLines": 2747,
    "testLines": 2236,
    "casts": {
     "asAny": 0,

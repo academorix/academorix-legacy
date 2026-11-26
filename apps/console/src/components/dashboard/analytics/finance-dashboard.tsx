@@ -3,6 +3,7 @@ import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
 import { Link } from "react-router";
 
+import { Kpi } from "@/components/platform/kpi";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
@@ -12,6 +13,7 @@ import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { ChartCard } from "./chart-card";
+import { PayoutWidget, WorstOverdueWidget } from "./finance-home-widgets";
 import { BarsChart, BilledCollectedChart, SERIES } from "./charts";
 import { useMetricFormat } from "./format";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
@@ -29,10 +31,13 @@ import { SessionReportsPanel } from "./session-reports";
 
 const link = "type-small text-link underline-offset-4 hover:underline";
 
+/** Finance opens on money in and out: the figures, the next payout, what is overdue and for how long. */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.kpis", span: 3 },
-  { id: "finance.billed", span: 2 },
+  { id: "finance.payout", span: 1 },
   { id: "finance.ageing", span: 1 },
+  { id: "finance.worst", span: 1 },
+  { id: "finance.billed", span: 3 },
   { id: "finance.otherCurrencies", span: 3 },
   { id: "finance.convertedCurrencies", span: 3 },
   { id: "finance.creditForecast", span: 3 },
@@ -51,16 +56,31 @@ export function FinanceDashboard() {
       {
         id: "finance.kpis",
         label: t("console.analytics.finance.kpis"),
+        permission: "reports.finance",
         render: () => <FinanceKpis />,
+      },
+      {
+        id: "finance.payout",
+        label: t("console.home.finance.payout.title"),
+        permission: "reports.finance",
+        render: () => <PayoutWidget />,
+      },
+      {
+        id: "finance.worst",
+        label: t("console.home.finance.worst.title"),
+        permission: "reports.finance",
+        render: () => <WorstOverdueWidget />,
       },
       {
         id: "finance.billed",
         label: t("console.analytics.finance.billed"),
+        permission: "reports.finance",
         render: () => <Billed />,
       },
       {
         id: "finance.ageing",
         label: t("console.analytics.finance.ageing"),
+        permission: "reports.finance",
         render: () => <Ageing />,
       },
       {
@@ -128,9 +148,15 @@ function FinanceKpis() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!s) return <KpiStripSkeleton count={6} label={t("console.analytics.finance.kpis")} />;
+  if (!s) return <KpiStripSkeleton count={7} label={t("console.analytics.finance.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.finance.kpis")}>
+      {/* The server reports collections by month, not by day: said so, never filled in. */}
+      <Kpi
+        emptyNote={t("console.home.finance.todayNotServed")}
+        label={t("console.home.finance.collectedToday")}
+        state="empty"
+      />
       <MetricKpi
         comparison={t("console.analytics.vsLastMonthToDate")}
         currency={s.currency}

@@ -6,6 +6,8 @@ import { sport, type Id, type LeadId } from "@academorix/domain";
 import { CircleCheck, Person } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
+import { useActionRunner, type ActionDef } from "@/components/platform/actions";
+
 import { useI18n } from "@/lib/i18n";
 
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
@@ -134,6 +136,7 @@ export function LeadsList({
   filtered,
   query,
   onOpen,
+  onLose,
 }: {
   /** Already filtered by the page (search, source, follow-up). */
   leads: readonly LeadView[];
@@ -149,6 +152,8 @@ export function LeadsList({
     refetch: () => unknown;
   };
   onOpen: (lead: LeadView) => void;
+  /** Opens the page's "why lost" dialog for one lead. */
+  onLose?: (lead: LeadView) => void;
 }) {
   const { t } = useI18n();
   const columns = useColumns();
@@ -208,6 +213,53 @@ export function LeadsList({
     else notify.success(t("console.enrollment.list.alreadyYours"));
   };
 
+  /*
+   * The action system (R1-11). These change the lead's record only and never reach a family, so
+   * they run at once (reversible). The server's `can.edit` and `moves` decide per lead; marking a
+   * lead lost asks why in its own dialog (the page owns it).
+   */
+  const runner = useActionRunner();
+  const canContact = (l: LeadView) => l.can.edit && l.moves.includes("contacted");
+  const actionDefs: ActionDef<LeadView>[] = [
+    {
+      id: "contacted",
+      label: t("console.enrollment.list.markContacted"),
+      icon: <CircleCheck aria-hidden className="size-4" />,
+      needs: "many",
+      cost: "reversible",
+      appliesTo: canContact,
+      run: (rows) => markContacted(rows),
+    },
+    ...(me.data
+      ? [
+          {
+            id: "assign",
+            label: t("console.enrollment.list.assignToMe"),
+            icon: <Person aria-hidden className="size-4" />,
+            needs: "many",
+            cost: "reversible",
+            appliesTo: (l: LeadView) => l.can.edit && l.ownerUserId !== me.data?.user.id,
+            run: (rows: readonly LeadView[]) => assignToMe(rows),
+          } satisfies ActionDef<LeadView>,
+        ]
+      : []),
+    ...(onLose
+      ? [
+          {
+            id: "lose",
+            label: t("console.enrollment.list.markLost"),
+            needs: "one",
+            cost: "reversible",
+            collects: true,
+            tone: "danger",
+            appliesTo: (l: LeadView) =>
+              l.can.edit && l.moves.includes("lost") && l.stage !== "won" && l.stage !== "lost",
+            run: ([l]: readonly LeadView[]) => onLose(l!),
+          } satisfies ActionDef<LeadView>,
+        ]
+      : []),
+  ];
+
   return (
     <div className="space-y-4">
       <ResourceKpis
@@ -239,28 +291,7 @@ export function LeadsList({
       />
       <ResourceTable<LeadView>
         ariaLabel={t("console.enrollment.list.leads")}
-        bulkActions={
-          leads.some((l) => l.can.edit)
-            ? [
-                {
-                  id: "contacted",
-                  label: t("console.enrollment.list.markContacted"),
-                  icon: <CircleCheck aria-hidden className="size-4" />,
-                  onAction: markContacted,
-                },
-                ...(me.data
-                  ? [
-                      {
-                        id: "assign",
-                        label: t("console.enrollment.list.assignToMe"),
-                        icon: <Person aria-hidden className="size-4" />,
-                        onAction: assignToMe,
-                      },
-                    ]
-                  : []),
-              ]
-            : undefined
-        }
+        actions={{ defs: actionDefs, runner }}
         columns={columns}
         csvFilename="leads"
         empty={

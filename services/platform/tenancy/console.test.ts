@@ -853,6 +853,38 @@ describe("vetting gate on team coaches (row 2.56)", () => {
     const saved = await tenancy.upsertTeam({ idempotencyKey: idem(), ...team }, as);
     expect(saved.id).toBe(teamId);
   });
+
+  it("the staff list carries credential status words only, for who may see the list", async () => {
+    const as = { authData: A.owner };
+    const fresh = await tenancy.saveStaff(
+      { userId: null, name: "Sami Status", title: "Coach", email: "sami@example.test" },
+      as,
+    );
+    const rowOf = async (authData: AuthData) =>
+      (await tenancy.adminStaff({ authData })).staff.find((s) => s.staff.id === fresh.staffId);
+    const words = (r?: { credentials?: { kind: string; status: string }[] }) =>
+      Object.fromEntries((r?.credentials ?? []).map((c) => [c.kind, c.status]));
+    expect(words(await rowOf(A.owner))).toEqual({
+      background_check: "missing",
+      licence: "missing",
+      first_aid: "missing",
+      safeguarding_training: "missing",
+    });
+    await clearStaff([fresh.staffId], as);
+    const row = await rowOf(A.owner);
+    expect(words(row)).toMatchObject({
+      background_check: "valid",
+      licence: "valid",
+      first_aid: "valid",
+      safeguarding_training: "missing",
+    });
+    // Nothing but kind + status per credential: no issuer, reference or date.
+    for (const c of row?.credentials ?? [])
+      expect(Object.keys(c).sort()).toEqual(["kind", "status"]);
+    // A coach (no list permission) is refused; another academy never sees this academy's staff.
+    expect(await code(tenancy.adminStaff({ authData: coach }))).toBe("permission_denied");
+    expect(await rowOf(B.owner)).toBeUndefined();
+  });
 });
 
 describe("applyOnboardingStructure (the wizard's Structure step in one call)", () => {

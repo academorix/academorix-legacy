@@ -42,6 +42,7 @@ export const safetyKeys = {
   consentReport: ["safety", "admin", "consentReport"] as const,
   adminAccessLog: (q?: AccessLogQuery) => ["safety", "admin", "accessLog", q ?? {}] as const,
   adminIncidents: ["safety", "admin", "incidents"] as const,
+  adminIncidentReporting: ["safety", "admin", "incidents", "reporting"] as const,
   emergencyCandidates: ["safety", "admin", "emergencyCandidates"] as const,
   broadcasts: ["safety", "admin", "broadcasts"] as const,
 };
@@ -243,6 +244,8 @@ export const useSafeguardingCases = () => {
   return useQuery({
     queryKey: safetyKeys.cases,
     queryFn: () => api.safeguardingCases(),
+    // Special category: not kept once no screen shows it (as the evidence link below).
+    gcTime: 0,
     retry: false,
   });
 };
@@ -252,6 +255,7 @@ export const useSafeguardingCase = (id: string | null) => {
     queryKey: safetyKeys.case(id ?? ""),
     queryFn: () => api.safeguardingCase(id!),
     enabled: !!id,
+    gcTime: 0,
     retry: false,
   });
 };
@@ -307,6 +311,14 @@ export const useAdminIncidents = (enabled = true) => {
     enabled,
     // Injury reports name a child: drop them once no screen shows them (spec 054 B6).
     gcTime: 0,
+  });
+};
+/** The server's answer to "may I report an incident": show the button only on `canReport`. */
+export const useAdminIncidentReporting = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.adminIncidentReporting,
+    queryFn: () => api.adminIncidentReporting(),
   });
 };
 export const useEmergencyCandidates = () => {

@@ -6,8 +6,11 @@ import type {
   SportKey,
   Staff,
   StaffPhotoMode,
+  StaffAssignment,
+  StaffAssignmentRole,
   StaffPhotoStatus,
   StaffTitle,
+  StaffTransfer,
   Team,
   TeamLevel,
 } from "@academorix/domain";
@@ -183,7 +186,65 @@ export interface StaffPhotoLink {
 
 export type StaffPhotoSize = "256" | "1024";
 
+/** One branch assignment with its branch's name. */
+export interface StaffAssignmentView extends Omit<
+  StaffAssignment,
+  "id" | "staffId" | "branchScopeId" | "transferId"
+> {
+  id: Id<"staffAssignment">;
+  staffId: Id<"staff">;
+  branchScopeId: Id<"scope">;
+  branchName: string;
+  transferId: Id<"staffTransfer"> | null;
+}
+
+/** One branch-to-branch transfer with both branches' names. */
+export interface StaffTransferView extends StaffTransfer {
+  fromBranchName: string;
+  toBranchName: string;
+}
+
+/** A staff member's branch history, transfers, current branch, and what the caller may do. */
+export interface StaffAssignmentsView {
+  staffId: Id<"staff">;
+  /** Newest first. */
+  assignments: readonly StaffAssignmentView[];
+  /** Newest first. */
+  transfers: readonly StaffTransferView[];
+  current: StaffAssignmentView | null;
+  can: { assign: boolean; requestTransfer: boolean };
+}
+
 export interface StaffApi {
+  /** `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch. */
+  staffAssignments(input: { staffId: Id<"staff"> }): Promise<StaffAssignmentsView>;
+  /** `POST /tenancy/staff/:staffId/assignments` — the first branch assignment (`structure.edit` there). */
+  assignStaff(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      branchScopeId: Id<"scope">;
+      role: StaffAssignmentRole;
+      effectiveFrom: string;
+    },
+  ): Promise<StaffAssignmentsView>;
+  /** `POST /tenancy/staff/:staffId/transfers` — request a move to another branch (`structure.edit` there). */
+  requestStaffTransfer(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      toBranchScopeId: Id<"scope">;
+      role: StaffAssignmentRole;
+      effectiveOn: string;
+      reason: string;
+    },
+  ): Promise<StaffAssignmentsView>;
+  /** `PUT /tenancy/staff-transfers/:transferId/decision` — approve, reject (note) or cancel; the server decides who may. */
+  decideStaffTransfer(
+    input: Idempotent & {
+      transferId: Id<"staffTransfer">;
+      decision: "approve" | "reject" | "cancel";
+      note?: string | null;
+    },
+  ): Promise<StaffAssignmentsView>;
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
   /** `PUT /tenancy/branches/:branchId/notes` — replace the notes (`structure.edit`, audited). */

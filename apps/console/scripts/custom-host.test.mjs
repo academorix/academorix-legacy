@@ -26,7 +26,7 @@ test("only a host that isn't ours or local is a custom host", () => {
   assert.equal(isCustomHost("portal.example.com"), true);
   assert.equal(isCustomHost("Portal.EliteFC.ae."), true);
   for (const h of [
-    "app.academorix.com",
+    "console.academorix.com",
     "kouta.academorix.com",
     "academorix.com",
     "x.workers.dev",
@@ -37,7 +37,7 @@ test("only a host that isn't ours or local is a custom host", () => {
 });
 
 test("other hosts are left to the SPA", async () => {
-  assert.equal(await route("https://app.academorix.com/api/identity/me"), null);
+  assert.equal(await route("https://console.academorix.com/api/identity/me"), null);
   assert.equal(await route("https://portal.example.com/teams"), null);
 });
 

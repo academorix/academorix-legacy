@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { canEditShared, newIdTag, sharedStatus, type SharedStatus } from "./coedit-model";
 import type { SaveStatus, WebsiteDraft } from "./use-website-draft";
 import { COALESCE_MS, draftBytes } from "./website-model";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * The Website editor's draft as the SHARED live draft (plan sites-builder-2026-11-12 §18, behind
@@ -124,10 +125,8 @@ export function useSharedWebsiteDraft(view: SiteEditorV2View): SharedWebsiteDraf
   });
   // The server says whether this member may edit (a read-only academy: hello canEdit false, M2).
   const editable = canEditShared(shared) && state?.canEdit === true;
-  const editableRef = useRef(editable);
-  editableRef.current = editable;
-  const sessionRef = useRef(session);
-  sessionRef.current = session;
+  const editableRef = useLatest(editable);
+  const sessionRef = useLatest(session);
 
   // Closing the tab with edits not yet in the stored draft asks first (the browser's own prompt).
   const unsaved = ownClock > savedClock;
@@ -138,33 +137,36 @@ export function useSharedWebsiteDraft(view: SiteEditorV2View): SharedWebsiteDraf
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
 
-  const edit = useCallback<WebsiteDraft["edit"]>((f, key = null) => {
-    const s = sessionRef.current;
-    if (!s || !editableRef.current) return;
-    const prev = docRef.current;
-    const next = f(prev);
-    if (next === prev) return;
-    // One undo step per field being typed in, and one per structural action.
-    if (key === null || key !== lastKey.current) manager.current?.stopCapturing();
-    lastKey.current = key;
-    writeSite(s.doc, prev, next, LOCAL);
-  }, []);
+  const edit = useCallback<WebsiteDraft["edit"]>(
+    (f, key = null) => {
+      const s = sessionRef.current;
+      if (!s || !editableRef.current) return;
+      const prev = docRef.current;
+      const next = f(prev);
+      if (next === prev) return;
+      // One undo step per field being typed in, and one per structural action.
+      if (key === null || key !== lastKey.current) manager.current?.stopCapturing();
+      lastKey.current = key;
+      writeSite(s.doc, prev, next, LOCAL);
+    },
+    [sessionRef, editableRef],
+  );
 
   const undo = useCallback(() => {
     if (!editableRef.current) return;
     manager.current?.stopCapturing();
     lastKey.current = undefined;
     manager.current?.undo();
-  }, []);
+  }, [editableRef]);
   const redo = useCallback(() => {
     if (!editableRef.current) return;
     manager.current?.redo();
-  }, []);
+  }, [editableRef]);
 
   // The ids the document holds, shown or not: a new page or section never reuses an orphan's.
   const takenIds = useCallback(
     (): ReadonlySet<string> => (sessionRef.current ? siteKeys(sessionRef.current.doc) : new Set()),
-    [],
+    [sessionRef],
   );
   const latest = useCallback(() => docRef.current, []);
 

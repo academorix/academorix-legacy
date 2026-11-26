@@ -1,5 +1,6 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import type {
+  AbTest,
   AudienceFilters,
   CampaignSchedule,
   MarketingContent,
@@ -97,6 +98,7 @@ export const CampaignRow = defineEntity({
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),
+    abTest: p.json<AbTest>().nullable(),
   },
 });
 
@@ -144,6 +146,7 @@ export const SendRow = defineEntity({
     unsubscribedAt: tsNull(),
     createdAt: ts(),
     updatedAt: ts(),
+    variant: p.text().nullable(),
   },
 });
 
@@ -375,6 +378,50 @@ export const SiteLiveDocumentRow = defineEntity({
   },
 });
 
+/** A CSV contact import (row 2.75): counts only, never a row's content. */
+export const ContactImportRow = defineEntity({
+  name: "ContactImportRow",
+  tableName: "contact_imports",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("contactImport"),
+    ...tenantColumns(),
+    channels: p.array().columnType("text[]"),
+    evidence: p.text(),
+    textVersion: p.text(),
+    totalRows: p.integer(),
+    invalid: p.integer(),
+    unmatched: p.integer(),
+    notEligible: p.integer(),
+    already: p.integer(),
+    optedOut: p.integer(),
+    invited: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+/** One imported person's double opt-in confirmation (token stored hashed). */
+export const ConsentConfirmationRow = defineEntity({
+  name: "ConsentConfirmationRow",
+  tableName: "consent_confirmations",
+  filters: tenantFilters(),
+  properties: {
+    // The key is (tenant_id, import_id, user_id), as migration 15 creates it.
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    importId: publicIdPk("contactImport"),
+    userId: publicIdPk("user"),
+    channels: p.array().columnType("text[]"),
+    status: p.text(),
+    tokenHash: p.text().nullable(),
+    textVersion: p.text().nullable(),
+    expiresAt: tsNull(),
+    sentAt: tsNull(),
+    confirmedAt: tsNull(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AudienceRow,
   TemplateRow,
@@ -395,4 +442,6 @@ export const ENTITIES = [
   ShortLinkCodeRow,
   SiteDocumentRow,
   SiteLiveDocumentRow,
+  ContactImportRow,
+  ConsentConfirmationRow,
 ];

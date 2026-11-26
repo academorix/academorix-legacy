@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { AssessmentEntry } from "./assessment-entry";
 import { AttributeRadar } from "./attribute-radar";
 import { CardAvatarControl } from "./card-avatar";
-import { PlayerCardPreview } from "./player-card-preview";
+import { FlipCard } from "./flip-card";
 
 type AdminEnrollment = AdminAthleteDetail["enrollments"][number];
 
@@ -35,7 +35,9 @@ export function AthleteCardPanel({
   // The stylised avatar (row 12.25), consent applied by the server, replaces the photo on the card.
   const extras = usePlayerCardExtras(detail.athlete.id);
   const portrait = useCardPortrait(extras.data);
-  const photoUrl = portrait?.kind === "avatar" ? portrait.uri : detail.athlete.photoUrl;
+  // The athlete's face is their drawn character only (owner: one style everywhere), never a
+  // photo: with no stylised render the card shows no picture, as team tiles do (review of R1-85).
+  const photoUrl = portrait?.kind === "avatar" ? portrait.uri : undefined;
   const athlete = { firstName: detail.athlete.firstName, lastName: detail.athlete.lastName };
   const history = useMemo(
     () =>
@@ -81,7 +83,7 @@ export function AthleteCardPanel({
         />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
-          <PlayerCardPreview card={card} photoUrl={photoUrl} />
+          <FlipCard card={card} photoUrl={photoUrl} />
           <div className="min-w-64 flex-1">
             <AttributeRadar card={card} />
           </div>
@@ -99,7 +101,7 @@ export function AthleteCardPanel({
           className="m-0 flex list-none flex-wrap gap-3 p-0 type-small"
         >
           {history.map((h) => (
-            <li key={h.seasonId} className="rounded-md border border-border px-3 py-2">
+            <li key={h.seasonId} className="rounded-surface border border-border px-3 py-2">
               <div className="font-semibold">{h.seasonName}</div>
               <div className="text-muted">
                 {h.card.tierLabel ?? "—"}

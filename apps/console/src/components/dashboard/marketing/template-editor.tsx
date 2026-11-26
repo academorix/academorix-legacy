@@ -36,7 +36,7 @@ export function TemplateEditorRoute() {
   const q = useMarketingTemplates();
   const existing = templateId ? q.data?.items.find((x) => x.id === templateId) : null;
   return (
-    <RouteDrawer ariaLabel={t("marketing.template.editorTitle")} size="xl">
+    <RouteDrawer kind="template" ariaLabel={t("marketing.template.editorTitle")} size="xl">
       {q.isError ? (
         <ResourceDrawer hideCancel title={t("marketing.template.editorTitle")}>
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />

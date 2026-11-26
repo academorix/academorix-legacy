@@ -441,17 +441,13 @@ describe("masked replay gating", () => {
       "/community/decide",
       "/community",
       "/communication/community",
+      // Messages: threads with minors and guardians.
+      "/communication/messages",
+      "/messages",
     ]) {
       expect(replayAllowedOn(path)).toBe(false);
     }
-    for (const path of [
-      "/",
-      "/athletes",
-      "/schedule",
-      "/safety",
-      "/safety/pickup/ath_1",
-      "/communication/messages",
-    ]) {
+    for (const path of ["/", "/athletes", "/schedule", "/safety", "/safety/pickup/ath_1"]) {
       expect(replayAllowedOn(path)).toBe(true);
     }
   });

@@ -3,7 +3,10 @@ import type { ArrivalRow, ReceptionSession, VerifyPickupResult } from "@academor
 import { useDeskVerifyPickup } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { parsePickupQr } from "@academorix/domain";
+import { ShieldCheck, ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import { Notice } from "@/components/platform/notice";
+import { pickupResultKind } from "./desk-board-model";
 import { useEffect, useRef, useState } from "react";
 import { Bound, errorText } from "../commerce/kit";
 import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
@@ -162,13 +165,32 @@ function PickupBody({
       title={t("console.rest.reception.pickupTitle")}
     >
       {result ? (
-        <div className="space-y-2" role="status">
-          <p className="type-h3">
-            {result.outcome === "released"
-              ? t("console.rest.reception.resultReleased")
-              : t("console.rest.reception.resultBlocked")}
-          </p>
-          <p className="type-small text-muted">{result.reason}</p>
+        <div className="space-y-3">
+          {(() => {
+            const shown = pickupResultKind(result);
+            const blocked = shown.kind === "danger";
+            return (
+              <Notice
+                icon={blocked ? ShieldExclamation : ShieldCheck}
+                kind={shown.kind}
+                role={blocked ? "alert" : "status"}
+                title={
+                  blocked
+                    ? t("console.rest.reception.resultBlocked")
+                    : t("console.rest.reception.resultReleased")
+                }
+              >
+                <p>{result.reason}</p>
+                {blocked ? (
+                  <p className="mt-1 font-medium">
+                    {shown.alerted
+                      ? t("console.frontDesk.pickup.leadAlertedNote")
+                      : t("console.frontDesk.pickup.holdChild")}
+                  </p>
+                ) : null}
+              </Notice>
+            );
+          })()}
           {result.collector ? (
             <p>
               {result.collector.name} ({result.collector.relationship.replace(/_/g, " ")})

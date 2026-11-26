@@ -55,22 +55,25 @@ WORKERS_DEV=academorix.workers.dev
 ENCORE_APP=academorix-xt52
 # deploy: `wrangler deploy` to the env's routes / workers.dev. upload: a version with a preview
 # alias, never deployed (previews). same_origin: the console reaches the API through its Worker.
-mode=deploy; same_origin=0; alias=""; var_api=()
+mode=deploy; same_origin=0; alias=""; var_api=(); sites_apex=""
 case "$env_name" in
   staging)
     infisical_env=staging; wrangler_env=(--env staging)
     api=https://staging.api.academorix.com; console_url=https://staging.console.academorix.com
+    sites_apex=academorix.online # academy websites <slug>.academorix.online (25 Nov)
     site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
     help_url=https://staging.help.academorix.com ;;
   staging-aws)
     # staging-aws (UAE): the production host map on academorix.online (owner direction 2026-11-13).
     infisical_env=staging; wrangler_env=(--env staging-aws)
     api=https://api.academorix.online; console_url=https://app.academorix.online
+    sites_apex=sites.academorix.online
     site=https://academorix.online; cookie_domain=.academorix.online; console_apex=academorix.online
     help_url=https://help.academorix.online ;;
   prod)
     infisical_env=prod; wrangler_env=()
     api=https://api.academorix.com; console_url=https://console.academorix.com
+    sites_apex=academorix.site # academy websites <slug>.academorix.site (25 Nov)
     site=https://academorix.com; cookie_domain=.academorix.com; console_apex=academorix.com
     help_url=https://help.academorix.com ;;
   dev)
@@ -175,7 +178,7 @@ deploy_console() {
   echo "== console: build"
   VITE_APP_ENV="$app_env" VITE_APP_VERSION="console-$sha" \
   VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" VITE_LANDING_URL="$site" \
-  VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" \
+  VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" VITE_SITES_APEX="$sites_apex" \
   VITE_API_SAME_ORIGIN="$same_origin" \
     vault pnpm --filter @academorix/console build
   if [[ $mode == upload ]]; then

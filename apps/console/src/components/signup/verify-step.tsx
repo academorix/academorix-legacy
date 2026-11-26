@@ -133,7 +133,7 @@ export function VerifyStep({
       {devAvailable ? (
         <section
           aria-labelledby="signup-dev-outbox"
-          className="space-y-2 rounded-md border border-dashed border-separator p-3"
+          className="space-y-2 rounded-surface border border-dashed border-separator p-3"
         >
           <h2 className="type-label text-muted" id="signup-dev-outbox">
             {t("console.signup.verify.devTitle")}

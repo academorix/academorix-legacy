@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  clearanceExpired,
   defaultExpiry,
   clearanceReminderIntents,
   dueClearanceStep,
@@ -46,6 +47,14 @@ const inj = (over: Partial<Injury>): Injury => ({
   resolvedOn: null,
   recordedBy: "usr_doc",
   ...over,
+});
+
+describe("clearanceExpired (FU-W9-7: the server's word on each row)", () => {
+  it("passes the day after its expiry date, never with no date", () => {
+    expect(clearanceExpired({ expiresOn: "2026-09-28" }, "2026-09-28")).toBe(false);
+    expect(clearanceExpired({ expiresOn: "2026-09-27" }, "2026-09-28")).toBe(true);
+    expect(clearanceExpired({ expiresOn: null }, "2026-09-28")).toBe(false);
+  });
 });
 
 describe("clearances → eligibility", () => {

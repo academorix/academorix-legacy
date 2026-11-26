@@ -11,6 +11,7 @@ import { useT } from "@/lib/i18n";
 import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers/select-field";
 import { ErrorNote, Panel } from "../ui";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * Venue pitch calibration (`video.analysis.calibration`, AI scope wave 2). The coach opens the
@@ -169,7 +170,7 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
                     ? t("console.video.calibration.clickFor", { landmark: label(landmark) })
                     : t("console.video.calibration.pickFirst")
                 }
-                className={`relative overflow-hidden rounded-md border border-separator bg-black ${landmark ? "cursor-crosshair" : ""}`}
+                className={`relative overflow-hidden rounded-control border border-separator bg-black ${landmark ? "cursor-crosshair" : ""}`}
                 role="group"
                 onClick={mark}
               >
@@ -181,10 +182,9 @@ function Calibration({ matchId }: { matchId: Id<"videoMatch"> }) {
                   src={src}
                 />
                 {points.map((p) => (
-                  <span
+                  <Mark
                     key={p.landmark}
-                    aria-hidden
-                    className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent"
+                    className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 border-2 border-white bg-accent"
                     // rtl-physical: a point in the video picture, which never mirrors.
                     style={{ left: `${p.u * 100}%`, top: `${p.v * 100}%` }}
                   />

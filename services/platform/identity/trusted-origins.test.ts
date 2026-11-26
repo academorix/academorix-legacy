@@ -68,45 +68,43 @@ describe("staging-aws refuses the internal 360 and pitch hosts", () => {
 
   const aws = cfg("staging-aws", "staging");
 
-  it("a callback on 360. or pitch. is refused; academy and platform hosts still trusted", () => {
+  // 25 Nov: academorix.online is the staging academy-website apex (envConfig().sites), so every
+  // host under it is a site host and never trusted, in every environment. staging-aws, which
+  // served its console on the same domain, is retired (CTO, launch 25 Nov).
+  it("every academorix.online host is refused on staging-aws: 360., pitch. and the retired console alike", () => {
     for (const url of [
       "https://360.academorix.online/",
       "https://pitch.academorix.online/deck",
       "https://PITCH.academorix.online/",
       "https://x.360.academorix.online/",
-    ])
-      expect(trusted(aws, url)).toBe(false);
-    for (const url of [
       "https://falcons.academorix.online/teams",
       "https://app.academorix.online/",
       "https://auth.academorix.online/reset-password",
-      "https://pitching.academorix.online/",
-      "https://my360.academorix.online/",
     ])
-      expect(trusted(aws, url)).toBe(true);
+      expect(trusted(aws, url)).toBe(false);
   });
 
-  it("an Origin or redirect field naming 360 or pitch is refused on staging-aws only", () => {
+  it("an Origin or redirect field on academorix.online is a site origin, with or without the deny list", () => {
     const denied = aws.untrustedHosts;
-    for (const host of ["360", "pitch"]) {
-      const origin = `https://${host}.academorix.online`;
-      expect(isSiteOrigin(origin, denied)).toBe(true);
-      expect(siteRefusal({ origin }, denied)).toBe("origin");
+    for (const list of [denied, []]) {
+      for (const host of ["360", "pitch", "falcons", "app"]) {
+        const origin = `https://${host}.academorix.online`;
+        expect(isSiteOrigin(origin, list)).toBe(true);
+        expect(siteRefusal({ origin }, list)).toBe("origin");
+        expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, list)).toBe("refuse");
+        expect(apiOriginRule({ origin }, list)).toBe("anonymous");
+      }
+      // A trusted console Origin naming an academorix.online return address: refused on the callback.
       expect(
         siteRefusal(
-          { origin: "https://app.academorix.online", body: { callbackURL: `${origin}/` } },
-          denied,
+          {
+            origin: "https://staging.console.academorix.com",
+            body: { callbackURL: "https://360.academorix.online/" },
+          },
+          list,
         ),
       ).toBe("callback");
-      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, denied)).toBe("refuse");
-      expect(apiOriginRule({ origin }, denied)).toBe("anonymous");
-      // No deny list: the guard does not look at the host (production and the rest).
-      expect(isSiteOrigin(origin, [])).toBe(false);
-      expect(siteRefusal({ origin }, [])).toBeNull();
-      expect(apiOriginRule({ origin, cookie: "x.session_token=1" }, [])).toBe("proceed");
     }
-    expect(siteRefusal({ origin: "https://falcons.academorix.online" }, denied)).toBeNull();
-    expect(apiOriginRule({ origin: "https://app.academorix.online" }, denied)).toBe("proceed");
   });
 
   it("production and the other environments trust exactly what they did (same host, no deny list)", () => {

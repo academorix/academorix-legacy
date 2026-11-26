@@ -128,7 +128,7 @@ export default function DesktopAuthorizePage() {
           </div>
         ) : view === "opened" ? (
           <>
-            <span className="grid size-10 place-items-center rounded-full bg-success-soft text-success-soft-foreground">
+            <span className="grid size-10 place-items-center rounded-control bg-success-soft text-success-soft-foreground">
               <CircleCheck aria-hidden className="size-5" />
             </span>
             <div className="space-y-1">

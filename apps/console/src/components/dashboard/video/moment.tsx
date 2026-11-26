@@ -18,6 +18,7 @@ import { registerVideoPlayer } from "@/lib/video-seek";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
 import { ErrorNote, Panel } from "../ui";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * AI scope wave 2, video core (slice w2-studio-moment-ask):
@@ -108,7 +109,7 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
             controls
             muted
             aria-label={t("console.video.moment.videoLabel")}
-            className="aspect-video w-full rounded-md border border-separator bg-black object-contain"
+            className="aspect-video w-full rounded-surface border border-separator bg-black object-contain"
             src={src}
             onPause={(e) => setTMs(Math.round(e.currentTarget.currentTime * 1000))}
             onSeeked={(e) => setTMs(Math.round(e.currentTarget.currentTime * 1000))}
@@ -187,7 +188,7 @@ function MomentPreview({ moment: d, time }: { moment: VideoMoment; time: string 
     <div className="space-y-2">
       <svg
         aria-label={label}
-        className="w-full rounded-md border border-separator bg-surface-secondary"
+        className="w-full rounded-surface border border-separator bg-surface-secondary"
         role="img"
         viewBox={`-2 -2 ${L + 4} ${W + 4}`}
       >
@@ -226,7 +227,7 @@ function MomentPreview({ moment: d, time }: { moment: VideoMoment; time: string 
       <ul className="flex flex-wrap gap-2" aria-label={t("console.video.moment.legend")}>
         <li>
           <Chip size="sm" variant="soft">
-            <span aria-hidden className="size-2 rounded-full bg-accent" />
+            <Mark className="size-2 bg-accent" />
             <Chip.Label>{t("console.video.moment.ours", { count: ours.length })}</Chip.Label>
           </Chip>
         </li>

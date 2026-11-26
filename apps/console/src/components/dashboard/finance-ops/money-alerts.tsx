@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { isApiError, type FinanceAlert } from "@academorix/api";
 import {
   useExportTaxDocuments,
@@ -14,7 +15,7 @@ import { saveFile } from "@/lib/save-file";
 
 import { NotePrompt, useCommerceToasts } from "../commerce/kit";
 import { formatDateTime } from "../format";
-import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { Panel } from "../ui";
 
 /*
  * Finance › Overview, two money follow-ups (review finding 5):
@@ -79,70 +80,74 @@ export function FinanceAlertsPanel() {
       description={t("console.money.alerts.description")}
       title={t("console.money.alerts.title", { count: open.length })}
     >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !q.data ? (
-        <RowsSkeleton label={t("console.money.alerts.loading")} rows={2} />
-      ) : rows.length === 0 ? (
-        <p className="type-small text-muted">{t("console.money.alerts.none")}</p>
-      ) : (
-        <SummaryTable
-          caption={t("console.money.alerts.caption")}
-          columns={[
-            {
-              id: "kind",
-              header: t("console.money.alerts.col.kind"),
-              cell: (a) => (
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-medium">{t(KIND_KEY[a.kind])}</span>
-                  <span className="type-small text-muted">{t(BODY_KEY[a.kind])}</span>
-                </span>
-              ),
-            },
-            {
-              id: "amount",
-              header: t("console.money.alerts.col.amount"),
-              align: "end",
-              cell: (a) =>
-                a.amountMinor !== null && a.currency ? (
-                  <span className="type-data">
-                    {formatMoney({ amountMinor: a.amountMinor, currency: a.currency })}
+      <PageState
+        error={q.error}
+        isPending={!q.data}
+        label={t("console.money.alerts.loading")}
+        onRetry={() => void q.refetch()}
+        rows={2}
+      >
+        {rows.length === 0 ? (
+          <p className="type-small text-muted">{t("console.money.alerts.none")}</p>
+        ) : (
+          <SummaryTable
+            caption={t("console.money.alerts.caption")}
+            columns={[
+              {
+                id: "kind",
+                header: t("console.money.alerts.col.kind"),
+                cell: (a) => (
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-medium">{t(KIND_KEY[a.kind])}</span>
+                    <span className="type-small text-muted">{t(BODY_KEY[a.kind])}</span>
                   </span>
-                ) : (
-                  <span className="text-muted">—</span>
                 ),
-            },
-            {
-              id: "at",
-              header: t("console.money.alerts.col.raised"),
-              cell: (a) => formatDateTime(a.createdAt),
-            },
-            {
-              id: "state",
-              header: t("console.money.alerts.col.state"),
-              align: "end",
-              cell: (a) =>
-                a.resolvedAt ? (
-                  <LifecycleChip label={t("console.money.alerts.resolved")} status="active" />
-                ) : (
-                  <Button
-                    aria-label={t("console.money.alerts.resolveLabel", {
-                      kind: t(KIND_KEY[a.kind]),
-                    })}
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => setTarget(a)}
-                  >
-                    {t("console.money.alerts.resolve")}
-                  </Button>
-                ),
-            },
-          ]}
-          getRowId={(a) => a.id}
-          minWidth={560}
-          rows={rows}
-        />
-      )}
+              },
+              {
+                id: "amount",
+                header: t("console.money.alerts.col.amount"),
+                align: "end",
+                cell: (a) =>
+                  a.amountMinor !== null && a.currency ? (
+                    <span className="type-data">
+                      {formatMoney({ amountMinor: a.amountMinor, currency: a.currency })}
+                    </span>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  ),
+              },
+              {
+                id: "at",
+                header: t("console.money.alerts.col.raised"),
+                cell: (a) => formatDateTime(a.createdAt),
+              },
+              {
+                id: "state",
+                header: t("console.money.alerts.col.state"),
+                align: "end",
+                cell: (a) =>
+                  a.resolvedAt ? (
+                    <LifecycleChip label={t("console.money.alerts.resolved")} status="active" />
+                  ) : (
+                    <Button
+                      aria-label={t("console.money.alerts.resolveLabel", {
+                        kind: t(KIND_KEY[a.kind]),
+                      })}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setTarget(a)}
+                    >
+                      {t("console.money.alerts.resolve")}
+                    </Button>
+                  ),
+              },
+            ]}
+            getRowId={(a) => a.id}
+            minWidth={560}
+            rows={rows}
+          />
+        )}
+      </PageState>
       <NotePrompt
         required
         confirmLabel={t("console.money.alerts.resolve")}

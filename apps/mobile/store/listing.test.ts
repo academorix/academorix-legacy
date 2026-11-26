@@ -43,4 +43,8 @@ describe("store listing metadata", () => {
         expect(url).toMatch(/^https:\/\/academorix\.com(\/|$)/);
     });
   });
+
+  it("App Review notes fit 4000 characters", () => {
+    expect(length(config.apple.review.notes)).toBeLessThanOrEqual(4000);
+  });
 });

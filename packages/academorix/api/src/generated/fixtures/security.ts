@@ -36,6 +36,7 @@ export const mySecurityFixture: Res<identity.ServiceClient, "mySecurity"> = {
   graceEndsAt: null,
   enrolmentDue: false,
   accepted: ["totp"],
+  hasPassword: false,
 };
 
 /** `GET /identity/me/security/history` (identity.mySignInHistory) */

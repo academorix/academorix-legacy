@@ -375,7 +375,7 @@ function ScanPanel({ canScan, outcome }: { canScan: boolean; outcome: Outcome | 
   const shown = outcome && outcome.tone !== "choose" ? outcome : null;
   return (
     <div className="space-y-4">
-      <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-separator bg-surface p-8 text-center">
+      <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-surface border-2 border-dashed border-separator bg-surface p-8 text-center">
         <QrCode aria-hidden className="size-16 text-muted" />
         <p className="type-h2">{t("console.kiosk.scan.prompt")}</p>
         <p className="type-small max-w-md text-muted">{t("console.kiosk.scan.hint")}</p>
@@ -414,7 +414,7 @@ function ChooseSession({
   return (
     <section
       aria-labelledby="kiosk-pickup-which"
-      className="space-y-3 rounded-xl border border-separator bg-surface p-4"
+      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
     >
       <h2 className="type-h3" id="kiosk-pickup-which">
         {t("console.kiosk.result.pickupWhich")}
@@ -579,7 +579,10 @@ function Today({ sessions, loading }: { sessions: readonly StationSession[]; loa
       ) : null}
       <ul className="space-y-2">
         {open.map((s) => (
-          <li key={s.eventId} className="rounded-lg border border-separator bg-surface px-3 py-2">
+          <li
+            key={s.eventId}
+            className="rounded-surface border border-separator bg-surface px-3 py-2"
+          >
             <p className="font-medium">{s.title}</p>
             <p className="type-small text-muted tabular-nums">
               {timeOf(s.startsAt)}–{timeOf(s.endsAt)} · {s.teamName}

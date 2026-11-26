@@ -26,7 +26,7 @@ export function FactorGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   if (s?.enrolmentDue && !enrolled(s) && pathname !== SECURITY_PATH)
     return <Navigate replace to={SECURITY_PATH} />;
-  return <>{children}</>;
+  return children;
 }
 
 /** The grace-period nudge under the top bar. */

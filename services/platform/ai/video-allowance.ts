@@ -12,7 +12,8 @@ import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error as logError, warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
-import { config, tenancy } from "~encore/clients";
+import { tenancy } from "~encore/clients";
+import { flags } from "./flag-reads";
 
 import type { AuditInput } from "../../lib/audit";
 import type { AuthData } from "../../lib/auth-data";
@@ -89,7 +90,7 @@ function refOf(ref: unknown): string {
 
 /** Video Analytics metering (`ai.video.allowance`), read as the caller (the academy's layer). */
 export async function videoAllowanceOn(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.video.allowance" })).on;
+  return (await flags.capabilityFlag({ key: "ai.video.allowance" })).on;
 }
 
 const unmetered = (refId: string): VideoReservationWire => ({

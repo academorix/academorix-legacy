@@ -16,7 +16,7 @@ import { DrawerSection } from "../drawer";
 import { eventKindLabel, formatDate, formatShortDate, formatTime, percent } from "../format";
 import { SportTag } from "../programme";
 import { ToneChip } from "../tone-chip";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { PageState } from "@/components/platform/page-states";
 
 /*
  * Coach 360 tabs — the coaching view of a staff member, read from the services that own each
@@ -93,7 +93,7 @@ function useCoachData(row: AdminStaffRow) {
 function SessionRow({ s }: { s: BoardSession }) {
   const t = useT();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3">
       <span className="min-w-0">
         <span className="block font-medium">
           <bdi dir="auto">{s.title}</bdi>
@@ -173,19 +173,23 @@ export function CoachOverviewTab({ file: f, row }: { file: StaffFile; row: Admin
         <MetricKpi label={t("console.coach360.kpi.achievements")} value={f.achievements.length} />
       </KpiStrip>
       <DrawerSection title={t("console.coach360.next")}>
-        {d.board.isError ? (
-          <ErrorNote error={d.board.error} onRetry={() => void d.board.refetch()} />
-        ) : !d.board.data ? (
-          <RowsSkeleton label={t("console.coach360.loading")} rows={3} />
-        ) : d.next.length ? (
-          <ul className="space-y-2">
-            {d.next.slice(0, 3).map((s) => (
-              <SessionRow key={s.eventId} s={s} />
-            ))}
-          </ul>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.noUpcoming")}</p>
-        )}
+        <PageState
+          error={d.board.error}
+          isPending={!d.board.data}
+          label={t("console.coach360.loading")}
+          rows={3}
+          onRetry={() => void d.board.refetch()}
+        >
+          {d.next.length ? (
+            <ul className="space-y-2">
+              {d.next.slice(0, 3).map((s) => (
+                <SessionRow key={s.eventId} s={s} />
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.noUpcoming")}</p>
+          )}
+        </PageState>
       </DrawerSection>
       <DrawerSection title={t("console.staff.tab.teams")}>
         <TeamList row={row} />
@@ -225,7 +229,7 @@ export function CoachTeamsTab({ row }: { row: AdminStaffRow }) {
         const a = d.teamRows.find((x) => x.teamId === tm.id);
         const r = d.record(tm.id);
         return (
-          <li key={tm.id} className="space-y-2 rounded-md border border-separator p-3">
+          <li key={tm.id} className="space-y-2 rounded-surface border border-separator p-3">
             <div className="flex flex-wrap items-center gap-2">
               <SportTag sportKey={tm.sportKey} />
               <span className="font-medium">
@@ -259,35 +263,40 @@ export function CoachTeamsTab({ row }: { row: AdminStaffRow }) {
 export function CoachScheduleTab({ row }: { row: AdminStaffRow }) {
   const t = useT();
   const d = useCoachData(row);
-  if (d.board.isError)
-    return <ErrorNote error={d.board.error} onRetry={() => void d.board.refetch()} />;
-  if (!d.board.data) return <RowsSkeleton label={t("console.coach360.loading")} rows={5} />;
   const recent = [...d.past].sort((a, b) => b.start.localeCompare(a.start)).slice(0, 20);
   return (
-    <div className="space-y-6">
-      <DrawerSection title={t("console.coach360.schedule.upcoming")}>
-        {d.next.length ? (
-          <ul className="space-y-2">
-            {d.next.map((s) => (
-              <SessionRow key={s.eventId} s={s} />
-            ))}
-          </ul>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.noUpcoming")}</p>
-        )}
-      </DrawerSection>
-      <DrawerSection title={t("console.coach360.schedule.recent")}>
-        {recent.length ? (
-          <ul className="space-y-2">
-            {recent.map((s) => (
-              <SessionRow key={s.eventId} s={s} />
-            ))}
-          </ul>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.schedule.noRecent")}</p>
-        )}
-      </DrawerSection>
-    </div>
+    <PageState
+      error={d.board.error}
+      isPending={!d.board.data}
+      label={t("console.coach360.loading")}
+      rows={5}
+      onRetry={() => void d.board.refetch()}
+    >
+      <div className="space-y-6">
+        <DrawerSection title={t("console.coach360.schedule.upcoming")}>
+          {d.next.length ? (
+            <ul className="space-y-2">
+              {d.next.map((s) => (
+                <SessionRow key={s.eventId} s={s} />
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.noUpcoming")}</p>
+          )}
+        </DrawerSection>
+        <DrawerSection title={t("console.coach360.schedule.recent")}>
+          {recent.length ? (
+            <ul className="space-y-2">
+              {recent.map((s) => (
+                <SessionRow key={s.eventId} s={s} />
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.schedule.noRecent")}</p>
+          )}
+        </DrawerSection>
+      </div>
+    </PageState>
   );
 }
 
@@ -299,7 +308,7 @@ function FixtureRow({ f }: { f: FixtureView }) {
   const t = useT();
   const opponent = f.ourSide === "away" ? f.home.name : (f.away?.name ?? null);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3">
       <span className="min-w-0">
         <span className="block font-medium">
           <bdi dir="auto">{f.team?.name ?? f.home.name}</bdi>
@@ -337,50 +346,55 @@ export function CoachMatchesTab({ row }: { row: AdminStaffRow }) {
         why={t("console.coach360.teams.emptyBody")}
       />
     );
-  if (d.results.isError)
-    return <ErrorNote error={d.results.error} onRetry={() => void d.results.refetch()} />;
-  if (!d.results.data) return <RowsSkeleton label={t("console.coach360.loading")} rows={5} />;
   const r = d.record();
   return (
-    <div className="space-y-6">
-      <KpiStrip label={t("console.coach360.matches.kpis")}>
-        <MetricKpi label={t("console.coach360.matches.played")} value={r.played} />
-        <MetricKpi label={t("console.coach360.outcome.win")} tone="success" value={r.win} />
-        <MetricKpi label={t("console.coach360.outcome.draw")} value={r.draw} />
-        <MetricKpi
-          label={t("console.coach360.outcome.loss")}
-          tone={r.loss ? "danger" : undefined}
-          value={r.loss}
-        />
-        <MetricKpi
-          kind="percent"
-          label={t("console.coach360.matches.winRate")}
-          value={r.played ? r.win / r.played : null}
-        />
-      </KpiStrip>
-      <DrawerSection title={t("console.coach360.matches.upcoming")}>
-        {d.fixtures.length ? (
-          <ul className="space-y-2">
-            {d.fixtures.map((f) => (
-              <FixtureRow key={f.id} f={f} />
-            ))}
-          </ul>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.matches.noUpcoming")}</p>
-        )}
-      </DrawerSection>
-      <DrawerSection title={t("console.coach360.matches.results")}>
-        {d.played.length ? (
-          <ul className="space-y-2">
-            {d.played.map((f) => (
-              <FixtureRow key={f.id} f={f} />
-            ))}
-          </ul>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.noResults")}</p>
-        )}
-      </DrawerSection>
-    </div>
+    <PageState
+      error={d.results.error}
+      isPending={!d.results.data}
+      label={t("console.coach360.loading")}
+      rows={5}
+      onRetry={() => void d.results.refetch()}
+    >
+      <div className="space-y-6">
+        <KpiStrip label={t("console.coach360.matches.kpis")}>
+          <MetricKpi label={t("console.coach360.matches.played")} value={r.played} />
+          <MetricKpi label={t("console.coach360.outcome.win")} tone="success" value={r.win} />
+          <MetricKpi label={t("console.coach360.outcome.draw")} value={r.draw} />
+          <MetricKpi
+            label={t("console.coach360.outcome.loss")}
+            tone={r.loss ? "danger" : undefined}
+            value={r.loss}
+          />
+          <MetricKpi
+            kind="percent"
+            label={t("console.coach360.matches.winRate")}
+            value={r.played ? r.win / r.played : null}
+          />
+        </KpiStrip>
+        <DrawerSection title={t("console.coach360.matches.upcoming")}>
+          {d.fixtures.length ? (
+            <ul className="space-y-2">
+              {d.fixtures.map((f) => (
+                <FixtureRow key={f.id} f={f} />
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.matches.noUpcoming")}</p>
+          )}
+        </DrawerSection>
+        <DrawerSection title={t("console.coach360.matches.results")}>
+          {d.played.length ? (
+            <ul className="space-y-2">
+              {d.played.map((f) => (
+                <FixtureRow key={f.id} f={f} />
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.noResults")}</p>
+          )}
+        </DrawerSection>
+      </div>
+    </PageState>
   );
 }
 
@@ -399,61 +413,69 @@ export function CoachPlayersTab({ row }: { row: AdminStaffRow }) {
   return (
     <div className="space-y-6">
       <DrawerSection title={t("console.coach360.players.attendance")}>
-        {d.stats.isError ? (
-          <ErrorNote error={d.stats.error} onRetry={() => void d.stats.refetch()} />
-        ) : !d.stats.data ? (
-          <RowsSkeleton label={t("console.coach360.loading")} rows={3} />
-        ) : d.teamRows.length ? (
-          <KpiStrip label={t("console.coach360.players.attendance")}>
-            {d.teamRows.map((r) => (
-              <MetricKpi
-                key={r.teamId}
-                comparison={t("console.coach360.players.vsPrevious")}
-                detail={t("console.coach360.players.sessions", { count: r.sessions })}
-                kind="percent"
-                label={r.name}
-                previous={r.rate.previous}
-                value={r.rate.value}
-              />
-            ))}
-          </KpiStrip>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.players.noAttendance")}</p>
-        )}
+        <PageState
+          error={d.stats.error}
+          isPending={!d.stats.data}
+          label={t("console.coach360.loading")}
+          rows={3}
+          onRetry={() => void d.stats.refetch()}
+        >
+          {d.teamRows.length ? (
+            <KpiStrip label={t("console.coach360.players.attendance")}>
+              {d.teamRows.map((r) => (
+                <MetricKpi
+                  key={r.teamId}
+                  comparison={t("console.coach360.players.vsPrevious")}
+                  detail={t("console.coach360.players.sessions", { count: r.sessions })}
+                  kind="percent"
+                  label={r.name}
+                  previous={r.rate.previous}
+                  value={r.rate.value}
+                />
+              ))}
+            </KpiStrip>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.players.noAttendance")}</p>
+          )}
+        </PageState>
       </DrawerSection>
       <DrawerSection title={t("console.coach360.players.awards")}>
-        {d.awards.isError ? (
-          <ErrorNote error={d.awards.error} onRetry={() => void d.awards.refetch()} />
-        ) : !d.awards.data ? (
-          <RowsSkeleton label={t("console.coach360.loading")} rows={3} />
-        ) : d.teamAwards.length ? (
-          <ul className="space-y-2">
-            {d.teamAwards.slice(0, 30).map((a) => (
-              <li
-                key={a.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-separator p-3"
-              >
-                <span className="min-w-0">
-                  <span className="block font-medium">
-                    <bdi dir="auto">{a.athleteName}</bdi>
+        <PageState
+          error={d.awards.error}
+          isPending={!d.awards.data}
+          label={t("console.coach360.loading")}
+          rows={3}
+          onRetry={() => void d.awards.refetch()}
+        >
+          {d.teamAwards.length ? (
+            <ul className="space-y-2">
+              {d.teamAwards.slice(0, 30).map((a) => (
+                <li
+                  key={a.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-surface border border-separator p-3"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-medium">
+                      <bdi dir="auto">{a.athleteName}</bdi>
+                    </span>
+                    <span className="type-small text-muted">
+                      <bdi dir="auto">{a.templateName}</bdi>
+                      {a.teamName ? (
+                        <>
+                          {" · "}
+                          <bdi dir="auto">{a.teamName}</bdi>
+                        </>
+                      ) : null}
+                    </span>
                   </span>
-                  <span className="type-small text-muted">
-                    <bdi dir="auto">{a.templateName}</bdi>
-                    {a.teamName ? (
-                      <>
-                        {" · "}
-                        <bdi dir="auto">{a.teamName}</bdi>
-                      </>
-                    ) : null}
-                  </span>
-                </span>
-                <span className="type-small text-muted">{formatDate(a.issuedAt)}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="type-small text-muted">{t("console.coach360.players.noAwards")}</p>
-        )}
+                  <span className="type-small text-muted">{formatDate(a.issuedAt)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-muted">{t("console.coach360.players.noAwards")}</p>
+          )}
+        </PageState>
       </DrawerSection>
     </div>
   );

@@ -11,3 +11,17 @@ export function visibleRowActions<T>(actions: readonly RowAction<T>[], row: T): 
     return action.isAvailable(row);
   });
 }
+
+/**
+ * A visible row action with the reason it cannot run now ("not now": shown disabled, the reason
+ * in a tooltip), or null. An action that declares none can always run.
+ */
+export function rowActionStates<T>(
+  actions: readonly RowAction<T>[],
+  row: T,
+): { action: RowAction<T>; notNow: string | null }[] {
+  return visibleRowActions(actions, row).map((action) => ({
+    action,
+    notNow: action.notNow ?? null,
+  }));
+}

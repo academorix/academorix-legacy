@@ -149,7 +149,7 @@ export function RecordPager({
         aria-live="polite"
         className={clsx(
           "type-small px-1 text-muted tabular-nums",
-          className && ["rounded-md py-1", className],
+          className && ["rounded-surface py-1", className],
         )}
       >
         {t("console.drawer.pager.position", { index: pager.index, total: pager.total })}

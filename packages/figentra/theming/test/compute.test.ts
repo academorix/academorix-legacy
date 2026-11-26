@@ -319,3 +319,13 @@ describe("compute (requirements 2, 3, 8)", () => {
     expect((performance.now() - t0) / inputs.length).toBeLessThan(20);
   });
 });
+
+describe("segment thumb follows the academy accent", () => {
+  it("a branded academy's segment is its accent-soft pair, in both modes", () => {
+    const out = computeTheme({ ...EMPTY_TENANT_THEME, primary: "#1d4ed8" }, null, defs);
+    for (const mode of ["light", "dark"] as const) {
+      expect(out[mode].segment).toBe(out[mode]["accent-soft"]);
+      expect(out[mode]["segment-foreground"]).toBe(out[mode]["accent-soft-foreground"]);
+    }
+  });
+});

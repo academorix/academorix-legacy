@@ -30,7 +30,12 @@ interface FormProps {
 
 function useDirtyLayer(isDirty: boolean) {
   const layer = useOverlayLayer();
-  const { setDirty } = layer;
+  const { setDirty, setHasForm } = layer;
+  // A form in the layer makes it full height on a phone (R1-15).
+  useEffect(() => {
+    setHasForm(true);
+    return () => setHasForm(false);
+  }, [setHasForm]);
   useEffect(() => setDirty(isDirty), [isDirty, setDirty]);
   useEffect(() => () => setDirty(false), [setDirty]);
 

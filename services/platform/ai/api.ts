@@ -3,7 +3,7 @@ import { AI_NOTICE_VERSION, aiCreditAllowance } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { config, tenancy } from "~encore/clients";
+import { tenancy } from "~encore/clients";
 import {
   byCapabilityFrom,
   capabilityExceptions,
@@ -63,6 +63,7 @@ import {
   type EngineUsage,
 } from "./engine";
 import { AiSettingsRow, AiUsageRow } from "./entities";
+import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
 import { pickModel, tierOf, type ModelTier } from "./routing";
@@ -80,7 +81,7 @@ import {
   sidekickAllowance,
   tokenPricedOn,
 } from "./ledger";
-import { costMicros, isPriced, modelNotConfigured } from "./prices";
+import { costMicros, isPriced, meteredTokens, modelNotConfigured } from "./prices";
 
 /*
  * The engine's surface:
@@ -109,7 +110,7 @@ export const AI_PLATFORM_OFF = "Academorix AI is not available right now";
  * default is known), no call is made.
  */
 export async function platformAiOn(): Promise<boolean> {
-  return flagOnFromStore(await config.capabilityFlag({ key: "ai.engine" }));
+  return flagOnFromStore(await flags.capabilityFlag({ key: "ai.engine" }));
 }
 
 /**
@@ -125,7 +126,7 @@ async function bedrockAllowed(): Promise<boolean> {
 
 /** The operator's `ai.provider.bedrock` flag alone (only to word a refusal; never to route). */
 async function bedrockFlagOn(): Promise<boolean> {
-  return flagOnFromStore(await config.capabilityFlag({ key: "ai.provider.bedrock" }));
+  return flagOnFromStore(await flags.capabilityFlag({ key: "ai.provider.bedrock" }));
 }
 
 /**
@@ -141,8 +142,8 @@ async function providerFlags(): Promise<{
   if (!(await bedrockAllowed()))
     return { bedrockAllowed: false, platformDefault: "anthropic", byCapability: {} };
   const [d, c] = await Promise.all([
-    config.capabilityText({ key: "ai.provider.default" }),
-    config.capabilityText({ key: "ai.provider.byCapability" }),
+    flags.capabilityText({ key: "ai.provider.default" }),
+    flags.capabilityText({ key: "ai.provider.byCapability" }),
   ]);
   return {
     bedrockAllowed: true,
@@ -153,7 +154,7 @@ async function providerFlags(): Promise<{
 
 /** The Bedrock Region (`ai.bedrock.region`): eu-north-1 only; anything else is refused. */
 async function bedrockRegion(): Promise<string> {
-  const value = (await config.capabilityText({ key: "ai.bedrock.region" })).value;
+  const value = (await flags.capabilityText({ key: "ai.bedrock.region" })).value;
   const region = bedrockRegionFrom(value);
   if (!region)
     throw coded.failedPrecondition("ai_bedrock_region_refused", bedrockRegionRefused(value.trim()));
@@ -167,8 +168,8 @@ async function bedrockRegion(): Promise<string> {
 async function modelIdFor(p: AiProvider): Promise<string> {
   const flag =
     p === "bedrock"
-      ? await config.capabilityText({ key: "ai.bedrock.model" })
-      : await config.capabilityText({ key: "ai.anthropic.model" });
+      ? await flags.capabilityText({ key: "ai.bedrock.model" })
+      : await flags.capabilityText({ key: "ai.anthropic.model" });
   return flag.value.trim() || MODEL_ID[p];
 }
 
@@ -180,12 +181,12 @@ async function modelIdFor(p: AiProvider): Promise<string> {
 export async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
   const mainId = await modelIdFor(p);
   let id = mainId;
-  if (tier === "small" && (await config.capabilityFlag({ key: "ai.routing.smallModel" })).on) {
+  if (tier === "small" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on) {
     // Literal keys (one per provider) so the flag catalogue check sees both reads.
     const smallId = (
       p === "bedrock"
-        ? await config.capabilityText({ key: "ai.bedrock.smallModel" })
-        : await config.capabilityText({ key: "ai.anthropic.smallModel" })
+        ? await flags.capabilityText({ key: "ai.bedrock.smallModel" })
+        : await flags.capabilityText({ key: "ai.anthropic.smallModel" })
     ).value;
     id = pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
   }
@@ -235,8 +236,8 @@ export async function pickProvider(
  */
 export async function inferenceGeo(): Promise<InferenceGeo> {
   const [geo, assessed] = await Promise.all([
-    config.capabilityText({ key: "ai.anthropic.inferenceGeo" }),
-    config.capabilityFlag({ key: "ai.anthropic.globalAssessed" }),
+    flags.capabilityText({ key: "ai.anthropic.inferenceGeo" }),
+    flags.capabilityFlag({ key: "ai.anthropic.globalAssessed" }),
   ]);
   return inferenceGeoFrom(geo.value, flagOnFromStore(assessed));
 }
@@ -729,7 +730,7 @@ export async function meterRow(
   const id = newPublicId("aiCall");
   const contextRecords = Math.max(0, Math.trunc(req.contextRecords ?? 0));
   const priced = isPriced(e.model, new Date(), x.region) ? e.model : x.model;
-  const cost = costMicros(priced, usage, {
+  const cost = costMicros(priced, meteredTokens(usage), {
     provider: x.provider,
     geo: x.inferenceGeo,
     region: x.region,
@@ -875,30 +876,33 @@ export const logFailure = (
 export const generate = api(
   { expose: false, auth: true, sensitive: true },
   async (req: GenerateRequest): Promise<GenerateResult> =>
-    guard(async () => {
-      const x = await prepare(req);
-      const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
-      let res: Awaited<ReturnType<typeof engine.generate>>;
-      try {
-        res = await engine.generate(x);
-      } catch (e) {
-        const err = logFailure(e, engine, req.capability);
-        await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error", x.turn);
-        throw err;
-      }
-      void rememberModel(engine.provider, engine.model, "callable", 200);
-      const row = await meterRow(x, req, engine, res.usage, "ok", x.turn);
-      return {
-        id: row.id,
-        credits: row.credits,
-        text: res.text.trim(),
-        aiGenerated: true,
-        provider: engine.provider,
-        model: engine.model,
-        redactions: x.redactions,
-        toolCalls: res.toolCalls,
-      };
-    }),
+    // One flag-store read for the whole call (flag-reads.ts).
+    withFlagReads(() =>
+      guard(async () => {
+        const x = await prepare(req);
+        const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
+        let res: Awaited<ReturnType<typeof engine.generate>>;
+        try {
+          res = await engine.generate(x);
+        } catch (e) {
+          const err = logFailure(e, engine, req.capability);
+          await meter(x, req, engine, { inputTokens: 0, outputTokens: 0 }, "error", x.turn);
+          throw err;
+        }
+        void rememberModel(engine.provider, engine.model, "callable", 200);
+        const row = await meterRow(x, req, engine, res.usage, "ok", x.turn);
+        return {
+          id: row.id,
+          credits: row.credits,
+          text: res.text.trim(),
+          aiGenerated: true,
+          provider: engine.provider,
+          model: engine.model,
+          redactions: x.redactions,
+          toolCalls: res.toolCalls,
+        };
+      }),
+    ),
 );
 
 /**
@@ -1017,7 +1021,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             "ai_turn_id_is_for_ai_generate_only",
             "turnId is for ai.generate only",
           );
-        const x = await guard(() => prepare(req));
+        const x = await withFlagReads(() => guard(() => prepare(req)));
         const engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
         const out = engine.stream(x);
         try {
@@ -1128,12 +1132,12 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
   const canView = can(a, "settings.tenant.view", root);
   const since = monthStart();
   // Read outside the transaction (no service call while it is open).
-  const flags = canView
+  const picked = canView
     ? await providerFlags()
     : { bedrockAllowed: false, platformDefault: "anthropic" as AiProvider, byCapability: {} };
-  const allowBedrock = flags.bedrockAllowed;
+  const allowBedrock = picked.bedrockAllowed;
   const region = allowBedrock
-    ? bedrockRegionFrom((await config.capabilityText({ key: "ai.bedrock.region" })).value)
+    ? bedrockRegionFrom((await flags.capabilityText({ key: "ai.bedrock.region" })).value)
     : null;
   const providers = canView
     ? await Promise.all(
@@ -1185,10 +1189,10 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
     return {
       ...base,
       // What calls actually use: the Claude API while Bedrock is not allowed.
-      provider: resolveProvider({ stored: cfg.provider, ...flags }).provider,
+      provider: resolveProvider({ stored: cfg.provider, ...picked }).provider,
       providerChoice: choiceOf(cfg.provider),
-      capabilityProviders: capabilityExceptions({ stored: cfg.provider, ...flags }),
-      defaultProvider: flags.platformDefault,
+      capabilityProviders: capabilityExceptions({ stored: cfg.provider, ...picked }),
+      defaultProvider: picked.platformDefault,
       canChooseProvider: canManage && allowBedrock,
       choices: canManage && allowBedrock ? selectableChoices(true) : [],
       monthlyCap: cfg.monthlyCap,
@@ -1367,7 +1371,7 @@ async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResul
   // Bedrock: GLM-5 in eu-north-1 only; a refused flag value is never called.
   const region =
     provider === "bedrock"
-      ? bedrockRegionFrom((await config.capabilityText({ key: "ai.bedrock.region" })).value)
+      ? bedrockRegionFrom((await flags.capabilityText({ key: "ai.bedrock.region" })).value)
       : null;
   let out: ModelCheckResult;
   if (provider === "bedrock" && (bedrockModelFrom(model) === null || region === null))

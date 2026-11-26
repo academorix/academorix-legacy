@@ -5,7 +5,12 @@ import { runInNewContext } from "node:vm";
 import * as React from "react";
 import ts from "typescript";
 
-import { alertState, sentToast } from "../src/components/dashboard/safety/emergency-model.ts";
+import {
+  alertState,
+  handoffState,
+  rollCallGroups,
+  sentToast,
+} from "../src/components/dashboard/safety/emergency-model.ts";
 
 // Execute the real component and toast handler, with hooks and drawer primitives replaced at
 // the boundary. No DOM or application shell is needed to inspect the drawer action and press it.
@@ -20,7 +25,11 @@ const file = ts.createSourceFile(
   ts.ScriptKind.TSX,
 );
 const source = file.statements
-  .filter((s) => ts.isFunctionDeclaration(s) && ["RollCall", "announceSent"].includes(s.name?.text))
+  .filter(
+    (s) =>
+      ts.isFunctionDeclaration(s) &&
+      ["RollCall", "HandoffSection", "announceSent"].includes(s.name?.text),
+  )
   .map((s) => s.getText(file))
   .join("\n");
 const compiled = ts.transpileModule(source, {
@@ -52,6 +61,11 @@ function render({ running = false, pending = true, answer } = {}) {
   const context = {
     React,
     alertState,
+    rollCallGroups,
+    handoffState,
+    CircleCheck: "CircleCheck",
+    Clock: "Clock",
+    TriangleExclamation: "TriangleExclamation",
     sentToast,
     useT: () => (k) => k,
     useSafetyLabels: () => ({ emergencyKind: () => "Security" }),

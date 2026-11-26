@@ -205,7 +205,7 @@ export function ApiKeysPanel() {
       </div>
 
       {created ? (
-        <div className="space-y-3 rounded-lg border border-separator p-4" role="status">
+        <div className="space-y-3 rounded-surface border border-separator p-4" role="status">
           <p className="flex items-start gap-2 type-small">
             <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>{t("console.settings.apiKeys.showOnce", { name: created.key.name })}</span>

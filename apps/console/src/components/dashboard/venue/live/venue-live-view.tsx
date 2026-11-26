@@ -55,6 +55,7 @@ import {
 import { LAST_VENUE_KEY, QUALITY_KEY, VIEW_KEY } from "./store";
 import { useOnline, useStored } from "./use-stored";
 import { useVenueCrumb } from "../use-venue-crumb";
+import "../venue-plan.css";
 
 /*
  * The live Venue page (Venue in 3D; VENUE-3D-REQUIREMENTS S1, G7, G8, L1 to L3): the venue as a plan or in
@@ -454,7 +455,10 @@ export function VenueLiveView() {
 
       {/* the surface column */}
       <section aria-label={surfaceTitle} className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-separator px-2">
+        {/* One 48 px row while it fits; with the list and the side panel open on a laptop the
+            surface column is narrower than the controls, so the row wraps instead of running the
+            slider, Plan / 3D / Levels and the panel toggle over each other and into the panel. */}
+        <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-separator px-2 py-1.5">
           <Tooltip delay={300}>
             <Button
               isIconOnly
@@ -551,71 +555,78 @@ export function VenueLiveView() {
             </span>
           ) : null}
           <span className="flex-1" />
-          <ViewSegment
-            ariaLabel={t("console.venue.mode")}
-            options={[
-              { id: "plan", label: t("console.venue.modePlan"), icon: Square },
-              { id: "3d", label: t("console.venue.mode3d"), icon: Cube, isDisabled: Boolean(no3d) },
-              ...(levels.length > 1
-                ? [
-                    {
-                      id: "levels",
-                      label: t("console.venue.modeLevels"),
-                      icon: LayersVertical,
-                      isDisabled: Boolean(no3d),
-                    },
-                  ]
-                : []),
-            ]}
-            size="sm"
-            value={mode === "plan" ? "plan" : lifted ? "levels" : "3d"}
-            onChange={pickView}
-          />
-          {is3d ? (
-            <Dropdown>
+          <span className="flex shrink-0 items-center gap-2 ms-auto">
+            <ViewSegment
+              ariaLabel={t("console.venue.mode")}
+              options={[
+                { id: "plan", label: t("console.venue.modePlan"), icon: Square },
+                {
+                  id: "3d",
+                  label: t("console.venue.mode3d"),
+                  icon: Cube,
+                  isDisabled: Boolean(no3d),
+                },
+                ...(levels.length > 1
+                  ? [
+                      {
+                        id: "levels",
+                        label: t("console.venue.modeLevels"),
+                        icon: LayersVertical,
+                        isDisabled: Boolean(no3d),
+                      },
+                    ]
+                  : []),
+              ]}
+              size="sm"
+              value={mode === "plan" ? "plan" : lifted ? "levels" : "3d"}
+              onChange={pickView}
+            />
+            {is3d ? (
+              <Dropdown>
+                <Button
+                  isIconOnly
+                  aria-label={t("console.venue.quality")}
+                  data-testid="venue-quality"
+                  size="sm"
+                  variant="ghost"
+                >
+                  <Gear aria-hidden className="size-4" />
+                </Button>
+                <Dropdown.Popover placement="bottom end">
+                  <Dropdown.Menu
+                    aria-label={t("console.venue.quality")}
+                    selectedKeys={new Set([quality])}
+                    selectionMode="single"
+                    onAction={(k) => {
+                      const v = String(k);
+                      if (isQuality(v)) storeQuality(v);
+                    }}
+                  >
+                    {QUALITIES.map((q) => (
+                      <Dropdown.Item key={q} id={q} textValue={t(`console.venue.quality.${q}`)}>
+                        <Label>{t(`console.venue.quality.${q}`)}</Label>
+                        <Dropdown.ItemIndicator />
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            ) : null}
+            <Tooltip delay={300}>
               <Button
                 isIconOnly
-                aria-label={t("console.venue.quality")}
-                data-testid="venue-quality"
+                aria-expanded={asideOpen}
+                aria-label={t("console.venue.toggleAside")}
+                isDisabled={!model}
                 size="sm"
                 variant="ghost"
+                onPress={() => openAside(!asideOpen)}
               >
-                <Gear aria-hidden className="size-4" />
+                <LayoutSideContentRight aria-hidden className="size-4 rtl:-scale-x-100" />
               </Button>
-              <Dropdown.Popover placement="bottom end">
-                <Dropdown.Menu
-                  aria-label={t("console.venue.quality")}
-                  selectedKeys={new Set([quality])}
-                  selectionMode="single"
-                  onAction={(k) => {
-                    const v = String(k);
-                    if (isQuality(v)) storeQuality(v);
-                  }}
-                >
-                  {QUALITIES.map((q) => (
-                    <Dropdown.Item key={q} id={q} textValue={t(`console.venue.quality.${q}`)}>
-                      <Label>{t(`console.venue.quality.${q}`)}</Label>
-                      <Dropdown.ItemIndicator />
-                    </Dropdown.Item>
-                  ))}
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
-          ) : null}
-          <Tooltip delay={300}>
-            <Button
-              isIconOnly
-              aria-expanded={asideOpen}
-              aria-label={t("console.venue.toggleAside")}
-              isDisabled={!model}
-              size="sm"
-              variant="ghost"
-              onPress={() => openAside(!asideOpen)}
-            >
-              <LayoutSideContentRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <Tooltip.Content>{t("console.venue.toggleAside")}</Tooltip.Content>
-          </Tooltip>
+              <Tooltip.Content>{t("console.venue.toggleAside")}</Tooltip.Content>
+            </Tooltip>
+          </span>
         </div>
 
         {why3d ? (

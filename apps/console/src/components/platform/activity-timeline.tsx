@@ -45,7 +45,7 @@ export function ActivityTimeline({
               {e.onPress ? (
                 <button
                   aria-label={e.pressLabel}
-                  className="w-full rounded-md px-2 py-1 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+                  className="w-full rounded-control px-2 py-1 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   type="button"
                   onClick={e.onPress}
                 >

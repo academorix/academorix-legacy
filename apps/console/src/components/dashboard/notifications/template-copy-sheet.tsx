@@ -5,12 +5,13 @@ import {
   useTestNotificationChannel,
 } from "@academorix/api/react";
 import { dirOf } from "@academorix/i18n";
-import { Button, Input, Label, Tabs, TextArea, TextField } from "@heroui/react";
+import { Button, Chip, Input, Label, Tabs, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { ErrorState } from "@/components/platform/error-state";
 import { notify } from "@/components/platform/notify";
+import { RichTextEditor } from "@/components/platform/rich-text";
 import { LifecycleChip } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
@@ -18,13 +19,8 @@ import { ConfirmDialog, errorMessage } from "../crud";
 import { FormSkeleton } from "../ui";
 import { DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useNotificationLabels } from "./labels";
-import {
-  COPY_LOCALES,
-  editableChannels,
-  fillSample,
-  insertVariable,
-  type CopyLocale,
-} from "./template-copy-model";
+import { templateAudience } from "./r183-model";
+import { COPY_LOCALES, editableChannels, fillSample, type CopyLocale } from "./template-copy-model";
 
 /*
  * Backlog 2.47: the academy's own wording for one catalogue notification, per language and
@@ -111,6 +107,8 @@ function Editor({
   const [subject, setSubject] = useState(stored?.subject ?? "");
   const [body, setBody] = useState(stored?.body ?? "");
   const [confirmReset, setConfirmReset] = useState(false);
+  // Publishing reaches people (cost "people"): the dialog names who receives it.
+  const [confirmPublish, setConfirmPublish] = useState(false);
   const canEdit = copy?.canEdit === true;
   const samples = Object.fromEntries((copy?.variables ?? []).map((v) => [v.name, v.sample]));
   const isDirty = subject !== (stored?.subject ?? "") || body !== (stored?.body ?? "");
@@ -186,7 +184,7 @@ function Editor({
         canEdit && ready
           ? {
               label: t("console.ops.notifications.copy.publish"),
-              onPress: () => void run("published"),
+              onPress: () => setConfirmPublish(true),
               isPending: busy,
               isDisabled: busy || empty,
             }
@@ -289,34 +287,39 @@ function Editor({
               <Input maxLength={SUBJECT_MAX} />
             </TextField>
           ) : null}
-          <TextField isReadOnly={!canEdit} isRequired value={body} onChange={setBody}>
-            <Label>{t("console.ops.notifications.copy.body")}</Label>
-            <TextArea maxLength={BODY_MAX} rows={5} />
-          </TextField>
+          <RichTextEditor
+            capabilities="sms"
+            dir={dirOf(locale)}
+            isReadOnly={!canEdit}
+            isRequired
+            label={t("console.ops.notifications.copy.body")}
+            lang={locale}
+            limit={{ kind: "characters", max: BODY_MAX, hard: true }}
+            tokens={copy!.variables.map((v) => ({ name: v.name, label: v.name, sample: v.sample }))}
+            value={body}
+            onChange={setBody}
+          />
 
-          <DrawerSection title={t("console.ops.notifications.copy.variables")}>
-            <p className="type-small text-muted">
-              {t("console.ops.notifications.copy.variablesHint")}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {copy!.variables.map((v) => (
-                <Button
-                  key={v.name}
-                  aria-label={t("console.ops.notifications.copy.insert", { name: v.name })}
-                  isDisabled={!canEdit}
-                  size="sm"
-                  variant="tertiary"
-                  onPress={() => setBody((b) => insertVariable(b, v.name))}
-                >
-                  <bdi>{`{{${v.name}}}`}</bdi>
-                </Button>
-              ))}
-            </div>
-          </DrawerSection>
+          {copy!.variables.length ? (
+            <DrawerSection title={t("console.notify.r183.tpl.variables")}>
+              <ul className="flex flex-wrap gap-1.5">
+                {copy!.variables.map((v) => (
+                  <li key={v.name}>
+                    <Chip size="sm" variant="soft">
+                      <Chip.Label>
+                        <code dir="ltr">{`{{${v.name}}}`}</code> → {v.sample}
+                      </Chip.Label>
+                    </Chip>
+                  </li>
+                ))}
+              </ul>
+              <p className="type-small text-muted">{t("console.notify.r183.tpl.variablesHint")}</p>
+            </DrawerSection>
+          ) : null}
 
           <DrawerSection title={t("console.ops.notifications.copy.preview")}>
             <div
-              className="space-y-1 rounded-md border border-default bg-surface p-3"
+              className="space-y-1 rounded-surface border border-default bg-surface p-3"
               dir={dirOf(locale)}
               lang={locale}
             >
@@ -335,6 +338,25 @@ function Editor({
           </DrawerSection>
         </OverlayForm>
       )}
+      <ConfirmDialog
+        isOpen={confirmPublish}
+        spec={{
+          title: t("console.notify.r183.tpl.publishTitle"),
+          body: t("console.notify.r183.tpl.publishBody", {
+            audience: t.dynamic(
+              `console.notify.r183.tpl.audience.${templateAudience(template.category)}`,
+              templateAudience(template.category),
+            ),
+            name: template.name,
+            language: t.dynamic(`console.settings.website.lang.${locale}`, locale),
+            channel: channel ? labels.channel(channel) : "",
+          }),
+          confirmLabel: t("console.notify.r183.tpl.publishConfirm"),
+          tone: "default",
+        }}
+        onConfirm={() => run("published")}
+        onOpenChange={setConfirmPublish}
+      />
       <ConfirmDialog
         isOpen={confirmReset}
         spec={{

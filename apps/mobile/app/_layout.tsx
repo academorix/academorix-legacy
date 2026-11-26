@@ -22,7 +22,7 @@ import { ToastProvider } from "heroui-native/toast";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Text, useColorScheme, View } from "react-native";
 
-import { AssistantProvider } from "@/components/ai/assistant";
+import { AssistantProvider, AssistantSheetHost } from "@/components/ai/assistant";
 import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
 import {
   LimitedModeNotice,
@@ -45,7 +45,7 @@ import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/lib/message-delivery";
 import { api } from "@/lib/api";
-import { withErrorReporting } from "@/lib/error-reporting";
+import { reportError, withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { MotionConfig } from "@/lib/motion";
 import { CommunitySoundSync } from "@/components/community/sound-sync";
@@ -132,6 +132,12 @@ function RootStack() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+
+  // The app still starts without its fonts (system type), so a failed load is never visible:
+  // report it (vc38 shipped Android with no brand font and nothing in the logs).
+  useEffect(() => {
+    if (fontError) reportError(fontError, { area: "fonts" });
+  }, [fontError]);
 
   useEffect(() => {
     if (ready && status === "signedIn" && hidden)
@@ -1184,6 +1190,8 @@ function RootLayout() {
                                 >
                                   <MutationQueueProvider>
                                     <RootStack />
+                                    {/* The assistant sheet: inside ToastProvider (its chat uses toasts). */}
+                                    <AssistantSheetHost />
                                     {/* Formatting bar pinned above the keyboard (row 4.23). */}
                                     <KeyboardBarHost />
                                   </MutationQueueProvider>

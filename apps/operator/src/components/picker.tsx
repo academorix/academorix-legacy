@@ -30,8 +30,11 @@ export function Picker({
   isRequired,
   isDisabled,
   isInvalid,
+  hideLabel,
 }: {
   label: string;
+  /** Keep the label for assistive tech only (a switch that fell back to the picker already shows it). */
+  hideLabel?: boolean;
   options: readonly PickerOption[];
   value: string | null;
   onChange: (id: string | null) => void;
@@ -64,7 +67,7 @@ export function Picker({
         if (open && query) setQuery("");
       }}
     >
-      <Label>{label}</Label>
+      <Label className={hideLabel ? "sr-only" : undefined}>{label}</Label>
       <Autocomplete.Trigger>
         <Autocomplete.Value>
           {({ defaultChildren }) =>

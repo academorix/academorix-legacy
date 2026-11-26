@@ -1,8 +1,8 @@
 /*
  * How the command center groups its rows (pure, tested). A person scans by what a row IS, so the
  * sections are categories, each with its own icon in the dialog:
- *   Recent · Frequent · People · Teams · Documents · Records · Create · Import · Pages ·
- *   Settings · Actions · Help · Assistant
+ *   Assistant · Recent · People · Teams · Documents · Records · Pages (Navigation) · Settings ·
+ *   Create · Import · Commands · Help
  * Live search hits fold into a category by their kind; commands by their id prefix and group.
  */
 
@@ -10,7 +10,6 @@ export type PaletteCategory =
   | "record"
   | "page-commands"
   | "recent"
-  | "frequent"
   | "people"
   | "teams"
   | "documents"
@@ -24,24 +23,26 @@ export type PaletteCategory =
   | "help"
   | "assistant";
 
-/** The order sections appear in (Recent first on an empty input; hits before pages while typing). */
+/**
+ * The order sections appear in (ui.md 5g.3: Recent, Navigation, Create, Commands, Help). Found
+ * records come before Navigation while typing; the Assistant row is drawn above all of it.
+ */
 export const CATEGORY_ORDER: readonly PaletteCategory[] = [
+  "assistant",
   "record",
   "page-commands",
   "recent",
-  "frequent",
   "people",
   "teams",
   "documents",
   "records",
   "branches",
-  "create",
-  "import",
   "pages",
   "settings",
+  "create",
+  "import",
   "actions",
   "help",
-  "assistant",
 ];
 
 /** Search-hit kinds (see ./query EntityKind) and the category each belongs to. */

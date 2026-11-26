@@ -167,6 +167,10 @@ export interface StudioPlanSummary {
   blocks: number;
   minutes: number;
   updatedAt: Iso;
+  /** The attached session's start; null when the plan is not attached. */
+  startsAt: Iso | null;
+  /** Σ block minutes × intensity 1-5; null when the plan has no blocks. */
+  load: number | null;
 }
 
 export interface StudioPlanView extends SessionPlan {

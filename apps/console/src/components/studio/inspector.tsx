@@ -2,7 +2,6 @@ import type { StudioPlayer } from "@academorix/api";
 import {
   ARROW_LABEL,
   ARROW_TYPES,
-  ARROW_STYLES,
   EQUIPMENT_KINDS,
   EQUIPMENT_LABEL,
   findElement,
@@ -21,12 +20,11 @@ import {
   Plus,
   TrashBin,
 } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Label, Switch } from "@heroui/react";
 
 import { useT } from "@/lib/i18n";
 
 import { NumberInput, PlayerStatus, SelectInput, TextArea, TextInput } from "./studio-kit";
-import { Label, Switch } from "@heroui/react";
 
 /** Zone colours; the label is a catalog key. */
 const TONES = [
@@ -121,7 +119,7 @@ export function ElementInspector({
             onChange={(v) => upd({ kind: v })}
           />
           {el.athleteId ? (
-            <div className="rounded-lg bg-surface-secondary p-2">
+            <div className="rounded-surface bg-surface-secondary p-2">
               <p className="type-small font-semibold">
                 {squad.get(el.athleteId)?.name ?? el.label}
               </p>
@@ -301,52 +299,50 @@ export function ElementInspector({
         </>
       ) : null}
       {el.el === "note" ? (
-        <>
-          {el.style === "marker" ? (
-            <>
-              <TextInput
-                disabled={readOnly}
-                label={t("console.studio.inspector.markerLabel")}
-                maxLength={3}
-                value={el.text}
-                onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
-              />
-              {onMarkerKind ? (
-                <div className="flex gap-2">
-                  <Button
-                    isDisabled={readOnly}
-                    size="sm"
-                    variant={markerKind === "number" ? "primary" : "ghost"}
-                    onPress={() => onMarkerKind("number")}
-                  >
-                    {t("console.studio.inspector.markerNumber")}
-                  </Button>
-                  <Button
-                    isDisabled={readOnly}
-                    size="sm"
-                    variant={markerKind === "letter" ? "primary" : "ghost"}
-                    onPress={() => onMarkerKind("letter")}
-                  >
-                    {t("console.studio.inspector.markerLetter")}
-                  </Button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <TextArea
+        el.style === "marker" ? (
+          <>
+            <TextInput
               disabled={readOnly}
-              label={t("console.studio.inspector.text")}
-              maxLength={280}
+              label={t("console.studio.inspector.markerLabel")}
+              maxLength={3}
               value={el.text}
               onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
             />
-          )}
-        </>
+            {onMarkerKind ? (
+              <div className="flex gap-2">
+                <Button
+                  isDisabled={readOnly}
+                  size="sm"
+                  variant={markerKind === "number" ? "primary" : "ghost"}
+                  onPress={() => onMarkerKind("number")}
+                >
+                  {t("console.studio.inspector.markerNumber")}
+                </Button>
+                <Button
+                  isDisabled={readOnly}
+                  size="sm"
+                  variant={markerKind === "letter" ? "primary" : "ghost"}
+                  onPress={() => onMarkerKind("letter")}
+                >
+                  {t("console.studio.inspector.markerLetter")}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <TextArea
+            disabled={readOnly}
+            label={t("console.studio.inspector.text")}
+            maxLength={280}
+            value={el.text}
+            onChange={(v) => v && upd({ text: v }, `text:${el.id}`)}
+          />
+        )
       ) : null}
       {layerSelect}
       {/* Per-step patches: visible, zone size, note text */}
       {activeStep && activeStep > 0 && selection.length === 1 && onStepPatch ? (
-        <div className="space-y-2 rounded-lg border border-border p-3">
+        <div className="space-y-2 rounded-surface border border-border p-3">
           <h3 className="type-small font-semibold">
             {t("console.studio.inspector.atStep", { n: activeStep })}
           </h3>
@@ -468,7 +464,7 @@ export function LayersPanel({
         {shown.map(({ l, i }) => (
           <li
             key={l.id}
-            className="flex items-center gap-1 rounded-md px-1 py-0.5 hover:bg-surface-secondary"
+            className="flex items-center gap-1 rounded-surface px-1 py-0.5 hover:bg-surface-secondary"
           >
             <span className="min-w-0 flex-1 truncate type-small">{l.name}</span>
             <Button

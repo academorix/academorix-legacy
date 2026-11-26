@@ -74,6 +74,26 @@ export function findNoticeStrips(src) {
   return problems;
 }
 
+/**
+ * The new frame keeps the content area free of banners (R1-10): they live in the strip host, the
+ * Setup chip or the page info card (`notice-homes.ts`). Returns the banners `console-shell-v2.tsx`
+ * still mounts above the content.
+ */
+export const FRAME_BANNERS = [
+  "SandboxBanner",
+  "PlanBanner",
+  "VatBanner",
+  "SetupBanner",
+  "FactorBanner",
+  "SampleBanner",
+  "AcademyNotice",
+  "AppBanner",
+  "OpenInApp",
+];
+export function findFrameBanners(src) {
+  return FRAME_BANNERS.filter((n) => new RegExp(`<${n}[\\s/>]`).test(src));
+}
+
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
@@ -93,6 +113,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       console.error(`${rel}:${p.line}  ${p.why}`);
       bad++;
     }
+  }
+  const frame = "src/components/platform/shell/console-shell-v2.tsx";
+  for (const n of findFrameBanners(readFileSync(join(root, frame), "utf8"))) {
+    console.error(`${frame}  ${n} is mounted above the content: give it a home in notice-homes.ts`);
+    bad++;
   }
   if (bad) {
     console.error(

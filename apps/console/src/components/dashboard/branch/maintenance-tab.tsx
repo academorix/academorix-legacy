@@ -41,7 +41,7 @@ export function MaintenanceTab({ branchScopeId }: { branchScopeId: Id<"scope"> }
     return (
       <div className="space-y-3">
         {Array.from({ length: 2 }, (_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-lg" />
+          <Skeleton key={i} className="h-16 w-full" />
         ))}
       </div>
     );
@@ -64,7 +64,7 @@ export function MaintenanceTab({ branchScopeId }: { branchScopeId: Id<"scope"> }
       {sorted.map((block) => (
         <div
           key={`${block.facilityId}-${block.start}`}
-          className="rounded-lg border border-separator p-3"
+          className="rounded-surface border border-separator p-3"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">

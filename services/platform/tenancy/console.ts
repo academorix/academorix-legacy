@@ -2205,6 +2205,12 @@ export const adminStaff = api(
        * "Photo needed" = `!hasApproved`. Sign the photo with `GET /tenancy/staff/photos/links`.
        */
       officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
+      /**
+       * Credential status words per kind (valid / expiring / expired / missing / unverified), from
+       * safety in one call for the page; never a reference, issuer, date or document. Absent when
+       * safety didn't answer (the list still loads).
+       */
+      credentials?: { kind: string; status: string }[];
       email: string;
       phone: string | null;
       teams: {
@@ -2243,6 +2249,16 @@ export const adminStaff = api(
         active.map((s) => s.userId),
         (req) => identity.memberAvatars(req),
       );
+      // One call for the whole page; the list never fails for want of it.
+      const credentials = new Map<string, { kind: string; status: string }[]>();
+      if (active.length > 0) {
+        try {
+          const r = await safety.staffCredentialStatus({ staffIds: active.map((s) => s.staffId) });
+          for (const row of r.staff) credentials.set(row.staffId, row.credentials);
+        } catch {
+          /* credentials stay absent */
+        }
+      }
       return {
         staff: active
           .sort((p, q) => p.name.localeCompare(q.name))
@@ -2250,6 +2266,7 @@ export const adminStaff = api(
             staff: staffWire(s, x),
             avatar: (s.userId && avatars.get(s.userId)) || null,
             officialPhoto: officialPhotoOf(photos.get(s.staffId)),
+            ...(credentials.has(s.staffId) ? { credentials: credentials.get(s.staffId)! } : {}),
             email: s.email ?? "",
             phone: null,
             teams: x.teams

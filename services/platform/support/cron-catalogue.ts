@@ -169,6 +169,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "comms/community",
   },
   {
+    name: "config-betterstack-heartbeat",
+    title: "Better Stack heartbeat: the cron scheduler is running",
+    schedule: "every 1h",
+    service: "platform/config",
+  },
+  {
     name: "development-goals-daily",
     title: "Goals: auto-achieve, mark missed, due-soon notices",
     schedule: "30 3 * * *",
@@ -297,6 +303,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "platform/notifications",
   },
   {
+    name: "notifications-betterstack-heartbeat",
+    title:
+      "Better Stack heartbeat: ping when deliveries are flowing (nothing stuck over 10 minutes)",
+    schedule: "every 5m",
+    service: "platform/notifications",
+  },
+  {
     name: "notifications-deliveries",
     title:
       "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",
@@ -362,6 +375,13 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "safety-credential-expiry",
     title: "Staff credentials: expiry reminders (30 / 14 / 7 / 0 days) and assignment blocking",
     schedule: "0 4 * * *",
+    service: "care/safety",
+  },
+  {
+    name: "safety-emergency-betterstack-heartbeat",
+    title:
+      "Better Stack heartbeat: ping when emergency alerts can fan out (nothing stuck over 2 minutes)",
+    schedule: "every 5m",
     service: "care/safety",
   },
   {

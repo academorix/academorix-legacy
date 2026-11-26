@@ -27,9 +27,11 @@ import { saveFile } from "@/lib/save-file";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
 import { runWithToast } from "../crud";
+import { useParamPatch } from "../crud/use-sheet-target";
 import { formatDate, formatNumber } from "../format";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { TermReviewDrafts } from "./term-review-drafts";
 import {
   PrintHeader,
   PrintStyles,
@@ -63,7 +65,7 @@ export function TermReviewView() {
   const t = useT();
   const text = useReportText();
   const can = useReportsCan();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const periods = usePeriodOptions();
 
   const athleteId = (params.get("athlete") || null) as Id<"athlete"> | null;
@@ -97,14 +99,7 @@ export function TermReviewView() {
     return () => window.cancelAnimationFrame(frame);
   }, [printed]);
 
-  const set = (changes: Record<string, string | null>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(changes)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    setParams(next, { replace: true });
-  };
+  const set = useParamPatch();
 
   const title = text.title(DEFINITION.key, DEFINITION.title);
   if (!can.view)
@@ -311,7 +306,10 @@ export function TermReviewView() {
         ) : !review ? (
           <RowsSkeleton label={t("console.ops.reports.view.running")} rows={8} />
         ) : (
-          <ReviewBody review={review} />
+          <>
+            <ReviewBody review={review} />
+            <TermReviewDrafts athleteId={athleteId} />
+          </>
         )}
       </div>
     </PageShell>
@@ -431,7 +429,7 @@ function ReviewBody({ review: r }: { review: TermReview }) {
                   {r.card.changed.map((label) => (
                     <li
                       key={label}
-                      className="type-small rounded-md border border-separator px-2 py-1"
+                      className="type-small rounded-surface border border-separator px-2 py-1"
                     >
                       {label}
                     </li>

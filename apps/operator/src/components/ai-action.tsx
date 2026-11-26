@@ -35,7 +35,7 @@ export function AiAction({
       >
         <AiMark className={isPending ? "ai-thinking" : undefined} height={14} width={14} />
         {action}
-        <span className="rounded-sm border border-separator px-1 text-[10px] font-semibold">
+        <span className="rounded-control border border-separator px-1 text-[10px] font-semibold">
           {t("ops.ai.assist.tag")}
         </span>
       </Button>

@@ -374,6 +374,12 @@ export const STRINGS: Record<string, string> = {
     "Footbar — необязательная интеграция с носимыми устройствами, только с согласия родителя.",
   "Better Stack — our status page (status.academorix.com).":
     "Better Stack — наша страница статуса (status.academorix.com).",
+  "Sentry — crash and error reports from our apps and websites, without names, email addresses or academy records. Hosted in the EU.":
+    "Sentry — отчёты о сбоях и ошибках из наших приложений и сайтов, без имён, адресов электронной почты и записей академий. Размещается в ЕС.",
+  "Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.":
+    "Google (Firebase Cloud Messaging) — доставка push-уведомлений на устройства Android через Expo. Получает токен устройства и текст уведомления.",
+  "Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.":
+    "Apple (Apple Push Notification service) — доставка push-уведомлений на iPhone и iPad через Expo. Получает токен устройства и текст уведомления.",
   "Amazon Web Services (Amazon Bedrock) — Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API. Processed in the EU (Sweden).":
     "Amazon Web Services (Amazon Bedrock) — Academorix AI, только когда академия включает его и только если Academorix перейдёт на него с Claude API. Обработка в ЕС (Швеция).",
   // 2026-11-11: the Claude API in the US is the AI sub-processor (owner's native read approved).

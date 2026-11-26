@@ -39,7 +39,7 @@ export function AudienceNote({
           </Link>
         ) : link?.onPress ? (
           <button
-            className="rounded-sm font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
+            className="rounded-control font-medium text-link underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus"
             type="button"
             onClick={link.onPress}
           >

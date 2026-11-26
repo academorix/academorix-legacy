@@ -96,17 +96,41 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     [open, close, persona, roleHasNoAi],
   );
 
+  const sheet = useMemo(
+    () => ({ isOpen, setOpen, context, openedAt: request.openedAt }),
+    [isOpen, context, request.openedAt],
+  );
+
   return (
     <AssistantCtx.Provider value={value}>
-      {children}
-      {context ? (
-        <AssistantSheet
-          isOpen={isOpen}
-          onOpenChange={setOpen}
-          context={context}
-          openedAt={request.openedAt}
-        />
-      ) : null}
+      <AssistantSheetCtx.Provider value={sheet}>{children}</AssistantSheetCtx.Provider>
     </AssistantCtx.Provider>
+  );
+}
+
+/**
+ * The sheet's state, read by AssistantSheetHost. The provider sits ABOVE ToastProvider (toasts
+ * open the assistant), but the sheet's chat uses toasts, so the sheet itself must render INSIDE
+ * ToastProvider: the root layout mounts the host there. 1.1.0 (41) crashed after sign-in with
+ * "useToast must be used within a ToastProvider" when the provider rendered the sheet itself.
+ */
+const AssistantSheetCtx = createContext<{
+  isOpen: boolean;
+  setOpen: (open: boolean) => void;
+  context: AssistantContext | null;
+  openedAt: number;
+} | null>(null);
+
+/** Renders the one assistant sheet. Mount it inside ToastProvider (app/_layout.tsx). */
+export function AssistantSheetHost() {
+  const sheet = useContext(AssistantSheetCtx);
+  if (!sheet?.context) return null;
+  return (
+    <AssistantSheet
+      isOpen={sheet.isOpen}
+      onOpenChange={sheet.setOpen}
+      context={sheet.context}
+      openedAt={sheet.openedAt}
+    />
   );
 }

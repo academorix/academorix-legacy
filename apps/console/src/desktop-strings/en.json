@@ -96,6 +96,7 @@
   "console.desktop.welcome.login.taskbarBadge": "Unread count on the taskbar button",
   "console.desktop.welcome.login.failed": "Your computer did not allow this. You can add Academorix yourself under Login Items in its settings.",
   "console.desktop.menu.helpSite": "Academorix Help",
+  "console.desktop.menu.whatsNew": "What's New",
   "console.desktop.menu.contact": "Contact support",
   "console.desktop.menu.privacy": "Privacy policy",
   "console.desktop.menu.terms": "Terms",

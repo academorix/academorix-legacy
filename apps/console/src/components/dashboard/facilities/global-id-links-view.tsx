@@ -38,6 +38,7 @@ import {
 import { formatDate, formatDateTime } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
 import { notify } from "@/components/platform/notify";
+import { countByState, linkStateWords } from "./global-id-links-model";
 import { LinkStatusPill, LINK_PILL, useIamCan } from "./kit";
 import { DetailSkeleton, ErrorNote } from "../ui";
 
@@ -103,6 +104,8 @@ export function GlobalIdLinksView() {
       </PageShell>
     );
 
+  const stateCounts = countByState(rows ?? []);
+
   const columns: ResourceColumn<PersonLinkView>[] = [
     {
       id: "person",
@@ -163,7 +166,18 @@ export function GlobalIdLinksView() {
       sortable: true,
       card: "status",
       value: (l) => t(LINK_PILL[l.status].label),
-      cell: (l) => <LinkStatusPill status={l.status} />,
+      // The state in words under the chip: whose move it is, never colour alone.
+      cell: (l) => (
+        <span className="grid justify-items-start gap-1">
+          <LinkStatusPill status={l.status} />
+          <span className="type-small text-muted">
+            {t(linkStateWords(l.direction, l.status), {
+              academy: l.requesterTenantName,
+              fields: fieldsLabel(t, l.grantedFields),
+            })}
+          </span>
+        </span>
+      ),
     },
     {
       id: "purpose",
@@ -319,7 +333,7 @@ export function GlobalIdLinksView() {
               allLabel: t("console.facilities.globalIdLinks.allStatuses"),
               options: (Object.keys(LINK_PILL) as (keyof typeof LINK_PILL)[]).map((s) => ({
                 id: s,
-                label: t(LINK_PILL[s].label),
+                label: `${t(LINK_PILL[s].label)} · ${stateCounts[s]}`,
               })),
               match: (l, v) => l.status === v,
             },

@@ -1,6 +1,6 @@
 import { errorSentence, notify } from "@/components/platform/notify";
 import { rememberFieldErrors } from "@/components/platform/errors";
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import type { ModuleId } from "../nav";
 import type { FormValues } from "./types";
@@ -84,11 +84,10 @@ export function useResource<T, V extends FormValues = FormValues>(
   opts: ResourceOptions<T, V>,
 ): Resource<T, V> {
   const { list, create, update, remove, bulk, noun, plural, module } = opts;
-  const last = useRef<readonly T[] | null>(null);
-  if (list.data) last.current = list.data;
-  const rows = list.data ?? last.current;
-
-  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  // The last rows stay on screen while a new page or filter loads (kept in state, not a ref).
+  const [lastRows, setLastRows] = useState<readonly T[] | null>(null);
+  if (list.data && list.data !== lastRows) setLastRows(list.data);
+  const rows = list.data ?? lastRows;
 
   const wrappedBulk = useCallback(
     (id: string) => {
@@ -113,15 +112,22 @@ export function useResource<T, V extends FormValues = FormValues>(
         remove: Boolean(remove),
         bulk: (id: string) => Boolean(bulk?.[id]),
       },
-      create: create ? (v: V) => runWithToast(() => create(v), `${cap(noun)} added`) : undefined,
+      create: create
+        ? (v: V) => runWithToast(() => create(v), `${capitalise(noun)} added`)
+        : undefined,
       update: update
-        ? (row: T, v: V) => runWithToast(() => update(row, v), `${cap(noun)} saved`)
+        ? (row: T, v: V) => runWithToast(() => update(row, v), `${capitalise(noun)} saved`)
         : undefined,
       remove: remove
-        ? (row: T) => runWithToast(() => remove(row), `${cap(noun)} archived`)
+        ? (row: T) => runWithToast(() => remove(row), `${capitalise(noun)} archived`)
         : undefined,
       bulk: wrappedBulk,
     }),
     [noun, plural, module, list, rows, create, update, remove, bulk, wrappedBulk],
   );
+}
+
+/** "athlete" -> "Athlete", for the toast after a write. */
+function capitalise(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }

@@ -235,7 +235,7 @@ export function FieldGroup({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className="grid gap-3 rounded-lg border border-separator p-3">
+    <section aria-label={title} className="grid gap-3 rounded-surface border border-separator p-3">
       <div className="flex min-h-8 items-center gap-2">
         <h4 className="type-small min-w-0 flex-1 font-semibold">{title}</h4>
         {actions}

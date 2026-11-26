@@ -186,7 +186,8 @@ Session units (`entitlements/consumption.ts`, spec 058 E.14 / E.15): `attendance
 `attendance-corrected` (consume, or the locked no-show / excused rule; a correction reverses the
 applied txn and re-applies; a replay or older revision is a no-op), `session-booking-changed`
 cancelled (release before the locked deadline, else the late-cancel rule) and `session-changed`
-cancelled (academy cancel: release, plus a make-up lot under a `make_up` policy).
+cancelled (academy cancel: release and any PAYG money back whatever the policy, plus a make-up
+lot under a `make_up` policy; there is no refund option).
 `attendance-conflict-detected` (spec 058 E.31, `entitlements/exceptions.ts`): an offline mark that
 lost to the register raises ONE `attendance_conflict` per athlete and session (a second device or a
 replay only counts an occurrence); the register kept one mark, so units move once (AC-09).

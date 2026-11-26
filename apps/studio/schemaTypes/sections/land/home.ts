@@ -13,7 +13,6 @@ import {
   strList,
   text,
   typed,
-  typedList,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 

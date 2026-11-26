@@ -394,6 +394,7 @@ export const SERVICE_ERROR_CODES = [
   "finance_choose",
   "finance_choose_currency",
   "finance_choose_file_uploaded_as_expense",
+  "finance_claim_for_yourself_only",
   "finance_code_lowercase_letters_and_2_40",
   "finance_date_cannot_be",
   "finance_describe_adjustment",
@@ -803,6 +804,9 @@ export const SERVICE_ERROR_CODES = [
   "commerce_payment_settled_order",
   "commerce_payout_needs_user",
   "commerce_refund_destination_exceeds_paid",
+  // N6-7: refund the way it was paid
+  "commerce_refund_amount_must_be_positive_minor_units",
+  "commerce_refund_as_paid_refused",
   "commerce_say_in_few_words_how_this_was",
   "commerce_say_why_balance_is_credited_5_300",
   "commerce_say_why_payment_is_being_reversed_5",

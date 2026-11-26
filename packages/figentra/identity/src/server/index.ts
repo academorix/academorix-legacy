@@ -82,8 +82,12 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   // and `<slug>.staging.console.academorix.com`; `*.academorix.app` stays trusted while old links
   // still point there. The host is only ever a hint.
   // ADR 0014: workspaces move to one label under the apex, `<slug>.academorix.com`.
+  // A wildcard names the academy hosts only (one workspace-slug label, lead F45 18 Nov:
+  // services/platform/identity/sign-in-hosts.ts); every product host is listed exactly.
   trustedOrigins: [
     "https://*.academorix.com",
+    "https://app.academorix.com",
+    "https://auth.academorix.com",
     "https://console.academorix.com",
     "https://staging.console.academorix.com",
     "https://*.console.academorix.com",

@@ -5,6 +5,8 @@
  * only (`styles/land/trust.css`); geography, so it never mirrors. Decorative: the places are
  * buttons with names, and the list under the map says everything again.
  */
+import type { CSSProperties } from "react";
+
 import { MAP_H, MAP_W, arcPath, type ResolvedPlace } from "./geo";
 import { DR_H, DR_LAND, DR_W } from "./dr-world";
 import { WORLD_LAND } from "./world";
@@ -79,6 +81,9 @@ export function LegendKey({ kind }: { kind: "stored" | "ai" | "sub" | "future" }
  * The data residency hero's map (board LandDataResidency): the dotted land, the live region with
  * its halo, the coming region's ring and the dashed arcs to the two places where the Assistant
  * processes. Points are in the 235 × 80 space of `dr-world.ts`; the labels sit over it in HTML.
+ * Draw-in (ACA-2278): when the map first scrolls into view the arcs draw from home (`.dr-arc-in`,
+ * `pathLength` 100), the halos pulse once and the pins and ring fade in; `--dr-i` staggers each arc.
+ * The motion lives in `styles/land/trust.css` and runs once; the drawn state is the final one.
  */
 export function ResidencyDots({
   home,
@@ -104,13 +109,19 @@ export function ResidencyDots({
       viewBox={`0 0 ${DR_W} ${DR_H}`}
     >
       <path className="dr-land" d={DR_LAND} />
-      {pins.map((p) => (
+      {pins.map((p, i) => (
         <g
           key={`${p.x}-${p.y}`}
           className="dr-arcg"
+          style={{ "--dr-i": i } as CSSProperties}
           data-on={active && active === p.key ? "" : undefined}
         >
           <path className="dr-arc" d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`} />
+          <path
+            className="dr-arc-in"
+            d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
+            pathLength={100}
+          />
           <path
             className="dr-arc-hi"
             d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
@@ -121,8 +132,15 @@ export function ResidencyDots({
       <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />
       <circle className="dr-halo2" cx={home.x} cy={home.y} r="3.6" />
       <circle className="dr-home" cx={home.x} cy={home.y} r="1.6" />
-      {pins.map((p) => (
-        <circle key={`${p.x}-${p.y}`} className="dr-pin" cx={p.x} cy={p.y} r="1.1" />
+      {pins.map((p, i) => (
+        <circle
+          key={`${p.x}-${p.y}`}
+          className="dr-pin"
+          cx={p.x}
+          cy={p.y}
+          r="1.1"
+          style={{ "--dr-i": i } as CSSProperties}
+        />
       ))}
     </svg>
   );

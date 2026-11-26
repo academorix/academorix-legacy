@@ -59,7 +59,7 @@ test.describe("settings (owner)", () => {
       await expect(toast(page, "Invite sent")).toBeVisible();
 
       // The open invite is listed, with the button that revokes it.
-      const revoke = page.getByRole("button", { name: "Revoke invite for E2E Staff" });
+      const revoke = page.getByRole("button", { name: "Revoke the invite for E2E Staff" });
       await expect(page.getByText(new RegExp(address))).toBeVisible();
       await revoke.first().click();
       const confirm = page.getByRole("alertdialog", { name: "Revoke this invite?" });

@@ -383,3 +383,47 @@ a:is(:hover, :focus-visible) .ld-more svg {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* A showcase band that bleeds off the page (`.mod-split-s.is-bleed`: the grey band with stacked cards,
+   or a dark captured stage) ends softly, never on a hard edge (owner via the CTO, 25 Nov: "any picture
+   shown cut must end softly"): its screen fades into the band's own ground over the last stretch at the
+   foot and at the page's inline end (the viewport edge it runs off; the left on a right-to-left page).
+   The same fade as land-clip's trays (`--ld-fade-to`, `--ld-fade-size`, the 62% stop), drawn inside the
+   screen's root so the ground token resolves in the screen's own theme, light and dark. A whole re-grab
+   replaces it; where nothing is cut the fade lies on the band and shows nothing. */
+.mod-split-s.is-bleed [data-ld-frame] > .axl::after {
+  --ld-fade-to: var(--surface-secondary);
+  --ld-fade-size: 12%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  --ld-fade-b: linear-gradient(
+    to top,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+  --ld-fade-r: linear-gradient(
+    to left,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+  background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
+}
+/* the page runs right to left: the band runs off the left edge */
+[dir="rtl"] .mod-split-s.is-bleed [data-ld-frame] > .axl::after {
+  --ld-fade-r: none;
+  --ld-fade-l: linear-gradient(
+    to right,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+/* a stage captured dark has no grey band: its ground is the screen's own */
+.mod-split-s.is-bleed [data-ld-frame] > .axl.dark::after {
+  --ld-fade-to: var(--background);
+}

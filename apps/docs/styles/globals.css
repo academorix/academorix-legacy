@@ -40,6 +40,10 @@
   --color-fd-accent: var(--accent-soft);
   --color-fd-accent-foreground: var(--accent-soft-foreground);
   --color-fd-ring: var(--focus);
+  /* The field and segment colours the sidebar switchers use (components/switcher-style.ts). */
+  --color-field-background: var(--field-background);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-focus: var(--focus);
   --color-fd-overlay: var(--backdrop);
   --color-fd-info: var(--link);
   --color-fd-warning: var(--warning);
@@ -54,6 +58,21 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-display: var(--font-display);
+}
+
+/*
+ * The C3 segment's chosen item (components/theme-switch.tsx): the theme's `--segment` fill with one
+ * `--segment-edge`, read through var() so the theme package always wins. `--segment-edge` arrives with
+ * the C look (theming theme.css on launch); until then the fallbacks are launch's values, light and
+ * dark (`--segment` is in the theme already, so its fallback only guards a theme without it).
+ */
+:root {
+  --help-segment: var(--segment, oklch(0.95 0.08 130));
+  --help-segment-edge: var(--segment-edge, oklch(0.58 0.008 120));
+}
+.dark {
+  --help-segment: var(--segment, oklch(0.3 0.07 130));
+  --help-segment-edge: var(--segment-edge, oklch(0.58 0.006 125));
 }
 
 /* styles/fonts.css declares the families; point the brand's stacks at them (as apps/web). */
@@ -148,19 +167,6 @@ h1,
   border-radius: 0.375rem;
 }
 
-/*
- * The theme switch (Light, Dark, System) is one bordered group, not a pill (C3, C9): a 6 px corner on
- * the group and 4 px on its items. Fumadocs writes `rounded-full` on both with utilities, so the
- * doubled attribute outranks them. The chosen item stays Fumadocs' `bg-fd-accent` (the lime tint);
- * its fine lit edge waits for the C colour tokens in the brand package. Fumadocs gives the choice no
- * sliding part and CSS cannot add one (it swaps the background per button), so C8 does not apply here.
- */
-[data-theme-toggle][data-theme-toggle] {
-  border-radius: 0.375rem;
-}
-[data-theme-toggle][data-theme-toggle] > * {
-  border-radius: 0.25rem;
-}
 
 /*
  * The chosen page in the sidebar is lit and flat (docs/standards/ui.md, C2): no one-sided line beside

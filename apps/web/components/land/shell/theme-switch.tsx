@@ -3,7 +3,7 @@
 import { Display, Moon, Sun } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { useSiteCopy } from "../util/site-copy";
 
@@ -12,6 +12,10 @@ const OPTIONS = [
   { id: "dark", Icon: Moon },
   { id: "system", Icon: Display },
 ] as const;
+
+const subscribeNever = () => () => {};
+const snapshotMounted = () => true;
+const snapshotServer = () => false;
 
 /**
  * Light / Dark / System as a segmented control (a radio group: one is always chosen). Nothing is
@@ -27,8 +31,7 @@ export function ThemeSwitch({
 }) {
   const { theme, setTheme } = useTheme();
   const { theme: copy } = useSiteCopy().settings.land;
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(subscribeNever, snapshotMounted, snapshotServer);
   return (
     <div
       aria-label={copy.label}

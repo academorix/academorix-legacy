@@ -7,7 +7,7 @@ import type { Caller, Viewer } from "./access";
 import { recordAudit } from "./audit-publish";
 import { athleteExportOf, type AthleteDataExportWire } from "./data-export";
 import { AthleteRow, GuardianLinkRow, GuardianRow } from "./entities";
-import { NO_SELF_ACCESS } from "./self-access";
+import { NO_SELF_ACCESS, ownLoginAgeReached } from "./self-access";
 import { getOrm } from "./orm";
 import { loadBundle } from "./views";
 
@@ -47,11 +47,12 @@ export const accountExportInternal = api(
           userId: req.userId as never,
           status: "active",
         });
-        // An athlete who has left no longer reaches their record, in the export either.
-        const self = await em.findOne(AthleteRow, {
+        // An athlete who has left, or is under 13 (G-1), no longer reaches their record, in the export either.
+        const linked = await em.findOne(AthleteRow, {
           userId: req.userId as never,
           status: { $nin: [...NO_SELF_ACCESS] },
         });
+        const self = linked && ownLoginAgeReached(linked.dateOfBirth) ? linked : null;
         const ids = [
           ...new Set([...links.map((l) => l.athleteId as string), ...(self ? [self.id] : [])]),
         ];

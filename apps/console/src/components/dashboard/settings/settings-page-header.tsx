@@ -1,22 +1,34 @@
 import { ArrowLeft } from "@gravity-ui/icons";
-import { useContext, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
 import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
-import { Pictogram } from "../pictogram";
-import { SETTINGS_DOMAIN, DOMAIN_PICTOGRAM } from "./registry-help";
 import { SETTINGS_ITEMS, settingsItem } from "./registry";
 import { SettingsScopeContext } from "./scope";
 
 /*
- * The one header of every settings page (backlog E1): an icon, the title, one or two lines
- * saying what the page controls, what it applies to ("the whole academy" or the scope picked in
- * the sidebar) and "Learn more" (the page help drawer). Pages hand it a title and a description;
- * the icon, the accent and the "applies to" line come from the settings registry, so a new
- * page needs nothing more. Sub-pages (Academorix Pay under Payments) pass `back`.
+ * The one header of every settings page (backlog E1), drawn as the board does: the title in the
+ * page-title style with its "i" (the page-info card), the page's own actions at the end of the same
+ * row, then one line saying what the page controls, what it applies to ("the whole academy" or the
+ * scope picked in the sidebar) and "Learn more". No icon tile and no accent strip. Sub-pages
+ * (Academorix Pay under Payments) pass `back`.
+ *
+ * In the settings window the header row belongs to the window (crumb, title, actions, close, ahead of
+ * the banner and the tabs): the page hands its title and actions to the window's hosts through
+ * `SettingsHeaderHostContext`, so the order is header, banner, tabs, cards while each page still
+ * owns its words. Outside the window (a section that lives in another domain) the same row is
+ * drawn in place.
  */
+
+/** Where the settings window draws a page's title and actions (its header row). Null outside it. */
+export interface SettingsHeaderHost {
+  title: HTMLElement | null;
+  actions: HTMLElement | null;
+}
+export const SettingsHeaderHostContext = createContext<SettingsHeaderHost | null>(null);
 
 /** Sub-pages that are not registry items: the section they belong to. */
 const PARENT_ITEM: Readonly<Record<string, string>> = { pay: "payments" };
@@ -47,13 +59,14 @@ export function SettingsPageHeader({
   /** Replaces the "applies to" line; `null` hides it (a page with its own scope switcher). */
   appliesTo?: ReactNode | null;
   actions?: ReactNode;
-  /** A registry id: its settings domain picks the accent and the pictogram. Default: the URL's. */
+  /** A registry id: its level decides the "applies to" line. Default: the URL's. */
   itemId?: string;
   /** A back control for a sub-page (e.g. Academorix Pay → Payments). */
   back?: { to: string; label: string };
 }) {
   const t = useT();
   const { pathname, state } = useLocation();
+  const host = useContext(SettingsHeaderHostContext);
   const id = itemId ?? settingsItemIdOf(pathname);
   const item = settingsItem(id);
   // A section that lives in another domain (Ratios & pickup in Health, Membership defaults in
@@ -67,11 +80,9 @@ export function SettingsPageHeader({
     (fromSettings
       ? { to: "/settings", label: t("console.settings.header.backToSettings") }
       : undefined);
-  const domain = id ? SETTINGS_DOMAIN[id] : undefined;
   const scope = useContext(SettingsScopeContext)?.scope ?? null;
   const openHelp = useOpenPageHelp();
   const help = useRouteHelp() ?? "settings";
-  const Icon = item?.icon;
   const appliesTo =
     appliesToOverride !== undefined
       ? appliesToOverride
@@ -81,74 +92,63 @@ export function SettingsPageHeader({
           ? t("console.settings.spec.appliesTo", { name: scope.name })
           : null;
 
-  const body = (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-3">
-        {domain || Icon ? (
-          <span
-            aria-hidden
-            className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted"
-            style={domain ? { color: `var(--settings-accent-${domain})` } : undefined}
-          >
-            {domain ? (
-              <Pictogram name={DOMAIN_PICTOGRAM[domain]} size={24} />
-            ) : Icon ? (
-              <Icon className="size-5" />
-            ) : null}
+  const heading = (
+    <TitleWithHelp help={help}>
+      <h1 className="type-title text-[28px] leading-none italic">{title}</h1>
+    </TitleWithHelp>
+  );
+
+  const about =
+    description || appliesTo ? (
+      <p className="type-small max-w-prose text-muted">
+        {description}
+        {appliesTo ? (
+          <span className="block" data-testid="settings-applies-to">
+            {appliesTo}
           </span>
         ) : null}
-        <div className="min-w-0">
-          <TitleWithHelp>
-            <h1 className="type-h2">{title}</h1>
-          </TitleWithHelp>
-          {description || appliesTo ? (
-            <p className="type-small mt-1 max-w-prose text-muted">
-              {description}
-              {appliesTo ? (
-                <span className="block" data-testid="settings-applies-to">
-                  {appliesTo}
-                </span>
-              ) : null}
-              {openHelp ? (
-                <button
-                  className="rounded-control text-link underline outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-focus"
-                  type="button"
-                  onClick={() => openHelp({ page: help })}
-                >
-                  {t("console.settings.kit.learnMore")}
-                </button>
-              ) : null}
-            </p>
-          ) : null}
-        </div>
-      </div>
-      {actions}
-    </header>
-  );
+        {openHelp ? (
+          <button
+            className="rounded-control text-link underline outline-none hover:no-underline focus-visible:ring-2 focus-visible:ring-focus"
+            type="button"
+            onClick={() => openHelp({ page: help })}
+          >
+            {t("console.settings.kit.learnMore")}
+          </button>
+        ) : null}
+      </p>
+    ) : null;
+
+  const backLink = backTo ? (
+    <Link
+      className="type-small inline-flex w-fit items-center gap-1.5 rounded-control py-0.5 font-semibold text-link focus-visible:outline-2 focus-visible:outline-focus"
+      to={backTo.to}
+    >
+      <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+      {backTo.label}
+    </Link>
+  ) : null;
+
+  // In the window: the title and the actions go to its header row; the rest stays in the flow.
+  if (host) {
+    return (
+      <>
+        {host.title ? createPortal(heading, host.title) : null}
+        {actions && host.actions ? createPortal(actions, host.actions) : null}
+        {backLink}
+        {about}
+      </>
+    );
+  }
 
   return (
     <>
-      {backTo ? (
-        <Link
-          className="type-small -mb-2 inline-flex w-fit items-center gap-1.5 rounded-control py-0.5 font-semibold text-link focus-visible:outline-2 focus-visible:outline-focus"
-          to={backTo.to}
-        >
-          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          {backTo.label}
-        </Link>
-      ) : null}
-      {domain ? (
-        <div className="overflow-hidden rounded-surface border border-separator bg-surface">
-          <div
-            aria-hidden
-            className="h-1"
-            style={{ backgroundColor: `var(--settings-accent-${domain})` }}
-          />
-          <div className="p-4 sm:p-5">{body}</div>
-        </div>
-      ) : (
-        body
-      )}
+      {backLink}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">{heading}</div>
+        {actions}
+      </header>
+      {about}
     </>
   );
 }

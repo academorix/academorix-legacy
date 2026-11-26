@@ -113,8 +113,10 @@ export interface EnvConfig {
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
   /**
-   * Is public sign-up open? false (invite-only) in staging and production: no new account without
-   * an invitation, no academy without an operator-issued invite. Open locally and in tests.
+   * Is public sign-up open? true in every environment (owner decision, 23 Nov, ACA-2170): anyone
+   * can create an account and found an academy on the standard 15-day trial, with the sign-up
+   * rate limits unchanged. false is still honoured by the gate (invite-only), but no environment
+   * sets it; invites keep working either way.
    */
   readonly signupOpen: boolean;
   /**
@@ -365,6 +367,13 @@ export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
   `360.${STAGING_AWS_APEX}`,
   `pitch.${STAGING_AWS_APEX}`,
 ];
+
+/**
+ * Seeded demo academies whose slug is older than the slug rules (the demo world's `ace`, 3
+ * characters): the wildcard covers workspace slugs only, so their hosts are named exactly, on
+ * staging-aws only (services/encore.app already lists them for CORS). Lead F45, Wave 6.
+ */
+export const STAGING_AWS_DEMO_ORIGINS: readonly string[] = [`https://ace.${STAGING_AWS_APEX}`];
 
 /**
  * Custom API domains (Encore → Settings → Custom Domains, CNAME → custom-domain.encr.app). The
@@ -623,7 +632,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         siteUrl: `https://${STAGING_AWS_APEX}`,
         sessionCookieDomain: STAGING_AWS_APEX,
         rpId: STAGING_AWS_APEX,
-        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`],
+        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
     // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it
@@ -764,7 +773,8 @@ export function configFor(
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
-    signupOpen: sandbox,
+    // Open in every environment, by the owner's decision of 23 Nov (ACA-2170).
+    signupOpen: true,
     stripePublishableKey: sandbox
       ? ""
       : STRIPE_PUBLISHABLE_KEY[name === "production" ? "production" : "staging"],

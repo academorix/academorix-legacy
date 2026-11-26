@@ -13,6 +13,7 @@ import {
   EDGE_WORKER,
   type EdgeEnv,
   patternHost,
+  looksLikeUs,
   punycodeLabel,
   resolveHost,
   ROUTES,
@@ -251,6 +252,37 @@ test("spoofing: hosts dressed up as ours are refused (404), never an academy dom
   }
   assert.equal(punycodeLabel("xn--cademorix-zyh"), "\u0430cademorix");
   assert.equal(punycodeLabel("xn--mnchen-3ya"), "m\u00fcnchen");
+  // ACA-2152: an overflowing or oversized label is never decoded and never throws.
+  assert.equal(
+    punycodeLabel("XN--cademorix-zyh"),
+    "\u0430cademorix",
+    "the prefix is case-insensitive",
+  );
+  const overflow = ["xn--" + "9".repeat(40), "xn--a-" + "9".repeat(30), "xn--" + "9".repeat(59)];
+  for (const l of overflow) assert.equal(punycodeLabel(l), l, l);
+  assert.equal(
+    punycodeLabel("xn--" + "a".repeat(60)),
+    "xn--" + "a".repeat(60),
+    "over 63 characters",
+  );
+  for (const l of [...overflow, "xn--", "xn---", "xn--\u00e9", "xn--zzzzzzzzzz-zzzzzzzzzz"]) {
+    assert.doesNotThrow(() => punycodeLabel(l), l);
+    assert.doesNotThrow(() => looksLikeUs(`${l}.example.com`), l);
+    assert.doesNotThrow(() => resolveHost(`${l}.example.com`, TABLES.production), l);
+  }
+  // An overflowing label in a host is answered like any unknown custom host, not with an error.
+  assert.equal(resolveHost(`${overflow[0]}.example.com`, TABLES.production).kind, "custom");
+  // More look-alike letters, and characters that draw nothing, still read as ours.
+  for (const host of [
+    "a\u1d04ademorix.example.com",
+    "acad\u0454morix.example.com",
+    "academ\u0585rix.example.com",
+    "academo\u0433ix.example.com",
+    "aca\u200bdemorix.example.com",
+    "acade\u00admorix.example.com",
+    "\uff41cademorix.example.com",
+  ])
+    assert.equal(resolveHost(host, TABLES.production).kind, "unknown", host);
   // Real academy domains, IDNs included, are untouched.
   for (const host of ["portal.example-academy.com", "xn--mnchen-3ya.de", "academy.ae"])
     assert.equal(resolveHost(host, TABLES.production).kind, "custom", host);
@@ -484,8 +516,20 @@ test("edge logging is off in every wrangler block: no log keeps a full URL (?cod
     assert.equal(b.logpush, undefined, `${name}: no Logpush`);
     assert.equal(b.tail_consumers, undefined, `${name}: no tail Worker`);
   }
-  const src = readFileSync(join(import.meta.dirname, "index.ts"), "utf8");
-  assert.doesNotMatch(src, /console\.(log|info|warn|error|debug)\(/, "the Worker writes no log");
+  // Every source file on the request path (index.ts, table.ts, owned.ts and any added later), not
+  // only the entry point: a log in a helper is a log of the Worker (ACA-2152 item 3).
+  const sources = readdirSync(import.meta.dirname).filter(
+    (f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"),
+  );
+  assert.ok(sources.includes("index.ts") && sources.includes("table.ts"), "the Worker's sources");
+  for (const file of sources) {
+    const src = readFileSync(join(import.meta.dirname, file), "utf8");
+    assert.doesNotMatch(
+      src,
+      /\bconsole\s*\.\s*(log|info|warn|error|debug|trace|dir|table|assert)\s*\(/,
+      `${file}: the Worker writes no log`,
+    );
+  }
 });
 
 test("the edge app folder is on disk where the tests look", () => {

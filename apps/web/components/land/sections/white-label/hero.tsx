@@ -2,8 +2,8 @@
  * `wlHero` — the top of `/white-label` (board LandWhiteLabelP1, canvas v43): the promise, the
  * prices button (outline: the page's one lime action is Book a demo in the closing band) and a
  * quiet link, the state of the parts still to come, then one family app in three academies'
- * brands: three light windows cut by the section's bottom edge, with one caption. No slab.
- * On a phone the three windows scroll sideways.
+ * brands: three light windows, each whole and on one top line, with one caption. No slab.
+ * On a phone the three windows stand one under the other (ACA-2332).
  */
 import type { WlHeroSection } from "@/lib/marketing/content";
 
@@ -42,7 +42,7 @@ export function WlHero({ section, site }: SectionProps<WlHeroSection>) {
         </div>
         {section.shots.length ? (
           <figure className="wl-hero-fig">
-            <div className="lk-crop wl-scene">
+            <div className="wl-scene">
               {section.shots.map((shot, i) => (
                 <Shot
                   key={shot.src}
@@ -50,7 +50,7 @@ export function WlHero({ section, site }: SectionProps<WlHeroSection>) {
                   className="wl-scene-item"
                   priority={i === 0}
                   shot={shot}
-                  sizes="(max-width: 767px) 280px, 400px"
+                  sizes="(max-width: 767px) 92vw, 400px"
                 />
               ))}
             </div>

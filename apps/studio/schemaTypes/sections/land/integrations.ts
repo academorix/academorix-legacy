@@ -37,6 +37,12 @@ const TONES = [
   { title: "Needs attention", value: "warn" },
 ];
 
+const GALLERY_TONES = [
+  { title: "Done", value: "ok" },
+  { title: "Waiting", value: "wait" },
+  { title: "Needs attention", value: "warn" },
+];
+
 const PROVIDER = "A provider's slug from the integrations catalogue in code (e.g. quickbooks).";
 const link = (name: string, required = false) => typed(name, "linkRef", { required });
 
@@ -256,6 +262,51 @@ export const integrationHero = defineSection(
       ],
       { collapsed: true },
     ),
+    obj(
+      "preview",
+      [
+        str("label", { required: true, description: "{name} is the provider's name." }),
+        str("crumb", { required: true }),
+        str("state", { required: true }),
+        objList("cards", "integrationPreviewCard", [
+          str("title", { required: true }),
+          strList("items", { required: true }),
+        ]),
+        obj("foot", [
+          str("title", { required: true }),
+          objList("rows", "integrationPreviewRow", [
+            str("label", { required: true }),
+            text("value", { required: true }),
+          ]),
+        ]),
+        str("note"),
+      ],
+      { collapsed: true },
+    ),
+    obj(
+      "gallery",
+      [
+        str("label", { required: true }),
+        objList("items", "integrationGalleryCard", [
+          str("label", { required: true }),
+          text("caption", { required: true }),
+          str("head", { required: true }),
+          str("sub"),
+          obj("chip", [
+            str("label", { required: true }),
+            str("tone", { required: true, list: GALLERY_TONES }),
+          ]),
+          str("amount"),
+          objList("rows", "integrationGalleryRow", [
+            str("label", { required: true }),
+            str("value", { required: true }),
+          ]),
+          str("note"),
+          strList("buttons"),
+        ]),
+      ],
+      { collapsed: true },
+    ),
   ],
   { requireTitle: true },
 );
@@ -264,6 +315,7 @@ export const integrationBody = defineSection(
   "integrationBody",
   "Integration page: body",
   [
+    str("provider", { description: PROVIDER }),
     objList(
       "paragraphs",
       "integrationParagraph",
@@ -290,6 +342,16 @@ export const integrationBody = defineSection(
         text("body", { required: true }),
       ]),
     ]),
+    obj("pricing", [
+      str("title", { required: true }),
+      text("lede", { required: true }),
+      objList("plans", "integrationPricingPlan", [
+        str("label", { required: true }),
+        str("value", { required: true }),
+        str("body", { required: true }),
+      ]),
+      text("note"),
+    ]),
     obj("faq", [
       str("title", { required: true }),
       objList("items", "integrationQuestion", [
@@ -301,6 +363,8 @@ export const integrationBody = defineSection(
       "side",
       [
         str("label", { required: true }),
+        str("price"),
+        link("link"),
         objList("facts", "integrationFact", [
           str("label", { required: true }),
           str("value", { required: true }),

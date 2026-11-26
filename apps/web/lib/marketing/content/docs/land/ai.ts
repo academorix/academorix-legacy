@@ -102,6 +102,7 @@ export const DOCS: AnyDoc[] = [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
         ],
+        aiName: "Academorix AI",
         carouselLabel: "Academorix AI in each sport",
         pauseLabel: "Pause the slides",
         playLabel: "Play the slides",
@@ -842,16 +843,9 @@ export const DOCS: AnyDoc[] = [
             kind: "processed",
             chip: "Processed",
           },
-          {
-            flag: "eu",
-            name: "European Union",
-            body: "Amazon Bedrock in Sweden, if Academorix switches to it",
-            kind: "processed",
-            chip: "Processed",
-          },
         ],
         whereNote:
-          "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+          "Processing by Anthropic in the United States is the one stated exception to storage in the UAE. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
         neverLabel: "What it never reads",
         never: [
           "Message text",
@@ -893,7 +887,7 @@ export const DOCS: AnyDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.",
+            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.",
           },
           {
             q: "Which languages does it write in?",

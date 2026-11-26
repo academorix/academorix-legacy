@@ -486,7 +486,7 @@
         {
           "icon": "sliders",
           "title": "ذكاء أكاديموريكس",
-          "body": "Claude عبر Amazon Bedrock، مستضاف في الاتحاد الأوروبي، بحدود لكل أكاديمية."
+          "body": "Claude من Anthropic، تتم المعالجة في الولايات المتحدة، بحدود لكل أكاديمية."
         },
         {
           "icon": "message",

@@ -273,6 +273,37 @@ function BudgetCard({
   );
 }
 
+type Translate = ReturnType<typeof useT>;
+type Connection = FootbarIntegrationOverview["connections"][number];
+
+/** The player and status cells are module-level functions, not components defined during render. */
+function playerCell(c: Connection, t: Translate) {
+  return (
+    <>
+      <Link
+        className="font-medium underline-offset-4 hover:underline"
+        to={`/people/athletes/${c.athleteId}`}
+      >
+        {c.athleteName}
+      </Link>
+      <span className="type-small block text-muted">
+        {c.teamName ?? t("console.development.footbar.settings.noTeam")}
+      </span>
+    </>
+  );
+}
+
+function statusCell(c: Connection) {
+  return (
+    <>
+      <ConnectionChip status={c.status} />
+      {c.statusReason && c.status !== "connected" ? (
+        <span className="type-small mt-1 block max-w-56 text-muted">{c.statusReason}</span>
+      ) : null}
+    </>
+  );
+}
+
 function PlayersCard({
   connections,
   counts,
@@ -303,33 +334,12 @@ function PlayersCard({
             {
               id: "player",
               header: t("console.development.footbar.settings.colPlayer"),
-              cell: (c) => (
-                <>
-                  <Link
-                    className="font-medium underline-offset-4 hover:underline"
-                    to={`/people/athletes/${c.athleteId}`}
-                  >
-                    {c.athleteName}
-                  </Link>
-                  <span className="type-small block text-muted">
-                    {c.teamName ?? t("console.development.footbar.settings.noTeam")}
-                  </span>
-                </>
-              ),
+              cell: (c) => playerCell(c, t),
             },
             {
               id: "status",
               header: t("console.development.footbar.settings.colStatus"),
-              cell: (c) => (
-                <>
-                  <ConnectionChip status={c.status} />
-                  {c.statusReason && c.status !== "connected" ? (
-                    <span className="type-small mt-1 block max-w-56 text-muted">
-                      {c.statusReason}
-                    </span>
-                  ) : null}
-                </>
-              ),
+              cell: (c) => statusCell(c),
             },
             {
               id: "lastSync",

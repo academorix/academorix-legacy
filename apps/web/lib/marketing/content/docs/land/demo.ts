@@ -61,6 +61,18 @@ const DEMO: PageDoc = {
         },
         nextTitle: "What happens next",
         next: NEXT,
+        time: {
+          label: "Best time for a call, your time (optional)",
+          options: [
+            { id: "morning", label: "Morning, 9:00 – 12:00" },
+            { id: "afternoon", label: "Afternoon, 12:00 – 16:00" },
+            { id: "evening", label: "Evening, 16:00 – 19:00" },
+          ],
+        },
+        marketing: {
+          label: "Email me Academorix news and tips now and then (optional)",
+          hint: "You can unsubscribe at any time.",
+        },
         trialPrompt: "Rather try it yourself first?",
         trial: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
         formTitle: "Tell us about your academy",

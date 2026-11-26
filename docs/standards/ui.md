@@ -104,6 +104,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
 | MUST | Console navigation never opens a new tab; leaving carries the new-tab mark and "(opens in a new tab)" | [Action links](#action-links-and-the-new-tab-mark) |
 | MUST | Language shown in its own script, never a flag | [§4](#4-visual-rules) |
+| MUST | Every language choice is the one shared Language switcher (`@academorix/i18n/web`, the phone sheet); no flags, no regions, no "Beta" tag | [Language switcher](#language-switcher) |
 
 **Actions**
 
@@ -389,7 +390,9 @@ surface with an icon, never a colour of its own (owner decision 14 Nov, on recom
 HeroUI v3 `DateRangePicker` (from `@heroui/react`: the installed HeroUI Pro has neither; owner
 decision 2026-11-11), never a browser `<input type="time">` or two loose date fields; files → HeroUI Pro dropzone via
 `useFileUpload`; settings rows → the settings registry row components (title, description, control,
-inherited/override badge); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
+inherited/override badge); an on / off setting (Your settings, the settings framework, "Override the
+default") → `SettingSwitch` (`components/platform/setting-switch`: the label and description at the start, one
+switch size at the end of the row; never a switch under its label or a small one beside it); visual choices (theme, density, layout, sidebar) → `ChoiceCards` with a
 token-drawn preview (`components/platform/choice-cards`), never a bare segmented control.
 Inviting people to the apps → `AppLinks` (store buttons with QR codes + the desktop download),
 `GetAppsCard` (dashboard, dismissed per person) and `AppBanner` (a phone's browser, 30 days) from
@@ -877,10 +880,8 @@ Rules for every case:
 - 4 px gaps between options (5e "Stacked items never touch").
 - Options carry an icon only when every option has one of the same kind. A language is shown in its own script with
   no flag or icon; currencies may show their code and the country's flag.
-- A language that is Beta (every one but English and Arabic, until a native reader has read it) wears a "Beta"
-  chip after its name with the line "Translated, being read by native speakers": a tooltip with a pointer, a
-  second line under the name on a phone, and the same words for a screen reader. Oversight offers its fifteen
-  languages through one component (`apps/oversight/src/components/language-picker.tsx`).
+- A language is NEVER tagged "Beta" (owner, 19 Nov: the tag and its flag are gone everywhere). Choosing a
+  language is not this picker at all: it is the one [Language switcher](#language-switcher).
 - An empty search shows "No matches" with the typed text. A long list is virtualised.
 - The search input is 16 px on narrow screens so the page never zooms, and the popover stays above the on-screen
   keyboard. Search is case and diacritic insensitive, Arabic and Russian included.
@@ -930,6 +931,38 @@ Where it lives:
   message): `ViewSegment` from `components/ui/view-segment.tsx` (Native Pro `Segment`, selection haptic), the
   twin of the console's `ViewSegment`. Existing screens that render `Segment` directly move to it as they are
   touched.
+
+### Language switcher
+
+One switcher in every app (console, Ops, Oversight, sites, landing, help; the phone as a sheet). Lead decision
+19 Nov 2026, full spec `LANGUAGE-SWITCHER-SPEC.md`. It replaces every other language picker. Code: the model
+`packages/figentra/i18n/src/core/language-switcher.ts` (rows, groups, search, speech) and the web component
+`LanguageSwitcher` of `@academorix/i18n/web`; the phone draws the same model as a full-height sheet. An app
+passes its own words and the choice (`value`, `onChange`); it never draws its own language list.
+
+- **Trigger.** A quiet secondary control: a globe icon and the current language in its own name ("English",
+  "العربية"). Never lime: lime is the one main action of a view. On the phone it is a settings row; in the website
+  footer it is a link-style trigger. Both open the same list.
+- **List.** A search field first. Search matches the native name, the translated name, the English name and the
+  code ("ar", "عربي" and "Arabic" all find Arabic), case and accent blind. A **Suggested** group (the current
+  language, the academy's, the device's, no duplicates), then **All languages** (all fifteen, sorted for the
+  reader). While a query is typed there is one flat result list. An empty search says "No matches", never a
+  blank list.
+- **Row.** The native name first, in the body font, with its own `lang` and `dir`; the name in the reader's
+  language second, muted and smaller, left out when it is the same. 40 px rows, 1 px separators on the surface,
+  never cards. At most 8 rows show, then the list scrolls inside; 300 px wide on a computer; on the phone a
+  full-height sheet with the search field fixed at the top.
+- **Current row.** A lime check at the inline-end edge and the brand's lime slanted bar at the inline-start edge:
+  the only lime in the list. Group labels use the section label (a lime slash, then small uppercase tracked
+  text: "/ SUGGESTED"). The heading font is not used in the list.
+- **No flags, no regions, no "Beta".** A language is not a country; with fifteen languages one searchable list is
+  faster than region tabs; a listed language is a read language, so it carries no tag, and no flag drives one.
+- **Switching** is immediate. The document `dir` flips for ar, fa and ur. The choice is saved on the MEMBER and
+  follows them to every device (before sign-in it is saved per device).
+- **Formats are separate.** Dates, numbers and currency follow the academy's country (Settings, "Region and
+  formats"), not the switcher.
+- **Keyboard and screen readers.** Arrow keys move, Enter selects, Esc closes. A screen reader hears the native
+  name, then the translated name, then "selected".
 
 ### Choosing how something looks: picture choices
 
@@ -1157,7 +1190,8 @@ already loading, so it never blocks. Under reduced motion there is no scale or m
 
 The end of a guided journey ("Your academy is ready", "You're all set") celebrates once: a single
 confetti burst of brand-palette pieces (theme tokens `accent`, `success`, `warning`, `foreground`
-only, never hex), thrown from the top centre, falling and fading within about 1.8 s (transform and
+only, never hex; half of them `accent` on each side of the burst), each piece the brand's slanted speed bar (the mark's bars and the
+slash pattern, leaning the brand's 12 degrees, `SPEED_BAR_CLIP`), never a generic dot or square (ACA-2333), thrown from the top centre, falling and fading within about 1.8 s (transform and
 opacity only), drawn as a decorative `aria-hidden` layer that takes no pointer events and no focus,
 and removes itself. It plays only when the run completed in this session (the person pressed the last
 step's Continue or Skip), never when the finish page is opened again, and never twice for one run.
@@ -1166,7 +1200,9 @@ page leads with the academy's logo and name in the academy's colour and the smal
 lockup (as 5b, drawn in the pinned Academorix colours); "What's ready" lists done steps with a tick and
 steps "to finish" with a hollow ring, the words and a "Finish now" button that reopens the step inside
 the journey; next steps are cards with one primary. Component: `Celebration` with `burst`
-(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`.
+(`apps/console/src/components/onboarding/celebration.tsx`); the decision is `shouldBurst`. The mobile finish
+page (`apps/mobile/app/onboarding.tsx`, the family arrival and the personal journey) has no burst yet: owed to the
+mobile lane (ACA-2333), which reuses the piece model rather than copying it.
 
 ## 5d. Full-screen editors with a live preview (the Website editor)
 
@@ -1515,6 +1551,10 @@ goes to Activity. All of them are `Notice`.
 
 - Tips and news go in the page info card and "What's new", never on the page. Unfinished set-up is one
   "Setup" chip for owners and admins. A page that needs attention shows a count on its section, never a banner.
+- A page's "Get started" tips (its first three how-to steps and "Hide all tips") sit in the info card beside the
+  page title. Until the person opens that card on a page, its "i" carries a small `mark` dot and its name adds
+  "Get started" (colour is never the only signal); opening it counts as seen on every device. Nothing above or
+  under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
 
@@ -2235,6 +2275,13 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 - **MUST** The academy's look loads before the first paint (5f); no flash of the wrong theme or colour.
 - **MUST** A colour preset never changes the status colours, the Assistant's lime, keylines, corners or fonts.
   An academy never chooses corners (5e).
+- **MUST** A person's colour preset (Your settings, Appearance) recolours their accent surfaces only, through the
+  `accent`, `focus` and `link` tokens (ACA-2372; a field's focus edge is the focus colour). It never changes pages,
+  fields, the academy's second colour (`academy-*`, `mark`, `keyline`), chart series (`--chart-*` follow
+  `chart-accent`, the academy's accent), the Branding preview (its tabs and switch wear the academy's accent) or the
+  status colours. On the dark page its accent is lifted to 3:1; in light it is a fill like Volt (section 4,
+  "Readable accent"); in both modes the text on it holds 4.5:1 (the accent moves, not the text), the link 4.5:1 and the
+  focus ring 3:1.
 - **MUST** AI visuals are the brand (section 4 "Academorix AI", 5f).
 - **SHOULD** New design work uses the approved "dark, lifted" surfaces (brand "Approved for 1.1") until the code
   carries them.

@@ -1,5 +1,6 @@
 export * from "./allowed";
 export * from "./amounts";
+export * from "./code-cells";
 export * from "./dates";
 export * from "./patterns";
 export * from "./safe-store";

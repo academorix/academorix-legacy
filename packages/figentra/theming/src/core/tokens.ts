@@ -52,6 +52,11 @@ export const TOKEN_GROUPS = {
     "mark",
     "keyline",
   ],
+  /**
+   * The academy's accent, kept for chart series (`--chart-*` derive from it, not from `accent`):
+   * the academy's colour or the Academorix baseline, never a person's colour preset (ACA-2372).
+   */
+  chart: ["chart-accent"],
   /** Locked Semantic Colours: always the baseline's (2.3). */
   semantic: [
     "success",
@@ -81,15 +86,12 @@ export type TokenMap = Record<TokenName, string>;
 
 export const TOKEN_NAMES: readonly TokenName[] = Object.values(TOKEN_GROUPS).flat();
 
-/** The groups a Colour Preset may recolour (8.3). Everything else stays the academy's. */
-export const PRESET_GROUPS: readonly TokenGroup[] = [
-  "surfaces",
-  "fields",
-  "default",
-  "accent",
-  "focus",
-  "link",
-];
+/**
+ * The groups a person's Colour Preset may recolour: the accent surfaces only (ACA-2372; spec 043
+ * 8.3 allowed surfaces, fields and default too, which tinted the whole console). Pages, fields,
+ * the academy's second colour, chart series and the status colours stay the academy's.
+ */
+export const PRESET_GROUPS: readonly TokenGroup[] = ["accent", "focus", "link"];
 
 export const SEMANTIC_TOKENS: readonly TokenName[] = TOKEN_GROUPS.semantic;
 

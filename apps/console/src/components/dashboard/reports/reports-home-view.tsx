@@ -13,9 +13,26 @@ import {
   useSavedReports,
 } from "@academorix/api/react";
 import type { Id, ReportScheduleId, SavedReportId, ScheduleCadence } from "@academorix/domain";
-import { ChartColumn, Clock, Envelope, Lock } from "@gravity-ui/icons";
-import { Button, Card, Chip } from "@heroui/react";
-import { useState } from "react";
+import {
+  ArrowRight,
+  ChartColumn,
+  ChartLine,
+  CircleDollar,
+  Clock,
+  Envelope,
+  FileText,
+  Funnel,
+  Lock,
+  MapPin,
+  Persons,
+  Rocket,
+  SquareCheck,
+  Star,
+  StarFill,
+  ArrowRotateRight,
+} from "@gravity-ui/icons";
+import { Button, Card, Chip, SearchField } from "@heroui/react";
+import { Fragment, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -31,36 +48,95 @@ import {
   useOverlayLayer,
 } from "../drawer";
 import { formatDate } from "../format";
-import { PageShell, ViewSwitcher } from "../layout";
+import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
-import { useReportsCan, useReportText } from "./kit";
+import {
+  REPORT_GROUPS,
+  useReportsCan,
+  useReportStars,
+  useReportText,
+  type ReportGroupId,
+} from "./kit";
 
 /*
- * /reports — the overview (the academy snapshot as KPI tiles, spec 051 §56), the catalog (finance reports locked for roles without `reports.finance`),
- * saved reports and scheduled email reports. /reports/schedules/new and /:id open the
- * schedule drawer; sending waits on the Resend adapter, so every schedule says so.
+ * /reports — the overview (the academy snapshot as KPI tiles, spec 051 §56), the index of reports
+ * in groups with stars and a search (reports a role cannot open are not listed, one line says
+ * how many groups that hides), saved reports and scheduled email reports. /reports/schedules/new
+ * and /:id open the schedule drawer; sending waits on the Resend adapter, so every schedule says so.
  */
 
 type Tab = "overview" | "reports" | "saved" | "schedules" | "exports";
 
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+
+/** One card of the index: where it opens, what it is called, what it answers. */
+interface ReportEntry {
+  id: string;
+  group: ReportGroupId;
+  title: string;
+  description: string;
+  href: string;
+  Icon: Icon;
+  /** A saved view: shown in Starred with a trailing arrow, starred from the Saved tab. */
+  saved?: boolean;
+  /** The role cannot open it: counted in "groups not shown", never drawn. */
+  available: boolean;
+}
+
+const ICONS: Record<string, Icon> = {
+  attendance: SquareCheck,
+  coach_utilisation: Persons,
+  term_review: FileText,
+  eventMaps: MapPin,
+  enrollment_funnel: Funnel,
+  retention: ArrowRotateRight,
+  venue_occupancy: ChartColumn,
+  onboarding: Rocket,
+  revenue: ChartLine,
+  arrears: Clock,
+  pnl: CircleDollar,
+};
+const GROUP_OF: Record<string, ReportGroupId> = {
+  attendance: "attendance",
+  coach_utilisation: "attendance",
+  term_review: "attendance",
+  eventMaps: "attendance",
+  enrollment_funnel: "enrolment",
+  retention: "enrolment",
+  venue_occupancy: "enrolment",
+  onboarding: "enrolment",
+  revenue: "money",
+  arrears: "money",
+  pnl: "money",
+};
+const iconOf = (key: string): Icon => ICONS[key] ?? ChartColumn;
+
 export function ReportsHomeView() {
   const t = useT();
-  const text = useReportText();
   const can = useReportsCan();
-  const [params, setParams] = useSearchParams();
-  const tab = (params.get("tab") as Tab | null) ?? "overview";
   const catalog = useReportCatalog(can.view);
+  const saved = useSavedReports(can.view);
+  const schedules = useReportSchedules(can.view);
+  const entries = useReportEntries(catalog.data);
+  const visibleCount = entries.filter((e) => e.available).length;
 
   if (!can.view)
     return (
       <PageShell title={t("console.ops.reports.home.title")} variant="list">
         <EmptyState
+          action={
+            <Link className="type-small font-semibold text-link hover:underline" to="/">
+              {t("console.ops.reports.home.goHome")}
+            </Link>
+          }
+          icon={<Lock aria-hidden className="size-6" />}
           title={t("console.ops.reports.home.noAccess")}
-          why={t("console.ops.reports.view.askOwner")}
+          why={t("console.ops.reports.home.noAccessWhy")}
         />
       </PageShell>
     );
 
+  const count = (n: number | undefined) => (n === undefined ? null : n);
   return (
     <PageShell
       actions={<ModuleChip module="M11" status="live" />}
@@ -68,136 +144,355 @@ export function ReportsHomeView() {
       title={t("console.ops.reports.home.title")}
       variant="list"
     >
-      <div className="space-y-6">
-        <ViewSwitcher
-          ariaLabel={t("console.ops.reports.home.tabs")}
-          options={[
-            { id: "overview", label: t("console.ops.reports.home.tabOverview") },
-            { id: "reports", label: t("console.ops.reports.home.tabs") },
-            { id: "saved", label: t("console.ops.reports.home.tabSaved") },
-            { id: "schedules", label: t("console.ops.reports.home.tabSchedules") },
-            ...(can.history
-              ? [{ id: "exports" as const, label: t("console.ops.reports.home.tabExports") }]
-              : []),
-          ]}
-          value={tab}
-          onChange={(v) => {
-            params.set("tab", v);
-            setParams(params, { replace: true });
-          }}
-        />
-        {tab === "overview" ? (
-          <Overview />
-        ) : tab === "reports" ? (
-          catalog.isError ? (
-            <ErrorNote error={catalog.error} onRetry={() => void catalog.refetch()} />
-          ) : !catalog.data ? (
-            <RowsSkeleton rows={6} />
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              <li>
-                <ReportCard
-                  description={t("console.ops.reports.home.attendanceDescription")}
-                  href="/attendance/analytics"
-                  title={t("console.ops.reports.chart.attendanceLink")}
-                />
-              </li>
-              <li>
-                <ReportCard
-                  description={t("console.ops.reports.home.eventMapsDescription")}
-                  href="/studio/event-map"
-                  title={t("console.studio.kit.eventMaps")}
-                />
-              </li>
-              {catalog.data.reports
-                .filter((r) => r.key !== "attendance")
-                .map((r) => (
-                  <li key={r.key}>
-                    <ReportCard
-                      description={text.description(r.key, r.description)}
-                      href={r.available ? `/reports/${r.key}` : null}
-                      locked={r.reason}
-                      title={text.title(r.key, r.title)}
-                    />
-                  </li>
-                ))}
-              {catalog.data.athleteReports.map((r) => (
-                <li key={r.key}>
-                  <ReportCard
-                    description={text.description(r.key, r.description)}
-                    href={`/reports/${r.key.replace(/_/g, "-")}`}
-                    title={text.title(r.key, r.title)}
-                  />
-                </li>
-              ))}
-              {can.onboarding ? (
-                <li>
-                  <ReportCard
-                    description={t("console.onb.analytics.description")}
-                    href="/reports/onboarding"
-                    title={t("console.onb.analytics.title")}
-                  />
-                </li>
-              ) : null}
-              <li>
-                <ReportCard
-                  description={t("console.ops.reports.home.pnlDescription")}
-                  href={can.finance ? "/finance/overview" : null}
-                  locked={can.finance ? null : t("console.ops.reports.home.financeLocked")}
-                  title={t("console.ops.reports.home.pnlTitle")}
-                />
-              </li>
-            </ul>
-          )
-        ) : tab === "saved" ? (
-          <SavedList />
-        ) : tab === "exports" && can.history ? (
-          <ExportsHistory />
-        ) : (
-          <ScheduleList canSchedule={can.export} />
-        )}
-      </div>
+      <PageTabs<Tab>
+        ariaLabel={t("console.ops.reports.home.tabs")}
+        panelClassName="pt-6"
+        tabs={[
+          {
+            id: "overview",
+            label: t("console.ops.reports.home.tabOverview"),
+            content: <Overview />,
+          },
+          {
+            id: "reports",
+            label: t("console.ops.reports.home.tabs"),
+            count: catalog.data ? visibleCount : null,
+            content: (
+              <ReportsIndex
+                entries={entries}
+                error={catalog.isError ? catalog.error : null}
+                loaded={Boolean(catalog.data)}
+                onRetry={() => void catalog.refetch()}
+                savedViews={saved.data ?? []}
+              />
+            ),
+          },
+          {
+            id: "saved",
+            label: t("console.ops.reports.home.tabSaved"),
+            count: count(saved.data?.length),
+            content: <SavedList />,
+          },
+          {
+            id: "schedules",
+            label: t("console.ops.reports.home.tabSchedules"),
+            count: count(schedules.data?.length),
+            content: <ScheduleList canSchedule={can.export} />,
+          },
+          ...(can.history
+            ? [
+                {
+                  id: "exports" as const,
+                  label: t("console.ops.reports.home.tabExports"),
+                  content: <ExportsHistory />,
+                },
+              ]
+            : []),
+        ]}
+      />
     </PageShell>
   );
 }
 
-function ReportCard({
-  title,
-  description,
-  href,
-  locked,
-}: {
-  title: string;
-  description: string;
-  href: string | null;
-  locked?: string | null;
-}) {
-  const body = (
-    <Card className="h-full p-4 transition-colors hover:bg-surface-secondary">
-      <div className="flex items-start gap-3">
-        {locked ? (
-          <Lock aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-        ) : (
-          <ChartColumn aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-        )}
-        <div className="min-w-0">
-          <p className="font-semibold">{title}</p>
-          <p className="type-small mt-1 text-muted">{locked ?? description}</p>
-        </div>
-      </div>
-    </Card>
+/** Every report the index knows, with whether this role can open it. */
+function useReportEntries(catalog: ReturnType<typeof useReportCatalog>["data"]): ReportEntry[] {
+  const t = useT();
+  const text = useReportText();
+  const can = useReportsCan();
+  if (!catalog) return [];
+  const out: ReportEntry[] = [];
+  const add = (key: string, title: string, description: string, href: string, available = true) =>
+    out.push({
+      id: key,
+      group: GROUP_OF[key] ?? "attendance",
+      title,
+      description,
+      href,
+      Icon: iconOf(key),
+      available,
+    });
+  add(
+    "attendance",
+    t("console.ops.reports.chart.attendanceLink"),
+    t("console.ops.reports.home.attendanceDescription"),
+    "/attendance/analytics",
   );
-  return href ? (
-    <Link
-      className="block h-full rounded-control focus-visible:ring-2 focus-visible:ring-focus"
-      to={href}
-    >
-      {body}
-    </Link>
-  ) : (
-    <div aria-disabled className="h-full opacity-70">
-      {body}
+  for (const r of catalog.reports.filter((x) => x.key !== "attendance"))
+    add(
+      r.key,
+      text.title(r.key, r.title),
+      text.description(r.key, r.description),
+      `/reports/${r.key}`,
+      r.available,
+    );
+  for (const r of catalog.athleteReports)
+    add(
+      r.key,
+      text.title(r.key, r.title),
+      text.description(r.key, r.description),
+      `/reports/${r.key.replace(/_/g, "-")}`,
+    );
+  add(
+    "eventMaps",
+    t("console.studio.kit.eventMaps"),
+    t("console.ops.reports.home.eventMapsDescription"),
+    "/studio/event-map",
+  );
+  if (can.onboarding)
+    add(
+      "onboarding",
+      t("console.onb.analytics.title"),
+      t("console.onb.analytics.description"),
+      "/reports/onboarding",
+    );
+  add(
+    "pnl",
+    t("console.ops.reports.home.pnlTitle"),
+    t("console.ops.reports.home.pnlDescription"),
+    "/finance/overview",
+    can.finance,
+  );
+  return out;
+}
+
+/** The text with the searched word marked (accent-soft, never colour alone: the mark element). */
+function Highlight({ text, query }: { text: string; query: string }): ReactNode {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return text;
+  const lower = text.toLocaleLowerCase();
+  // `toLocaleLowerCase` can change a string's length (some letters): then mark nothing.
+  if (lower.length !== text.length || !lower.includes(q)) return text;
+  const parts: ReactNode[] = [];
+  let from = 0;
+  for (let at = lower.indexOf(q); at >= 0; at = lower.indexOf(q, from)) {
+    if (at > from) parts.push(text.slice(from, at));
+    parts.push(
+      <mark key={at} className="rounded-control bg-accent-soft p-0 text-accent-soft-foreground">
+        {text.slice(at, at + q.length)}
+      </mark>,
+    );
+    from = at + q.length;
+  }
+  if (from < text.length) parts.push(text.slice(from));
+  return parts;
+}
+
+function ReportsIndex({
+  entries,
+  loaded,
+  error,
+  onRetry,
+  savedViews,
+}: {
+  entries: readonly ReportEntry[];
+  loaded: boolean;
+  error: unknown;
+  onRetry: () => void;
+  savedViews: readonly { id: string; key: string; name: string }[];
+}) {
+  const t = useT();
+  const { stars, toggle } = useReportStars();
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLocaleLowerCase();
+  if (error) return <ErrorNote error={error} onRetry={onRetry} />;
+  if (!loaded) return <RowsSkeleton rows={6} />;
+
+  const open = entries.filter((e) => e.available);
+  const matches = (e: ReportEntry) =>
+    !q || `${e.title} ${e.description}`.toLocaleLowerCase().includes(q);
+  const found = open.filter(matches);
+  const savedEntries: ReportEntry[] = savedViews
+    .filter((s) => stars.includes(`saved:${s.id}`))
+    .map((s) => ({
+      id: `saved:${s.id}`,
+      group: GROUP_OF[s.key] ?? "attendance",
+      title: s.name,
+      description: t("console.ops.reports.home.savedView"),
+      href: s.key === "attendance" ? "/attendance/analytics" : `/reports/${s.key}?saved=${s.id}`,
+      Icon: iconOf(s.key),
+      saved: true,
+      available: true,
+    }));
+  const starred = [...found.filter((e) => stars.includes(e.id)), ...savedEntries.filter(matches)];
+  const groups = REPORT_GROUPS.map((g) => ({
+    ...g,
+    candidates: entries.filter((e) => e.group === g.id),
+    items: found.filter((e) => e.group === g.id),
+  }));
+  const shown = groups.filter((g) => g.items.length > 0);
+  const hidden = groups.filter(
+    (g) => g.candidates.length > 0 && !g.candidates.some((e) => e.available),
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField
+          aria-label={t("console.ops.reports.home.searchLabel")}
+          className="w-full sm:w-100"
+          value={query}
+          onChange={setQuery}
+        >
+          <SearchField.Group>
+            <SearchField.SearchIcon />
+            <SearchField.Input placeholder={t("console.ops.reports.home.searchPlaceholder")} />
+            <SearchField.ClearButton />
+          </SearchField.Group>
+        </SearchField>
+        <span aria-live="polite" className="type-caption ms-auto text-muted">
+          {q
+            ? t("console.ops.reports.home.searchMatches", { count: found.length })
+            : t("console.ops.reports.home.searchCount", {
+                reports: open.length,
+                groups: shown.length,
+              })}
+        </span>
+      </div>
+
+      {q && found.length === 0 ? (
+        <div className="space-y-3 rounded-surface bg-surface p-4 shadow-surface">
+          <div className="space-y-1.5">
+            <p className="type-small font-semibold">
+              {t("console.ops.reports.home.noMatchTitle", { query: query.trim() })}
+            </p>
+            <p className="type-small text-muted">{t("console.ops.reports.home.noMatchWhy")}</p>
+          </div>
+          <Button size="sm" variant="ghost" onPress={() => setQuery("")}>
+            {t("console.ops.reports.home.clearSearch")}
+          </Button>
+        </div>
+      ) : null}
+
+      {starred.length > 0 ? (
+        <Fragment>
+          <section aria-labelledby="reports-group-starred" className="space-y-3">
+            <div className="space-y-1">
+              <h2 className="type-h3 flex items-center gap-2" id="reports-group-starred">
+                <Star aria-hidden className="size-4.5 text-mark" />
+                {t("console.ops.reports.home.groupStarred")}
+              </h2>
+              <p className="type-small text-muted">
+                {t("console.ops.reports.home.groupStarredHint")}
+              </p>
+            </div>
+            <CardGrid>
+              {starred.map((e) => (
+                <ReportCard
+                  key={e.id}
+                  entry={e}
+                  query={query}
+                  starred
+                  onToggle={() => toggle(e.id)}
+                />
+              ))}
+            </CardGrid>
+          </section>
+          <hr className="border-separator" />
+        </Fragment>
+      ) : null}
+
+      {shown.map((g) => (
+        <section key={g.id} aria-labelledby={`reports-group-${g.id}`} className="space-y-3">
+          <div className="space-y-1">
+            <h2 className="type-h3" id={`reports-group-${g.id}`}>
+              {t(g.title)}
+            </h2>
+            <p className="type-small text-muted">{t(g.hint)}</p>
+          </div>
+          <CardGrid>
+            {g.items.map((e) => (
+              <ReportCard
+                key={e.id}
+                entry={e}
+                query={query}
+                starred={stars.includes(e.id)}
+                onToggle={() => toggle(e.id)}
+              />
+            ))}
+          </CardGrid>
+        </section>
+      ))}
+
+      {hidden.length > 0 && !q ? (
+        <p className="type-small flex items-center gap-2 text-muted">
+          <Lock aria-hidden className="size-3.5 shrink-0" />
+          {t("console.ops.reports.home.hiddenGroups", { count: hidden.length })}
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+function CardGrid({ children }: { children: ReactNode }) {
+  return <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{children}</ul>;
+}
+
+/**
+ * One report: the name opens it (the link covers the card), the star at the end keeps it in
+ * Starred. A saved view in Starred has an arrow instead: it is unstarred from the Saved tab.
+ */
+function ReportCard({
+  entry,
+  query,
+  starred,
+  onToggle,
+}: {
+  entry: ReportEntry;
+  query: string;
+  starred: boolean;
+  onToggle: () => void;
+}) {
+  const t = useT();
+  const { Icon } = entry;
+  return (
+    <li className="min-w-0">
+      <Card className="relative h-full min-h-19 flex-row items-center gap-3 py-3 ps-3 pe-2 transition-colors hover:bg-surface-secondary">
+        <span
+          aria-hidden
+          className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-secondary text-mark"
+        >
+          <Icon className="size-5.5" />
+        </span>
+        <div className="flex min-w-0 grow flex-col gap-0.5">
+          <Link
+            aria-label={
+              entry.saved
+                ? t("console.ops.reports.home.openSavedView", { name: entry.title })
+                : undefined
+            }
+            className="type-small w-fit font-semibold! text-foreground outline-none after:absolute after:inset-0 after:rounded-surface hover:underline focus-visible:after:ring-2 focus-visible:after:ring-focus"
+            to={entry.href}
+          >
+            <Highlight query={query} text={entry.title} />
+          </Link>
+          <span className="type-small text-muted">
+            <Highlight query={query} text={entry.description} />
+          </span>
+        </div>
+        {entry.saved ? (
+          <ArrowRight aria-hidden className="size-4.5 shrink-0 text-mark rtl:-scale-x-100" />
+        ) : (
+          <Button
+            aria-label={t(
+              starred ? "console.ops.reports.home.unstar" : "console.ops.reports.home.star",
+              { name: entry.title },
+            )}
+            aria-pressed={starred}
+            className="relative shrink-0 pointer-coarse:size-11"
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            onPress={onToggle}
+          >
+            {starred ? (
+              <StarFill aria-hidden className="size-4 text-mark" />
+            ) : (
+              <Star aria-hidden className="size-4" />
+            )}
+          </Button>
+        )}
+      </Card>
+    </li>
   );
 }
 
@@ -205,6 +500,7 @@ function SavedList() {
   const t = useT();
   const q = useSavedReports();
   const remove = useRemoveSavedReport();
+  const { isStarred, toggle } = useReportStars();
   if (q.isError) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <RowsSkeleton rows={4} />;
   if (q.data.length === 0)
@@ -247,9 +543,29 @@ function SavedList() {
                   : ""}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex items-center gap-1">
+              <Button
+                aria-label={t(
+                  isStarred(`saved:${s.id}`)
+                    ? "console.ops.reports.home.unstar"
+                    : "console.ops.reports.home.star",
+                  { name: s.name },
+                )}
+                aria-pressed={isStarred(`saved:${s.id}`)}
+                className="pointer-coarse:size-11"
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => toggle(`saved:${s.id}`)}
+              >
+                {isStarred(`saved:${s.id}`) ? (
+                  <StarFill aria-hidden className="size-4 text-mark" />
+                ) : (
+                  <Star aria-hidden className="size-4" />
+                )}
+              </Button>
               <Link
-                className="type-small inline-flex items-center gap-1 text-link underline-offset-4 hover:underline"
+                className="type-small inline-flex min-h-6 items-center gap-1 px-2 text-link underline-offset-4 hover:underline"
                 to={`/reports/schedules/new?saved=${s.id}`}
               >
                 <Clock aria-hidden className="size-3.5" />

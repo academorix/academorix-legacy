@@ -15,6 +15,7 @@ const MONEY_ENDPOINTS: Record<string, string[]> = {
     "/commerce/admin/orders",
     "/commerce/admin/orders/transition",
     "/commerce/admin/refunds",
+    "/commerce/admin/refunds/as-paid",
     "/commerce/admin/refunds/decide",
     "/commerce/admin/refunds/:id/paid-out",
     "/commerce/admin/disputes/accept",
@@ -69,6 +70,7 @@ const KEEPS_RECEIVING: Record<string, string[]> = {
   "api-admin.ts": [
     "/commerce/admin/orders/:id/desk-payment",
     "/commerce/admin/refunds",
+    "/commerce/admin/refunds/as-paid",
     "/commerce/admin/refunds/decide",
     "/commerce/admin/refunds/:id/paid-out",
   ],

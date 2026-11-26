@@ -26,9 +26,8 @@ describe("E.36 make-up lots", () => {
       key: "make_up:ath_1:evt_1",
     });
   });
-  it("grants nothing when the policy releases or refunds, or excused make-up is off", () => {
+  it("grants nothing when the policy releases, or excused make-up is off", () => {
     expect(makeUpGrant("academy_cancel", ctx, { ...policy, academyCancel: "release" })).toBeNull();
-    expect(makeUpGrant("academy_cancel", ctx, { ...policy, academyCancel: "refund" })).toBeNull();
     expect(makeUpGrant("excused", ctx, policy)).toBeNull();
     expect(makeUpGrant("excused", ctx, { ...policy, excusedMakeUp: true })?.units).toBe(1);
   });

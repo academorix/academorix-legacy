@@ -13,7 +13,8 @@
 #   import   production environment, hosted (ACA-2115): writes the change sets again from the same commit, fails
 #            unless the file is byte for byte the planned one (sha256), imports with `--replace` (it discards Studio
 #            edits made since the last import of those documents), then fetches each id back and fails unless the
-#            dataset holds exactly the file's content. The GROQ webhook revalidates the pages.
+#            dataset holds exactly the file's content. The GROQ webhook revalidates the pages. A re-run
+#            (run attempt above 1) stops before anything: each import needs a fresh /approve (ACA-2150).
 # Runbook: docs/runbooks/ci.md "Content import".
 name: content-import
 
@@ -39,11 +40,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Main only, and a change-set file name
+        shell: bash
         env:
           FILE: ${{ inputs.file }}
+        # ACA-2150: the whole string must match (`[[ =~ ]]`), not one line of it as `grep` would; the pattern is
+        # ci/scripts/content-import.mjs FILE_NAME.
         run: |
           [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::content-import runs on main only (got $GITHUB_REF)"; exit 1; }
-          echo "$FILE" | grep -Eq '^change-[a-z0-9][a-z0-9.-]*\.ndjson$' || { echo "::error::not a seed change set: $FILE"; exit 1; }
+          re='^change-[a-z0-9][a-z0-9.-]*\.ndjson$'
+          [[ "$FILE" =~ $re ]] || { echo "::error::not a seed change set"; exit 1; }
 
   plan:
     name: plan (what the import replaces)
@@ -104,6 +109,11 @@ jobs:
       SANITY_PROJECT_ID: 8h1qe8ww
       SANITY_DATASET: production
     steps:
+      # ACA-2150: "Re-run failed jobs" would import on the earlier /approve. Each import needs a fresh one, so a
+      # re-run stops here: start a new content-import run instead (runbook docs/runbooks/ci.md "Content import").
+      - name: A fresh /approve for every import (no re-runs)
+        run: |
+          [ "$GITHUB_RUN_ATTEMPT" = "1" ] || { echo "::error::a re-run reuses the earlier /approve; start a new content-import run for a fresh /approve"; exit 1; }
       - *checkout
       - *pnpm
       - *node

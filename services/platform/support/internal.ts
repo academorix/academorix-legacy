@@ -7,6 +7,7 @@ import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
+import { OPERATOR_REASON_MAX_BOUNDS } from "../../lib/operator-authority";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -26,8 +27,8 @@ import {
   requireOperatorFlag,
   rootPathOf,
   selfLockout,
-  validReason,
 } from "./policy";
+import { operatorReason } from "./settings-read";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 
@@ -329,7 +330,7 @@ export async function rosterAdd(
 ): Promise<{ userId: string; capabilities: string[] }> {
   fromPublicId("user", req.userId);
   const capabilities = validCapabilities(req.capabilities);
-  const reason = validReason(req.reason);
+  const reason = await operatorReason(req.reason);
   if (by && selfLockout(by, req.userId, capabilities))
     throw coded.failedPrecondition(
       "support_you_cannot_remove_roster_from_yourself",
@@ -370,7 +371,7 @@ export async function rosterRemove(
   by: string | null,
   req: RosterChange,
 ): Promise<{ removed: boolean }> {
-  const reason = validReason(req.reason);
+  const reason = await operatorReason(req.reason);
   if (by && selfLockout(by, req.userId, null))
     throw coded.failedPrecondition(
       "support_you_cannot_remove_yourself_from_roster",
@@ -450,13 +451,21 @@ export interface RecordOperatorActionRequest {
   after?: unknown;
 }
 
+const TRAIL_BODY_MAX = OPERATOR_REASON_MAX_BOUNDS.max + 600;
+
 export const recordOperatorAction = api(
   { expose: false, auth: true, method: "POST", path: "/internal/support/trail/record" },
   async (req: RecordOperatorActionRequest): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = caller();
       requireOperatorFlag(a);
-      if (!/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) || !req.body.trim() || req.body.length > 2000)
+      // Room for the longest operator reason the platform allows (`ops.reason.maxLength`, up to
+      // 2000) plus the caller's key / selector prefix (settings: "<key> @ <selector> — <reason>").
+      if (
+        !/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) ||
+        !req.body.trim() ||
+        req.body.length > TRAIL_BODY_MAX
+      )
         throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
       await logOperatorAction(
         a,

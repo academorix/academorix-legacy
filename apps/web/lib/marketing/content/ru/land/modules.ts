@@ -197,6 +197,20 @@ export const STRINGS: Record<string, string> = {
   "Visitors with an escort": "Посетители с сопровождающим",
   "Badge numbers, who they are here to see, an escort where children are, and a flag for an overstay.":
     "Номера бейджей, к кому пришли, сопровождающий там, где дети, и пометка о задержке.",
+  "The At the desk list with four people: a guardian needing a pickup code, a trial family, a visitor needing a badge and a pickup with its code matched, each with its button":
+    "Список «На стойке» из четырёх человек: опекун, которому нужен код забора, семья на пробном занятии, посетитель, которому нужен бейдж, и забор с совпавшим кодом, у каждого своя кнопка",
+  "The visitor log with four visitors: badge, who they are here to see, escort, time in, status with an overstay flag, and the action for each":
+    "Журнал посетителей с четырьмя посетителями: бейдж, к кому пришли, сопровождающий, время входа, статус с отметкой о превышении времени и действие для каждого",
+  "The visitor log with four visitors: badge, escort and status with an overstay flag":
+    "Журнал посетителей с четырьмя посетителями: бейдж, сопровождающий и статус с отметкой о превышении времени",
+  "The approvals inbox, oldest first, with refund, transfer, document, leave, extra session and coach clash requests, each with its priority and a Decide button":
+    "Входящие согласования, сначала старые: возврат, перевод, документ, отпуск, дополнительное занятие и конфликт тренера, у каждого свой приоритет и кнопка «Решить»",
+  "The first step of booking a guest family at the desk: the child's name, date of birth, guest until, three consents and the button to the session step":
+    "Первый шаг записи гостевой семьи на стойке: имя ребёнка, дата рождения, гость до, три согласия и кнопка перехода к выбору занятия",
+  "Tap to Pay on iPhone, the desktop app with printing and the reception display, each with its status":
+    "Tap to Pay на iPhone, настольное приложение с печатью и экран ресепшена, у каждого свой статус",
+  "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out":
+    "Выбор тренера на субботу 16:00: Омар Хаддад и Мариам Салех допущены сегодня, Сару Насер и Хамдана Насера нельзя назначить, Нур Карим не тренер, и почему Сара показана серым",
   "The visitor log with badges, escorts and an overstay flag":
     "Журнал посетителей с бейджами, сопровождающими и пометкой о задержке",
   "A check-in station that locks itself": "Станция отметки, которая блокируется сама",

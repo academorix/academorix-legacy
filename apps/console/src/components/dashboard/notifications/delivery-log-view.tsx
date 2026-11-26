@@ -73,79 +73,7 @@ export function DeliveryLogView() {
   });
 
   const columns = useMemo<ResourceColumn<DeliveryLogRow>[]>(
-    () => [
-      {
-        id: "title",
-        header: t("console.ops.notifications.log.notification"),
-        isPrimary: true,
-        minWidth: 240,
-        value: (r) => r.title,
-        cell: (r) => (
-          <span className="min-w-0">
-            <span className="block truncate font-medium">{r.title}</span>
-            <span className="type-small block text-muted">{labels.category(r.category)}</span>
-          </span>
-        ),
-        sortable: true,
-      },
-      {
-        id: "recipient",
-        header: t("console.ops.notifications.log.recipient"),
-        value: (r) => r.recipientName,
-        sortable: true,
-        card: "subtitle",
-      },
-      {
-        id: "channel",
-        header: t("console.ops.notifications.log.channel"),
-        value: (r) => labels.channel(r.channel),
-        sortable: true,
-        card: "field",
-      },
-      {
-        id: "status",
-        header: t("console.ops.notifications.log.status"),
-        value: (r) => labels.status(r.status),
-        cell: (r) => <DeliveryStatusChip status={r.status} />,
-        sortable: true,
-        card: "status",
-      },
-      {
-        id: "attempts",
-        header: t("console.ops.notifications.log.attempts"),
-        align: "end",
-        // Each attempt starts from `queued`; one still waiting (deferred, digest, retry) isn't an attempt yet.
-        value: (r) =>
-          r.attempts.filter((a, i) => a.status === "queued" && i < r.attempts.length - 1).length,
-      },
-      {
-        id: "error",
-        header: t("console.ops.notifications.log.lastError"),
-        value: (r) => r.lastError ?? "",
-        cell: (r) =>
-          r.lastError ? <span className="type-small text-muted">{r.lastError}</span> : "—",
-      },
-      {
-        id: "next",
-        header: t("console.ops.notifications.log.nextAttempt"),
-        value: (r) => r.nextRetryAt ?? "",
-        cell: (r) =>
-          r.nextRetryAt ? <time dateTime={r.nextRetryAt}>{labels.stamp(r.nextRetryAt)}</time> : "—",
-        defaultHidden: true,
-      },
-      {
-        id: "createdAt",
-        header: t("console.ops.notifications.log.created"),
-        value: (r) => r.createdAt,
-        cell: (r) => (
-          <time dateTime={r.createdAt} title={labels.stamp(r.createdAt)}>
-            {labels.relative(r.createdAt)}
-          </time>
-        ),
-        sortable: true,
-        card: "field",
-      },
-    ],
+    () => deliveryColumns(t, labels),
     [t, labels],
   );
 
@@ -263,4 +191,84 @@ export function DeliveryLogView() {
       />
     </div>
   );
+}
+
+/** The delivery log columns. Module-level: its cells are not components defined during render. */
+function deliveryColumns(
+  t: ReturnType<typeof useT>,
+  labels: ReturnType<typeof useNotificationLabels>,
+): ResourceColumn<DeliveryLogRow>[] {
+  return [
+    {
+      id: "title",
+      header: t("console.ops.notifications.log.notification"),
+      isPrimary: true,
+      minWidth: 240,
+      value: (r) => r.title,
+      cell: (r) => (
+        <span className="min-w-0">
+          <span className="block truncate font-medium">{r.title}</span>
+          <span className="type-small block text-muted">{labels.category(r.category)}</span>
+        </span>
+      ),
+      sortable: true,
+    },
+    {
+      id: "recipient",
+      header: t("console.ops.notifications.log.recipient"),
+      value: (r) => r.recipientName,
+      sortable: true,
+      card: "subtitle",
+    },
+    {
+      id: "channel",
+      header: t("console.ops.notifications.log.channel"),
+      value: (r) => labels.channel(r.channel),
+      sortable: true,
+      card: "field",
+    },
+    {
+      id: "status",
+      header: t("console.ops.notifications.log.status"),
+      value: (r) => labels.status(r.status),
+      cell: (r) => <DeliveryStatusChip status={r.status} />,
+      sortable: true,
+      card: "status",
+    },
+    {
+      id: "attempts",
+      header: t("console.ops.notifications.log.attempts"),
+      align: "end",
+      // Each attempt starts from `queued`; one still waiting (deferred, digest, retry) isn't an attempt yet.
+      value: (r) =>
+        r.attempts.filter((a, i) => a.status === "queued" && i < r.attempts.length - 1).length,
+    },
+    {
+      id: "error",
+      header: t("console.ops.notifications.log.lastError"),
+      value: (r) => r.lastError ?? "",
+      cell: (r) =>
+        r.lastError ? <span className="type-small text-muted">{r.lastError}</span> : "—",
+    },
+    {
+      id: "next",
+      header: t("console.ops.notifications.log.nextAttempt"),
+      value: (r) => r.nextRetryAt ?? "",
+      cell: (r) =>
+        r.nextRetryAt ? <time dateTime={r.nextRetryAt}>{labels.stamp(r.nextRetryAt)}</time> : "—",
+      defaultHidden: true,
+    },
+    {
+      id: "createdAt",
+      header: t("console.ops.notifications.log.created"),
+      value: (r) => r.createdAt,
+      cell: (r) => (
+        <time dateTime={r.createdAt} title={labels.stamp(r.createdAt)}>
+          {labels.relative(r.createdAt)}
+        </time>
+      ),
+      sortable: true,
+      card: "field",
+    },
+  ];
 }

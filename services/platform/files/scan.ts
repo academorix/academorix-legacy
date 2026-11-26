@@ -21,6 +21,7 @@ import { getOrm } from "./orm";
 import { deleteObject, objectTags, putObject, type S3Target } from "./s3";
 import { assertFakesAllowed, fakeProviders } from "../../lib/provider-mode";
 import {
+  GCP_OVERDUE_CHECK,
   GCP_SCANNER_BY_ENV_NAME,
   gcpScannerFor,
   gcpScanProvider,
@@ -253,6 +254,17 @@ export const SCANNING_UNAVAILABLE_MESSAGE =
 
 /** Minutes a file may wait for a verdict before the sweeper alerts. */
 export const OVERDUE_MINUTES = 15;
+
+/** The overdue-scan alert's "what to check" on AWS (GuardDuty Malware Protection for S3). */
+export const GUARDDUTY_OVERDUE_CHECK =
+  "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it";
+
+/** What the overdue alert tells the on-call to check, in the words of the provider that scans (ACA-2150). */
+export function overdueCheck(provider: ScanProvider["name"]): string {
+  if (provider === "clamav") return GCP_OVERDUE_CHECK;
+  if (provider === "guardduty") return GUARDDUTY_OVERDUE_CHECK;
+  return "the in-process scan (local / test / preview) did not settle the file: check the files service logs";
+}
 
 // --- queue -------------------------------------------------------------------------------------------
 
@@ -529,8 +541,7 @@ export async function sweepScans(
         minutes: Math.round(age / 60_000),
         provider: provider.name,
         error: scanError,
-        check:
-          "ScanAwsAccessKeyId / ScanAwsSecretAccessKey are set, GuardDuty Malware Protection for S3 protects the scan-staging bucket with object tagging on, and the IAM user may s3:PutObject / s3:GetObjectTagging / s3:DeleteObject on it",
+        check: overdueCheck(provider.name),
       });
     }
     await withGlobal(await getOrm(), (em) =>

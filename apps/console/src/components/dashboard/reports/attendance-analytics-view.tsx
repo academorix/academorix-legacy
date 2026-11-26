@@ -37,13 +37,50 @@ import {
   PrintStyles,
   ReportDataTable,
   ReportFilterFields,
-  SERIES_COLOR,
   filterCount,
   pct,
   useReportsCan,
 } from "./kit";
 import { EntityCombobox } from "../pickers";
 import { Mark } from "@/components/platform/mark";
+
+/*
+ * Chart colours of the approved boards (brand.css: --mark, --series-2, --series-3). The
+ * theme's own series tokens fall back to the chart ramp until they are defined, so a neutral
+ * accent can never turn a series black. Series 1 is the brand's readable mark.
+ */
+const SERIES_1 = "var(--mark)";
+const SERIES_2 = "var(--series-2, var(--chart-2))";
+const SERIES_3 = "var(--series-3, var(--chart-3))";
+
+/** Charts draw in place (no grow-in) for people who ask for reduced motion (ui.md 5g.11). */
+function useAnimate() {
+  const [animate] = useState(
+    () =>
+      typeof window === "undefined" ||
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+  );
+  return animate;
+}
+
+/*
+ * Chart colours of the approved boards (brand.css: --mark, --series-2, --series-3). The
+ * theme's own series tokens fall back to the chart ramp until they are defined, so a neutral
+ * accent can never turn a series black. Series 1 is the brand's readable mark.
+ */
+const SERIES_1 = "var(--mark)";
+const SERIES_2 = "var(--series-2, var(--chart-2))";
+const SERIES_3 = "var(--series-3, var(--chart-3))";
+
+/** Charts draw in place (no grow-in) for people who ask for reduced motion (ui.md 5g.11). */
+function useAnimate() {
+  const [animate] = useState(
+    () =>
+      typeof window === "undefined" ||
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+  );
+  return animate;
+}
 
 /*
  * /attendance/analytics (M5): attendance rate, trend, lateness, no-shows and RSVP vs
@@ -256,6 +293,7 @@ export function AttendanceAnalyticsView() {
 
 function TrendChart({ a }: { a: AttendanceAnalytics }) {
   const t = useT();
+  const animate = useAnimate();
   const data = a.trend.map((p) => ({
     week: formatShortDate(p.weekStart),
     rate: p.rate === null ? null : Math.round(p.rate * 1000) / 10,
@@ -269,16 +307,17 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
           data={data}
           height={220}
         >
-          <AreaChart.Grid vertical={false} />
+          <AreaChart.Grid stroke="var(--separator)" vertical={false} />
           <AreaChart.XAxis dataKey="week" />
           <AreaChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={44} />
           <AreaChart.Area
             connectNulls={false}
             dataKey="rate"
-            fill="var(--chart-1)"
-            fillOpacity={0.12}
+            fill={SERIES_1}
+            fillOpacity={0.16}
+            isAnimationActive={animate}
             name={t("console.matches.col.attendance")}
-            stroke="var(--chart-1)"
+            stroke={SERIES_1}
             strokeWidth={2}
             type="monotone"
           />
@@ -302,14 +341,15 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
 
 function MixChart({ a }: { a: AttendanceAnalytics }) {
   const t = useT();
+  const animate = useAnimate();
   const s = a.summary;
-  // Present / late on the chart ramp; absent is a state, so it wears the danger token (with
-  // its label in the legend); excused is neutral.
+  // The board's series: present = mark, late = series 2, excused = series 3. Absent is a
+  // state, so it keeps the danger token (worded in the legend, never colour alone).
   const parts = [
-    { name: t(STATUS_LABEL.present), value: s.present, color: SERIES_COLOR[0] },
-    { name: t(STATUS_LABEL.late), value: s.late, color: SERIES_COLOR[2] },
+    { name: t(STATUS_LABEL.present), value: s.present, color: SERIES_1 },
+    { name: t(STATUS_LABEL.late), value: s.late, color: SERIES_2 },
     { name: t(STATUS_LABEL.absent), value: s.absent, color: "var(--danger)" },
-    { name: t(STATUS_LABEL.excused), value: s.excused, color: SERIES_COLOR[3] },
+    { name: t(STATUS_LABEL.excused), value: s.excused, color: SERIES_3 },
   ];
   if (s.marks === 0)
     return (
@@ -322,15 +362,26 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
   return (
     <div>
       <PieChart aria-label={t("console.reports.attendanceAnalytics.attendanceMix")} height={180}>
+        {/* The track ring under the segments (board .arc.k0): a full ring in surface-tertiary. */}
+        <PieChart.Pie
+          data={[{ name: "track", value: 1 }]}
+          dataKey="value"
+          fill="var(--surface-tertiary)"
+          innerRadius="64%"
+          isAnimationActive={false}
+          outerRadius="90%"
+          stroke="none"
+          tooltipType="none"
+        />
+        {/* Flush arcs, ring thickness 14/120 of the diameter like the board's r 42, stroke 14. */}
         <PieChart.Pie
           data={parts}
           dataKey="value"
-          innerRadius={48}
+          innerRadius="64%"
+          isAnimationActive={animate}
           nameKey="name"
-          outerRadius={78}
-          paddingAngle={2}
-          stroke="var(--surface)"
-          strokeWidth={2}
+          outerRadius="90%"
+          stroke="none"
         >
           {parts.map((p) => (
             <PieChart.Cell key={p.name} fill={p.color} />
@@ -357,6 +408,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
 
 function GroupChart({ a }: { a: AttendanceAnalytics }) {
   const t = useT();
+  const animate = useAnimate();
   const rows = a.groups.slice(0, 14).map((g) => ({
     name: g.label,
     rate: g.summary.rate === null ? 0 : Math.round(g.summary.rate * 1000) / 10,
@@ -369,20 +421,24 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
         data={rows}
         height={240}
       >
-        <BarChart.Grid vertical={false} />
+        <BarChart.Grid stroke="var(--separator)" vertical={false} />
         <BarChart.XAxis dataKey="name" interval={0} tick={{ fontSize: 11 }} />
         <BarChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={44} />
         <BarChart.Bar
+          barSize={16}
           dataKey="rate"
-          fill={SERIES_COLOR[0]}
+          fill={SERIES_1}
+          isAnimationActive={animate}
           name={t("console.matches.col.attendance")}
-          radius={[4, 4, 0, 0]}
+          radius={0}
         />
         <BarChart.Bar
+          barSize={16}
           dataKey="noShow"
-          fill={SERIES_COLOR[2]}
+          fill={SERIES_2}
+          isAnimationActive={animate}
           name={t("console.reports.attendanceAnalytics.noShowRateOfConfirmed")}
-          radius={[4, 4, 0, 0]}
+          radius={0}
         />
         <BarChart.Tooltip
           content={<BarChart.TooltipContent valueFormatter={(v: number | string) => `${v}%`} />}
@@ -390,10 +446,10 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
       </BarChart>
       <Legend
         items={[
-          { label: t("console.matches.col.attendance"), color: SERIES_COLOR[0] },
+          { label: t("console.matches.col.attendance"), color: SERIES_1 },
           {
             label: t("console.reports.attendanceAnalytics.noShowRateOfConfirmed"),
-            color: SERIES_COLOR[2],
+            color: SERIES_2,
           },
         ]}
       />
@@ -492,6 +548,7 @@ export function AthleteAttendanceRoute() {
 
 function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
   const t = useT();
+  const animate = useAnimate();
   const [period, setPeriod] = useState<ReportFilters["period"]>("12w");
   const q = useAthleteAttendance(id, { period });
   if (q.isPending)
@@ -574,15 +631,16 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
             }))}
             height={160}
           >
-            <AreaChart.Grid vertical={false} />
+            <AreaChart.Grid stroke="var(--separator)" vertical={false} />
             <AreaChart.XAxis dataKey="week" />
             <AreaChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={40} />
             <AreaChart.Area
               dataKey="rate"
-              fill="var(--chart-1)"
-              fillOpacity={0.12}
+              fill={SERIES_1}
+              fillOpacity={0.16}
+              isAnimationActive={animate}
               name={t("console.matches.col.attendance")}
-              stroke="var(--chart-1)"
+              stroke={SERIES_1}
               strokeWidth={2}
               type="monotone"
             />

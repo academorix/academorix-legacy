@@ -1,3 +1,4 @@
+import { DEFAULT_TRADEMARKS, validateTrademarks } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
 import {
@@ -194,6 +195,28 @@ export default defineSettings("tenancy", {
     keywords: ["dns", "domain connect", "provider", "domains"],
     page: "platform",
     group: "domains",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // ACA-2114: the filings behind the trade mark sign. EMPTY by default: every claimed mark shows
+  // the trade mark sign, and a record with a certificate date AND number (a person checked the
+  // certificate) flips only that mark, type, country and class to the registered sign. The code
+  // seed of claimed marks and the one helper are in `@academorix/domain` `trademarks.ts`.
+  "platform.trademarks": {
+    type: "json",
+    default: DEFAULT_TRADEMARKS,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => validateTrademarks(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.trademarks",
+      description: "setting.platform.trademarks.description",
+    },
+    keywords: ["trademark", "trade mark", "brand", "registered", "certificate", "symbol"],
+    page: "platform",
+    group: "brand",
     order: 1,
     surfaces: ["console"],
   },

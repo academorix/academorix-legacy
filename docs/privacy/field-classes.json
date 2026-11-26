@@ -12,7 +12,7 @@
   "services": 40,
   "servicesWithClasses": 4,
   "entities": 351,
-  "fields": 4031,
+  "fields": 4038,
   "classed": 304,
   "missing": 0,
   "unknown": 0,
@@ -450,7 +450,7 @@
   "care/safety": {
    "file": null,
    "entities": 19,
-   "fields": 200
+   "fields": 205
   },
   "coaching/development": {
    "file": null,
@@ -689,7 +689,7 @@
   "platform/notifications": {
    "file": null,
    "entities": 5,
-   "fields": 82
+   "fields": 83
   },
   "platform/ocr": {
    "file": null,
@@ -714,7 +714,7 @@
   "platform/tenancy": {
    "file": null,
    "entities": 9,
-   "fields": 99
+   "fields": 100
   },
   "platform/verification": {
    "file": null,

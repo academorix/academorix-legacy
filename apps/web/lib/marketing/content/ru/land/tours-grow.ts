@@ -858,6 +858,16 @@ export const STRINGS: Record<string, string> = {
   "Pricing and the 15-day trial": "Цены и 15-дневный пробный период",
   "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done":
     "Выберите, как начать: импортируйте данные, начните с примерных данных или с нуля; карточка настройки на главной с 2 выполненными шагами из 6",
+  "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each of the six steps with its state and its button":
+    "Выберите, с чего начать: импорт своих данных, демо-данные или пустая академия; и карточка настройки на главной, где выполнено 2 шага из 6, у каждого из шести шагов своё состояние и кнопка",
+  "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each step with its state and its button":
+    "Выберите, с чего начать: импорт своих данных, демо-данные или пустая академия; и карточка настройки на главной, где выполнено 2 шага из 6, у каждого шага своё состояние и кнопка",
+  "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows":
+    "Импорт, шаг 2 из 5: шесть столбцов таблицы спортсменов, у каждого свой пример, наше поле и «Сопоставлено», «Проверить» или «Пропущено», вопрос о порядке дня и месяца и кнопки «Назад» и «Проверить строки»",
+  "Import step 3 of 5: four problems found (a birth date in the future, athletes under 18 with no guardian, an unknown team and likely duplicates), each with its fix, the rows to fix to download, a button to add 145 athletes and its progress bar":
+    "Импорт, шаг 3 из 5: найдены четыре проблемы (дата рождения в будущем, спортсмены младше 18 без опекуна, неизвестная команда и вероятные дубликаты), у каждой своё исправление, строки для исправления можно скачать, кнопка добавления 145 спортсменов и её индикатор выполнения",
+  "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF; a note that the file holds personal data, and Start export":
+    "Окно экспорта: этот вид, выбранные строки или всё; как показано или всё, что вам доступно; CSV, Excel или PDF; пометка, что файл содержит персональные данные, и кнопка «Начать экспорт»",
   "Set-up mode": "Режим настройки",
   "A quiet academy, until you say go": "Тихая академия, пока вы не скажете «запуск»",
   "Everything you add is real and stays as it is when you go live. Until then, nothing reaches families or athletes, and card payments stay in test mode.":

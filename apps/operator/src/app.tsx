@@ -13,6 +13,7 @@ import {
 } from "react-router";
 
 import { AppShell } from "./components/app-shell";
+import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
 import { IdleLock } from "./components/idle-lock";
@@ -28,6 +29,7 @@ import { AccessScreen } from "./screens/access";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
@@ -35,6 +37,7 @@ import { HistoryScreen } from "./screens/history";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
+import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
 import { PricesScreen } from "./screens/prices";
@@ -44,6 +47,7 @@ import { SignInLink } from "./screens/sign-in-link";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
+import { WorkbenchScreen } from "./screens/workbench";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
@@ -65,9 +69,11 @@ const SCREENS: Record<string, ReactNode> = {
   dashboard: <DashboardScreen />,
   tenants: <TenantsScreen />,
   leads: <LeadsScreen />,
+  requirements: <RequirementsScreen />,
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
+  calculator: <CalculatorScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   releases: <ReleasesScreen />,
@@ -186,6 +192,7 @@ const router = createBrowserRouter([
       })),
       ...WEBSITE_ROUTES,
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
+      { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
@@ -323,11 +330,17 @@ function OperatorGate({
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
-    <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
-      {policy ? (
-        <IdleLock expiresAt={policy.expiresAt} idleMinutes={policy.idleMinutes} onExpiry={reread} />
-      ) : null}
-      <Outlet />
-    </AppShell>
+    <ReasonRuleProvider>
+      <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        {policy ? (
+          <IdleLock
+            expiresAt={policy.expiresAt}
+            idleMinutes={policy.idleMinutes}
+            onExpiry={reread}
+          />
+        ) : null}
+        <Outlet />
+      </AppShell>
+    </ReasonRuleProvider>
   );
 }

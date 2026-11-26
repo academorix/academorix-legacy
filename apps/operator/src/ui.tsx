@@ -21,8 +21,10 @@ import { useState, type ReactNode } from "react";
 
 import { FitSegment } from "./components/fit-segment";
 import { PageActions } from "./components/page-actions";
+import { useReasonRule } from "./components/reason-rule";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
+import { reasonOkFor } from "./lib/reason-rule";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
 
@@ -503,7 +505,8 @@ export function ReasonDialog({
   const t = useT();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
-  const reasonOk = reason.trim().length >= 10;
+  const rule = useReasonRule();
+  const reasonOk = reasonOkFor(rule, reason);
   const close = () => {
     setReason("");
     setTried(false);
@@ -528,9 +531,9 @@ export function ReasonDialog({
               onChange={setReason}
             >
               <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea maxLength={500} rows={3} />
+              <TextArea maxLength={rule.max} rows={3} />
               <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
             </TextField>
             <ActionError error={error} />
           </AlertDialog.Body>

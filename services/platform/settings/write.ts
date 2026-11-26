@@ -16,7 +16,11 @@ import { config, support } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
+import {
+  reasonRule,
+  requireOperatorStepUp,
+  validOperatorReason,
+} from "../../lib/operator-authority";
 import { publishChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { buildChain, parseSelector, type Chain } from "./chain";
@@ -40,8 +44,8 @@ import { coded, withCode } from "../../lib/errors";
  * behaves for every academy, so it needs, in this order: operator authority (the Operator Flag,
  * a second factor on this sign-in, a live operator session), the roster capability
  * `platform_config` (read from support on every write), a second factor proved in the last few
- * minutes (`operator_step_up_required`, lib/operator-authority.ts) and a typed reason of 10–500
- * characters. The reason is stored with the history row, and the change — masked by the key's
+ * minutes (`operator_step_up_required`, lib/operator-authority.ts) and a typed reason whose
+ * length is the platform rule `ops.reason.*` (10–500 by default). The reason is stored with the history row, and the change — masked by the key's
  * sensitivity — is written to the operator trail, which is the audit record of a platform value
  * (the audit log itself is per academy and has no row for "no academy").
  *
@@ -60,7 +64,7 @@ export interface WriteInput {
   expectedVersion?: number;
   idempotencyKey: string | undefined;
   reset: boolean;
-  /** Why (10–500 characters): required for an operator write, ignored otherwise. */
+  /** Why (the `ops.reason.*` length): required for an operator write, ignored otherwise. */
   reason?: string;
 }
 
@@ -485,7 +489,18 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
   await authorise(a, def, chain);
   const operatorWrite = isOperatorWrite(def, sel.scope);
   // After the authority checks, so only an operator who may make the change is asked for one.
-  const reason = operatorWrite ? validOperatorReason(input.reason) : undefined;
+  // The rule is the platform settings `ops.reason.minLength` / `.maxLength` (the platform layer is
+  // always the first layer of the chain); out of bounds or unset = 10 / 500.
+  const platformValues = chain.layers.find((l) => l.scope === "platform")?.values ?? {};
+  const reason = operatorWrite
+    ? validOperatorReason(
+        input.reason,
+        reasonRule(
+          platformValues["ops.reason.minLength"]?.value,
+          platformValues["ops.reason.maxLength"]?.value,
+        ),
+      )
+    : undefined;
   input = { ...input, reason };
   await requireModuleOn(a, def.key, sel.scope);
   if (!input.reset && def.planGate && !chain.planHas(def.planGate))

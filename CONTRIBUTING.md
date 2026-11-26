@@ -41,6 +41,18 @@ and never rewrite files:
 
 Nothing heavy runs from a hook. Typecheck, tests and the gate run on the testbed and in CI.
 
+Only lefthook installs git hooks. No docs tool (Mintlify `mint`, Sanity, ...) and no other package
+script writes into `.git/hooks` or sets `core.hooksPath`. Every worktree of a clone shares one hooks
+folder, and each lefthook hook bakes in the lefthook binary of the checkout it was installed from;
+when that checkout is removed and no `lefthook` is on PATH, the hook falls back to `mint run`, which
+on a Mac with the Mintlify CLI refuses the push (ACA-2147). So:
+
+- `pnpm hooks:check` warns about a hook that would not run lefthook (a dead lefthook path, a
+  foreign `pre-push`, `core.hooksPath` set); `--strict` exits 1.
+- `pnpm hooks:install` (also run by `pnpm install`) reinstalls the hooks and moves aside, as
+  `<hook>.stale-<date>`, a lefthook hook that `lefthook.yml` no longer declares and whose lefthook
+  is gone (an old `pre-push`).
+
 ## Verify
 
 - `pnpm verify` checks every workspace: the catalog check, the format check, the migrations check, then lint,

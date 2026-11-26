@@ -175,3 +175,74 @@ test("the assistant's help corpus is current with these articles", () => {
   );
   assert.equal(r.status, 0, `${r.stderr}${r.stdout}`);
 });
+
+// ACA-2265: the home steps down one heading level at a time, and the language button's accessible
+// name starts with its visible text.
+test("help home has a section heading and the language button names itself with its visible text", () => {
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  assert.equal(
+    (copy.match(/^\s+browseTitle: "[^"]+",$/gm) ?? []).length,
+    3,
+    "browseTitle in en, ar and ru",
+  );
+  assert.equal(
+    (copy.match(/^\s+chooseLanguage: "[^"]+",$/gm) ?? []).length,
+    3,
+    "chooseLanguage in en, ar and ru",
+  );
+  const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
+  assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
+  const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
+  assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /languageSelect: \{ root: HelpLanguageSelect/);
+});
+
+// ACA-2350: the sidebar switchers are quiet field controls of one height (40 px, 44 px on touch), and
+// the theme switch is our own labelled radio group in the sidebar foot, not Fumadocs' icon row.
+test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumadocs wrapper", () => {
+  const sw = readFileSync(join(app, "components", "theme-switch.tsx"), "utf8");
+  assert.match(sw, /role="radiogroup"/);
+  assert.match(sw, /aria-label=\{copy\.label\}/);
+  assert.match(sw, /role="radio"/);
+  assert.match(sw, /aria-checked=\{on\}/);
+  assert.match(sw, /\{copy\[id\]\}/, "a visible word on every choice");
+  assert.match(sw, /from "@gravity-ui\/icons"/, "the site's icons, not lucide");
+  assert.doesNotMatch(sw, /fumadocs-ui/, "not Fumadocs' ThemeSwitch");
+  const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
+  const words = [
+    ...copy.matchAll(
+      /^\s+theme: \{ label: "([^"]+)", light: "([^"]+)", dark: "([^"]+)", system: "([^"]+)" \},$/gm,
+    ),
+  ];
+  assert.equal(words.length, 3, "theme words in en, ar and ru");
+  assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
+  assert.match(layout, /sidebar=\{\{ footer: <HelpThemeSwitch lang=\{lang\} \/> \}\}/);
+  const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
+  assert.match(style, /CONTROL_HEIGHT = "h-11 md:h-10"/, "44 px touch, 40 px from md");
+  assert.match(style, /SEGMENT_GROUP = `\$\{CONTROL_HEIGHT\}/);
+  assert.match(style, /LANGUAGE_BUTTON = \[\n\s+CONTROL_HEIGHT,/);
+  assert.match(style, /shadow-\[inset_0_0_0_1px_var\(--help-segment-edge\)\]/, "chosen has its edge");
+  assert.match(style, /SEGMENT_ON =\s+"[^"]*font-semibold/, "chosen is bold, not colour alone");
+  assert.match(
+    readFileSync(join(app, "components", "language-select.tsx"), "utf8"),
+    /LANGUAGE_BUTTON/,
+  );
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.doesNotMatch(css, /\[data-theme-toggle\]/, "no unlayered rule outranks the utilities");
+  assert.match(css, /--help-segment-edge: var\(--segment-edge, oklch\(/);
+});
+
+// ACA-2351 (first piece): every home section card carries a guide frame; one is a video placeholder.
+test("help home cards each carry a guide frame, with one video placeholder", () => {
+  const home = readFileSync(join(content, "index.mdx"), "utf8");
+  const cards = (home.match(/<Card\n/g) ?? []).length;
+  assert.equal((home.match(/<GuideFrame name="/g) ?? []).length, cards, "a frame in every card");
+  assert.equal((home.match(/<GuideFrame [^>]*\bvideo\b/g) ?? []).length, 1);
+  const frame = readFileSync(join(app, "components", "guide-frame.tsx"), "utf8");
+  assert.match(frame, /aspect-video/);
+  assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame,/);
+});

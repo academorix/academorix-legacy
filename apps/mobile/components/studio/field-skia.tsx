@@ -35,6 +35,9 @@ type Arrow = BoardContent["arrows"][number];
  * top (drag + accessibility), exactly as with the SVG renderer this replaces on native.
  */
 
+/** Skia paint style: strokes the outline instead of filling it. */
+const STROKE = "stroke" as const;
+
 function polyPath(points: readonly number[], close = false): SkPath {
   if (points.length < 2) return Skia.Path.Make();
   const b = Skia.PathBuilder.Make();
@@ -65,7 +68,7 @@ function ArrowPath({ arrow, animate }: { arrow: Arrow; animate: boolean }) {
       <Path
         path={line}
         color={paint.color}
-        style="stroke"
+        style={STROKE}
         strokeWidth={paint.width}
         strokeCap="round"
         strokeJoin="round"
@@ -156,7 +159,7 @@ export function FieldSkia({
               m.fill ? (
                 <Path key={i} path={m.path} color={paint.line} />
               ) : (
-                <Path key={i} path={m.path} color={paint.line} style="stroke" strokeWidth={0.12}>
+                <Path key={i} path={m.path} color={paint.line} style={STROKE} strokeWidth={0.12}>
                   {m.dashed ? <DashPathEffect intervals={[0.6, 0.5]} /> : null}
                 </Path>
               ),
@@ -183,7 +186,7 @@ export function FieldSkia({
                   width={z.w}
                   height={z.h}
                   color={ZONE_PAINT[z.tone]}
-                  style="stroke"
+                  style={STROKE}
                   strokeWidth={0.12}
                 />
               </Group>
@@ -204,7 +207,7 @@ export function FieldSkia({
                   width={0.8}
                   height={e.kind === "goal" ? 3 : 1.6}
                   color={EQUIPMENT_PAINT[e.kind]}
-                  style="stroke"
+                  style={STROKE}
                   strokeWidth={0.2}
                 />
               ) : (

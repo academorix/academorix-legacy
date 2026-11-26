@@ -141,6 +141,27 @@ export interface CreditNoteWire {
   issuerEntityId: string | null;
 }
 
+/** N6-7: one way an invoice was paid and what it can still give back. */
+export interface RefundWayWire {
+  destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
+  left: Money;
+}
+
+/** N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`). */
+export interface RefundRouteWire {
+  /** Paid on the invoice, less what a card dispute took back. */
+  paid: Money;
+  /** Paid less every refund that is not rejected or failed. */
+  refundable: Money;
+  ways: RefundWayWire[];
+  /** Where a full refund the way it was paid goes, or why it can't and what is allowed instead. */
+  fullRefund: {
+    destination: RefundWayWire["destination"] | null;
+    problem: string | null;
+    alternatives: RefundWayWire[];
+  };
+}
+
 export interface RefundWire {
   id: string;
   orderId: string | null;
@@ -636,6 +657,18 @@ export interface AdminInvoiceRowWire extends InvoiceWire {
    * console shows it as a walk-in sale, never as a customer's invoice (backlog CN-21a).
    */
   walkIn: boolean;
+  /**
+   * The caller may decide on this invoice: void it, credit its balance or remind its payer
+   * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
+   * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
+   */
+  canDecide: boolean;
+  /**
+   * New billing is paused at this academy now (read-only or suspended): no reminder, void or
+   * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
+   * Payments are still taken (CN-21, ACA-673).
+   */
+  billingPaused: boolean;
 }
 
 /** The commerce half of the family home (`GET /family` = people's half + this). */

@@ -159,3 +159,11 @@ test("the loader guards every dataset read path of the page-builder types", () =
   assert.match(src, /own && drawable\(own\)/, "getPage (other locales) is guarded");
   assert.equal((src.match(/toDoc\(/g) ?? []).length, 4, "a new toDoc call needs the guard too");
 });
+
+test("a demo page whose booking section has no booking words is rejected (ACA-2344)", () => {
+  const twin = landTwin("page", "demo");
+  assert.ok(twin, "the snapshot has the demo page");
+  const old = { slug: "demo", sections: [{ _type: "demoBooking", _key: "booking", title: "x" }] };
+  assert.equal(isRenderableDoc(old, "page", twin), false);
+  assert.equal(isRenderableDoc(twin, "page", twin), true);
+});

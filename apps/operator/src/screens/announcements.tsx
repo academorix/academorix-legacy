@@ -15,6 +15,8 @@ import { useState } from "react";
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { publishNeedsConfirm, somethingShowing } from "@/lib/platform";
+import { useReasonRule } from "@/components/reason-rule";
+import { reasonOkFor } from "@/lib/reason-rule";
 import { ActionError, LoadError, Loading, PageHeader, Section } from "@/ui";
 
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */
@@ -59,11 +61,12 @@ function AnnouncementForm({
   const [message, setMessage] = useState(current.message ?? "");
   const [until, setUntil] = useState(current.until ? localInput(current.until) : "");
   const [confirming, setConfirming] = useState(false);
-  // Why: required for every change (10–500 characters); the server checks again and keeps it
+  // Why: required for every change (the platform sets the length); the server checks again and keeps it
   // with the status history and the operator trail.
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
-  const reasonOk = reason.trim().length >= 10;
+  const rule = useReasonRule();
+  const reasonOk = reasonOkFor(rule, reason);
 
   const untilIso = until ? new Date(until).toISOString() : null;
   const submit = (clear: boolean) => {
@@ -136,9 +139,9 @@ function AnnouncementForm({
           onChange={setReason}
         >
           <Label>{t("ops.tenants.reason")}</Label>
-          <TextArea maxLength={500} rows={2} />
+          <TextArea maxLength={rule.max} rows={2} />
           <Description>{t("ops.announce.reasonHint")}</Description>
-          <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+          <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
         </TextField>
         <ActionError error={save.error} />
         {saved ? (

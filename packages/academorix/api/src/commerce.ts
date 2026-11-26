@@ -1346,8 +1346,15 @@ export interface CommerceApi {
       active: boolean;
     },
   ): Promise<Product>;
-  /** `q` matches payer name, email or a child's name; `limit` at most 500. */
-  adminPayers(query?: { q?: string; limit?: number }): Promise<readonly PayerOption[]>;
+  /**
+   * `q` matches payer name, email or a child's name; `limit` at most 500; `ids` (user ids, at most 100) returns only
+   * those payers, so a screen that holds a few ids asks for exactly them.
+   */
+  adminPayers(query?: {
+    q?: string;
+    limit?: number;
+    ids?: readonly string[];
+  }): Promise<readonly PayerOption[]>;
   quoteOrder(draft: OrderDraft): Promise<OrderQuote>;
   /** `submit: true` issues the invoice and moves it to pending_payment; otherwise a draft. */
   createOrder(input: Idempotent & OrderDraft & { submit: boolean }): Promise<OrderView>;

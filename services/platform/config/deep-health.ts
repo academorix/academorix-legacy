@@ -1,14 +1,27 @@
 /**
  * The pure part of `GET /health/deep` (no Encore imports, so it unit-tests without the daemon):
- * turns the two probes into the public answer and holds the 15 s in-memory cache.
+ * turns the probes into the public answer and holds the 15 s in-memory cache.
+ *
+ * Components (row 0.15, register D-208): the config database, the cron-driven jobs, and three
+ * services a family or an academy notices first when they fail: sign-in (identity), payments
+ * (commerce) and notifications. Each is a read-only probe of that service and its database,
+ * never a provider call (no Stripe, email or SMS request), each with its own timeout, so one slow
+ * service cannot hold the answer.
  */
 
 export type DatabaseCheck = "ok" | "fail";
 export type JobsCheck = "ok" | "stale" | "unknown";
+export type ComponentCheck = "ok" | "fail";
 
 export interface DeepHealth {
   ok: boolean;
-  checks: { database: DatabaseCheck; jobs: JobsCheck };
+  checks: {
+    database: DatabaseCheck;
+    jobs: JobsCheck;
+    signIn: ComponentCheck;
+    payments: ComponentCheck;
+    notifications: ComponentCheck;
+  };
   checkedAt: string;
 }
 
@@ -16,6 +29,8 @@ export interface DeepHealth {
 export const JOBS_FRESH_MS = 15 * 60_000;
 /** A monitor cannot make the check run the probes more often than this. */
 export const DEEP_CACHE_MS = 15_000;
+/** One probe that has not answered in this long counts as failed. */
+export const PROBE_TIMEOUT_MS = 3_000;
 
 /** `lastRunAt` null = nothing has ever run (fresh environment): unknown, never a failure. */
 export function jobsState(lastRunAt: string | null, now: number): JobsCheck {
@@ -27,23 +42,60 @@ export function jobsState(lastRunAt: string | null, now: number): JobsCheck {
 
 export interface DeepProbes {
   database: () => Promise<void>;
-  /** ISO time of the last background run, or null when none was ever recorded. */
+  /**
+   * ISO time of the last background run, or null when none was ever recorded. It is the
+   * notifications service's own heartbeat, so its answer also proves that service is up.
+   */
   lastJobRun: () => Promise<string | null>;
+  /** Identity answers and reads its database (sign-in). */
+  signIn: () => Promise<void>;
+  /** Commerce answers and reads its database (payments). */
+  payments: () => Promise<void>;
 }
 
-export async function runDeepCheck(probes: DeepProbes, now: number): Promise<DeepHealth> {
-  const database: DatabaseCheck = await probes.database().then(
+/** The probe's result, or a rejection once `ms` have passed. */
+export function withTimeout<T>(p: Promise<T>, ms = PROBE_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("probe timed out")), ms);
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+}
+
+const component = (probe: () => Promise<void>, ms: number): Promise<ComponentCheck> =>
+  withTimeout(Promise.resolve().then(probe), ms).then(
     () => "ok" as const,
     () => "fail" as const,
   );
-  // An unreachable jobs service is a failure to run them, not an unknown.
-  const jobs: JobsCheck = await probes.lastJobRun().then(
-    (last) => jobsState(last, now),
-    () => "stale" as const,
+
+export async function runDeepCheck(
+  probes: DeepProbes,
+  now: number,
+  timeoutMs = PROBE_TIMEOUT_MS,
+): Promise<DeepHealth> {
+  // The jobs heartbeat is read once and gives two answers: the jobs' freshness and whether the
+  // notifications service answered at all.
+  const heartbeat = withTimeout(Promise.resolve().then(probes.lastJobRun), timeoutMs).then(
+    (last) => ({ answered: true as const, last }),
+    () => ({ answered: false as const, last: null }),
   );
+  const [database, signIn, payments, beat] = await Promise.all([
+    component(probes.database, timeoutMs),
+    component(probes.signIn, timeoutMs),
+    component(probes.payments, timeoutMs),
+    heartbeat,
+  ]);
+  // An unreachable jobs service is a failure to run them, not an unknown.
+  const jobs: JobsCheck = beat.answered ? jobsState(beat.last, now) : "stale";
+  const notifications: ComponentCheck = beat.answered ? "ok" : "fail";
   return {
-    ok: database === "ok" && jobs !== "stale",
-    checks: { database, jobs },
+    ok:
+      database === "ok" &&
+      jobs !== "stale" &&
+      signIn === "ok" &&
+      payments === "ok" &&
+      notifications === "ok",
+    checks: { database, jobs, signIn, payments, notifications },
     checkedAt: new Date(now).toISOString(),
   };
 }

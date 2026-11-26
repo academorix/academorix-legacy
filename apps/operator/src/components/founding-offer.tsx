@@ -31,6 +31,7 @@ import {
   type OfferNoticeKey,
 } from "@/lib/founding-offer";
 import { useI18n } from "@/lib/i18n";
+import { useReasonRule } from "@/components/reason-rule";
 import { ActionError, Choice, Facts, Section } from "@/ui";
 
 /*
@@ -161,7 +162,8 @@ function OfferDialog({
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const current = detail.offer?.key ?? null;
-  const problem = offerFormProblem({ choice, current, reason });
+  const rule = useReasonRule();
+  const problem = offerFormProblem({ choice, current, reason }, rule);
 
   const reset = () => {
     setChoice(null);
@@ -248,9 +250,9 @@ function OfferDialog({
               onChange={setReason}
             >
               <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
+              <TextArea className="w-full" maxLength={rule.max} rows={3} />
               <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
             </TextField>
             <ActionError error={act.error} />
           </AlertDialog.Body>

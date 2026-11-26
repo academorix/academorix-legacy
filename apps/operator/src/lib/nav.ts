@@ -11,6 +11,7 @@ export type NavIcon =
   | "dashboard"
   | "tenants"
   | "leads"
+  | "requirements"
   | "invites"
   | "subscriptions"
   | "prices"
@@ -72,6 +73,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "tenants", to: "/tenants", labelKey: "ops.nav.tenants", icon: "tenants" },
       { id: "leads", to: "/leads", labelKey: "ops.nav.leads", icon: "leads" },
       {
+        id: "requirements",
+        to: "/requirements",
+        labelKey: "ops.nav.requirements",
+        icon: "requirements",
+      },
+      {
         id: "invites",
         to: "/invites",
         labelKey: "ops.nav.invites",
@@ -91,6 +98,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "subscriptions",
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
+      { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
     ],
   },

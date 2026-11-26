@@ -1764,17 +1764,22 @@
   .ld-only-phone {
     display: none;
   }
-  /* the phone's sticky action bar: one lime button, always reachable */
+  /* the phone's sticky action bar: one lime button, always reachable. It floats (ACA-2365): inset
+     from the edges, rounded, above the home bar, in the header's glass (same mix and blur as
+     .ld-header), so the page shows softly through it instead of a flat block. */
   .ld-sticky {
     position: fixed;
     z-index: 39;
-    inset-inline: 0;
-    bottom: 0;
+    inset-inline: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
     display: none;
     gap: 8px;
-    padding: 12px var(--ld-gutter) max(12px, env(safe-area-inset-bottom));
-    background: var(--background);
-    border-block-start: 1px solid var(--separator);
+    padding: 8px;
+    border: 1px solid var(--separator);
+    border-radius: calc(var(--radius) + 8px);
+    background: color-mix(in oklab, var(--background) 85%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 12px 32px -16px color-mix(in oklch, var(--ink) 55%, transparent);
   }
 
   @media (max-width: 1099px) {

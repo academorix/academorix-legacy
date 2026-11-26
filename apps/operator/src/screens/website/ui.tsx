@@ -24,6 +24,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip } from "@/components/tone-chip";
 import {
   isRtlLocale,
@@ -31,7 +32,6 @@ import {
   LOCALE_NATIVE_NAME,
   PROMOTION_STATE,
   PROVIDER_STATUS,
-  REASON_MAX,
   reasonOk,
   SITE_STATUS,
   VERSION_STATE,
@@ -349,7 +349,8 @@ export function ReasonField({
   isDisabled?: boolean;
 }) {
   const c = useWebsiteT(commonStrings);
-  const invalid = showError && (required ? !reasonOk(value) : value.trim().length > REASON_MAX);
+  const rule = useReasonRule();
+  const invalid = showError && (required ? !reasonOk(value, rule) : value.trim().length > rule.max);
   return (
     <TextField
       isDisabled={isDisabled}
@@ -366,11 +367,12 @@ export function ReasonField({
           {required ? c("reasonRequired") : c("reasonOptional")}
         </span>
       </Label>
-      <TextArea dir="auto" maxLength={REASON_MAX} rows={rows} />
+      <TextArea dir="auto" maxLength={rule.max} rows={rows} />
       <Description>
-        {c("reasonHint")} {"·"} {c("reasonCount", { count: value.trim().length })}
+        {c("reasonHint", { min: rule.min, max: rule.max })} {"·"}{" "}
+        {c("reasonCount", { count: value.trim().length, max: rule.max })}
       </Description>
-      <FieldError>{c("reasonShort")}</FieldError>
+      <FieldError>{c("reasonShort", { min: rule.min, max: rule.max })}</FieldError>
     </TextField>
   );
 }
@@ -473,13 +475,14 @@ export function ActionDialog({
   children?: ReactNode;
 }) {
   const c = useWebsiteT(commonStrings);
+  const rule = useReasonRule();
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const valid =
     reason === "required"
-      ? reasonOk(text)
+      ? reasonOk(text, rule)
       : reason === "optional"
-        ? text.trim().length <= REASON_MAX
+        ? text.trim().length <= rule.max
         : true;
   const close = () => {
     setText("");

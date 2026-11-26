@@ -72,11 +72,18 @@
 @import "./land/fit.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
+/* Generated: the shots re-grabbed on the build box (land-live.mjs build --box), under .axl.axb. */
+@import "./land/live-shots-box.css";
+
+/* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
+@import "./land/frame-content.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
    detection skips it behind node_modules). */
 @source "../../../packages/figentra/analytics/src/web";
+/* @academorix/i18n/web — the shared language switcher (header, phone menu, footer). */
+@source "../../../packages/figentra/i18n/src/web";
 /* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
    would otherwise read as arbitrary-value classes and emit invalid CSS. */
 @source not "../.next";

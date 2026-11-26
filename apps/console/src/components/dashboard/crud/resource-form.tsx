@@ -1,8 +1,8 @@
-import type { FieldDef } from "@academorix/forms";
+import type { FieldDef, FieldOption } from "@academorix/forms";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { FieldControl } from "@academorix/forms/web";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { mapFieldErrors, takeFieldErrors } from "@/components/platform/errors";
 import { useT } from "@/lib/i18n";
@@ -93,14 +93,17 @@ export function ResourceForm<V extends FormValues>({
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const t = useT();
 
-  useEffect(() => {
+  // Reset when the form opens or its initial values change (derived while rendering, not in an effect).
+  const [seen, setSeen] = useState({ isOpen, initialValues });
+  if (seen.isOpen !== isOpen || seen.initialValues !== initialValues) {
+    setSeen({ isOpen, initialValues });
     if (isOpen) {
       setServerErrors({});
       setValues(initialValues);
       setTouched(new Set());
       setSubmitted(false);
     }
-  }, [isOpen, initialValues]);
+  }
 
   const errors = useMemo(() => {
     const e: Record<string, string> = {};
@@ -204,6 +207,108 @@ export function ResourceForm<V extends FormValues>({
   );
 }
 
+type SlotOptions = readonly FieldOption[];
+
+// Slot renderers (the form kit calls them as plain functions): module-level, taking what each read.
+function renderSelect<V extends FormValues>(
+  f: FormField<V>,
+  options: SlotOptions,
+  value: FieldValue,
+  error: string | undefined,
+  onChange: (v: FieldValue) => void,
+  onBlur: () => void,
+) {
+  return f.kind === "select" && f.teams ? (
+    <TeamCombobox
+      description={f.description}
+      errorMessage={error}
+      isRequired={f.required}
+      label={f.label}
+      name={f.name}
+      placeholder={f.placeholder}
+      teams={f.teams}
+      value={typeof value === "string" ? value : null}
+      onBlur={onBlur}
+      onChange={(v) => onChange(v as FieldValue)}
+    />
+  ) : (
+    <EnumCombobox
+      description={f.description}
+      errorMessage={error}
+      isRequired={f.required}
+      label={f.label}
+      name={f.name}
+      options={options}
+      placeholder={f.placeholder}
+      value={typeof value === "string" ? value : null}
+      onBlur={onBlur}
+      onChange={(v) => onChange(v as FieldValue)}
+    />
+  );
+}
+
+function renderMultiselect<V extends FormValues>(
+  f: FormField<V>,
+  options: SlotOptions,
+  value: FieldValue,
+  error: string | undefined,
+  onChange: (v: FieldValue) => void,
+  onBlur: () => void,
+) {
+  return f.kind === "multiselect" && f.teams ? (
+    <TeamCombobox
+      description={f.description}
+      errorMessage={error}
+      isRequired={f.required}
+      label={f.label}
+      multiple
+      name={f.name}
+      placeholder={f.placeholder}
+      teams={f.teams}
+      value={Array.isArray(value) ? (value as readonly string[]) : []}
+      onBlur={onBlur}
+      onChange={(v) => onChange(v as FieldValue)}
+    />
+  ) : (
+    <EnumCombobox
+      description={f.description}
+      errorMessage={error}
+      isRequired={f.required}
+      label={f.label}
+      multiple
+      name={f.name}
+      options={options}
+      placeholder={f.placeholder}
+      value={Array.isArray(value) ? (value as readonly string[]) : []}
+      onBlur={onBlur}
+      onChange={(v) => onChange(v as FieldValue)}
+    />
+  );
+}
+
+function renderScope<V extends FormValues>(
+  f: FormField<V>,
+  value: FieldValue,
+  error: string | undefined,
+  onChange: (v: FieldValue) => void,
+  onBlur: () => void,
+) {
+  return f.kind === "scope" ? (
+    <ScopeField
+      allow={f.allow}
+      description={f.description}
+      errorMessage={error}
+      isRequired={f.required}
+      label={f.label}
+      multiple={f.multiple}
+      name={f.name}
+      value={value as string | readonly string[] | null}
+      onBlur={onBlur}
+      onChange={onChange}
+    />
+  ) : null;
+}
+
 /**
  * One coded field. Rendering lives in `@academorix/forms/web` (HeroUI v3) so the console,
  * the landing and every create flow share one set of controls; the console supplies its
@@ -229,82 +334,13 @@ export function Field<V extends FormValues>({
     <WithFieldHelp help={f.help} label={f.label}>
       <FieldControl
         error={error}
-        field={f as unknown as FieldDef<any>}
+        field={f as unknown as FieldDef}
         slots={{
           // Every select / multiselect is a picker (pickers/): select-style trigger, search in the popover for long lists, sections, chips.
-          select: ({ options }) =>
-            f.kind === "select" && f.teams ? (
-              <TeamCombobox
-                description={f.description}
-                errorMessage={error}
-                isRequired={f.required}
-                label={f.label}
-                name={f.name}
-                placeholder={f.placeholder}
-                teams={f.teams}
-                value={typeof value === "string" ? value : null}
-                onBlur={onBlur}
-                onChange={(v) => onChange(v as FieldValue)}
-              />
-            ) : (
-              <EnumCombobox
-                description={f.description}
-                errorMessage={error}
-                isRequired={f.required}
-                label={f.label}
-                name={f.name}
-                options={options}
-                placeholder={f.placeholder}
-                value={typeof value === "string" ? value : null}
-                onBlur={onBlur}
-                onChange={(v) => onChange(v as FieldValue)}
-              />
-            ),
+          select: ({ options }) => renderSelect(f, options, value, error, onChange, onBlur),
           multiselect: ({ options }) =>
-            f.kind === "multiselect" && f.teams ? (
-              <TeamCombobox
-                description={f.description}
-                errorMessage={error}
-                isRequired={f.required}
-                label={f.label}
-                multiple
-                name={f.name}
-                placeholder={f.placeholder}
-                teams={f.teams}
-                value={Array.isArray(value) ? (value as readonly string[]) : []}
-                onBlur={onBlur}
-                onChange={(v) => onChange(v as FieldValue)}
-              />
-            ) : (
-              <EnumCombobox
-                description={f.description}
-                errorMessage={error}
-                isRequired={f.required}
-                label={f.label}
-                multiple
-                name={f.name}
-                options={options}
-                placeholder={f.placeholder}
-                value={Array.isArray(value) ? (value as readonly string[]) : []}
-                onBlur={onBlur}
-                onChange={(v) => onChange(v as FieldValue)}
-              />
-            ),
-          scope: () =>
-            f.kind === "scope" ? (
-              <ScopeField
-                allow={f.allow}
-                description={f.description}
-                errorMessage={error}
-                isRequired={f.required}
-                label={f.label}
-                multiple={f.multiple}
-                name={f.name}
-                value={value as string | readonly string[] | null}
-                onBlur={onBlur}
-                onChange={onChange}
-              />
-            ) : null,
+            renderMultiselect(f, options, value, error, onChange, onBlur),
+          scope: () => renderScope(f, value, error, onChange, onBlur),
         }}
         value={value}
         onBlur={onBlur}

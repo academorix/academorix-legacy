@@ -63,6 +63,10 @@ function useSafetyWrite<K extends keyof AcademorixClient>(
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    // Safety writes protect a child (release at pickup, a concern, an incident, an emergency answer):
+    // they are always tried, never paused by a connection guess (F40, check condition: once the phone
+    // wires its connection state, a paused mutation would wait instead of failing out loud).
+    networkMode: "always",
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,

@@ -85,6 +85,12 @@ function gated(w: World): Record<string, (a: AuthData) => Promise<unknown>> {
         } as never,
         as(a),
       ),
+    refundRouteAsPaidEndpoint: (a) => commerce.refundRouteAsPaidEndpoint({ orderId: id }, as(a)),
+    refundAsPaid: (a) =>
+      commerce.refundAsPaid(
+        { idempotencyKey: k(), orderId: id, amountMinor: 100, reason: "gate", note: "gate" },
+        as(a),
+      ),
     decideRefunds: (a) =>
       commerce.decideRefunds({ idempotencyKey: k(), refundIds: [id], approve: true }, as(a)),
     markRefundPaidOutEndpoint: (a) =>

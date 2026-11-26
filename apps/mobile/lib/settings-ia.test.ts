@@ -32,6 +32,11 @@ describe("mobile Settings IA (spec 057 V.22)", () => {
       "chat",
     ]);
     expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics", "chat"]);
+    expect(groupsInSection(userGroups, "privacy", "staff")).toEqual([
+      "analytics",
+      "websitePhoto",
+      "chat",
+    ]);
     expect(groupsInSection(userGroups, "persona", null)).toEqual([]);
   });
 

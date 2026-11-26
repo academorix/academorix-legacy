@@ -29459,5 +29459,8 @@
   "console.playerCard.family.athleteUnder": "Athletes have their own view from age 18. Until then their guardians see the card.",
   "console.rest.competition.playedThisMonth": "Played this month",
   "console.sportsSettings.rules.formats": "Competition formats",
-  "console.playerCard.share.revoked": "Link revoked. It no longer opens."
+  "console.playerCard.share.revoked": "Link revoked. It no longer opens.",
+  "setting.privacy.website.staffPhoto.description": "The academy's public website shows your approved staff photo only while this is on. You can turn it off at any time.",
+  "setting.privacy.website.staffPhoto": "Show my photo on the academy website",
+  "settingGroup.websitePhoto": "Public website"
 }

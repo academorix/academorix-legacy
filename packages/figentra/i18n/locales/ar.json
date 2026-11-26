@@ -29459,5 +29459,8 @@
   "console.rest.competition.meet.col.time": "الزمن",
   "console.competition.format.cup": "كأس (خروج المغلوب)",
   "console.sportsMap.col.teamSize": "حجم الفريق",
-  "console.sportsMap.scoring.GOALS": "أهداف"
+  "console.sportsMap.scoring.GOALS": "أهداف",
+  "settingGroup.websitePhoto": "الموقع العام",
+  "setting.privacy.website.staffPhoto.description": "لا يعرض موقع الأكاديمية العام صورتك المعتمدة كموظف إلا عند تفعيل هذا الخيار. يمكنك إيقافه في أي وقت.",
+  "setting.privacy.website.staffPhoto": "إظهار صورتي على موقع الأكاديمية"
 }

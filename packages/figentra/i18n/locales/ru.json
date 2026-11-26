@@ -29459,5 +29459,8 @@
   "console.rest.competition.meet.noTimes": "Времени пока нет",
   "console.playerCard.flip.showFront": "Показать лицевую сторону карточки",
   "console.rest.competition.reschedule.done": "Матч перенесён",
-  "console.playerCard.family.family": "Семья"
+  "console.playerCard.family.family": "Семья",
+  "setting.privacy.website.staffPhoto.description": "Публичный сайт академии показывает ваше утверждённое фото сотрудника, только пока этот параметр включён. Его можно выключить в любой момент.",
+  "setting.privacy.website.staffPhoto": "Показывать моё фото на сайте академии",
+  "settingGroup.websitePhoto": "Публичный сайт"
 }

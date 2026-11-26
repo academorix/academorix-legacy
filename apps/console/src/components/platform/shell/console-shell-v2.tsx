@@ -149,13 +149,27 @@ function Frame({ children }: { children: ReactNode }) {
               // the Sidebar root (the 240 px column, header over content over footer). Without it the
               // provider's flex row laid them out side by side across the page.
               sidebar={
-                <Sidebar
-                  aria-label={t("console.shell.consoleNavigation")}
-                  onPointerEnter={rail.onPointerEnter}
-                  onPointerLeave={rail.onPointerLeave}
-                >
-                  <ShellRail />
-                </Sidebar>
+                <>
+                  <Sidebar
+                    aria-label={t("console.shell.consoleNavigation")}
+                    onPointerEnter={rail.onPointerEnter}
+                    onPointerLeave={rail.onPointerLeave}
+                  >
+                    <ShellRail />
+                  </Sidebar>
+                  {/* ACA-2374: under 768 px the Sidebar hides the rail and its menu toggle opens the
+                      mobile sheet, which only exists when rendered. A phone (under 640 px) has its
+                      own bottom bar and sheet instead; from 640 to 767 px this sheet is the rail. */}
+                  {phone ? null : (
+                    <Sidebar.Mobile
+                      aria-label={t("console.shell.consoleNavigation")}
+                      data-testid="rail-sheet"
+                      role="navigation"
+                    >
+                      <ShellRail />
+                    </Sidebar.Mobile>
+                  )}
+                </>
               }
               toggleShortcut={false}
             >

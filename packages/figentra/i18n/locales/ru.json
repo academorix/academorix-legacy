@@ -20900,6 +20900,7 @@
   "settings.fw.notFound": "Такой страницы настроек нет.",
   "settings.fw.operatorOnly": "Задано Academorix",
   "settings.fw.override": "Переопределить значение «{source}»",
+  "settings.fw.overrideDefault": "Изменить значение по умолчанию",
   "settings.fw.plan": "Нужен план {plan} — перейдите на него, чтобы изменить",
   "settings.fw.reset": "Вернуть унаследованное",
   "settings.fw.resetDone": "Настройка сброшена",

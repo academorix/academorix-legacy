@@ -4,13 +4,13 @@ import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
-  type ApiError,
   CancelledError,
   NetworkError,
   RESUMABLE_FROM_BYTES,
   fetchDownload,
   isApiError,
   uploadBytes,
+  type ApiError,
   type UploadTicket,
 } from "./index";
 import { reasonCode } from "./core/reason-codes";
@@ -127,17 +127,26 @@ const bytesOf = (n: number) => {
 };
 const blobOf = (b: Uint8Array) => new Blob([b as BlobPart], { type: "application/pdf" });
 
+/** What `addEventListener` and the events of a request need: listeners by type, fired in the order they were added. */
+class FakeTarget {
+  private listeners = new Map<string, ((event: never) => void)[]>();
+  addEventListener(type: string, fn: (event: never) => void) {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), fn]);
+  }
+  protected emit(type: string, event: unknown = {}) {
+    for (const fn of this.listeners.get(type) ?? []) (fn as (e: unknown) => void)(event);
+  }
+}
+
+class FakeUpload extends FakeTarget {
+  progress(e: { lengthComputable: boolean; loaded: number; total: number }) {
+    this.emit("progress", e);
+  }
+}
+
 /** `XMLHttpRequest` for Node: the same events a browser fires (upload progress, load, abort, error). */
-class FakeXHR {
-  upload: {
-    onprogress: ((e: { lengthComputable: boolean; loaded: number; total: number }) => void) | null;
-  } = {
-    onprogress: null,
-  };
-  onload: (() => void) | null = null;
-  onabort: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  ontimeout: (() => void) | null = null;
+class FakeXHR extends FakeTarget {
+  upload = new FakeUpload();
   responseType = "";
   status = 0;
   responseText = "";
@@ -158,7 +167,7 @@ class FakeXHR {
   }
   abort() {
     this.req?.destroy();
-    this.onabort?.();
+    this.emit("abort");
   }
   send(body: Blob | undefined) {
     void (async () => {
@@ -172,12 +181,12 @@ class FakeXHR {
           this.response = Object.entries(res.headers)
             .map(([k, v]) => `${k}: ${String(v)}`)
             .join("\r\n");
-          this.onload?.();
+          this.emit("load");
         });
       });
       this.req = req;
       req.on("error", () => {
-        if (!req.destroyed || this.status === 0) this.onerror?.();
+        if (!req.destroyed || this.status === 0) this.emit("error");
       });
       // Write in slices, so progress is reported as the bytes leave.
       const slice = Math.max(1, Math.ceil(bytes.length / 8));
@@ -186,7 +195,7 @@ class FakeXHR {
         const next = bytes.subarray(sent, sent + slice);
         sent += next.length;
         req.write(next);
-        this.upload.onprogress?.({ lengthComputable: true, loaded: sent, total: bytes.length });
+        this.upload.progress({ lengthComputable: true, loaded: sent, total: bytes.length });
         await new Promise((r) => setTimeout(r, 1));
       }
       req.end();

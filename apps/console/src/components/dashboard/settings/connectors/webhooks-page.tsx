@@ -23,10 +23,16 @@ import { CopyValue, LifecycleChip, notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../../commerce/kit";
-import { ResourceTable } from "../../crud/resource-table";
-import { bulkConfirm, runBulk } from "../../crud/run-bulk";
-import type { FieldValue, FormField, FormValues, ResourceColumn } from "../../crud/types";
-import { useResource } from "../../crud/use-resource";
+import {
+  bulkConfirm,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  type ResourceColumn,
+  ResourceTable,
+  runBulk,
+  useResource,
+} from "../../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
 import { ErrorNote } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";

@@ -11,6 +11,7 @@ import {
   useAddCorrectiveActionToCase,
   useCorrectiveAction,
   useDecideCorrectiveAction,
+  useIntentKey,
 } from "@academorix/oversight-api/react";
 import {
   Check,
@@ -30,7 +31,8 @@ import { ExportMenu } from "@/components/export-menu";
 import { CountedText } from "@/components/fields";
 import { PhotoList, SeverityChip, useFieldWords } from "@/components/field-kit";
 import { InspectionsTabs } from "@/components/inspections-tabs";
-import { Fact, Facts, PersonLine, QueryState, ToneChip } from "@/components/kit";
+import { Fact, Facts, PersonLine, QueryState } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
 import {
@@ -44,6 +46,7 @@ import { useOffices } from "@/components/map-filters";
 import { Notice } from "@/components/notice";
 import { OverlayConfirm, OverlaySheet } from "@/components/overlay";
 import { Pressable } from "@/components/pressable";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -64,11 +67,15 @@ const TABLE = "corrective-actions";
 const MESSAGE_MAX = 500;
 const rowId = (row: CorrectiveActionRow) => row.id;
 
-function StatusChip({ row }: { row: Pick<CorrectiveActionRow, "status" | "overdueDays"> }) {
+function CorrectiveStatusChip({
+  row,
+}: {
+  row: Pick<CorrectiveActionRow, "status" | "overdueDays">;
+}) {
   const { t } = useI18n();
   if (row.status === "overdue")
     return (
-      <ToneChip
+      <StatusChip
         icon={TriangleExclamation}
         label={
           row.overdueDays !== undefined
@@ -80,13 +87,15 @@ function StatusChip({ row }: { row: Pick<CorrectiveActionRow, "status" | "overdu
     );
   if (row.status === "replied")
     return (
-      <ToneChip icon={Envelope} label={t("oversight.corrective.status.replied")} tone="accent" />
+      <StatusChip icon={Envelope} label={t("oversight.corrective.status.replied")} tone="accent" />
     );
   if (row.status === "accepted")
     return (
-      <ToneChip icon={Check} label={t("oversight.corrective.status.accepted")} tone="success" />
+      <StatusChip icon={Check} label={t("oversight.corrective.status.accepted")} tone="success" />
     );
-  return <ToneChip icon={Clock} label={t("oversight.corrective.status.waiting")} tone="default" />;
+  return (
+    <StatusChip icon={Clock} label={t("oversight.corrective.status.waiting")} tone="default" />
+  );
 }
 
 function useColumns(search: string): ResourceColumn<CorrectiveActionRow>[] {
@@ -134,7 +143,7 @@ function useColumns(search: string): ResourceColumn<CorrectiveActionRow>[] {
       id: "status",
       header: t("oversight.corrective.col.status"),
       card: "status",
-      cell: (row) => <StatusChip row={row} />,
+      cell: (row) => <CorrectiveStatusChip row={row} />,
     },
     {
       id: "inspector",
@@ -188,13 +197,13 @@ function Entry({ entry }: { entry: CorrectiveEntry }) {
             <FileText aria-hidden className="size-4 shrink-0 text-muted" />
             <span>{words.story(a.name)}</span>
             {a.state === "blocked" ? (
-              <ToneChip
+              <StatusChip
                 icon={Lock}
                 label={t("oversight.corrective.attachment.blocked")}
                 tone="danger"
               />
             ) : (
-              <ToneChip
+              <StatusChip
                 icon={Check}
                 label={t("oversight.corrective.attachment.kept")}
                 tone="default"
@@ -252,7 +261,7 @@ function ActionBody({
       {action.headline ? <p className="text-sm">{words.story(action.headline)}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <SeverityChip severity={action.severity} />
-        <StatusChip row={action} />
+        <CorrectiveStatusChip row={action} />
         <PersonLine person={action.inspector} />
         {action.addedToCase ? (
           <EntityLink entity={{ kind: "case", id: action.addedToCase.id }}>
@@ -362,6 +371,13 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
   const action = useCorrectiveAction(actionId);
   const decide = useDecideCorrectiveAction();
   const addToCase = useAddCorrectiveActionToCase();
+  // A refusal that named a wait is counted down and its action waits for it.
+  const decideWait = useRetryAfter(decide.error);
+  const addWait = useRetryAfter(addToCase.error);
+  // One intent per open drawer for each kind of write (a success renews it): a retry after a lost
+  // answer replays the first attempt, so a reply is decided once and an action added to a case once.
+  const decideKey = useIntentKey();
+  const addKey = useIntentKey();
   const [asking, setAsking] = useState(false);
   const [message, setMessage] = useState("");
   const [missing, setMissing] = useState(false);
@@ -386,6 +402,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
     decide.mutate(
       { actionId, decision, message: decision === "ask_again" ? message.trim() : undefined },
       {
+        intentKey: decideKey,
         onSuccess: () => {
           notify.success(t(`oversight.corrective.done.${decision}`));
           setRefusal(null);
@@ -418,6 +435,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
             {t("oversight.overlay.cancel")}
           </Button>
           <Button
+            isDisabled={decideWait.waiting}
             isPending={decide.isPending}
             size="sm"
             variant="primary"
@@ -433,6 +451,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
         <>
           {data.canAddToCase && data.caseToAdd ? (
             <Button
+              isDisabled={addWait.waiting}
               isPending={addToCase.isPending}
               size="sm"
               variant="secondary"
@@ -440,6 +459,7 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
                 addToCase.mutate(
                   { actionId },
                   {
+                    intentKey: addKey,
                     onSuccess: () => {
                       notify.success(t("oversight.corrective.done.added"));
                       setRefusal(null);
@@ -453,7 +473,12 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
             </Button>
           ) : null}
           {data.canDecide && data.status === "accepted" ? (
-            <Button size="sm" variant="secondary" onPress={() => setConfirm("reopen")}>
+            <Button
+              isDisabled={decideWait.waiting}
+              size="sm"
+              variant="secondary"
+              onPress={() => setConfirm("reopen")}
+            >
               {t("oversight.corrective.reopen")}
             </Button>
           ) : null}
@@ -462,7 +487,12 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
               <Button size="sm" variant="secondary" onPress={() => setAsking(true)}>
                 {t("oversight.corrective.askAgain")}
               </Button>
-              <Button size="sm" variant="primary" onPress={() => setConfirm("accept")}>
+              <Button
+                isDisabled={decideWait.waiting}
+                size="sm"
+                variant="primary"
+                onPress={() => setConfirm("accept")}
+              >
                 {t("oversight.corrective.accept")}
               </Button>
             </>
@@ -486,6 +516,8 @@ function ActionDrawer({ actionId, onClose }: { actionId: string; onClose: () => 
         width="standard"
         onClose={onClose}
       >
+        <RateLimitNotice error={decide.error} />
+        <RateLimitNotice error={addToCase.error} />
         <QueryState query={action} rows={6}>
           {(detail) => (
             <ActionBody
@@ -569,22 +601,22 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
     return () => clearTimeout(timer);
   }, [typed, q]);
 
+  // The screen's own filters: the list asks for them, and an export of the screen carries the same.
+  const listed = {
+    ...(scope ? { scope } : {}),
+    ...(severity ? { severity } : {}),
+    ...(status ? { status } : {}),
+    ...(inspectorId ? { inspectorId } : {}),
+    ...(q ? { q } : {}),
+  };
   const {
     resource,
     paging,
     first: head,
-  } = useCursorList(
-    "inspections",
-    "listCorrectiveActions",
-    {
-      ...(scope ? { scope } : {}),
-      ...(severity ? { severity } : {}),
-      ...(status ? { status } : {}),
-      ...(inspectorId ? { inspectorId } : {}),
-      ...(q ? { q } : {}),
-    },
-    { tableId: TABLE, getId: rowId },
-  );
+  } = useCursorList("inspections", "listCorrectiveActions", listed, {
+    tableId: TABLE,
+    getId: rowId,
+  });
   const s = head?.summary;
   const inspectors = head?.inspectors ?? [];
   const rowsOnScreen = resource.rows;
@@ -679,7 +711,7 @@ export function CorrectiveScreen({ session }: { session: OversightSession }) {
         actions={
           <ExportMenu
             build={exportCorrective}
-            fileName="corrective-actions"
+            filters={listed}
             session={session}
             surface="corrective"
           />

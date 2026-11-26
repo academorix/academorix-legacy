@@ -56,7 +56,7 @@ import { athleteEditPatch } from "./edit-patch";
 import { ProfileEventMap } from "./profile-event-map";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { BandChip, Sparkline, TrendMark } from "../development/kit";
 import {
   DrawerFacts,
@@ -440,7 +440,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         // Previous / next through the athletes list page as filtered and sorted (T18).
         pager={
           <RecordPagerControl
-            className="bg-background/70 backdrop-blur"
+            className="border border-border bg-surface"
             spec={{ list: "athletes", id, onMove: move }}
           />
         }

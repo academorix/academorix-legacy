@@ -17,7 +17,13 @@ import { KpiGroup } from "@/components/platform/kpi";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 
-import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
+import {
+  recordRouteGate,
+  type ResourceColumn,
+  ResourcePageHeader,
+  ResourceTable,
+  useResource,
+} from "../crud";
 import { DrawerFacts, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatMonthYear } from "../format";
 import { STRIPE_DASHBOARD } from "../settings/connect-card";
@@ -43,7 +49,6 @@ import {
   ViewChip,
 } from "../settings/pay-parts";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
-import { recordRouteGate } from "../crud/record-route";
 import { NoAccess } from "../commerce/kit";
 
 /*
@@ -528,6 +533,7 @@ function PayoutList({ payouts }: { payouts: ReturnType<typeof useConnectPayouts>
         getRowId={(p) => p.id}
         initialSort={{ column: "arrives", direction: "descending" }}
         resource={resource}
+        // Single-row only (ACA-1221): a payout only opens; there is nothing to do in bulk.
         rowActions={[
           {
             id: "open",

@@ -28,7 +28,8 @@ import { Timeline } from "@heroui-pro/react/timeline";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { EntityLink } from "@/components/entity-link";
-import { PersonAvatar, ToneChip } from "@/components/kit";
+import { PersonAvatar } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { isCode } from "@/lib/record-code";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -58,7 +59,7 @@ const STEP: Record<CaseStep, { tone: Tone; icon: Icon }> = {
 export function CaseStepChip({ step, size }: { step: CaseStep; size?: "sm" | "lg" }) {
   const { t } = useI18n();
   return (
-    <ToneChip
+    <StatusChip
       icon={STEP[step].icon}
       label={t(`oversight.case.step.${step}`)}
       size={size}
@@ -71,7 +72,7 @@ export function CaseStepChip({ step, size }: { step: CaseStep; size?: "sm" | "lg
 export function GateChip({ failed = false }: { failed?: boolean }) {
   const { t } = useI18n();
   return (
-    <ToneChip
+    <StatusChip
       icon={failed ? CircleExclamation : ShieldCheck}
       label={failed ? t("oversight.pillar.gateFailed") : t("oversight.standard.gate")}
       tone={failed ? "danger" : "default"}
@@ -119,7 +120,7 @@ export function DeadlineLine({ deadline }: { deadline: CaseDeadline }) {
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       <span>{words.deadline(deadline)}</span>
       {deadline.passed ? (
-        <ToneChip icon={Clock} label={t("oversight.case.deadline.passed")} tone="warning" />
+        <StatusChip icon={Clock} label={t("oversight.case.deadline.passed")} tone="warning" />
       ) : null}
     </span>
   );
@@ -171,7 +172,7 @@ function EntryBody({ entry: e }: { entry: CaseEntry }) {
         <span dir="ltr">{time(e.at)}</span>
         <span className="font-semibold text-foreground">{t(`oversight.case.entry.${e.kind}`)}</span>
         {typeof severity === "string" ? (
-          <ToneChip
+          <StatusChip
             icon={TriangleExclamation}
             label={t(`oversight.finding.severity.${severity as "critical" | "major" | "minor"}`)}
             tone={severity === "minor" ? "default" : "danger"}

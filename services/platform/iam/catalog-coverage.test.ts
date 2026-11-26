@@ -146,11 +146,11 @@ describe("IAM permission catalog coverage", () => {
     const SERVICES = join(__dirname, "../..");
     const servicesFiles = sources(SERVICES);
 
-    // Scan packages/ (excluding figentra/iam/src/academorix/permissions.ts and roles.ts)
+    // Scan packages/ (excluding academorix/iam/src/permissions.ts and roles.ts)
     const PACKAGES = join(__dirname, "../../../packages");
     const skipIamCatalog = [
-      /packages\/figentra\/iam\/src\/academorix\/permissions\.ts$/,
-      /packages\/figentra\/iam\/src\/academorix\/roles\.ts$/,
+      /packages\/academorix\/iam\/src\/permissions\.ts$/,
+      /packages\/academorix\/iam\/src\/roles\.ts$/,
     ];
     const packagesFiles = sources(PACKAGES, skipIamCatalog);
 

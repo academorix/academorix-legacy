@@ -5,6 +5,13 @@ import { defineConfig } from "tsdown";
 export default defineConfig({
   entry: [
     "src/index.ts",
+    "src/groups/core.ts",
+    "src/groups/academy.ts",
+    "src/groups/coaching.ts",
+    "src/groups/care.ts",
+    "src/groups/money.ts",
+    "src/groups/comms.ts",
+    "src/groups/insights.ts",
     "src/integrations.ts",
     "src/company-facts.ts",
     "src/generated/id-types.ts",

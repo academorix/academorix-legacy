@@ -7,7 +7,7 @@ import { useNavigate } from "react-router";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useRoleLabel } from "./custom-roles-card";
 import { SettingsCard, SettingsRow, SettingsRows } from "./kit";

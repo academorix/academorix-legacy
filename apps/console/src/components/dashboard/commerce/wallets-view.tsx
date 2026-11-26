@@ -368,6 +368,7 @@ export function WalletsView() {
             getRowId={(r) => r.payer.userId}
             initialSort={{ column: "balance", direction: "descending" }}
             resource={balances}
+            // Single-row only (ACA-1221): adjusting a wallet is money, never done in bulk.
             rowActions={[
               {
                 id: "activity",

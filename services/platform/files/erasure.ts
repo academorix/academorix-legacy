@@ -7,8 +7,9 @@ import {
   tenantErasureRequested,
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
-import { brandAssets, errorClass, isObjectNotFound, variantKey } from "./bucket";
+import { errorClass, isObjectNotFound, variantKey } from "./bucket";
 import { VARIANTS } from "./derive";
+import { brandAssetsOps } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { careFilesOps, removePrefix, type PrefixBucket } from "./video-job-files";
@@ -45,11 +46,6 @@ export function tenantObjectPrefix(tenantId: string): string {
     throw new Error("files erasure: unexpected object prefix");
   return prefix;
 }
-
-const brandAssetsOps: PrefixBucket = {
-  remove: (key) => brandAssets.remove(key),
-  list: (query) => brandAssets.list(query),
-};
 
 /** Remove one object: already gone counts as removed; any other error is recorded by class name. */
 async function removeKey(bucket: PrefixBucket, key: string, failed: string[]): Promise<void> {
@@ -133,7 +129,8 @@ export async function onTenantErasure(
     );
   await removeObjects(msg.tenantId);
   return handleTenantErasure((m) => tenantErasureHandled.publish(m), "files", await getOrm(), msg, {
-    globalTables: { scan_queue: "tenant_id" },
+    // object_cleanup entries go only now, with the objects confirmed gone (listing empty above).
+    globalTables: { scan_queue: "tenant_id", object_cleanup: "tenant_id" },
   });
 }
 

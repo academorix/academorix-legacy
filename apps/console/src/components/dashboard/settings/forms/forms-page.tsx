@@ -44,8 +44,7 @@ import { notify } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../../commerce/kit";
-import { ConfirmDialog } from "../../crud/confirm-dialog";
-import type { FieldValue, FormField, FormValues } from "../../crud/types";
+import { ConfirmDialog, type FieldValue, type FormField, type FormValues } from "../../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../../drawer";
 import { ErrorNote, FormSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../kit";

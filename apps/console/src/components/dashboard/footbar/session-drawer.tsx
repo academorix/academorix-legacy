@@ -9,7 +9,7 @@ import { useT } from "@/lib/i18n";
 import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
 import { formatDate, formatTime, formatTimeRange } from "../format";
 import { DetailSkeleton } from "../ui";
-import { recordRouteGate } from "../crud/record-route";
+import { recordRouteGate } from "../crud";
 import { SplitsChart } from "./charts";
 import { EptsChip } from "./chips";
 import { EptsCostDrawer, EptsSection } from "./epts";

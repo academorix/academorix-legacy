@@ -559,6 +559,13 @@ const hi: Table = {
     detailLabel: "क्रेडिट",
     cta: "बिलिंग खोलें",
   },
+  founding_first_charge: {
+    subject: "संस्थापक अकादमी के मुफ़्त महीने ख़त्म होने से पहले कार्ड जोड़ें",
+    eyebrow: "बिलिंग",
+    body: "संस्थापक अकादमी के रूप में आपके मुफ़्त महीने नीचे दी गई तिथि को समाप्त होते हैं। अपना प्लान बनाए रखने के लिए उससे पहले बिलिंग में कार्ड जोड़ें: पहला शुल्क, प्लान की सूची कीमत पर, उसी तिथि को लिया जाएगा, उससे पहले कभी नहीं। उससे पहले कुछ भी नहीं लिया जाता। अगर आप कार्ड नहीं जोड़ते, तो कुछ भी नहीं लिया जाएगा और उस तिथि से प्लान चुनने तक अकादमी केवल पढ़ने के लिए हो जाएगी।",
+    detailLabel: "मुफ़्त महीने समाप्त होंगे",
+    cta: "बिलिंग खोलें",
+  },
   went_live: {
     subject: "आपकी अकादमी लाइव है",
     eyebrow: "सेटअप",
@@ -657,6 +664,20 @@ const hi: Table = {
     eyebrow: "संपर्क",
     body: "संपर्क करने के लिए धन्यवाद। हम जल्द ही ईमेल से जवाब देंगे।",
   },
+  requirement_approved: {
+    subject: "एक आवश्यकता स्वीकृत हो गई",
+    eyebrow: "सेटअप",
+    body: "Academorix ने आपकी भेजी गई जानकारी की समीक्षा करके उसे स्वीकृत कर दिया है। लाइव होने से पहले क्या बाकी है, यह देखने के लिए आवश्यकताएँ खोलें।",
+    detailLabel: "स्वीकृत",
+    cta: "आवश्यकताएँ खोलें",
+  },
+  requirement_changes: {
+    subject: "एक आवश्यकता पर आपका ध्यान चाहिए",
+    eyebrow: "सेटअप",
+    body: "Academorix ने आपकी भेजी गई जानकारी की समीक्षा की है और स्वीकृति से पहले बदलाव ज़रूरी हैं। समीक्षक की टिप्पणी आवश्यकताएँ पेज पर है।",
+    detailLabel: "बदलाव ज़रूरी",
+    cta: "आवश्यकताएँ खोलें",
+  },
 };
 
 const ur: Table = {
@@ -691,6 +712,13 @@ const ur: Table = {
     eyebrow: "بلنگ",
     body: "Academorix سپورٹ نے آپ کے اکاؤنٹ میں کریڈٹ شامل کیا ہے۔ یہ آپ کے اگلے انوائس سے کم ہو جائے گا۔",
     detailLabel: "کریڈٹ",
+    cta: "بلنگ کھولیں",
+  },
+  founding_first_charge: {
+    subject: "بانی اکیڈمی کے مفت مہینے ختم ہونے سے پہلے کارڈ شامل کریں",
+    eyebrow: "بلنگ",
+    body: "بانی اکیڈمی کے طور پر آپ کے مفت مہینے نیچے دی گئی تاریخ کو ختم ہوں گے۔ اپنا پلان برقرار رکھنے کے لیے اس سے پہلے بلنگ میں کارڈ شامل کریں: پہلی ادائیگی، پلان کی فہرستی قیمت پر، اسی تاریخ کو لی جائے گی، اس سے پہلے کبھی نہیں۔ اس سے پہلے کچھ بھی وصول نہیں کیا جاتا۔ اگر آپ کارڈ شامل نہیں کرتے تو کچھ بھی وصول نہیں ہوگا اور اس تاریخ سے پلان منتخب کرنے تک اکیڈمی صرف دیکھنے کے لیے ہو جائے گی۔",
+    detailLabel: "مفت مہینے ختم ہوں گے",
     cta: "بلنگ کھولیں",
   },
   went_live: {
@@ -791,6 +819,20 @@ const ur: Table = {
     eyebrow: "رابطہ",
     body: "رابطہ کرنے کا شکریہ۔ ہم جلد ای میل کے ذریعے جواب دیں گے۔",
   },
+  requirement_approved: {
+    subject: "ایک تقاضا منظور ہو گیا",
+    eyebrow: "سیٹ اپ",
+    body: "Academorix نے آپ کی بھیجی ہوئی چیز کا جائزہ لے کر اسے منظور کر دیا ہے۔ لائیو ہونے سے پہلے کیا باقی ہے، یہ دیکھنے کے لیے تقاضے کھولیں۔",
+    detailLabel: "منظور شدہ",
+    cta: "تقاضے کھولیں",
+  },
+  requirement_changes: {
+    subject: "ایک تقاضے پر آپ کی توجہ درکار ہے",
+    eyebrow: "سیٹ اپ",
+    body: "Academorix نے آپ کی بھیجی ہوئی چیز کا جائزہ لیا ہے اور منظوری سے پہلے تبدیلیاں درکار ہیں۔ جائزہ لینے والے کا نوٹ تقاضوں کے صفحے پر ہے۔",
+    detailLabel: "تبدیلیاں درکار",
+    cta: "تقاضے کھولیں",
+  },
 };
 
 const bn: Table = {
@@ -825,6 +867,13 @@ const bn: Table = {
     eyebrow: "বিলিং",
     body: "Academorix সাপোর্ট আপনার অ্যাকাউন্টে ক্রেডিট যোগ করেছে। এটি আপনার পরের ইনভয়েস থেকে বাদ যাবে।",
     detailLabel: "ক্রেডিট",
+    cta: "বিলিং খুলুন",
+  },
+  founding_first_charge: {
+    subject: "প্রতিষ্ঠাতা একাডেমির ফ্রি মাসগুলো শেষ হওয়ার আগে একটি কার্ড যোগ করুন",
+    eyebrow: "বিলিং",
+    body: "প্রতিষ্ঠাতা একাডেমি হিসেবে আপনার ফ্রি মাসগুলো নিচের তারিখে শেষ হবে। আপনার প্ল্যান রাখতে তার আগে বিলিংয়ে একটি কার্ড যোগ করুন: প্রথম চার্জ, প্ল্যানের তালিকা মূল্যে, ওই তারিখেই নেওয়া হবে, তার আগে কখনো নয়। তার আগে কিছুই চার্জ করা হয় না। কার্ড যোগ না করলে কিছুই চার্জ করা হবে না, এবং ওই তারিখ থেকে প্ল্যান বেছে না নেওয়া পর্যন্ত একাডেমি শুধু দেখা যাবে।",
+    detailLabel: "ফ্রি মাস শেষ হবে",
     cta: "বিলিং খুলুন",
   },
   went_live: {
@@ -925,6 +974,20 @@ const bn: Table = {
     eyebrow: "যোগাযোগ",
     body: "যোগাযোগ করার জন্য ধন্যবাদ। আমরা শিগগির ইমেলে উত্তর দেব।",
   },
+  requirement_approved: {
+    subject: "একটি প্রয়োজনীয়তা অনুমোদিত হয়েছে",
+    eyebrow: "সেটআপ",
+    body: "Academorix আপনার পাঠানো তথ্য পর্যালোচনা করে অনুমোদন করেছে। লাইভ হওয়ার আগে আর কী বাকি আছে দেখতে প্রয়োজনীয়তা খুলুন।",
+    detailLabel: "অনুমোদিত",
+    cta: "প্রয়োজনীয়তা খুলুন",
+  },
+  requirement_changes: {
+    subject: "একটি প্রয়োজনীয়তায় আপনার মনোযোগ দরকার",
+    eyebrow: "সেটআপ",
+    body: "Academorix আপনার পাঠানো তথ্য পর্যালোচনা করেছে এবং অনুমোদনের আগে কিছু পরিবর্তন দরকার। পর্যালোচকের নোট প্রয়োজনীয়তা পৃষ্ঠায় আছে।",
+    detailLabel: "পরিবর্তন দরকার",
+    cta: "প্রয়োজনীয়তা খুলুন",
+  },
 };
 
 const ml: Table = {
@@ -959,6 +1022,13 @@ const ml: Table = {
     eyebrow: "ബില്ലിംഗ്",
     body: "Academorix സപ്പോർട്ട് നിങ്ങളുടെ അക്കൗണ്ടിൽ ക്രെഡിറ്റ് ചേർത്തു. ഇത് നിങ്ങളുടെ അടുത്ത ഇൻവോയ്സിൽ നിന്ന് കുറയ്ക്കും.",
     detailLabel: "ക്രെഡിറ്റ്",
+    cta: "ബില്ലിംഗ് തുറക്കുക",
+  },
+  founding_first_charge: {
+    subject: "സ്ഥാപക അക്കാദമിയുടെ സൗജന്യ മാസങ്ങൾ അവസാനിക്കുന്നതിന് മുമ്പ് ഒരു കാർഡ് ചേർക്കുക",
+    eyebrow: "ബില്ലിംഗ്",
+    body: "ഒരു സ്ഥാപക അക്കാദമി എന്ന നിലയിൽ നിങ്ങളുടെ സൗജന്യ മാസങ്ങൾ താഴെയുള്ള തീയതിയിൽ അവസാനിക്കും. നിങ്ങളുടെ പ്ലാൻ നിലനിർത്താൻ അതിനുമുമ്പ് ബില്ലിംഗിൽ ഒരു കാർഡ് ചേർക്കുക: പ്ലാനിന്റെ ലിസ്റ്റ് വിലയിലുള്ള ആദ്യ ചാർജ് ആ തീയതിയിൽ ഈടാക്കും, ഒരിക്കലും അതിനുമുമ്പല്ല. അതിനുമുമ്പ് ഒന്നും ഈടാക്കില്ല. കാർഡ് ചേർത്തില്ലെങ്കിൽ ഒന്നും ഈടാക്കില്ല, ആ തീയതി മുതൽ ഒരു പ്ലാൻ തിരഞ്ഞെടുക്കുന്നതുവരെ അക്കാദമി കാണാൻ മാത്രമേ കഴിയൂ.",
+    detailLabel: "സൗജന്യ മാസങ്ങൾ അവസാനിക്കുന്നത്",
     cta: "ബില്ലിംഗ് തുറക്കുക",
   },
   went_live: {
@@ -1059,6 +1129,20 @@ const ml: Table = {
     eyebrow: "ബന്ധപ്പെടുക",
     body: "ബന്ധപ്പെട്ടതിന് നന്ദി. ഞങ്ങൾ ഉടൻ ഇമെയിലിൽ മറുപടി നൽകും.",
   },
+  requirement_approved: {
+    subject: "ഒരു ആവശ്യകത അംഗീകരിച്ചു",
+    eyebrow: "സജ്ജീകരണം",
+    body: "നിങ്ങൾ അയച്ചത് Academorix പരിശോധിച്ച് അംഗീകരിച്ചു. ലൈവ് ആകുന്നതിന് മുമ്പ് ഇനി എന്താണ് ബാക്കിയുള്ളതെന്ന് കാണാൻ ആവശ്യകതകൾ തുറക്കുക.",
+    detailLabel: "അംഗീകരിച്ചു",
+    cta: "ആവശ്യകതകൾ തുറക്കുക",
+  },
+  requirement_changes: {
+    subject: "ഒരു ആവശ്യകതയ്ക്ക് നിങ്ങളുടെ ശ്രദ്ധ വേണം",
+    eyebrow: "സജ്ജീകരണം",
+    body: "നിങ്ങൾ അയച്ചത് Academorix പരിശോധിച്ചു, അംഗീകരിക്കുന്നതിന് മുമ്പ് മാറ്റങ്ങൾ ആവശ്യമാണ്. പരിശോധകന്റെ കുറിപ്പ് ആവശ്യകതകൾ പേജിലുണ്ട്.",
+    detailLabel: "മാറ്റങ്ങൾ ആവശ്യമാണ്",
+    cta: "ആവശ്യകതകൾ തുറക്കുക",
+  },
 };
 
 const fil: Table = {
@@ -1093,6 +1177,13 @@ const fil: Table = {
     eyebrow: "Billing",
     body: "Nagdagdag ang Academorix support ng credit sa iyong account. Ibabawas ito sa susunod mong invoice.",
     detailLabel: "Credit",
+    cta: "Buksan ang billing",
+  },
+  founding_first_charge: {
+    subject: "Magdagdag ng card bago matapos ang mga libreng buwan ng founding academy",
+    eyebrow: "Billing",
+    body: "Matatapos ang iyong mga libreng buwan bilang founding academy sa petsa sa ibaba. Para mapanatili ang iyong plan, magdagdag ng card sa billing bago iyon: ang unang singil, sa list price ng plan, ay kukunin sa petsang iyon at hindi kailanman mas maaga. Walang sinisingil bago iyon. Kung hindi ka magdagdag ng card, walang sisingilin at magiging read-only ang akademya mula sa petsang iyon hanggang pumili ka ng plan.",
+    detailLabel: "Matatapos ang libreng buwan sa",
     cta: "Buksan ang billing",
   },
   went_live: {
@@ -1193,6 +1284,20 @@ const fil: Table = {
     eyebrow: "Contact",
     body: "Salamat sa pakikipag-ugnayan. Sasagot kami sa email sa lalong madaling panahon.",
   },
+  requirement_approved: {
+    subject: "Naaprubahan ang isang requirement",
+    eyebrow: "Setup",
+    body: "Sinuri ng Academorix ang ipinadala mo at inaprubahan ito. Buksan ang Requirements para makita kung ano pa ang natitira bago ka mag-live.",
+    detailLabel: "Naaprubahan",
+    cta: "Buksan ang Requirements",
+  },
+  requirement_changes: {
+    subject: "Kailangan ng iyong pansin ang isang requirement",
+    eyebrow: "Setup",
+    body: "Sinuri ng Academorix ang ipinadala mo at kailangan ng mga pagbabago bago ito maaprubahan. Nasa pahina ng Requirements ang tala ng reviewer.",
+    detailLabel: "Kailangan ng pagbabago",
+    cta: "Buksan ang Requirements",
+  },
 };
 
 const fa: Table = {
@@ -1227,6 +1332,13 @@ const fa: Table = {
     eyebrow: "صورت‌حساب",
     body: "پشتیبانی Academorix اعتباری به حساب شما اضافه کرد. این مبلغ از فاکتور بعدی شما کسر می‌شود.",
     detailLabel: "اعتبار",
+    cta: "باز کردن صورت‌حساب",
+  },
+  founding_first_charge: {
+    subject: "پیش از پایان ماه‌های رایگان آکادمی مؤسس، کارت اضافه کنید",
+    eyebrow: "صورت‌حساب",
+    body: "ماه‌های رایگان شما به‌عنوان آکادمی مؤسس در تاریخ زیر به پایان می‌رسد. برای حفظ طرح خود، پیش از آن در صورت‌حساب کارتی اضافه کنید: نخستین پرداخت، با قیمت فهرست طرح، در همان تاریخ برداشت می‌شود و هرگز زودتر نه. پیش از آن هیچ مبلغی برداشت نمی‌شود. اگر کارتی اضافه نکنید، هیچ مبلغی برداشت نمی‌شود و آکادمی از آن تاریخ تا وقتی طرحی انتخاب کنید فقط خواندنی می‌شود.",
+    detailLabel: "پایان ماه‌های رایگان",
     cta: "باز کردن صورت‌حساب",
   },
   went_live: {
@@ -1327,6 +1439,20 @@ const fa: Table = {
     eyebrow: "تماس",
     body: "از اینکه با ما تماس گرفتید سپاسگزاریم. به‌زودی از طریق ایمیل پاسخ می‌دهیم.",
   },
+  requirement_approved: {
+    subject: "یکی از الزامات تأیید شد",
+    eyebrow: "راه‌اندازی",
+    body: "Academorix آنچه فرستادید را بررسی و تأیید کرد. صفحه الزامات را باز کنید تا ببینید پیش از فعال‌سازی چه چیزی باقی مانده است.",
+    detailLabel: "تأییدشده",
+    cta: "باز کردن الزامات",
+  },
+  requirement_changes: {
+    subject: "یکی از الزامات به توجه شما نیاز دارد",
+    eyebrow: "راه‌اندازی",
+    body: "Academorix آنچه فرستادید را بررسی کرد و پیش از تأیید به تغییراتی نیاز است. یادداشت بررسی‌کننده در صفحه الزامات است.",
+    detailLabel: "نیازمند تغییر",
+    cta: "باز کردن الزامات",
+  },
 };
 
 const zhHans: Table = {
@@ -1361,6 +1487,13 @@ const zhHans: Table = {
     eyebrow: "账单",
     body: "Academorix 支持团队为你的账户添加了抵扣额，将从你的下一张发票中扣除。",
     detailLabel: "抵扣额",
+    cta: "打开账单",
+  },
+  founding_first_charge: {
+    subject: "在创始学院免费月份结束前添加银行卡",
+    eyebrow: "账单",
+    body: "你作为创始学院的免费月份将于下方日期结束。如需保留方案，请在此之前在账单中添加银行卡：首次扣费按方案标价，于该日期收取，绝不提前。在此之前不会收取任何费用。如果你不添加银行卡，则不会收取任何费用，学院将从该日期起处于只读状态，直到你选择方案。",
+    detailLabel: "免费月份结束日期",
     cta: "打开账单",
   },
   went_live: {
@@ -1461,6 +1594,20 @@ const zhHans: Table = {
     eyebrow: "联系",
     body: "感谢你与我们联系。我们会尽快通过邮件回复。",
   },
+  requirement_approved: {
+    subject: "一项要求已获批准",
+    eyebrow: "设置",
+    body: "Academorix 已审核你提交的内容并予以批准。打开“要求”页面，查看上线前还剩哪些事项。",
+    detailLabel: "已批准",
+    cta: "打开“要求”",
+  },
+  requirement_changes: {
+    subject: "一项要求需要你处理",
+    eyebrow: "设置",
+    body: "Academorix 已审核你提交的内容，批准前需要修改。审核人的备注在“要求”页面上。",
+    detailLabel: "需要修改",
+    cta: "打开“要求”",
+  },
 };
 
 const fr: Table = {
@@ -1495,6 +1642,13 @@ const fr: Table = {
     eyebrow: "Facturation",
     body: "Le support Academorix a ajouté un avoir à votre compte. Il sera déduit de votre prochaine facture.",
     detailLabel: "Avoir",
+    cta: "Ouvrir la facturation",
+  },
+  founding_first_charge: {
+    subject: "Ajoutez une carte avant la fin de vos mois offerts d'académie fondatrice",
+    eyebrow: "Facturation",
+    body: "Vos mois offerts en tant qu'académie fondatrice se terminent à la date ci-dessous. Pour garder votre formule, ajoutez une carte dans la facturation avant cette date : le premier prélèvement, au prix catalogue de la formule, a lieu ce jour-là et jamais avant. Rien n'est prélevé avant. Si vous n'ajoutez pas de carte, rien n'est prélevé et l'académie passe en lecture seule à cette date jusqu'à ce que vous choisissiez une formule.",
+    detailLabel: "Fin des mois offerts",
     cta: "Ouvrir la facturation",
   },
   went_live: {
@@ -1595,6 +1749,20 @@ const fr: Table = {
     eyebrow: "Contact",
     body: "Merci de nous avoir écrit. Nous vous répondrons bientôt par e-mail.",
   },
+  requirement_approved: {
+    subject: "Une exigence a été approuvée",
+    eyebrow: "Configuration",
+    body: "Academorix a examiné ce que vous avez envoyé et l'a approuvé. Ouvrez Exigences pour voir ce qu'il reste avant la mise en ligne.",
+    detailLabel: "Approuvé",
+    cta: "Ouvrir Exigences",
+  },
+  requirement_changes: {
+    subject: "Une exigence demande votre attention",
+    eyebrow: "Configuration",
+    body: "Academorix a examiné ce que vous avez envoyé : des modifications sont nécessaires avant l'approbation. La note du vérificateur se trouve sur la page Exigences.",
+    detailLabel: "Modifications nécessaires",
+    cta: "Ouvrir Exigences",
+  },
 };
 
 const es: Table = {
@@ -1629,6 +1797,13 @@ const es: Table = {
     eyebrow: "Facturación",
     body: "El equipo de soporte de Academorix añadió un crédito a tu cuenta. Se descontará de tu próxima factura.",
     detailLabel: "Crédito",
+    cta: "Abrir facturación",
+  },
+  founding_first_charge: {
+    subject: "Añade una tarjeta antes de que terminen tus meses gratis de academia fundadora",
+    eyebrow: "Facturación",
+    body: "Tus meses gratis como academia fundadora terminan en la fecha de abajo. Para mantener tu plan, añade una tarjeta en facturación antes de esa fecha: el primer cobro, al precio de lista del plan, se hace ese día y nunca antes. No se cobra nada antes. Si no añades una tarjeta, no se cobra nada y la academia queda en solo lectura desde esa fecha hasta que elijas un plan.",
+    detailLabel: "Los meses gratis terminan el",
     cta: "Abrir facturación",
   },
   went_live: {
@@ -1729,6 +1904,20 @@ const es: Table = {
     eyebrow: "Contacto",
     body: "Gracias por escribirnos. Te responderemos pronto por correo.",
   },
+  requirement_approved: {
+    subject: "Se aprobó un requisito",
+    eyebrow: "Configuración",
+    body: "Academorix revisó lo que enviaste y lo aprobó. Abre Requisitos para ver qué falta antes de activar tu academia.",
+    detailLabel: "Aprobado",
+    cta: "Abrir Requisitos",
+  },
+  requirement_changes: {
+    subject: "Un requisito necesita tu atención",
+    eyebrow: "Configuración",
+    body: "Academorix revisó lo que enviaste y necesita cambios antes de aprobarlo. La nota del revisor está en la página Requisitos.",
+    detailLabel: "Necesita cambios",
+    cta: "Abrir Requisitos",
+  },
 };
 
 const ptBR: Table = {
@@ -1763,6 +1952,13 @@ const ptBR: Table = {
     eyebrow: "Cobrança",
     body: "O suporte da Academorix adicionou um crédito à sua conta. Ele será descontado da sua próxima fatura.",
     detailLabel: "Crédito",
+    cta: "Abrir cobrança",
+  },
+  founding_first_charge: {
+    subject: "Adicione um cartão antes do fim dos seus meses grátis de academia fundadora",
+    eyebrow: "Cobrança",
+    body: "Seus meses grátis como academia fundadora terminam na data abaixo. Para manter seu plano, adicione um cartão na cobrança antes disso: a primeira cobrança, pelo preço de tabela do plano, é feita nessa data e nunca antes. Nada é cobrado antes disso. Se você não adicionar um cartão, nada é cobrado e a academia fica somente leitura a partir dessa data até você escolher um plano.",
+    detailLabel: "Os meses grátis terminam em",
     cta: "Abrir cobrança",
   },
   went_live: {
@@ -1863,6 +2059,20 @@ const ptBR: Table = {
     eyebrow: "Contato",
     body: "Obrigado pelo contato. Vamos responder por e-mail em breve.",
   },
+  requirement_approved: {
+    subject: "Um requisito foi aprovado",
+    eyebrow: "Configuração",
+    body: "A Academorix analisou o que você enviou e aprovou. Abra Requisitos para ver o que falta antes de colocar a academia no ar.",
+    detailLabel: "Aprovado",
+    cta: "Abrir Requisitos",
+  },
+  requirement_changes: {
+    subject: "Um requisito precisa da sua atenção",
+    eyebrow: "Configuração",
+    body: "A Academorix analisou o que você enviou e são necessárias alterações antes da aprovação. A observação do revisor está na página Requisitos.",
+    detailLabel: "Precisa de alterações",
+    cta: "Abrir Requisitos",
+  },
 };
 
 const de: Table = {
@@ -1897,6 +2107,14 @@ const de: Table = {
     eyebrow: "Abrechnung",
     body: "Der Academorix-Support hat Ihrem Konto eine Gutschrift hinzugefügt. Sie wird mit Ihrer nächsten Rechnung verrechnet.",
     detailLabel: "Gutschrift",
+    cta: "Abrechnung öffnen",
+  },
+  founding_first_charge: {
+    subject:
+      "Hinterlegen Sie eine Karte, bevor Ihre kostenlosen Monate als Gründungsakademie enden",
+    eyebrow: "Abrechnung",
+    body: "Ihre kostenlosen Monate als Gründungsakademie enden am unten genannten Datum. Um Ihren Tarif zu behalten, hinterlegen Sie vorher in der Abrechnung eine Karte: Die erste Abbuchung zum Listenpreis des Tarifs erfolgt an diesem Tag und nie früher. Vorher wird nichts abgebucht. Hinterlegen Sie keine Karte, wird nichts abgebucht und die Akademie ist ab diesem Datum schreibgeschützt, bis Sie einen Tarif wählen.",
+    detailLabel: "Kostenlose Monate enden am",
     cta: "Abrechnung öffnen",
   },
   went_live: {
@@ -1997,6 +2215,20 @@ const de: Table = {
     eyebrow: "Kontakt",
     body: "Danke für Ihre Nachricht. Wir antworten Ihnen bald per E-Mail.",
   },
+  requirement_approved: {
+    subject: "Eine Anforderung wurde genehmigt",
+    eyebrow: "Einrichtung",
+    body: "Academorix hat Ihre Einreichung geprüft und genehmigt. Öffnen Sie „Anforderungen“, um zu sehen, was vor dem Livegang noch fehlt.",
+    detailLabel: "Genehmigt",
+    cta: "Anforderungen öffnen",
+  },
+  requirement_changes: {
+    subject: "Eine Anforderung braucht Ihre Aufmerksamkeit",
+    eyebrow: "Einrichtung",
+    body: "Academorix hat Ihre Einreichung geprüft und braucht Änderungen, bevor sie genehmigt werden kann. Den Hinweis der Prüfung finden Sie auf der Seite „Anforderungen“.",
+    detailLabel: "Änderungen nötig",
+    cta: "Anforderungen öffnen",
+  },
 };
 
 const tr: Table = {
@@ -2031,6 +2263,13 @@ const tr: Table = {
     eyebrow: "Faturalandırma",
     body: "Academorix destek ekibi hesabınıza kredi ekledi. Bu tutar bir sonraki faturanızdan düşülecek.",
     detailLabel: "Kredi",
+    cta: "Faturalandırmayı açın",
+  },
+  founding_first_charge: {
+    subject: "Kurucu akademi ücretsiz aylarınız bitmeden bir kart ekleyin",
+    eyebrow: "Faturalandırma",
+    body: "Kurucu akademi olarak ücretsiz aylarınız aşağıdaki tarihte sona eriyor. Planınızı korumak için bu tarihten önce faturalandırmada bir kart ekleyin: planın liste fiyatından ilk ödeme o tarihte alınır, asla daha önce değil. O tarihten önce hiçbir ücret alınmaz. Kart eklemezseniz hiçbir ücret alınmaz ve akademi, siz bir plan seçene kadar o tarihten itibaren salt okunur olur.",
+    detailLabel: "Ücretsiz ayların bitişi",
     cta: "Faturalandırmayı açın",
   },
   went_live: {
@@ -2130,6 +2369,20 @@ const tr: Table = {
     subject: "Mesajınızı aldık",
     eyebrow: "İletişim",
     body: "Bize ulaştığınız için teşekkürler. Yakında e-postayla yanıt vereceğiz.",
+  },
+  requirement_approved: {
+    subject: "Bir gereksinim onaylandı",
+    eyebrow: "Kurulum",
+    body: "Academorix gönderdiğinizi inceledi ve onayladı. Yayına almadan önce neyin kaldığını görmek için Gereksinimler sayfasını açın.",
+    detailLabel: "Onaylandı",
+    cta: "Gereksinimleri açın",
+  },
+  requirement_changes: {
+    subject: "Bir gereksinim ilginizi bekliyor",
+    eyebrow: "Kurulum",
+    body: "Academorix gönderdiğinizi inceledi; onaylanmadan önce değişiklik gerekiyor. İnceleyenin notu Gereksinimler sayfasında.",
+    detailLabel: "Değişiklik gerekiyor",
+    cta: "Gereksinimleri açın",
   },
 };
 

@@ -58,7 +58,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { Bound, NotePrompt } from "../commerce/kit";
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell, ViewSwitcher } from "../layout";
 import { StaffAvatar } from "../staff-avatar";

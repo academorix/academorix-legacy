@@ -5,7 +5,7 @@ import type {
   RegisterSortKey,
 } from "@academorix/oversight-api";
 import { ArrowsOppositeToDots } from "@gravity-ui/icons";
-import { Button, Dropdown } from "@heroui/react";
+import { Button, Dropdown, ListBox } from "@heroui/react";
 import { clsx } from "clsx";
 
 import {
@@ -20,8 +20,9 @@ import { MenuButton } from "@/components/menu-button";
 import { LoadMoreFoot } from "@/components/kit-console/load-more-foot";
 import type { CursorPaging } from "@/components/kit-console/use-cursor-list";
 import { Notice } from "@/components/notice";
-import { ActionLink, Pressable } from "@/components/pressable";
+import { ActionLink } from "@/components/pressable";
 import { useLightUp, useLit } from "@/components/work-surface/hover";
+import { pressedKey } from "@/lib/pressed-key";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { inBounds, registerLink, type MapView } from "@/lib/map-view";
@@ -116,29 +117,20 @@ export function ListHead({
   );
 }
 
-function AcademyRow({
-  row,
-  selected,
-  onChoose,
-}: {
-  row: RegisterRow;
-  selected: boolean;
-  onChoose: (row: RegisterRow) => void;
-}) {
+function AcademyRow({ row, selected }: { row: RegisterRow; selected: boolean }) {
   const { t, td, text } = useI18n();
   const names = useNames();
   const key = markKey({ kind: "academy", id: row.academy.id });
   const lit = useLit(key);
   const light = useLightUp(key);
   return (
-    <li>
-      <Pressable
-        className={clsx("px-2 py-2", lit && !selected && "bg-surface-secondary")}
-        isSelected={selected}
-        look="row"
-        onPress={() => onChoose(row)}
-        {...light}
-      >
+    <ListBox.Item
+      className={clsx(lit && !selected && "bg-surface-secondary")}
+      id={row.academy.id}
+      textValue={text(row.academy.name)}
+      {...light}
+    >
+      <div className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">{text(row.academy.name)}</span>
         <span className="block text-xs text-muted">
           {row.place ? text(row.place) : names.area(row.areaId)} ·{" "}
@@ -149,8 +141,9 @@ function AcademyRow({
           <BandChip band={row.band} score={row.score} />
           <LicenceChip status={row.licence.status} />
         </span>
-      </Pressable>
-    </li>
+      </div>
+      <ListBox.ItemIndicator />
+    </ListBox.Item>
   );
 }
 
@@ -163,7 +156,6 @@ function PlaceRow({
   count,
   filtered,
   selected,
-  onChoose,
 }: {
   kind: "office" | "area";
   id: string;
@@ -173,31 +165,25 @@ function PlaceRow({
   /** The map is filtered to this place now: a second press clears it. */
   filtered: boolean;
   selected: boolean;
-  onChoose: () => void;
 }) {
   const { n } = useFmt();
   const key = markKey({ kind, id });
   const lit = useLit(key);
   const light = useLightUp(key);
   return (
-    <li>
-      <Pressable
-        className={clsx(
-          "flex items-center justify-between gap-3 px-2 py-2",
-          lit && !selected && !filtered && "bg-surface-secondary",
-        )}
-        isSelected={selected || filtered}
-        look="row"
-        onPress={onChoose}
-        {...light}
-      >
-        <span className="min-w-0">
-          <span className="block text-sm font-medium">{name}</span>
-          <span className="block text-xs text-muted">{detail}</span>
-        </span>
-        <b className="text-base font-semibold">{n(count)}</b>
-      </Pressable>
-    </li>
+    <ListBox.Item
+      className={clsx(lit && !selected && !filtered && "bg-surface-secondary")}
+      id={id}
+      textValue={name}
+      {...light}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{name}</span>
+        <span className="block text-xs text-muted">{detail}</span>
+      </span>
+      <b className="text-base font-semibold">{n(count)}</b>
+      <ListBox.ItemIndicator />
+    </ListBox.Item>
   );
 }
 
@@ -235,6 +221,15 @@ export function ListBody({
   const areas = data.areas.filter((a) => inBounds(a.centre, bounds));
   const offices = data.offices.filter((o) => inBounds(o.centre, bounds));
   const register = registerLink(view);
+  const academyKeys = new Set(selection?.kind === "academy" ? [selection.id] : []);
+  const placeKeys = (kind: "office" | "area", scope: string | null) =>
+    new Set(
+      [selection?.kind === kind ? selection.id : null, scope].filter(
+        (k): k is string => k !== null,
+      ),
+    );
+  const officeKeys = placeKeys("office", view.scope);
+  const areaKeys = placeKeys("area", view.scope);
   return (
     <div className="space-y-5">
       <QueryState query={list} rows={4}>
@@ -247,16 +242,25 @@ export function ListBody({
                 <p className="mb-1 px-2 text-xs text-muted">{t("oversight.map.inView.moved")}</p>
               ) : null}
               {rows.length ? (
-                <ul aria-label={t("oversight.map.inView")} className="divide-y divide-separator">
+                <ListBox
+                  aria-label={t("oversight.map.inView")}
+                  className="divide-y divide-separator"
+                  selectedKeys={academyKeys}
+                  selectionMode="single"
+                  onSelectionChange={(keys) => {
+                    const id = pressedKey(academyKeys, keys);
+                    const row = rows.find((r) => r.academy.id === id);
+                    if (row) onChooseAcademy(row);
+                  }}
+                >
                   {rows.map((row) => (
                     <AcademyRow
                       key={row.academy.id}
                       row={row}
                       selected={selection?.kind === "academy" && selection.id === row.academy.id}
-                      onChoose={onChooseAcademy}
                     />
                   ))}
-                </ul>
+                </ListBox>
               ) : (
                 <p className="px-2 py-2 text-sm text-muted">{t("oversight.map.noneNamed")}</p>
               )}
@@ -288,7 +292,17 @@ export function ListBody({
       ) : null}
       {offices.length > 1 || view.scope !== null ? (
         <Block title={t("oversight.map.inView.byOffice")}>
-          <ul className="divide-y divide-separator">
+          <ListBox
+            aria-label={t("oversight.map.inView.byOffice")}
+            className="divide-y divide-separator"
+            selectedKeys={officeKeys}
+            selectionMode="single"
+            onSelectionChange={(keys) => {
+              const id = pressedKey(officeKeys, keys);
+              const o = offices.find((x) => x.officeId === id);
+              if (o) onChoosePlace("office", o.officeId, o.centre);
+            }}
+          >
             {offices.map((o) => (
               <PlaceRow
                 key={o.officeId}
@@ -304,15 +318,24 @@ export function ListBody({
                 kind="office"
                 name={names.office(o.officeId)}
                 selected={selection?.kind === "office" && selection.id === o.officeId}
-                onChoose={() => onChoosePlace("office", o.officeId, o.centre)}
               />
             ))}
-          </ul>
+          </ListBox>
         </Block>
       ) : null}
       {areas.length ? (
         <Block title={t("oversight.map.byArea")}>
-          <ul className="divide-y divide-separator">
+          <ListBox
+            aria-label={t("oversight.map.byArea")}
+            className="divide-y divide-separator"
+            selectedKeys={areaKeys}
+            selectionMode="single"
+            onSelectionChange={(keys) => {
+              const id = pressedKey(areaKeys, keys);
+              const a = areas.find((x) => x.areaId === id);
+              if (a) onChoosePlace("area", a.areaId, a.centre);
+            }}
+          >
             {areas.map((a) => (
               <PlaceRow
                 key={a.areaId}
@@ -327,10 +350,9 @@ export function ListBody({
                 kind="area"
                 name={names.area(a.areaId)}
                 selected={selection?.kind === "area" && selection.id === a.areaId}
-                onChoose={() => onChoosePlace("area", a.areaId, a.centre)}
               />
             ))}
-          </ul>
+          </ListBox>
         </Block>
       ) : null}
     </div>

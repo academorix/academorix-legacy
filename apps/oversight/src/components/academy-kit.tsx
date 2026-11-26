@@ -18,7 +18,8 @@ import {
 } from "@gravity-ui/icons";
 import type { ComponentType, SVGProps } from "react";
 
-import { RateValue, ToneChip } from "@/components/kit";
+import { RateValue } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -45,7 +46,7 @@ const CREDENTIAL: Record<CredentialStatus, Look> = {
 export function CredentialChip({ status }: { status: CredentialStatus }) {
   const { t } = useI18n();
   return (
-    <ToneChip
+    <StatusChip
       icon={CREDENTIAL[status].icon}
       label={t(`oversight.credentialStatus.${status}`)}
       tone={CREDENTIAL[status].tone}
@@ -63,7 +64,7 @@ const REQUIREMENT: Record<RequirementStatus, Look> = {
 export function RequirementChip({ status }: { status: RequirementStatus }) {
   const { t } = useI18n();
   return (
-    <ToneChip
+    <StatusChip
       icon={REQUIREMENT[status].icon}
       label={t(`oversight.requirement.status.${status}`)}
       tone={REQUIREMENT[status].tone}
@@ -80,7 +81,7 @@ const PREMISES: Record<PremisesStatus, Look> = {
 export function PremisesChip({ status }: { status: PremisesStatus }) {
   const { t } = useI18n();
   return (
-    <ToneChip
+    <StatusChip
       icon={PREMISES[status].icon}
       label={t(`oversight.premises.${status}`)}
       tone={PREMISES[status].tone}
@@ -112,7 +113,7 @@ export function StandardValueText({ value }: { value: StandardValue }) {
       return <>{t("oversight.scorecard.per100", { value: n(value.value) })}</>;
     case "status":
       return (
-        <ToneChip
+        <StatusChip
           icon={STANDARD[value.status].icon}
           label={t(`oversight.standardStatus.${value.status}`)}
           tone={STANDARD[value.status].tone}

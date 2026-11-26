@@ -133,4 +133,14 @@ export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
 export { Figure, MONO, TABULAR, type FigureProps } from "./figure";
+// SchemaForm renders a `defineForm` definition (ACA-166): screens import it from here.
+export {
+  SchemaField,
+  SchemaForm,
+  type FieldBinding,
+  type FieldBindings,
+  type SchemaFormOutput,
+  type SchemaFormProps,
+  type SchemaFormState,
+} from "./schema-form";
 export * from "./actions";

@@ -13,10 +13,12 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 
+import { ScopeSwitch } from "@/components/scope-switch";
 import { AiMark } from "@/components/ai-mark";
 import { ChartFigure } from "@/components/chart-figure";
 import { EntityLink } from "@/components/entity-link";
-import { ExportMenu, useSurfaceExport } from "@/components/export-menu";
+import { ExportMenu, useSurfaceExport, type SurfaceExport } from "@/components/export-menu";
+import { ExportStatusSheet } from "@/components/export-run";
 import { KpiTile, KpiTiles, type KpiMenu, Stat } from "@/components/kpi";
 import {
   AsOfLine,
@@ -28,10 +30,10 @@ import {
   QueryState,
   RateValue,
   SafetyValue,
-  ToneChip,
   usePrivacyText,
   useSafetyText,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useAssistantPanel } from "@/lib/assistant";
 import { useAddressValue } from "@/lib/address";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
@@ -43,6 +45,7 @@ import { OverviewFirstRun } from "@/screens/overview-first-run";
 import { Clock, House } from "@gravity-ui/icons";
 import { Code } from "@/components/public-layout";
 import { Notice } from "@/components/notice";
+import { Widget } from "@/components/widget";
 
 /*
  * The national overview (design canvas, board CcOverview): the standing picture for the head of
@@ -210,17 +213,23 @@ function Brief({ brief }: { brief: NonNullable<OverviewView["brief"]> }) {
   );
 }
 
+/** What an export of one of the overview's figures carries: the page's period and, when one is chosen, its office. */
+const figureFilters = (data: OverviewView): Record<string, string> => ({
+  period: data.period.key,
+  ...(data.scope ? { scope: data.scope } : {}),
+});
+
 function Bands({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t, band } = useI18n();
   const { n, time } = useFmt();
   const navigate = useNavigate();
-  const bandsExport = useSurfaceExport(session, "bands");
+  const bandsExport = useSurfaceExport(session, "bands", { filters: figureFilters(data) });
   const b = data.bands;
   const total = b.total;
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.bands")}>
       <ChartFigure
-        csv={{ exporting: bandsExport, fileName: "bands-of-academies" }}
+        csv={{ exporting: bandsExport }}
         extra={[
           {
             id: "open",
@@ -271,6 +280,7 @@ function Bands({ data, session }: { data: OverviewView; session: OversightSessio
           value={n(b.belowByGate)}
         />
       </div>
+      <ExportStatusSheet run={bandsExport} />
     </Panel>
   );
 }
@@ -302,7 +312,7 @@ function Expiring({ data }: { data: OverviewView }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <ToneChip
+            <StatusChip
               icon={Clock}
               label={t("oversight.overview.expires", { date: day(e.featured.expires) })}
               tone="warning"
@@ -358,7 +368,15 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
   const { t } = useI18n();
   const { n } = useFmt();
   const names = useNames();
-  const exporting = useSurfaceExport(session, "overview");
+  // Each office's histogram exports its own table: the surface of the figure, narrowed to that office.
+  const exporting = useSurfaceExport(session, "overview_offices", {
+    filters: figureFilters(data),
+  });
+  const forOffice = (officeId: string): SurfaceExport => ({
+    ...exporting,
+    run: (format, start) =>
+      exporting.run(format, { ...start, filters: { ...figureFilters(data), scope: officeId } }),
+  });
   return (
     <Panel aside={<AsOfLine at={data.asOf.at} />} title={t("oversight.overview.scoresByOffice")}>
       <div className="grid gap-5 md:grid-cols-3">
@@ -392,7 +410,7 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
                 })}
               </p>
               <ChartFigure
-                csv={{ exporting, fileName: `scores-${o.officeId}` }}
+                csv={{ exporting: forOffice(o.officeId) }}
                 how="/standards/score"
                 summary={
                   o.histogram[mode]
@@ -433,6 +451,7 @@ function ScoresByOffice({ data, session }: { data: OverviewView; session: Oversi
         })}
       </div>
       <p className="mt-3 text-xs text-muted">{t("oversight.overview.scoresNote")}</p>
+      <ExportStatusSheet run={exporting} />
     </Panel>
   );
 }
@@ -660,14 +679,14 @@ function Work({ data }: { data: OverviewView }) {
 function Trend({ data, session }: { data: OverviewView; session: OversightSession }) {
   const { t } = useI18n();
   const { month, monthYear, n, change } = useFmt();
-  const exporting = useSurfaceExport(session, "overview");
+  const exporting = useSurfaceExport(session, "overview_trend", { filters: figureFilters(data) });
   const pack = data.trend.find((p) => p.packChange);
   const first = data.trend[0];
   const last = data.trend[data.trend.length - 1];
   return (
     <Panel title={t("oversight.overview.trend")}>
       <ChartFigure
-        csv={{ exporting, fileName: "median-score-by-month" }}
+        csv={{ exporting }}
         how="/standards/score"
         summary={
           first && last
@@ -716,6 +735,7 @@ function Trend({ data, session }: { data: OverviewView; session: OversightSessio
             })
           : t("oversight.overview.trendNote")}
       </p>
+      <ExportStatusSheet run={exporting} />
     </Panel>
   );
 }
@@ -733,7 +753,7 @@ export function OverviewScreen({ session }: { session: OversightSession }) {
 }
 
 function OverviewFigures({ session }: { session: OversightSession }) {
-  const { t, td, text, band } = useI18n();
+  const { t, td, band } = useI18n();
   const { n, pct, date } = useFmt();
   const names = useNames();
   const privacy = usePrivacyText();
@@ -825,24 +845,10 @@ function OverviewFigures({ session }: { session: OversightSession }) {
                 </Segment.Item>
               ))}
             </Segment>
-            {offices.length > 1 ? (
-              <Segment
-                aria-label={t("oversight.scope.label")}
-                selectedKey={scope}
-                size="sm"
-                onSelectionChange={(key) => setScope(String(key))}
-              >
-                <Segment.Item id={ALL}>{t("oversight.scope.all")}</Segment.Item>
-                {offices.map((o) => (
-                  <Segment.Item key={o.id} id={o.id}>
-                    {text(o.name)}
-                  </Segment.Item>
-                ))}
-              </Segment>
-            ) : null}
+            <ScopeSwitch session={session} value={scope} onChange={setScope} />
             <ExportMenu
               build={exportOverview}
-              fileName="national-overview"
+              filters={{ period, ...(scope === ALL ? {} : { scope }) }}
               session={session}
               surface="overview"
             />
@@ -868,20 +874,41 @@ function OverviewFigures({ session }: { session: OversightSession }) {
       />
       <QueryState query={overview} rows={10}>
         {(d) => (
+          // Each figure is its own widget: one that cannot draw says so by itself and the page stays.
           <div className="space-y-4">
-            <Kpis data={d} />
-            {d.brief ? <Brief brief={d.brief} /> : null}
+            <Widget>
+              <Kpis data={d} />
+            </Widget>
+            {d.brief ? (
+              <Widget>
+                <Brief brief={d.brief} />
+              </Widget>
+            ) : null}
             <div className="grid gap-4 lg:grid-cols-2">
-              <Bands data={d} session={session} />
-              <Expiring data={d} />
+              <Widget>
+                <Bands data={d} session={session} />
+              </Widget>
+              <Widget>
+                <Expiring data={d} />
+              </Widget>
             </div>
-            <ScoresByOffice data={d} session={session} />
-            <Participation data={d} />
+            <Widget>
+              <ScoresByOffice data={d} session={session} />
+            </Widget>
+            <Widget>
+              <Participation data={d} />
+            </Widget>
             <div className="grid gap-4 lg:grid-cols-2">
-              <Safety data={d} />
-              <Work data={d} />
+              <Widget>
+                <Safety data={d} />
+              </Widget>
+              <Widget>
+                <Work data={d} />
+              </Widget>
             </div>
-            <Trend data={d} session={session} />
+            <Widget>
+              <Trend data={d} session={session} />
+            </Widget>
           </div>
         )}
       </QueryState>

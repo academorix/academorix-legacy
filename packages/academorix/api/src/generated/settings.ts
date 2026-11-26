@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "5yfjzr";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1vsdkiy";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -272,6 +272,7 @@ export type SettingKey =
   | "payments.receipts.email"
   | "platform.legacySettings.delete.enabled"
   | "platform.release.policy"
+  | "platform.residency.enforce"
   | "platform.status"
   | "platform.status.message"
   | "platform.trademarks"
@@ -632,6 +633,7 @@ export interface SettingValues {
   "payments.receipts.email": boolean;
   "platform.legacySettings.delete.enabled": boolean;
   "platform.release.policy": unknown;
+  "platform.residency.enforce": boolean;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
   "platform.trademarks": unknown;
@@ -10762,6 +10764,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "platform.residency.enforce": {
+    "key": "platform.residency.enforce",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.platform.residency.enforce",
+    "description": "setting.platform.residency.enforce.description",
+    "keywords": [
+      "residency",
+      "data region",
+      "cell",
+      "cross-region",
+      "kill switch"
+    ],
+    "page": "platform",
+    "group": "residency",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "platform.status": {
     "key": "platform.status",
     "module": "config",
@@ -15135,6 +15173,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "residency",
+        "keys": [
+          "platform.residency.enforce"
+        ]
+      },
+      {
         "id": "retention",
         "keys": [
           "platform.legacySettings.delete.enabled",
@@ -16051,6 +16095,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.legacySettings.delete.enabled",
   "setting.platform.legacySettings.delete.enabled.description",
   "setting.platform.release.policy",
+  "setting.platform.residency.enforce",
+  "setting.platform.residency.enforce.description",
   "setting.platform.status",
   "setting.platform.status.message",
   "setting.platform.trademarks",

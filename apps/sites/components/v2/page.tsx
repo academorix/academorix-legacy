@@ -96,14 +96,12 @@ export function V2Page(props: {
       return [];
     }),
   ];
-  // The other language for the header link (the canvas shows one, the footer lists them all).
-  const other = props.languages.find((l) => l !== locale) ?? null;
   return (
     <>
       <a className="v2-skip" href="#content">
         {ctx.labels.skip}
       </a>
-      <V2Header ctx={ctx} otherLocale={other} />
+      <V2Header ctx={ctx} languages={props.languages} />
       {/* A string child: React writes it verbatim (only `</script` is neutralised), no HTML. */}
       {ld.length ? <script type="application/ld+json">{ldJson(ld)}</script> : null}
       <V2Main ctx={ctx} />

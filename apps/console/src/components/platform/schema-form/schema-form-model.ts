@@ -10,8 +10,7 @@ import {
   type FieldOption,
 } from "@academorix/forms";
 
-import type { PickerOption } from "../../dashboard/pickers/types";
-import type { TeamPickerTeam } from "../../dashboard/pickers/team-combobox";
+import type { PickerOption, TeamPickerTeam } from "../../dashboard/pickers";
 
 /*
  * SchemaForm's pure half (no React, no aliases, so it is tested with node:test): which console

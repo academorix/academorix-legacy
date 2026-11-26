@@ -36,7 +36,6 @@ import {
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
 import { formatPrice } from "../../../prices/money";
-import { formatFeeBps } from "../../../prices/percent";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -654,8 +653,11 @@ function accounting(e: IntegrationEntry): DetailWords {
 /** An amount of the sample screens, from integer minor units. */
 const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+/** The plan's card fee from the price book, in the Pay tour's shape ("1.0%", "0.75%"). */
+const payFee = (id: AcademyPlanId) => {
+  const bps = ACADEMY_PLANS[id].payFeeBps;
+  return `${(bps / 100).toFixed(bps % 10 === 0 ? 1 : 2)}%`;
+};
 
 /**
  * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,

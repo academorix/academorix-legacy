@@ -67,15 +67,21 @@ runs:
     # every hosted run downloads again and the licences' download limits are reached within a day.
     # Keyed on the three Pro package versions, not on the whole catalogue file: an edit to any other catalogue entry
     # no longer starts a new empty entry (which downloaded everything again).
-    - uses: actions/cache@v6
+    # ONLY on GitHub-hosted runners. On ours the two folders live in the user's home and outlive the job, per user and
+    # machine, like the pnpm store: the Actions cache stores them under the home of the user that saved them, and a
+    # restore by another user failed ("tar: ../../../../../home/runner/.heroui/cache/...: Cannot mkdir: No such file or
+    # directory": saved on the runner box as /home/runner, restored on box 2 as runner1), so every job there downloaded again.
+    - if: runner.environment == 'github-hosted'
+      uses: actions/cache@v6
       with:
         path: |
           ~/.heroui/cache
           ~/.uniwind/cache/pro
         key: pro-payloads-${{ runner.environment }}-${{ runner.os }}-react-${{ steps.pro.outputs.react }}-native-${{ steps.pro.outputs.native }}-uniwind-${{ steps.pro.outputs.uniwind }}
-    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release
-    # when the Actions cache missed. The installer still checks the file against Uniwind's published
-    # checksum, and a cache hit spends none of the licence's monthly downloads.
+    # Seed the Uniwind Pro cache from this repo's private `ci-cache-uniwind-pro-<version>` release when this user's
+    # folder has no copy (on our runners the Actions cache does not fill it). The installer still checks the file against
+    # Uniwind's published checksum, and a copy that is there spends none of the licence's monthly downloads. The download
+    # is made in a temporary folder and moved in, so two jobs of one user never see a half-written file.
     # The release download below uses the GitHub CLI; the runner box has none (ACA-1990).
     - name: GitHub CLI on PATH
       shell: bash
@@ -84,17 +90,7 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: |
-        version="$(node -p "require('./apps/mobile/node_modules/uniwind/package.json').version" 2>/dev/null \
-          || grep -o 'uniwind-pro@[0-9.]*' pnpm-workspace.yaml | head -1 | cut -d@ -f2)"
-        dir="$HOME/.uniwind/cache/pro/$version"
-        if [ -n "$version" ] && [ ! -f "$dir/uniwind-pro-$version.tgz" ]; then
-          mkdir -p "$dir"
-          gh release download "ci-cache-uniwind-pro-$version" --repo "$GITHUB_REPOSITORY" \
-            --pattern "uniwind-pro-$version.tgz*" --dir "$dir" \
-            && echo "Uniwind Pro $version cache seeded from the CI release" \
-            || echo "::notice::No ci-cache-uniwind-pro-$version release; the installer will download"
-        fi
+      run: bash "${{ github.action_path }}/seed-uniwind-cache.sh"
     # The same for HeroUI Pro (@heroui-pro/react, heroui-native-pro): the installers read ~/.heroui/cache/<product>/<version>
     # (product `react` or `react-native`) and skip the download when that folder is there and not empty. On a hosted
     # runner the home is fresh, so the folder is restored from this repo's private release
@@ -147,7 +143,7 @@ runs:
         set -o pipefail
         start=$SECONDS
         pnpm install --frozen-lockfile --config.side-effects-cache=false 2>&1 | tee "$RUNNER_TEMP/pnpm-install.log" || rc=$?
-        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown)"
+        echo "pnpm install: $((SECONDS - start)) s; store: $(pnpm store path 2>/dev/null || echo unknown); lock directory: ${XDG_RUNTIME_DIR:-/tmp} (pnpm processes only wait for each other when they share it)"
         grep -E "reused [0-9]+, downloaded [0-9]+" "$RUNNER_TEMP/pnpm-install.log" | tail -n 1 || echo "(no 'reused N, downloaded M' line in the install output)"
         # Licence downloads this run: the Pro installers' lines that are not "Using cached" (their own wrapper lines "skipped" /
         # "not needed" excluded). The counted lines are printed, so the first runs show whether the pattern fits.

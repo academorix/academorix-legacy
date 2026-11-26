@@ -412,7 +412,7 @@ export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
               {
                 id: "status",
                 header: t("console.skills.colStatus"),
-                cell: (x) => <AttemptStatus status={x.status} />,
+                cell: (x) => attemptStatusCell(x),
               },
               {
                 id: "date",
@@ -423,8 +423,7 @@ export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
                 id: "actions",
                 header: <span className="sr-only">{t("console.skills.colActions")}</span>,
                 align: "end",
-                cell: (x) =>
-                  x.canDelete ? <DeleteAttempt x={x} onAsk={(s) => setConfirm(s)} /> : null,
+                cell: (x) => deleteAttemptCell(x, setConfirm),
               },
             ]}
           />
@@ -493,6 +492,18 @@ function ReviewRow({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
       </div>
     </li>
   );
+}
+
+/** Cells of the attempts table: module-level, not components defined during render. */
+function attemptStatusCell(x: SkillAttemptView) {
+  return <AttemptStatus status={x.status} />;
+}
+
+function deleteAttemptCell(
+  x: SkillAttemptView,
+  onAsk: (c: { spec: ConfirmSpec; run: () => Promise<unknown> }) => void,
+) {
+  return x.canDelete ? <DeleteAttempt x={x} onAsk={(s) => onAsk(s)} /> : null;
 }
 
 function DeleteAttempt({

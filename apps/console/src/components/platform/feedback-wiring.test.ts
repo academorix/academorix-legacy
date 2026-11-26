@@ -13,17 +13,19 @@ test("notify.ts uses the shared notify and no direct HeroUI toast", () => {
 });
 
 // check-5 (must-fix): the console's documented `timeout` override must reach the shared notify, which honours it:
-// the desktop app's "update ready, Restart" toast passes `timeout: 0` and must stay until closed.
+// the desktop app's "update ready, Restart" toast passes `timeout: 0` and must stay until closed. The options go
+// through `timed` (ACA-1710: Ops' times and keep-longer), which keeps a caller's own `timeout` first.
 test("every console notify kind forwards its options, timeout included, to the shared notify", () => {
   const notify = read("./notify.ts");
   for (const kind of ["success", "info", "warning", "danger"])
     assert.match(
       notify,
       new RegExp(
-        `${kind}: \\(message: ReactNode, o\\?: NotifyOptions\\) => sharedNotify\\.${kind}\\(message, o\\)`,
+        `${kind}: \\(message: ReactNode, o\\?: NotifyOptions\\) =>\\s*sharedNotify\\.${kind}\\(message, timed\\("${kind}", o\\)\\)`,
       ),
     );
   assert.match(notify, /timeout\?: number;/);
+  assert.match(notify, /toastTimeout\(kind, \{ timeout: o\?\.timeout,/);
   assert.match(read("../dashboard/desktop-menu.tsx"), /timeout: 0,/);
   assert.match(read("../../../../../packages/academorix/ui/src/web/notify.tsx"), /o\.timeout \?\?/);
 });
@@ -65,5 +67,6 @@ test("Notice is a HeroUI Alert with the six feedback statuses and no hand-styled
   assert.doesNotMatch(notice, /bg-[a-z]+-soft/);
   assert.doesNotMatch(notice, /border-[a-z]+-soft-foreground/);
   // Only danger interrupts a screen reader.
-  assert.match(notice, /role=\{role \?\? \(kind === "danger" \? "alert" : "status"\)\}/);
+  // (noticeRole in feedback-rules.ts: danger is "alert", every other kind "status".)
+  assert.match(notice, /role=\{role \?\? noticeRole\(kind\)\}/);
 });

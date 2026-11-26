@@ -443,7 +443,7 @@ HeroUI v3), so one component API serves Academorix and Stackra's other apps and 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,
 not `Screen` + `.map()`); fixed small tables → `SummaryTable`; create/edit → `CreateFlow`
-+ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + soft tint, optional dismiss; `info` is the neutral
++ route drawers (narrow 560, standard 760, wide 1040, full: 5g.5; the old `sm` 440 goes with the revamp); the last step of a drawer or wizard → `SuccessState` (§5); toasts → `notify`; tips, inline notices and shell banners → `Notice` (a HeroUI `Alert` in the shared feedback look; kind `tip · info · success · warning · danger · ai · loading`, icon + word + soft tint and one fine edge, never a bar, optional dismiss; `info`, the light-bulb `tip`, `ai` (the sparkle) and `loading` (a spinner) are the neutral
 surface with an icon, never a colour of its own (owner decision 14 Nov, on recommendation); never a hand-styled `bg-*-soft` strip); status → `LifecycleChip` / `EligibilityChip` /
 `AttentionChip`; dashboards → `DashboardStudio` (widget registry + grid + customiser, per-widget data `settings` such as a period, layouts in the
 `dashboard.layouts` setting), never a fixed per-role layout; empty/error → `EmptyState` / `ErrorState`; confirm → by cost, see "Confirming" in §5 (`ConfirmDialog` for irreversible, `ConfirmPressButton` for cheap discards); KPI rows (figures over a list, usage, a log) → `KpiGroup` + `Kpi` or `ResourceKpis` (HeroUI Pro KPI), never hand-made tiles; an academy-default page with a personal twin (notifications, appearance and language) → `AudienceNote` on both; wall-screen / TV view of a page → `FocusModeShell` (roster, registers, fixture day only); shortcuts →
@@ -2555,6 +2555,11 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   and a member may turn on "Keep messages on screen longer" (`accessibility.keepMessagesLonger`, Appearance), which
   doubles every time and never shortens one. A missing or out-of-bounds value is its default (`feedbackSettingsFrom`).
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
+- **The family.** **MUST** Six statuses, each with one icon and one word (never the tint alone): neutral (info and
+  the tip), success, warning, danger, Academorix AI, loading. A soft tint and ONE fine edge all the way round, never
+  a bar on one side; info is never lime. Only danger is `role="alert"`; every other status is `role="status"`. Web
+  toasts sit bottom centre, at most three at once (the shared `NotifyRegion`). Console rules: `apps/console/src/components/platform/feedback-rules.ts`
+  (the times in force, handed to the shared `notify` as its `timeout`), gated by `scripts/feedback-family.test.mjs`.
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.

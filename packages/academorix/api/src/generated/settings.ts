@@ -6,9 +6,10 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7erfr";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1vsdkiy";
 
 export type SettingKey =
+  | "accessibility.keepMessagesLonger"
   | "ai.academy.features"
   | "ai.consent.answeredAt"
   | "ai.credits.memberCap"
@@ -353,6 +354,10 @@ export type SettingKey =
   | "tours.seen"
   | "trial.sessions"
   | "ui.dismissals"
+  | "ui.feedback.toastMs.info"
+  | "ui.feedback.toastMs.success"
+  | "ui.feedback.toastMs.warning"
+  | "ui.feedback.toastMs.withAction"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
   | "units.system"
@@ -365,6 +370,7 @@ export type SettingKey =
   | "workforce.swaps.needApproval";
 
 export interface SettingValues {
+  "accessibility.keepMessagesLonger": boolean;
   "ai.academy.features": unknown;
   "ai.consent.answeredAt": string;
   "ai.credits.memberCap": number;
@@ -709,6 +715,10 @@ export interface SettingValues {
   "tours.seen": unknown;
   "trial.sessions": unknown;
   "ui.dismissals": unknown;
+  "ui.feedback.toastMs.info": number;
+  "ui.feedback.toastMs.success": number;
+  "ui.feedback.toastMs.warning": number;
+  "ui.feedback.toastMs.withAction": number;
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
@@ -751,6 +761,43 @@ export interface SettingFormMeta {
 }
 
 export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
+  "accessibility.keepMessagesLonger": {
+    "key": "accessibility.keepMessagesLonger",
+    "module": "config",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.accessibility.keepMessagesLonger",
+    "description": "setting.accessibility.keepMessagesLonger.description",
+    "keywords": [
+      "accessibility",
+      "message",
+      "toast",
+      "time",
+      "longer"
+    ],
+    "page": "general",
+    "group": "accessibility",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "ai.academy.features": {
     "key": "ai.academy.features",
     "module": "assistant",
@@ -13821,6 +13868,154 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "ui.feedback.toastMs.info": {
+    "key": "ui.feedback.toastMs.info",
+    "module": "config",
+    "type": "integer",
+    "default": 4000,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.feedback.toastMs.info",
+    "description": "setting.ui.feedback.toastMs.info.description",
+    "keywords": [
+      "message",
+      "toast",
+      "notice",
+      "time",
+      "info"
+    ],
+    "page": "platform",
+    "group": "feedback",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2000,
+    "max": 10000,
+    "unit": "setting.unit.milliseconds",
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "ui.feedback.toastMs.success": {
+    "key": "ui.feedback.toastMs.success",
+    "module": "config",
+    "type": "integer",
+    "default": 4000,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.feedback.toastMs.success",
+    "description": "setting.ui.feedback.toastMs.success.description",
+    "keywords": [
+      "message",
+      "toast",
+      "notice",
+      "time",
+      "success"
+    ],
+    "page": "platform",
+    "group": "feedback",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2000,
+    "max": 10000,
+    "unit": "setting.unit.milliseconds",
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "ui.feedback.toastMs.warning": {
+    "key": "ui.feedback.toastMs.warning",
+    "module": "config",
+    "type": "integer",
+    "default": 6000,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.feedback.toastMs.warning",
+    "description": "setting.ui.feedback.toastMs.warning.description",
+    "keywords": [
+      "message",
+      "toast",
+      "notice",
+      "time",
+      "warning"
+    ],
+    "page": "platform",
+    "group": "feedback",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 3000,
+    "max": 15000,
+    "unit": "setting.unit.milliseconds",
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "ui.feedback.toastMs.withAction": {
+    "key": "ui.feedback.toastMs.withAction",
+    "module": "config",
+    "type": "integer",
+    "default": 8000,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ui.feedback.toastMs.withAction",
+    "description": "setting.ui.feedback.toastMs.withAction.description",
+    "keywords": [
+      "message",
+      "toast",
+      "notice",
+      "time",
+      "withAction"
+    ],
+    "page": "platform",
+    "group": "feedback",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 4000,
+    "max": 20000,
+    "unit": "setting.unit.milliseconds",
+    "surfaces": [
+      "console",
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "ui.onboardingChecklist.dismissed": {
     "key": "ui.onboardingChecklist.dismissed",
     "module": "identity",
@@ -14508,6 +14703,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
     "id": "general",
     "groups": [
       {
+        "id": "accessibility",
+        "keys": [
+          "accessibility.keepMessagesLonger"
+        ]
+      },
+      {
         "id": "attendance",
         "keys": [
           "attendance.absenceAlertAfter",
@@ -14926,6 +15127,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "feedback",
+        "keys": [
+          "ui.feedback.toastMs.success",
+          "ui.feedback.toastMs.info",
+          "ui.feedback.toastMs.warning",
+          "ui.feedback.toastMs.withAction"
+        ]
+      },
+      {
         "id": "foundingOffer",
         "keys": [
           "foundingOffer.places",
@@ -15296,6 +15506,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "marketing.settings.importConfirmDays",
   "marketing.settings.quietHours",
   "marketing.settings.timezone",
+  "setting.accessibility.keepMessagesLonger",
+  "setting.accessibility.keepMessagesLonger.description",
   "setting.ai.academy.features",
   "setting.ai.academy.features.description",
   "setting.ai.consent.answeredAt",
@@ -16033,6 +16245,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.trial.sessions",
   "setting.trial.sessions.description",
   "setting.ui.dismissals",
+  "setting.ui.feedback.toastMs.info",
+  "setting.ui.feedback.toastMs.info.description",
+  "setting.ui.feedback.toastMs.success",
+  "setting.ui.feedback.toastMs.success.description",
+  "setting.ui.feedback.toastMs.warning",
+  "setting.ui.feedback.toastMs.warning.description",
+  "setting.ui.feedback.toastMs.withAction",
+  "setting.ui.feedback.toastMs.withAction.description",
   "setting.ui.onboardingChecklist.dismissed",
   "setting.ui.supportNotice.dismissed",
   "setting.unit.basisPoints",
@@ -16040,6 +16260,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.days",
   "setting.unit.hours",
   "setting.unit.meters",
+  "setting.unit.milliseconds",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
   "setting.unit.months",

@@ -26,20 +26,25 @@ export function dimensionPair(dimension: StatusDimension, tone: StatusTone): Tok
   return { fg: `${tone}-soft-foreground`, bg: `${tone}-soft`, min: 4.5 };
 }
 
-/** Toasts paint the tone's soft pair (see `.toast--*` in styles.css). */
+/**
+ * Toasts paint the tone's soft pair (`.toast--*`, theming console-look.ts); info (HeroUI's accent
+ * toast) stays on the overlay with its own text colour: there is no info colour.
+ */
 export function toastPair(tone: Exclude<StatusTone, "default">): TokenPair {
+  if (tone === "accent") return { fg: "overlay-foreground", bg: "overlay", min: 4.5 };
   return { fg: `${tone}-soft-foreground`, bg: `${tone}-soft`, min: 4.5 };
 }
 
 /**
  * The colour pairs `Notice` paints (components/platform/notice.tsx): each kind's soft surface with
- * its own foreground. `info` is the neutral secondary surface.
+ * its own foreground. Info, the tip, Academorix AI and loading are the neutral secondary surface.
  */
-export function noticePair(kind: "tip" | "info" | "success" | "warning" | "danger"): TokenPair {
-  if (kind === "info")
-    return { fg: "surface-secondary-foreground", bg: "surface-secondary", min: 4.5 };
-  const tone = kind === "tip" ? "accent" : kind;
-  return { fg: `${tone}-soft-foreground`, bg: `${tone}-soft`, min: 4.5 };
+export function noticePair(
+  kind: "tip" | "info" | "success" | "warning" | "danger" | "ai" | "loading",
+): TokenPair {
+  if (kind === "success" || kind === "warning" || kind === "danger")
+    return { fg: `${kind}-soft-foreground`, bg: `${kind}-soft`, min: 4.5 };
+  return { fg: "surface-secondary-foreground", bg: "surface-secondary", min: 4.5 };
 }
 
 /**

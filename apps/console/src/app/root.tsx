@@ -32,7 +32,7 @@ import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { setMemoryScope } from "@/components/dashboard/crud";
-import { PreferencesSync, TableLayoutSync } from "@/components/platform";
+import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
@@ -245,6 +245,8 @@ export function ConsoleGate() {
           <ActivityPing tenantId={me?.activeTenantId ?? null} />
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
+          {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
+          <FeedbackSettingsSync />
           <AssistantProvider>
             {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
             <UiToolsProvider>
@@ -288,6 +290,8 @@ export function KioskGate() {
           <ThemeSync />
           <PreferencesSync />
           <LocaleSync />
+          {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
+          <FeedbackSettingsSync />
           <Suspense fallback={<FullScreenSpinner />}>
             <RouteGate>
               <Outlet />

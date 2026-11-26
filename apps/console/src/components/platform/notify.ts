@@ -11,13 +11,17 @@ import {
   type ErrorCategory,
 } from "./errors";
 import { openJobs } from "./events";
+import { feedbackTimes, toastTimeout, type ToastKind } from "./feedback-rules";
 import { promptSecurityFor } from "./security-prompt";
 
 /*
- * The console's one toast helper (spec 051 D11, plan §82). The look, the durations (success / info
- * 4 s, warning 6 s, an action 8 s, danger stays until dismissed) and the promise flow are the shared
- * `notify` of `@academorix/ui/web` (ui.md "Feedback"); this file adds one way to report a failed
- * request, `notify.apiError(err)`, worded like ErrorState.
+ * The console's one toast helper (spec 051 D11, plan §82). The look and the promise flow are the
+ * shared `notify` of `@academorix/ui/web` (ui.md "Feedback"). The durations come from the console's
+ * feedback rules (`feedback-rules.ts`, ui.md 5g.8): success / info 4 s, warning 6 s, an action 8 s,
+ * danger stays until dismissed; Ops can set the times and the member's "Keep messages on screen
+ * longer" doubles them (`FeedbackSettingsSync`), and the result reaches the shared notify as its
+ * `timeout`. This file adds one way to report a failed request, `notify.apiError(err)`, worded like
+ * ErrorState.
  *
  * Toast copy for API errors needs the catalog outside React: `NotifyBridge` (mounted once in
  * app/providers.tsx) hands `notify` the current translator.
@@ -83,6 +87,12 @@ export function moneyErrorSentence(e: unknown): string | null {
   });
 }
 
+/** The options with the rule's timeout in force (a caller's own `timeout` wins, then keep-longer). */
+const timed = (kind: ToastKind, o?: NotifyOptions): NotifyOptions => ({
+  ...o,
+  timeout: toastTimeout(kind, { timeout: o?.timeout, hasAction: Boolean(o?.action) }),
+});
+
 /** Where the business details are completed (Settings, Invoicing, business entities). */
 export const ENTITY_SETTINGS_PATH = "/settings/invoicing";
 
@@ -108,10 +118,13 @@ function sentence(e: unknown, category: ErrorCategory): string {
 }
 
 export const notify = {
-  success: (message: ReactNode, o?: NotifyOptions) => sharedNotify.success(message, o),
-  info: (message: ReactNode, o?: NotifyOptions) => sharedNotify.info(message, o),
-  warning: (message: ReactNode, o?: NotifyOptions) => sharedNotify.warning(message, o),
-  danger: (message: ReactNode, o?: NotifyOptions) => sharedNotify.danger(message, o),
+  success: (message: ReactNode, o?: NotifyOptions) =>
+    sharedNotify.success(message, timed("success", o)),
+  info: (message: ReactNode, o?: NotifyOptions) => sharedNotify.info(message, timed("info", o)),
+  warning: (message: ReactNode, o?: NotifyOptions) =>
+    sharedNotify.warning(message, timed("warning", o)),
+  danger: (message: ReactNode, o?: NotifyOptions) =>
+    sharedNotify.danger(message, timed("danger", o)),
   /**
    * A failed request: the catalogue's text for its stable code (`error.code.<code>`), else the
    * server's words (validation / permission), else the category's sentence.
@@ -124,6 +137,7 @@ export const notify = {
           "console.error.secondFactor.title",
           "Protect your account before payments and exports",
         ),
+        timed("info"),
       );
     const category = classifyError(e);
     const message = sentence(e, category);
@@ -149,10 +163,21 @@ export const notify = {
             onPress: () => window.location.reload(),
           }
         : undefined);
-    return sharedNotify.danger(message, { ...o, ...(action ? { action } : {}) });
+    return sharedNotify.danger(message, timed("danger", { ...o, ...(action ? { action } : {}) }));
   },
-  /** The shared promise flow: the loading toast, then success for 4 s or a danger that stays. */
-  promise: sharedNotify.promise,
+  /**
+   * The shared promise flow: the loading toast, then success for 4 s or a danger that stays. The
+   * member's "Keep messages on screen longer" doubles the success time here too.
+   */
+  promise: (<T>(
+    work: Promise<T> | (() => Promise<T>),
+    words: Parameters<typeof sharedNotify.promise<T>>[1],
+    o?: { scale?: number },
+  ) =>
+    sharedNotify.promise(work, words, {
+      scale: feedbackTimes().keepLonger ? 2 : 1,
+      ...o,
+    })) as typeof sharedNotify.promise,
   close: (id: string) => sharedNotify.close(id),
   /** Every toast on screen, queued or showing (the check-in station clears them when it locks). */
   clearAll: () => sharedNotify.close(),

@@ -47,6 +47,11 @@ hold() { # hold <worker pid or empty>: take one slot, signal, keep it until the 
   n=$(slots)
   mkdir -p "$STATE"
   while :; do
+    # A cancelled job's holder must not keep polling for a slot (follow-up 19): the worker is checked on every turn, before
+    # any slot is taken.
+    if [ -n "$worker" ] && ! kill -0 "$worker" 2>/dev/null; then
+      echo "the job's runner worker ended while waiting for a slot" >"$STATE/failed"; return 1
+    fi
     openable=0
     for i in $(seq 1 "$n"); do
       f="$DIR/encore-ci-slot.$i"
@@ -81,7 +86,8 @@ hold() { # hold <worker pid or empty>: take one slot, signal, keep it until the 
 acquire() {
   mkdir -p "$STATE"
   echo "$STATE" >"${RUNNER_TEMP:-/tmp}/encore-ci-slot.state"
-  local worker="${ENCORE_CI_WORKER_PID:-$(find_worker)}" holder
+  # ENCORE_CI_WORKER_SEARCH=off skips the walk to Runner.Worker (the tests: on a real runner the walk would find the real worker)
+  local worker="${ENCORE_CI_WORKER_PID:-$([ "${ENCORE_CI_WORKER_SEARCH:-on}" = off ] || find_worker)}" holder
   [ -n "$worker" ] || log "no runner worker found: the slot ends after $((NO_WORKER_LIFETIME / 60)) minutes or at 'release'"
   if [ -n "$worker" ]; then setsid "$0" _hold "$worker" >"$STATE/holder.out" 2>&1 </dev/null &
   else setsid timeout "$NO_WORKER_LIFETIME" "$0" _hold "" >"$STATE/holder.out" 2>&1 </dev/null &

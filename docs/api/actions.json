@@ -13,7 +13,7 @@
    "none": 310
   },
   "exposedWritesWithPermission": 366,
-  "exposedWritesWithGuardOnly": 152,
+  "exposedWritesWithGuardOnly": 153,
   "exposedWritesWithAudit": 411,
   "exposedWritesIdempotent": 676,
   "withRisk": 604,
@@ -37751,7 +37751,9 @@
    "permission": [],
    "permissionSource": "none",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "assertSignupPostIsOurs"
+   ],
    "risk": null,
    "idempotency": "none",
    "audit": [],
@@ -37766,12 +37768,12 @@
    },
    "input": {
     "type": "RegisterAccountRequest",
-    "fields": 6,
-    "hash": "37434b6fa416"
+    "fields": 7,
+    "hash": "dd9e5fdab506"
    },
    "output": {
     "type": "RegisterAccountResponse",
-    "hash": "b79c3c562930"
+    "hash": "ba582c4cc453"
    },
    "source": "services/platform/identity/signup.ts"
   },
@@ -38587,7 +38589,7 @@
    },
    "output": {
     "type": "SignupAvailabilityResponse",
-    "hash": "7bb5a225be59"
+    "hash": "dbc7a1a19a67"
    },
    "source": "services/platform/identity/signup.ts"
   },

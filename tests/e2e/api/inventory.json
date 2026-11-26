@@ -2704,7 +2704,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:876"
+   "source": "services/platform/ai/api.ts:880"
   },
   {
    "service": "ai",
@@ -3114,7 +3114,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1484"
+   "source": "services/platform/ai/api.ts:1488"
   },
   {
    "service": "ai",
@@ -3359,7 +3359,7 @@
     ],
     "name": "AiProviderCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1436"
+   "source": "services/platform/ai/api.ts:1440"
   },
   {
    "service": "ai",
@@ -3557,7 +3557,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1211"
+   "source": "services/platform/ai/api.ts:1215"
   },
   {
    "service": "ai",
@@ -3804,7 +3804,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1233"
+   "source": "services/platform/ai/api.ts:1237"
   },
   {
    "service": "ai",
@@ -4022,7 +4022,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:1008"
+   "source": "services/platform/ai/api.ts:1012"
   },
   {
    "service": "ai",
@@ -4060,7 +4060,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:940"
+   "source": "services/platform/ai/api.ts:944"
   },
   {
    "service": "ai",
@@ -4145,7 +4145,7 @@
      "message"
     ]
    },
-   "source": "services/platform/ai/api.ts:913"
+   "source": "services/platform/ai/api.ts:917"
   },
   {
    "service": "ai",
@@ -4536,7 +4536,7 @@
     ],
     "name": "ProviderFeaturesResult"
    },
-   "source": "services/platform/ai/api.ts:970"
+   "source": "services/platform/ai/api.ts:974"
   },
   {
    "service": "ai",

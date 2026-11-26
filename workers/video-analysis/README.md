@@ -149,6 +149,23 @@ detections per class, tracking stability). The backend's opt-in `rfdetr-e2e.test
 worker through the job API (`video.analysis.runner` = "rfdetr").
 
 
+## Detector evaluation (`worker/evaluation/`, ACA-850)
+
+Compares two weights files (v1 and v2 of the owner's fine-tune) on the same labelled frames: the
+supplier's COCO test export and consented academy clips labelled on the analysis machine. Per-class
+precision and recall at IoU 0.5 (operating thresholds and a sweep), ID switches, tracks per person,
+phantom tracks and shirt-number accuracy, plus an advisory verdict that keeps v1 unless v2 is
+clearly better on consented clips. `sets.py`, `scoring.py` and `compare.py` are plain Python (tested
+in `tests/test_evaluation.py`); `predict.py` needs the local ML venv and the weights. Label and
+prediction files hold boxes, classes, track and shirt numbers only and refuse a name, athlete id,
+face or image field. How to run it, the dropped-class note and the footage request:
+`docs/reviews/video-model-evaluation-2026-11-26/`.
+
+```bash
+python -m worker.evaluation.compare --coco supplier=<export>/_annotations.coco.json \
+  --pred v1:supplier=v1.json --pred v2:supplier=v2.json --markdown report.md
+```
+
 ## AWS Batch (ADR 0045)
 
 `worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`

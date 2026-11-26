@@ -65,9 +65,24 @@ export const STRINGS: Record<string, string> = {
   "Email {address}": "راسل {address}",
   "Mention your academy, its size and the sports you run, and we reply from there.":
     "اذكر أكاديميتك وحجمها والرياضات التي تديرها، ونردّ عليك من هناك.",
+  // ACA-2344: the sections under the booking band (how the call is spent, who is on it, questions,
+  // what stays true after it).
+  "Thirty minutes, planned around you": "ثلاثون دقيقة، نخطّطها حولك",
+  "We read your answers before the call, so the time goes on your academy, not on a slide deck.":
+    "نقرأ إجاباتك قبل المكالمة، فيذهب الوقت إلى أكاديميتك لا إلى عرض شرائح.",
+  "{minutes} min": "{minutes} من {total} دقيقة",
+  "{minutes} minutes: {title}": "{title}: {minutes} من {total} دقيقة",
+  "Your sports, branches and how families pay today.": "رياضاتك وفروعك وطريقة دفع العائلات اليوم.",
+  "Academorix with your structure": "Academorix بهيكل أكاديميتك",
+  "The owner console, then the coach, family and athlete app.":
+    "لوحة تحكم المالك، ثم تطبيق المدرّب والعائلة والرياضي.",
+  "Questions and a price": "أسئلتك والسعر",
+  "What it would cost for your size, and how you would move over.":
+    "كم يكلّف لأكاديمية بحجمك، وكيف تنتقل إليه.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "See it with your academy": "أكاديميتك",
+  "Thirty minutes, planned around you": "حولك",
 };

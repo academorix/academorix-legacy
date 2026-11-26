@@ -66,9 +66,25 @@ export const STRINGS: Record<string, string> = {
   "Email {address}": "Написать на {address}",
   "Mention your academy, its size and the sports you run, and we reply from there.":
     "Укажите академию, её размер и виды спорта, а мы ответим вам по этому адресу.",
+  // ACA-2344: the sections under the booking band (how the call is spent, who is on it, questions,
+  // what stays true after it).
+  "Thirty minutes, planned around you": "Тридцать минут, спланированных под вас",
+  "We read your answers before the call, so the time goes on your academy, not on a slide deck.":
+    "Мы читаем ваши ответы до звонка, поэтому время уходит на вашу академию, а не на слайды.",
+  "{minutes} min": "{minutes} мин",
+  "{minutes} minutes: {title}": "{minutes} мин: {title}",
+  "Your sports, branches and how families pay today.":
+    "Ваши виды спорта, филиалы и то, как семьи платят сейчас.",
+  "Academorix with your structure": "Academorix с вашей структурой",
+  "The owner console, then the coach, family and athlete app.":
+    "Панель управления владельца, затем приложение для тренеров, семей и спортсменов.",
+  "Questions and a price": "Вопросы и цена",
+  "What it would cost for your size, and how you would move over.":
+    "Сколько это будет стоить для академии вашего размера и как перейти.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "See it with your academy": "вашей академии",
+  "Thirty minutes, planned around you": "под вас",
 };

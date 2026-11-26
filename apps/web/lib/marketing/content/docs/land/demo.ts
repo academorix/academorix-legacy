@@ -9,6 +9,8 @@
  * `siteSettings.forms`. Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the
  * confirmed, change and cancel pages) waits for the self-hosted scheduler; until it exists the
  * page keeps the boards' own fallback, today's email flow.
+ *
+ * Under the booking band (ACA-2344 design): how the call is spent (`demoCall`).
  */
 import { TRIAL_DAYS } from "../../../plan-facts";
 
@@ -127,6 +129,33 @@ const DEMO: PageDoc = {
           },
         },
       },
+    },
+    {
+      _type: "demoCall",
+      _key: "call",
+      anchor: "on-the-call",
+      title: "Thirty minutes, planned around you",
+      titleMark: "around you",
+      lede: "We read your answers before the call, so the time goes on your academy, not on a slide deck.",
+      unit: "{minutes} min",
+      barPart: "{minutes} minutes: {title}",
+      parts: [
+        {
+          minutes: 5,
+          title: "Your academy",
+          body: "Your sports, branches and how families pay today.",
+        },
+        {
+          minutes: 15,
+          title: "Academorix with your structure",
+          body: "The owner console, then the coach, family and athlete app.",
+        },
+        {
+          minutes: 10,
+          title: "Questions and a price",
+          body: "What it would cost for your size, and how you would move over.",
+        },
+      ],
     },
   ],
 };

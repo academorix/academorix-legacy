@@ -1286,6 +1286,8 @@ const SECTIONS: Section[] = [
   LANGUAGES,
   APPS,
   WEBSITES,
+  // Academorix AI for each role (ACA-2386): its words are the section's own copy, in code
+  { _type: "homeAiSidekick", _key: "ai-sidekick", anchor: "ai-sidekick" },
   PRICING,
   {
     _type: "faq",

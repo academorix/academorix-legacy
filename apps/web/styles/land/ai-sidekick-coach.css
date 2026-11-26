@@ -48,7 +48,9 @@
 .aisc:lang(ar) {
   font-family: var(--font-arabic);
 }
-.aisc :focus-visible {
+.aisc :focus-visible,
+.aisc-btn:focus-visible,
+.aisc-chip:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

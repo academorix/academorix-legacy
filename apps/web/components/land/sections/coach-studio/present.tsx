@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight, Play } from "@gravity-ui/icons";
-import { cn } from "@heroui/styles";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
@@ -54,17 +53,7 @@ export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
           </h2>
         </div>
         {section.lede ? (
-          <p
-            className={cn(
-              "ld-lead m-0 max-w-[500px] text-muted",
-              section.ledeShort && "max-[899px]:hidden",
-            )}
-          >
-            {section.lede}
-          </p>
-        ) : null}
-        {section.ledeShort ? (
-          <p className="ld-lead m-0 text-muted min-[900px]:hidden">{section.ledeShort}</p>
+          <p className={"ld-lead m-0 max-w-[500px] text-muted"}>{section.lede}</p>
         ) : null}
       </div>
       <figure className="m-0 flex flex-col gap-4">
@@ -93,12 +82,7 @@ export function StudioPresent({ section }: SectionProps<StudioPresentSection>) {
             </span>
             <span className="csl-pstep">
               <b>{lift.title}</b>
-              <small className={lift.bodyShort ? "max-[899px]:hidden" : undefined}>
-                {lift.body}
-              </small>
-              {lift.bodyShort ? (
-                <small className="min-[900px]:hidden">{lift.bodyShort}</small>
-              ) : null}
+              <small>{lift.body}</small>
             </span>
           </Lift>
         </div>

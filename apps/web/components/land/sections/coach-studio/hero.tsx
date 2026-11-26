@@ -130,14 +130,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
           <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
             {section.title}
           </Title>
-          {section.lede ? (
-            <p className={section.ledeShort ? "ld-lead max-[899px]:hidden" : "ld-lead"}>
-              {section.lede}
-            </p>
-          ) : null}
-          {section.ledeShort ? (
-            <p className="ld-lead min-[900px]:hidden">{section.ledeShort}</p>
-          ) : null}
+          {section.lede ? <p className="ld-lead">{section.lede}</p> : null}
           {section.ctas?.length ? (
             <Actions className="csl-hero-actions">
               {section.ctas.map((c) => (

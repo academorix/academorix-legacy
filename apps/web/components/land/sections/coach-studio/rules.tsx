@@ -7,8 +7,8 @@ import type { SectionProps } from "../types";
 
 /**
  * `studioRules` — a statement beside two columns of checks (board LandCoachStudioLayersP1, "Each
- * layer keeps its own rules"). The checks read down the first column, then the second; a phone keeps
- * only the ones marked `phone`, in one column, as the phone board does.
+ * layer keeps its own rules"). The checks read down the first column, then the second; a phone shows
+ * every check too, in one column (ACA-2291; `phone` is not read).
  */
 export function StudioRules({ section }: SectionProps<StudioRulesSection>) {
   const id = section.anchor ?? section._key;
@@ -33,7 +33,7 @@ export function StudioRules({ section }: SectionProps<StudioRulesSection>) {
       {cols.map((col, c) => (
         <ul key={c} className="csl-rule-list">
           {col.map((item) => (
-            <li key={item.text} className={item.phone ? undefined : "max-[899px]:hidden"}>
+            <li key={item.text}>
               <Check aria-hidden="true" />
               <span>{item.text}</span>
             </li>

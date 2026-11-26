@@ -127,23 +127,14 @@ export function StudioLayerRow({ section, doc, site }: SectionProps<StudioLayerR
         <h2 className="ld-h2 m-0" id={`${id}-heading`}>
           {section.title}
         </h2>
-        {section.lede ? (
-          <p className={cn("ld-lead m-0", section.ledeShort && "max-[899px]:hidden")}>
-            {section.lede}
-          </p>
-        ) : null}
-        {section.ledeShort ? (
-          <p className="ld-lead m-0 min-[900px]:hidden">{section.ledeShort}</p>
-        ) : null}
+        {section.lede ? <p className="ld-lead m-0">{section.lede}</p> : null}
       </div>
       {section.blocks?.length || section.note ? (
         <div className="csl-extra">
           {section.blocks?.map((b) => (
             <Block key={b._key} block={b} locale={site.locale} words={words} />
           ))}
-          {section.note ? (
-            <p className="ld-small m-0 text-muted max-[899px]:hidden">{section.note}</p>
-          ) : null}
+          {section.note ? <p className="ld-small m-0 text-muted">{section.note}</p> : null}
         </div>
       ) : null}
     </Section>

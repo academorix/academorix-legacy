@@ -1,5 +1,3 @@
-import { cn } from "@heroui/styles";
-
 import type { StudioSessionPlansSection } from "@/lib/marketing/content";
 
 import { Eyebrow, Section } from "../../kit/base";
@@ -34,14 +32,7 @@ export function StudioSessionPlans({
         <h2 className="ld-h2 m-0" id={`${id}-heading`}>
           {section.title}
         </h2>
-        {section.lede ? (
-          <p className={cn("ld-lead m-0 text-muted", section.ledeShort && "max-[899px]:hidden")}>
-            {section.lede}
-          </p>
-        ) : null}
-        {section.ledeShort ? (
-          <p className="ld-lead m-0 text-muted min-[900px]:hidden">{section.ledeShort}</p>
-        ) : null}
+        {section.lede ? <p className="ld-lead m-0 text-muted">{section.lede}</p> : null}
       </div>
       <div className="csl-blocks csl-plan">
         {section.blocks.map((b) => (

@@ -21,6 +21,7 @@ import type {
 
 import { Bars, Cap, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { FitBox } from "../../kit/fit-scale";
 import { Lift } from "../../kit/frames";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
@@ -390,8 +391,13 @@ export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
           ) : null}
         </div>
         {scene ? (
-          <div aria-label={scene.label} className="tr-hx-scene" role="img">
-            <div aria-hidden="true" className="tr-hx-canvas" dir="ltr">
+          <FitBox
+            aria-label={scene.label}
+            className="tr-hx-scene"
+            fit={{ w: SCENE.w, max: 1 }}
+            role="img"
+          >
+            <div aria-hidden="true" className="tr-hx-canvas" data-fit-in="" dir="ltr">
               <SceneLines
                 h={SCENE.h + 12}
                 helpers={SCENE.helpers.map((h, i) => ({
@@ -503,7 +509,7 @@ export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
                 );
               })}
             </div>
-          </div>
+          </FitBox>
         ) : null}
       </div>
     </section>

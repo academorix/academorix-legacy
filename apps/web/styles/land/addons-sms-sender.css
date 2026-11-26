@@ -2448,7 +2448,6 @@
 
 /* the hero: a Night pitch seen from above, the head-up panel, the price bar */
 .ao-hero.ao-va-hero {
-  --k: min(tan(atan2(100vw, 390px)), 1.35);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -2538,6 +2537,16 @@
   container-type: size;
   overflow: hidden;
 }
+/* The stage is a FitBox (kit/fit-scale.tsx): it writes the upright scene's `--k` (width / 390, at
+   most 1.35) and the wide scene's cover scale (`--shot-scale`) before paint. Until then (first
+   paint), the same numbers in CSS, outside WebKit only: Safari resolves this trig to a wrong number
+   (styles/land/fit.css hides the scenes there until they are measured). */
+@supports (scale: tan(atan2(100cqw, 1px))) and (not (hanging-punctuation: first)) {
+  .ao-va-stage:not([data-fit-ready]) {
+    --k: min(tan(atan2(100cqw, 390px)), 1.35);
+    --shot-scale: max(tan(atan2(100cqw, 1440px)), tan(atan2(100cqh, 920px)));
+  }
+}
 .ao-va-glow {
   position: absolute;
   inset: 0;
@@ -2561,7 +2570,7 @@
   inset-block-start: 0;
   translate: -50% 0;
   transform-origin: 50% 0;
-  scale: var(--k);
+  scale: var(--k, 1);
 }
 .ao-va-pitch,
 .ao-va-trails {
@@ -2689,7 +2698,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-block-start: calc(586px * var(--k) - 130px);
+  /* under the upright pitch: 586 board px at its scale (viewport / 390, at most 1.35), minus 130 */
+  margin-block-start: calc(min(100vw * 586 / 390, 791.1px) - 130px);
   padding: 16px 18px 14px;
   border-radius: 18px;
   background: color-mix(in oklch, var(--surface) 74%, transparent);
@@ -3381,7 +3391,8 @@
     inset-inline-end: 0;
     translate: 0 -50%;
     transform-origin: 100% 50%;
-    scale: max(tan(atan2(100cqw, 1440px)), tan(atan2(100cqh, 920px)));
+    /* covers the stage: max(width / 1440, height / 920), measured (see .ao-va-stage) */
+    scale: var(--shot-scale, 1);
   }
   /* right to left: the copy stands on the other side, so the pitch is mirrored (the labels are turned back) */
   [dir="rtl"] .ao-va-scene.wide {

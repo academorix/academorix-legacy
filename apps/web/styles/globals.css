@@ -67,6 +67,9 @@
 @import "./land/kit-rules.css";
 /* States, second group: forms, resource states (boards LandFormStates, LandResourceStates). */
 @import "./land/states-forms.css";
+/* A drawing scaled to its box, measured (components/land/kit/fit-scale.tsx): live shots, role
+   pictures, the trust scene, the video analysis pitch; Safari miscomputes the CSS trig form. */
+@import "./land/fit.css";
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 

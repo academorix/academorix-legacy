@@ -3,7 +3,8 @@
  * LandOrgSchools, canvas v43; PAGE-TYPES section 7): a pale panel that crops what runs over its
  * edges, the screens placed in it in the site's own frames, and at most one small card lifted in
  * front (`lk-lift`). The composition is laid out at the board's own pixel size and scaled to its
- * column with CSS only (the box reserves its aspect ratio, so nothing moves while it loads).
+ * column (the box reserves its aspect ratio, so nothing moves while it loads; the scale is measured
+ * by `kit/fit-scale`, since Safari miscomputes the CSS form).
  *
  * Screens and lifted cards are captures from the boards: drawn live (HTML) when their markup was
  * built (`kit/live-shot.tsx`), else the captured picture. Server component.
@@ -17,6 +18,7 @@ import type { ProductShot, RoleArt, RoleArtLayer } from "@/lib/marketing/content
 import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
 
 import { Cap } from "../../kit/base";
+import { FitBox } from "../../kit/fit-scale";
 import { BrowserFrame, PhoneFrame, TabletFrame, WindowFrame } from "../../kit/frames";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import { Photo } from "../../kit/photo";
@@ -122,14 +124,17 @@ export function Art({
   /** The page's language (the photo's alt text). */
   locale?: Locale;
 }) {
-  const box = {
+  const box: CSSProperties = {
     aspectRatio: `${art.width} / ${art.height}`,
     maxWidth: art.width,
-    ["--ro-art-w" as string]: `${art.width}px`,
-  } as CSSProperties;
+  };
   return (
     <figure className={cn("ld-shot ro-artfig", className)}>
-      <div className={cn("ro-art", art.panel === "tertiary" ? "is-card" : "is-hero")} style={box}>
+      <FitBox
+        className={cn("ro-art", art.panel === "tertiary" ? "is-card" : "is-hero")}
+        fit={{ w: art.width }}
+        style={box}
+      >
         {art.photo ? (
           <Photo
             fill
@@ -139,7 +144,7 @@ export function Art({
             sizes={`(max-width: 899px) 92vw, ${art.width}px`}
           />
         ) : null}
-        <div className="ro-art-in" style={{ width: art.width, height: art.height }}>
+        <div className="ro-art-in" data-fit-in="" style={{ width: art.width, height: art.height }}>
           {art.layers.map((layer) => {
             const sizes = `${Math.round(layer.width)}px`;
             if (layer.lift)
@@ -159,7 +164,7 @@ export function Art({
             );
           })}
         </div>
-      </div>
+      </FitBox>
       {art.caption ? <Cap>{art.caption}</Cap> : null}
     </figure>
   );

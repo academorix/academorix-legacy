@@ -4,8 +4,9 @@
  * box it sits in, in every engine.
  *
  * The scale is a plain number (box width / board width). CSS could say that as
- * `tan(atan2(100cqw, <board>px))`, but Safari (and so every iOS browser) drops that typed
- * arithmetic inside `scale()`, so the drawing stays at its board size inside a small box. Here a
+ * `tan(atan2(100cqw, <board>px))`, but Safari 26 (and so every iOS browser) parses it, passes
+ * `@supports`, and resolves it to a wrong number (about 9.9 instead of 0.25 for a 1600 px board in
+ * a 400 px box), so the drawing renders many times too big and is clipped. Here a
  * ResizeObserver on the box writes the number as a custom property (`--shot-scale` by default,
  * set before paint), and the drawing reads it: `scale(var(--shot-scale, 1))`.
  *

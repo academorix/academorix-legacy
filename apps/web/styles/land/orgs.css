@@ -1319,18 +1319,16 @@
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--en-edge);
   }
+  /* As tall on a phone as on a desktop: the parts sit at real size (nothing scales), so a shorter
+     card cut the whole Audit and Single sign-on cards (185 and 206 px under a 22 px top) at 375
+     (ACA-2330). */
   .en-mini {
     position: relative;
-    height: 188px;
+    height: 236px;
     margin: 1px 1px 0;
     overflow: hidden;
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
     background: var(--en-raised);
-  }
-  @media (min-width: 768px) {
-    .en-mini {
-      height: 236px;
-    }
   }
   /* a part of a screen at real size: the card's bottom edge cuts it straight (no radius, no shadow) */
   .en-crop {

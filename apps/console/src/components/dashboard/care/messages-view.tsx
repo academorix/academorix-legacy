@@ -7,6 +7,7 @@ import type {
 } from "@academorix/api";
 import {
   useEditMessage,
+  useFileUpload,
   useMessageContacts,
   useMessageInbox,
   useMe,
@@ -34,6 +35,7 @@ import {
   Flag,
   Lock,
   Megaphone,
+  Microphone,
   Paperclip,
   Person,
   Persons,
@@ -81,6 +83,7 @@ import {
 } from "./messages-model";
 import { Notice } from "@/components/platform";
 import { useLatest } from "@/lib/use-latest";
+import { canRecordVoice, VoiceRecorder } from "./voice-recorder";
 
 /*
  * /messages (M10) — the staff inbox. Threads with families and adult athletes; a guardian is
@@ -817,6 +820,10 @@ function Conversation({
   const [files, setFiles] = useState<FileRef[]>([]);
   const [attaching, setAttaching] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // MSG-6: a voice message recorded here is uploaded and sent at once; nothing stays in the browser.
+  const [recording, setRecording] = useState(false);
+  const [sendingVoice, setSendingVoice] = useState(false);
+  const voiceUpload = useFileUpload({ purpose: "message" });
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const endRef = useRef<HTMLLIElement | null>(null);
   // Typing is sent at most once per 2 s; the hook switches it off after 4 s of quiet.
@@ -882,6 +889,25 @@ function Conversation({
       typing.setTyping(false);
     } catch (e) {
       notify.danger(errorSentence(e));
+    }
+  };
+
+  const sendVoice = async (file: File, seconds: number) => {
+    setRecording(false);
+    setSendingVoice(true);
+    try {
+      const ref = await voiceUpload.upload(file, { durationSeconds: seconds });
+      await send.mutateAsync({
+        threadId: t.id,
+        body: "",
+        attachments: [ref],
+        ...(mode?.kind === "reply" ? { replyToMessageId: mode.m.id } : {}),
+      });
+      if (mode?.kind === "reply") setMode(null);
+    } catch (e) {
+      notify.danger(errorSentence(e));
+    } finally {
+      setSendingVoice(false);
     }
   };
 
@@ -1115,38 +1141,75 @@ function Conversation({
                 }
               }}
             />
-            <div className="flex items-center justify-between gap-2">
-              <Button
-                isIconOnly
-                aria-expanded={attaching}
-                aria-label={tr("console.care.care.messages.attachFile")}
-                isDisabled={mode?.kind === "edit"}
-                size="sm"
-                variant="secondary"
-                onPress={() => setAttaching((v) => !v)}
-              >
-                <Paperclip aria-hidden className="size-4" />
-              </Button>
-              <Button
-                isDisabled={
-                  (mode?.kind === "edit"
-                    ? isEmpty || edit.isPending || body === mode.m.body
-                    : !canSend({
-                        isEmpty,
-                        files: files.length,
-                        uploading,
-                        sending: send.isPending,
-                      })) || body.length > MAX_MESSAGE_LENGTH
-                }
-                variant="primary"
-                onPress={() => void submit()}
-              >
-                {mode?.kind === "edit"
-                  ? tr("console.care.care.messages.saveEdit")
-                  : tr("console.care.care.messages.send")}
-                <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-              </Button>
-            </div>
+            {recording ? (
+              <VoiceRecorder
+                onCancel={(reason) => {
+                  setRecording(false);
+                  if (reason) notify.danger(reason);
+                }}
+                onDone={(file, seconds) => void sendVoice(file, seconds)}
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Button
+                    isIconOnly
+                    aria-expanded={attaching}
+                    aria-label={tr("console.care.care.messages.attachFile")}
+                    isDisabled={mode?.kind === "edit"}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => setAttaching((v) => !v)}
+                  >
+                    <Paperclip aria-hidden className="size-4" />
+                  </Button>
+                  {canRecordVoice() ? (
+                    <Button
+                      isIconOnly
+                      aria-busy={sendingVoice}
+                      aria-label={
+                        sendingVoice
+                          ? tr("console.care.care.messages.voice.sending")
+                          : tr("console.care.care.messages.voice.record")
+                      }
+                      isDisabled={mode?.kind === "edit" || sendingVoice || send.isPending}
+                      size="sm"
+                      variant="secondary"
+                      onPress={() => setRecording(true)}
+                    >
+                      <Microphone
+                        aria-hidden
+                        className={clsx("size-4", sendingVoice && "animate-pulse")}
+                      />
+                    </Button>
+                  ) : null}
+                </div>
+                <Button
+                  isDisabled={
+                    (mode?.kind === "edit"
+                      ? isEmpty || edit.isPending || body === mode.m.body
+                      : !canSend({
+                          isEmpty,
+                          files: files.length,
+                          uploading,
+                          sending: send.isPending,
+                        })) || body.length > MAX_MESSAGE_LENGTH
+                  }
+                  variant="primary"
+                  onPress={() => void submit()}
+                >
+                  {mode?.kind === "edit"
+                    ? tr("console.care.care.messages.saveEdit")
+                    : tr("console.care.care.messages.send")}
+                  <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                </Button>
+              </div>
+            )}
+            {sendingVoice ? (
+              <p aria-live="polite" className="type-small text-muted">
+                {tr("console.care.care.messages.voice.sending")}
+              </p>
+            ) : null}
             <p className="type-small text-muted">
               {showNames
                 ? tr("console.care.care.messages.seesWhatYouWrite", {

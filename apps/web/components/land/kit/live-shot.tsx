@@ -64,10 +64,12 @@ export async function LiveShot({
   // The screen keeps its own direction (the console is left to right even on Arabic pages); the
   // box takes it too so the start corner of the box and the scale origin are the same corner.
   const origin = shot.dir === "rtl" ? "100% 0" : "0 0";
-  const box: CSSProperties = {
+  const box = {
     aspectRatio: `${shot.viewW} / ${shot.viewH}`,
     containerType: "inline-size",
-  };
+    // the design width, for the one frame scale (frame-content.css)
+    ["--ld-view-w" as string]: `${shot.viewW}px`,
+  } as CSSProperties;
   const screen: CSSProperties = {
     ...shot.rootStyle,
     width: `${shot.viewW}px`,

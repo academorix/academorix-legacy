@@ -73,6 +73,9 @@
 /* Generated: the design canvas's console rules for the live product frames (scripts/land-live.mjs). */
 @import "./land/live-shots.css";
 
+/* The kit's rules for what is inside a frame: surface ladder, feedback recipe, one frame scale. */
+@import "./land/frame-content.css";
+
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic
    detection skips it behind node_modules). */

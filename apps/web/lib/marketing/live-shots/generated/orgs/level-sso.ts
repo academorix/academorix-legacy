@@ -2,13 +2,13 @@
 import type { LiveShotData } from "../../index";
 
 const shot: LiveShotData = {
-  viewW: 320,
-  viewH: 208,
-  theme: "dark",
-  dir: "ltr",
-  lang: "en",
-  rootClass: "lvs1",
-  html: '<div style="display:contents!important"><div class="ld-page en-page" style="display:contents!important"><section class="en-band" style="display:contents!important"><div class="ld-wrap" style="display:contents!important"><div class="en-cards" style="display:contents!important"><article class="en-card" style="display:contents!important"><div class="en-mini" style="display:contents!important"><div class="en-crop lk-flush-b" style="width: 320px !important; inset-inline-start: 50px; margin: 0px !important; height: 208px !important; max-width: none !important; max-height: none !important; position: absolute !important; inset: 0px auto auto 0px !important;"><div class="en-sso"><span class="row g8"><span class="en-pubmark" style="width: 32px; height: 32px; font-size: 10px">NYSA</span><b class="small">Sign in to Oversight</b></span>\n<span class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M16 7l3 3M13.5 9.5l2 2"></path></svg>Continue with NYSA sign-in</span><span class="btn btn-ghost">Use a passkey</span><span class="cap muted">Roles come from the authority, one per office.</span></div></div></div></article></div></div></section></div></div>',
+  "viewW": 298,
+  "viewH": 212,
+  "theme": "dark",
+  "dir": "ltr",
+  "lang": "en",
+  "rootClass": "axb lvb3",
+  "html": "<div style=\"display:contents!important\"><div class=\"ld-page en-page\" style=\"display:contents!important\"><section class=\"en-band\" style=\"display:contents!important\"><div class=\"ld-wrap\" style=\"display:contents!important\"><div class=\"en-cards\" style=\"display:contents!important\"><article class=\"en-card\" style=\"display:contents!important\"><div class=\"en-mini\" style=\"display:contents!important\"><div class=\"en-crop lk-flush-b lk-flush-r\" style=\"width: 298px !important; inset-inline-start: 50px; height: 212px !important; overflow: visible !important; margin: 0px !important; max-width: none !important; max-height: none !important; position: absolute !important; inset: 0px auto auto 0px !important;\"><div class=\"en-sso\"><span class=\"row g8\"><span class=\"en-pubmark\" style=\"width: 40px; height: 40px; font-size: 12px; letter-spacing: 0\">NYSA</span><b class=\"small\">Sign in to Oversight</b></span>\n<span class=\"btn\"><svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"15\" r=\"4\"></circle><path d=\"M11 12l9-9M16 7l3 3M13.5 9.5l2 2\"></path></svg>Continue with NYSA sign-in</span><span class=\"btn btn-ghost\">Use a passkey</span><span class=\"cap muted\">Roles come from the authority, one per office.</span></div></div></div></article></div></div></section></div></div>"
 };
 
 export default shot;

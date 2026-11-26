@@ -2,13 +2,13 @@
 import type { LiveShotData } from "../../index";
 
 const shot: LiveShotData = {
-  viewW: 440,
-  viewH: 208,
-  theme: "dark",
-  dir: "ltr",
-  lang: "en",
-  rootClass: "lvs1",
-  html: '<div style="display:contents!important"><div class="ld-page en-page" style="display:contents!important"><section class="en-band" style="display:contents!important"><div class="ld-wrap" style="display:contents!important"><div class="en-cards" style="display:contents!important"><article class="en-card" style="display:contents!important"><div class="en-mini" style="display:contents!important"><div class="en-crop lk-flush-b" style="margin: 0px !important; width: 440px !important; height: 208px !important; max-width: none !important; max-height: none !important; position: absolute !important; inset: 0px auto auto 0px !important;"><div class="card-h"><span class="col" style="gap: 0"><b class="small">Pay profile updated</b><span class="cap muted">13 Nov 2026 · 09:12 · Mariam Saleh · Admin</span></span></div>\n<table class="en-mtbl"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>\n<tr><td>IBAN</td><td>AE07 •••• 3456</td><td>AE21 •••• 8810</td></tr>\n<tr><td>Salary</td><td><i class="en-mask" aria-label="Hidden"></i></td><td><i class="en-mask" aria-label="Hidden"></i></td></tr>\n<tr><td>Bank routing code</td><td><i class="en-mask" aria-label="Hidden"></i></td><td><i class="en-mask" aria-label="Hidden"></i></td></tr>\n</tbody></table></div></div></article></div></div></section></div></div>',
+  "viewW": 343,
+  "viewH": 212,
+  "theme": "dark",
+  "dir": "ltr",
+  "lang": "en",
+  "rootClass": "axb lvb3",
+  "html": "<div style=\"display:contents!important\"><div class=\"ld-page en-page\" style=\"display:contents!important\"><section class=\"en-band\" style=\"display:contents!important\"><div class=\"ld-wrap\" style=\"display:contents!important\"><div class=\"en-cards\" style=\"display:contents!important\"><article class=\"en-card\" style=\"display:contents!important\"><div class=\"en-mini\" style=\"display:contents!important\"><div class=\"en-crop lk-flush-b lk-flush-r\" style=\"width: 343px !important; height: 212px !important; overflow: visible !important; margin: 0px !important; max-width: none !important; max-height: none !important; position: absolute !important; inset: 0px auto auto 0px !important;\"><div class=\"card-h\"><span class=\"col\" style=\"gap: 0\"><b class=\"small\">Pay profile updated</b><span class=\"cap muted\">13 Nov 2026 · 09:12 · Mariam Saleh · Admin</span></span></div>\n<table class=\"en-mtbl\"><thead><tr><th>Field</th><th>Before</th><th>After</th></tr></thead><tbody>\n<tr><td>IBAN</td><td>AE07 •••• 3456</td><td>AE21 •••• 8810</td></tr>\n<tr><td>Salary</td><td><i class=\"en-mask\" aria-label=\"Hidden\"></i></td><td><i class=\"en-mask\" aria-label=\"Hidden\"></i></td></tr>\n<tr><td>Bank routing code</td><td><i class=\"en-mask\" aria-label=\"Hidden\"></i></td><td><i class=\"en-mask\" aria-label=\"Hidden\"></i></td></tr>\n</tbody></table></div></div></article></div></div></section></div></div>"
 };
 
 export default shot;

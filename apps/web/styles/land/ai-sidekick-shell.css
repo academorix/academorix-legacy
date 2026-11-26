@@ -53,14 +53,18 @@
   }
 
   /* ── the stage ────────────────────────────────────────────────────────────────────────────── */
-  /* One height from the first frame (ACA-2386): `--aisk-h` is the views' row, set per breakpoint
-     from the tallest finished demo (Vision with its three clips, numbers and the full conversation;
-     the family's phone): 600 px on desktop and tablet, 720 px on a phone. Every view sits in one
-     grid cell; the demos never size it (`contain: size`: they fill it and scroll inside), so no
-     phase, role or language changes it. The intro (always fully rendered, only faded) may only make
-     it taller, and does so from the first frame. */
+  /* One height from the first frame, filled to the bottom (ACA-2386). Every view (the intro and
+     the four demos, all rendered from the first frame) sits in one grid cell, and the cell is as
+     tall as its tallest view's natural height, never below `--aisk-h`. `--aisk-h` is that tallest
+     finished demo, measured: the family's phone at its own proportions, 576 px on desktop and
+     tablet (owner 540, coach 531, Vision 190 without its conversation) and 720 px on a phone (a
+     330 px phone at iPhone proportions; Vision 558). What grows as a demo plays (each
+     conversation) is size-contained and scrolls inside, so no phase, role or language changes the
+     height. Each demo fills the cell: its main area (the board, the plan, the video, the phone)
+     takes what is left and the conversation stretches beside it, so every demo ends on the
+     stage's padding. */
   .aisk-stage {
-    --aisk-h: 600px;
+    --aisk-h: 576px;
     --aisk-raise: var(--surface-secondary);
     --aisk-line: var(--separator);
     position: relative;
@@ -165,9 +169,8 @@
       transform var(--motion-sweep) var(--ease-burst),
       visibility 0s;
   }
-  /* a demo fills the cell and never sizes it: what it adds as it plays scrolls inside it */
+  /* a demo fills the cell; only its fixed parts size it (its conversation is size-contained) */
   .aisk-panel.aisk-panel {
-    contain: size;
     padding: 0;
   }
   .aisk-panel > * {
@@ -527,7 +530,7 @@
       margin-block-end: 28px;
     }
     .aisk-stage {
-      /* a phone: the Vision demo stacks its video, clips, numbers and conversation */
+      /* a phone: the family's 330 px phone; Vision stacks its video, clips, numbers and conversation */
       --aisk-h: 720px;
       padding: 10px;
       border-radius: 20px;

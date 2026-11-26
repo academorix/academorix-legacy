@@ -396,6 +396,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+  contain: size;
 }
 /* the lines keep their height: the log scrolls, it never squeezes a card */
 .aisc-log > * {

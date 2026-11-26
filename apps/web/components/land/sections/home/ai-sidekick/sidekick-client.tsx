@@ -18,11 +18,13 @@
  * Tabs are the library's (React Aria): arrow keys (mirrored in right to left), Home and End move
  * between them and select as they go.
  *
- * Size: the stage has one height from the first frame (ai-sidekick-shell.css, `--aisk-h` per
- * breakpoint). The bar and every view share one grid; the intro and the four demos are all rendered
- * in the same cell (the ones not shown are hidden and inert), the demos never size it (they fill it
- * and scroll inside), and the intro spans the bar's row too, so its role cards sit centred in the
- * whole stage. Nothing on the page moves between phases, roles or languages.
+ * Size: the stage has one height from the first frame (ai-sidekick-shell.css). The bar and every
+ * view share one grid; the intro and the four demos are all rendered in the same cell (the ones not
+ * shown are hidden and inert), so the cell is as tall as the tallest view's natural height (never
+ * below `--aisk-h`, the tallest finished demo per breakpoint). Each demo fills the cell to the
+ * stage's padding; only its conversation grows as it plays, and that is size-contained and scrolls
+ * inside. The intro spans the bar's row too, so its role cards sit centred in the whole stage.
+ * Nothing on the page moves between phases, roles or languages.
  */
 import { Button, Tabs } from "@heroui/react";
 import { ArrowRight, ArrowRotateLeft, ChevronsRight } from "@gravity-ui/icons";

@@ -38,6 +38,7 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 352px;
+    grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     /* the stage's cell (ai-sidekick-shell.css, --aisk-h): the video takes what the clips, the
        numbers and the panel leave, and none of them grows as the answer arrives */
@@ -615,6 +616,8 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+    contain: size;
   }
 
   /* The conversation scrolls; its lines keep their own height (the approval card clips its
@@ -950,6 +953,14 @@
   }
 
   /* ── the toast ─────────────────────────────────────────────────────────────────────────────── */
+  /* The live region lies over the demo, out of the grid: as a grid item it made a third, empty row
+   * whose share of the stage's height showed as a dark band under the demo. */
+  .aisv-toast-slot {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
   .aisv-toast {
     position: absolute;
     z-index: 10;

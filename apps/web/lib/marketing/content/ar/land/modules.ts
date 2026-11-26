@@ -187,6 +187,20 @@ export const STRINGS: Record<string, string> = {
   "Visitors with an escort": "زوار مع مرافق",
   "Badge numbers, who they are here to see, an escort where children are, and a flag for an overstay.":
     "أرقام البطاقات، ومن جاؤوا لمقابلته، ومرافق حيث يوجد أطفال، وتنبيه عند تجاوز المدة.",
+  "The At the desk list with four people: a guardian needing a pickup code, a trial family, a visitor needing a badge and a pickup with its code matched, each with its button":
+    "قائمة عند الاستقبال بأربعة أشخاص: وليّ أمر يحتاج رمز استلام، وعائلة تجربة، وزائر يحتاج بطاقة، واستلام طابق رمزه، ولكلٍّ زرّه",
+  "The visitor log with four visitors: badge, who they are here to see, escort, time in, status with an overstay flag, and the action for each":
+    "سجل الزوار بأربعة زوار: البطاقة، ومن جاؤوا لرؤيته، والمرافق، ووقت الدخول، والحالة مع تنبيه تجاوز المدة، والإجراء لكلٍّ منهم",
+  "The visitor log with four visitors: badge, escort and status with an overstay flag":
+    "سجل الزوار بأربعة زوار: البطاقة والمرافق والحالة مع تنبيه تجاوز المدة",
+  "The approvals inbox, oldest first, with refund, transfer, document, leave, extra session and coach clash requests, each with its priority and a Decide button":
+    "صندوق الموافقات، الأقدم أولاً، مع طلبات الاسترداد والتحويل والمستندات والإجازة والحصة الإضافية وتعارض المدرّب، ولكلٍّ أولويته وزر «قرِّر»",
+  "The first step of booking a guest family at the desk: the child's name, date of birth, guest until, three consents and the button to the session step":
+    "الخطوة الأولى في حجز عائلة زائرة عند الاستقبال: اسم الطفل وتاريخ الميلاد وتاريخ انتهاء الزيارة وثلاث موافقات وزر الانتقال إلى خطوة الحصة",
+  "Tap to Pay on iPhone, the desktop app with printing and the reception display, each with its status":
+    "Tap to Pay على iPhone وتطبيق سطح المكتب مع الطباعة وشاشة الاستقبال، ولكلٍّ حالته",
+  "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out":
+    "منتقي المدرّبين لحصة السبت 16:00: عمر حداد ومريم صالح مؤهَّلان اليوم، وسارة ناصر وحمدان ناصر لا يمكن إسنادهما، ونور كريم ليس مدرّباً، وسبب ظهور سارة باهتة",
   "The visitor log with badges, escorts and an overstay flag":
     "سجل الزوار مع البطاقات والمرافقين وتنبيه تجاوز المدة",
   "A check-in station that locks itself": "محطة تسجيل وصول تقفل نفسها",

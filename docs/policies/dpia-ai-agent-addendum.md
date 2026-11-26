@@ -27,6 +27,12 @@ UAE-based, and AI processing outside the UAE is a recorded exception to the owne
 - In the code: `inference_geo` is "us" (`services/platform/ai/inference-geo.ts`). Only the value
   "global" changes it. Bedrock is behind the operator flag `ai.provider.bedrock` (off). An academy
   stored as "bedrock" runs on the Claude API (`provider-policy.ts`).
+  **DRAFT amendment, 19 Nov 2026 (AI-D13), NOT SIGNED: awaiting the owner.** In code the flag
+  `ai.provider.bedrock` and the check of the AI notice version are removed. Bedrock is now usable only
+  while `bedrock` is on the Ops list `ai.provider.allowed` (default `anthropic` only), so the lines of
+  this section and of section 5 that name the flag read as that list from this amendment on. The
+  code no longer checks the notice wording: naming Bedrock in this addendum, the consent texts and the
+  notice, and adding it to the list, are the owner's step and stay in this paperwork.
 - The AI notice an owner accepts before turning AI on is version `2026-11-11.3` ("the Claude API in
   the United States"). The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) says the
   same.
@@ -42,6 +48,16 @@ included. This replaces the earlier "AI only for US-region academies" wording.
 **Owner confirmation, 2026-11-12, given directly to the launch session:** AI is on for every academy,
 UAE included; processing outside the UAE is the recorded exception; storage stays in the UAE; the
 defaults stay off until the owner signs.
+
+> **DRAFT amendment 18 Nov 2026 for the owner's reading, not signed.** The one AI feature that still
+> refused non-US academies in code is "Ask about this match" (row 12). The amendment applies the
+> exception of this section to it **behind its own switch**: a new operator flag
+> `ai.video.ask.outsideUs`, off in every environment, that an operator turns on per academy (or
+> globally) only after the owner's word and the consent wording in
+> `docs/policies/draft-video-ask-consent-wording-2026-11-17.md`. The video summaries
+> (`video.match-summary`, flag `ai.video.summaries`) have no region rule in code and were already
+> available to every academy under this section; the amendment leaves them as they are and asks the
+> owner whether they too should wait for the same switch (row 12, "Questions for the owner").
 
 The owner's rule is that all customer data stays in the UAE. **AI processing is a recorded exception
 to that rule**, made by the owner on 2026-11-12, on this basis: no UAE region offers a model the
@@ -139,22 +155,42 @@ row. Scale: Low, Medium, High.
 
 ### Row 12 (DRAFT, AI scope wave 2, 2026-11-13): "Ask about this match"
 
-Status: **draft for the owner.** Built behind `ai.video.ask`, off in development, staging and
-production. No academy can use it today: it is offered only to **US-region academies** (section 1a),
-and every academy is in the UAE region (`tenants.data_region` = `uae`).
+Status: **draft for the owner.** Built behind `ai.video.ask` (on in staging only, off in development
+and production). As first built it was offered only to **US-region academies**, so no academy could use
+it (every academy is in the UAE region, `tenants.data_region` = `uae`).
+
+> **DRAFT amendment 18 Nov 2026 for the owner's reading, not signed.** The tool is also offered to an
+> academy in any other registry region (`uae`, `ksa`, `bhr`) **only while the operator's exception
+> switch `ai.video.ask.outsideUs` is on for that academy**. The switch is off in every environment
+> and changes nothing else: the owner's exception of section 1a is what it applies (the model step
+> runs outside the UAE, in the United States where the engine pins `inference_geo`; the data stays
+> stored in the UAE; the tool reads event lists and numbers only, never a frame). Rows and text below
+> marked "amended" show the change; the rest of the row is as it was.
 
 | | |
 | --- | --- |
 | Capability and state | Built. A Sidekick read tool, `video_match_events`, for the chat agent (row 1): a coach asks about a match on screen ("when did we shoot?", "how many sprints did Omar make?") and the answer quotes the matching clips' time ranges (5 s either side of each event). |
-| Flag and default | `ai.video.ask`: off / off / off; academy override. Off: the tool is not offered, its read (`video-analysis` `POST /internal/video/match-events`) answers `not_found`, and `features.videoAsk` is false. |
-| Gates (all re-checked inside the tool before anything is read) | The flag; the academy's data region is `us` (`tenancy.academyDataRegion`, from the session; `uae`, any other registry region and an unknown region are refused); the platform/ai gate (`ai.availability`: the kill switch `ai.engine` and the academy's AI switch); the caller is not an athlete under 18 (C10); the read answers only the coach of the fixture's team (competition's answer, as the caller; anyone else, in this academy or another, gets `not_found`). |
+| Flag and default | `ai.video.ask`: off / on in staging / off; academy override. Off: the tool is not offered, its read (`video-analysis` `POST /internal/video/match-events`) answers `not_found`, and `features.videoAsk` is false. **Amended:** `ai.video.ask.outsideUs` (the exception switch): off / off / off; academy override, set by an operator only; read only for an academy outside the US, and only after `ai.video.ask` is on. |
+| Gates (all re-checked inside the tool before anything is read) | The flag; **amended:** the data-region rule (`tenancy.academyDataRegion`, from the session; one pure function, `agent/tools/video-region.function.ts`): `us` passes with the flag alone, any other registry region (`uae`, `ksa`, `bhr`) passes only with `ai.video.ask.outsideUs` on, and an unknown or unreadable region is refused whatever the switch says; the platform/ai gate (`ai.availability`: the kill switch `ai.engine` and the academy's AI switch); the caller is not an athlete under 18 (C10); the read answers only the coach of the fixture's team (competition's answer, as the caller; anyone else, in this academy or another, gets `not_found`). |
 | Whose data, and what is sent to the model | One analysed match of the coach's own team. From video-analysis' **event list and stats only**: event kind, time and clip range, side, a player label and the confidence; per-player numbers (distance, high-speed distance, top speed, sprints, passes, shots, and minutes / involvements when player stats are on) with their confidence. **Never a frame, an image, the video, a position history or a record id** (the match is a handle). Naming (C9): a player of ours is a first name only when the coach confirmed the track, the athlete still has a video analysis consent and their AI consent is a yes (for a child, the guardian's); otherwise "a player of ours", no number, no stats, and only counted. Only a named player has a shirt number or per-player numbers: an unconfirmed track is "a player of ours" and an opponent is "an opponent", with no shirt number and no stats (video-analysis returns neither for them; DPIA video §6). Their events keep only kind, time, side and confidence. No special-category data exists in the read. |
 | What it can write | Nothing. The tool only reads. |
 | What is stored, and for how long | Nothing new. The answer is a chat answer like row 1 (`ai_drafts`, 90 days; the thread with row 4 on). The tool result lives in the paused-question cache (15 minutes) like any tool result. |
-| Sub-processors | Anthropic (Claude API, `inference_geo` "us"). No video, frame or image reaches Anthropic or any other provider: video processing stays in me-central-1 on our own open models (`docs/policies/dpia-video-analysis.md`). |
-| Risks and mitigations | **(a)** A shirt number of an unconfirmed track points to a child without AI consent (the coach knows the roster). Mitigation: no shirt number and no stats leave video-analysis for any track that is not named (confirmed, video-consented, AI-allowed); opponents likewise. **(b)** The model invents a time or a number. Mitigation: the description says to quote the given ranges only; clip ranges are built on the server. **(c)** A UAE academy's data reaches the US. Mitigation: the region gate refuses before the read; tested with the real tenancy region. |
+| Sub-processors | Anthropic (Claude API, `inference_geo` "us"; **amended:** for an academy outside the US this is the section 1a exception, with the UAE copy of the data unchanged). No video, frame or image reaches Anthropic or any other provider: video processing stays in me-central-1 on our own open models (`docs/policies/dpia-video-analysis.md`). |
+| Risks and mitigations | **(a)** A shirt number of an unconfirmed track points to a child without AI consent (the coach knows the roster). Mitigation: no shirt number and no stats leave video-analysis for any track that is not named (confirmed, video-consented, AI-allowed); opponents likewise. **(b)** The model invents a time or a number. Mitigation: the description says to quote the given ranges only; clip ranges are built on the server. **(c)** A UAE academy's data reaches the US. **Amended:** this is now the recorded exception of section 1a, behind its own off switch. Mitigation: the region gate refuses before the read unless the switch is on for that academy and the rule above holds; an unknown region is refused; what is sent is the event list and numbers only, and a child is named only with the AI consent (and the video analysis consent) whose wording says so (`docs/policies/draft-video-ask-consent-wording-2026-11-17.md`); tested with the real tenancy region and a table of regions. |
 | Residual risk | Low |
-| Tests | `services/insights/assistant/video-ask.test.ts` (flag off, UAE region, gate off before the read, consent missing → no names, another academy or team → `not_found`); `agent/video-ask-facts.test.ts` (naming; no number or stats for an unconfirmed or opponent track even when measured; clip ranges, filters, caps, handle-only input); `video-ask.test.ts` also checks the read returns numbers and metrics for named tracks only. |
+| Tests | `services/insights/assistant/video-ask.test.ts` (flag off, UAE region with the exception switch off and on, unknown region refused, a US academy with the flag alone, gate off before the read, consent missing → no names, another academy or team → `not_found`); `agent/tools/video-region.function.test.ts` (the region table); `agent/video-ask-facts.test.ts` (naming; no number or stats for an unconfirmed or opponent track even when measured; clip ranges, filters, caps, handle-only input); `video-ask.test.ts` also checks the read returns numbers and metrics for named tracks only. |
+
+**Questions for the owner (DRAFT amendment 18 Nov 2026, not signed).**
+
+1. May an operator turn on `ai.video.ask.outsideUs` for academies outside the US (the section 1a
+   exception applied to this tool)? Recommended: yes, per academy, after the consent wording below.
+2. Consent wording: add one sentence to the existing "Academorix AI" text, with a new wording
+   version, or keep the texts as they are? Proposed text, the choice and what a new version does to
+   existing "yes" answers: `docs/policies/draft-video-ask-consent-wording-2026-11-17.md`.
+3. The video summaries (`video.match-summary`) have no region rule in code. Leave them under
+   section 1a alone (recommended: it is the rule for every other AI feature), or put them behind
+   the same switch too (a one-line change; it would turn them off for every UAE academy until the
+   switch is on).
 
 ## 4. Before each flag turns on in production
 
@@ -175,7 +211,7 @@ and every academy is in the UAE region (`tenants.data_region` = `uae`).
 | `stories.auto`, `ai.stories.captions` | The community service exists and runs its own photo-consent check on receipt (the contract fake simulates it). The consent text names story captions (see `ai-consent-texts.md` A10, DRAFT). |
 | `ai.studio.sessionDraft` | Nothing beyond the row 15 controls (built). |
 | `ai.operator.assist` | The owner accepts that a plain ticket can name a person (row 16 (a)); the roster of operators who may triage is reviewed. |
-| `ai.video.ask` (row 12) | The region rule exists for a real US region (a `us` value in `DATA_REGIONS` with its environment, decision 6.1) and the video DPIA is signed for the academy's matches. Until then no academy can use it. |
+| `ai.video.ask` (row 12) | The video DPIA is signed for the academy's matches. Then a US-region academy needs this flag alone. **Amended (DRAFT 18 Nov 2026):** an academy outside the US also needs the operator to turn on `ai.video.ask.outsideUs` for it, and that only after the owner's word on the amendment and the owner's decision on the consent wording (`docs/policies/draft-video-ask-consent-wording-2026-11-17.md`). |
 
 ## 5. Notice, public text, sub-processors and decisions
 
@@ -228,6 +264,10 @@ owner signs. Confirmed by the owner directly to the launch session on 2026-11-12
   analysis" consent per child.
 
 ## 7. Sign-off
+
+Counsel reviews this addendum, with its 18 Nov amendments and the 25 Nov US-inference addendum, in
+the AI sign pack (`docs/reviews/ai-sign-pack-2026-11-26/README.md`, parts A and B, ACA-1419) before
+the owner signs here.
 
 By signing, the owner extends the signed AI privacy assessment to the rows in section 3, on the
 conditions in section 4 and the decisions in section 5, and records the processing-location

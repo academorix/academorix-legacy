@@ -767,6 +767,10 @@
           "op": "get",
           "hooks": [{ "name": "useStaffAssignments", "nullable": true }]
         },
+        "tenancy.staffTransferInbox": {
+          "op": "get",
+          "hooks": [{ "name": "useStaffTransferInbox", "key": ["staffAssignments", "inbox"] }]
+        },
         "tenancy.assignStaff": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["admin"] }]

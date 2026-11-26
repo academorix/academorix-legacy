@@ -20,6 +20,7 @@
  * docs/plans/radius-and-field-unification.md.
  */
 
+import { contrastRatio, formatOklch, mixOklab, toOklch } from "./color";
 import type { ColorMode, TokenName } from "./tokens";
 
 /** Brand primitives (oklch of the brand kit's hex values). */
@@ -230,6 +231,49 @@ export const ROW_STATES = {
   dark: { hover: 9, selected: 24 },
 } as const satisfies Record<ColorMode, { hover: number; selected: number }>;
 
+/** Text on a selected row must still read at this ratio (body and muted text, WCAG AA). */
+const ROW_SELECTED_TEXT_MIN = 4.5;
+/** The smallest selected mix an academy's colour is reduced to; below it the tint stops reading. */
+export const ROW_SELECTED_FLOOR = 10;
+
+/**
+ * The per-academy selected-row mix (CN-1d, ruled by the lead on 19 Nov 2026). The baseline Volt
+ * keeps `ROW_STATES[mode].selected`; an academy's own accent can be far darker (a deep crimson at
+ * 28 percent left muted text at 3.60:1 on white), so the mix is reduced, one point at a time, to the
+ * largest share that keeps the foreground and muted text at 4.5:1 on the row, never below
+ * `ROW_SELECTED_FLOOR`. Takes the theme's own tokens for the mode (after the academy's tint).
+ */
+export function rowSelectedMix(
+  t: Readonly<Record<"accent" | "surface" | "foreground" | "muted", string>>,
+  mode: ColorMode,
+): number {
+  const accent = toOklch(t.accent);
+  const surface = toOklch(t.surface);
+  const fg = toOklch(t.foreground);
+  const muted = toOklch(t.muted);
+  for (let pct = ROW_STATES[mode].selected; pct > ROW_SELECTED_FLOOR; pct--) {
+    const row = mixOklab(accent, pct, surface, 100 - pct);
+    if (
+      contrastRatio(fg, row) >= ROW_SELECTED_TEXT_MIN &&
+      contrastRatio(muted, row) >= ROW_SELECTED_TEXT_MIN
+    )
+      return pct;
+  }
+  return ROW_SELECTED_FLOOR;
+}
+
+/** The selected-row colour for a theme's tokens, written (the web runtime sets it inline). */
+export function rowSelectedColour(
+  t: Readonly<Record<"accent" | "surface" | "foreground" | "muted", string>>,
+  mode: ColorMode,
+): string {
+  const pct = rowSelectedMix(t, mode);
+  return formatOklch(mixOklab(toOklch(t.accent), pct, toOklch(t.surface), 100 - pct));
+}
+
+/** Amber deepened to 0.64 lightness for the light settings accents: 3.40:1 on paper (ACA-957). */
+const SETTINGS_AMBER_LIGHT = "oklch(0.64 0.15 82)";
+
 /**
  * Colours of ours that are not part of a Theme Output, so an academy's colours never move them:
  * the product mark (the Academorix brand, never the academy's), the settings page accents and the
@@ -243,11 +287,15 @@ export const ROLE_COLOURS: Record<ColorMode, Record<string, string>> = {
     "certificate-silver": "#9aa4ad",
     "certificate-bronze": "#b87333",
     "certificate-navy": "#1f3a5f",
-    "settings-accent-account": P.volt,
+    // Settings accents mark a page hero (an edge or a glyph), a UI component: 3:1 on paper (WCAG
+    // 1.4.11). Volt is 1.21:1 and amber 1.71:1 there, so light takes volt-700 (5.70:1) for the
+    // account accent and amber at 0.64 lightness (3.40:1, hue and chroma held) for money and
+    // safety. Lead's ruling, 19 Nov 2026 (ACA-957, CN-1b). Dark keeps volt and amber.
+    "settings-accent-account": P["volt-700"],
     "settings-accent-people": P["volt-700"],
-    "settings-accent-money": P.amber,
+    "settings-accent-money": SETTINGS_AMBER_LIGHT,
     "settings-accent-communication": P.ink,
-    "settings-accent-safety": P.amber,
+    "settings-accent-safety": SETTINGS_AMBER_LIGHT,
     "settings-accent-data": P.graphite,
   },
   dark: {

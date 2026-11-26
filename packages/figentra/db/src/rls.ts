@@ -8,12 +8,25 @@
  *     Nothing keeps it on for a SUPERUSER / BYPASSRLS role — rls-role.ts confines the ORM's
  *     sessions to `app_rls` when the platform connects with one.
  *   - The policy reads `current_setting('app.tenant_id', true)`; unset ⇒ NULL ⇒ zero rows.
- *   - Backfills: a second, permissive policy keyed on `app.bypass_rls = 'on'`, which only a
- *     migration sets (`SET LOCAL app.bypass_rls = 'on'`). Application code never sets it, with two
- *     exceptions: `athletes_owing_facts_tenants()` (people migration 18) and
- *     `people_tenants_of_user()` (people migration 19, member erasure) set it transaction-local
- *     inside the function, return tenant ids only, and turn it off before they return. The second
- *     pins `SET search_path = public, pg_temp` on the function.
+ *   - Bypass: a second, permissive policy keyed on `app.bypass_rls = 'on'`. Migrations set it
+ *     for backfills (`SET LOCAL app.bypass_rls = 'on'`). Application code sets it too, in fixed
+ *     server code (no caller can turn it on), always transaction-local so it ends with the
+ *     transaction:
+ *       - system jobs and a few pre-tenant lookups call
+ *         `select set_config('app.bypass_rls', 'on', true)` inside `withGlobal` (no tenant set).
+ *         Most read tenant ids only, to fan out into per-tenant `withTenant` work (scheduled
+ *         sweeps such as medical `lifecycle.ts`, or resolving the academy of a short-link /
+ *         invite code before the rest runs under that academy's RLS); retention sweeps also
+ *         delete expired rows across tenants, and support's `withPrivileged` serves the
+ *         operator list and its sweep. Find them all with `grep -rn "app.bypass_rls" services`;
+ *         a new one needs the same shape (system caller, `withGlobal`, `true` = local) and a
+ *         header comment saying why.
+ *       - SQL functions `athletes_owing_facts_tenants()` (people migration 18) and
+ *         `people_tenants_of_user()` (people migration 19, member erasure) set it
+ *         transaction-local inside the function, return tenant ids only, and turn it off before
+ *         they return. The second pins `SET search_path = public, pg_temp` on the function.
+ *     The policy is what makes these work, so `noBypass` tables (append-only, like the audit
+ *     log) stay closed to all of them.
  *   - System rows (`systemRows: true`, BL 14.19): rows with `tenant_id NULL` that belong to no
  *     tenant (system workflow runs). A third policy admits them only when the transaction set
  *     `app.system_run = 'on'` (withSystem). It never admits a tenant's row, and a tenant

@@ -3,7 +3,7 @@
 import { ArrowRight, Bars, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
@@ -14,6 +14,7 @@ import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { More } from "../kit/base";
 import { Cta } from "../kit/cta";
+import { chosenLink } from "../util/menu-link";
 import { isActiveHref } from "../util/nav-utils";
 import { CurrencyPicker, LanguageSwitch } from "../util/preferences";
 import { useSiteCopy } from "../util/site-copy";
@@ -129,6 +130,24 @@ export function MobileMenu({
       else a.removeAttribute("aria-current");
     }
   }, [open, dialog, pathname]);
+  // Choosing any link in the menu closes it, also one to the page being read (a hash or the same
+  // path: no route change follows; ACA-2443). The Modal hands focus back to the menu button. The
+  // press is read in the capture phase (React Aria links, the actions, stop its propagation) and
+  // acted on once it is over: closing at once would take the link out of the page before it
+  // handles the press, and the browser would load the page in full.
+  useEffect(() => {
+    if (!open || !dialog) return;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const within = dialog.closest('[role="dialog"]') ?? dialog;
+    const onClick = (e: MouseEvent) => {
+      if (chosenLink(e, within)) later = setTimeout(() => setOpen(false));
+    };
+    document.addEventListener("click", onClick, true);
+    return () => {
+      clearTimeout(later);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, [open, dialog]);
 
   return (
     <>

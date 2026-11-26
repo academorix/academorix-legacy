@@ -58,6 +58,7 @@ export const assistantKeys = {
   allowances: ["assistant", "ai-credits", "allowances"] as const,
   operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
   operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
+  operatorProviders: ["assistant", "ai-operator", "providers"] as const,
   /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
   sidekick: ["assistant", "sidekick"] as const,
   hints: ["assistant", "hints"] as const,
@@ -147,6 +148,17 @@ export function useAiOperatorSpend(months = 3, enabled = true) {
     queryKey: assistantKeys.operatorSpend(months),
     queryFn: () => api.aiOperatorSpend({ months }),
     enabled,
+  });
+}
+
+/** Platform operators: the health line per AI provider (Ops > System health); each minute. */
+export function useAiProviderHealth(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorProviders,
+    queryFn: () => api.aiProviderHealth(),
+    enabled,
+    refetchInterval: 60_000,
   });
 }
 

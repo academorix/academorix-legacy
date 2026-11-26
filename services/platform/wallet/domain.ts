@@ -11,7 +11,13 @@ import { crc32 } from "node:zlib";
  */
 
 // Literal unions, not `(typeof X)[number]`: Encore's API parser reads these types.
-export type PassKind = "membership";
+export type PassKind = "membership" | "staff_id" | "loyalty";
+/**
+ * The passes a member holds for themself (FA-9a, ACA-1283): the staff ID a staff member shows at the
+ * gate, and the shop loyalty card a member shows at the till. The subject is the holder; no child.
+ */
+export type OwnPassKind = "staff_id" | "loyalty";
+export const isOwnPassKind = (v: string): v is OwnPassKind => v === "staff_id" || v === "loyalty";
 export type PassStatus = "active" | "revoked";
 
 export type Locale = "en" | "ar" | "ru";
@@ -25,25 +31,50 @@ export const TOKEN_SHAPE = /^awp1\.[A-Za-z0-9_-]{43}$/;
 export const hashToken = (token: string): string =>
   createHash("sha256").update(token).digest("hex");
 
-/** Pass-face labels; the pass shows the holder's locale (sport-agnostic wording). */
-const LABELS: Record<Locale, { description: string; member: string; academy: string }> = {
-  en: { description: "Membership pass", member: "Member", academy: "Academy" },
-  ar: { description: "بطاقة العضوية", member: "العضو", academy: "الأكاديمية" },
-  ru: { description: "Членская карта", member: "Участник", academy: "Академия" },
+/** Pass-face labels per kind; the pass shows the holder's locale (sport-agnostic wording). */
+interface KindLabels {
+  description: string;
+  member: string;
+  academy: string;
+}
+const LABELS: Record<PassKind, Record<Locale, KindLabels>> = {
+  membership: {
+    en: { description: "Membership pass", member: "Member", academy: "Academy" },
+    ar: { description: "بطاقة العضوية", member: "العضو", academy: "الأكاديمية" },
+    ru: { description: "Членская карта", member: "Участник", academy: "Академия" },
+  },
+  staff_id: {
+    en: { description: "Staff ID", member: "Staff member", academy: "Academy" },
+    ar: { description: "بطاقة الموظف", member: "الموظف", academy: "الأكاديمية" },
+    ru: { description: "Служебное удостоверение", member: "Сотрудник", academy: "Академия" },
+  },
+  loyalty: {
+    en: { description: "Shop loyalty card", member: "Member", academy: "Academy" },
+    ar: { description: "بطاقة ولاء المتجر", member: "العضو", academy: "الأكاديمية" },
+    ru: { description: "Карта лояльности магазина", member: "Участник", academy: "Академия" },
+  },
 };
 
-export const labelsFor = (locale: Locale) => LABELS[locale];
+export const labelsFor = (locale: Locale, kind: PassKind = "membership") => LABELS[kind][locale];
 
 /**
  * What the pass face names: the child's FIRST NAME ONLY (owner decision, 18 Nov: "pass first name only";
- * the app's words say so too). Never the family name, never a date of birth, never a photo.
+ * the app's words say so too). Never the family name, never a date of birth, never a photo. A record with
+ * no first name (blank or whitespace) falls back to the neutral "Member" label in the pass's locale, so the
+ * face never shows an empty primary field and never reaches for another name field (ACA-1877).
  */
-export function passMemberName(athlete: { firstName: string }): string {
-  return athlete.firstName.trim();
+export function passMemberName(
+  athlete: { firstName?: string | null },
+  locale: Locale = "en",
+): string {
+  const first = (athlete.firstName ?? "").trim();
+  return first || labelsFor(locale).member;
 }
 
 export interface PassFace {
   passId: string;
+  /** Which pass this is; membership when left out. */
+  kind?: PassKind;
   token: string;
   memberName: string;
   academyName: string;
@@ -55,7 +86,7 @@ export function applePassJson(
   face: PassFace,
   cfg: { passTypeIdentifier: string; teamIdentifier: string },
 ): Record<string, unknown> {
-  const l = labelsFor(face.locale);
+  const l = labelsFor(face.locale, face.kind);
   return {
     formatVersion: 1,
     passTypeIdentifier: cfg.passTypeIdentifier,
@@ -159,10 +190,28 @@ export const googleObjectSuffix = (passId: string): string =>
 
 export const GOOGLE_CLASS_SUFFIX = "academorix_membership";
 
+/** One Google Wallet class per kind; membership keeps its original class id. */
+export const googleClassSuffix = (kind: PassKind = "membership"): string =>
+  kind === "membership" ? GOOGLE_CLASS_SUFFIX : `academorix_${kind}`;
+
+/**
+ * The first name a pass names from a display name ("Sara Haddad" -> "Sara"): the holder's own passes
+ * (staff ID, loyalty) follow the membership pass's first-name-only rule; blank falls back to the label.
+ */
+export const firstNameOf = (displayName: string | null | undefined): string =>
+  (displayName ?? "").trim().split(/\s+/)[0] ?? "";
+
+/** The name a holder's own pass shows: their first name, or the kind's neutral label when blank. */
+export const ownPassMemberName = (
+  displayName: string | null | undefined,
+  locale: Locale,
+  kind: OwnPassKind,
+): string => firstNameOf(displayName) || labelsFor(locale, kind).member;
+
 /** The `savetopay` JWT claims' `payload`: one generic class + one generic object. */
 export function googleSavePayload(face: PassFace, issuerId: string): Record<string, unknown> {
-  const l = labelsFor(face.locale);
-  const classId = `${issuerId}.${GOOGLE_CLASS_SUFFIX}`;
+  const l = labelsFor(face.locale, face.kind);
+  const classId = `${issuerId}.${googleClassSuffix(face.kind)}`;
   const str = (value: string) => ({ defaultValue: { language: face.locale, value } });
   return {
     genericClasses: [{ id: classId }],

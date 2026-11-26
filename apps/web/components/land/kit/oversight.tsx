@@ -16,7 +16,7 @@
  * brand family's own files (./family), drawn on paper or night by the theme.
  */
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
 import { MoreLabel, Status } from "./base";

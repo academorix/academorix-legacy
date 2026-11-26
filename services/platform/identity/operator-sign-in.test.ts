@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -17,7 +17,8 @@ import { forgetOperatorSession } from "./operator-session";
 import {
   ENROL_START_PATHS,
   enrolmentDecision,
-  enrolmentUpgradeFactor,
+  FACTOR_BOUND_PATHS,
+  factorBoundDecision,
   operatorSignInPlugin,
   enrolmentDecisionFor,
   issueOperatorSignIn,
@@ -98,6 +99,78 @@ function totpNow(base32: string, at = Date.now()): string {
   const offset = mac[mac.length - 1]! & 0xf;
   const value = mac.readUInt32BE(offset) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, "0");
+}
+
+/** Just enough CBOR for a WebAuthn attestation object: ints, byte and text strings, maps. */
+type Cbor = number | string | Uint8Array | Map<Cbor, Cbor>;
+function cbor(v: Cbor): Buffer {
+  const head = (major: number, n: number) =>
+    n < 24
+      ? Buffer.from([(major << 5) | n])
+      : n < 256
+        ? Buffer.from([(major << 5) | 24, n])
+        : Buffer.from([(major << 5) | 25, n >> 8, n & 0xff]);
+  if (typeof v === "number") return v >= 0 ? head(0, v) : head(1, -1 - v);
+  if (typeof v === "string") {
+    const b = Buffer.from(v, "utf8");
+    return Buffer.concat([head(3, b.length), b]);
+  }
+  if (v instanceof Uint8Array) return Buffer.concat([head(2, v.length), Buffer.from(v)]);
+  return Buffer.concat([head(5, v.size), ...[...v].flatMap(([k, x]) => [cbor(k), cbor(x)])]);
+}
+
+/**
+ * A registration response from a software authenticator ("none" attestation, a fresh P-256 key,
+ * user present + verified): what a browser hands back after `navigator.credentials.create`.
+ */
+function softwareAttestation(challenge: string, rpId: string, origin: string) {
+  const { publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const jwk = publicKey.export({ format: "jwk" }) as { x: string; y: string };
+  const cose = cbor(
+    new Map<Cbor, Cbor>([
+      [1, 2],
+      [3, -7],
+      [-1, 1],
+      [-2, Buffer.from(jwk.x, "base64url")],
+      [-3, Buffer.from(jwk.y, "base64url")],
+    ]),
+  );
+  const credentialId = randomBytes(16);
+  const counter = Buffer.alloc(4);
+  const idLength = Buffer.alloc(2);
+  idLength.writeUInt16BE(credentialId.length);
+  const authData = Buffer.concat([
+    createHash("sha256").update(rpId).digest(),
+    Buffer.from([0x45]), // UP | UV | AT
+    counter,
+    Buffer.alloc(16), // AAGUID
+    idLength,
+    credentialId,
+    cose,
+  ]);
+  const attestationObject = cbor(
+    new Map<Cbor, Cbor>([
+      ["fmt", "none"],
+      ["attStmt", new Map()],
+      ["authData", authData],
+    ]),
+  );
+  const clientDataJSON = Buffer.from(
+    JSON.stringify({ type: "webauthn.create", challenge, origin, crossOrigin: false }),
+  );
+  const id = credentialId.toString("base64url");
+  return {
+    id,
+    rawId: id,
+    type: "public-key",
+    authenticatorAttachment: "platform",
+    clientExtensionResults: {},
+    response: {
+      clientDataJSON: clientDataJSON.toString("base64url"),
+      attestationObject: attestationObject.toString("base64url"),
+      transports: ["internal"],
+    },
+  };
 }
 
 describe("passwordless Ops sign-in", () => {
@@ -385,27 +458,157 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
   });
 
-  it("only a confirmed authenticator upgrades the session; a passkey registration never does (ACA-2432)", () => {
-    expect(enrolmentUpgradeFactor("/two-factor/verify-totp")).toBe("totp");
-    // A registration is an attestation of a NEW key, not a proof with one: the page asks for one
-    // assertion with it instead (/passkey/verify-authentication, stamped by the session hook).
-    expect(enrolmentUpgradeFactor("/passkey/verify-registration")).toBeNull();
-    expect(enrolmentUpgradeFactor("/passkey/generate-register-options")).toBeNull();
-    expect(enrolmentUpgradeFactor("/two-factor/enable")).toBeNull();
-    expect(enrolmentUpgradeFactor("/two-factor/verify-backup-code")).toBeNull();
-    expect(enrolmentUpgradeFactor(undefined)).toBeNull();
-    // The plugin's own after-hook matches exactly that: nothing on the passkey routes.
+  // --- ACA-2432: factor-bound routes and the upgrade after enrolment ----------------------------
+
+  it("factorBoundDecision: an existing factor is changed only by a session that proved one", () => {
+    expect(factorBoundDecision({ hasFactor: false, sessionFactor: null })).toBe("allow");
+    expect(factorBoundDecision({ hasFactor: true, sessionFactor: null })).toBe("factor_required");
+    expect(factorBoundDecision({ hasFactor: true, sessionFactor: "totp" })).toBe("allow");
+    expect(FACTOR_BOUND_PATHS).toEqual(
+      expect.arrayContaining([
+        "/two-factor/get-totp-uri",
+        "/two-factor/generate-backup-codes",
+        "/two-factor/view-backup-codes",
+        "/two-factor/disable",
+      ]),
+    );
+    // No after-hook of ours writes a session's second factor any more.
     const plugin = operatorSignInPlugin({
       opsOrigin: () => OPS,
       counter: signupAttempts,
       limits: false,
       clientIp: () => "unknown",
+    }) as { hooks: { after?: unknown[] } };
+    expect(plugin.hooks.after ?? []).toEqual([]);
+  });
+
+  describe("an account with no password and a factor (ACA-2432)", () => {
+    const factorOf = async (token: string) =>
+      (
+        await db.queryRow<{ f: string | null }>`
+        SELECT "secondFactor" AS f FROM session WHERE token = ${token}`
+      )?.f ?? null;
+    /** A plain session (an emailed code or link makes one like it): no second factor. */
+    const plainSession = async (uuid: string) => {
+      const s = await getAuth().$context.then((c) => c.internalAdapter.createSession(uuid));
+      return { token: s!.token, headers: new Headers({ authorization: `Bearer ${s!.token}` }) };
+    };
+
+    /** First-time passwordless enrolment, end to end: the session that turned it on counts it. */
+    async function enrolled(label: string, operator = false) {
+      const who = await account(label, "Pat Passwordless");
+      // An operator invited to the roster (seven days to enrol), like one added by email.
+      if (operator) await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
+      const first = await plainSession(who.uuid);
+      const enable = await call("enableTwoFactor", {}, first.headers);
+      expect(enable.status).toBe(200);
+      const { totpURI } = (await enable.json()) as { totpURI: string };
+      const secret = new URL(totpURI).searchParams.get("secret")!;
+      const verify = await call("verifyTOTP", { code: totpNow(secret) }, first.headers);
+      expect(verify.status).toBe(200);
+      // Turning it on replaced the session; the new one carries the factor (session hook).
+      const proved = tokenOf(verify)!;
+      expect(proved).not.toBe(first.token);
+      expect(await factorOf(proved)).toBe("totp");
+      const row = await db.queryRow<{ on: boolean }>`
+        SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+      expect(row?.on).toBe(true);
+      return { ...who, secret, proved };
+    }
+
+    it("first-time passwordless enrolment works end to end and counts for that session", async () => {
+      for (const [label, operator] of [
+        ["pwless1", false],
+        ["pwless1op", true],
+      ] as const) {
+        const who = await enrolled(label, operator);
+        expect(await factorOf(who.proved)).toBe("totp");
+      }
     });
-    const matches = (path: string) =>
-      plugin.hooks.after.some((h) => h.matcher({ path } as Parameters<typeof h.matcher>[0]));
-    expect(matches("/two-factor/verify-totp")).toBe(true);
-    expect(matches("/passkey/verify-registration")).toBe(false);
-    expect(matches("/passkey/verify-authentication")).toBe(false);
+
+    for (const operator of [false, true])
+      it(`a session that proved no factor is refused every factor-bound route (${operator ? "operator" : "member"})`, async () => {
+        const who = await enrolled(operator ? "pwless2op" : "pwless2", operator);
+        const plain = await plainSession(who.uuid);
+        for (const [route, body] of [
+          ["getTOTPURI", {}],
+          ["generateBackupCodes", {}],
+          ["disableTwoFactor", {}],
+          ["enableTwoFactor", {}],
+        ] as const) {
+          const r = await call(route, body, plain.headers);
+          expect(r.status, route).toBe(403);
+          // An operator's re-key meets the enrolment guard first; both refuse.
+          const code = await errorCode(r);
+          expect(
+            route === "enableTwoFactor" && operator
+              ? code === "OPERATOR_ENROLMENT_NOT_INVITED" || code === "SECOND_FACTOR_REQUIRED"
+              : code === "SECOND_FACTOR_REQUIRED",
+            `${route}: ${code}`,
+          ).toBe(true);
+        }
+        // `view-backup-codes` has no HTTP route in Better Auth 1.7 (server-only); it is listed anyway.
+        expect(FACTOR_BOUND_PATHS).toContain("/two-factor/view-backup-codes");
+        // Nothing changed: two-step is still on, and the session that proved it may read the secret.
+        const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+        expect((await call("getTOTPURI", {}, proved)).status).toBe(200);
+      });
+
+    it("an emailed-code session plus a code for an authenticator already on stays without a factor", async () => {
+      const who = await enrolled("pwless3op", true);
+      // The operator's own way in: the emailed code, from the tab that asked.
+      const b = browser();
+      const r = (await issue(who.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithCode", {
+        email: who.email,
+        code: r.code,
+        verifier: b.verifier,
+      });
+      const emailOnly = tokenOf(signedIn)!;
+      expect(await factorOf(emailOnly)).toBeNull();
+      const headers = new Headers({ authorization: `Bearer ${emailOnly}` });
+      const verify = await call("verifyTOTP", { code: totpNow(who.secret) }, headers);
+      expect(verify.status).toBeLessThan(500);
+      expect(await factorOf(emailOnly)).toBeNull();
+      // And it made no other session that counts for this request.
+      const fresh = tokenOf(verify);
+      const freshFactor = fresh && fresh !== emailOnly ? await factorOf(fresh) : null;
+      expect(freshFactor).toBeNull();
+      // That is what step-up is for (a destructive-action check), not this route.
+      forgetSupportCaches();
+      await forgetOperatorSession();
+      expect(
+        operatorFactorSatisfied(await resolveAuth({ authorization: `Bearer ${emailOnly}` })),
+      ).toBe(false);
+    });
+
+    it("a passkey registration leaves the session without a second factor", async () => {
+      const invited = await account("pkreg", "Ines Passkey");
+      await support.devAddOperator({ userId: invited.userId, capabilities: ["support"] });
+      const s = await plainSession(invited.uuid);
+      const options = await getAuth().api.generatePasskeyRegistrationOptions({
+        headers: s.headers,
+        returnHeaders: true,
+      });
+      const challengeCookie = options.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0]!)
+        .find((c) => c.includes("passkey"))!;
+      const { challenge, rp } = options.response as { challenge: string; rp: { id: string } };
+      const registered = (await getAuth().api.verifyPasskeyRegistration({
+        headers: new Headers({
+          authorization: s.headers.get("authorization")!,
+          cookie: challengeCookie,
+          origin: OPS,
+        }),
+        body: { response: softwareAttestation(challenge, rp.id, OPS) },
+      })) as { userId?: string };
+      expect(registered.userId).toBe(invited.uuid);
+      const n = await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM passkey WHERE "userId" = ${invited.uuid}`;
+      expect(n?.n).toBe(1);
+      expect(await factorOf(s.token)).toBeNull();
+    });
   });
 
   describe("a Bearer header names a session: the guard may read it, the stamp may not (verdict O1)", () => {

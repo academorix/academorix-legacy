@@ -1,4 +1,5 @@
 import type { PromotionKind, PromotionShownState, WebsitePromotion } from "@academorix/api";
+import { FitSegment } from "@/components/fit-segment";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useEndWebsitePromotion,
@@ -17,7 +18,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Dropdown, Label, Modal, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+import { Button, Dropdown, Label, Modal } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
@@ -506,27 +507,25 @@ function StateFilter({
       count: counts[s],
     })),
   ];
+  // Pro Segment (L21); with more than four states it is the Picker, the count in each option's text.
   return (
-    <ToggleButtonGroup
-      disallowEmptySelection
-      aria-label={w("filterByState")}
-      className="flex-wrap"
-      selectedKeys={[value]}
-      selectionMode="single"
-      size="sm"
-      onSelectionChange={(keys) => {
-        const [next] = [...keys] as (PromotionShownState | "all")[];
-        if (next !== undefined) onChange(next);
+    <FitSegment
+      ariaLabel={w("filterByState")}
+      options={items.map((i) => ({
+        id: i.id,
+        textValue: `${i.label} · ${i.count}`,
+        label: (
+          <>
+            {i.label}
+            <span className="ms-1.5 text-xs tabular-nums text-muted">{i.count}</span>
+          </>
+        ),
+      }))}
+      value={value}
+      onChange={(next) => {
+        if (next !== value) onChange(next);
       }}
-    >
-      {items.map((i, n) => (
-        <ToggleButton key={i.id} id={i.id}>
-          {n > 0 ? <ToggleButtonGroup.Separator /> : null}
-          {i.label}
-          <span className="ms-1.5 text-xs tabular-nums text-muted">{i.count}</span>
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    />
   );
 }
 

@@ -30034,5 +30034,12 @@
   "console.pricing.allowance.bad.carryoverMax": "Перенос в этом плане — не целое число от 0 и больше.",
   "console.pricing.allowance.graceHint": "Сколько дней участник с просроченной оплатой сохраняет свои занятия.",
   "error.code.finance_vendor_claims_need_expenses_view": "Выставить счёт поставщику может только тот, кто видит расходы.",
-  "console.pricing.allowance.firstFullCharge": "Участник, вступивший {date}, попадает в цикл, начавшийся {start}: первый период короче, но оплачивается полностью."
+  "console.pricing.allowance.firstFullCharge": "Участник, вступивший {date}, попадает в цикл, начавшийся {start}: первый период короче, но оплачивается полностью.",
+  "console.signup.academy.dpa": "Создавая академию, вы от её имени принимаете соглашение об обработке данных ({version}).",
+  "console.signup.academy.dpaLink": "Прочитать соглашение",
+  "ops.detail.dpa.label": "Соглашение об обработке данных",
+  "ops.detail.dpa.none": "Не записано",
+  "ops.detail.dpa.acceptedBy": "{name} принял(а) {at}",
+  "ops.detail.dpa.acceptedAt": "Принято {at}",
+  "ops.detail.dpa.preRecord": "Создана до того, как начали записывать принятие: без даты и имени"
 }

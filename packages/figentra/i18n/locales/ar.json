@@ -30034,5 +30034,12 @@
   "console.pricing.allowance.bad.sessionsPerCycle": "أدخل عدد الحصص في كل دورة (1 أو أكثر).",
   "console.pricing.terms.planWeek": "{sessions} حصة في الأسبوع",
   "console.pricing.allowance.extrasUnknown": "كما هو محدد في سياسات الحجز",
-  "console.pricing.allowance.graceDays": "أيام السماح عند عدم الدفع"
+  "console.pricing.allowance.graceDays": "أيام السماح عند عدم الدفع",
+  "console.signup.academy.dpa": "بإنشاء الأكاديمية فإنك توافق نيابةً عنها على اتفاقية معالجة البيانات ({version}).",
+  "console.signup.academy.dpaLink": "اقرأ الاتفاقية",
+  "ops.detail.dpa.label": "اتفاقية معالجة البيانات",
+  "ops.detail.dpa.none": "غير مسجّلة",
+  "ops.detail.dpa.acceptedBy": "قُبلت في {at} من قِبل {name}",
+  "ops.detail.dpa.acceptedAt": "قُبلت في {at}",
+  "ops.detail.dpa.preRecord": "أُنشئت قبل بدء تسجيل الموافقة: لا يوجد تاريخ ولا اسم"
 }

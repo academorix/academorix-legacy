@@ -1,8 +1,9 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { support, tenancy } from "~encore/clients";
+import { identity, support, tenancy } from "~encore/clients";
 
 import { idem, testSlug } from "../../lib/testing";
-import { leadStage } from "./operator-console";
+import { dpaOf, leadStage } from "./operator-console";
 import { supportWorld, type SupportWorld } from "./test-world";
 
 describe("leadStage", () => {
@@ -24,6 +25,41 @@ describe("leadStage", () => {
     expect(leadStage(t("active", "trialing", 0), null)).toBe("exploring");
     expect(leadStage(t("active", "trialing", 12), "canceled")).toBe("activated");
     expect(leadStage(t("active", "read_only"), null)).toBe("lapsed");
+  });
+});
+
+/* drafts-findings-5, finding 2: the DPA an academy accepted, as the Ops academy page shows it. */
+describe("dpaOf", () => {
+  it("none recorded is null; a pre-record academy has no time or name", async () => {
+    expect(await dpaOf(null)).toBeNull();
+    expect(
+      await dpaOf({ version: "v1.0 (pre-record)", acceptedAt: null, acceptedBy: null }),
+    ).toEqual({
+      version: "v1.0 (pre-record)",
+      preRecord: true,
+      acceptedAt: null,
+      acceptedByName: null,
+    });
+  });
+
+  it("names the member who accepted it (a name, never an address); a gone account has no name", async () => {
+    const u = await identity.createUser({
+      email: `${testSlug("dpa")}@example.test`,
+      name: "Layla Haddad",
+      password: null,
+      givenName: "Layla",
+      familyName: "Haddad",
+    });
+    const at = "2026-11-26T10:00:00.000Z";
+    expect(await dpaOf({ version: "v1.0", acceptedAt: at, acceptedBy: u.userId })).toEqual({
+      version: "v1.0",
+      preRecord: false,
+      acceptedAt: at,
+      acceptedByName: "Layla Haddad",
+    });
+    expect(
+      await dpaOf({ version: "v1.0", acceptedAt: at, acceptedBy: newPublicId("user") }),
+    ).toMatchObject({ acceptedAt: at, acceptedByName: null });
   });
 });
 
@@ -56,6 +92,8 @@ describe("ops console (operator-console.ts)", () => {
     expect(d.tenant).toMatchObject({ id: W.tenantId, status: "active" });
     expect(d.tenant.createdAt).toEqual(expect.any(String));
     for (const o of d.owners) expect(o.emailMasked).toMatch(/^.•••@/);
+    // The world's academy is provisioned by us, not signed up: no DPA acceptance is recorded.
+    expect(d.dpa).toBeNull();
     await expect(
       support.operatorTenant({ id: "ten_nope" }, { authData: W.operator }),
     ).rejects.toMatchObject({ code: "not_found" });

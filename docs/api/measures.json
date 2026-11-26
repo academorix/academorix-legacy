@@ -46,6 +46,11 @@
     "asNever": 3,
     "asUnknownAs": 2
    },
+   "apps/oversight-mobile": {
+    "asAny": 0,
+    "asNever": 0,
+    "asUnknownAs": 0
+   },
    "apps/sites": {
     "asAny": 0,
     "asNever": 0,

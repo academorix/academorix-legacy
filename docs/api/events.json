@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 263,
+  "subscriptions": 266,
   "cronJobs": 94,
-  "services": 45
+  "services": 46
  },
  "topics": [
   {
@@ -125,6 +125,11 @@
      "name": "tenancy-staff-photo-account-erased",
      "service": "tenancy",
      "source": "services/platform/tenancy/staff-photos.ts"
+    },
+    {
+     "name": "workforce-account-erased",
+     "service": "workforce",
+     "source": "services/academy/workforce/member-erasure.ts"
     }
    ]
   },
@@ -2325,6 +2330,11 @@
      "name": "video-skills-settings-cache",
      "service": "video-analysis",
      "source": "services/coaching/video-analysis/skills-settings.ts"
+    },
+    {
+     "name": "workforce-settings-cache",
+     "service": "workforce",
+     "source": "services/academy/workforce/settings-read.ts"
     }
    ]
   },
@@ -2759,6 +2769,11 @@
      "name": "webhooks-tenant-erasure",
      "service": "webhooks",
      "source": "services/platform/webhooks/erasure.ts"
+    },
+    {
+     "name": "workforce-tenant-erasure",
+     "service": "workforce",
+     "source": "services/academy/workforce/erasure.ts"
     }
    ]
   },

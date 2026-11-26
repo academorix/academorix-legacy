@@ -23980,6 +23980,8 @@
   "error.code.wallet_athlete_not_found": "لم يتم العثور على الرياضي.",
   "error.code.wallet_pass_id_invalid": "معرّف البطاقة غير صالح.",
   "error.code.wallet_pass_not_found": "لم يتم العثور على البطاقة.",
+  "error.code.wallet_kind_unsupported": "هذا النوع من البطاقات غير متاح.",
+  "error.code.wallet_staff_only": "بطاقة الموظف مخصّصة لأعضاء الطاقم فقط.",
   "console.settings.roles.custom.title": "أدوار مخصصة",
   "console.settings.roles.custom.helper": "أدوار تحددها لأكاديميتك من مجموعات الصلاحيات. لا تشمل أبدًا الوصول الطبي أو الحماية أو كشف سجل التدقيق أو الإشراف على الرسائل أو إدارة الوصول نفسها.",
   "console.settings.roles.custom.create": "إنشاء دور",

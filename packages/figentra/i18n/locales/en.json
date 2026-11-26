@@ -23980,6 +23980,8 @@
   "error.code.wallet_athlete_not_found": "That athlete was not found.",
   "error.code.wallet_pass_id_invalid": "That pass id is not valid.",
   "error.code.wallet_pass_not_found": "That pass was not found.",
+  "error.code.wallet_kind_unsupported": "That kind of pass is not available.",
+  "error.code.wallet_staff_only": "A staff ID is for staff members.",
   "console.settings.roles.custom.title": "Custom roles",
   "console.settings.roles.custom.helper": "Roles you define for your academy, built from permission groups. They never include medical, safeguarding, audit-reveal or message-oversight access, or managing access itself.",
   "console.settings.roles.custom.create": "Create role",

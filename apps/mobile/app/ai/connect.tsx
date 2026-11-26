@@ -10,6 +10,7 @@ import { AiMark } from "@/components/ui/ai-mark";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { isConnectorTokenAlreadyShown } from "@/lib/connector-errors";
 import { verticalScrollProps } from "@/lib/scroll";
 import { useToast } from "@/lib/toast";
 
@@ -35,6 +36,8 @@ export default function ConnectAssistantSheet() {
   const { toast } = useToast();
   const [picked, setPicked] = useState<ReadonlySet<AiConnectorScope>>(new Set(["billing.read"]));
   const [token, setToken] = useState<string | null>(null);
+  /** The same Allow was sent again: the grant exists and its token is shown only once (AI-D17). */
+  const [alreadyShown, setAlreadyShown] = useState(false);
   const c = consent.data;
   const name = c?.clientName ?? client;
 
@@ -48,6 +51,11 @@ export default function ConnectAssistantSheet() {
           setToken(r.token);
         },
         onError: (e) => {
+          if (isConnectorTokenAlreadyShown(e)) {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            setAlreadyShown(true);
+            return;
+          }
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
@@ -66,7 +74,27 @@ export default function ConnectAssistantSheet() {
         <Title>{c ? t(key("consentTitle"), { name }) : t(key("title"))}</Title>
       </View>
 
-      {token ? (
+      {alreadyShown ? (
+        <View className="gap-4">
+          <Eyebrow>{t(key("alreadyShownTitle"))}</Eyebrow>
+          <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
+            {t(key("alreadyShownBody"), { name })}
+          </Text>
+          <Button
+            accessibilityLabel={t(key("openApps"))}
+            onPress={() => router.replace("/ai/connected-apps")}
+          >
+            <Button.Label className="font-body-semibold">{t(key("openApps"))}</Button.Label>
+          </Button>
+          <Button
+            variant="secondary"
+            accessibilityLabel={t(key("done"))}
+            onPress={() => router.back()}
+          >
+            <Button.Label className="font-body-semibold">{t(key("done"))}</Button.Label>
+          </Button>
+        </View>
+      ) : token ? (
         <View className="gap-4">
           <Eyebrow>{t(key("tokenTitle"))}</Eyebrow>
           <Text className="font-body text-sm text-foreground">{t(key("tokenBody"), { name })}</Text>

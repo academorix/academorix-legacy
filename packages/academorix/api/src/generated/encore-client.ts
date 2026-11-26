@@ -21654,6 +21654,14 @@ export namespace marketing {
         canEdit: boolean
     }
 
+    export interface SiteShareImageWire {
+        /**
+         * The image's public https address (its EXIF-free 1024 px copy in the brand-assets bucket) for
+         * `seo.ogImage`. It answers once the virus scan and the copy are done, usually seconds.
+         */
+        url: string
+    }
+
     export interface TemplateInputWire {
         name: string
         channels: string[]
@@ -21764,6 +21772,7 @@ export namespace marketing {
             this.baseClient = baseClient
             this.applyReferralReward = this.applyReferralReward.bind(this)
             this.approveCampaign = this.approveCampaign.bind(this)
+            this.attachSiteShareImage = this.attachSiteShareImage.bind(this)
             this.audienceOptions = this.audienceOptions.bind(this)
             this.audiences = this.audiences.bind(this)
             this.automations = this.automations.bind(this)
@@ -21866,6 +21875,32 @@ export namespace marketing {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/campaigns/${encodeURIComponent(campaignId)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `POST /marketing/site/share-image` — the share image (ACA-712, SEO audit A5): the caller's own
+         * `site_share_image` upload is attached to the academy, which makes files publish its derived copy,
+         * and the address goes back for the editor to put in `seo.ogImage` (saved with the draft as any
+         * address, so the domain rule `https://` and the renderers stay as they were). Nothing changes for
+         * visitors until the site is published.
+         */
+        public async attachSiteShareImage(params: {
+    idempotencyKey: string
+    fileId: string
+}): Promise<SiteShareImageWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/site/share-image`, JSON.stringify(body), {headers})
+            return await resp.json() as SiteShareImageWire
         }
 
         /**

@@ -333,6 +333,7 @@ export const CONTRACT_METHODS = {
   athletePerformance: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/athletes/:athleteId/performance", encore: ["development.athletePerformance"], idempotent: false, resource: null, sensitive: false },
   athleteTimeline: { part: "CoreApi", service: "people", endpoint: "GET /people/athletes/:id/timeline", encore: ["people.athleteTimeline"], idempotent: false, resource: "athletes", sensitive: false },
   attachDocumentFile: { part: "DocumentsApi", service: "documents", endpoint: "POST /files/uploads → PUT signed URL → PUT /files/:id/complete → PUT /documents/:documentId/file", encore: ["files.requestUpload", "files.completeUpload", "documents.attachDocumentFile"], idempotent: true, resource: null, sensitive: false },
+  attachSiteShareImage: { part: "MarketingApi", service: "marketing", endpoint: "POST /marketing/site/share-image", encore: ["marketing.attachSiteShareImage"], idempotent: true, resource: null, sensitive: false },
   attachToSession: { part: "StudioApi", service: "studio", endpoint: "POST /studio/attach", encore: ["studio.attachToSession"], idempotent: true, resource: null, sensitive: false },
   attendance: { part: "CoreApi", service: "attendance", endpoint: "GET /attendance/:eventId", encore: ["attendance.attendance"], idempotent: false, resource: null, sensitive: false },
   attendanceAnalytics: { part: "ReportsApi", service: "reports", endpoint: "GET /reports/attendance", encore: ["reports.attendanceAnalytics"], idempotent: false, resource: null, sensitive: false },

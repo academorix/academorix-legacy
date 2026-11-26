@@ -209,6 +209,7 @@ export function createFixtureClient(
     athletePerformance: (...args) => run("athletePerformance", args),
     athleteTimeline: (...args) => run("athleteTimeline", args),
     attachDocumentFile: (...args) => run("attachDocumentFile", args),
+    attachSiteShareImage: (...args) => run("attachSiteShareImage", args),
     attachToSession: (...args) => run("attachToSession", args),
     attendance: (...args) => run("attendance", args),
     attendanceAnalytics: (...args) => run("attendanceAnalytics", args),

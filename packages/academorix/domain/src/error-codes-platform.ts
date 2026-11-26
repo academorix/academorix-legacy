@@ -808,4 +808,10 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_staff_photo_reason_needed",
   "tenancy_staff_photo_still_checking",
   "tenancy_staff_photo_used_elsewhere",
+  // an academy's own trial of an add-on (tenancy/add-on-trials.ts, P21)
+  "tenancy_add_on_included",
+  "tenancy_add_on_not_for_trial",
+  "tenancy_add_on_not_launched",
+  "tenancy_add_on_running",
+  "tenancy_add_on_trial_used",
 ] as const;

@@ -28987,5 +28987,7 @@
   "mobile.walletTicket.state.used": "Использован",
   "mobile.walletTicket.state.valid": "Действителен",
   "mobile.walletTicket.unavailable.body": "Ваша академия ещё не включила билеты. Бронирование сохранено.",
-  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны"
+  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны",
+  "setting.billing.addOns.trialDays": "Срок пробного периода дополнения",
+  "setting.billing.addOns.trialDays.description": "Сколько дней длится собственный пробный период академии для дополнения. Каждое дополнение можно попробовать один раз, дальше оно покупается. Стандарт — 14 дней."
 }

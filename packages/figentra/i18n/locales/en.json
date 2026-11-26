@@ -28987,5 +28987,7 @@
   "mobile.walletTicket.state.used": "Used",
   "mobile.walletTicket.state.valid": "Valid",
   "mobile.walletTicket.unavailable.body": "Your academy has not turned on tickets. Your booking is still saved.",
-  "mobile.walletTicket.unavailable.title": "Tickets are not available yet"
+  "mobile.walletTicket.unavailable.title": "Tickets are not available yet",
+  "setting.billing.addOns.trialDays": "Add-on trial length",
+  "setting.billing.addOns.trialDays.description": "How many days an academy's own trial of an add-on runs. Each academy can try each add-on once; after that it is bought. The standard is 14 days."
 }

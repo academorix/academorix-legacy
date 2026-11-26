@@ -1372,7 +1372,9 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 3. **Tables.** The header text is muted and small (11 px, tracked, upper case) on the SAME surface, with a
    hairline (`separator`) below it: no grey header band, no pill. Row dividers are hairlines. Hovered and
    selected rows are a TINT of the surface (the accent's soft tone mixed into it: `--surface-row-hover`,
-   `--surface-row-selected`), never grey.
+   `--surface-selected`), never grey. An academy's own accent uses a reduced selected mix: the largest share
+   (at most the baseline's 28 % light / 24 % dark, at least 10 %) that keeps body and muted text at 4.5:1 on
+   the row (CN-1d, `rowSelectedMix` in `@academorix/theming`; the run time writes it inline).
 4. **Floating.** Dialogs, popovers, toasts and menus are the same white surface plus ONE soft shadow
    (`--overlay-shadow`), never clipped.
 5. **Website frames.** No grey bezel. A product frame (browser, window) is the app's own window: a white surface

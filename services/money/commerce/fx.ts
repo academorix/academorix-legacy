@@ -240,9 +240,12 @@ export interface FrozenFx {
   source: string;
   fetchedAt: Date;
   amountMinor: number;
+  /** A payment's posting key (a payment's own row); absent on the invoice's and a refund's. */
+  subjectKey?: string;
 }
 
 const toFrozen = (r: {
+  subject_key?: string;
   to_currency: string;
   rate: string;
   source: string;
@@ -254,6 +257,7 @@ const toFrozen = (r: {
   source: r.source,
   fetchedAt: new Date(r.fetched_at),
   amountMinor: Number(r.reporting_amount_minor),
+  ...(r.subject_key ? { subjectKey: r.subject_key } : {}),
 });
 
 /**
@@ -267,6 +271,7 @@ export async function frozenFxOf(
   const rows = await em.execute<
     {
       subject: string;
+      subject_key: string;
       to_currency: string;
       rate: string;
       source: string;
@@ -274,7 +279,7 @@ export async function frozenFxOf(
       reporting_amount_minor: string;
     }[]
   >(
-    `SELECT subject, to_currency, rate::text AS rate, source, fetched_at,
+    `SELECT subject, subject_key, to_currency, rate::text AS rate, source, fetched_at,
             reporting_amount_minor::text AS reporting_amount_minor
        FROM fx_conversions
       WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid

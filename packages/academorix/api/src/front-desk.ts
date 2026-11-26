@@ -60,7 +60,10 @@ export interface DeskPickupOption {
 export interface ArrivalRow {
   athleteId: Id<"athlete">;
   name: string;
+  /** Sent only while the child's Photos consent stands; null otherwise. */
   photoUrl: string | null;
+  /** The child's Photos consent stands (row 7.8): the desk shows the photo only when true. */
+  photoConsent: boolean;
   state: ArrivalState;
   /** "station": the only arrival is a name search at the check-in station, not seen by staff. */
   source?: "desk" | "station";

@@ -271,6 +271,7 @@ export const OPS_ROUTES: HttpRoutes = {
           kind: i.kind,
           granted: i.granted,
           note: i.note ?? null,
+          shownTextVersion: i.shownTextVersion ?? null,
         }),
       ),
   },

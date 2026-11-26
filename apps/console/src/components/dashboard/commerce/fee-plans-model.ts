@@ -1,4 +1,4 @@
-import type { ConfirmSpec } from "../crud/types";
+import type { ConfirmSpec } from "../crud";
 
 /**
  * Fee plans are the one commerce list with a bulk action (ACA-1221): "Switch on or off" flips each

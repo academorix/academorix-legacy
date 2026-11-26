@@ -9,7 +9,7 @@ import { Button } from "@heroui/react";
 import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../datetime";
-import { describeError } from "../refine/http-error";
+import { describeError } from "../refine";
 import { ToneChip } from "../tone-chip";
 import { TabHeader } from "./profile-kit";
 

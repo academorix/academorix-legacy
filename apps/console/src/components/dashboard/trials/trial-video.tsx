@@ -40,7 +40,7 @@ import { useT } from "@/lib/i18n";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatNumber } from "../format";
-import { SelectField } from "../pickers/select-field";
+import { SelectField } from "../pickers";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
 

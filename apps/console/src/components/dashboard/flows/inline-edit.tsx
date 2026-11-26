@@ -4,9 +4,8 @@ import { useCan } from "@refinedev/core";
 import { useState, type ReactNode } from "react";
 
 import { useT } from "@/lib/i18n";
-import { Field, validateField } from "../crud/resource-form";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
-import { describeError } from "../refine/http-error";
+import { Field, type FieldValue, type FormField, type FormValues, validateField } from "../crud";
+import { describeError } from "../refine";
 
 /*
  * The `inline` tier: a one-field edit in a popover (rename, status toggle, tag) —

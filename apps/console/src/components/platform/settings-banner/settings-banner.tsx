@@ -2,7 +2,7 @@ import { CirclePause as Pause, Lock, Play } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useRef, useState, type ReactNode } from "react";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { useT } from "@/lib/i18n";
 
 import { clsx as cn } from "clsx";

@@ -59,7 +59,6 @@ import {
   RouteDrawer,
   RouteOverlayForm,
 } from "../drawer";
-import { ConfirmDialog } from "../crud/confirm-dialog";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
@@ -67,12 +66,13 @@ import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { DetailSkeleton, ErrorNote } from "../ui";
 import { PickSelect } from "../development/kit";
 import {
+  type BulkAction,
   bulkConfirm,
+  ConfirmDialog,
+  type ResourceColumn,
   ResourceTable,
   runBulk,
   useResource,
-  type BulkAction,
-  type ResourceColumn,
 } from "../crud";
 import { useT } from "@/lib/i18n";
 import { useAllOfLevel } from "@academorix/tenancy";

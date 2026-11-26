@@ -3,7 +3,7 @@ import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/
 import { BUSINESS_TYPES, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import type { FormField, FormValues } from "../crud/types";
+import type { FormField, FormValues } from "../crud";
 import { moduleOn } from "@/lib/config";
 import type { useT } from "@/lib/i18n";
 

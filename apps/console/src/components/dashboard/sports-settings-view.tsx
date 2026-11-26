@@ -26,7 +26,7 @@ import { useUpdate, type HttpError } from "@refinedev/core";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-import { useMediaQuery } from "./crud/use-media-query";
+import { useMediaQuery } from "./crud";
 
 import { CustomFieldsPanel } from "./custom-fields";
 import { GoalSettingsPanel } from "./development/goal-settings-panel";

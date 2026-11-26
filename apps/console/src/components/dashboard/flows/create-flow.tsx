@@ -8,9 +8,8 @@ import { useT } from "@/lib/i18n";
 import { clsx } from "clsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { Field, validateField } from "../crud/resource-form";
+import { Field, type FieldValue, type FormField, type FormValues, validateField } from "../crud";
 import { ScopeNames } from "../tenancy/scope-picker";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
 import {
   OverlayForm,
   ProgressTabs,
@@ -34,7 +33,7 @@ import { FormSkeleton } from "../ui";
 import { FieldHelp } from "../help/field-help";
 import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { fieldErrorsOf, mapFieldErrors } from "@/components/platform/errors";
-import { describeError } from "../refine/http-error";
+import { describeError } from "../refine";
 import {
   browserDraftStorage,
   draftOwner,

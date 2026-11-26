@@ -7,7 +7,7 @@ import {
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import type { FieldValue, FormField, FormValues } from "../crud";
 import { formatDate } from "../format";
 
 /*

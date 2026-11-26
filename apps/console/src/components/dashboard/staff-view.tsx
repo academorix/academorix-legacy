@@ -17,8 +17,12 @@ import { SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { notify } from "@/components/platform/notify";
 
 import { useAllowed } from "./athletes/use-allowed";
-import { AssignCoachSheet, type AssignCoachTarget } from "./bulk/assign-coach-sheet";
-import { BulkMessageSheet, type MessageTarget } from "./bulk/bulk-message-sheet";
+import {
+  AssignCoachSheet,
+  type AssignCoachTarget,
+  BulkMessageSheet,
+  type MessageTarget,
+} from "./bulk";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "./crud";
 import { useConsoleList, type StaffRecord } from "./refine";
 import { COACH_TITLES } from "./labels";

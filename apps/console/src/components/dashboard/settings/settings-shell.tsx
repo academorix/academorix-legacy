@@ -19,7 +19,7 @@ import { moduleOn } from "@/lib/config";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
-import { useMediaQuery } from "../crud/use-media-query";
+import { useMediaQuery } from "../crud";
 import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
 import { InitialsAvatar, FormSkeleton } from "../ui";

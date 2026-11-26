@@ -74,7 +74,7 @@ const AssistantPanel = lazy(() =>
 const VatBanner = lazy(() =>
   import("./settings/vat-status").then((m) => ({ default: m.VatBanner })),
 );
-import { useMediaQuery } from "./crud/use-media-query";
+import { useMediaQuery } from "./crud";
 import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";

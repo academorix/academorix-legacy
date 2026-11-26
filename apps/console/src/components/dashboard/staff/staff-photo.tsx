@@ -10,7 +10,7 @@ import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
 import { PHOTO_STATUS_LIFECYCLE, photoNeeded } from "@/lib/staff-photo";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { StaffAvatar } from "../staff-avatar";
 
 /** Users and access › Photos: the review queue (approve, reject, remove, add for someone). */

@@ -15,7 +15,7 @@ import { useI18n, useT } from "@/lib/i18n";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { LifecycleChip } from "@/components/platform/status";
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { feedState } from "../notifications/r183-model";
 import { useFeeds, useScheduleCommand, useSync } from "./data";
 import { SubscribeDrawer } from "./subscribe-drawer";

@@ -30,16 +30,16 @@ import { CaseEvidence } from "./case-evidence";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import {
+  type BulkAction,
+  Field,
+  type ResourceColumn,
   ResourcePageHeader,
   ResourceTable,
   runBulk,
   useResource,
-  type BulkAction,
-  type ResourceColumn,
 } from "../crud";
 import { EnumCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
-import { Field } from "../crud/resource-form";
 import {
   DrawerFacts,
   DrawerSection,

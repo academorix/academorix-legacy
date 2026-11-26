@@ -19,7 +19,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { downloadCsv, toCsv } from "../crud/csv";
+import { downloadCsv, toCsv } from "../crud";
 import { RowsSkeleton } from "../ui";
 import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
 import { SettingsErrorNote, SettingsRow, SettingsRows } from "./kit";

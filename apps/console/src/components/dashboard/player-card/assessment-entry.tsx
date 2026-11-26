@@ -16,7 +16,7 @@ import { Button, Input, Label, NumberField, Switch, TextField } from "@heroui/re
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker } from "react-router";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { useDiscardSpec, useOptionalOverlayLayer } from "../drawer";
 import { notify } from "@/components/platform/notify";
 import { PlayerCardPreview } from "./player-card-preview";

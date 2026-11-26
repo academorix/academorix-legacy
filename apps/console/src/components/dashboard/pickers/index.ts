@@ -29,3 +29,4 @@ export {
   type ScopeMultiComboboxProps,
 } from "./scope-combobox";
 export { ALL, groupOptions, matchesQuery, type PickerOption } from "./types";
+export { scopeSwitcherRows } from "./scope-rows";

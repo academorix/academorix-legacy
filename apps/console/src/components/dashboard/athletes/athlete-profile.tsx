@@ -55,7 +55,7 @@ import { useAssistantContext } from "../assistant";
 import { athleteEditPatch } from "./edit-patch";
 
 import { KpiStrip, MetricKpi } from "../analytics";
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { BandChip, Sparkline, TrendMark } from "../development/kit";
 import {
   DrawerFacts,

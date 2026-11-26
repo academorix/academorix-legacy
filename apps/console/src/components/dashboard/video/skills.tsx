@@ -32,11 +32,9 @@ import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
-import type { ConfirmSpec } from "../crud/types";
+import { ConfirmDialog, type ConfirmSpec } from "../crud";
 import { formatDate, formatNumber } from "../format";
-import { EnumCombobox } from "../pickers/enum-combobox";
-import { TeamCombobox } from "../pickers/team-combobox";
+import { EnumCombobox, TeamCombobox } from "../pickers";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 
 /*

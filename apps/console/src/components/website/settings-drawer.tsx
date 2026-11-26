@@ -11,7 +11,7 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { notify } from "@/components/platform";

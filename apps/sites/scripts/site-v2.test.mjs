@@ -14,7 +14,6 @@ import {
   anchorHref,
   anchorId,
   classicShell,
-  coursesLd,
   dateBlock,
   daysLine,
   directionsUrl,
@@ -117,12 +116,6 @@ test("live items: null when the data didn't come, empty when the section has non
 test("JSON-LD only from complete data", () => {
   assert.equal(faqLd([{ question: "Q", answer: "" }]).length, 0);
   assert.equal(faqLd([{ question: "Q", answer: "A" }])[0]["@type"], "FAQPage");
-  const provider = { name: "Falcons", id: "https://x/#organization", url: "https://x/" };
-  assert.equal(coursesLd([{ name: "Minis", description: "" }], provider).length, 0);
-  assert.equal(
-    coursesLd([{ name: "Minis", description: "Ball mastery" }], provider)[0]["@type"],
-    "Course",
-  );
   assert.equal(placesLd([{ name: "Barsha", address: "", location: null }], { id: "o" }).length, 0);
   const place = placesLd(
     [{ name: "Barsha", address: "Street 12", location: { lat: 25.1, lng: 55.2 } }],

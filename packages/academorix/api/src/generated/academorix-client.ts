@@ -413,6 +413,7 @@ export const CONTRACT_METHODS = {
   coachNotes: { part: "CoachNotesApi", service: "development", endpoint: "GET /development/notes", encore: ["development.coachNotes"], idempotent: false, resource: "coachNotes", sensitive: false },
   coachToday: { part: "CoreApi", service: "scheduling", endpoint: "GET /events?view=coach (+ registers)", encore: ["scheduling.events"], idempotent: false, resource: null, sensitive: false },
   commerceSettings: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/settings", encore: ["commerce.commerceSettings"], idempotent: false, resource: null, sensitive: false },
+  communityAlbum: { part: "CommunityApi", service: "community", endpoint: "GET /community/album", encore: ["community.communityAlbum"], idempotent: false, resource: null, sensitive: false },
   communityBlocks: { part: "CommunityApi", service: "community", endpoint: "GET /community/blocks", encore: ["community.communityBlocks"], idempotent: false, resource: null, sensitive: false },
   communityComments: { part: "CommunityApi", service: "community", endpoint: "GET /community/comments/:targetType/:targetId", encore: ["community.communityComments"], idempotent: false, resource: null, sensitive: false },
   communityExternalCheck: { part: "CommunityApi", service: "community", endpoint: "GET /community/posts/:postId/external", encore: ["community.communityExternalCheck"], idempotent: false, resource: null, sensitive: false },

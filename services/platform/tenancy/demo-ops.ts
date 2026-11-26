@@ -38,6 +38,7 @@ import type {
   DemoSeedRunRecord,
 } from "./demo-run-types";
 import { demoRunResult, demoStepNames, runDemoStep } from "./demo-run";
+import { runTesters, type TestersResult } from "./demo-testers";
 import { demoSeedRequested, type DemoSeedRequestedV1 } from "./events";
 import {
   findReviewTenant,
@@ -97,7 +98,7 @@ export function seedKeyMatches(
 }
 
 /** What a call asks for: a run of `mode`, or a run's status. */
-export type OpsAction = DemoRunMode | "status";
+export type OpsAction = DemoRunMode | "status" | "testers";
 
 /**
  * Whether `action` may run in `env` at all: the demo world's seed / reset never in production;
@@ -106,6 +107,7 @@ export type OpsAction = DemoRunMode | "status";
 export function opsAllowed(env: SeedEnvironment, action: OpsAction): boolean {
   if (action === "reset") return resetAllowed(env);
   if (action === "review" || action === "status") return reviewSeedAllowed(env);
+  // seed and testers: wherever the demo world may live (never production, never plain staging).
   return seedAllowed(env, "demo");
 }
 
@@ -236,6 +238,19 @@ interface OpsSeedDemoRequest extends OpsSeedRequest {
    * Store review academy only — the one mode production accepts.
    */
   mode?: string;
+  /**
+   * With mode `testers` (ACA-2016, demo-testers.ts): role -> email of real people to invite to the
+   * demo academy (admin, front_desk, coach). Never logged, stored or returned.
+   */
+  testers?: Record<string, string>;
+  /** With mode `testers`: revoke the pending invites for these addresses instead of sending. */
+  remove?: boolean;
+}
+
+/** The answer: a queued run, or, for `testers`, the counts (no run, no address). */
+export interface OpsSeedAnswer extends Omit<DemoRunQueued, "mode"> {
+  mode: DemoRunMode | "testers";
+  testers?: TestersResult;
 }
 
 interface OpsResetRequest extends OpsSeedRequest {
@@ -246,7 +261,21 @@ interface OpsResetRequest extends OpsSeedRequest {
 export const seedDemo = api(
   // Public on purpose (see the header): policy, rate limit and X-Seed-Key guard it.
   { expose: true, auth: false, method: "POST", path: "/ops/seed-demo", sensitive: true },
-  async (req: OpsSeedDemoRequest): Promise<DemoRunQueued> => {
+  async (req: OpsSeedDemoRequest): Promise<OpsSeedAnswer> => {
+    if (req.mode === "testers") {
+      await admit("testers", req.seedKey);
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, actor: "-", op: "ops-seed-testers", key: req.idempotencyKey },
+        async (): Promise<OpsSeedAnswer> => ({
+          runId: "testers",
+          mode: "testers",
+          status: "succeeded",
+          statusPath: "",
+          testers: await runTesters(req.testers, req.remove === true),
+        }),
+      );
+    }
     const mode = seedModeOf(req.mode);
     // An unknown mode is checked as `seed`: production answers not_found before saying more.
     await admit(mode ?? "seed", req.seedKey);

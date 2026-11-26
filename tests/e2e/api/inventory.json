@@ -276429,7 +276429,7 @@
      "republished"
     ]
    },
-   "source": "services/platform/tenancy/demo-ops.ts:466"
+   "source": "services/platform/tenancy/demo-ops.ts:495"
   },
   {
    "service": "tenancy",
@@ -278429,7 +278429,7 @@
      "run"
     ]
    },
-   "source": "services/platform/tenancy/demo-ops.ts:490"
+   "source": "services/platform/tenancy/demo-ops.ts:519"
   },
   {
    "service": "tenancy",
@@ -281844,7 +281844,7 @@
     ],
     "name": "DemoRunQueued"
    },
-   "source": "services/platform/tenancy/demo-ops.ts:268"
+   "source": "services/platform/tenancy/demo-ops.ts:297"
   },
   {
    "service": "tenancy",
@@ -282114,7 +282114,7 @@
     ],
     "name": "DemoSeedRunRecord"
    },
-   "source": "services/platform/tenancy/demo-ops.ts:296"
+   "source": "services/platform/tenancy/demo-ops.ts:325"
   },
   {
    "service": "tenancy",
@@ -282142,6 +282142,27 @@
      }
     },
     {
+     "name": "testers",
+     "wireName": "testers",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "additionalProperties": {
+       "type": "string"
+      }
+     }
+    },
+    {
+     "name": "remove",
+     "wireName": "remove",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
+    },
+    {
      "name": "seedKey",
      "wireName": "X-Seed-Key",
      "in": "header",
@@ -282163,16 +282184,37 @@
    "response": {
     "type": "object",
     "properties": {
-     "runId": {
-      "type": "string"
-     },
      "mode": {
       "type": "string",
       "enum": [
        "reset",
        "review",
-       "seed"
+       "seed",
+       "testers"
       ]
+     },
+     "testers": {
+      "type": "object",
+      "properties": {
+       "invited": {
+        "type": "number"
+       },
+       "skipped": {
+        "type": "number"
+       },
+       "removed": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "invited",
+       "skipped",
+       "removed"
+      ],
+      "name": "TestersResult"
+     },
+     "runId": {
+      "type": "string"
      },
      "status": {
       "type": "string",
@@ -282188,14 +282230,14 @@
      }
     },
     "required": [
-     "runId",
      "mode",
+     "runId",
      "status",
      "statusPath"
     ],
-    "name": "DemoRunQueued"
+    "name": "OpsSeedAnswer"
    },
-   "source": "services/platform/tenancy/demo-ops.ts:246"
+   "source": "services/platform/tenancy/demo-ops.ts:261"
   },
   {
    "service": "tenancy",

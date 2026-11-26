@@ -77832,12 +77832,12 @@
    },
    "input": {
     "type": "OpsSeedDemoRequest",
-    "fields": 3,
-    "hash": "82612d9a7866"
+    "fields": 5,
+    "hash": "16a7269cf313"
    },
    "output": {
-    "type": "DemoRunQueued",
-    "hash": "728778b07fea"
+    "type": "OpsSeedAnswer",
+    "hash": "423dea3fa889"
    },
    "source": "services/platform/tenancy/demo-ops.ts"
   },

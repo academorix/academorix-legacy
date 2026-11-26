@@ -36,7 +36,7 @@ describe("purgeAll in production", () => {
 
   it("is allowed where the demo world may live", () => {
     expect(() =>
-      assertResetAllowed({ name: "staging", type: "production", cloud: "aws" }),
+      assertResetAllowed({ name: "staging-gcp", type: "production", cloud: "gcp" }),
     ).not.toThrow();
     expect(() =>
       assertResetAllowed({ name: "pr-3", type: "ephemeral", cloud: "encore" }),

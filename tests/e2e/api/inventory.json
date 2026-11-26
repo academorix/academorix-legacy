@@ -231370,7 +231370,7 @@
      "result"
     ]
    },
-   "source": "services/care/safety/emergency-heartbeat.ts:51"
+   "source": "services/care/safety/emergency-heartbeat.ts:59"
   },
   {
    "service": "safety",

@@ -13,7 +13,8 @@
  * Prices, allowances, the trial, the sport and language counts come from code, never typed.
  * Shots are captured from the v43 boards (`scripts/land-shot.mjs`) into `public/shots/home/`.
  */
-import { ACADEMY_PLAN_IDS, REGISTRY_SPORTS, TRIAL_DAYS } from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, TRIAL_DAYS } from "../../../plan-facts";
+import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import { LOCALES } from "../../../../i18n/locale";
 import { price } from "../../../prices/tokens";
@@ -23,7 +24,6 @@ import type {
   HomeAppsSection,
   HomeDaySection,
   HomeFactsSection,
-  HomeFeatureSection,
   HomeHeroSection,
   HomeLanguagesSection,
   HomeSportCardsSection,
@@ -1286,6 +1286,8 @@ const SECTIONS: Section[] = [
   LANGUAGES,
   APPS,
   WEBSITES,
+  // Academorix AI for each role (ACA-2386): its words are the section's own copy, in code
+  { _type: "homeAiSidekick", _key: "ai-sidekick", anchor: "ai-sidekick" },
   PRICING,
   {
     _type: "faq",
@@ -1305,7 +1307,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: "How is children's data protected?",
-        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
+        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
       },
       {
         q: "Can we move over from spreadsheets?",

@@ -1,27 +1,29 @@
 "use client";
 
 import { ArrowLeft, ArrowRight } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { HomeThreadSection } from "@/lib/marketing/content";
 
-/** The runner moves to the next stop every 4 s (PAGE-TYPES 13). */
+import { useDemoInView, useLoop } from "../../kit/in-view";
+
+/** The runner moves to the next stop every 4 s (PAGE-TYPES 13); the first move comes 1.2 s after it starts. */
 const STEP_MS = 4000;
 
 const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
-/** A small ghost button of the thread's note (every state spelled out). */
-const GHOST =
-  "inline-flex h-8 items-center gap-1.5 rounded-(--radius) border border-separator bg-transparent px-3 text-[14px] font-medium text-foreground transition-[background-color,border-color] duration-150 hover:bg-surface-secondary active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100";
-
 /**
- * The day thread's player. One pass: the line draws when it comes into view, the runner fills it to
- * the next stop every 4 s (the stop's square turns lime and its sentence changes), then it rests on
- * the first stop. It waits while the pointer or focus is inside, the section is off screen or the tab
- * is hidden, and it stops for good when the visitor presses a stop, Previous or Next. Under reduced
- * motion it never plays and shows the first stop. The sentence sits in an `aria-live` region.
+ * The day thread's player, a looped product demo on the kit's in-view rule (`useDemoInView`, ui.md
+ * 5g.11 "In view", ACA-2385): the line draws when the thread comes into view, the runner moves to
+ * the next stop 1.2 s later and then every 4 s (the stop's square turns lime and its sentence
+ * changes), and after the last stop it starts again at the first. It waits while the pointer or
+ * focus is inside, the thread is off screen or the tab is hidden; coming back into view starts the
+ * round again at the first stop. It stops for good when the visitor presses a stop, Previous or
+ * Next. Under reduced motion it never moves and shows the first stop with the line drawn. The
+ * sentence sits in an `aria-live` region.
  */
 export function ThreadPlayer({
   stops,
@@ -34,67 +36,36 @@ export function ThreadPlayer({
 }) {
   const last = stops.length - 1;
   const [open, setOpen] = useState(0);
-  const [auto, setAuto] = useState(false);
-  const [seen, setSeen] = useState(false);
-  const [onScreen, setOnScreen] = useState(false);
-  const [held, setHeld] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  /** False once the visitor chose a stop: the runner then never moves by itself again. */
+  const [auto, setAuto] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const started = useRef(false);
+  const demo = useDemoInView(box);
+  const { entered, reduced, round } = demo;
+  // A new round (the thread came back into view) starts again at the first stop.
+  const [roundShown, setRoundShown] = useState(round);
+  if (round !== roundShown) {
+    setRoundShown(round);
+    if (auto) setOpen(0);
+  }
+  const playing = auto && !reduced && last > 0;
 
-  useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const el = box.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        const on = Boolean(e?.isIntersecting && e.intersectionRatio >= 0.35);
-        setOnScreen(on);
-        if (on && !started.current) {
-          started.current = true;
-          setSeen(true);
-          if (!reduced) setAuto(true);
-        }
-      },
-      { threshold: [0, 0.35, 0.6] },
-    );
-    io.observe(el);
-    const vis = () => setHidden(document.hidden);
-    document.addEventListener("visibilitychange", vis);
-    return () => {
-      io.disconnect();
-      document.removeEventListener("visibilitychange", vis);
-    };
-  }, []);
-
-  // The pass: 0 → last, one stop per step, then rest on the first stop.
-  useEffect(() => {
-    if (!auto || held || hidden || !onScreen || !seen) return;
-    const t = window.setTimeout(
-      () => {
-        if (open >= last) {
-          setAuto(false);
-          setOpen(0);
-        } else setOpen(open + 1);
-      },
-      // the line's own drawing (0.9 s) is part of the first step
-      open === 0 ? STEP_MS + 900 : STEP_MS,
-    );
-    return () => window.clearTimeout(t);
-  }, [auto, held, hidden, onScreen, seen, open, last]);
+  useLoop(demo, {
+    every: STEP_MS,
+    steps: playing ? undefined : 0,
+    onStep: () => setOpen((o) => (o >= last ? 0 : o + 1)),
+  });
 
   // On a phone the stops scroll sideways: keep the open one in view without moving the page.
   useEffect(() => {
     const sc = scroller.current;
     const btn = sc?.querySelectorAll<HTMLElement>(".h3t-stop")[open];
     if (!sc || !btn || sc.scrollWidth <= sc.clientWidth + 1) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     sc.scrollTo({
       left: btn.offsetLeft - (sc.clientWidth - btn.offsetWidth) / 2,
-      behavior: reduce ? "auto" : "smooth",
+      behavior: reduced ? "auto" : "smooth",
     });
-  }, [open]);
+  }, [open, reduced]);
 
   const go = (i: number) => {
     setAuto(false);
@@ -111,18 +82,10 @@ export function ThreadPlayer({
       ref={box}
       aria-label={groupLabel}
       className="h3t"
-      data-play={auto ? "" : undefined}
-      data-seen={seen ? "" : undefined}
+      data-play={playing && entered ? "" : undefined}
+      data-seen={entered ? "" : undefined}
       role="group"
       style={{ "--p": p, "--n": stops.length } as CSSProperties}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false);
-      }}
-      onFocus={() => setHeld(true)}
-      onPointerEnter={(e) => {
-        if (e.pointerType !== "touch") setHeld(true);
-      }}
-      onPointerLeave={() => setHeld(false)}
     >
       <div ref={scroller} className="h3t-scroll">
         <div className="h3t-inner">
@@ -168,29 +131,29 @@ export function ThreadPlayer({
           </span>
         </div>
         <span className="h3t-pn">
-          <button
+          <Button
             aria-label={prev ? fill(labels.previousStop, { name: prev.title }) : labels.previous}
-            className={GHOST}
-            disabled={!prev}
-            type="button"
-            onClick={() => go(open - 1)}
+            isDisabled={!prev}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(open - 1)}
           >
             <ArrowLeft aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
             {labels.previous}
-          </button>
+          </Button>
           <span className="text-[13px] text-muted tabular-nums">
             {fill(labels.count, { n: open + 1, total: stops.length })}
           </span>
-          <button
+          <Button
             aria-label={next ? fill(labels.nextStop, { name: next.title }) : labels.next}
-            className={GHOST}
-            disabled={!next}
-            type="button"
-            onClick={() => go(open + 1)}
+            isDisabled={!next}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(open + 1)}
           >
             {labels.next}
             <ArrowRight aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
-          </button>
+          </Button>
         </span>
       </div>
     </div>

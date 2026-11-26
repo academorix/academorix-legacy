@@ -125,6 +125,17 @@ export function useI18n<L extends string = string, K extends string = string>():
   return ctx as unknown as I18nContextValue<L, K>;
 }
 
+/**
+ * The i18n context, or null outside an `<I18nProvider>`. For shared hooks that translate when a
+ * provider is present and fall back to their English default otherwise.
+ */
+export function useOptionalI18n<
+  L extends string = string,
+  K extends string = string,
+>(): I18nContextValue<L, K> | null {
+  return useContext(I18nContext) as unknown as I18nContextValue<L, K> | null;
+}
+
 export function useT<K extends string = string>(): Translate<K> {
   return useI18n<string, K>().t;
 }

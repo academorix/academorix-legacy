@@ -9,15 +9,19 @@
  * and mounted by the hero shell, not by the site shell.
  *
  * One IntersectionObserver on the hero's action row decides when it shows; a second reads which
- * section is current. The action is the page's lime one (`data-volt`, so the header's own action
- * steps down while this bar shows); on a Coming add-on it is the "Tell me when it is ready" button.
+ * section is current. The action is the page's lime one; on a Coming add-on it is the "Tell me when
+ * it is ready" button. It follows the product bar's rules (owner, 25 Nov, ACA-2380): a press scrolls
+ * to its section without bringing the header back (shell/section-scroll.ts), the header comes back
+ * only once the visitor scrolls up past this bar (it marks itself pinned, `html[data-pbar-stuck]`),
+ * and its action shows only while the header is hidden (land.css `.lk-pbar-cta`).
  */
 import { cn } from "@heroui/styles";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 
 import type { AoSubnav } from "@/lib/marketing/content";
 
 import { Cta } from "../../../kit/cta";
+import { NAV_SCROLL_END, navScrolling, onSectionLink } from "../../../shell/section-scroll";
 import { useStageTone } from "../../../shell/stage-tone";
 import { AddOnNotifyOpen } from "./notify";
 
@@ -54,12 +58,23 @@ export function AddOnSubnav({
     return () => io.disconnect();
   }, []);
 
+  // Shown, it is the page's pinned bar: the header's headroom reads it (header.tsx).
+  useEffect(() => {
+    if (!shown) return;
+    const html = document.documentElement;
+    html.setAttribute("data-pbar-stuck", "");
+    return () => html.removeAttribute("data-pbar-stuck");
+  }, [shown]);
+
   // The current topic: the last section whose top has passed under the header and this bar.
   useEffect(() => {
     let frame = 0;
     const read = () => {
       frame = 0;
-      const line = 72 + 56 + 24;
+      // a press has lit its topic already; the sections passed on the way never light
+      if (navScrolling()) return;
+      // just under this bar's own foot, wherever it is (under the header or at the top)
+      const line = (nav.current?.getBoundingClientRect().bottom ?? 72 + 56) + 24;
       let hit: string | null = null;
       for (const a of TOPICS) {
         const el = document.getElementById(a);
@@ -73,12 +88,20 @@ export function AddOnSubnav({
     read();
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
+    window.addEventListener(NAV_SCROLL_END, onScroll);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
+      window.removeEventListener(NAV_SCROLL_END, onScroll);
     };
   }, []);
+
+  // A press scrolls to its section and lights that topic at once.
+  const onSection = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (onSectionLink(e, id, nav.current?.offsetHeight ?? 56))
+      setCurrent(TOPICS.includes(id as (typeof TOPICS)[number]) ? id : null);
+  };
 
   const topics: { id: (typeof TOPICS)[number]; label: string }[] = [
     { id: "need", label: words.need },
@@ -107,6 +130,7 @@ export function AddOnSubnav({
               aria-current={current === null ? "location" : undefined}
               className="lk-pbar-t"
               href="#overview"
+              onClick={(e) => onSection(e, "overview")}
             >
               {words.overview}
             </a>
@@ -118,6 +142,7 @@ export function AddOnSubnav({
                 aria-current={current === t.id ? "location" : undefined}
                 className="lk-pbar-t"
                 href={`#${t.id}`}
+                onClick={(e) => onSection(e, t.id)}
               >
                 {t.label}
               </a>

@@ -9,16 +9,17 @@
  * title and a line of the same height; an error under the field with the button turned into
  * "Try again". The address the visitor typed is never thrown away.
  */
-import { Spinner } from "@heroui/react";
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button, FieldError, Input, Label, Spinner, TextField } from "@heroui/react";
+import { cn } from "@heroui/styles";
 import { useId, useState, type FormEvent } from "react";
 
 import { Honeypot } from "@/components/land/util/honeypot";
+import { postForm } from "@/lib/forms/post";
 import { HONEYPOT } from "@/lib/forms/schemas";
 import { fill } from "@/lib/marketing/copy";
 import type { FormServerCopy, LibrarySubscribeWords } from "@/lib/marketing/content";
 
-import { FieldNote, postForm, RetryIcon, StateTile } from "../../kit/form-states";
+import { FieldNote, RetryIcon, StateTile } from "../../kit/form-states";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -29,6 +30,7 @@ export function SubscribeForm({
   list,
   server,
   showLabel,
+  showNote,
   className,
 }: {
   words: LibrarySubscribeWords;
@@ -37,9 +39,11 @@ export function SubscribeForm({
   server: FormServerCopy;
   /** Show the field's label above it (else it is for assistive technology only). */
   showLabel?: boolean;
+  /** Show the list's fine print ("One email per release…") under the form, tied to the field. */
+  showNote?: boolean;
   className?: string;
 }) {
-  const id = useId();
+  const noteId = `${useId()}-note`;
   const [email, setEmail] = useState("");
   const [trap, setTrap] = useState("");
   const [state, setState] = useState<State>("idle");
@@ -109,43 +113,47 @@ export function SubscribeForm({
       className={cn("rs-form relative", className)}
       onSubmit={submit}
     >
-      <div className="rs-field">
-        <label className={showLabel ? "text-sm font-medium" : "sr-only"} htmlFor={`${id}-e`}>
-          {words.label}
-        </label>
-        <input
-          aria-describedby={error ? `${id}-err` : undefined}
-          aria-invalid={error ? true : undefined}
-          autoComplete="email"
+      <TextField
+        autoComplete="email"
+        className="rs-field"
+        isDisabled={sending}
+        isInvalid={Boolean(error)}
+        name="email"
+        type="email"
+        validationBehavior="aria"
+        value={email}
+        variant="secondary"
+        onChange={setEmail}
+      >
+        <Label className={showLabel ? undefined : "sr-only"}>{words.label}</Label>
+        <Input
+          aria-describedby={showNote ? noteId : undefined}
           dir="ltr"
-          disabled={sending}
-          id={`${id}-e`}
           inputMode="email"
-          name="email"
           placeholder={words.placeholder}
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
         />
         {error ? (
-          <p className="rs-err" id={`${id}-err`} role="alert">
-            <FieldNote>{error}</FieldNote>
-          </p>
+          <FieldError>
+            <span role="alert">
+              <FieldNote>{error}</FieldNote>
+            </span>
+          </FieldError>
         ) : null}
         <span aria-live="polite" className="sr-only">
           {sending ? st.sending : ""}
         </span>
-      </div>
+      </TextField>
       <Honeypot label={words.label} value={trap} onChange={setTrap} />
-      <button
+      <Button
         aria-busy={sending || undefined}
         className={cn(
-          String(buttonVariants({ variant: "secondary", size: "lg" })),
-          "relative h-12 flex-none rounded-(--radius) px-5 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+          "relative h-(--ld-control-lg) flex-none",
           showLabel && "min-[768px]:mt-[26px]",
         )}
-        disabled={sending}
+        isDisabled={sending}
+        size="lg"
         type="submit"
+        variant="secondary"
       >
         <span className={cn("inline-flex items-center gap-2", sending && "invisible")}>
           {retry ? <RetryIcon /> : null}
@@ -156,7 +164,12 @@ export function SubscribeForm({
             <Spinner color="current" size="sm" />
           </span>
         ) : null}
-      </button>
+      </Button>
+      {showNote ? (
+        <p className="rs-note" id={noteId}>
+          {words.fine}
+        </p>
+      ) : null}
     </form>
   );
 }

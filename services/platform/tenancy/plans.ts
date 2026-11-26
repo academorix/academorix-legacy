@@ -1,8 +1,9 @@
 import {
   ACADEMY_PLANS,
+  CATALOGUE_PRICE_BOOK_BASE,
+  CODE_BILLING_CATALOGUE,
   TRIAL_DAYS,
   TRIAL_PLAN,
-  TRIAL_REMINDER_DAYS,
   effectivePlanStatus,
   isAcademyPlanId,
   isAcademyPlanStatus,
@@ -15,7 +16,6 @@ import {
   SELF_SERVE_PLANS,
   BILLING_INTERVALS,
   type BillingInterval,
-  trialDay,
   trialDaysLeft,
   trialEndsAt,
   type AcademyPlanId,
@@ -29,6 +29,7 @@ import {
   offerPriceFor,
   type OfferMarket,
   type FoundingOffer,
+  type BillingCatalogue,
 } from "@academorix/domain";
 import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -49,6 +50,10 @@ import { publishAccountNotice } from "./account-notices";
 import { trialReminder } from "./events";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
+import { billingCatalogue } from "./billing-catalogue";
+import { dueReminder } from "./trial-reminder-rule";
+
+export { dueReminder, reminderDaysFor } from "./trial-reminder-rule";
 import { getOrm } from "./orm";
 
 /*
@@ -70,8 +75,6 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/plan           set a plan (sales; tests)
  *   POST /internal/tenancy/trial-sweep    the cron body
  */
-
-const DAY_MS = 86_400_000;
 
 export interface PlanState {
   plan: AcademyPlanId;
@@ -128,12 +131,17 @@ export async function assertBranchRoom(em: EntityManager, adding = 1): Promise<v
   assertPlanRoom(s?.plan ?? null, "branches", await liveBranchCount(em), adding, s?.status);
 }
 
-/** The trial record a new academy starts with. */
-export function newTrial(now: Date) {
+/**
+ * The trial record a new academy starts with. Its length is the catalogue's (the stored version in
+ * force when it starts); the end is then stored, so a later edit never moves a running trial.
+ */
+export function newTrial(now: Date, cat: BillingCatalogue = CODE_BILLING_CATALOGUE) {
   return {
     plan: TRIAL_PLAN,
     status: "trialing" as const,
-    trialEndsAt: trialEndsAt(now),
+    trialEndsAt: trialEndsAt(now, cat.trial.days),
+    /** Stored with the trial: its start and its reminder days are worked out from it, never from today's catalogue. */
+    trialDays: cat.trial.days,
     trialReminderDay: null,
   };
 }
@@ -175,8 +183,9 @@ export function chargeQuote(
   row: SubscriptionRow | null | undefined,
   plan: AcademyPlanId,
   now: Date,
+  cat: BillingCatalogue = CODE_BILLING_CATALOGUE,
 ): PricingQuote {
-  return { ...pinned, ...quoteForPlanChange(pinned, livePlanOf(row), plan, now) };
+  return { ...pinned, ...quoteForPlanChange(pinned, livePlanOf(row), plan, now, cat.versions) };
 }
 
 /**
@@ -199,6 +208,7 @@ export async function pricingQuoteOf(
   now = priceNow(),
 ): Promise<PricingQuote> {
   const r = row === undefined ? await subscriptionRow(em) : row;
+  const cat = await billingCatalogue(now);
   const billingCountry =
     r?.billing_country ??
     (
@@ -218,7 +228,16 @@ export async function pricingQuoteOf(
             currency: r.currency ?? undefined,
           }
         : null;
-  return { ...priceQuote(billingCountry, now, pinned), billingCountry };
+  // A version made from the stored catalogue that is no longer served (the flag was switched off
+  // after an academy was pinned to it) must stop the charge, never re-quote it on another price.
+  if (pinned?.version && pinned.version >= CATALOGUE_PRICE_BOOK_BASE) {
+    if (!cat.versions.some((v) => v.version === pinned.version))
+      throw coded.failedPrecondition(
+        "tenancy_price_book_version_unavailable",
+        "The price list this academy is on cannot be read right now. Try again shortly.",
+      );
+  }
+  return { ...priceQuote(billingCountry, now, pinned, cat.versions), billingCountry };
 }
 
 export interface AcademyPlanWire {
@@ -301,12 +320,18 @@ export function planPrices(
   quote: PricingQuote,
   row: SubscriptionRow | null | undefined,
   now: Date,
+  cat: BillingCatalogue = CODE_BILLING_CATALOGUE,
 ): AcademyPlanWire["prices"] {
   return SELF_SERVE_PLANS.flatMap((plan) =>
     BILLING_INTERVALS.map((interval) => {
-      const q = chargeQuote(quote, row, plan, now);
-      const amountMinor = quotedPeriodMinor(q, plan, interval);
-      const today = quotedPeriodMinor(chargeQuote(quote, null, plan, now), plan, interval);
+      const q = chargeQuote(quote, row, plan, now, cat);
+      const amountMinor = quotedPeriodMinor(q, plan, interval, cat.versions);
+      const today = quotedPeriodMinor(
+        chargeQuote(quote, null, plan, now, cat),
+        plan,
+        interval,
+        cat.versions,
+      );
       const held =
         livePlanOf(row) === plan && amountMinor !== null && today !== null && amountMinor < today;
       return { plan, interval, amountMinor, currency: q.currency, held };
@@ -320,6 +345,7 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
   const trialing = s?.status === "trialing";
   const sub = await subscriptionRow(em);
   const priceAt = priceNow();
+  const cat = await billingCatalogue(priceAt);
   const quote = await pricingQuoteOf(em, sub, priceAt);
   return {
     plan: s?.plan ?? null,
@@ -337,14 +363,14 @@ export async function planView(em: EntityManager, now = new Date()): Promise<Aca
         }
       : null,
     billingStatus: sub?.status ?? null,
-    offer: offerWire(s?.offer ?? null, quote, s?.offerGrantedAt ?? null, now),
+    offer: offerWire(s?.offer ?? null, quote, s?.offerGrantedAt ?? null, now, cat),
     pricing: {
       billingCountry: quote.billingCountry,
       priceBook: quote.book,
       version: quote.version,
       currency: quote.currency,
     },
-    prices: planPrices(quote, sub, priceAt),
+    prices: planPrices(quote, sub, priceAt, cat),
   };
 }
 
@@ -368,7 +394,8 @@ export async function activeOfferOf(
   now = new Date(),
 ): Promise<FoundingOffer | null> {
   const s = await planOf(em, now);
-  const o = foundingOffer(s?.offer ?? null);
+  const { foundingOffers } = await billingCatalogue(now);
+  const o = foundingOffer(s?.offer ?? null, foundingOffers);
   return o && offerActive(o, s?.offerGrantedAt ?? null, now) ? o : null;
 }
 
@@ -378,8 +405,9 @@ export function offerWire(
   market: OfferMarket,
   grantedAt: Date | null,
   now: Date,
+  cat: BillingCatalogue = CODE_BILLING_CATALOGUE,
 ): AcademyPlanWire["offer"] {
-  const o = foundingOffer(key);
+  const o = foundingOffer(key, cat.foundingOffers);
   if (!o || !key) return null;
   const price = offerPriceFor(o, market);
   const lockedUntil = grantedAt ? offerLockedUntil(o, grantedAt) : null;
@@ -479,6 +507,7 @@ export const choosePlan = api(
                 source: "self_serve",
                 status: "active",
                 trialEndsAt: null,
+                trialDays: null,
                 trialReminderDay: null,
                 startedAt: now,
                 updatedAt: now,
@@ -582,13 +611,15 @@ export const setAcademyPlan = api(
       if (!isAcademyPlanId(req.plan))
         throw coded.invalidArgument("tenancy_unknown_plan", "unknown plan");
       const plan = req.plan;
+      const cat = await billingCatalogue();
       await withTenant(await getOrm(), a, async (em) => {
         const now = new Date();
-        const trial = req.status === "trialing" ? newTrial(now) : null;
+        const trial = req.status === "trialing" ? newTrial(now, cat) : null;
         const fields = {
           plan: trial?.plan ?? plan,
           status: trial?.status ?? "active",
           trialEndsAt: trial?.trialEndsAt ?? null,
+          trialDays: trial?.trialDays ?? null,
           trialReminderDay: null,
           updatedAt: now,
         };
@@ -647,14 +678,6 @@ export const devExpireTrial = api(
     }),
 );
 
-/** The reminder due for a trial at `now`, if any (the latest reminder day reached, not yet sent). */
-export function dueReminder(trialEnd: Date, lastSent: number | null, now: Date): number | null {
-  if (now.getTime() >= trialEnd.getTime()) return null;
-  const day = trialDay(new Date(trialEnd.getTime() - TRIAL_DAYS * DAY_MS), now);
-  const due = TRIAL_REMINDER_DAYS.filter((d) => d <= day && d > (lastSent ?? 0));
-  return due.length ? Math.max(...due) : null;
-}
-
 /**
  * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
  * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
@@ -687,12 +710,14 @@ export const trialSweep = api(
             ended = true;
             return null;
           }
-          const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now);
+          // The length THIS trial was made with (stored); the code's 15 for a row without one.
+          const trialDays = row.trialDays ?? TRIAL_DAYS;
+          const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now, trialDays);
           if (day === null) return null;
           row.trialReminderDay = day;
           row.updatedAt = now;
           await em.flush();
-          return { day, trialEndsAt: row.trialEndsAt };
+          return { day, trialEndsAt: row.trialEndsAt, trialDays };
         });
         // The trial just ended (status flipped once, so this runs once per academy): the billing
         // managers are told. Best effort: never holds the sweep back.
@@ -713,6 +738,7 @@ export const trialSweep = api(
           day: due.day,
           daysLeft: trialDaysLeft(due.trialEndsAt, now),
           trialEndsAt: due.trialEndsAt.toISOString(),
+          trialDays: due.trialDays,
           recipientUserIds: holders.map((h) => h.userId),
           occurredAt: now.toISOString(),
         });

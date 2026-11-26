@@ -117,6 +117,7 @@ jobs:
       ISSUE: ${{ needs.request.outputs.issue }}
       DEADLINE: ${{ needs.request.outputs.deadline }}
       LAST_LEG: "true" # the only leg: still waiting at its end = no
+      TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }} # the expiry note names the window the request gave
     steps:
       - *checkout
       - *node

@@ -27,9 +27,9 @@
  * - `moduleSays`      three statements under hairlines (a big display title and a line each), with
  *                     a sample-data note above.
  * - `modulePlans`     plan cards (words written from the price book) and an `extra` add-on row.
- * - `moduleChecklist` the feature checklist: groups in columns (`layout: "columns"`, title column on
- *                     the start side) or in rows (`layout: "rows"`, group title and note on the
- *                     start side, its points in three columns); `marker` slash or check.
+ * - `moduleChecklist` the feature checklist: one card per group (an optional `icon` in its tile, the
+ *                     group's title and note, its points); `marker` slash or check, and a Coming
+ *                     point shows a dashed mark and its chip. `layout` is no longer read.
  * - `moduleCase`      a sample case: a card with the story (kicker, title, body, steps with an
  *                     optional time) beside a screen, and a sample-data footnote.
  * - `moduleFaq`       questions beside their head (native disclosure, no script).
@@ -41,8 +41,9 @@
  *                     primary is lime unless it says otherwise, the second is the outline button;
  *                     "tertiary" is the quiet one).
  *
- * Phone words on the body types: `phoneTitle`, `phoneLede` (and `phoneBody` on a split) replace the
- * words below 768 px where the phone board shortens them; a figure's `phoneHide` leaves it out there.
+ * Phone words on the body types (`phoneTitle`, `phoneLede`, `phoneBody` on a split) and a figure's
+ * `phoneHide` are kept for the studio but not drawn: a phone shows every word and figure desktop
+ * shows (ACA-2291, the owner: "some information is missing from the mobile design").
  *
  * Display fields on the body types: `look` (`standard` or
  * `bold`, see `ModuleLook`; use the look the page's board draws, the same on every body section).
@@ -170,11 +171,11 @@ export interface ModuleFigure {
    * picture is already about phone width.
    */
   phoneShot?: ProductShot;
-  /** Left out at phone width (the phone board shows fewer figures). */
+  /** Not read: every figure shows on phones too (ACA-2291). */
   phoneHide?: boolean;
 }
 
-/** Shorter words the phone board uses in place of the title and the lede (below 768 px). */
+/** Shorter words a phone board drew for the title and the lede; not drawn (ACA-2291). */
 export interface ModulePhoneWords {
   phoneTitle?: string;
   phoneLede?: string;
@@ -247,7 +248,7 @@ export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
   quote?: string;
   quoteStyle?: "pain" | "quote";
   body?: string;
-  /** The shorter body the phone board uses. */
+  /** The shorter body a phone board drew; not drawn (ACA-2291). */
   phoneBody?: string;
   points?: { icon?: IconKey; title: string; body: string }[];
   checks?: string[];
@@ -306,9 +307,17 @@ export interface ModulePlansSection extends SectionBase {
 
 export interface ModuleChecklistSection extends SectionBase, ModulePhoneWords {
   _type: "moduleChecklist";
+  /**
+   * Kept so documents written for the old table still load: every checklist is now drawn as one
+   * card per group (ACA-2299), whatever the layout says.
+   */
   layout?: "columns" | "rows";
   marker?: "slash" | "check";
-  groups: { title: string; note?: string; items: ModuleCheck[] }[];
+  /**
+   * One card per group: the icon in its tile (optional; without one the card shows its number),
+   * the group's name, its one-line note and its points.
+   */
+  groups: { title: string; note?: string; icon?: IconKey; items: ModuleCheck[] }[];
   /** No longer drawn (PAGE-TYPES 17 and 20: no rule lines down a page); kept so old documents still load. */
   guides?: boolean;
   look?: ModuleLook;

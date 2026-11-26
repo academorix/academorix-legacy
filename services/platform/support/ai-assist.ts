@@ -42,7 +42,8 @@ import { privilegedTicket, requireSupportOperator, thread } from "./tickets";
 
 export const OPERATOR_ASSIST_FLAG = "ai.operator.assist";
 
-async function assistOn(): Promise<void> {
+/** `not_found` unless the global `ai.operator.assist` flag is on (also the Ops assistant's gate). */
+export async function assistOn(): Promise<void> {
   const on = await config
     .capabilityFlag({ key: OPERATOR_ASSIST_FLAG })
     .then((r) => r.on)

@@ -6,6 +6,8 @@ test("folds Arabic-Indic digits to Latin and drops the rest", () => {
   assert.equal(normaliseCode("١٢٣-456٧", 6), "123456");
   assert.equal(normaliseCode("12 34 ab 56", 6), "123456");
   assert.equal(normaliseCode("1234567", 6), "123456");
+  assert.equal(normaliseCode("۱۲۳ ۴۵۶", 6), "123456");
+  assert.equal(normaliseCode("\u200f١٢٣\u200e456", 6), "123456");
 });
 
 test("a paste arrives 90 ms apart, a single digit does not", () => {

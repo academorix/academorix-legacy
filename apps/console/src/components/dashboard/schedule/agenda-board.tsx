@@ -3,11 +3,13 @@ import { sport, type FreeBusyBlock, type SportKey } from "@academorix/domain";
 import { ArrowsRotateRight, CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import { Agenda, type AgendaEventType, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { now as nowIn, type CalendarDate } from "@internationalized/date";
+import { clsx } from "clsx";
 import { useEffect, useState } from "react";
 
+import { Mark } from "@/components/platform/mark";
 import { useT } from "@/lib/i18n";
 
-import { programmeColor, programmeOf } from "../programme";
+import { programmeColor, programmeOf, type Programme } from "../programme";
 import { formatClock, toWall } from "./time";
 
 /*
@@ -21,6 +23,42 @@ import { formatClock, toWall } from "./time";
 /** The programme colour of a session's sport (theme tokens): calendar blocks, stripes, dots only. */
 export const colorOf = (sportKey: string) => programmeColor(programmeOf(sportKey as SportKey));
 
+/*
+ * A calendar block is filled with its programme colour in every state (the design board never
+ * shows a bare block): the soft tint with its dark text on light, the saturated colour with ink
+ * text on dark, plus the theme's keyline for a colour that sits under 3:1 on its ground
+ * (`--programme-*-tag-border`, the same rule as `SportTag`). Literal class strings so Tailwind
+ * sees them. Whether guests have answered is text (the session panel, the list), not the fill.
+ */
+const BLOCK: Record<Programme, string> = {
+  team: "bg-(--programme-team-soft) text-(--programme-team-soft-foreground) inset-ring-1 inset-ring-(--programme-team-tag-border) dark:bg-programme-team dark:text-(--programme-team-foreground)",
+  aquatic:
+    "bg-(--programme-aquatic-soft) text-(--programme-aquatic-soft-foreground) inset-ring-1 inset-ring-(--programme-aquatic-tag-border) dark:bg-programme-aquatic dark:text-(--programme-aquatic-foreground)",
+  individual:
+    "bg-(--programme-individual-soft) text-(--programme-individual-soft-foreground) inset-ring-1 inset-ring-(--programme-individual-tag-border) dark:bg-programme-individual dark:text-(--programme-individual-foreground)",
+  academic:
+    "bg-(--programme-academic-soft) text-(--programme-academic-soft-foreground) inset-ring-1 inset-ring-(--programme-academic-tag-border) dark:bg-programme-academic dark:text-(--programme-academic-foreground)",
+  combat:
+    "bg-(--programme-combat-soft) text-(--programme-combat-soft-foreground) inset-ring-1 inset-ring-(--programme-combat-tag-border) dark:bg-programme-combat dark:text-(--programme-combat-foreground)",
+  youth:
+    "bg-(--programme-youth-soft) text-(--programme-youth-soft-foreground) inset-ring-1 inset-ring-(--programme-youth-tag-border) dark:bg-programme-youth dark:text-(--programme-youth-foreground)",
+  elite:
+    "bg-(--programme-elite-soft) text-(--programme-elite-soft-foreground) inset-ring-1 inset-ring-(--programme-elite-tag-border) dark:bg-programme-elite dark:text-(--programme-elite-foreground)",
+  community:
+    "bg-(--programme-community-soft) text-(--programme-community-soft-foreground) inset-ring-1 inset-ring-(--programme-community-tag-border) dark:bg-programme-community dark:text-(--programme-community-foreground)",
+};
+
+const hasClash = (s: BoardSession) => s.conflicts.length > 0;
+
+/**
+ * The block's classes: its programme fill, and a red start edge when the session clashes. The 3px
+ * start border itself comes from Pro's own event class; we only recolour it, so a Pro upgrade that
+ * drops that border drops the red edge (re-check the clash block after bumping `@heroui-pro/react`).
+ */
+function blockClass(s: BoardSession) {
+  return clsx(BLOCK[programmeOf(s.sportKey as SportKey)], hasClash(s) && "border-s-danger");
+}
+
 export function toAgendaEvents(board: ScheduleBoard): AgendaEventType[] {
   return board.sessions
     .filter((s) => s.status !== "cancelled")
@@ -31,14 +69,51 @@ export function toAgendaEvents(board: ScheduleBoard): AgendaEventType[] {
       end: toWall(s.end, board.timeZone),
       color: colorOf(s.sportKey),
       isReadOnly: !s.canEdit,
-      status: s.rsvp.pending > 0 && s.rsvp.confirmed === 0 ? "unconfirmed" : "confirmed",
+      // Always "confirmed": Pro's "unconfirmed" strips the fill (a dashed, empty block), and a
+      // session nobody has answered yet must keep its programme colour.
+      status: "confirmed",
     }));
 }
 
-export function SessionMarks({ session }: { session: BoardSession }) {
+export function SessionMarks({
+  session,
+  onFill = false,
+}: {
+  session: BoardSession;
+  /** On a programme-filled block: the clash mark sits in a red chip so it reads on any fill. */
+  onFill?: boolean;
+}) {
   const t = useT();
   const block = session.conflicts.some((c) => c.severity === "block");
   const warn = !block && session.conflicts.length > 0;
+  if (onFill && (block || warn)) {
+    const message = session.conflicts[0]!.message;
+    return (
+      <span className="inline-flex shrink-0 items-center gap-0.5">
+        {session.series ? (
+          <ArrowsRotateRight aria-label={session.series.label} className="size-3" />
+        ) : null}
+        <span
+          className={clsx(
+            "inline-flex size-4 items-center justify-center rounded-full ring-1 ring-surface",
+            block ? "bg-danger text-danger-foreground" : "bg-warning text-warning-foreground",
+          )}
+        >
+          {block ? (
+            <CircleExclamation
+              aria-label={t("console.ops.schedule.conflict", { message })}
+              className="size-3"
+            />
+          ) : (
+            <TriangleExclamation
+              aria-label={t("console.ops.schedule.warning", { message })}
+              className="size-3"
+            />
+          )}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="inline-flex shrink-0 items-center gap-0.5">
       {session.series ? (
@@ -62,21 +137,20 @@ export function SessionMarks({ session }: { session: BoardSession }) {
 }
 
 /*
- * Text colours are theme tokens, never opacity or the sport colour: Pro paints an unconfirmed
- * event's text in its accent on a bare column (2.3–3.0:1 in light), and dimming by opacity drops
- * it further. `foreground` / `muted` reach AA on the 15% sport tint and on the page in both modes;
- * the dashed edge still says "unconfirmed".
+ * Text takes the block's own colour (`BLOCK`: the programme's soft-foreground on its tint in light,
+ * its ink on the saturated fill in dark), never opacity or the raw sport colour: both are paired
+ * for AA by the theme.
  */
 function EventBody({ session, timeZone }: { session: BoardSession; timeZone: string }) {
   return (
     <span className="flex h-full min-w-0 flex-col" data-session-id={session.eventId}>
       <span className="flex min-w-0 items-center gap-1">
-        <span className="bidi-name truncate type-caption font-semibold text-foreground" dir="auto">
+        <span className="bidi-name truncate type-caption font-semibold" dir="auto">
           {session.teamName}
         </span>
-        <SessionMarks session={session} />
+        <SessionMarks onFill session={session} />
       </span>
-      <span className="bidi-name truncate text-[11px] text-muted" dir="auto">
+      <span className="bidi-name truncate text-[11px]" dir="auto">
         {formatClock(session.start, timeZone)} · {sport(session.sportKey).name} · {session.venue}
       </span>
     </span>
@@ -215,14 +289,19 @@ export function AgendaBoard({
                     {agenda.getPerCellEvents(day, week).map((e) => {
                       const s = byId.get(e.id);
                       return (
-                        <Agenda.MonthEvent key={e.id} event={e}>
-                          {/* Pro paints month text in the sport colour (2.4–3.5:1 in light):
-                              tokens here, like the week board's EventBody. */}
+                        <Agenda.MonthEvent key={e.id} className="bg-transparent" event={e}>
+                          {/* Month cells stay quiet: a 10px programme square, then the time and
+                              team in foreground (Pro paints month text in the sport colour,
+                              2.4–3.5:1 in light). */}
                           {s ? (
                             <span
                               className="flex min-w-0 items-center gap-1 text-foreground"
                               data-session-id={s.eventId}
                             >
+                              <Mark
+                                className="size-2.5 shrink-0"
+                                style={{ background: colorOf(s.sportKey) }}
+                              />
                               <span className="type-data shrink-0 text-muted">
                                 {formatClock(s.start, board.timeZone)}
                               </span>
@@ -263,7 +342,7 @@ export function AgendaBoard({
                   {agenda.getEventsForDay(day).map((e) => {
                     const s = byId.get(e.id);
                     return (
-                      <Agenda.Event key={e.id} event={e}>
+                      <Agenda.Event key={e.id} className={s ? blockClass(s) : undefined} event={e}>
                         {s ? <EventBody session={s} timeZone={board.timeZone} /> : undefined}
                       </Agenda.Event>
                     );

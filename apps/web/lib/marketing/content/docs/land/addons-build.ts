@@ -7,7 +7,7 @@
  * "Price by plan", the buttons) are written here, once, for all sixteen. Numbers are never typed:
  * the capsule, the table and the status are read from the price book.
  */
-import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, ADD_ONS, type AcademyPlanId } from "@academorix/domain";
+import { ACADEMY_PLAN_IDS, ACADEMY_PLANS, ADD_ONS, type AcademyPlanId } from "../../../plan-facts";
 
 import { DEMO_HREF } from "../../../site";
 import type {

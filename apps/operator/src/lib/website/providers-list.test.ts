@@ -106,8 +106,8 @@ test("Stripe and Cloudflare: subprocessors with no known location stay in the ow
   assert.deepEqual(ownerGaps([{ ...stripe, processingLocation: "Ireland" }, cloudflare]), [
     { key: "cloudflare", name: "Cloudflare", missing: ["location"] },
   ]);
-  // Intercom is never listed as a subprocessor of ours.
-  assert.equal(trustList([provider({ key: "intercom", name: "Intercom" })]).length, 0);
+  // A provider that is not marked as a subprocessor is never listed as one of ours.
+  assert.equal(trustList([provider({ key: "zendesk", name: "Zendesk" })]).length, 0);
 });
 
 test("wording falls back to English, then the name", () => {

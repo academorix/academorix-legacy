@@ -260,7 +260,7 @@ const schemaOf = (s: z.ZodType): Record<string, unknown> => {
 const ASK_DESCRIPTION = `Ask the person one short question when you need a choice to go on. mode: single (pick one), multiple (pick several), yes_no, or text (a short answer, at most ${ASK_TEXT_MAX} characters). For single / multiple give either 2 to ${ASK_MAX_OPTIONS} options you write, or records ("team", "child", "session", "athlete") and the app lists the person's own records. At most ${ASK_LIMIT_PER_TURN} questions per answer. Never use it to ask for approval of a change.`;
 
 const BLOCKS_DESCRIPTION =
-  "Show the answer's figures, records, timeline or next step as blocks, once, at the end. Values are references {call: tool name, path: where in that tool's result}; records are handles (r1…). Never type a number.";
+  "Show the answer's figures, records, timeline or next step as blocks, once, at the end. Values are references {call: tool name, path: where in that tool's result}; records are handles (r1…). Never type a number. A message_draft block carries a message you wrote (title, body, suggested audience and channels) for the person to edit and send themselves; use it only when your instructions say so.";
 
 export function toolDefinitions(tools: readonly AgentTool[]) {
   // Backstop (ACA-2131): the caller already chose what to offer (chat-agent.ts); a list that is

@@ -11,6 +11,7 @@ export type NavIcon =
   | "dashboard"
   | "tenants"
   | "leads"
+  | "requirements"
   | "invites"
   | "subscriptions"
   | "prices"
@@ -72,6 +73,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       { id: "tenants", to: "/tenants", labelKey: "ops.nav.tenants", icon: "tenants" },
       { id: "leads", to: "/leads", labelKey: "ops.nav.leads", icon: "leads" },
       {
+        id: "requirements",
+        to: "/requirements",
+        labelKey: "ops.nav.requirements",
+        icon: "requirements",
+      },
+      {
         id: "invites",
         to: "/invites",
         labelKey: "ops.nav.invites",
@@ -91,6 +98,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "subscriptions",
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
+      { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
     ],
   },
@@ -198,6 +206,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     id: "ai",
     labelKey: "ops.section.ai",
     items: [
+      // The Ops assistant (ACA-1048): every operator may ask; it suggests only what their roster
+      // allows, and nothing runs until they confirm a card.
+      { id: "aiAssistant", to: "/ai/assistant", labelKey: "ops.nav.aiAssistant", icon: "ai" },
       { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
       { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
     ],

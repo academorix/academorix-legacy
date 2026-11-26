@@ -84,6 +84,8 @@ export const commerceKeys = {
   entitlementExceptions: (q: object) => ["commerce", "admin", "exceptions", q] as const,
   vatStatus: ["commerce", "admin", "vat-status"] as const,
   financeAlerts: ["commerce", "admin", "finance-alerts"] as const,
+  /** The order payer's saved cards for "Card on file" at the desk (ACA-2442). */
+  deskSavedCards: (orderId: string) => ["commerce", "admin", "deskSavedCards", orderId] as const,
   invoicePayments: (invoiceId: string) =>
     ["commerce", "admin", "invoice-payments", invoiceId] as const,
 };
@@ -224,7 +226,7 @@ export const useAdminProducts = () => {
     staleTime: 5 * 60_000,
   });
 };
-export const useAdminPayers = (q?: { q?: string; limit?: number }) => {
+export const useAdminPayers = (q?: { q?: string; limit?: number; ids?: readonly string[] }) => {
   const api = useApi();
   return useQuery({ queryKey: commerceKeys.payers(q), queryFn: () => api.adminPayers(q) });
 };
@@ -456,9 +458,27 @@ export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 export const useRecordDeskPayment = () =>
   useCommerceWrite("recordDeskPayment", { networkMode: "always" });
 /**
- * Reception: a hosted pay link / QR for an open invoice (a fresh key per press). The desk's pay link for an invoice. Its URL is a bearer secret: cache time zero, so the settled
- * answer leaves the mutation cache as soon as nothing watches it, even when the sheet closed while
- * the request ran (the screen's own drop only knows a URL it already holds).
+ * Reception: the order payer's saved cards (brand + last 4) for "Card on file" (ACA-2442). Null
+ * until there is an order to charge; `payments.record_desk` only.
+ */
+export const useDeskSavedCards = (orderId: OrderId | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.deskSavedCards(orderId ?? ""),
+    queryFn: () => api.deskSavedCards(orderId!),
+    enabled: !!orderId,
+  });
+};
+/**
+ * Reception without an open till: charge the payer's saved card with their consent (ACA-2442).
+ * On an open till use `useTakeTillPayment` with `card_on_file` (the till keeps the receipt).
+ */
+export const useChargeDeskCardOnFile = () => useCommerceWrite("chargeDeskCardOnFile");
+/**
+ * Reception: a hosted pay link / QR for an open invoice (a fresh key per press). Its URL is a bearer
+ * secret: cache time zero, so the settled answer leaves the mutation cache as soon as nothing watches
+ * it, even when the sheet closed while the request ran (the screen's own drop only knows a URL it
+ * already holds).
  */
 export const useCreateInvoicePaymentLink = () =>
   useCommerceWrite("createInvoicePaymentLink", { gcTime: 0 });

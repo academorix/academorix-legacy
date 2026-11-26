@@ -8,8 +8,9 @@ import {
   useTeam,
 } from "@academorix/api/react";
 import { fullName, type AttendanceMark, type AttendanceStatus } from "@academorix/domain";
-import { CircleCheck, CircleXmark, Clock, Comment, Shield } from "@gravity-ui/icons";
+import { CircleCheck, CircleMinus, CircleXmark, Clock } from "@gravity-ui/icons";
 import { Button, Input } from "@heroui/react";
+import { Segment } from "@heroui-pro/react/segment";
 import { clsx } from "clsx";
 import {
   useEffect,
@@ -67,32 +68,33 @@ import {
 const STATUSES: readonly {
   id: AttendanceStatus;
   label: AcademorixMessageKey;
-  short: AcademorixMessageKey;
   icon: ComponentType<{ className?: string }>;
+  /** The colour of the mark's icon on the selected item (a token; the word and icon carry it too). */
+  tone: string;
 }[] = [
   {
     id: "present",
     label: "console.ops.schedule.attendance.present",
-    short: "console.ops.schedule.attendance.presentShort",
     icon: CircleCheck,
+    tone: "text-success",
   },
   {
     id: "late",
     label: "console.ops.schedule.attendance.late",
-    short: "console.ops.schedule.attendance.lateShort",
     icon: Clock,
+    tone: "text-warning-text",
   },
   {
     id: "absent",
     label: "console.ops.schedule.attendance.absent",
-    short: "console.ops.schedule.attendance.absentShort",
     icon: CircleXmark,
+    tone: "text-danger",
   },
   {
     id: "excused",
     label: "console.ops.schedule.attendance.excused",
-    short: "console.ops.schedule.attendance.excusedShort",
-    icon: Shield,
+    icon: CircleMinus,
+    tone: "text-muted",
   },
 ];
 const KEY_OF: Record<AttendanceStatus, string> = {
@@ -445,7 +447,6 @@ function RosterList({
   const singleKeys = useSingleKeyShortcuts();
   const rows = useRef<(HTMLLIElement | null)[]>([]);
   const [current, setCurrent] = useState(0);
-  const [noteOpen, setNoteOpen] = useState<ReadonlySet<string>>(new Set());
   const ids = roster.map((r) => r.athlete.id as string);
 
   const focusRow = (i: number) => {
@@ -481,94 +482,77 @@ function RosterList({
         const name = fullName(r.athlete);
         const mark = marks[id];
         const note = notes[id] ?? "";
-        const showNote = noteOpen.has(id) || note !== "";
         return (
           <li
             key={id}
             ref={(el) => {
               rows.current[i] = el;
             }}
-            className="space-y-2 py-2 focus-visible:outline-2 focus-visible:outline-focus"
+            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-1 py-3 focus-visible:outline-2 focus-visible:outline-focus sm:px-4"
             tabIndex={current === i ? 0 : -1}
             onFocus={(e) => e.target === e.currentTarget && setCurrent(i)}
             onKeyDown={(e) => onKeyDown(e, i)}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2">
-                <RoleAvatar
-                  avatar={r.athlete.avatar}
-                  className="size-8 shrink-0"
-                  dateOfBirth={r.athlete.dateOfBirth}
-                  decorative
-                  joinedOn={r.athlete.joinedOn}
-                  name={name}
-                  role="athlete"
-                  seed={id}
-                />
-                <span className="min-w-0 truncate font-medium">{name}</span>
+            <span className="flex w-full min-w-0 items-center gap-3 sm:w-48 sm:shrink-0">
+              <RoleAvatar
+                avatar={r.athlete.avatar}
+                className="size-10 shrink-0"
+                dateOfBirth={r.athlete.dateOfBirth}
+                decorative
+                joinedOn={r.athlete.joinedOn}
+                name={name}
+                role="athlete"
+                seed={id}
+              />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-semibold">{name}</span>
+                {r.enrollment.jerseyNumber !== null ? (
+                  <span className="type-small truncate text-muted">
+                    {t("console.video.shirt", { number: r.enrollment.jerseyNumber })}
+                  </span>
+                ) : null}
               </span>
-              <div
-                aria-label={t("console.ops.schedule.attendance.for", { name })}
-                className="grid w-full grid-cols-4 gap-1 sm:flex sm:w-auto"
-                role="group"
-              >
-                {STATUSES.map((s) => {
-                  const on = mark === s.id;
-                  const Icon = s.icon;
-                  return (
-                    <button
-                      key={s.id}
-                      aria-label={`${t(s.label)}: ${name}`}
-                      aria-pressed={on}
-                      className={clsx(
-                        "flex min-h-12 items-center justify-center gap-1 rounded-control border px-1 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9 sm:min-w-9 sm:px-2",
-                        on
-                          ? "border-(--mark) bg-surface-selected"
-                          : "border-separator text-muted hover:bg-surface-row-hover",
-                        !canEdit && "opacity-60",
-                      )}
-                      disabled={!canEdit}
-                      tabIndex={-1}
-                      title={t(s.label)}
-                      type="button"
-                      onClick={() => onMark(id, s.id)}
-                    >
-                      <Icon aria-hidden className="size-4 shrink-0" />
-                      <span className="sm:hidden">{t(s.label)}</span>
-                      <span className="max-sm:hidden">{t(s.short)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-            {canEdit && mark && !showNote ? (
-              <Button
-                aria-label={t("console.registers.session.addNoteFor", { name })}
-                className="min-h-11 sm:min-h-9"
-                size="sm"
-                variant="tertiary"
-                onPress={() => setNoteOpen((s) => new Set(s).add(id))}
-              >
-                <Comment aria-hidden className="size-4" />
-                {t("console.registers.session.addNote")}
-              </Button>
-            ) : null}
-            {showNote && mark ? (
-              canEdit ? (
-                <Input
-                  aria-label={t("console.registers.session.noteFor", { name })}
-                  autoFocus={noteOpen.has(id) && note === ""}
-                  className="w-full"
-                  fullWidth
-                  maxLength={280}
-                  value={note}
-                  onChange={(e) => onNote(id, e.target.value)}
-                />
-              ) : (
-                <p className="type-small text-muted">
-                  {t("console.registers.session.noteFor", { name })}: {note}
-                </p>
-              )
+            </span>
+            <Segment
+              aria-label={t("console.ops.schedule.attendance.for", { name })}
+              className="max-sm:w-full [--segment-foreground:var(--foreground)] [--segment:var(--accent-soft)] border border-separator [&_.segment__indicator]:shadow-[inset_0_0_0_1px_var(--mark)]"
+              selectedKey={mark ?? ""}
+              onSelectionChange={(k) => onMark(id, String(k) as AttendanceStatus)}
+            >
+              {STATUSES.map((s) => {
+                const on = mark === s.id;
+                const Icon = s.icon;
+                return (
+                  <Segment.Item
+                    key={s.id}
+                    aria-label={`${t(s.label)}: ${name}`}
+                    className={clsx(
+                      "h-9 px-3 type-small max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1",
+                      on && "font-semibold",
+                    )}
+                    id={s.id}
+                    isDisabled={!canEdit}
+                  >
+                    {on ? <Icon aria-hidden className={clsx("size-3.5 shrink-0", s.tone)} /> : null}
+                    {t(s.label)}
+                  </Segment.Item>
+                );
+              })}
+            </Segment>
+            {canEdit ? (
+              <Input
+                aria-label={t("console.registers.session.noteFor", { name })}
+                className="min-w-0 grow sm:basis-48"
+                disabled={!mark}
+                maxLength={280}
+                placeholder={t("console.registers.session.addNote")}
+                value={note}
+                onChange={(e) => onNote(id, e.target.value)}
+              />
+            ) : note !== "" ? (
+              <p className="type-small min-w-0 grow text-muted sm:basis-48">
+                {t("console.registers.session.noteFor", { name })}: {note}
+              </p>
             ) : null}
             {canCorrect && mark ? (
               <Button

@@ -416,7 +416,15 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/payers",
     impl: (c) => async (q) =>
-      wire((await c.enc.commerce.adminPayers({ q: q?.q, limit: q?.limit })).payers),
+      wire(
+        (
+          await c.enc.commerce.adminPayers({
+            q: q?.q,
+            limit: q?.limit,
+            ids: q?.ids?.length ? q.ids.join(",") : undefined,
+          })
+        ).payers,
+      ),
   },
   adminProducts: {
     service: "commerce",
@@ -472,6 +480,23 @@ export const MONEY_ROUTES: HttpRoutes = {
       // the desk receipt shows what the till recorded (MV6).
       return { ...order, deskTaken: movement.amount };
     },
+  },
+  deskSavedCards: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/orders/:id/saved-cards",
+    impl: (c) => (orderId) => wire(c.enc.commerce.deskSavedCards(orderId)),
+  },
+  chargeDeskCardOnFile: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/:id/card-on-file",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.chargeDeskCardOnFile(i.orderId, {
+          idempotencyKey: i.idempotencyKey,
+          paymentMethodId: i.paymentMethodId,
+          payerConsented: i.payerConsented,
+        }),
+      ),
   },
   createInvoicePaymentLink: {
     service: "commerce",

@@ -1,3 +1,4 @@
+import { nextCells } from "@academorix/logic";
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { InputOTP, Label } from "@heroui/react";
 import { Fragment, useId, useState, type CSSProperties, type ReactNode } from "react";
@@ -26,7 +27,6 @@ import { motionMs } from "@/lib/motion";
 
 /** The owner's own number (15 Nov): digits land 90 ms apart. Not a motion token on purpose. */
 const GAP_MS = 90;
-const CELL = /^[A-Za-z0-9•]*$/;
 
 export type CodeState = "idle" | "success" | "wrong";
 
@@ -66,8 +66,8 @@ export function CodeField({
   const [arrival, setArrival] = useState({ from: 0, to: value.length, burst: value.length > 1 });
 
   const change = (raw: string) => {
-    const next = raw.toUpperCase().slice(0, size);
-    if (!CELL.test(next)) return;
+    const next = nextCells(raw, size);
+    if (next === null) return;
     setArrival({ from: value.length, to: next.length, burst: next.length - value.length > 1 });
     onChange(next);
   };
@@ -102,7 +102,6 @@ export function CodeField({
           id={id}
           isInvalid={state === "wrong"}
           maxLength={size}
-          pattern="^[A-Za-z0-9•]*$"
           value={value}
           onChange={change}
           onComplete={onComplete}

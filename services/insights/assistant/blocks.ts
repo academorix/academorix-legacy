@@ -1,4 +1,8 @@
 import {
+  DRAFT_AUDIENCES,
+  DRAFT_BODY_MAX,
+  DRAFT_CHANNELS,
+  DRAFT_TITLE_MAX,
   GuidePlanWire,
   MAX_BLOCK_ITEMS,
   MAX_SERIES_POINTS,
@@ -65,9 +69,19 @@ export interface GuideWire {
   steps: GuideStepWire[];
 }
 
+/** A message draft the person edits and sends from the app's own composer (ACA-2434). */
+export interface MessageDraftWire {
+  title: string;
+  body: string;
+  /** guardian | athlete | coach | staff */
+  audience: string[];
+  /** push | email (in-app always goes) */
+  channels: string[];
+}
+
 /** A resolved answer block (flat, for Encore's static types). */
 export interface AssistantBlockWire {
-  /** kpi | trend | record_list | timeline | action | source | guide */
+  /** kpi | trend | record_list | timeline | action | source | guide | message_draft */
   kind: string;
   label?: string;
   title?: string;
@@ -82,6 +96,8 @@ export interface AssistantBlockWire {
   action?: AssistantBlockActionWire;
   /** guide: the steps (manifest anchors and routes only, already filtered for this person). */
   guide?: GuideWire;
+  /** message_draft: the draft (staff in the console only; nothing is sent from the assistant). */
+  draft?: MessageDraftWire;
 }
 
 /** A `guide` block from compose_guide's plan, or null when it isn't a valid plan. */
@@ -94,7 +110,38 @@ export function guideBlock(raw: unknown): AssistantBlockWire | null {
 export interface ResolveOptions {
   /** `ai.studio.agent` on: a `studio_proposal` action may resolve (off: always dropped). */
   studio?: boolean;
+  /**
+   * A `message_draft` may resolve (ACA-2434): staff asking in the console, with `messages.drafts`
+   * allowed. Off: always dropped.
+   */
+  drafts?: boolean;
 }
+
+/**
+ * A message draft's text, cleaned: no markup or control characters (line breaks kept in a body,
+ * at most one blank line in a row), within its limit, and never health / safeguarding words.
+ * Null when nothing usable is left.
+ */
+export function draftText(v: unknown, o: { max: number; lines: boolean }): string | null {
+  if (typeof v !== "string") return null;
+  const s = o.lines
+    ? v
+        .replace(/\r\n?/g, "\n")
+        .replace(/[<>]|[^\P{Cc}\n]|\p{Cf}/gu, " ")
+        .replace(/[^\S\n]+/g, " ")
+        .replace(/ *\n */g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim()
+    : v
+        .replace(/[\p{Cc}\p{Cf}<>]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+  if (!s || s.length > o.max || specialTerms(s).length) return null;
+  return s;
+}
+
+const pick = <T extends string>(all: readonly T[], v: readonly string[] | undefined): T[] =>
+  all.filter((x) => v?.includes(x));
 
 /** The longest Studio AI instruction (the proposal endpoint's own limit). */
 export const STUDIO_INSTRUCTION_MAX = 500;
@@ -288,6 +335,20 @@ function resolveOne(
       }
       return null;
     }
+    case "message_draft": {
+      // ACA-2434: the text is the model's (a draft), checked like the answer; the audience and
+      // channels are only suggestions the composer shows as its own fields.
+      if (!opts.drafts) return null;
+      const title = draftText(b.title, { max: DRAFT_TITLE_MAX, lines: false });
+      const body = draftText(b.body, { max: DRAFT_BODY_MAX, lines: true });
+      if (!title || !body) return null;
+      const audience = pick(DRAFT_AUDIENCES, b.audience);
+      const channels = b.channels ? pick(DRAFT_CHANNELS, b.channels) : [...DRAFT_CHANNELS];
+      return {
+        kind: "message_draft",
+        draft: { title, body, audience: audience.length ? audience : ["guardian"], channels },
+      };
+    }
   }
 }
 
@@ -322,13 +383,15 @@ export function resolveBlocks(
 export function blockWords(input: readonly BlockInput[] | null): string {
   return (input ?? [])
     .map((b) =>
-      "label" in b
-        ? b.label
-        : "title" in b
-          ? b.title
-          : "instruction" in b
-            ? (b.instruction ?? "")
-            : "",
+      b.kind === "message_draft"
+        ? `${b.title}\n${b.body}`
+        : "label" in b
+          ? b.label
+          : "title" in b
+            ? b.title
+            : "instruction" in b
+              ? (b.instruction ?? "")
+              : "",
     )
     .filter(Boolean)
     .join("\n");

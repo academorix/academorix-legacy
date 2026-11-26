@@ -20,7 +20,7 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
-| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod) | everything |
+| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
 
 A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
 push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
@@ -452,6 +452,9 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
    stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
    fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
    revalidates the pages.
+4. If the import job fails, do not use "Re-run failed jobs": a re-run would import on the earlier `/approve`, so the
+   import job stops on any run attempt after the first. Start a new content-import run (step 1); it plans again and
+   needs a fresh `/approve` (ACA-2150).
 
 `--replace` discards Studio edits made to those documents since the last import: compare the live document first
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`

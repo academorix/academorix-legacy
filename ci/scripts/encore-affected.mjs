@@ -114,6 +114,8 @@ export const SEPARATE = new Set(["lib/seed/coverage.test.ts"]);
 export const ALWAYS = [
   "care/safety/consent-text.test.ts",
   "care/safety/video-consent-text.test.ts",
+  // Scans every service's sources for who calls safety's memberErasureLinks (ACA-2020).
+  "care/safety/member-erasure-callers.test.ts",
   "insights/assistant/help-corpus.test.ts",
   // Pins services/encore.app (CORS). Both it and services/lib are foundations (full suite), so this
   // entry only keeps the test with every other selection.

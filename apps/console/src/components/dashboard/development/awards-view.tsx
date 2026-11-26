@@ -54,6 +54,7 @@ import {
   RouteOverlayForm,
 } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { academyToday } from "../datetime";
 import { formatDate } from "../format";
 import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -247,7 +248,8 @@ export function AwardsView() {
             value={
               awards.data
                 ? awards.data.filter(
-                    (a) => a.issuedAt.slice(0, 7) === new Date().toISOString().slice(0, 7),
+                    // This month is the academy's month, not UTC's (ACA-1213).
+                    (a) => a.issuedAt.slice(0, 7) === academyToday().slice(0, 7),
                   ).length
                 : awards.isPending
                   ? undefined

@@ -11,6 +11,7 @@ import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 
 import { guard, coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 import {
   CardAvatarRow,
   AssessmentRow,
@@ -410,7 +411,11 @@ export const digestCountsInternal = api(
         const noteCounts = noteCountsByUser(
           notes.map((n) => ({ athleteId: n.athleteId as string })),
           guardians.map((g) => ({ userId: g.userId as string, athleteId: g.athleteId as string })),
-          new Map(selves.map((a) => [a.id as string, a.selfUserId as string])),
+          new Map(
+            selves
+              .filter((a) => ownLoginOf(a.selfUserId, a.dateOfBirth))
+              .map((a) => [a.id as string, a.selfUserId as string]),
+          ),
         );
         let due = new Map<string, number>();
         if (req.assessEveryDays > 0) {

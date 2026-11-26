@@ -114,3 +114,19 @@ test("site metadata carries the Smart App Banner for the shipped App Store app (
   assert.match(seo, new RegExp(`APP_STORE_ID = "${id}"`));
   assert.match(seo, /itunes: \{ appId: APP_STORE_ID \}/);
 });
+
+test("a link without a usable token says it is incomplete, in every kind and language", () => {
+  const route = read(WEB, "components", "join", "join-route.tsx");
+  const table = route.slice(route.indexOf("const LABELS"), route.indexOf("// Invite tokens"));
+  // Nine `missing` lines (three kinds, three languages), each in its own script.
+  const lines = [...table.matchAll(/\n      missing: "([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(lines.length, 9);
+  assert.equal(lines.filter((l) => /[؀-ۿ]{3,}/.test(l)).length, 3);
+  assert.equal(lines.filter((l) => /[Ѐ-ӿ]{3,}/.test(l)).length, 3);
+  // The page says it in place of the lede; the app button is not drawn without a token.
+  assert.match(route, /lede=\{token \? labels\.body : labels\.missing\}/);
+  assert.match(route, /\{token \? \(\s*<OpenInApp/);
+  // The magic-link page has the same state for a missing or malformed token.
+  const magic = read(WEB, "components", "auth", "magic-link-route.tsx");
+  assert.match(magic, /lede=\{token \? labels\.body : labels\.missing\}/);
+});

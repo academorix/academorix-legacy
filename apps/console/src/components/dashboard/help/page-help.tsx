@@ -17,8 +17,10 @@ import { Link, useMatches } from "react-router";
 import { useDeferredCatalog, useI18n } from "@/lib/i18n";
 
 import { InlineHelp } from "../../platform/inline-help";
+import { useShellV2 } from "../../platform/page-info/shell-v2";
 import { useOptionalAssistant } from "../assistant";
 import { useOverlayPlacement } from "../drawer/sizes";
+import { PageTipsBlock, useGetStartedTips } from "./page-tips";
 import { pageUnderOverlays } from "./route-page-model";
 import {
   faqKey,
@@ -66,13 +68,31 @@ function useHelpDrawerState() {
   return { isOpen, setOpen, target, open };
 }
 
-export function PageHelpProvider({ children }: { children: ReactNode }) {
+/**
+ * `askAssistant={false}` hides the drawer's "Ask the assistant" footer. The settings window (a
+ * modal) sets it: the assistant panel lives in the shell, outside the dialog's focus scope, so it
+ * cannot open from inside the window (ACA-2373).
+ */
+export function PageHelpProvider({
+  children,
+  askAssistant = true,
+}: {
+  children: ReactNode;
+  askAssistant?: boolean;
+}) {
   const { isOpen, setOpen, target, open } = useHelpDrawerState();
   const value = useMemo(() => ({ open }), [open]);
   return (
     <Ctx.Provider value={value}>
       {children}
-      {target ? <PageHelpDrawer isOpen={isOpen} target={target} onOpenChange={setOpen} /> : null}
+      {target ? (
+        <PageHelpDrawer
+          askAssistant={askAssistant}
+          isOpen={isOpen}
+          target={target}
+          onOpenChange={setOpen}
+        />
+      ) : null}
     </Ctx.Provider>
   );
 }
@@ -83,6 +103,10 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
   const shared = useOpenPageHelp();
   const local = useHelpDrawerState();
   const title = t.dynamic(pageTitleKey(page), page);
+  // New shell: the page's "Get started" tips sit in this card (ui.md "Notices"), not on the page.
+  const v2 = useShellV2();
+  const pageTips = useGetStartedTips(page);
+  const tips = v2 ? pageTips : null;
   // The help copy is its own chunk: the ⓘ appears once it has arrived.
   const ready = useDeferredCatalog("help");
   if (!ready) return null;
@@ -90,10 +114,14 @@ export function PageHelpButton({ page, className }: { page: PageHelpId; classNam
     <>
       <InlineHelp
         className={className}
+        cue={tips?.fresh}
+        cueLabel={tips?.title}
+        extra={tips ? <PageTipsBlock tips={tips} /> : undefined}
         label={title}
         learnMore={{ onPress: () => (shared ?? local.open)({ page }) }}
         testId="page-help-button"
         whatItIs={t.dynamic(overviewKey(page, 1), "") || undefined}
+        onOpen={tips?.markSeen}
       />
       {!shared && local.target ? (
         <PageHelpDrawer isOpen={local.isOpen} target={local.target} onOpenChange={local.setOpen} />
@@ -148,15 +176,18 @@ function PageHelpDrawer({
   target,
   isOpen,
   onOpenChange,
+  askAssistant = true,
 }: {
   target: PageHelpTarget & { at: number };
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  askAssistant?: boolean;
 }) {
   const { t } = useI18n();
   const placement = useOverlayPlacement();
   const side = placement !== "bottom";
   const assistant = useOptionalAssistant();
+  const canAsk = askAssistant && assistant !== null;
   const spec = PAGE_HELP[target.page];
   const title = t.dynamic(pageTitleKey(target.page), target.page);
   const headingId = `page-help-${target.page}`;
@@ -322,7 +353,7 @@ function PageHelpDrawer({
               </Tabs>
             </div>
           </Drawer.Body>
-          {assistant ? (
+          {canAsk && assistant ? (
             <Drawer.Footer className="pb-[max(1rem,env(safe-area-inset-bottom))]">
               <Button
                 className="w-full"

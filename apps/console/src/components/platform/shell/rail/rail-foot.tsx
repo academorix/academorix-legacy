@@ -1,5 +1,6 @@
 import { avatarRoleFor, fullName } from "@academorix/domain";
 import { fromDomainRole, ACADEMORIX_ROLES } from "@academorix/iam";
+import { ChevronsExpandVertical } from "@gravity-ui/icons";
 import { Button, Popover } from "@heroui/react";
 import { clsx } from "clsx";
 import { lazy, Suspense, useCallback, useState } from "react";
@@ -30,8 +31,9 @@ const roleLabel = (role: string) => {
   return key ? ACADEMORIX_ROLES[key].label : role;
 };
 
+// The board's `.who`: a 32 px avatar, 10 px gap, a 7% wash on hover.
 const ROW =
-  "flex min-h-9 w-full items-center gap-2 rounded-control px-2 text-start hover:bg-default focus-visible:outline-2 focus-visible:outline-focus";
+  "flex min-h-11 w-full items-center gap-2.5 rounded-control px-2 text-start hover:bg-foreground/[0.07] focus-visible:outline-2 focus-visible:outline-focus md:min-h-10";
 
 /** The account menu as a phone sheet (R1-15): three rest points, opened half way, the body scrolls. */
 export function AccountSheet({
@@ -77,7 +79,7 @@ export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolea
         >
           <StaffAvatar
             avatar={me.user.avatar}
-            className="size-7"
+            className="size-8"
             name={name}
             role={avatarRoleFor(me.consoleRole ?? "viewer")}
             seed={me.user.id}
@@ -86,6 +88,7 @@ export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolea
           <span className="block min-w-0 flex-1 truncate text-start type-small font-semibold">
             {name}
           </span>
+          <ChevronsExpandVertical aria-hidden className="size-3.5 shrink-0 text-muted" />
         </Button>
         <AccountSheet isOpen={open} onOpenChange={setOpen} />
       </>
@@ -99,21 +102,24 @@ export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolea
         >
           <StaffAvatar
             avatar={me.user.avatar}
-            className="size-7"
+            className="size-8"
             name={name}
             role={avatarRoleFor(me.consoleRole ?? "viewer")}
             seed={me.user.id}
             userId={me.user.id}
           />
           {folded ? null : (
-            <span className="min-w-0 flex-1 text-start">
-              <span className="block truncate type-small font-semibold">{name}</span>
-              <span className="block truncate type-caption text-muted">
-                {me.consoleRole
-                  ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-                  : ""}
+            <>
+              <span className="min-w-0 flex-1 text-start">
+                <span className="block truncate type-small font-semibold">{name}</span>
+                <span className="block truncate text-[12.5px] leading-4 text-muted">
+                  {me.consoleRole
+                    ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+                    : ""}
+                </span>
               </span>
-            </span>
+              <ChevronsExpandVertical aria-hidden className="size-3.5 shrink-0 text-muted" />
+            </>
           )}
         </Button>
         <Popover.Content className="max-h-[80dvh] overflow-y-auto" placement="top start">
@@ -128,10 +134,18 @@ export function RailFoot({ folded }: { folded: boolean; currentSettings?: boolea
   ) : null;
 
   return (
-    <div className="flex flex-col gap-1">
+    // The foot closes the nav list with a rule (the board's `.rail-foot`): it runs edge to edge (the
+    // footer slot is inset 6 px), 14 px in, 12 px above and below, 10 px between. Set-up or Powered by
+    // first, then the person. Folded, it stays the one icon.
+    <div
+      className={clsx(
+        "flex flex-col",
+        folded ? "gap-1" : "-mx-1.5 -mb-2 gap-2.5 border-t border-separator px-3.5 py-3",
+      )}
+    >
       <SetupGuideButton folded={folded} />
-      {account}
       {folded ? null : <PoweredBy className="px-2" />}
+      {account}
     </div>
   );
 }

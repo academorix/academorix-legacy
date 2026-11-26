@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useConsentCenter, useSetConsent } from "@academorix/api/react";
-import { CONSENT_CENTER_KINDS, type Id } from "@academorix/domain";
+import { stableErrorCode } from "@academorix/api";
+import { CONSENT_CENTER_KINDS, consentTextVersion, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup } from "heroui-native";
@@ -98,7 +99,9 @@ export default function ConsentCenter() {
           onPress: () => {
             asking.current = false;
             set.mutate(
-              { athleteId, kind, granted: next },
+              // The wording version this build shows: a yes to words the server has since
+              // changed is refused, never stamped with the newer version unseen (row 7.8).
+              { athleteId, kind, granted: next, shownTextVersion: consentTextVersion(kind) },
               {
                 onSuccess: () => {
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -111,7 +114,11 @@ export default function ConsentCenter() {
                         : t("mobile.safety.consents.turnedOff"),
                   });
                 },
-                onError: (e) => toastFailure(toast, t("mobile.safety.common.couldntSave"), e),
+                onError: (e) => {
+                  // The wording moved on: reload what the server holds now.
+                  if (stableErrorCode(e) === "safety_consent_wording_changed") void q.refetch();
+                  toastFailure(toast, t("mobile.safety.common.couldntSave"), e);
+                },
               },
             );
           },

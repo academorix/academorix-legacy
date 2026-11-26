@@ -1,19 +1,24 @@
 /**
  * The press kit's sections (boards LandPressKitP1, P2), at `/press`:
  *
- * - `pressDownloads` — the files: each card is the link (a download, a page) and says what it
- *   holds and its format; a file that does not exist yet keeps a plain card with a Coming chip;
- * - `pressLogos` — the wordmark on the grounds the brand allows, the files for each, do and don't;
- * - `pressPictures` — product pictures: a part of each screen on a pale tile, captioned on a chip;
+ * - `pressDownloads` — the files, last as the page's summary: the full kit leads as the inverse
+ *   card, then each card is the link (a download, a page, the brand guide on this page) and says
+ *   what it holds and its format; a ZIP's size and file count are read from the files
+ *   (`press-files.ts`), never typed;
+ * - `pressLogos` — the three marks on paper and night with their files, the clear space and the
+ *   minimum size drawn to scale (LOGO.md), do and don't;
+ * - `pressPictures` — product pictures, each in the frame of what it shows (browser, phone,
+ *   tablet) on a pale tile, two wide and four small, the caption under each;
  * - `pressFacts` — the company in short, the paragraph about us (copy button, counted words) and
  *   the press contact.
  *
  * Server components (the copy button is the one client island); every word is content.
  */
-import { ArrowDownToLine, CircleCheck, CircleXmark, Picture } from "@gravity-ui/icons";
+import { ArrowDownToLine, CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
+import { fill } from "@/lib/marketing/copy";
 import type {
   PressDownloadsSection,
   PressFactsSection,
@@ -21,8 +26,14 @@ import type {
   PressPicturesSection,
 } from "@/lib/marketing/content";
 
+import { LOGO_RULES } from "@/lib/marketing/brand-facts";
+import type { PressMark } from "@/lib/marketing/content/schema/land/company";
+import { pressValues } from "@/lib/marketing/press-kit";
+
+import { Pictogram } from "../../brand/pictogram";
 import { Wordmark } from "../../brand/wordmark";
-import { Head, MoreLabel, Section, Status } from "../../kit/base";
+import { Head, MoreLabel, Section } from "../../kit/base";
+import { Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
@@ -46,75 +57,92 @@ function FileLink({
   );
 }
 
+/**
+ * The files, last on the page as its summary. The full kit leads as the one inverse card (night,
+ * whatever the theme) across the row; the rest follow, each card the link.
+ */
 export function PressDownloads({ section, site }: SectionProps<PressDownloadsSection>) {
   return (
-    <Section section={section} tight>
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <Section section={section}>
+      <Stagger as="ul" className="co-dl">
         {section.items.map((d) => {
-          const coming = d.status === "coming" || !d.href;
-          const inner = (
-            <>
-              <CompanyPicto icon={d.icon} size="sm" />
-              <h3 className="ld-h4 font-semibold">{d.title}</h3>
-              <p className="ld-small min-h-12 text-muted">{d.body}</p>
-              <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
-                <span className="text-muted">{d.format}</span>
-                {coming ? (
-                  <Status kind="coming">{site.settings.land.status.coming}</Status>
-                ) : d.download ? (
-                  <span className="inline-flex items-center gap-1.5 font-semibold">
-                    <ArrowDownToLine aria-hidden="true" className="size-4" />
-                    {d.linkLabel}
-                  </span>
-                ) : (
-                  <MoreLabel>{d.linkLabel}</MoreLabel>
-                )}
-              </span>
-            </>
-          );
+          const values = pressValues(site.locale, d.file);
+          const full = d.file === "full";
           return (
-            <li key={d.title} className="flex min-w-0">
-              {coming ? (
-                <div className="ld-feat w-full gap-3!">{inner}</div>
-              ) : (
-                <a
-                  className="ld-feat w-full gap-3! text-foreground no-underline"
-                  download={d.download || undefined}
-                  href={d.href}
-                >
-                  {inner}
-                </a>
-              )}
+            <li key={d.title} className={cn("flex min-w-0", full && "co-dl-full dark")}>
+              <a className="co-dl-card" download={d.download || undefined} href={d.href}>
+                <CompanyPicto icon={d.icon} size="sm" />
+                <h3 className="ld-h4 m-0 font-semibold">{d.title}</h3>
+                <p className="ld-small m-0 text-muted">{fill(d.body, values)}</p>
+                <span className="co-dl-foot">
+                  <span className="text-muted" dir="auto">
+                    {fill(d.format, values)}
+                  </span>
+                  {d.download ? (
+                    <span className="inline-flex items-center gap-1.5 font-semibold">
+                      <ArrowDownToLine aria-hidden="true" className="size-4" />
+                      {d.linkLabel}
+                    </span>
+                  ) : (
+                    <MoreLabel>{d.linkLabel}</MoreLabel>
+                  )}
+                </span>
+              </a>
             </li>
           );
         })}
-      </ul>
+      </Stagger>
     </Section>
   );
 }
 
+/** One mark on one ground: the wordmark, the Arabic wordmark or the symbol alone. */
+function MarkArt({ mark, className }: { mark: PressMark; className?: string }) {
+  if (mark === "symbol") return <Pictogram className={cn("text-mark", className)} name="symbol" />;
+  return <Wordmark className={className} locale={mark === "wordmark-ar" ? "ar" : "en"} />;
+}
+
 export function PressLogos({ section, site }: SectionProps<PressLogosSection>) {
   const newTab = site.settings.labels.library.opensInNewTab;
+  const grounds = [
+    { ground: "light", caption: section.grounds.light },
+    { ground: "dark", caption: section.grounds.dark },
+  ] as const;
+  const { minWidthPx, minWidthMm } = LOGO_RULES;
+  // In Arabic the Arabic wordmark leads.
+  const marks =
+    site.locale === "ar"
+      ? [...section.marks].sort(
+          (a, b) => Number(b.mark === "wordmark-ar") - Number(a.mark === "wordmark-ar"),
+        )
+      : section.marks;
   return (
     <Section section={section} tone={section.tone ?? "muted"}>
-      <ul className="grid gap-6 md:grid-cols-2">
-        {section.grounds.map((g) => (
-          <li key={g.ground} className="flex min-w-0 flex-col gap-2">
+      <Stagger as="ul" className="grid gap-6 md:grid-cols-3">
+        {marks.map((m) => (
+          <li key={m.mark} className="flex min-w-0 flex-col gap-3">
             <div
-              className={cn(
-                "grid h-[200px] place-items-center rounded-(--radius-lg) text-foreground",
-                g.ground === "dark" ? "dark bg-background" : "light bg-surface-secondary",
-              )}
+              aria-label={`${m.label}: ${grounds.map((g) => g.caption).join(", ")}`}
+              className="co-mark"
+              role="img"
             >
-              <Wordmark
-                className="h-auto w-[56%] max-w-[300px] min-w-[120px]"
-                locale={site.locale}
-              />
+              {grounds.map((g) => (
+                <span
+                  key={g.ground}
+                  className={cn("co-mark-ground", g.ground)}
+                  data-theme={g.ground}
+                >
+                  <MarkArt
+                    className={cn("co-mark-art", m.mark === "symbol" && "is-symbol")}
+                    mark={m.mark}
+                  />
+                </span>
+              ))}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <p className="ld-small text-muted">{g.caption}</p>
+              <h3 className="text-base font-semibold">{m.label}</h3>
               <span className="flex flex-wrap gap-x-4 gap-y-1">
-                {g.files?.map((f) => (
+                {m.files?.map((f) => (
                   <FileLink key={f.href} href={f.href} newTabLabel={newTab}>
                     {f.label}
                   </FileLink>
@@ -123,8 +151,46 @@ export function PressLogos({ section, site }: SectionProps<PressLogosSection>) {
             </div>
           </li>
         ))}
-      </ul>
-      <div className="mt-8 grid gap-6 md:grid-cols-2">
+      </Stagger>
+      <div className="mt-8 grid gap-6 min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="ld-feat gap-4!">
+          <h3 className="ld-h4 font-semibold">{section.clearSpace.title}</h3>
+          <div aria-hidden="true" className="co-clear">
+            <div className="co-clear-word">
+              <span className="co-clear-unit is-top">{section.clearSpace.slash}</span>
+              <span className="co-clear-box">
+                <Wordmark className="block h-auto w-full" locale="en" />
+              </span>
+            </div>
+            <div className="co-clear-sym">
+              <span className="co-clear-unit is-top">{section.clearSpace.x}</span>
+              <span className="co-clear-box">
+                <Pictogram className="block size-full text-mark" name="symbol" />
+              </span>
+            </div>
+          </div>
+          <p className="ld-small text-muted">
+            {fill(section.clearSpace.body, {
+              x: `${LOGO_RULES.symbolX.num}/${LOGO_RULES.symbolX.den}`,
+            })}
+          </p>
+        </div>
+        <div className="ld-feat gap-4!">
+          <h3 className="ld-h4 font-semibold">{section.minSize.title}</h3>
+          <div className="co-min">
+            <span className="co-min-art" style={{ width: minWidthPx }}>
+              <Wordmark className="block h-auto w-full" locale="en" />
+            </span>
+            <span className="co-min-value">
+              {fill(section.minSize.value, { px: String(minWidthPx), mm: String(minWidthMm) })}
+            </span>
+          </div>
+          <p className="ld-small text-muted">
+            {fill(section.minSize.body, { px: String(minWidthPx), mm: String(minWidthMm) })}
+          </p>
+        </div>
+      </div>
+      <div className="mt-6 grid gap-6 md:grid-cols-2">
         {[
           { list: section.dos, ok: true },
           { list: section.donts, ok: false },
@@ -160,39 +226,42 @@ export function PressLogos({ section, site }: SectionProps<PressLogosSection>) {
 }
 
 /**
- * One product picture as the board draws it: a pale tile with a part of the screen at real size,
- * the frame cut by the tile's bottom edge (a phone zoomed and cut the same way), and the caption
- * on a chip in the tile's corner.
+ * Product pictures, framed by what they show: a browser for the console and an academy website, a
+ * phone for the family app, a tablet for Coach Studio (the shot's `frame`). Each sits on a pale tile
+ * that cuts it at the bottom edge (220 px tall, a wide one 320 px), its caption under the tile. The first two lead, wide (two of four
+ * columns on a desktop); one column on a phone. Boxes come from width and height (no layout shift).
  */
 export function PressPictures({ section, site }: SectionProps<PressPicturesSection>) {
   return (
-    <Section section={section} tight>
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {section.items.map((s) => {
+    <Section section={section}>
+      <Stagger as="ul" className="co-pics">
+        {section.items.map((s, i) => {
           const phone = s.frame === "phone" || s.frame === "android";
+          const kind = phone ? "phone" : s.frame === "tablet" ? "tablet" : "screen";
           return (
-            <li key={s.src} className="co-pic">
-              <div className={phone ? "co-pic-phone" : "co-pic-frame"}>
-                <Shot
-                  caption={false}
-                  className="m-0"
-                  crop={phone ? 0.4 : undefined}
-                  flush={phone ? undefined : ["b"]}
-                  shot={{ ...s, bar: s.bar ?? (s.url ? "address" : "none") }}
-                  sizes="(max-width: 639px) 92vw, 344px"
-                  words={site.settings.land.status}
-                />
+            <li key={s.src} className={cn("co-pic", i < 2 && "is-big")}>
+              <div className="co-pic-tile">
+                <div className={`co-pic-${kind}`}>
+                  <Shot
+                    caption={false}
+                    className="m-0"
+                    crop={phone ? 0.55 : undefined}
+                    flush={kind === "screen" ? ["b"] : undefined}
+                    shot={{ ...s, bar: s.bar ?? (s.url ? "address" : "none") }}
+                    sizes={
+                      i < 2
+                        ? "(max-width: 639px) 92vw, (max-width: 899px) 46vw, 560px"
+                        : "(max-width: 639px) 92vw, (max-width: 899px) 46vw, 300px"
+                    }
+                    words={site.settings.land.status}
+                  />
+                </div>
               </div>
-              {s.caption ? (
-                <p className="co-pic-cap">
-                  <Picture aria-hidden="true" className="size-3.5 flex-none" />
-                  {s.caption}
-                </p>
-              ) : null}
+              {s.caption ? <p className="co-pic-cap">{s.caption}</p> : null}
             </li>
           );
         })}
-      </ul>
+      </Stagger>
     </Section>
   );
 }

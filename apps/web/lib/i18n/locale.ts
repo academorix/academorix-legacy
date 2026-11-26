@@ -64,7 +64,10 @@ export interface LocaleMeta {
   htmlLang: string;
   ogLocale: string;
   script: ScriptGroup;
-  /** A native reader has not read this language yet: shown with a "Beta" chip. */
+  /**
+   * A native reader has not read this language yet. Never drawn in a language picker (ui.md
+   * "Language switcher": a language is never tagged Beta); kept in step with the website service.
+   */
   beta: boolean;
 }
 

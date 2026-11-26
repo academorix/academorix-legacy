@@ -27,6 +27,8 @@ export function ConfirmItsYou({
   onOpenChange,
   reason,
   onConfirmed,
+  withCode = true,
+  onSignInAgain,
 }: {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,6 +36,16 @@ export function ConfirmItsYou({
   reason: string;
   /** Called once the factor was proved; the caller then runs the action. */
   onConfirmed: () => void | Promise<unknown>;
+  /**
+   * Whether the person can prove a factor with a code (an authenticator app is on). Without one
+   * (a passkey-only member) the dialog offers only signing in again (ACA-2437).
+   */
+  withCode?: boolean;
+  /**
+   * Sign in again with a factor (a passkey sign-in stamps the session), then come back. The
+   * server's step-up takes a code only, so this is a passkey holder's way through.
+   */
+  onSignInAgain?: () => void;
 }) {
   const t = useT();
   const stepUp = useConfirmSecondFactor();
@@ -48,6 +60,7 @@ export function ConfirmItsYou({
   };
 
   async function submit() {
+    if (!withCode) return onSignInAgain?.();
     const problem = codeProblem(code);
     if (problem) return setError(t(problemKey(problem)));
     setBusy(true);
@@ -89,27 +102,32 @@ export function ConfirmItsYou({
               </p>
             </Modal.Header>
             <Modal.Body className="flex flex-col gap-3">
-              <TextField
-                autoFocus
-                className="w-full"
-                isInvalid={error !== null}
-                name="code"
-                value={code}
-                onChange={(v) => {
-                  setCode(v);
-                  setError(null);
-                }}
-              >
-                <Label>{t("console.security.confirm.code")}</Label>
-                <Input
-                  autoComplete="one-time-code"
-                  className="min-h-11"
-                  dir="ltr"
-                  inputMode="text"
-                  maxLength={64}
-                />
-                <Description>{t("console.security.confirm.codeHint")}</Description>
-              </TextField>
+              {withCode ? null : (
+                <p className="type-small m-0">{t("console.security.confirm.signInAgainBody")}</p>
+              )}
+              {withCode ? (
+                <TextField
+                  autoFocus
+                  className="w-full"
+                  isInvalid={error !== null}
+                  name="code"
+                  value={code}
+                  onChange={(v) => {
+                    setCode(v);
+                    setError(null);
+                  }}
+                >
+                  <Label>{t("console.security.confirm.code")}</Label>
+                  <Input
+                    autoComplete="one-time-code"
+                    className="min-h-11"
+                    dir="ltr"
+                    inputMode="text"
+                    maxLength={64}
+                  />
+                  <Description>{t("console.security.confirm.codeHint")}</Description>
+                </TextField>
+              ) : null}
               {error ? (
                 <p className="type-small text-danger" role="alert">
                   {error}
@@ -120,8 +138,22 @@ export function ConfirmItsYou({
               <Button className="min-h-11" type="button" variant="ghost" onPress={close}>
                 {t("console.security.confirm.cancel")}
               </Button>
+              {withCode && onSignInAgain ? (
+                <Button
+                  className="min-h-11"
+                  type="button"
+                  variant="secondary"
+                  onPress={onSignInAgain}
+                >
+                  {t("console.security.confirm.signInAgainAction")}
+                </Button>
+              ) : null}
               <Button className="min-h-11" isPending={busy} type="submit" variant="primary">
-                {t("console.security.confirm.action")}
+                {t(
+                  withCode
+                    ? "console.security.confirm.action"
+                    : "console.security.confirm.signInAgainAction",
+                )}
               </Button>
             </Modal.Footer>
           </form>

@@ -822,6 +822,11 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
           <MentionMenu mention={mention} />
           <PromptInput
             className="w-full"
+            // ACA-1995: the library locks (disables) the composer while a reply runs, and a
+            // disabled textarea drops focus to the page body, where the dialog's Escape no longer
+            // reaches it: the panel stayed open. Typing stays allowed; sending waits for the reply
+            // (allowSubmitWhileRunning stays off).
+            lockInputOnRun={false}
             size="sm"
             status={busy ? "streaming" : "ready"}
             value={draft}
@@ -898,7 +903,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   // (useStackedOverlay): give it the same layer context a drawer would, as the panel's own host.
   if (docked)
     return (
-      <StackedOverlayProvider depth={1} onAnyOpenChange={() => {}}>
+      <StackedOverlayProvider addressed={false} depth={1} onAnyOpenChange={() => {}}>
         <div
           ref={panelRef}
           className="flex h-full min-h-0 flex-col"

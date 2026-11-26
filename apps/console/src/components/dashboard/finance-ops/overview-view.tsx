@@ -8,7 +8,7 @@ import {
   useFinanceSetup,
   useSaveBudget,
 } from "@academorix/api/react";
-import { currencyExponent, expenseAccount, formatMoney } from "@academorix/domain";
+import { expenseAccount, formatMoney } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, Clock } from "@gravity-ui/icons";
 import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Button } from "@heroui/react";
@@ -105,7 +105,6 @@ export function FinanceOverviewView() {
   const o = q.data;
   const cur = o?.report.currency ?? setup.data?.currency ?? academy.currency;
   const m = (n: number) => formatMoney({ amountMinor: n, currency: cur });
-  const major = (n: number) => n / 10 ** currencyExponent(cur);
   const total = o?.report.total;
 
   return (
@@ -247,16 +246,16 @@ export function FinanceOverviewView() {
                     aria-label={t("console.finance.overview.chartAria")}
                     data={o.report.months.map((x) => ({
                       month: monthLabel(x.month),
-                      revenue: major(x.revenueMinor),
-                      refunds: major(x.refundsMinor),
-                      expenses: major(x.expensesMinor),
-                      payroll: major(x.payrollMinor),
+                      revenue: x.revenueMinor,
+                      refunds: x.refundsMinor,
+                      expenses: x.expensesMinor,
+                      payroll: x.payrollMinor,
                     }))}
                     height={260}
                   >
                     <BarChart.Grid vertical={false} />
                     <BarChart.XAxis dataKey="month" />
-                    <BarChart.YAxis width={64} />
+                    <BarChart.YAxis tickFormatter={(v: number) => m(Math.round(v))} width={96} />
                     {SERIES.map((s) => (
                       <BarChart.Bar
                         key={s.key}
@@ -271,7 +270,7 @@ export function FinanceOverviewView() {
                         <BarChart.TooltipContent
                           valueFormatter={(v: number | string) =>
                             formatMoney({
-                              amountMinor: Math.round(Number(v) * 10 ** currencyExponent(cur)),
+                              amountMinor: Math.round(Number(v)),
                               currency: cur,
                             })
                           }
@@ -598,16 +597,15 @@ function BudgetForm({ setup, branch }: { setup: FinanceSetup; branch: string | n
   const monthLabel = useMonthLabel();
   const { toastError } = useCommerceToasts();
   const save = useSaveBudget();
-  const now = new Date();
+  // The academy's month, not UTC's (ACA-1213).
+  const thisMonth = academyToday().slice(0, 7);
+  const [year, month] = thisMonth.split("-").map(Number);
   // Two months ahead back to nine ago — budgets are mostly set for the months to come.
-  const months = recentMonths(
-    12,
-    new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 1)),
-  );
+  const months = recentMonths(12, new Date(Date.UTC(year!, month! - 1 + 2, 1)));
   const [v, setV] = useState<BudgetValues>({
     branchScopeId: branch ?? setup.branches[0]?.id ?? null,
     categoryId: null,
-    period: now.toISOString().slice(0, 7),
+    period: thisMonth,
     amountMinor: null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});

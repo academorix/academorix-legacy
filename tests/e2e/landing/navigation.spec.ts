@@ -121,12 +121,12 @@ test.describe("header actions", () => {
     await expect(header.getByRole("link", { name: /free trial/i })).toHaveCount(0);
 
     // One lime action in view: the hero's Book a demo is lime, so the header's steps down to the
-    // outline button (same size, only the colour changes).
+    // flat secondary button (same size, only the colour changes).
     const main = page.locator("main");
     const heroDemo = main.getByRole("link", { name: "Book a demo" }).first();
     await expect(heroDemo).toHaveClass(/button--primary/);
     await expect(heroDemo).toHaveAttribute("data-volt", "");
-    await expect(demo).toHaveClass(/button--outline/);
+    await expect(demo).toHaveClass(/button--secondary/);
 
     // The trial is the hero's secondary action: the console sign-up, never lime.
     const trial = main.getByRole("link", { name: /^Start (15-day )?free trial/ }).first();
@@ -142,7 +142,7 @@ test.describe("header actions", () => {
   }) => {
     await openLanding(page, "/");
     const demo = page.locator("header").first().getByRole("link", { name: "Book a demo" });
-    await expect(demo).toHaveClass(/button--outline/);
+    await expect(demo).toHaveClass(/button--secondary/);
     // The closing band's lime slab is the next lime on this page; stop short of both: the long
     // middle of the home page carries none, so the header's action is the lime one there.
     await page.locator("#every-sport").scrollIntoViewIfNeeded();

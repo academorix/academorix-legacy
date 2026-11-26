@@ -46,12 +46,11 @@ catalog:
   # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
   # Follow-up: port Sheet to beta.11, after the pilot.
   "@heroui-pro/react": 1.0.0-beta.10
-  # Held at 3.2.6 (react and styles move together): 3.2.7's stylesheet has corner selectors the theming radius map
-  # (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) was never written for.
-  # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
-  # Follow-up: port the radius map to 3.2.7, after the pilot.
-  "@heroui/react": 3.2.6
-  "@heroui/styles": 3.2.6
+  # 3.2.8 (react and styles move together), the version @stackra/ui 0.33.1 is built on (ACA-2378). The theming
+  # radius map (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) is ported to
+  # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
+  "@heroui/react": 3.2.8
+  "@heroui/styles": 3.2.8
   "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
@@ -211,7 +210,11 @@ catalog:
   size-limit: 14.3.0
   styled-components: 6.6.0
   tailwind-merge: 3.7.0
-  tailwind-variants: 4.0.2
+  # Held at 3.x for the whole workspace (ACA-1995, ACA-2379). heroui-native (peer ^3.2.2) and @heroui-pro/react
+  # (peer >=3.3.1) pass a custom twMergeConfig at import; 4.x throws on that outside its tailwind-variants/config
+  # entry, which crashed iOS 1.1.0 at launch and kept the console Assistant from opening. 70d0e4e22 (16 Nov) moved it
+  # to 4.0.2. pnpm tailwind-variants:check fails if any HeroUI or Stackra user resolves a copy that breaks again.
+  tailwind-variants: 3.3.1
   tailwindcss: 4.3.5
   three: 0.187.0
   tsdown: 0.23.7
@@ -358,6 +361,9 @@ catalogs:
     "@stackra/cli": 0.33.1
     "@stackra/oxlint-config": 0.33.0
     "@stackra/typescript-config": 0.33.0
+    # The console's base components (ACA-2378, docs/standards/ui.md "Base components"): exact pins, moved together.
+    "@stackra/tokens": 0.33.1
+    "@stackra/ui": 0.33.1
   quality:
     oxfmt: 0.79.0
     oxlint: 1.94.0
@@ -394,3 +400,16 @@ allowBuilds:
 # so R8 accepts that absent compileOnly SDK (minifyReleaseWithR8). Drop the patch when the pin is lifted.
 patchedDependencies:
   '@stripe/stripe-react-native@0.77.0': patches/@stripe__stripe-react-native@0.77.0.patch
+
+# The licensed HeroUI packages import tailwind-variants (Pro's text-shimmer passes a custom twMergeConfig at
+# module load), but the registry stubs pnpm resolves declare no peer for it: the real payload arrives later
+# (tools/scripts/heroui-pro-install.mjs). Without a peer they reached whatever copy pnpm hoisted into
+# node_modules/.pnpm/node_modules, which was 4.0.2 and broke the console Assistant (ACA-1995, ACA-2379). This
+# links the app's catalog copy next to them. pnpm tailwind-variants:check fails if either entry goes.
+packageExtensions:
+  "@heroui-pro/react":
+    peerDependencies:
+      tailwind-variants: ^3.3.1
+  heroui-native-pro:
+    peerDependencies:
+      tailwind-variants: ^3.3.1

@@ -75,6 +75,8 @@ export default function Help() {
 
   const open = (url: string) => void WebBrowser.openBrowserAsync(url).catch(() => undefined);
   const articles = help.data?.articles ?? [];
+  // No Help Centre address set (the default, ACA-2124): no articles, search or Help Centre row.
+  const noCentre = help.data !== undefined && !help.data.helpCentreUrl;
   const active = (grants.data ?? []).filter((g) => g.status === "active").length;
 
   return (
@@ -90,64 +92,68 @@ export default function Help() {
           onPress: () => router.push({ pathname: "/help/contact", params: { route } }),
         }}
       />
-      <Rise index={1} className="gap-2">
-        <Eyebrow className="px-1">{t("support.help.articles")}</Eyebrow>
-        {help.data === undefined ? (
-          help.isError || !online ? (
-            // A failed read is not "no articles": say what did not load, with Try again.
-            <ReadFailed
-              testID="help.articles.error"
-              title={t("mobile.ai.state.articlesFailedTitle")}
-              error={help.error}
-              online={online}
-              onRetry={() => void help.refetch()}
-            />
-          ) : (
-            <Skeleton className="h-28 w-full rounded-md" />
-          )
-        ) : articles.length > 0 ? (
-          <ListGroup className="rounded-md">
-            {articles.map((a) => (
-              <NavRow
-                key={a.id}
-                testID={`help.article.${a.id}`}
-                icon={BookOpen}
-                title={a.title}
-                description={a.summary ?? undefined}
-                external
-                onPress={() => open(a.url)}
+      {noCentre ? null : (
+        <Rise index={1} className="gap-2">
+          <Eyebrow className="px-1">{t("support.help.articles")}</Eyebrow>
+          {help.data === undefined ? (
+            help.isError || !online ? (
+              // A failed read is not "no articles": say what did not load, with Try again.
+              <ReadFailed
+                testID="help.articles.error"
+                title={t("mobile.ai.state.articlesFailedTitle")}
+                error={help.error}
+                online={online}
+                onRetry={() => void help.refetch()}
               />
-            ))}
-          </ListGroup>
-        ) : (
-          // No article for this screen: the Help Centre search instead of an empty list (6.6).
-          <View className="gap-2">
-            <Text className="px-1 font-body text-sm text-muted">
-              {t("support.help.noArticles")}
-            </Text>
+            ) : (
+              <Skeleton className="h-28 w-full rounded-md" />
+            )
+          ) : articles.length > 0 ? (
+            <ListGroup className="rounded-md">
+              {articles.map((a) => (
+                <NavRow
+                  key={a.id}
+                  testID={`help.article.${a.id}`}
+                  icon={BookOpen}
+                  title={a.title}
+                  description={a.summary ?? undefined}
+                  external
+                  onPress={() => open(a.url)}
+                />
+              ))}
+            </ListGroup>
+          ) : (
+            // No article for this screen: the Help Centre search instead of an empty list (6.6).
+            <View className="gap-2">
+              <Text className="px-1 font-body text-sm text-muted">
+                {t("support.help.noArticles")}
+              </Text>
+              {help.data.searchUrl ? (
+                <ListGroup className="rounded-md">
+                  <NavRow
+                    testID="help.search"
+                    icon={Search}
+                    title={t("support.help.searchCentre")}
+                    external
+                    onPress={() => help.data?.searchUrl && open(help.data.searchUrl)}
+                  />
+                </ListGroup>
+              ) : null}
+            </View>
+          )}
+          {help.data?.helpCentreUrl ? (
             <ListGroup className="rounded-md">
               <NavRow
-                testID="help.search"
-                icon={Search}
-                title={t("support.help.searchCentre")}
+                testID="help.centre"
+                icon={LifeBuoy}
+                title={t("support.help.centre")}
                 external
-                onPress={() => help.data && open(help.data.searchUrl)}
+                onPress={() => help.data?.helpCentreUrl && open(help.data.helpCentreUrl)}
               />
             </ListGroup>
-          </View>
-        )}
-        {help.data ? (
-          <ListGroup className="rounded-md">
-            <NavRow
-              testID="help.centre"
-              icon={LifeBuoy}
-              title={t("support.help.centre")}
-              external
-              onPress={() => help.data && open(help.data.helpCentreUrl)}
-            />
-          </ListGroup>
-        ) : null}
-      </Rise>
+          ) : null}
+        </Rise>
+      )}
 
       <Rise index={2} className="gap-2">
         <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>

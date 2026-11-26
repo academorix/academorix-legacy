@@ -3,6 +3,15 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+
+/** The title of the About facts' sport count: "10 رياضات" (the registry's count, Arabic number agreement). */
+function arSports(n: number): string {
+  if (n === 1) return "رياضة واحدة";
+  if (n === 2) return "رياضتان";
+  return n % 100 >= 3 && n % 100 <= 10 ? `${n} رياضات` : `${n} رياضة`;
+}
+
 export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق Academorix حسب الدور",
@@ -110,6 +119,10 @@ export const STRINGS: Record<string, string> = {
     "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
   "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.":
     "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
+    "Academorix علامة تابعة لشركة Figentra Technologies LLC، الإمارات العربية المتحدة.",
   "About us": "من نحن",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "نهتم بإتقان الصنعة وسهولة الوصول وبأن تكون التفاصيل صحيحة للعائلات. فريق صغير ومنتج واحد، بالإنجليزية والعربية والروسية.",
@@ -163,20 +176,16 @@ export const STRINGS: Record<string, string> = {
   "30 days off": "30 يوم إجازة",
   "Plus UAE public holidays, and time to watch your own children play.":
     "إضافة إلى العطل الرسمية في الإمارات، ووقت لمشاهدة أطفالك وهم يلعبون.",
-  "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
-    "شعارات وصور للمنتج وحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
+  "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
+    "الشعارات والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
   "Everything you need to write about Academorix": "كل ما تحتاجه للكتابة عن Academorix",
-  "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
-    "شعارات وصور للمنتج وحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
+  "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
+    "الشعار والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
   "Download the full kit": "نزّل المجموعة كاملة",
   "Contact the press team": "تواصل مع فريق الصحافة",
-  "ZIP · 1.7 MB · updated 15 Nov 2026": "ZIP · 1.7 MB · حُدّث في 15 نوفمبر 2026",
-  "The press kit: the wordmark on light and dark grounds, and the files inside":
-    "الملف الصحفي: الشعار النصي على خلفيتين فاتحة وداكنة، والملفات التي بداخله",
-  "Academorix press kit": "الملف الصحفي لـ Academorix",
-  "Updated 15 Nov 2026": "حُدّث في 15 نوفمبر 2026",
+  "ZIP · {mb} MB · updated {date}": "ZIP · {mb} MB · حُدّث في {date}",
   "Logo pack": "حزمة الشعارات",
-  "ZIP · 0.3 MB": "ZIP · 0.3 MB",
+  "ZIP · {mb} MB": "ZIP · {mb} MB",
   "Brand guide": "دليل الهوية",
   PDF: "PDF",
   "Fact sheet": "صحيفة الحقائق",
@@ -186,20 +195,16 @@ export const STRINGS: Record<string, string> = {
   "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.":
     "الشعار النصي والرمز بصيغتي SVG وPNG، للخلفيات الفاتحة والداكنة، بالإنجليزية والعربية.",
   "Product pictures": "صور المنتج",
-  "The console, the app and an academy website, in English and Arabic, light and dark.":
-    "لوحة التحكم والتطبيق وموقع أكاديمية، بالإنجليزية والعربية، بالنمطين الفاتح والداكن.",
-  "ZIP · 1.5 MB": "ZIP · 1.5 MB",
-  "Colours, type, the slash and how to place the logo.":
-    "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار.",
+  "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.":
+    "{files} شاشات بصيغة PNG: لوحة التحكم، وتطبيق العائلة بالعربية، وموقع أكاديمية، وCoach Studio، والاستقبال، وسجل الحضور.",
+  "Colours, type, the slash and how to place the logo, on this page.":
+    "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار، في هذه الصفحة.",
+  "Open the guide": "افتح الدليل",
   "One page: what Academorix does, where data is kept and who it is for.":
     "صفحة واحدة: ماذا تفعل Academorix، وأين تُحفظ البيانات، ولمن صُمّمت.",
   "Open the page": "افتح الصفحة",
   "The logo": "الشعار",
   "One wordmark, two grounds": "شعار نصي واحد، وخلفيتان",
-  "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.":
-    "اترك حول الشعار مساحة فارغة بارتفاع الشرطة المائلة من كل جهة. لا تمدّد الشعار ولا تغيّر ألوانه ولا تضعه على صورة مزدحمة.",
-  "On light grounds": "على الخلفيات الفاتحة",
-  "On dark grounds": "على الخلفيات الداكنة",
   Do: "افعل",
   "Write Academorix with one capital letter": "اكتب Academorix بحرف كبير واحد",
   "Use the product pictures as they are, with their caption": "استخدم صور المنتج كما هي، مع وصفها",
@@ -238,8 +243,8 @@ export const STRINGS: Record<string, string> = {
   "Figentra Technologies LLC, United Arab Emirates":
     "Figentra Technologies LLC، الإمارات العربية المتحدة",
   "Sports built in": "رياضات مدمجة",
-  "10, from football and swimming to karate and padel":
-    "10 رياضات، من كرة القدم والسباحة إلى الكاراتيه والبادل",
+  // Keyed from the registry's count, as the English line is, so it never falls back to English.
+  [`${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`]: `${REGISTRY_SPORT_COUNT} ${REGISTRY_SPORT_COUNT <= 10 ? "رياضات" : "رياضة"}، من كرة القدم والسباحة إلى الكاراتيه والبادل`,
   "Web console, Mac and Windows, iPhone and Android":
     "لوحة تحكم على الويب، وMac وWindows، وiPhone وAndroid",
   "Where data is hosted": "أين تُستضاف البيانات",
@@ -264,9 +269,339 @@ export const STRINGS: Record<string, string> = {
     "انتظر دقيقة ثم حاول مرة أخرى. رسالتك محفوظة.",
   "Try again in {time}": "حاول مرة أخرى بعد {time}",
   "Sending your message": "جارٍ إرسال رسالتك",
+  // About as a story (ACA-2336). DRAFT for a native read; the parents' wording waits for the owner.
+  "As parents, we felt it first": "شعرنا بها أولاً لأننا أولياء أمور",
+  "Before Academorix was software, it was something every academy family knows: the message you missed, the pickup you weren't sure about, the payment you couldn't trace. We built the place we wanted as parents, and then for everyone who runs the session.":
+    "قبل أن تصبح Academorix برنامجاً، كانت شيئاً تعرفه كل عائلة في أكاديمية رياضية: رسالة فاتتك، واستلام لم تكن متأكداً منه، ودفعة لم تعرف إن وصلت. بنينا المكان الذي تمنّيناه كأولياء أمور، ثم لكل من يدير الحصة.",
+  "Read the story": "اقرأ القصة",
+  "Our mission, in six chapters": "مهمتنا في ستة فصول",
+  "Front desk and finance": "الاستقبال والمالية",
+  "The problem": "المشكلة",
+  "One academy, five tools and a group chat": "أكاديمية واحدة، وخمس أدوات، ومجموعة دردشة",
+  "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices.":
+    "تُدار الأكاديميات اليوم بجداول بيانات ومجموعات دردشة وروابط دفع متفرقة. وينجح ذلك إلى أن يحدث الخطأ: طفل لم يُستلم في موعده، أو ملاحظة طبية ضاعت، أو فصل كامل من الفواتير غير المدفوعة.",
+  "Before: five places to look": "قبل: خمسة أماكن للبحث",
+  "Group chat": "مجموعة الدردشة",
+  "Is training still on today?": "هل التدريب قائم اليوم؟",
+  "Spreadsheet · Term fees": "جدول البيانات · رسوم الفصل",
+  "Row 48: paid?": "الصف 48: هل دُفع؟",
+  "Who is collecting the U10s?": "من سيستلم فريق تحت 10 سنوات؟",
+  "Payment link": "رابط الدفع",
+  "Did it go through?": "هل تمّت الدفعة؟",
+  "No receipt": "لا إيصال",
+  "Paper form": "نموذج ورقي",
+  "Medical note, filed somewhere": "ملاحظة طبية، محفوظة في مكان ما",
+  "With Academorix: one place": "مع Academorix: مكان واحد",
+  "Today · Thursday": "اليوم · الخميس",
+  "U12 Volleyball, 5:30 pm": "الكرة الطائرة تحت 12 سنة، 17:30",
+  "Hall A": "القاعة A",
+  Confirmed: "مؤكّدة",
+  "Approved people only": "الأشخاص المعتمدون فقط",
+  "Term fees": "رسوم الفصل",
+  "Card payment": "دفع بالبطاقة",
+  "Coach on duty only": "المدرّب المناوب فقط",
+  Protected: "محمية",
+  "Sample academy and data.": "أكاديمية وبيانات نموذجية.",
+  "Why we started": "لماذا بدأنا",
+  "The worry was never the sport": "لم يكن القلق يوماً من الرياضة",
+  "It was everything around it. We knew that side as parents. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.":
+    "بل من كل ما يحيط بها. عرفنا هذا الجانب كأولياء أمور. ووراء كل وليّ أمر قلق مدرّبٌ وموظف استقبال وصاحب أكاديمية يمسكون الطرف الآخر من المشكلة نفسها.",
+  "It was everything around it. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.":
+    "بل من كل ما يحيط بها. ووراء كل وليّ أمر قلق مدرّبٌ وموظف استقبال وصاحب أكاديمية يمسكون الطرف الآخر من المشكلة نفسها.",
+  "So we wrote down the pain of each person at the academy, one seat at a time, and built for it. The six chapters below are that list: the pain, what we built, and where you can see it in the product today.":
+    "لذلك كتبنا وجع كل شخص في الأكاديمية، دوراً بعد دور، وبنينا له. الفصول الستة أدناه هي تلك القائمة: الوجع، وما بنيناه، وأين تراه في المنتج اليوم.",
+  "As parents, we felt this ourselves.": "كأولياء أمور، عشنا هذا بأنفسنا.",
+  "Six seats, six pains": "ستة أدوار، ستة أوجاع",
+  "Each person at the academy carries a different load": "كل شخص في الأكاديمية يحمل عبئاً مختلفاً",
+  "The pain of each seat, what we built for it, and where it shows in the product.":
+    "وجع كل دور، وما بنيناه له، وأين يظهر في المنتج.",
+  "What we built": "ما بنيناه",
+  "Families and guardians": "العائلات وأولياء الأمور",
+  "Where is the session, who is collecting, and did the payment go through?":
+    "أين الحصة؟ من سيستلم طفلي؟ وهل وصلت الدفعة؟",
+  "The answers live in a group chat, a payment link and a paper form, and a parent at work can't check any of them quickly.":
+    "الإجابات موزّعة بين مجموعة دردشة ورابط دفع ونموذج ورقي، ووليّ الأمر في عمله لا يستطيع التحقق من أيٍّ منها بسرعة.",
+  "One free account for all your children: the week, one-tap replies and payments":
+    "حساب مجاني واحد لكل أطفالك: الأسبوع، والردّ بلمسة واحدة، والمدفوعات",
+  "A one-time pickup code for whoever collects, checked at the gate":
+    "رمز استلام لمرة واحدة لمن يستلم الطفل، يُتحقَّق منه عند البوابة",
+  "A log of every staff member who opened your child's data": "سجلّ بكل موظف فتح بيانات طفلك",
+  "The family app on a phone: a notification that Zayd was collected by an approved person, and a one-time pickup code, 731 594, that works once and expires in 3 hours 12 minutes. Sample data.":
+    "تطبيق العائلة على الهاتف: إشعار بأن زيد استلمه شخص معتمد، ورمز استلام لمرة واحدة، 731 594، يعمل مرة واحدة وتنتهي صلاحيته بعد 3 ساعات و12 دقيقة. بيانات نموذجية.",
+  "The family app, with a one-time pickup code. Sample academy and people.":
+    "تطبيق العائلة، مع رمز استلام لمرة واحدة. أكاديمية وأشخاص نموذجيون.",
+  "Collected by an approved person": "استلمه شخص معتمد",
+  "Zayd · Orange belts · 6:05 pm": "زيد · الأحزمة البرتقالية · 18:05",
+  "Pickup code for today": "رمز الاستلام لليوم",
+  "Pickup code 7 3 1 5 9 4": "رمز الاستلام 7 3 1 5 9 4",
+  "Works once": "يعمل مرة واحدة",
+  "Expires in 3 h 12 min": "تنتهي صلاحيته بعد 3 س 12 د",
+  "The register is on paper, the plan is in your head, and the questions arrive during the warm-up":
+    "الحضور على الورق، والخطة في رأسك، والأسئلة تصل أثناء الإحماء",
+  "Coaching time leaks into admin: chasing replies, copying lists, answering the same message twice.":
+    "وقت التدريب يتسرّب إلى الأعمال الإدارية: ملاحقة الردود، ونسخ القوائم، والإجابة عن الرسالة نفسها مرتين.",
+  "A register that works offline and sends once the phone is back online":
+    "سجلّ حضور يعمل دون اتصال ويُرسَل حين يعود الهاتف إلى الإنترنت",
+  "Session plans drawn once in Coach Studio": "خطط الحصص تُرسم مرة واحدة في Coach Studio",
+  "A player card shaped by each sport": "بطاقة لاعب تتشكّل حسب كل رياضة",
+  "The U12 Volleyball register at 5:30 pm in hall A: Layla and Lina present, Hana late, 12 of 14 marked, saved on the phone and waiting to send. Sample data.":
+    "سجل الكرة الطائرة تحت 12 سنة عند 17:30 في القاعة A: ليلى ولينا حاضرتان، وهناء متأخرة، و12 من 14 مسجَّلون، محفوظ على الهاتف وينتظر الإرسال. بيانات نموذجية.",
+  "A coach's register, working offline. Sample academy and people.":
+    "سجلّ حضور المدرّب، يعمل دون اتصال. أكاديمية وأشخاص نموذجيون.",
+  "U12 Volleyball · Hall A": "الكرة الطائرة تحت 12 سنة · القاعة A",
+  "5:30 pm": "17:30",
+  Present: "حضور",
+  Late: "تأخّر",
+  "12 of 14 marked": "12 من 14 مسجَّلون",
+  "Saved on the phone": "محفوظ على الهاتف",
+  "You find out on Friday what went wrong on Monday": "تعرف يوم الجمعة ما الذي تعطّل يوم الاثنين",
+  "An empty slot, a register nobody took, a term of unpaid fees: by the time the spreadsheet shows it, the week has gone.":
+    "موعد شاغر، وسجلّ حضور لم يأخذه أحد، وفصل من الرسوم غير المدفوعة: حين يُظهرها جدول البيانات يكون الأسبوع قد مضى.",
+  "One screen, live from the registers, the front desk and the family app":
+    "شاشة واحدة، مباشرة من سجلات الحضور والاستقبال وتطبيق العائلة",
+  "Every sport and every venue run the same way": "كل رياضة وكل منشأة تُدار بالطريقة نفسها",
+  "Branches, and an organization above them, when you grow": "فروع، ومؤسسة فوقها، حين تكبر",
+  "The console's schedule for Thursday 7 January: Squad swim at 4:30 pm in lane 3 and Orange belts at 5:00 pm in the dojo, registers taken; U12 Volleyball at 5:30 pm in hall A still open. Sample data.":
+    "جدول لوحة التحكم ليوم الخميس 7 يناير: سباحة الفريق عند 16:30 في المسار 3 والأحزمة البرتقالية عند 17:00 في قاعة الدوجو، وقد سُجّل حضورهما؛ والكرة الطائرة تحت 12 سنة عند 17:30 في القاعة A لا يزال سجلها مفتوحاً. بيانات نموذجية.",
+  "The console's day, live from the registers. Sample academy.":
+    "يوم لوحة التحكم، مباشرة من سجلات الحضور. أكاديمية نموذجية.",
+  "console.academorix.com": "console.academorix.com",
+  "Thursday 7 January": "الخميس 7 يناير",
+  "3 registers": "3 سجلات حضور",
+  "4:30 pm · Lane 3": "16:30 · المسار 3",
+  Taken: "سُجّل",
+  "5:00 pm · Dojo": "17:00 · الدوجو",
+  "U12 Volleyball": "الكرة الطائرة تحت 12 سنة",
+  "5:30 pm · Hall A": "17:30 · القاعة A",
+  "Still open": "لا يزال مفتوحاً",
+  "Month end means chasing fees one message at a time":
+    "نهاية الشهر تعني ملاحقة الرسوم رسالةً تلو الأخرى",
+  "Payments arrive by link, by transfer and in cash, and payroll lives in yet another spreadsheet.":
+    "تصل المدفوعات عبر رابط وتحويل ونقداً، والرواتب في جدول بيانات آخر.",
+  "Family invoices in AED, SAR or USD, following each academy's own VAT status":
+    "فواتير العائلات بالدرهم أو الريال أو الدولار، وفق وضع ضريبة القيمة المضافة لكل أكاديمية",
+  "Payroll, with bank and WPS files, from the same records":
+    "الرواتب، مع ملفات البنك وWPS، من السجلات نفسها",
+  "For the front desk": "لموظفي الاستقبال",
+  "Closing time on Thursday: AED 3,375.00 overdue across 11 invoices, with a button to send polite reminders. Below, one invoice of AED 450.00 goes from due, to reminded, to paid. Sample data.":
+    "وقت الإغلاق يوم الخميس: AED 3,375.00 متأخرة عبر 11 فاتورة، مع زر لإرسال تذكيرات لطيفة. وفي الأسفل فاتورة واحدة بقيمة AED 450.00 تنتقل من مستحقة، إلى مُذكَّر بها، إلى مدفوعة. بيانات نموذجية.",
+  "Overdue fees with one reminder button. Sample academy and amounts.":
+    "رسوم متأخرة وزر تذكير واحد. أكاديمية ومبالغ نموذجية.",
+  "Closing time, Thursday": "وقت الإغلاق، الخميس",
+  "{amount} overdue across 11 invoices": "{amount} متأخرة عبر 11 فاتورة",
+  "Send polite reminders": "أرسل تذكيرات لطيفة",
+  "Invoice 0142 · Term 2": "الفاتورة 0142 · الفصل 2",
+  Due: "مستحقة",
+  Reminded: "مُذكَّر بها",
+  "You train all term, and nobody can show you what changed":
+    "تتدرّب طوال الفصل، ولا أحد يريك ما الذي تغيّر",
+  "Progress lives in a coach's memory, so a good term feels the same as a great one.":
+    "التقدّم محفوظ في ذاكرة المدرّب، فيبدو الفصل الجيد مثل الفصل الممتاز.",
+  "A player card laid out for each sport, with assessments and goals":
+    "بطاقة لاعب مصمّمة لكل رياضة، مع التقييمات والأهداف",
+  "Coach notes, shared when the coach chooses": "ملاحظات المدرّب، تُشارَك حين يختار المدرّب",
+  "Free to use, in English, Arabic or Russian": "مجاني الاستخدام، بالإنجليزية أو العربية أو الروسية",
+  "Noura's basketball player card, laid out by the sport, with her ratings on the front and her personal bests on the back. Sample data.":
+    "بطاقة نورة في كرة السلة، مصمّمة حسب الرياضة، تقييماتها على الوجه وأفضل أرقامها الشخصية على الظهر. بيانات نموذجية.",
+  "A player card, shaped by the sport. Sample athlete.":
+    "بطاقة لاعب تتشكّل حسب الرياضة. رياضية نموذجية.",
+  "A concern arrives as a word in the corridor, and nobody is sure who has seen it":
+    "يصل البلاغ كلمةً في الممر، ولا أحد يعرف من اطّلع عليه",
+  "In a chat or an inbox, it can be forwarded, lost or read by the wrong person.":
+    "في دردشة أو بريد وارد، قد يُعاد توجيهه أو يضيع أو يقرؤه الشخص الخطأ.",
+  "Staff, guardians and older athletes raise a concern in two taps":
+    "الموظفون وأولياء الأمور والرياضيون الأكبر سناً يرفعون البلاغ بلمستين",
+  "It goes straight to the Designated Safeguarding Lead and the people they add":
+    "يصل مباشرة إلى مسؤول الحماية المعيَّن والأشخاص الذين يضيفهم",
+  "Every read is logged, and notifications never carry a child's name or detail":
+    "كل اطّلاع مسجَّل، والإشعارات لا تحمل أبداً اسم طفل أو أي تفصيل",
+  "Safety and safeguarding": "السلامة وحماية الأطفال",
+  "How a concern travels: raised in two taps, sent only to the safeguarding lead rota, and the notification says a new concern needs attention with no name or detail. The person who raised it can't read it back, and every read is logged.":
+    "مسار البلاغ: يُرفع بلمستين، ويُرسَل فقط إلى مناوبي مسؤولي الحماية، ويقول الإشعار إن بلاغاً جديداً يحتاج إلى الاهتمام دون اسم أو تفصيل. ولا يستطيع رافع البلاغ قراءته مجدداً، وكل اطّلاع مسجَّل.",
+  "How a concern reaches the right person. No real case shown.":
+    "كيف يصل البلاغ إلى الشخص المناسب. لا تُعرض أي حالة حقيقية.",
+  "Concern raised": "رُفع البلاغ",
+  "Two taps, from the app": "بلمستين، من التطبيق",
+  "Sent to the safeguarding lead rota": "أُرسل إلى مناوبي مسؤولي الحماية",
+  "And the people they add, nobody else": "والأشخاص الذين يضيفونهم، لا أحد غيرهم",
+  "“A new concern needs your attention”": "«بلاغ جديد يحتاج إلى اهتمامك»",
+  "No child's name, no detail": "لا اسم طفل، ولا تفصيل",
+  "The person who raised it can't read it back · every read is logged":
+    "رافع البلاغ لا يستطيع قراءته مجدداً · كل اطّلاع مسجَّل",
+  "What we have built so far": "ما أنجزناه حتى الآن",
+  "Where Academorix stands today": "أين تقف Academorix اليوم",
+  "Building with our first academies in the Gulf.": "نبني المنصة مع أولى أكاديمياتنا في الخليج.",
+  // The sport count is the registry's (../../sport-counts.ts), so the title follows it.
+  [`${REGISTRY_SPORT_COUNT} sports`]: arSports(REGISTRY_SPORT_COUNT),
+  "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.":
+    "مبرمجة في سجل الرياضات، لكلٍّ منها مصطلحاتها. وأي رياضة أخرى تعمل على الملف العام.",
+  "English · العربية · Русский": "English · العربية · Русский",
+  "Web, desktop, phone": "الويب وسطح المكتب والهاتف",
+  QA: "QA",
+  "Four promises shape every screen": "أربعة التزامات تشكّل كل شاشة",
+  // Contact page revamp (ACA-2339).
+  "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.":
+    "أخبرنا من أنت، وسنريك بمن تتواصل. يقرأ كل رسالة شخصٌ من فريقنا.",
+  "We reply within one working day, Sunday to Thursday": "نردّ خلال يوم عمل واحد، من الأحد إلى الخميس",
+  "I am…": "أنا…",
+  "Your choice sets the topic of the form below. You can change it any time.":
+    "اختيارك يحدّد موضوع رسالتك أدناه. يمكنك تغييره في أي وقت.",
+  "Running an academy": "أدير أكاديمية",
+  "See it with your own sports, then talk plans with a person, not a script.":
+    "شاهد المنصة برياضاتك أنت، ثم تحدّث عن الباقات مع شخص من فريقنا.",
+  "A coach or staff at an academy": "مدرّب أو موظف في أكاديمية",
+  "Most answers are in the help centre. Ask from the console and the reply comes back there.":
+    "معظم الإجابات في مركز المساعدة. اسأل من لوحة التحكم وسيصلك الرد هناك.",
+  "A parent or guardian": "وليّ أمر",
+  "Your academy answers questions about sessions, payments and pickups. For help with the app, we're here.":
+    "أكاديميتك تجيب عن أسئلة الحصص والمدفوعات والاستلام. ولمساعدتك في التطبيق، نحن هنا.",
+  "Press or a partner": "صحافة أو شريك",
+  "Pictures, logos and facts are ready in the press kit. Write for interviews and partnerships.":
+    "الصور والشعارات والحقائق جاهزة في الملف الصحفي. اكتب لنا للمقابلات والشراكات.",
+  "Asking about data or privacy": "أسأل عن البيانات أو الخصوصية",
+  "Write to legal@ for anything about data. The Trust centre answers most questions first.":
+    "اكتب إلى legal@ لأي أمر يخص البيانات. ومركز الثقة يجيب عن معظم الأسئلة أولاً.",
+  "Worried about a child": "قلق على طفل",
+  "Your route and the contact form": "طريقك ونموذج التواصل",
+  "Your route": "طريقك",
+  "Every route": "كل الطرق",
+  "Choose who you are above and we'll show the route that fits. Or pick from here:":
+    "اختر من أنت في الأعلى لنُظهر لك الطريق المناسب. أو اختر من هنا:",
+  "Safeguarding and Data and privacy are always below.":
+    "حماية الأطفال والبيانات والخصوصية في الأسفل، دائماً.",
+  "Your full name": "اسمك الكامل",
+  "What would you like to ask?": "ما الذي تودّ أن تسألنا عنه؟",
+  "Set from your choice above.": "حُدّد من اختيارك في الأعلى.",
+  "Always here": "متاحون دائماً",
+  "Safety and privacy, whatever you asked": "الحماية والخصوصية، أياً كان سؤالك",
+  "From the Emirates to the Gulf's academies": "من الإمارات إلى أكاديميات الخليج",
+  "Figentra Technologies LLC. Visits by appointment.":
+    "Figentra Technologies LLC. الزيارات بموعد مسبق.",
+  "GMT+4": "GMT+4",
+  "When we reply": "متى نردّ",
+  "Within one working day. Our working week is Sunday to Thursday.":
+    "خلال يوم عمل واحد. أسبوع عملنا من الأحد إلى الخميس.",
+  "Working days: Sunday to Thursday": "أيام العمل: من الأحد إلى الخميس",
+  "The Academorix wordmark on paper and on night, the two grounds the brand allows":
+    "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
+  Night: "ليلي",
+  "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.":
+    "الشعار النصي على الورقي بنص داكن ورمز أخضر، وعلى الليلي بنص فاتح ورمز ليموني. استخدم الرمز وحده حين لا يتسع الشعار النصي.",
+  Wordmark: "الشعار النصي",
+  "Arabic wordmark": "الشعار النصي بالعربية",
+  Symbol: "الرمز",
+  "SVG, paper": "SVG، ورقي",
+  "SVG, night": "SVG، ليلي",
+  "Clear space": "المساحة الفارغة",
+  "Leave one slash width clear on every side of the wordmark. Around the symbol alone, leave one x: {x} of the symbol's height.":
+    "اترك حول الشعار النصي عرض شرطة مائلة واحدة من كل جهة، وحول الرمز وحده وحدة x واحدة، وهي {x} من ارتفاع الرمز.",
+  "1 slash": "شرطة واحدة",
+  x: "x",
+  "Minimum size": "أصغر مقاس",
+  "{px} px · {mm} mm": "{px} بكسل · {mm} مم",
+  "The wordmark is never narrower than {px} px on screen or {mm} mm in print. Smaller than that, use the symbol.":
+    "لا يقل عرض الشعار النصي عن {px} بكسل على الشاشة أو {mm} مم في الطباعة. أصغر من ذلك، استخدم الرمز.",
+  "Stretch, recolour or put the logo on a busy photo":
+    "لا تمدّد الشعار ولا تغيّر ألوانه ولا تضعه على صورة مزدحمة",
+  // Press kit brand guide: colours and type (ACA-2340). Type samples stay in their own script.
+  "Register taken, Hall A": "Register taken, Hall A",
+  "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.":
+    "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+  "Coach Studio by Academorix": "Coach Studio by Academorix",
+  "4 × 100 m · lane 3 · 2:00": "4 × 100 m · lane 3 · 2:00",
+  "سُجّل الحضور في القاعة A": "سُجّل الحضور في القاعة A",
+  Colours: "الألوان",
+  "Lime on night, ink on paper": "الليموني على الليلي، والحبر على الورقي",
+  "Lime is our signature. Use it for marks and fills, never for text on white.":
+    "الليموني توقيعنا. استخدمه للعلامات والمساحات الملوّنة، ولا تستخدمه أبداً للنص على الأبيض.",
+  Volt: "فولت",
+  "Signature lime: marks, fills, the highlighted word":
+    "الليموني المميز: العلامات والمساحات والكلمة المبرزة",
+  "Grass volt": "فولت العشبي",
+  "The mark and links on light grounds": "الرمز والروابط على الخلفيات الفاتحة",
+  "The dark ground": "الخلفية الداكنة",
+  Graphite: "غرافيت",
+  "Text on light grounds": "النص على الخلفيات الفاتحة",
+  Chalk: "طباشيري",
+  "Text on dark grounds": "النص على الخلفيات الداكنة",
+  "The light ground": "الخلفية الفاتحة",
+  "The lime scale, light to dark": "درجات الليموني، من الفاتح إلى الداكن",
+  "500 volt": "500 فولت",
+  "700 grass": "700 عشبي",
+  "Graphite on volt": "غرافيت على فولت",
+  "Volt on night": "فولت على الليلي",
+  "Grass volt on paper": "فولت العشبي على الورقي",
+  "Volt on paper": "فولت على الورقي",
+  "fine for text": "مناسب للنص",
+  "never for text": "لا يُستخدم للنص أبداً",
+  "Copy HEX": "انسخ HEX",
+  Type: "الخطوط",
+  "Type for Latin, Arabic and Cyrillic": "خطوط للاتينية والعربية والسيريلية",
+  "Headings lean forward; reading text stands straight. Every face is open source.":
+    "العناوين اللاتينية تميل إلى الأمام، ونص القراءة يقف مستقيماً. كل الخطوط مفتوحة المصدر.",
+  "Display and titles, italic capitals": "العناوين الكبيرة، بأحرف كبيرة مائلة",
+  "Reading text, labels and data": "نص القراءة والتسميات والبيانات",
+  "The endorsement line and captions; numbers and code in the mono":
+    "سطر التبنّي والتعليقات؛ والأرقام والرموز بالخط أحادي المسافة",
+  "Arabic titles stand upright, never leaning; reading text; the endorsement line":
+    "العناوين العربية تقف مستقيمة ولا تميل أبداً؛ ونص القراءة؛ وسطر التبنّي",
+  "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
+    "للسيريلية فقط: لا يتضمن Barlow أحرفاً سيريلية، فيُعرض النص الروسي بهذين الخطين",
+  "{family} on Google Fonts": "{family} على Google Fonts",
+  // Press kit brand guide: the guide's head, the slash and the drawings (ACA-2340).
+  "The brand guide, on this page": "دليل الهوية، في هذه الصفحة",
+  "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.":
+    "الشعار والألوان والخطوط والشرطة المائلة والرسوم، مع قواعد كل منها. كل لون ومقاس أدناه مأخوذ من ملفات الهوية في المنتج نفسه.",
+  Logo: "الشعار",
+  "The slash": "الشرطة المائلة",
+  Drawings: "الرسوم",
+  Pictures: "الصور",
+  "The slash means speed": "الشرطة المائلة تعني السرعة",
+  "It leans 12 degrees, and only titles, the current-page tick, the speed bar and the slash itself lean. The slash field belongs to stages: sign-in, the kiosk, empty dashboards.":
+    "تميل 12 درجة، ولا يميل سوى العناوين اللاتينية وعلامة الصفحة الحالية وشريط السرعة والشرطة نفسها. وحقل الشرطات للمنصات وحدها: تسجيل الدخول والكشك واللوحات الفارغة.",
+  "The slash in lime on a night stage, leaning 12 degrees":
+    "الشرطة المائلة باللون الليموني على منصة ليلية، بميل 12 درجة",
+  "Slash field": "حقل الشرطات",
+  "Stages only: sign-in, the kiosk, empty dashboards":
+    "للمنصات فقط: تسجيل الدخول والكشك واللوحات الفارغة",
+  Lanes: "المسارات",
+  "Behind bands and tables, faded": "خلف الأشرطة والجداول، باهتاً",
+  "Tick rows": "صفوف العلامات",
+  "The edge of a section, faded": "حافة لقسم، باهتة",
+  "Programme field": "حقل البرامج",
+  "Programme pictograms, faded": "رموز البرامج، باهتة",
+  "Drawings and pictograms": "الرسوم والرموز التوضيحية",
+  "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.":
+    "{count} رسماً بنسختين فاتحة وداكنة تميل 10 درجات، ورموز على شبكة 24 بكسل. مجانية للاستخدام بجانب مقال عن Academorix.",
+  "An academy": "أكاديمية",
+  "A payment": "دفعة",
+  "A win": "فوز",
+  "A goal": "هدف",
+  "A venue": "منشأة",
+  Pictograms: "الرموز",
+  "The AI mark": "علامة الذكاء الاصطناعي",
+  "One mark, in brand lime. Never a sparkle, purple or a glow.":
+    "علامة واحدة باللون الليموني. لا نجوم لامعة ولا بنفسجي ولا توهج.",
+  // Press kit pictures, downloads and closing band (ACA-2340).
+  "The full kit": "الحزمة الكاملة",
+  "The logo pack and the product pictures in one file, {files} files in all.":
+    "حزمة الشعارات وصور المنتج في ملف واحد، {files} ملفاً في المجموع.",
+  "Writing a story?": "تكتب قصة؟",
+  "For an interview, a picture or a fact, write to us and a person answers within one working day.":
+    "لمقابلة أو صورة أو معلومة، راسلنا ويرد عليك شخص خلال يوم عمل واحد.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "Safety and privacy, whatever you asked": "أياً كان",
+  "From the Emirates to the Gulf's academies": "الإمارات",
   "Building with our first academies in the Gulf": "الخليج",
+  "As parents, we felt it first": "أولياء أمور",
+  "One academy, five tools and a group chat": "مجموعة دردشة",
+  "The worry was never the sport": "الرياضة",
+  "Each person at the academy carries a different load": "عبئاً مختلفاً",
+  "Where Academorix stands today": "اليوم",
+  "Four promises shape every screen": "كل شاشة",
+  "Lime on night, ink on paper": "الليموني",
+  "The slash means speed": "الشرطة المائلة",
 };

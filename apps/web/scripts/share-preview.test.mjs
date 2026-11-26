@@ -53,3 +53,18 @@ test("an unknown, expired or revoked link previews the generic card in every loc
     assert.deepEqual(p, { title: labels.unavailableTitle, description: labels.unavailableBody });
   }
 });
+
+test("the share page takes its language from the address, and an unknown link reads as 'expired'", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync(
+    new URL("../components/share/share-route.tsx", import.meta.url),
+    "utf8",
+  );
+  // `/ar/s/<token>` draws Arabic words and metadata, not the fallback language.
+  assert.match(route, /const \{ token, locale: raw \} = await params/);
+  assert.equal((route.match(/localeOf\(raw\)/g) ?? []).length, 2, "page and metadata");
+  // No snapshot (unknown, expired, revoked): one h1 with the expired words, the same ways on.
+  assert.match(route, /labels\.unavailableTitle/);
+  assert.match(route, /labels\.unavailableBody/);
+  assert.equal((route.match(/<Title as="h1"/g) ?? []).length, 1);
+});

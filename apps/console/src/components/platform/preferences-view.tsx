@@ -16,7 +16,7 @@ import {
   Stopwatch,
   Sun,
 } from "@gravity-ui/icons";
-import { Button, Chip, Description, Label, Switch } from "@heroui/react";
+import { Button, Chip, Description, Label } from "@heroui/react";
 import {
   lazy,
   Suspense,
@@ -51,6 +51,7 @@ import { LanguageMenu } from "./language-menu";
 import { notify } from "./notify";
 import { PrinterPreferences } from "./printer-preferences";
 import { useSettingsPictures } from "./settings-banner/use-settings-pictures";
+import { SettingSwitch } from "./setting-switch";
 import { saveWithUndo, useUndoablePreference, useUndoCopy } from "./settings-window/undoable-save";
 
 import {
@@ -495,45 +496,27 @@ export function PreferencesView({
             onChange={(v) => setPreference("autoClose", v)}
           />
         </Row>
-        <Row
-          hint={t("console.prefs.singleKey.hint")}
+        <SettingSwitch
+          className="py-3"
+          description={t("console.prefs.singleKey.hint")}
           icon={Keyboard}
+          isSelected={prefs.singleKeyShortcuts === "on"}
           label={t("console.prefs.singleKey")}
-        >
-          <Switch
-            aria-label={t("console.prefs.singleKey")}
-            isSelected={prefs.singleKeyShortcuts === "on"}
-            onChange={(on) => setPreference("singleKeyShortcuts", on ? "on" : "off")}
-          >
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-            </Switch.Content>
-          </Switch>
-        </Row>
-        <Row
-          hint={t("setting.appearance.settingsPictures.description")}
+          onChange={(on) => setPreference("singleKeyShortcuts", on ? "on" : "off")}
+        />
+        <SettingSwitch
+          className="py-3"
+          description={t("setting.appearance.settingsPictures.description")}
           icon={Picture}
+          isDisabled={pictures.locked}
+          isSelected={pictures.value === "on"}
           label={t("setting.appearance.settingsPictures")}
-        >
-          <Switch
-            aria-label={t("setting.appearance.settingsPictures")}
-            isDisabled={pictures.locked}
-            isSelected={pictures.value === "on"}
-            onChange={(on) =>
-              on === (pictures.value === "on")
-                ? undefined
-                : saveWithUndo(pictures.set, !on, on, undoCopy)
-            }
-          >
-            <Switch.Content>
-              <Switch.Control>
-                <Switch.Thumb />
-              </Switch.Control>
-            </Switch.Content>
-          </Switch>
-        </Row>
+          onChange={(on) =>
+            on === (pictures.value === "on")
+              ? undefined
+              : saveWithUndo(pictures.set, !on, on, undoCopy)
+          }
+        />
         <PrinterPreferences />
         {isDesktop() ? (
           <Suspense fallback={null}>
@@ -542,27 +525,21 @@ export function PreferencesView({
         ) : null}
         {toursOn ? (
           <>
-            <Row hint={t("tours.prefs.autoplay.hint")} label={t("tours.prefs.autoplay")}>
-              <Switch
-                aria-label={t("tours.prefs.autoplay")}
-                isSelected={tours.autoplay}
-                onChange={(on) => {
-                  if (on === tours.autoplay) return;
-                  const apply = (value: boolean) =>
-                    void tours.setAutoplay(value).then(
-                      () => track("tours_autoplay_changed", { surface: "console", enabled: value }),
-                      (e: unknown) => notify.apiError(e),
-                    );
-                  saveWithUndo(apply, !on, on, undoCopy);
-                }}
-              >
-                <Switch.Content>
-                  <Switch.Control>
-                    <Switch.Thumb />
-                  </Switch.Control>
-                </Switch.Content>
-              </Switch>
-            </Row>
+            <SettingSwitch
+              className="py-3"
+              description={t("tours.prefs.autoplay.hint")}
+              isSelected={tours.autoplay}
+              label={t("tours.prefs.autoplay")}
+              onChange={(on) => {
+                if (on === tours.autoplay) return;
+                const apply = (value: boolean) =>
+                  void tours.setAutoplay(value).then(
+                    () => track("tours_autoplay_changed", { surface: "console", enabled: value }),
+                    (e: unknown) => notify.apiError(e),
+                  );
+                saveWithUndo(apply, !on, on, undoCopy);
+              }}
+            />
             <Row hint={t("tours.prefs.replay.hint")} label={t("tours.prefs.title")}>
               <Button size="sm" variant="secondary" onPress={() => setResetOpen(true)}>
                 {t("tours.prefs.replay")}

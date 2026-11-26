@@ -214,10 +214,13 @@ body, `scene` key and `specs[]` of code + text). The FAQ and the closing band re
 
 **Tech.** No new dependency. Canvas 2D for the Field (one module, `field.ts`, framework-free), DOM
 for every scene's interface pieces (scaled with container query units so they keep their proportions
-from 320 px to 640 px), CSS transitions for the scene layers, `IntersectionObserver` for the active
-step, `history.replaceState` to keep the current chapter in the URL (so a language switch can keep it).
-The canvas starts on idle after load, pauses off screen and in hidden tabs, caps the pixel ratio at 2
-and never runs a frame loop under reduced motion. The hero photo is a `next/image` with `priority`
+from 320 px to 640 px), CSS transitions for the scene layers, the scroll position (a passive scroll
+listener) for the active step, `history.replaceState` to keep the current chapter in the URL (so a language switch can keep it).
+The canvas starts the first time its stage is in view (the landing's one in-view rule, `useDemoInView`
+in `components/land/kit/in-view.ts`, ACA-2385: 25 % of it or 200 px, then on an idle moment), pauses
+when no part of it is on screen and in hidden tabs, caps the pixel ratio at 2 and never runs a frame
+loop under reduced motion. No component on the page makes its own observer, visibility listener or
+reduced-motion query. The hero photo is a `next/image` with `priority`
 (the LCP element); the canvas only paints on top of it.
 
 **Checks planned.** `typecheck`, `lint` (RTL, cursors, illustrations), `test`, `build`, `build:cf` +
@@ -235,11 +238,14 @@ progress bar. What changed:
 - **Hero: a sport carousel** (`hero-carousel.tsx`, `hero-field.tsx`). Six sports with a cast photo
   each: football (img-004), swimming (img-009), karate (img-020), tennis (img-016), athletics
   (img-028), gymnastics (img-024). Judo has no cast photo yet; a slide is added in content when one
-  exists (at most six, docs/standards/ui.md Carousels). Each slide pairs the photo with one real AI
+  exists (at most six, docs/standards/ui.md 5g.11 Carousels). Each slide pairs the photo with one real AI
   output for that sport (session notes, a family's weekly summary, assessment wording the coach
   decides on, a coach brief, a player summary) on a card. React Aria tabs name the sports (arrow
-  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on hover, focus, off
-  screen, a hidden tab or the Pause button; reduced motion shows the first sport with manual tabs.
+  keys), carry a progress bar (a CSS animation whose end moves on, 6 s), pause on keyboard focus, a
+  mouse resting over it (ui.md 5g.11, follow-up 49), off screen, a hidden tab or the Pause button; reduced motion shows the first sport with manual tabs.
+  The in-view rule is the kit's (`useDemoInView`, ACA-2385): it starts at 25 % of the hero or 200 px, a
+  return starts a new round (the current sport's wait and scan start again), and the scan never plays
+  before the hero was in view.
   The bars re-form from each new photo. The h1 stays the same on every slide. Only the slide shown
   and the next are loaded; the first is the largest paint.
 - **The journey becomes "Academorix AI at work": six cases** (`case-player.tsx`): the data engine,
@@ -273,9 +279,9 @@ cinematic. What changed (`scroll-journey.tsx`, `field.ts` `scrub()`):
 - **The story's keyframes:** data swarming in (the section's words) → per chapter, the brand
   illustration (chapter words) → each step's picture (step words) → in the vision chapter the match
   frame forms out of the bars before the photo and its tracking boxes appear.
-- **Cinema:** the band is dark in both themes; the site header steps away while the journey holds
-  the screen (`html[data-aj-cinema]`, styled only on pages that have the journey) and comes back when
-  it lets go; the stage grows with the screen (up to 1120 px); a lime glow under the brightest bars
+- **Cinema:** the band is dark in both themes; the site header follows the site's headroom rule over
+  the pin (hides on scroll down, returns on any scroll up: `html[data-head]`, `useHeadroom`, nothing
+  of its own on this page); the stage grows with the screen (up to 1120 px); a lime glow under the brightest bars
   where the canvas supports filters; an AI scan sweeps the picture on each change.
 - **Words and addresses:** every block (section, 6 chapters, 23 steps) is in the page in order
   (h2 → h3 → h4), only the current one visible; chapter anchors sit where each chapter starts in the
@@ -305,8 +311,8 @@ new shell and kit. What changed from section 6:
   a pale film over Night (the grey band: the bar paints the page background at 85% and the static hero
   was `dark`). The journey is the page's one inverse stage: a `.ld-band.dark` in `#main`, so land.css 0d
   makes it a Night panel (24 px around, 24 px corners) on a light page and the Night ground itself in dark.
-- **Product bar:** the header is not pinned on a page with a product bar, so the cinema rule (header
-  steps away) is gone; the pin sticks under the stuck bar (`top: var(--lk-pbar-h)`), the scroll position
+- **Product bar:** the header is sticky like on every page (headroom) and the product bar rides with it,
+  so there is no cinema rule of its own; the pin sticks under the stuck bar (`top: var(--lk-pbar-h)`), the scroll position
   is measured from the pin's sticky offset, and an address lands where the pin starts.
 - **Reduced motion** reads as a static article (same rules as a short screen), the hero keeps manual tabs.
 - **Map:** the dot map of step 6.1 is drawn on a canvas, not an inline `<svg>`, so the illustration guard

@@ -1,6 +1,8 @@
 import { currencyExponent, formatMoney, money } from "@academorix/domain";
 import type { AmountsWire, AmountWire, WebsiteLocale } from "@academorix/api";
 
+import { DEFAULT_REASON_RULE, reasonOkFor, type ReasonRule } from "../reason-rule.ts";
+
 /*
  * Ops > Website, the plain values (no React, no icons, so a test can load it): the three wording
  * languages, money as the endpoint wrote it, Dubai time and the reason rule. `format.ts`
@@ -152,11 +154,9 @@ export function fromDubaiInput(value: string): string | null {
 /* The reason rule                                                                            */
 /* ------------------------------------------------------------------------------------------ */
 
-export const REASON_MIN = 10;
-export const REASON_MAX = 500;
+export const REASON_MIN = DEFAULT_REASON_RULE.min;
+export const REASON_MAX = DEFAULT_REASON_RULE.max;
 
-/** A reason of 10 to 500 characters once trimmed (the server checks again). */
-export const reasonOk = (reason: string): boolean => {
-  const n = reason.trim().length;
-  return n >= REASON_MIN && n <= REASON_MAX;
-};
+/** A reason that fits the rule once trimmed (10 to 500 unless the platform says otherwise; the server checks again). */
+export const reasonOk = (reason: string, rule: ReasonRule = DEFAULT_REASON_RULE): boolean =>
+  reasonOkFor(rule, reason);

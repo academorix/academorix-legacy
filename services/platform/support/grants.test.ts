@@ -272,10 +272,39 @@ describe("support grants", () => {
     );
     expect(t.id).toMatch(/^stk_/);
     expect(t.status).toBe("open");
-    // A route with no help of its own falls back to the general articles (row 12.38).
-    const h = await support.help({ route: "/nowhere" }, { authData: W.coach });
-    expect(h.articles.map((x) => x.id)).toContain("getting-started");
-    expect(h.searchUrl).toMatch(/search$/);
+    // ACA-2124: no Help Centre address by default, so no Help Centre link and no article list.
+    const none = await support.help({ route: "/nowhere" }, { authData: W.coach });
+    expect(none).toEqual({ route: "/nowhere", articles: [], helpCentreUrl: "", searchUrl: "" });
+  });
+
+  it("help: once ops set the Help Centre address, a route with no help of its own falls back to the general articles", async () => {
+    const key = "support.helpCentre.url";
+    const help = () => support.help({ route: "/nowhere" }, { authData: W.coach });
+    // `settings-changed` drops support's cached set asynchronously: poll until it moves.
+    const until = async (done: (r: Awaited<ReturnType<typeof help>>) => boolean) => {
+      let r = await help();
+      for (let i = 0; i < 50 && !done(r); i++) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        r = await help();
+      }
+      return r;
+    };
+    try {
+      await settings.putValue(
+        { idempotencyKey: idem(), scope: "platform", key, value: "https://docs.example.test" },
+        { authData: W.operator },
+      );
+      const h = await until((r) => r.helpCentreUrl !== "");
+      expect(h.articles.map((x) => x.id)).toContain("getting-started");
+      expect(h.helpCentreUrl).toBe("https://docs.example.test/en");
+      expect(h.searchUrl).toBe("https://docs.example.test/en/search");
+    } finally {
+      await settings.resetValueWithReason(
+        { idempotencyKey: idem(), scope: "platform", key, reason: "Help Centre test" },
+        { authData: W.operator },
+      );
+      await until((r) => r.helpCentreUrl === "");
+    }
   });
 
   it("support chat: no provider until an operator picks one; Chatwoot needs its settings and token", async () => {

@@ -11,6 +11,11 @@
  *
  * Geography: the map keeps its places in every language (`dir="ltr"`); the popover's words follow
  * the page's direction (`dir`). Words come from the trust documents.
+ *
+ * Motion (ACA-2278, `map-motion.ts`): the entrance plays once (the kit's `rise`). The loops (comets
+ * along the arcs, the live region's halo) run only while `useDemoInView().running` (in view, tab
+ * visible, no pointer or focus on the map): `data-run`; a pause holds their place. Reduced motion
+ * shows the settled map.
  */
 import {
   useCallback,
@@ -24,10 +29,12 @@ import {
 
 import type { TrustMapCard, TrustPlaceKind } from "@/lib/marketing/content";
 
+import { useDemoInView } from "../../kit/in-view";
 import { PointPopover } from "./map-popover";
 import { ResidencyDots } from "./map-drawing";
 import type { FlagCode } from "./geo";
 import { DR_H, DR_W } from "./dr-world";
+import { usePhonePin } from "./use-phone-pin";
 
 export interface HeroPoint {
   key: string;
@@ -71,6 +78,7 @@ export function ResidencyHeroMap({
   const [pinned, setPinned] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const mapEl = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const opener = useRef<string | null>(null);
   const focusPop = useRef(false);
@@ -78,10 +86,9 @@ export function ResidencyHeroMap({
   const restoring = useRef(false);
   const shown = preview ?? pinned;
   const point = points.find((p) => p.key === shown);
+  const { running } = useDemoInView(mapEl);
 
-  useEffect(() => {
-    if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
-  }, [first]);
+  usePhonePin(first, PHONE, setPinned);
 
   const keepOpen = useCallback(() => window.clearTimeout(leaving.current), []);
   const hover = (key: string | null) => () => {
@@ -113,7 +120,7 @@ export function ResidencyHeroMap({
       focusPop.current = false;
       closeBtn.current?.focus();
     }
-  }, [pinned]);
+  }, [pinned, focusPop, closeBtn]);
 
   useEffect(() => {
     if (!shown) return;
@@ -150,8 +157,8 @@ export function ResidencyHeroMap({
 
   return (
     <div ref={wrap} className="dr-wrap">
-      <div aria-label={label} className="dr-map" dir="ltr" role="group">
-        <ResidencyDots active={shown} home={home} pins={arcs} ring={ring} />
+      <div aria-label={label} className="dr-map" data-motion="rise live" dir="ltr" role="group">
+        <ResidencyDots active={shown} home={home} id={uid} pins={arcs} ring={ring} />
         {children}
         {points.map((p) => (
           <button

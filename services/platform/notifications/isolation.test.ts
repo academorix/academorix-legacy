@@ -74,8 +74,9 @@ describe("notifications isolation", () => {
     );
   });
 
-  it("email suppressions + WhatsApp and SMS contacts: B and an unscoped query see none of A's rows", async () => {
+  it("email suppressions, WhatsApp and SMS contacts, contact links, erasure marks: B and an unscoped query see none of A's rows", async () => {
     const orm = await getOrm();
+    const member = fromPublicId("user", A.family.userID);
     await withTenant(orm, A.owner, async (em) => {
       await em.execute(
         `INSERT INTO email_suppressions (tenant_id, to_hash, reason, at)
@@ -89,15 +90,76 @@ describe("notifications isolation", () => {
         `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at)
          VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'iso-hash', now())`,
       );
+      await em.execute(
+        `INSERT INTO contact_members (tenant_id, channel, to_hash, user_id)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'sms', 'iso-hash', ?::uuid)`,
+        [member],
+      );
+      await em.execute(
+        `INSERT INTO erased_members (tenant_id, user_id, erased_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::uuid, now())`,
+        [fromPublicId("user", newPublicId("user"))],
+      );
     });
     const count = (em: EntityManager) =>
       em.execute<{ n: string }[]>(
         `SELECT ((SELECT COUNT(*) FROM email_suppressions) + (SELECT COUNT(*) FROM whatsapp_contacts)
-                 + (SELECT COUNT(*) FROM sms_contacts))::text AS n`,
+                 + (SELECT COUNT(*) FROM sms_contacts) + (SELECT COUNT(*) FROM contact_members)
+                 + (SELECT COUNT(*) FROM erased_members))::text AS n`,
       );
     expect((await withTenant(orm, B.owner, count))[0]!.n).toBe("0");
     expect((await withGlobal(orm, count))[0]!.n).toBe("0");
-    expect((await withTenant(orm, A.owner, count))[0]!.n).toBe("3");
+    expect((await withTenant(orm, A.owner, count))[0]!.n).toBe("5");
+  });
+
+  it("email suppressions, contacts, contact links, erasure marks: B can't update or delete A's rows", async () => {
+    const orm = await getOrm();
+    // ACA-2211: writes, not only reads. B's context updating or deleting by A's hash touches nothing.
+    const touched = await withTenant(orm, B.owner, async (em) => {
+      const rows: unknown[] = [];
+      for (const sql of [
+        `UPDATE email_suppressions SET reason = 'complaint' WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `UPDATE whatsapp_contacts SET opted_out_at = now() WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `UPDATE sms_contacts SET opted_out_at = NULL WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `UPDATE contact_members SET last_at = now() WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `UPDATE erased_members SET erased_at = now() RETURNING 1`,
+        `DELETE FROM email_suppressions WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `DELETE FROM whatsapp_contacts WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `DELETE FROM sms_contacts WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `DELETE FROM contact_members WHERE to_hash = 'iso-hash' RETURNING 1`,
+        `DELETE FROM erased_members RETURNING 1`,
+      ])
+        rows.push(...(await em.execute<unknown[]>(sql)));
+      return rows;
+    });
+    expect(touched).toEqual([]);
+    const a = await withTenant(orm, A.owner, (em) =>
+      em.execute<
+        { reason: string; wa_stop: boolean; sms_stop: boolean; links: number; marks: number }[]
+      >(
+        `SELECT (SELECT reason FROM email_suppressions WHERE to_hash = 'iso-hash') AS reason,
+                (SELECT opted_out_at IS NOT NULL FROM whatsapp_contacts WHERE to_hash = 'iso-hash') AS wa_stop,
+                (SELECT opted_out_at IS NOT NULL FROM sms_contacts WHERE to_hash = 'iso-hash') AS sms_stop,
+                (SELECT count(*)::int FROM contact_members WHERE to_hash = 'iso-hash') AS links,
+                (SELECT count(*)::int FROM erased_members) AS marks`,
+      ),
+    );
+    expect(a[0]).toEqual({
+      reason: "hard_bounce",
+      wa_stop: false,
+      sms_stop: true,
+      links: 1,
+      marks: 1,
+    });
+    // A row naming A's academy can't be written from B's context.
+    await expect(
+      withTenant(orm, B.owner, (em) =>
+        em.execute(
+          `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at) VALUES (?::uuid, 'forged', NULL)`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/);
   });
 
   it("an ORM query outside withTenant is refused", async () => {

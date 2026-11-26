@@ -74,7 +74,8 @@ export function ResizeHandle({
       onPointerMove={onPointerMove}
       onPointerUp={end}
     >
-      <span className="h-10 w-1 rounded-control bg-separator transition-colors group-hover:bg-accent group-focus-visible:bg-accent group-focus-visible:ring-2 group-focus-visible:ring-focus" />
+      {/* The bar shows only while pointed at or focused; the separator itself stays reachable. */}
+      <span className="h-10 w-1 rounded-control bg-separator opacity-0 transition-[opacity,background-color] group-hover:bg-accent group-hover:opacity-100 group-focus-visible:bg-accent group-focus-visible:opacity-100 group-focus-visible:ring-2 group-focus-visible:ring-focus motion-reduce:transition-none" />
     </div>
   );
 }

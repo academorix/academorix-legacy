@@ -63,7 +63,8 @@ scripts/                  generators, guards and node tests (see Tests)
 2. **Prices are never typed.** A price in a document or dictionary is a token (`{{price:KEY}}`, `{{amount:KEY}}`,
    `{{currency}}`; grammar in `lib/marketing/prices/tokens.ts`) filled by the loader from the price book in code,
    overlaid by the public catalogue (`GET /website/public/catalogue`), in the visitor's price region. A component
-   gets a number from `lib/website/catalogue.ts` or `lib/marketing/prices`, never a literal.
+   gets a number from `lib/website/catalogue.ts` or `lib/marketing/prices`, never a literal; plan ids, allowances, trial
+   days and founding offers are read through `lib/marketing/plan-facts.ts`, never imported from `@academorix/domain`.
    `scripts/prices-in-content.test.mjs` fails on a literal amount (the invented sample figures are listed with their
    reason). Money is integer minor units, printed by the one money function in `lib/marketing/prices/money.ts`:
    currency code first, every decimal ("AED 249.00"), Latin digits in every language, a no-break space between code
@@ -93,6 +94,9 @@ scripts/                  generators, guards and node tests (see Tests)
    `MotionRuntime`, `data-motion`, `Rail`); entrances play once, `live` loops run for the one element in view with
    the tab visible; only transform, opacity and clip-path move; nothing a visitor must read depends on motion;
    `prefers-reduced-motion` shows the settled state. No layout shift: reserve every box (CLS 0 at 1440 and 390).
+   The `/ai` journey reads its easings and durations from the `--aj-*` tokens at the top of `styles/land/ai.css`
+   (`--aj-ease-*`, `--aj-dur-*`, mapped to the brand `--ease-*` and `--motion-*` where one fits); the few numbers
+   JavaScript needs are mirrored in `sections/ai/motion.ts`: change a number and its token together.
 9. **Right to left is real.** Logical properties only (`ms-`, `pe-`, `start-`, `text-start`, `border-s`); a physical
    one needs an `rtl-physical:` reason; arrows mirror (`rtl:-scale-x-100`); Arabic display type is upright, never
    capitals; Latin digits. `check-rtl` is in `lint`.
@@ -110,11 +114,17 @@ scripts/                  generators, guards and node tests (see Tests)
     (`lib/i18n/locale.ts` `LOCALE_META`). The list is also in `next.config.mjs`; `locale-table.test.mjs` keeps
     them equal, and `services/platform/website/locales.test.ts` keeps the service's `SITE_LOCALES`,
     `WEBSITE_LOCALES` of `@academorix/api` and this list equal (ids, order, Beta flags). Dictionaries are exact English
-    string -> translation; a missing string shows English. The twelve dictionaries are complete (10,496 strings
-    each, translated and given a consistency pass, 16 Nov); what is still open is the native readers, the frame
-    dictionaries (frames show the board's English text) and the Sanity imports (section "Languages tooling").
-    A new hand-written copy table is for `en`, `ar`, `ru` only (`copyLocale`). A changed or new English string
-    falls back to English in the twelve until a translation delta is merged: do not edit `public/i18n` by hand.
+    string -> translation; a missing string shows English. The twelve dictionaries are complete: the site renders
+    10,321 English strings (17 Nov) and each dictionary holds exactly those, translated and given a consistency pass
+    (the 231 stale entries each held were pruned on 17 Nov; `land-i18n-missing.mjs` reports 0 missing and 0 "no longer
+    on the site" for all twelve). What is still open is the native readers, the frame dictionaries (frames show the board's English text)
+    and the Sanity imports (section "Languages tooling"). A new hand-written copy table is for `en`, `ar`, `ru` only
+    (`copyLocale`). A changed or new English string falls back to English in the twelve until a translation delta is
+    merged: do not edit `public/i18n` by hand. Sport words are the exception that lives in code:
+    `lib/marketing/sport-terms.ts` gives `ar` and `ru` their own events, venue, squad and position words
+    (`siteTerminology(sport, locale)`; English for every other locale). The sport pages' SEO descriptions in `ar` and
+    `ru` and the universal card (`sportCard(slug, locale)`, `lib/marketing/sport-cards.ts`) read it, and
+    `scripts/sport-terms.test.mjs` checks both.
 13. **Ops owns what Ops owns.** Promotions, status chips, providers, the price catalogue, redirects and page
     publishing are edited in Ops > Website. Read them only through `lib/website` (server only, `readPublic`
     reports a fallback). Sport facts, product frames, form behaviour and legal approval stay in code. The two
@@ -125,9 +135,23 @@ scripts/                  generators, guards and node tests (see Tests)
     events, no personal data; errors only through `lib/error-reporting.ts`. No inline third-party script.
 16. **Copy.** Plain, sentence case, no em dashes, no exclamation marks, no emoji; status ("Beta", "Coming") is a
     field and a chip, never typed into a title. No headline figures, no customer logos (owner, 15 Nov). Personal data
-    is stored in the UAE; AI processing in the EU or US is the one exception: say it in those words.
+    is hosted on Google Cloud in Doha, Qatar, moving to the UAE; AI processing in the EU or US is the one exception:
+    say it in those words (DPA v1.0 §8, ACA-2108). A region that is not live yet carries its opening date as a token
+    (`{{opens:uae}}` for a chip, `{{opensOn:uae}}` in a sentence; `uae`, `ksa`, `eu`), filled from one
+    `PUBLIC_LAUNCH_DATE` in `lib/marketing/regions/rollout.ts` ("date to be announced" until the owner sets it,
+    ACA-2318): never a typed "Planned", "Coming" or "Target" date. The registry's region and the hosting country's
+    flag are read through `lib/marketing/residency.ts`, never typed.
 17. **Accessibility.** One h1 (the hero's), headings in order, a name on every interactive element, colour never the
-    only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order.
+    only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order. Keyboard focus has
+    one global ring: `:where(:focus-visible)` in `styles/globals.css` (2px in `--focus`, 2px offset, zero specificity,
+    base layer), so any deliberate state still wins and a stop never goes without. A card with a clipping edge opts in
+    with `data-card-focus` and gets the ring inset on the card. A pressable group (a chip row, tabs) shows hover and a
+    pressed step (`scale: var(--press-scale)`, not under reduced motion) on each unselected option. The phone menu
+    marks the link of the page being read with `aria-current="page"` (`shell/mobile-menu.tsx`). The shell has every
+   state: the header's sign in link and the language menu trigger and rows show a pressed step, Tab leaving the open
+   language list closes it, and closing the announcement bar moves focus to the header's first link.
+   `MarkTitle` and `DocCard` take a `look` prop, never `style` (a `style` prop on our own components trips
+   `react/style-prop-object`).
 
 ## The enter runtime, the header and shared kit parts (16 to 17 Nov)
 
@@ -137,7 +161,11 @@ it comes into view, without hover. The kit does it, so no section asks for it an
 re-written keeps it. Rules: never under `prefers-reduced-motion`; every hidden start state
 applies only under `<html data-motion-ready>` and only to an element the script marked, so with no script the
 settled page shows; an entrance plays **once per page load** (`data-ld-in` is never removed; a reload replays);
-only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box changes size.
+only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box changes size. What is inside the first
+window when the runtime starts is marked entered at once (`data-in` before `data-motion-ready` is set, `data-ld-in` in
+the enter runtime) and its finite entrance animations are finished in the same task (`finishEntrances`, so nothing painted
+settled is hidden and replayed, never visible, hidden, visible); only what is below the fold gets the hidden start state.
+The hero's own load-time entrance therefore shows settled at once. Details: `docs/plans/landing-shell-states-2026-11-17.md`.
 
 - **Frames.** `LiveShot` sets `data-ld-frame` on the box that holds a generated screen. About 900 px before it is in
   view the script reads the screen once and marks parts, never editing the generated markup: a KPI number counts up,
@@ -156,9 +184,42 @@ only `opacity`, `translate` / `scale` and an SVG dash offset move, so no box cha
   and **prices on a page never count**. The format is kept at every step and the last step is the original text
   (`countAt(c, 1) === c.raw`); the box keeps its width and a page number keeps its real value for a screen reader
   (an sr-only copy). `data-ld-nocount` opts a number out. Tests: `scripts/enter-format.test.mjs`.
-- **Shadows never cut.** `--ld-shadow-safe` (48 px, last section of `enter.css`) is the safe space around a framed
-  element: the clipping boxes of frames and hero scenes clip open by that space at the sides and top. The checker
-  is `scripts/shadow-sweep.mjs` (below).
+- **Shadows never cut.** `--ld-shadow-safe` (80 px, `enter.css`; 48 px was less than the 76 px a drawer shadow reaches
+  below) is the safe space around a framed element. A frame (`[data-ld-frame]`) clips with a `clip-path` that is open by
+  that space on every side, the foot included, so no layout box changes. A hero scene (`.mod-hero-scene`, `.hd-scene`)
+  is open on every side too (the shot's own root is the crop). Trays, bleeds and `.mod-sec` no longer clip at the top or
+  foot (the page's `.ld-page` clips the sideways overflow). A box with a shadow bigger than 80 px sets its own larger
+  space (the sports hero tablet throws 56 px and 96 px shadows, so its foot is 140 px; some cards that hang below
+  their screen get 160 to 240 px). Fix a cut by giving the clipping box the safe space, never by removing the shadow.
+  - **Open-clip groups.** The generated screen root (`.axl`) clips at its own box, which cuts the shadow of a window or
+    card it holds. Three groups are open: phone stages (`.axl.ld-phone`, always), plain splits (`.mod-split-s.is-plain`,
+    which have no tray, so the column, the frame and the root are all open), and the list of bare screens at the end of
+    `enter.css` (`[data-ld-frame]:is([data-shot="area/name"], ...) > .axl { overflow: visible }`, 24 shots;
+    `scripts/shadow-clip-lists.test.mjs` fails on a name that is no longer a generated live shot or is listed twice in
+    one selector). Rule for a
+    new bare screen: a screen that stands whole on the page ground (a window or cards lifted on it, nothing of the
+    board continuing past its box) is added to that list, alphabetically, when the sweep reports its shot name as a cut;
+    a screen whose board does continue past its box (a table cut mid-row) keeps the root's clip, because that edge is a
+    crop on purpose. The sweep reports a "spill" when a listed screen lets board content out: take it off the list.
+  - **`data-shot`.** `LiveShot` (`kit/live-shot.tsx`) sets `data-shot="<area>/<name>"` on the frame, so CSS can name one
+    screen and the sweep prints it in each finding (`[tours-run/msg-hero]`).
+  - **`.ld-stagebox`.** The wrapper of a stage shot in `kit/shot.tsx` (`overflow-hidden`, rounded 16 px) cut the shadow of
+    every window and card a captured scene holds. It has a class now; where a page already flattens its corners
+    (`.sp-stage`, `.sp-crop` in `sports.css`, `border-radius: 0`) it clips open by the safe space like any frame.
+  - **Trays.** `.mod-tray`, `.mod-split-s.is-tray`, `.tg-split-s.is-tray` and `.is-wide` do not clip; the screen inside
+    rounds its own corners to the tray radius (`--tray-r`) and crops what runs on with its own root.
+  The checker is `scripts/shadow-sweep.mjs` (below). The CSS groups are labelled "Shadow fixes, group A" and "group B"
+  in `enter.css`.
+- **Layout shift.** A font face that a frame draws must be preloaded, or it arrives after the first paint and moves the
+  frame's lines. `shell/font-preload.tsx` preloads Barlow and Barlow Condensed (six files) on every Latin page for the
+  headline and body. The three Geist faces (500, 700 and Mono 400: frame captions, labels and figures) are preloaded
+  only on `/product/marketing`, `/product/messaging` and `/product/payments`, in every Latin locale, by
+  `shell/geist-preload.tsx` (`GEIST_ROUTES`, the one list). Those three measured a layout shift without the preload
+  (0.0258, 0.0141 and 0.0070 at 1440; every other page stayed at or under 0.0044, and nothing passed 0.0010 at 390).
+  Add a route there only with a measurement above 0.005. Result: 0.0000 on those three at 1440 and 390, and at most
+  0.0044 on any other measured page. Measured in Chromium with a `PerformanceObserver` for `layout-shift` entries
+  (those without recent input) while scrolling the whole page top to bottom. `scripts/font-preload.test.mjs` reads the
+  rule (six links, nine on a listed route).
 
 **The headroom header** (`shell/header.tsx` `useHeadroom`). `<html data-head="hide|show">`: the sticky header slides
 away on scroll down (after 96 px) and returns on any upward scroll; it stays shown at the top, while a menu or the phone
@@ -184,14 +245,15 @@ Unifonic, Footbar). Google Calendar has its mark. **No approved mark exists in t
 Entra ID, Google Workspace, Okta, OpenStreetMap, UAE PASS, Zendesk, Freshdesk and Tawk.to, so a page that names one
 writes it as plain text. Adding a mark is an owner approval (the file is downloaded from the provider's brand page; the
 approval is asked in `OWNER-CHECKLIST.md`), then one entry in `provider-marks.ts`. Marks are shown unaltered, in a
-neutral tile, with "Works with" wording, never as a partnership.
+neutral tile, with "Works with" wording, never as a partnership. Intercom is out of the stack (not in the
+integrations catalogue, no mark, never named as a provider or subprocessor); a page does not list it.
 
-**One related row** (`util/related-products.tsx`, `RelatedFor` / `RelatedProducts`; styles `styles/land/related.css`).
+**One related row** (`util/related-products.tsx`: the component `<RelatedFor path locale />`, the async function `relatedFor`
+that a section awaits when it wraps or replaces the row, and `RelatedProducts`; styles `styles/land/related.css`).
 It replaced Previous / Next on every product page (owner, 16 Nov: "feels like e-commerce or a blog"): three plain
 cards from the product bar's sibling group, the pages after this one wrapping round, from the navigation document, with
 the group's "See all" link; no arrows, no direction words. The founding line's tokens are filled from the price book.
-The old `PrevNextFor` (`shell/product-bar.tsx`) and `kit/prev-next.tsx` are no longer drawn by any page: delete them
-with the next kit clean-up.
+The old `PrevNextFor` and `kit/prev-next.tsx` are deleted; nothing draws Previous / Next any more.
 
 ## Public pages and the edge proof
 
@@ -210,7 +272,11 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   (paid, cancelled, expired or replaced all come back as one answer), `error` (a `redirect_status` it does not know:
   never guessed, never "paid"). Nothing here marks an invoice paid; settlement is the signed webhook. Stripe's own
   words use `stripeLocale()`. Its words are a typed copy table in `pay-route.tsx` (`en`, `ar`, `ru`; rule 12).
-  Test: `scripts/pay-route.test.mjs`.
+  The card step is decided by `cardStep()` in `lib/pay/state.ts` (`loading`, `ready`, `loadFailed`, `notSetUp`) and
+  never guesses paid or failed: a Stripe.js or intent failure shows an error notice with Try again, which reloads
+  before the form is ready; a `confirmPayment` that throws shows a neutral line (reload to see the status) and keeps
+  Pay usable. Tests: `scripts/pay-state.test.mjs` (state, copy keys, form; runs without the domain package) and
+  `scripts/pay-route.test.mjs` (needs `@academorix/domain` built).
 - **Certificate check** (`components/land/routes/certificate-route.tsx`, `components/land/sections/flows/certificate-check.tsx`,
   words in `docs/land/certificate-check.ts`, `noIndex: true`). Addresses: `/check` (the form; `?number=` redirects to the
   next address, so it works without JavaScript), `/check/<number>` (a typed number: award, academy, dates, **never a
@@ -222,10 +288,13 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   server door is `lib/recognition/server.ts`. The endpoints are the contract in
   `.claude/worktrees/PUBLIC-CERTIFICATE-CHECK-CONTRACT.md`; the generated `@academorix/api` client has no such functions
   yet (a `TODO(build lane)` in the client says what to replace). Tests: `scripts/recognition-client.test.mjs`.
-- **Private paths are masked.** `lib/recognition/private-path.ts` `maskPrivatePath` turns `/c/<token>` into `/c/:token`
-  and `/check/<number>` into `/check/:number` (with or without a language prefix); `lib/analytics.tsx` page tracking
-  and `lib/error-reporting.ts` (request URL and transaction) both use it. A new credential-in-the-path page must be
-  added to that one rule.
+- **Private paths are masked.** `lib/recognition/private-path.ts` `maskPrivatePath` turns `/c/<token>` into `/c/:token`,
+  `/check/<number>` into `/check/:number`, `/pay/<token>` into `/pay/:token`, `/join/<token>` into `/join/:token`,
+  `/s/<token>` into `/s/:token` and `/documents/sign/<id>` into `/documents/sign/:id` (with or without a language
+  prefix), and drops the query and hash of those addresses (`?redirect_status=...`); `/auth/magic?token=...` loses its
+  query. `lib/analytics.tsx` page tracking and the `click` event's `href` (`maskClickHref`: internal addresses only) and
+  `lib/error-reporting.ts` (request URL and transaction) all use it. A new credential-in-the-path page must be added to
+  the `ROUTES` table of that one rule, with a case in `scripts/recognition-client.test.mjs`. The same pages (and `/auth/magic`, in every language prefix) send `Referrer-Policy: no-referrer` as a response header from the one `headers()` function of `next.config.mjs` (the Worker applies it; there is no `_headers` file), so a click to another site never carries the address; `scripts/referrer-policy.test.mjs` guards it. `isPrivatePath(pathname)` (same file, same patterns) says whether an address is private: on a private path the landing loads and fires **no destination** (GA4, Meta Pixel, Google Ads, PostHog), because gtag.js and the pixels read the real address themselves. Every destination adapter in `lib/analytics.tsx` goes through `guardDestination` (`lib/analytics-private-guard.ts`): nothing boots on a private path, the consent answer is kept and applied on the next public page, an already loaded library gets `ga-disable-<id>` or `fbq('consent','revoke')`, and a loaded destination meeting a private path (a link click, a router push, Back or Forward, a back-forward cache restore) forces a full page load, after which nothing starts. Back, Forward and a cache restore are caught by `watchHistoryNavigation` (capture-phase `popstate` and persisted `pageshow` on the window, installed before any destination can load; the opt-out flags and the reload are applied synchronously in the handler). Paths are normalised before the rule tests them (repeated slashes, percent-decoding per segment, encoded slash, dot segments; case-insensitive match). **Residual risk, owed to the analytics package lane (owner checklist item 18):** a destination already loaded can still read the private address in the instant between the history change and its own handler, and GA4's enhanced measurement "page changes based on browser history events" is a property setting this app cannot switch off; the proper fix is an explicit masked `page_location` on every destination event in `@academorix/analytics`. Guarded in `scripts/analytics-rules.test.mjs`.
 - **The explainer** `/trust/how-academies-are-verified` is an ordinary, indexed page document
   (`docs/land/verification.ts`, `pageRoute("how-academies-are-verified")`): the Verified mark, what Academorix checks
   and what the public never sees. It has no endpoint.
@@ -255,7 +324,9 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
   `{{price:…}}` / `{x}` token, tag, link or number, or a non-Latin digit); then
   `node scripts/land-i18n-assemble.mjs --run <run dir> --lang <codes>`. The export seeds `out/<lang>/chunk-000.json`
   with what the dictionary already has, so the assembler keeps it. Assemble before re-exporting. Test:
-  `scripts/land-i18n-missing.test.mjs` (run on its own, not in the test chains).
+  `scripts/land-i18n-missing.test.mjs` (in the second chain of `pnpm test`). `scripts/land-i18n-display-words.json`
+  (`[{ "en", "why" }]`) is the reviewed allow-list of lowercase display words (such as `net` after an amount) that the
+  export treats as prose although `translate()` takes a lowercase single word for an identifier; add a word there, never loosen the rule.
 - **Studio seed per language.** `pnpm --filter @academorix/studio seed` writes one `landing-<code>-full.ndjson` for each of
   the thirteen other languages (ru, hi, ur, bn, ml, fil, fa, zh-hans, fr, es, pt-br, de, tr) by running every English
   document through that language's dictionary (so the seed equals what the site renders), then
@@ -287,29 +358,116 @@ time: `dynamicParams = true` on the pay page, `force-dynamic` on the check pages
 ## Shadow sweep
 
 `mise exec -- node apps/web/scripts/shadow-sweep.mjs [--base http://localhost:3178] [--route /product/schedule ...]
-[--widths 1440,390] [--min 3] [--json out.json]`, from the repo root against a running server, Chromium from the e2e
+[--widths 1440,390] [--min 3] [--json out.json]`, from the repository root against a running server, Chromium from the e2e
 package. For each English route in `scripts/route-urls.baseline.txt`, at 1440 and 390 px with reduced motion, it finds
 every element that paints an outer `box-shadow` and reports a shadow that a clipping ancestor (overflow, `clip-path`,
-`contain: paint`) or the page width cuts while the element itself is whole. Generated `.axl` screens are not swept
-inside. Exit 1 on a finding. Fix a cut by giving the clipping box `--ld-shadow-safe`, never by removing the shadow.
+`contain: paint`) or the page width cuts while the element itself is whole. The generated `.axl` screen's own root counts
+as a clipping ancestor (clips inside the screen are not swept). Not cuts: a clip that paints its own edge (a fill different
+from the ground behind it, an image, a border), an edge that something crosses (a crop on purpose: a table cut mid-row), a
+side where the element is flush with the clip, and the entries of `ALLOW` in the script (each with its reason). A screen
+root that is open but lets board content out is a "spill". A crashed browser is relaunched and a failed route retried once,
+then listed as `unswept`; the last line is `swept / unswept / findings (/ allowed)`. Exit 1 on a finding or an unswept
+route. Fix a cut by giving the clipping box `--ld-shadow-safe`, never by removing the shadow; a bare generated screen whose
+root cuts is added to the open list at the end of `enter.css` (`LiveShot` sets `data-shot`).
+
+Details. The sweep recovers from a crashed browser: it relaunches Chromium, retries the failed route once, and lists it
+under `unswept` if it fails again (an unswept route is not a pass). The screen root (`.axl`) counts as a clipping
+ancestor; before this it was skipped by mistake. An inset hairline ring (`box-shadow: inset 0 0 0 1px <colour>`) counts
+as the box's own edge (a card or a stage), so what it holds stops at that line like inside any card and is not a cut.
+Each finding prints the route, width, shot name, the clipping element (`by`), how many px are cut and on which side
+(`start`, `end`, `top`, `bottom`, or `spill`).
+
+**Allow list** (`ALLOW` at the top of the script). A cut that is drawn on purpose goes in as an object with a `match`
+function over the finding (`f.side`, `f.by`, `f.px`, `f.el`, `f.route`, `f.width`) and a `reason` sentence; a matching
+finding is counted under `allowed` with its reason and does not fail the run. Keep the match narrow (a side, a few px and
+a class) and the list short; first try the safe space or the open list, and add an entry only for a cut that is a design
+choice. Today: the hero phone stage (the phone body and its floating cards leave the screen's box on purpose), a grow
+hero window that bleeds against the viewport edge (the last 6 px of a faint tail), and a phone crop at phone width that
+ends against the page edge (4 px of tail).
+
+**The last line** is `swept N / unswept N / findings N / allowed N (R routes x W widths)`, with the `allowed` part
+only when something matched. A clean run reads `unswept 0 / findings 0` and exits 0.
+
+**Chunks of 20.** A full run covers every route at two widths and is long. Run it in chunks of about 20 routes (repeat
+`--route`, or use several runs and a `--json` file each), so a failure costs one chunk and the totals add up, and
+read the `swept` count of each chunk against the routes you gave it.
 
 ## Tests and gates
 
 ```bash
 pnpm --filter @academorix/web typecheck
-pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl + check-illustrations
+pnpm --filter @academorix/web lint        # oxlint + check-cursors + check-rtl + check-illustrations + check-states + check-words + check-pickers
 pnpm --filter @academorix/web test        # node:test files in scripts/*.test.mjs (content boundary, prices in
                                           # content, locale table and parity, dictionaries, live-shot anchors,
                                           # add-on status, pricing catalogue, forms, SEO, share, fonts, OG, enter-format
-                                          # count-up rules, pay-route, recognition-client, land-i18n-assemble)
+                                          # count-up rules, shadow clip lists, sport terms, the redirect
+                                          # list of next.config.mjs, font preload, plan facts and residency
+                                          # (plan-facts.test.mjs), pay-route, pay-state, recognition-client,
+                                          # land-i18n-assemble, land-form-machine, check-pickers)
 pnpm --filter @academorix/web build:cf && pnpm --filter @academorix/web smoke:cf   # OpenNext build + workerd smoke
 pnpm e2e:landing                          # Playwright, tests/e2e/landing (navigation, pricing, rtl, links, seo, a11y, ai …)
-node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (not in lint)
+node scripts/check-states.mjs components/land/sections/<area>    # every link / button has hover + focus (in lint, over components/land)
 ```
 
-Not in `lint` today: `check-states`, `check-pickers`. The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
+`check-states` (`scripts/check-states.mjs`) is in `lint` over `components/land` (0 findings, 0.2 s). It reads the
+marketing stylesheets (`styles/land.css`, `styles/land/*.css`): a class counts when some rule for it has hover and
+focus-visible. A deliberate exception, or a link styled by a descendant rule, takes a comment on the line above:
+`// states: <reason>` (in JSX, `{/* states: <reason> */}`).
+
+`check-pickers` (`scripts/check-pickers.mjs`, in `lint`, test `scripts/check-pickers.test.mjs`) keeps rule 11 true. The threshold is seven options (ui.md: more than seven gets
+the search field) and the script reads the files with the TypeScript parser, as `check-words` does, so a word in a string
+or comment is never a finding and a scan of no files fails. A native `<select>` never passes, a HeroUI `Select` passes
+only for a file listed in `scripts/check-pickers-allow.json` with a reason and `maxOptions` of seven or fewer (options
+written in the file are counted and must fit; or `exception: true`, today the footer language and currency pill only), and a
+listed file that no longer imports `Select` fails as stale. Adding a `Select` means adding its entry with the reason;
+a longer list is a `ComboBox` (`sections/integrations/category-match.ts` holds its pure search, tested by `scripts/category-picker.test.mjs`). The findings it was built from are in `docs/plans/landing-states-pickers-2026-11-17.md`.
+The axe scan (`tests/e2e/landing/a11y.spec.ts`) is report only.
 Budgets: Lighthouse accessibility 95 and SEO 100 (`figentra.yaml`); there is no per-route CSS or JS budget yet
 (`globals.css` imports every area stylesheet for every route; ADR 0067 sets the goal).
+
+Every landing form posts through `lib/forms/post.ts` (`sendForm` is the one request, `postForm` reads the answer into `sent`, `already`, `invalid`, `limit` or `failed`); `submitForm`, `submitLeadForm`, `submitDemo` and `submitApplication` are thin adapters that keep their own failure names, and `scripts/post-form.test.mjs` proves each against its old code row by row (HIGH RISK, forms): change none of them without a new oracle row.
+
+The shared state of a landing form is the pure reducer `components/land/kit/land-form-machine.ts` with the hook `kit/use-land-form.ts` over it (built and tested by `scripts/land-form-machine.test.mjs`). The beta form (`sections/apps/beta-form.tsx`), the two contact forms (`sections/orgs/contact-form.tsx`, `sections/company/contact-form.tsx`), the Oversight briefing form and the DPA form use it; the newsletter (`sections/library/subscribe-form.tsx`), the add-on notify dialog (`sections/addons/shared/notify.tsx`), the founding application, the demo form and the certificate check keep their own state. Moving another form over is its own HIGH RISK commit proved by an idle-state html-snapshot and a browser comparison.
+
+### Commits
+
+The commit-msg hook runs commitlint: the first line (header) is at most 100 characters and conventional (`fix(web): ...`,
+`feat(web): ...`, `test(web): ...`, `docs: ...`). Put proofs, hashes, counts and risk labels in the body after a blank line,
+then the `Co-Authored-By` trailer. A rejected commit is not made: fix the message, never bypass the hook.
+
+### Proof tools (no product code)
+
+Three scripts prove that a refactor moved nothing; each has a browserless `node:test` file in `scripts/` (wired into `test`).
+
+- `node scripts/html-snapshot.mjs --base http://localhost:4081 --out <dir> [--routes /a,/b | --file routes.txt] [--langs en,ar]`
+  fetches the server-rendered HTML of every route in every language (English unprefixed) from a running server, strips the
+  volatile parts (`__next_r`, the dev compile counter, `_next/static` hashes, `dpl=`, nonces, `data-nextjs-*`), and writes
+  `<lang>__<route>.html` and `.txt` (visible text) plus `index.json` (sha256 per file). A route is fetched until two answers
+  in a row agree (a cold dev compile orders preloads differently). `node scripts/html-snapshot.mjs --diff <dirA> <dirB>`
+  prints identical or different per file with the first differing line and exits 1 on any difference. Take one snapshot
+  before and one after a change; the diff must be empty.
+- `node scripts/css-cascade-proof.mjs <before> <after>` (two style folders, or git refs of `apps/web/styles`) expands every
+  rule to (layer, conditions, selector, property, value, important, position) and fails when a move or merge swaps two
+  rules that could win over each other: same property family (shorthand and longhands together), same layer and
+  importance, different value, equal specificity, subjects that can match one element. Exit 0 proven, 1 altered or edited
+  or layer order changed, 2 only "unproven" (different class names only: markup decides). `--merge-candidates [dir]` lists
+  groups of identical declaration blocks and rates each merge `safe`, `unproven` or `clash`; its last line also prints the
+  sweep plan's older heuristic count (58 groups, 321 lines on the tree of 17 Nov) as a sanity check.
+- `node scripts/computed-style-compare.mjs record --base http://localhost:4086 --out <dir> [--routes /a,/b | --file routes.txt] [--widths 1440,390]`
+  opens every route at every width in Chromium (reduced motion, fixed page clock, only localhost requests allowed), walks every
+  element under `<body>` and writes `<route>__<width>.json`: per element path (`body>div:3>header:1`) the computed value of
+  about 58 visual properties, the rounded rect, and the same values for `::before` and `::after` that generate content.
+  `node scripts/computed-style-compare.mjs compare <dirBefore> <dirAfter> [--ignore ignore.json]` exits 0 when identical, 1 with the
+  first differing elements and properties (`ignore.json` is `{ "<file>.json": ["<element path>"] }`).
+- **How a CSS merge is proven.** Copy `apps/web/styles` to a scratch folder before the first edit. Merge only groups that
+  `--merge-candidates` rates `safe`, one file pair at a time, then run `css-cascade-proof.mjs <copy> apps/web/styles`: exit 0 is
+  required, on exit 1 or 2 the batch is reverted (a `safe` rating does not check the members against each other, the proof does).
+  Then prove the screens with `computed-style-compare.mjs`: start `next dev` on your lane port, visit every route once (a cold dev
+  compile renders unstyled), `record` the unchanged tree twice (the two folders must be identical, or list the elements that change
+  on their own in `ignore.json`; use pages that render the classes you merged, at 1440 and 390, and the Arabic routes for any
+  `[lang="ar"]` rule), then `record` again after the merge and `compare` against the unchanged run. Any difference reverts the batch.
+  `html-snapshot.mjs` is not part of this recipe: it compares server-rendered HTML, which a CSS-only change cannot alter; keep it for
+  markup and content changes.
 
 ## Regenerating things
 

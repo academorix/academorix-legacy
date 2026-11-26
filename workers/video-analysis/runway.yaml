@@ -1,0 +1,91 @@
+# runway.yaml (version 2): what the video analysis worker needs; version 1's facts sit under `legacy:` while video-worker.yml still does the work.
+# Purpose: the GPU batch worker (Docker image on AWS Batch) and the CDK app that creates its AWS resources (ADR 0041, 0045).
+# Scope: workers/video-analysis and infra/video-analysis together, because video-worker.yml tests and deploys both as one.
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: video-analysis
+kind: container
+runtime: docker-batch
+owner:
+  lane: build-lane
+
+paths:
+  own: [workers/video-analysis, infra/video-analysis]
+  # The worker is Python (not a workspace member), so its folder is listed as own; the CDK app is a workspace member.
+  extra:
+    - pnpm-lock.yaml
+    - .github/workflows/video-worker.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+    - pnpm-workspace.yaml
+
+ci:
+  # test: pytest for the worker plus vitest for the CDK app. build: the runtime image (docker buildx), made by video-worker.yml on main.
+  stages: [typecheck, lint, test, format, build]
+
+environments:
+  staging:
+    trigger: push to main (paths of this unit and the workflow) or workflow_dispatch env=staging (video-worker.yml; the image and deploy jobs skip with a notice while VIDEO_CI_ROLE_ARN is unset)
+    target: stack AcademorixVideoWorker-staging, ECR academorix-video-worker-staging
+    approval: none
+    account: ks
+    region: me-central-1
+    data: none
+  production:
+    trigger: workflow_dispatch env=prod on main only (video-worker.yml), after approve-production; fails when there is no staging image for the commit
+    target: stack AcademorixVideoWorker-production, ECR academorix-video-worker-production
+    approval: approve-production
+    account: ks
+    region: me-central-1
+    data: none
+
+needs:
+  - kind: queue
+    provided-by: in-unit
+    note: the AWS Batch job queue and compute environment, made by the CDK stack (infra/video-analysis/src/worker-stack.ts)
+  - kind: object-storage
+    provided-by: aws-managed
+    note: the raw video and the result live in the backend's private care-files bucket (an S3 bucket the Encore app owns, in the Encore environment's region; docs/runbooks/video-worker.md); this unit only gets presigned URLs, never bucket credentials. `encore` is reserved for the backend unit itself (rule D3)
+
+secrets:
+  # Role ARNs of the GitHub Environments staging and production; AWS access is GitHub OIDC only, no keys exist.
+  ci: [VIDEO_CI_ROLE_ARN, VIDEO_ENCORE_ROLE_ARN]
+
+variables:
+  - CI_RUNNER
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  today: no endpoint exists. The workflow writes the ECR scan findings to the step summary (non-failing) and runs cdk diff before each deploy; the Dockerfile carries a HEALTHCHECK.
+
+legacy:
+  build:
+    command: docker buildx build --target runtime workers/video-analysis
+    note: on a push to main video-worker.yml builds the runtime image and pushes it to ECR as academorix-video-worker-staging:<sha> (tags are immutable), then deploys the CDK stack. Production promotes the same image digest to academorix-video-worker-production. Never built on a laptop.
+  checks:
+    - cd workers/video-analysis && python -I -m pytest -p no:cacheprovider
+    - pnpm --filter @academorix/infra-video-analysis typecheck
+    - pnpm --filter @academorix/infra-video-analysis lint
+    - pnpm --filter @academorix/infra-video-analysis test
+    - pnpm --filter @academorix/infra-video-analysis format:check
+  deploy:
+    by: workflow
+    workflows: [video-worker.yml]
+    script: infra/video-analysis/scripts/ci-context.sh
+  triggers:
+    - workers/video-analysis/**
+    - infra/video-analysis/**
+    - pnpm-lock.yaml
+    - .github/workflows/video-worker.yml
+
+notes:
+  - No figentra.yaml exists for workers/video-analysis or infra/video-analysis. workers/video-analysis is Python and not a pnpm workspace member; infra/video-analysis is one (@academorix/infra-video-analysis).
+  - video-worker.yml runs on pull requests into main and pushes to main only, not integrate/**. Its push paths do not include pnpm-lock.yaml, so a lockfile change alone does not start it today.
+  - The AWS IAM trust names the workflow file video-worker.yml on main; renaming the file breaks the deploy roles.
+  - The runner stays fake (video.analysis.runner) until an operator sets it; nothing in this workflow switches it on.
+  - "data none: the GPU stack keeps nothing (docs/runbooks/video-worker.md, For the DPIA: it works from presigned URLs, deletes its temporary directory when a job ends, logs codes only for 30 days). No image field: the runtime image is our own, built from workers/video-analysis, not a third-party image."
+  - "The CDK stack defaults to me-central-1; the runbook allows eu-west-1 for processing (owner decision 2026-11-12, storage stays in the UAE). Both environments here state the default."
+  - "The weights bucket (a second object store) is made by the same CDK stack; it holds model weights, no academy data, and is not listed as a need because it is internal to the unit."

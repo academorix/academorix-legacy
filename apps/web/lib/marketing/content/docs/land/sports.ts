@@ -16,11 +16,11 @@
  * (ratings, surfaces, tier thresholds, the number of sports, trial days) is read from the registry
  * or the price book here, never typed.
  */
+import { TRIAL_DAYS } from "../../../plan-facts";
 import {
   CARD_TIER_THRESHOLDS,
   REGISTRY_SPORTS,
   TIER_LABEL,
-  TRIAL_DAYS,
   sport,
   type SportKey,
 } from "@academorix/domain";
@@ -150,6 +150,8 @@ const PROVIDERS = {
 } as const;
 
 function toDoc(p: SportPage): SportDoc {
+  // English words; the Arabic and Russian descriptions are exact-text dictionary entries that use the
+  // words of `lib/marketing/sport-terms.ts` (`scripts/sport-terms.test.mjs` checks it).
   const words = sport(p.slug).terminology;
   const sections: Section[] = [
     {

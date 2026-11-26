@@ -13,7 +13,6 @@ import {
   strList,
   text,
   typed,
-  typedList,
 } from "../../helpers";
 import { SHIP_STATUSES } from "../../lists";
 
@@ -839,6 +838,11 @@ export const homeCta = defineSection(
   },
 );
 
+export const homeAiSidekick = defineSection("homeAiSidekick", "Academorix AI sidekick (home)", [], {
+  description:
+    "Home: Academorix AI played for the owner, a coach, a family and Vision, with the trust strip. Its words and scripts are code (ai-sidekick-*.ts, English and Arabic); this places the band.",
+});
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   homeCta,
   homeHero,
@@ -853,6 +857,7 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   homeFeature,
   homeDataBand,
   homePricing,
+  homeAiSidekick,
   homeApps,
   personaCards,
   homeCapabilities,

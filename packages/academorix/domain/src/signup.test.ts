@@ -64,9 +64,9 @@ describe("workspace slugs", () => {
     }
   });
 
-  it("no academy can take the internal staging hosts 360 and pitch", () => {
-    // 360.academorix.online and pitch.academorix.online are internal sites behind Access.
-    for (const s of ["360", "pitch", "PITCH"]) {
+  it("no academy can take the internal hosts 360, pitch, design, brand and hub", () => {
+    // Internal sites behind Access on academorix.online (F45: never a host that may sign in).
+    for (const s of ["360", "pitch", "PITCH", "design", "brand", "hub", "oversight-demo"]) {
       const slug = normalizeWorkspaceSlug(s);
       expect(RESERVED_WORKSPACE_SLUGS.has(slug)).toBe(true);
       expect(workspaceSlugProblem(slug)).toBe("reserved");

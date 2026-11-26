@@ -50,16 +50,17 @@ ${DENSE} :is([data-slot="sheet-body"], [data-density-stack]) {
 }`;
 
 /**
- * Sidebar rhythm: a wider sidebar, one type step up (14px to 16px labels, 16px to 20px icons) and a
- * real gap between rows. HeroUI Pro's defaults (2px row gap, 36px rows, 240px wide, 48px rail, 14px
- * labels) read cramped next to the content. The gap sits on the menu element itself: Pro sets
- * `--sidebar-menu-row-gap` on `.sidebar__menu`, which shadows a value set on `.sidebar`.
+ * Sidebar rhythm, to the approved rail board (Rail.dc.html): 264px wide, a 56px folded rail, 32px rows
+ * with 14px labels and 18px icons, 28px pages under a section. ui.md keeps a 4px gap between rows
+ * ("Stacked items never touch") and 44px targets on touch, so rows shrink to 32px only with a fine
+ * pointer from 768px up. The gap sits on the menu element itself: Pro sets `--sidebar-menu-row-gap`
+ * on `.sidebar__menu`, which shadows a value set on `.sidebar`.
  */
 const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by more than a grey fill. */
 .sidebar__provider,
 .sidebar {
-  --sidebar-width: 296px;
-  --sidebar-width-collapsed: 64px;
+  --sidebar-width: 264px;
+  --sidebar-width-collapsed: 56px;
 }
 .sidebar .sidebar__menu {
   --sidebar-menu-row-gap: calc(var(--spacing) * 1);
@@ -69,37 +70,181 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
   min-height: calc(var(--spacing) * 11);
 }
 .sidebar .sidebar__menu-label {
-  font-size: var(--text-base);
-}
-.sidebar .sidebar__menu-icon svg {
-  width: calc(var(--spacing) * 5);
-  height: calc(var(--spacing) * 5);
-}
-:root[data-density="dense"] .sidebar .sidebar__menu-label {
   font-size: var(--text-sm);
 }
-/* Dense rows go under 44 px only with a fine pointer on a wide screen, never on touch. */
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label {
+  font-weight: 600;
+}
+.sidebar .sidebar__menu-icon {
+  width: calc(var(--spacing) * 4.5);
+  height: calc(var(--spacing) * 4.5);
+}
+.sidebar .sidebar__menu-icon svg {
+  width: calc(var(--spacing) * 4.5);
+  height: calc(var(--spacing) * 4.5);
+}
+/* A section's pages are 28px rows. The row is its content: the padding comes off so the line (20px)
+   plus padding can never be taller than the minimum, and a page row never grows on hover or when current. */
+.sidebar .sidebar__menu-item[aria-level="2"] .sidebar__menu-item-content {
+  padding-block: 0;
+}
+/* 32px rows (28px for a section's pages) with a fine pointer on a wide screen, never on touch. */
 @media (min-width: 768px) and (pointer: fine) {
-  :root[data-density="dense"] .sidebar .sidebar__menu-item-content {
-    min-height: calc(var(--spacing) * 9);
+  .sidebar .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 8);
+  }
+  .sidebar .sidebar__menu-item[aria-level="2"] .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 7);
   }
 }
-/* A fill is 1.1:1 on Paper: a 3px bar in the readable accent on the start edge, flipped in RTL. */
+:root[data-density="dense"] .sidebar .sidebar__menu-label {
+  font-size: var(--text-xs);
+}
+/* The Grouped rail (the menu carries rail-grouped): 12px inset, 12px row padding, 12px gap, so icons
+   start 24px from the edge and labels 54px. A section's pages hang 20px in on a 1px guide, 8px from
+   it, and their labels line up with the parent's label. */
+.sidebar .rail-grouped .sidebar__menu-item-content {
+  padding-inline: calc(var(--spacing) * 3);
+}
+.sidebar .rail-grouped .sidebar__menu-item[aria-level="2"] {
+  --sidebar-menu-item-offset: calc(var(--spacing) * 7.25);
+}
+.sidebar .rail-grouped .sidebar__menu-item[aria-level="2"] .sidebar__menu-item-content {
+  padding-inline-start: calc(var(--spacing) * 3.25);
+}
+.sidebar .rail-grouped .sidebar__menu-item[aria-level="2"] .sidebar__menu-label {
+  font-size: 0.84375rem;
+}
+.sidebar .rail-grouped .sidebar__menu-item[aria-level="2"]::before {
+  left: auto;
+  inset-inline-start: calc(var(--spacing) * 5);
+  width: 1px;
+  background-image: none;
+  background-color: var(--separator);
+}
+/* Group labels: 12px, 600, 0.06em, 12px in; the first has no top padding. */
+.sidebar .rail-grouped .sidebar__menu-header {
+  padding: calc(var(--spacing) * 3) calc(var(--spacing) * 3) calc(var(--spacing) * 1);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.sidebar .rail-grouped .sidebar__menu-section:first-child .sidebar__menu-header {
+  padding-top: 0;
+}
+.sidebar .rail-grouped .sidebar__menu-section:not(:first-child):has(.sidebar__menu-header) {
+  margin-top: 0;
+}
+/* The current page is lit: the accent tint, its own foreground, weight 600 (above). No bar beside it
+   (ui.md: the tint with the strong weight is the mark; the keyboard ring stays Pro's). */
 .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
-  box-shadow: inset 3px 0 0 var(--mark);
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
 }
-.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--mark);
+.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label {
+  color: var(--accent-soft-foreground);
 }
-/* The bar above outranks Pro's keyboard focus ring on the current item: keep the bar and add the
-   ring there, so keyboard focus stays visible (lead verdict K1). */
-.sidebar .sidebar__menu-item[data-current="true"][data-focus-visible="true"] .sidebar__menu-item-content,
-.sidebar .sidebar__menu-item[data-current="true"]:focus-visible .sidebar__menu-item-content {
-  box-shadow: inset 3px 0 0 var(--mark), 0 0 0 2px var(--focus);
+@media (hover: hover) {
+  .sidebar .sidebar__menu-item:not([data-current="true"]):is(:hover, [data-hovered="true"]) .sidebar__menu-item-content {
+    background-color: color-mix(in oklab, var(--accent-soft) 50%, transparent);
+    color: var(--foreground);
+  }
+  .sidebar .sidebar__menu-item[data-current="true"]:is(:hover, [data-hovered="true"]) .sidebar__menu-item-content {
+    background-color: color-mix(in oklab, var(--accent-soft) 86%, var(--foreground));
+  }
 }
-.sidebar .sidebar__menu-item[data-current="true"][data-focus-visible="true"] .sidebar__menu-item-content:dir(rtl),
-.sidebar .sidebar__menu-item[data-current="true"]:focus-visible .sidebar__menu-item-content:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--mark), 0 0 0 2px var(--focus);
+/* A page's pin action: a fixed 24px control laid over the end of the row (44px on touch), so the row
+   never changes height. Shown on hover and focus only, never at rest, not even on the current row;
+   it stays in the tab order (opacity, not display) and shows when it has focus. */
+.sidebar .sidebar__menu-item .sidebar__menu-actions {
+  position: absolute;
+  display: flex;
+  inset-inline-end: calc(var(--spacing) * 1.5);
+  inset-block: 0;
+  margin-block: auto;
+  height: calc(var(--spacing) * 6);
+}
+.sidebar .sidebar__menu-item .sidebar__menu-action {
+  width: calc(var(--spacing) * 6);
+  height: calc(var(--spacing) * 6);
+  padding: 0;
+}
+@media (pointer: coarse) {
+  .sidebar .sidebar__menu-item .sidebar__menu-actions {
+    inset-inline-end: 0;
+    height: calc(var(--spacing) * 11);
+  }
+  .sidebar .sidebar__menu-item .sidebar__menu-action {
+    width: calc(var(--spacing) * 11);
+    height: calc(var(--spacing) * 11);
+  }
+}
+@media (hover: hover) {
+  .sidebar .sidebar__menu-item .sidebar__menu-actions {
+    opacity: 0;
+  }
+  .sidebar .sidebar__menu-item:is(:hover, [data-hovered="true"], [data-focus-visible="true"], :has(.sidebar__menu-action:focus-visible, .sidebar__menu-action[data-focus-visible="true"], [aria-expanded="true"])) .sidebar__menu-actions {
+    opacity: 1;
+  }
+  .sidebar .sidebar__menu-item:has(.sidebar__menu-actions):is(:hover, [data-hovered="true"], [data-focus-visible="true"]) .sidebar__menu-chip {
+    margin-inline-end: calc(var(--spacing) * 6);
+  }
+}
+/* Counts in the rail: 18px, 11px / 600; for you is the filled accent with no edge, overdue a 1.5px warning ring. */
+.sidebar .sidebar__menu-item .sidebar__menu-chip[data-count] {
+  min-width: 1.125rem;
+  height: 1.125rem;
+  padding-inline: 0.3125rem;
+  border: 0;
+  font-size: 0.6875rem;
+}
+.sidebar .sidebar__menu-item .sidebar__menu-chip[data-count="overdue"] {
+  box-shadow: inset 0 0 0 1.5px var(--warning);
+}
+/* Folded: the count is an 8px dot on the section icon (the number stays in the row's name). */
+.sidebar .rail-pip {
+  position: absolute;
+  top: -0.1875rem;
+  inset-inline-end: -0.1875rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--background);
+  pointer-events: none;
+}
+.sidebar .rail-pip[data-pip="overdue"] {
+  background-color: var(--warning);
+}
+/* A pinned page: a 10px dot in the page's colour, in a 28px row. */
+.sidebar .rail-pin-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  flex: none;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent);
+}
+.sidebar[data-state="expanded"] .rail-pinned .sidebar__menu-item-content {
+  gap: calc(var(--spacing) * 4);
+  padding-block: 0;
+  padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 3);
+}
+.sidebar[data-state="expanded"] .rail-pinned .sidebar__menu-label {
+  font-size: 0.84375rem;
+}
+@media (min-width: 768px) and (pointer: fine) {
+  .sidebar[data-state="expanded"] .rail-pinned .sidebar__menu-item-content {
+    min-height: calc(var(--spacing) * 7);
+  }
+}
+/* Folded: the current section's icon is lit with a fill and a 1px ring, no bar. */
+.sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"]) .sidebar__menu-item-content {
+  background-color: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--mark);
+}
+.sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"])[data-focus-visible="true"] .sidebar__menu-item-content,
+.sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"]):focus-visible .sidebar__menu-item-content {
+  box-shadow: inset 0 0 0 1px var(--mark), 0 0 0 2px var(--focus);
 }
 /* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
 .sidebar .sidebar__content {

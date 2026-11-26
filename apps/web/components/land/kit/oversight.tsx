@@ -183,7 +183,7 @@ export function OversightCard({
 
   // band: the Product menu's second-product band, full width under the columns, on night
   // (LandNavMega B): speed bars in the corner; the lockup, one line and the chip; the sample wall;
-  // the action as an outline button's words with a note under it.
+  // the action as a flat secondary button's words with a note under it.
   return (
     <Link className={cn("lk-ovs-card band dark", className)} href={href}>
       <span aria-hidden="true" className="ld-bars ld-bars-sm lk-ovs-bars">

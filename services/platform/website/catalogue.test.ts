@@ -4,10 +4,10 @@ import {
   PACK_IDS,
   PRICING_CATALOGUE_VERSION,
   PRICING_DECIDED_ON,
-  ACADEMY_PLAN_IDS,
   CATALOGUE_CURRENCIES,
   priceBookVersionAt,
   quotedMonthlyMinor,
+  type ACADEMY_PLAN_IDS,
 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, website } from "~encore/clients";
@@ -341,12 +341,13 @@ describe("price catalogue", () => {
       (await website.websiteCatalogueDiff({ version: 2, against: 1 }, { authData: W.a })).changes,
     ).toHaveLength(1);
 
-    // A plan price may not differ from what is charged (billing reads the price book), so this draft is blocked.
+    // Billing reads the record now, so a USD price may change; the AED list price stays equal to
+    // ACADEMY_PLANS (the console and landing still read it from code), so this draft is blocked.
     const bad = await website.updateWebsiteCatalogueVersion(
-      { version: 2, idempotencyKey: idem(), set: { "plans.pro.monthly.USD": 99_900 } },
+      { version: 2, idempotencyKey: idem(), set: { "plans.pro.monthly.AED": 99_900 } },
       { authData: W.a },
     );
-    expect(bad.problems.join()).toContain("charged: pro USD");
+    expect(bad.problems.join()).toContain("plan: pro AED price differs from ACADEMY_PLANS");
     expect(
       await outcome(
         website.submitWebsiteCatalogueVersion(
@@ -359,7 +360,7 @@ describe("price catalogue", () => {
       {
         version: 2,
         idempotencyKey: idem(),
-        set: { "plans.pro.monthly.USD": CODE_CATALOGUE_BOOK.plans.pro.monthly.USD },
+        set: { "plans.pro.monthly.AED": CODE_CATALOGUE_BOOK.plans.pro.monthly.AED },
       },
       { authData: W.a },
     );

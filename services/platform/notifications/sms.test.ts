@@ -15,7 +15,7 @@ import { whatsappSignature } from "./providers/whatsapp";
 import { handleWhatsAppWebhook } from "./whatsapp";
 import { setWhatsAppForTests } from "./whatsapp-send";
 import { unifonic, unifonicSignature } from "./providers/unifonic";
-import { handleSmsWebhook } from "./webhooks";
+import { handleSmsWebhook, stopSender } from "./webhooks";
 import { smsCredentialsKey } from "./settings-definitions";
 import { readSecret } from "./sms-config";
 import { onAccountErased } from "./member-erasure";
@@ -790,6 +790,47 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     });
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
     await inbound("START", "SMin1681b");
+  });
+
+  it("ACA-2211: a repeat STOP is attributed only to a member whose text was sent, never to one a STOP skipped", async () => {
+    // Decision: a STOP-skipped delivery carries the hash (ACA-1681) but reached no one, so it never
+    // gives its member a marketing opt-out; the number-wide stop holds for everyone regardless.
+    const t = fromPublicId("tenant", W.tenantId);
+    const hash = `aca-2211-${newPublicId("event")}`;
+    const sent = newPublicId("user");
+    const skipped = newPublicId("user");
+    const row = async (user: string, status: string, ageMinutes: number) => {
+      const ntf = fromPublicId("notification", newPublicId("notification"));
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+        await em.execute(
+          `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, data, actions, mandatory, in_inbox, dedupe_key, created_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, 'general', 'x', 'Title', 'Body', '{}', '[]', false, true, ?, now())`,
+          [ntf, t, fromPublicId("user", user), `aca-2211:${ntf}`],
+        );
+        await em.execute(
+          `INSERT INTO deliveries (id, tenant_id, notification_id, recipient_user_id, channel, mode, status, attempts, send_at, created_at, updated_at, to_hash)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'sms', 'instant', ?, '[]', now(),
+                   now() - make_interval(mins => ?), now(), ?)`,
+          [
+            fromPublicId("delivery", newPublicId("delivery")),
+            t,
+            ntf,
+            fromPublicId("user", user),
+            status,
+            ageMinutes,
+            hash,
+          ],
+        );
+      });
+    };
+    const sender = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => stopSender(em, hash));
+    // Only a STOP-skipped delivery: nobody is opted out by name.
+    await row(skipped, "skipped", 1);
+    expect(await sender()).toBeNull();
+    // An older text the provider took, then the newer skipped one: the sent member, not the other.
+    await row(sent, "sent", 10);
+    expect(await sender()).toBe(sent);
   });
 
   it("a BYO authentication failure pauses SMS (7.7)", async () => {

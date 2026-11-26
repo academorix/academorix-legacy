@@ -105,6 +105,8 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "field-border-hover": P.graphite,
     "field-border-focus": P["volt-700"],
     accent: P.volt,
+    // The academy's accent for chart series (ACA-2372): a person's colour preset never moves it.
+    "chart-accent": P.volt,
     "accent-foreground": P.graphite,
     "accent-soft": "oklch(0.95 0.08 130)",
     "accent-soft-foreground": P["volt-900"],
@@ -169,6 +171,7 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     "field-border-hover": P.chalk,
     "field-border-focus": P.volt,
     accent: P.volt,
+    "chart-accent": P.volt,
     "accent-foreground": P.ink,
     "accent-soft": "oklch(0.3 0.07 130)",
     "accent-soft-foreground": P.chalk,

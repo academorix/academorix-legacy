@@ -469,7 +469,9 @@ export interface HelpArticle {
 export interface HelpForRoute {
   route: string;
   articles: readonly HelpArticle[];
+  /** "" while no Help Centre address is set (ACA-2124): show no Help Centre link or articles. */
   helpCentreUrl: string;
+  /** "" likewise. */
   searchUrl: string;
 }
 

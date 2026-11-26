@@ -403,11 +403,8 @@ export const STRINGS: Record<string, string> = {
   "SMS messages (when an academy turns them on)": "SMS-сообщения (если академия их включила)",
   "Recipient phone number, message text": "Номер телефона получателя, текст сообщения",
   "Twilio, Unifonic": "Twilio, Unifonic",
-  "In-app support chat (academy staff), only if we use Intercom instead of our own chat in the UAE":
-    "Чат поддержки в приложении (сотрудники академии), только если мы используем Intercom вместо собственного чата в ОАЭ",
   "Staff user id, role, academy name and plan, conversation":
     "ID пользователя-сотрудника, роль, название и тариф академии, переписка",
-  Intercom: "Intercom",
   "Document reading (when an academy imports scanned documents)":
     "Чтение документов (когда академия импортирует отсканированные документы)",
   "The uploaded document": "Загруженный документ",
@@ -448,12 +445,6 @@ export const STRINGS: Record<string, string> = {
   // DPIA (2026-11-11): the Claude API replaces Bedrock (owner's native read approved).
   "United States (Anthropic)": "США (Anthropic)",
   "Anthropic (Claude API)": "Anthropic (Claude API)",
-  "Academorix AI (if Academorix switches to Amazon Bedrock)":
-    "Academorix AI (если Academorix перейдёт на Amazon Bedrock)",
-  "EU (Sweden)": "ЕС (Швеция)",
-  "Amazon Web Services (Amazon Bedrock)": "Amazon Web Services (Amazon Bedrock)",
-  "Amazon Web Services (Amazon Bedrock), Anthropic":
-    "Amazon Web Services (Amazon Bedrock), Anthropic",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

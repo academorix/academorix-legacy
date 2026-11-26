@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { Cta } from "../../kit/cta";
+import { browserEnv, createStickyWatch } from "../sticky-watch";
 
 /**
  * The phone's sticky action bar (`.ld-sticky`, shown below 768px only): "Book a demo", always in
@@ -21,19 +22,8 @@ export function StickyBar({
   href: string;
   text: string;
 }) {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const el = document.getElementById(watchId);
-    if (!el) {
-      setShow(true);
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => {
-      if (e) setShow(!e.isIntersecting && e.boundingClientRect.top < 0);
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [watchId]);
+  const watch = useMemo(() => createStickyWatch(browserEnv, watchId, null, true), [watchId]);
+  const show = useSyncExternalStore(watch.subscribe, watch.getSnapshot, () => false);
   return (
     <aside aria-label={label} className="ld-sticky home-sticky" data-show={show ? "" : undefined}>
       <Cta block href={href} size="lg" track="cta.home.sticky.demo">

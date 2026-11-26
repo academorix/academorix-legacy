@@ -37,8 +37,11 @@
     "apps/sites/scripts/fixtures/classic-*.html",
     "**/*.generated.ts",
     "packages/figentra/theming/css/roles.css",
+    // minified bundle written by apps/sites/scripts/build-css.mjs from apps/sites/styles/v3
+    "apps/sites/public/v3/site.css",
     "**/*.generated.json",
     "docs/specs/oversight-api.openapi.json",
+    "apps/web/scripts/fixtures/land-form-behaviour/**",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
     "apps/studio/schema.json",

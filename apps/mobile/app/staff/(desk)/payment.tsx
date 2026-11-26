@@ -1,28 +1,39 @@
-import type { AdminInvoiceRow, AdminOrderRow, PayerOption } from "@academorix/api";
+import type { AdminInvoiceRow, AdminOrderRow, DeskSavedCard, PayerOption } from "@academorix/api";
 import {
   useAdminInvoices,
   useAdminOrders,
   useAdminPayers,
   useAdminProducts,
+  useChargeDeskCardOnFile,
   useCreateOrder,
+  useDeskSavedCards,
   useFlag,
+  useOpenTill,
+  useOrder,
   useRecordDeskPayment,
+  useTakeTillPayment,
+  useTillState,
 } from "@academorix/api/react";
 import {
+  BRAND_LABELS,
+  cashChangeMinor,
   formatMoney,
-  type DeskPaymentMethod,
   type Id,
   type Money,
+  type OrderId,
+  type PaymentMethodBrand,
   type Product,
+  type TillPaymentMethod,
 } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, Skeleton } from "heroui-native";
-import { Banknote, ChevronRight, CloudOff, CreditCard, Plus } from "lucide-react-native";
+import { Banknote, ChevronRight, CloudOff, CreditCard, Plus, Wallet } from "lucide-react-native";
 import { useRef, useState } from "react";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
-import { ChoiceChip } from "@/components/commerce/choice-chip";
+import { parseMinor } from "@/components/commerce/amount";
+import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure } from "@/components/commerce/feedback";
 import { DeskPayLink } from "@/components/front-desk/desk-pay-link";
 import { DeskReceipt, type DeskReceiptData } from "@/components/front-desk/desk-receipt";
@@ -33,6 +44,7 @@ import {
 } from "@/components/front-desk/desk-payer-resolve";
 import { splitName } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { CheckField } from "@/components/ui/check-field";
 import { Empty } from "@/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { FormScreen } from "@/components/ui/form-screen";
@@ -47,7 +59,7 @@ import { StripeRow } from "@/components/ui/stripe-row";
 import { BigNum, Eyebrow } from "@/components/ui/typography";
 import { confirmWithBiometrics } from "@/lib/biometrics";
 import { useIsOnline } from "@/lib/connectivity";
-import { buildDeskReceipt } from "@/lib/desk-receipt";
+import { buildDeskReceipt, recordedAmount } from "@/lib/desk-receipt";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useSharedDesk } from "@/lib/shared-desk";
@@ -57,17 +69,24 @@ import { useToast } from "@/lib/toast";
 import { FormField } from "@/components/ui/form-field";
 
 /*
- * Take payment at the desk (spec 054 wave 2; board MobileStaffDesk frames 6 and 9). Pick a payer,
- * see their open invoices, then record a cash or card-terminal reference payment against the
- * invoice's order, show the payer a pay link or QR, or start a product order for them. The server
- * decides: it needs `payments.record_desk` and the cashier's open till, and its message is shown as
- * it is. A payment confirms with Face ID / passcode first (when the member keeps payment re-auth
- * on). Payments are never queued offline. Money is integer minor units through `formatMoney`; no
- * amount counts or animates. Pay by Academorix shows once, at the foot of the screen.
+ * Take payment at the desk (spec 054 wave 2; console parity ACA-2442; board MobileStaffDesk frames 6
+ * and 9). Pick a payer, see their open invoices, then settle one: cash (with the change worked out),
+ * a card-terminal reference, or the payer's saved card ("Card on file", after they agree and the
+ * amount is confirmed), or show the payer the invoice's pay link or QR, or start a product order for
+ * them. Cash and terminal go through the cashier's open till (opened here with a float when there is
+ * none), which keeps the receipt number; card on file uses the till when it is open. The server
+ * decides: it needs `payments.record_desk`, and its message is shown as it is. A payment confirms
+ * with Face ID / passcode first (when the member keeps payment re-auth on). Payments are never queued
+ * offline. Money is integer minor units through `formatMoney`; no amount counts or animates. Pay by
+ * Academorix shows once, at the foot of the screen.
  *
  * Tap to Pay on iPhone (frames 7 and 8) is not on this screen: it needs Apple's entitlement and a
  * native module, and stays off behind `frontDesk.mobilePayments` until the owner signs it off.
  */
+
+/** A saved card the way a statement names it: "Visa •••• 4242". */
+const cardName = (c: { brand: string; last4: string | null }) =>
+  `${BRAND_LABELS[c.brand as PaymentMethodBrand] ?? c.brand}${c.last4 ? ` •••• ${c.last4}` : ""}`;
 
 /**
  * A failed load in place of an empty state: the shared description for the kind of failure and, when
@@ -232,7 +251,8 @@ export default function DeskPaymentScreen() {
       )}
       {payer ? (
         <>
-          <OpenInvoices payerUserId={payer.id} online={online} />
+          <TillStrip online={online} />
+          <OpenInvoices payerUserId={payer.id} payerName={payer.name} online={online} />
           <ProductOrder payerUserId={payer.id} online={online} />
         </>
       ) : null}
@@ -318,7 +338,117 @@ function PayerPicker({
   );
 }
 
-function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online: boolean }) {
+/**
+ * The cashier's till: open (cash and terminal payments land on it with a receipt number) or, when
+ * there is none, opened here with the float counted into the drawer.
+ */
+function TillStrip({ online }: { online: boolean }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const state = useTillState();
+  const open = useOpenTill();
+  const [floatText, setFloatText] = useState("");
+  const session = state.data?.session ?? null;
+  const currency = state.data?.reviewThreshold.currency ?? "";
+  if (state.isPending) return <Skeleton className="h-16 rounded-md" />;
+  if (!state.data) return null;
+  if (session?.status === "open" && session.mine)
+    return (
+      <View
+        className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
+        testID="desk.payment.till.open"
+        accessible
+        accessibilityLabel={t("mobile.desk.payment.till.openA11y", {
+          count: session.totals.payments,
+          cash: formatMoney(session.totals.expectedCash),
+        })}
+      >
+        <Icon as={Wallet} size={20} />
+        <View className="flex-1 gap-0.5">
+          <Text className="font-body-semibold text-base text-foreground">
+            {t("mobile.desk.payment.till.open")}
+          </Text>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.desk.payment.till.summary", {
+              count: session.totals.payments,
+              cash: formatMoney(session.totals.expectedCash),
+            })}
+          </Text>
+        </View>
+        <Pill label={t("mobile.desk.payment.till.openPill")} tone="success" />
+      </View>
+    );
+  if (session?.status === "pending_review" && session.mine)
+    return (
+      <Notice tone="warning" role="alert" testID="desk.payment.till.review">
+        {t("mobile.desk.payment.till.inReview")}
+      </Notice>
+    );
+  if (!state.data.can.run) return null;
+  const floatMinor = floatText.trim() === "" ? 0 : parseMinor(floatText, currency);
+  const submit = () => {
+    if (floatMinor == null) return;
+    open.mutate(
+      { floatMinor },
+      {
+        onSuccess: () => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          toast.show({ variant: "success", label: t("mobile.desk.payment.till.opened") });
+          setFloatText("");
+        },
+        onError: (e) => toastFailure(toast, t("mobile.desk.payment.till.openFailed"), e),
+      },
+    );
+  };
+  return (
+    <View
+      className="gap-3 rounded-md border border-border bg-surface p-4"
+      testID="desk.payment.till.closed"
+    >
+      <View className="gap-0.5">
+        <Text className="font-body-semibold text-base text-foreground">
+          {t("mobile.desk.payment.till.closedTitle")}
+        </Text>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.desk.payment.till.closedHint")}
+        </Text>
+      </View>
+      <FormField
+        label={t("mobile.desk.payment.till.float", { currency })}
+        invalid={floatMinor == null}
+        testID="desk.payment.till.float"
+        value={floatText}
+        onChangeText={setFloatText}
+        placeholder="0"
+        accessibilityLabel={t("mobile.desk.payment.till.float", { currency })}
+        inputClassName="font-body"
+        inputProps={{ keyboardType: "decimal-pad", style: { minHeight: 48 } }}
+      />
+      <Button
+        variant="secondary"
+        isDisabled={floatMinor == null || open.isPending || !online}
+        accessibilityLabel={t("mobile.desk.payment.till.openAction")}
+        testID="desk.payment.till.openAction"
+        onPress={submit}
+      >
+        {open.isPending ? <ButtonSpinner /> : null}
+        <Button.Label className="font-body-semibold">
+          {t("mobile.desk.payment.till.openAction")}
+        </Button.Label>
+      </Button>
+    </View>
+  );
+}
+
+function OpenInvoices({
+  payerUserId,
+  payerName,
+  online,
+}: {
+  payerUserId: Id<"user">;
+  payerName: string;
+  online: boolean;
+}) {
   const { t } = useI18n();
   const invoices = useAdminInvoices(undefined, payerUserId);
   const orders = useAdminOrders({ payerUserId });
@@ -388,6 +518,7 @@ function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online
                       order={order}
                       invoiceNumber={i.number}
                       due={i.amountDue}
+                      payerName={payerName}
                       online={online}
                       onCancel={() => setPaying(null)}
                       onPaid={(data) => {
@@ -436,10 +567,29 @@ function OpenInvoices({ payerUserId, online }: { payerUserId: Id<"user">; online
   );
 }
 
+const METHOD_CHIPS = [
+  {
+    method: "cash",
+    labelKey: "mobile.desk.payment.method.cash",
+    testID: "desk.payment.method.cash",
+  },
+  {
+    method: "card_terminal",
+    labelKey: "mobile.desk.payment.method.card",
+    testID: "desk.payment.method.card",
+  },
+  {
+    method: "card_on_file",
+    labelKey: "mobile.desk.payment.method.cardOnFile",
+    testID: "desk.payment.method.cardOnFile",
+  },
+] as const;
+
 function PayForm({
   order,
   invoiceNumber,
   due,
+  payerName,
   online,
   onCancel,
   onPaid,
@@ -447,6 +597,7 @@ function PayForm({
   order: AdminOrderRow;
   invoiceNumber: string;
   due: Money;
+  payerName: string;
   online: boolean;
   onCancel: () => void;
   onPaid: (receipt: DeskReceiptData) => void;
@@ -454,34 +605,92 @@ function PayForm({
   const { t } = useI18n();
   const { toast } = useToast();
   const record = useRecordDeskPayment();
+  const viaTill = useTakeTillPayment();
+  const chargeCard = useChargeDeskCardOnFile();
   const taskDone = useStaffTaskDone();
+  const till = useTillState().data?.session;
+  const onTill = till?.status === "open" && till.mine;
   // When this form opened: the event reports how long the payment took.
   const [openedAt] = useState(() => Date.now());
-  const [method, setMethod] = useState<DeskPaymentMethod>("cash");
+  // The server's cash figure (rounded to the branch's step) when this order can be read.
+  const full = useOrder(order.id as OrderId);
+  const serverCash = full.data?.cashDue ?? null;
+  const [method, setMethod] = useState<TillPaymentMethod>("cash");
   const [reference, setReference] = useState("");
-  const ready = reference.trim().length >= 2;
-  // Cash is rounded by the till (the server's rule), so before the payment is recorded the button
-  // names no figure for cash: the amount due is not what will be taken. The receipt shows what the
-  // server settled (`deskTaken`). A card payment is exact.
+  const [tenderedText, setTenderedText] = useState("");
+  const [cardId, setCardId] = useState<string | null>(null);
+  const [consented, setConsented] = useState(false);
+  const cards = useDeskSavedCards(method === "card_on_file" ? (order.id as OrderId) : null);
+  const card = cards.data?.cards.find((c) => c.id === cardId && !c.blocked) ?? null;
+  const collect = method === "cash" ? (serverCash ?? due) : due;
+  const tendered = tenderedText.trim() ? parseMinor(tenderedText, due.currency) : null;
+  const change =
+    method === "cash" && tendered != null ? cashChangeMinor(collect.amountMinor, tendered) : null;
+  const short = method === "cash" && tendered != null && change == null;
+  const tenderedBad = tenderedText.trim() !== "" && tendered == null;
+  const pending = record.isPending || viaTill.isPending || chargeCard.isPending;
+  const ready =
+    method === "card_on_file"
+      ? !!card && consented && !cards.data?.blocker
+      : method === "cash"
+        ? (onTill || reference.trim().length >= 2) && !short && !tenderedBad
+        : reference.trim().length >= 4;
+  // Cash is rounded by the till (the server's rule): the button names a cash figure only once the
+  // server's own rounded figure is known, never the amount due in its place. A card payment is exact.
   const confirmLabel =
-    method === "cash"
-      ? t("mobile.desk.payment.confirmCash")
-      : t("mobile.desk.payment.confirm", { amount: formatMoney(due) });
+    method === "card_on_file"
+      ? t("mobile.desk.payment.cardOnFile.review", { amount: formatMoney(due) })
+      : method === "cash" && !serverCash
+        ? t("mobile.desk.payment.confirmCash")
+        : t("mobile.desk.payment.confirm", { amount: formatMoney(collect) });
 
   // One attempt at a time: the biometric prompt is open before the mutation starts, so a second press
   // must not begin a second payment. `mutateAsync` (not callbacks) so the receipt and the toast still
   // happen if the invoice leaves the open list, and this form unmounts, while the payment settles.
   const inFlight = useRef(false);
-  const submit = async () => {
+
+  const recordCashOrTerminal = async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     try {
       const ok = await confirmWithBiometrics("payment", t("mobile.desk.payment.biometricPrompt"));
       if (!ok.ok) return;
       const typed = reference.trim();
-      let recorded;
+      const deskMethod = method as "cash" | "card_terminal";
+      let receipt: DeskReceiptData;
+      let receiptNumber: string | null = null;
       try {
-        recorded = await record.mutateAsync({ orderId: order.id, method, reference: typed });
+        if (onTill) {
+          // On the open till the payment gets its receipt number there.
+          const taken = await viaTill.mutateAsync({
+            orderId: order.id as OrderId,
+            method: deskMethod,
+            reference: typed,
+          });
+          receiptNumber = taken.receiptNumber;
+          // The receipt reads the till's own movement: its amount (rounding included) and the
+          // reference it stored; never the amount asked (`due`).
+          receipt = {
+            orderNumber: taken.orderNumber ?? order.number,
+            invoiceNumber,
+            amount: recordedAmount({ deskTaken: taken.amount }),
+            method: deskMethod,
+            reference: taken.reference ?? typed,
+            paidOn: null,
+          };
+        } else {
+          // Without an open till the server refuses and says so.
+          const recorded = await record.mutateAsync({
+            orderId: order.id,
+            method: deskMethod,
+            reference: typed,
+          });
+          receipt = buildDeskReceipt(recorded, {
+            invoiceNumber,
+            method: deskMethod,
+            reference: typed,
+          });
+        }
       } catch (e) {
         toastFailure(toast, t("mobile.desk.payment.failed"), e);
         return;
@@ -490,56 +699,171 @@ function PayForm({
       toast.show({
         variant: "success",
         label: t("mobile.desk.payment.recorded"),
-        description: order.number,
+        description: `${receiptNumber ? `${receiptNumber} · ` : ""}${order.number}`,
       });
-      // The receipt reads the server's own record only: with no recorded figure it says "confirming",
-      // never the amount asked (`due`).
       taskDone("payment_recorded", openedAt);
-      onPaid(buildDeskReceipt(recorded, { invoiceNumber, method, reference: typed }));
+      onPaid(receipt);
     } finally {
       inFlight.current = false;
     }
   };
 
+  const chargeSavedCard = async () => {
+    if (!card || inFlight.current) return;
+    inFlight.current = true;
+    try {
+      const ok = await confirmWithBiometrics(
+        "payment",
+        t("mobile.desk.payment.cardOnFile.biometric"),
+      );
+      if (!ok.ok) return;
+      let receiptNumber: string | null = null;
+      try {
+        if (onTill) {
+          const taken = await viaTill.mutateAsync({
+            orderId: order.id,
+            method: "card_on_file",
+            reference: "",
+            paymentMethodId: card.id,
+            payerConsented: true,
+          });
+          receiptNumber = taken.receiptNumber;
+        } else {
+          await chargeCard.mutateAsync({
+            orderId: order.id as OrderId,
+            paymentMethodId: card.id,
+            payerConsented: true,
+          });
+        }
+      } catch (e) {
+        toastFailure(toast, t("mobile.desk.payment.failed"), e);
+        return;
+      }
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({
+        variant: "success",
+        label: t("mobile.desk.payment.cardOnFile.charged"),
+        description: `${receiptNumber ? `${receiptNumber} · ` : ""}${order.number}`,
+      });
+      taskDone("payment_recorded", openedAt);
+      onCancel();
+    } finally {
+      inFlight.current = false;
+    }
+  };
+
+  const submit = () => {
+    if (method !== "card_on_file") return void recordCashOrTerminal();
+    if (!card) return;
+    // Money: a native confirmation naming the amount, the card and the payer before anything moves.
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Alert.alert(
+      t("mobile.desk.payment.cardOnFile.confirmTitle", {
+        amount: formatMoney(due),
+        card: cardName(card),
+      }),
+      t("mobile.desk.payment.cardOnFile.confirmBody", {
+        amount: formatMoney(due),
+        card: cardName(card),
+        payer: payerName,
+      }),
+      [
+        { text: t("common.cancel"), style: "cancel" },
+        {
+          text: t("mobile.desk.payment.cardOnFile.charge", { amount: formatMoney(due) }),
+          onPress: () => void chargeSavedCard(),
+        },
+      ],
+    );
+  };
+
   return (
     <View className="gap-3" testID={`desk.payment.form.${order.id}`}>
       <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-        <ChoiceChip
-          testID="desk.payment.method.cash"
-          label={t("mobile.desk.payment.method.cash")}
-          selected={method === "cash"}
-          onPress={() => setMethod("cash")}
-        />
-        <ChoiceChip
-          testID="desk.payment.method.card"
-          label={t("mobile.desk.payment.method.card")}
-          selected={method === "card_terminal"}
-          onPress={() => setMethod("card_terminal")}
-        />
+        {METHOD_CHIPS.map((c) => (
+          <ChoiceChip
+            key={c.method}
+            testID={c.testID}
+            label={t(c.labelKey)}
+            selected={method === c.method}
+            onPress={() => setMethod(c.method)}
+          />
+        ))}
       </View>
-      <FormField
-        label={t(
-          method === "cash"
-            ? "mobile.desk.payment.referenceCash"
-            : "mobile.desk.payment.referenceCard",
-        )}
-        required
-        testID="desk.payment.reference"
-        value={reference}
-        onChangeText={setReference}
-        accessibilityLabel={t("mobile.desk.payment.referenceLabel")}
-        inputClassName="font-body"
-        inputProps={{
-          autoCapitalize: "characters",
-          autoCorrect: false,
-          maxLength: 80,
-          style: { minHeight: 48 },
-        }}
-      />
+      {method === "card_on_file" ? (
+        <CardOnFilePicker
+          cards={cards}
+          cardId={cardId}
+          consented={consented}
+          due={due}
+          payerName={payerName}
+          onCard={setCardId}
+          onConsent={setConsented}
+        />
+      ) : (
+        <FormField
+          label={t(
+            method === "cash"
+              ? onTill
+                ? "mobile.desk.payment.referenceCashOptional"
+                : "mobile.desk.payment.referenceCash"
+              : "mobile.desk.payment.referenceCard",
+          )}
+          required={!(onTill && method === "cash")}
+          testID="desk.payment.reference"
+          value={reference}
+          onChangeText={setReference}
+          accessibilityLabel={t("mobile.desk.payment.referenceLabel")}
+          inputClassName="font-body"
+          inputProps={{
+            autoCapitalize: "characters",
+            autoCorrect: false,
+            maxLength: 64,
+            style: { minHeight: 48 },
+          }}
+        />
+      )}
       {method === "cash" ? (
-        <Text testID="desk.payment.cashRounding" className="px-1 font-body text-xs text-muted">
-          {t("mobile.desk.payment.cashRounding")}
-        </Text>
+        <View className="gap-2">
+          {serverCash && serverCash.amountMinor !== due.amountMinor ? (
+            <Text className="px-1 font-body text-sm text-muted">
+              {t("mobile.desk.payment.cashRounded", {
+                amount: formatMoney(serverCash),
+                due: formatMoney(due),
+              })}
+            </Text>
+          ) : !serverCash ? (
+            <Text testID="desk.payment.cashRounding" className="px-1 font-body text-xs text-muted">
+              {t("mobile.desk.payment.cashRounding")}
+            </Text>
+          ) : null}
+          <FormField
+            label={t("mobile.desk.payment.tendered", { currency: due.currency })}
+            invalid={short || tenderedBad}
+            error={
+              short
+                ? t("mobile.desk.payment.tenderedShort", { amount: formatMoney(collect) })
+                : null
+            }
+            testID="desk.payment.tendered"
+            value={tenderedText}
+            onChangeText={setTenderedText}
+            accessibilityLabel={t("mobile.desk.payment.tendered", { currency: due.currency })}
+            inputClassName="font-body"
+            inputProps={{ keyboardType: "decimal-pad", style: { minHeight: 48 } }}
+          />
+          {change != null ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="font-body-bold text-lg text-foreground"
+              testID="desk.payment.change"
+            >
+              {t("mobile.desk.payment.change", {
+                amount: formatMoney({ amountMinor: change, currency: due.currency }),
+              })}
+            </Text>
+          ) : null}
+        </View>
       ) : null}
       <View className="flex-row gap-2">
         <Button
@@ -553,12 +877,12 @@ function PayForm({
         </Button>
         <Button
           className="flex-1"
-          isDisabled={!ready || record.isPending || !online}
+          isDisabled={!ready || pending || !online}
           accessibilityLabel={confirmLabel}
           testID="desk.payment.confirm"
-          onPress={() => void submit()}
+          onPress={submit}
         >
-          {record.isPending ? <ButtonSpinner /> : null}
+          {pending ? <ButtonSpinner /> : null}
           <Icon
             as={method === "cash" ? Banknote : CreditCard}
             size={16}
@@ -567,6 +891,100 @@ function PayForm({
           <Button.Label className="font-body-semibold">{confirmLabel}</Button.Label>
         </Button>
       </View>
+    </View>
+  );
+}
+
+/** The payer's saved cards (brand + last 4 only) and the consent they give at the desk. */
+function CardOnFilePicker({
+  cards,
+  cardId,
+  consented,
+  due,
+  payerName,
+  onCard,
+  onConsent,
+}: {
+  cards: ReturnType<typeof useDeskSavedCards>;
+  cardId: string | null;
+  consented: boolean;
+  due: Money;
+  payerName: string;
+  onCard: (id: string) => void;
+  onConsent: (v: boolean) => void;
+}) {
+  const { t } = useI18n();
+  const list = cards.data?.cards ?? [];
+  const blockedKey = (b: NonNullable<DeskSavedCard["blocked"]>) =>
+    b === "expired"
+      ? "mobile.desk.payment.cardOnFile.blocked.expired"
+      : b === "saved_elsewhere"
+        ? "mobile.desk.payment.cardOnFile.blocked.savedElsewhere"
+        : "mobile.desk.payment.cardOnFile.blocked.off";
+  if (cards.isPending) return <Skeleton className="h-20 rounded-md" />;
+  if (cards.isError)
+    return (
+      <Text accessibilityRole="alert" className="font-body text-sm text-danger">
+        {t("mobile.desk.payment.cardOnFile.loadFailed")}
+      </Text>
+    );
+  return (
+    <View className="gap-3" testID="desk.payment.cards">
+      {cards.data?.blocker ? (
+        <Text accessibilityRole="alert" className="font-body text-sm text-warning">
+          {cards.data.blocker}
+        </Text>
+      ) : null}
+      {list.length === 0 ? (
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.desk.payment.cardOnFile.none", { payer: payerName })}
+        </Text>
+      ) : (
+        <>
+          <ChoiceGroup label={t("mobile.desk.payment.cardOnFile.pick")}>
+            {list.map((c) => (
+              <ChoiceChip
+                key={c.id}
+                testID={`desk.payment.card.${c.id}`}
+                label={`${cardName(c)}${
+                  c.expMonth && c.expYear
+                    ? ` · ${String(c.expMonth).padStart(2, "0")}/${String(c.expYear).slice(-2)}`
+                    : ""
+                }`}
+                selected={cardId === c.id}
+                disabled={!!c.blocked || !!cards.data?.blocker}
+                onPress={() => onCard(c.id)}
+              />
+            ))}
+          </ChoiceGroup>
+          {list
+            .filter((c) => c.blocked)
+            .map((c) => (
+              <Text key={c.id} className="font-body text-xs text-muted">
+                {`${cardName(c)}: ${t(blockedKey(c.blocked!))}`}
+              </Text>
+            ))}
+          <CheckField
+            checked={consented}
+            onCheckedChange={onConsent}
+            accessibilityLabel={t("mobile.desk.payment.cardOnFile.consent", {
+              payer: payerName,
+              amount: formatMoney(due),
+            })}
+            className="flex-row items-center gap-3 py-1"
+          >
+            <Text className="flex-1 font-body text-sm text-foreground">
+              {t("mobile.desk.payment.cardOnFile.consent", {
+                payer: payerName,
+                amount: formatMoney(due),
+              })}
+            </Text>
+          </CheckField>
+        </>
+      )}
+      <Text className="font-body text-xs text-muted">
+        {t("mobile.desk.payment.cardOnFile.intro")}
+      </Text>
     </View>
   );
 }

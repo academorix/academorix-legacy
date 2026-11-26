@@ -1,14 +1,28 @@
 "use client";
 
 import { Check, Copy } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { Button } from "@heroui/react";
 import { useEffect, useState } from "react";
 
 /**
  * Copies `text` to the clipboard. The button keeps its size; after a copy it says `copied` with a
  * tick for two seconds (read out through the live region).
  */
-export function CopyButton({ text, copy, copied }: { text: string; copy: string; copied: string }) {
+export function CopyButton({
+  text,
+  copy,
+  copied,
+  label,
+  context,
+}: {
+  text: string;
+  copy: string;
+  copied: string;
+  /** A name that says what is copied ("Copy legal@academorix.com"), when "Copy" alone is unclear. */
+  label?: string;
+  /** Read after the words when several copy buttons share them ("Volt": "Copy HEX, Volt"). */
+  context?: string;
+}) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -16,13 +30,11 @@ export function CopyButton({ text, copy, copied }: { text: string; copy: string;
     return () => window.clearTimeout(t);
   }, [done]);
   return (
-    <button
-      className={cn(
-        buttonVariants({ variant: "outline", size: "sm" }),
-        "gap-1.5 rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-      )}
-      type="button"
-      onClick={() => {
+    <Button
+      aria-label={label}
+      size="sm"
+      variant="secondary"
+      onPress={() => {
         void navigator.clipboard?.writeText(text).then(
           () => setDone(true),
           () => setDone(false),
@@ -35,6 +47,7 @@ export function CopyButton({ text, copy, copied }: { text: string; copy: string;
         <Copy aria-hidden="true" className="size-3.5" />
       )}
       <span aria-live="polite">{done ? copied : copy}</span>
-    </button>
+      {context ? <span className="sr-only">, {context}</span> : null}
+    </Button>
   );
 }

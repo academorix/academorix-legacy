@@ -54,6 +54,29 @@ describe("stuckEmergencyHandoffs", () => {
     expect(after - before).toBe(2);
     expect(emergencyPathReady({ handoffStuck: after })).toBe(false);
   });
+
+  it("an attempt still confirming chunks is not stuck; a crashed one or a give-up is (ACA-2190)", async () => {
+    const before = await stuckEmergencyHandoffs();
+    // Not stuck: sent 5 min ago, the job holds the lease and its heartbeat moved on just now.
+    await addAlert({
+      sentAgo: "5 minutes",
+      set: "handoff_requested_at = sent_at, handoff_running = 1, handoff_started_at = now(), handoff_lease = gen_random_uuid()",
+    });
+    // Stuck: the attempt's heartbeat is older than STALE_ATTEMPT_MS (a crashed attempt).
+    await addAlert({
+      sentAgo: "5 minutes",
+      set: "handoff_requested_at = sent_at, handoff_running = 1, handoff_started_at = now() - interval '3 minutes'",
+    });
+    // Stuck: asked for, no attempt running (a lost job the sweeper has not resumed yet).
+    await addAlert({ sentAgo: "5 minutes", set: "handoff_requested_at = sent_at" });
+    // Stuck: the sweeper gave up (on-call was paged), even with a stale running marker left.
+    await addAlert({
+      sentAgo: "5 minutes",
+      set: "handoff_requested_at = sent_at, handoff_gave_up_at = now(), handoff_running = 1, handoff_started_at = now()",
+    });
+    const after = await stuckEmergencyHandoffs();
+    expect(after - before).toBe(3);
+  });
 });
 
 describe("emergencyHeartbeat endpoint", () => {

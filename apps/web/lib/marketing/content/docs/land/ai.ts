@@ -102,6 +102,7 @@ export const DOCS: AnyDoc[] = [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
         ],
+        aiName: "Academorix AI",
         carouselLabel: "Academorix AI in each sport",
         pauseLabel: "Pause the slides",
         playLabel: "Play the slides",

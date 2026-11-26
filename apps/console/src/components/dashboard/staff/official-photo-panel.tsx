@@ -19,6 +19,7 @@ import {
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { StaffPhotoNotice } from "./photo-notice";
 import { STATUS_KEY } from "./staff-photo";
 
 /** What the console takes for an official photo (the files service checks again). */
@@ -56,7 +57,7 @@ export function useCheckingPoll(
  * their own official photo for this academy; a reviewer approves it or rejects it with a reason.
  * Shows the approved photo (with the verified mark), the waiting one (being checked / waiting for
  * approval / couldn't be checked) with Withdraw, the last rejection's reason, and in block mode
- * what a missing photo stops. Only for people with a staff role here (`eligible`, the server's
+ * what a missing photo stops, with the staff notice line above it (ACA-683). Only for people with a staff role here (`eligible`, the server's
  * answer). Families and athletes never get this panel.
  */
 export function OfficialPhotoPanel({
@@ -132,6 +133,8 @@ export function OfficialPhotoPanel({
       title={title}
     >
       <div className="space-y-4" data-testid="official-photo-panel">
+        {/* ACA-683: the notice line, acknowledged before others see the approved photo. */}
+        <StaffPhotoNotice />
         <div className="flex flex-wrap items-start gap-6">
           {photoUsable(view.approvedUrl, failedUrl) ? (
             <span

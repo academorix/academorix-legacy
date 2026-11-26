@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "mcqfde";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -305,6 +305,8 @@ export type SettingKey =
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
+  | "staff.photo.noticeAcknowledged"
+  | "staff.photo.requireAcknowledgement"
   | "stories.autoPublishScoreCards"
   | "studio.eventMaps.purge.enabled"
   | "studio.eventMaps.retentionMonths"
@@ -632,6 +634,8 @@ export interface SettingValues {
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
+  "staff.photo.noticeAcknowledged": string;
+  "staff.photo.requireAcknowledgement": boolean;
   "stories.autoPublishScoreCards": boolean;
   "studio.eventMaps.purge.enabled": boolean;
   "studio.eventMaps.retentionMonths": number;
@@ -11975,6 +11979,79 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "staff.photo.noticeAcknowledged": {
+    "key": "staff.photo.noticeAcknowledged",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.staff.photo.noticeAcknowledged",
+    "description": "setting.staff.photo.noticeAcknowledged.description",
+    "keywords": [
+      "staff",
+      "photo",
+      "notice",
+      "acknowledge",
+      "2026-11-26"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 3,
+    "control": "custom",
+    "customPage": "users-access",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
+  "staff.photo.requireAcknowledgement": {
+    "key": "staff.photo.requireAcknowledgement",
+    "module": "tenancy",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.staff.photo.requireAcknowledgement",
+    "description": "setting.staff.photo.requireAcknowledgement.description",
+    "keywords": [
+      "staff",
+      "photo",
+      "official photo",
+      "notice",
+      "acknowledge",
+      "families"
+    ],
+    "page": "general",
+    "group": "staffPhotos",
+    "order": 2,
+    "control": "custom",
+    "customPage": "users-access",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "stories.autoPublishScoreCards": {
     "key": "stories.autoPublishScoreCards",
     "module": "assistant",
@@ -13441,7 +13518,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "staffPhotos",
         "keys": [
-          "staff.officialPhoto.missing"
+          "staff.officialPhoto.missing",
+          "staff.photo.requireAcknowledgement",
+          "staff.photo.noticeAcknowledged"
         ]
       },
       {
@@ -14713,6 +14792,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.skills.leaderboard.showNames.description",
   "setting.staff.officialPhoto.missing",
   "setting.staff.officialPhoto.missing.description",
+  "setting.staff.photo.noticeAcknowledged",
+  "setting.staff.photo.noticeAcknowledged.description",
+  "setting.staff.photo.requireAcknowledgement",
+  "setting.staff.photo.requireAcknowledgement.description",
   "setting.stories.autoPublishScoreCards",
   "setting.stories.autoPublishScoreCards.description",
   "setting.studio.eventMaps.purge.enabled",

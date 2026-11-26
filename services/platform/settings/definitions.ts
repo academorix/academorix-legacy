@@ -18,6 +18,7 @@ import notifications from "../notifications/settings-definitions";
 import people from "../../academy/people/settings-definitions";
 import safety from "../../care/safety/settings-definitions";
 import scheduling from "../../academy/scheduling/settings-definitions";
+import staffPhoto from "./staff-photo-settings";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
@@ -34,6 +35,8 @@ import videoAnalysis from "../../coaching/video-analysis/settings-definitions";
 export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   identity,
   tenancy,
+  // ACA-683: the staff photo notice line (tenancy keys, declared beside this list).
+  staffPhoto,
   config,
   support,
   marketing,

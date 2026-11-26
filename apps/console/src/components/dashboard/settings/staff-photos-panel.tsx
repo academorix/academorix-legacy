@@ -9,10 +9,11 @@ import {
 import {
   checkRejectReason,
   staffPhotoMode,
+  staffPhotoRequiresAcknowledgement,
   STAFF_PHOTO_MODES,
   type StaffPhotoMode,
 } from "@academorix/domain";
-import { Button, Description, Label, Radio, RadioGroup, Spinner } from "@heroui/react";
+import { Button, Description, Label, Radio, RadioGroup, Spinner, Switch } from "@heroui/react";
 import { useId, useRef, useState } from "react";
 
 import { AttentionChip, EmptyState, LifecycleChip } from "@/components/platform";
@@ -42,6 +43,7 @@ import { ReasonDialog } from "../reason-dialog";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { OFFICIAL_PHOTO_TYPES, useCheckingPoll } from "../staff/official-photo-panel";
+import { REQUIRE_ACK_SETTING } from "../staff/photo-notice";
 import { STATUS_KEY } from "../staff/staff-photo";
 import { useStaffLabels } from "../staff/staff-labels";
 import { RowsSkeleton } from "../ui";
@@ -53,7 +55,9 @@ import { SettingsCard, SettingsErrorNote } from "./kit";
  * waiting for approval, approved, with the server's counts. Per staff member: the current
  * (approved) photo and the waiting one side by side; Approve, Reject with a reason, Remove, and
  * "Add a photo for them" (approved at once, sent only after the upload has been checked). Above
- * it, the academy setting `staff.officialPhoto.missing` (warn / block) with its help.
+ * it, the academy setting `staff.officialPhoto.missing` (warn / block) with its help, and
+ * `staff.photo.requireAcknowledgement` (ACA-683: on by default, a photo is shown to others only
+ * once its person acknowledged the notice line).
  *
  * The page shows the tab only when `useCan("staff.photos.review")` says so; every read and write
  * is re-checked by the server, and a refusal is toasted with its message.
@@ -83,6 +87,7 @@ export function StaffPhotosPanel() {
   return (
     <div className="space-y-6" data-testid="staff-photos-panel">
       <StaffPhotoModeCard />
+      <StaffPhotoNoticeCard />
       <StaffPhotoQueueCard />
     </div>
   );
@@ -135,6 +140,59 @@ function StaffPhotoModeCard() {
             </Radio>
           ))}
         </RadioGroup>
+      )}
+    </SettingsCard>
+  );
+}
+
+/**
+ * `staff.photo.requireAcknowledgement` (ACA-683, on by default): staff acknowledge "your photo is
+ * shown to families and children" before others see their approved photo.
+ */
+function StaffPhotoNoticeCard() {
+  const t = useT();
+  const settings = useEffectiveSettings("tenant");
+  const save = useSaveSetting();
+  const entry = settings.data?.entries.find((e) => e.key === REQUIRE_ACK_SETTING) ?? null;
+  const on = staffPhotoRequiresAcknowledgement(entry?.value);
+
+  const onChange = (next: boolean) => {
+    if (!entry || next === on) return;
+    save.mutate(
+      { scope: "tenant", key: REQUIRE_ACK_SETTING, value: next, expectedVersion: entry.rowVersion },
+      {
+        onSuccess: () => notify.success(t("settings.fw.saved")),
+        onError: (e) => notify.apiError(e),
+      },
+    );
+  };
+
+  return (
+    <SettingsCard
+      helper={t("setting.staff.photo.requireAcknowledgement.description")}
+      title={t("setting.staff.photo.requireAcknowledgement")}
+    >
+      {settings.isPending ? (
+        <RowsSkeleton label={t("setting.staff.photo.requireAcknowledgement")} rows={1} />
+      ) : settings.isError ? (
+        <SettingsErrorNote error={settings.error} onRetry={() => void settings.refetch()} />
+      ) : (
+        <Switch
+          aria-label={t("setting.staff.photo.requireAcknowledgement")}
+          data-testid="staff-photo-notice-setting"
+          isDisabled={!entry?.editable || save.isPending}
+          isSelected={on}
+          onChange={onChange}
+        >
+          <Switch.Content className="type-small">
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            {on
+              ? t("console.staffPhoto.notice.settingOn")
+              : t("console.staffPhoto.notice.settingOff")}
+          </Switch.Content>
+        </Switch>
       )}
     </SettingsCard>
   );

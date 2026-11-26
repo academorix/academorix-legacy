@@ -216,17 +216,20 @@ function apiPolicy(env: Record<string, string>) {
 }
 
 /**
- * One copy of tailwind-variants. `@heroui/react` pins 3.3.1 exactly; HeroUI Pro asks for ">=3.3.1" and
- * took the catalog's 4.0.2, so the console shipped both (~110 KB raw of the same variant engine, ACA-1974).
- * Pro runs on its own minimum, so every import resolves to the copy the core kit brought. The console
- * itself imports none. Returns undefined (no alias) when the pnpm layout is not the expected one.
+ * One copy of tailwind-variants (ACA-1974: two copies shipped ~110 KB raw of the same variant engine):
+ * every import, from HeroUI, HeroUI Pro and Stackra alike, resolves to the console's own catalog copy.
+ * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm tailwind-variants:check): HeroUI Pro
+ * passes a custom twMergeConfig when its text-shimmer loads, which 4.x throws on, so the Assistant
+ * never opened while this alias followed @heroui/react 3.2.8's own pinned 4.0.2 (ACA-2378). HeroUI
+ * 3.2.8 uses only tv, cn and cx, which 3.3.1 has. The console itself imports none. Returns undefined
+ * (no alias) when the pnpm layout is not the expected one.
  */
 function sharedTailwindVariants(): string | undefined {
   try {
-    const kit = realpathSync(
-      fileURLToPath(new URL("./node_modules/@heroui/react", import.meta.url)),
+    const own = realpathSync(
+      fileURLToPath(new URL("./node_modules/tailwind-variants", import.meta.url)),
     );
-    const entry = join(kit, "..", "..", "tailwind-variants", "dist", "index.js");
+    const entry = join(own, "dist", "index.js");
     return existsSync(entry) ? entry : undefined;
   } catch {
     return undefined;

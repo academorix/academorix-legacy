@@ -37,6 +37,10 @@ Local change to carry into the kit (ACA-1014, lead ruling 19 Nov 2026): `--radiu
 `var(--radius)` (the control corner, as in `@academorix/theming` roles.css) and the 2 px corner is
 `--radius-mark`. Re-apply it after copying the kit until the kit itself says so.
 
+Local change to carry into the kit (ACA-970, lead ruling 19 Nov 2026): the kit supplement names the
+collapse motion, `--motion-collapse: var(--motion-snap)` and `--ease-collapse: var(--ease-burst)`
+(a sidebar, rail, group or panel collapsing). Re-apply it after copying the kit until the kit says so.
+
 `pictograms.ts` also exports `UI_PICTOGRAMS` — the kit's filled, navigation/status and UI
 pictograms (`filled-*`, `ui-*`). They stay out of `PICTOGRAMS` because they use
 `polyline`/`polygon` and per-shape fills the native renderer does not draw yet; the 13

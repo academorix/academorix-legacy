@@ -1,17 +1,20 @@
 /**
- * `verifyPlaces` — "Where each mark shows" (design section 6): tabs over drawn screens (the
- * academy's own site in a `BrowserFrame` with its address, the family app in a `PhoneFrame`), each
- * a picture with one line in words (`role="img"`) and the side notes beside it carrying the words.
+ * `verifyPlaces` — "Where each mark shows" (design section 6): tabs over three drawn screens (the
+ * academy's own site in a `BrowserFrame` with its address, the family app in a `PhoneFrame`, the
+ * staff view in a bare `BrowserFrame`), each a picture with one line in words (`role="img"`) and
+ * the side notes beside it carrying the words.
  *
  * The screens are samples: the academy is labelled as an example, people are board sample names
- * drawn as initials (never a photo) and a child never carries a mark.
+ * drawn as initials (never a photo), a family is a drawn avatar and a child never carries a mark.
  */
+import { Person } from "@gravity-ui/icons";
 import type { CSSProperties } from "react";
 
 import type {
   VerifyPlace,
   VerifyPlaceApp,
   VerifyPlaceSite,
+  VerifyPlaceStaff,
   VerifyPlacesSection,
 } from "@/lib/marketing/content";
 
@@ -130,9 +133,59 @@ function AppScreen({ tab }: { tab: VerifyPlaceApp }) {
   );
 }
 
+/** The family's picture: a person icon on a soft disc, never a photo of a family. */
+function Avatar() {
+  return (
+    <span className="vf-avatar">
+      <Person aria-hidden="true" />
+    </span>
+  );
+}
+
+function StaffScreen({ tab }: { tab: VerifyPlaceStaff }) {
+  return (
+    <BrowserFrame bar="none">
+      <div className="vf-staff">
+        <span className="vf-label">{tab.bar}</span>
+        <div className="vf-staff-h">
+          <Avatar />
+          <div className="flex min-w-0 flex-col">
+            <b className="vf-mn">
+              {tab.name}
+              <VerifyMark kind="identity" size={18} />
+            </b>
+            <span className="text-muted">{tab.sub}</span>
+          </div>
+          <span className="vf-chip vf-end">{tab.chip}</span>
+        </div>
+        <dl className="vf-kv">
+          {tab.facts.map((f) => (
+            <div key={f.label}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="vf-release">
+          <span className="vf-label">{tab.release.label}</span>
+          <div className="vf-release-row">
+            <VerifyMark kind="guardian" size={18} />
+            <b>{tab.name}</b>
+            <span className="vf-chip">{tab.release.chip}</span>
+            <span className="vf-code vf-end">••• •••</span>
+          </div>
+          <span className="text-muted">{tab.release.note}</span>
+        </div>
+        <span className="vf-sample">{tab.sample}</span>
+      </div>
+    </BrowserFrame>
+  );
+}
+
 function Screen({ tab }: { tab: VerifyPlace }) {
   if (tab.frame === "site") return <SiteScreen tab={tab} />;
-  return tab.frame === "app" ? <AppScreen tab={tab} /> : null;
+  if (tab.frame === "app") return <AppScreen tab={tab} />;
+  return <StaffScreen tab={tab} />;
 }
 
 function Pane({ tab }: { tab: VerifyPlace }) {
@@ -160,9 +213,7 @@ export function VerifyPlaces({ section }: SectionProps<VerifyPlacesSection>) {
     <Section className="vf-sec" section={section}>
       <PlacesTabs
         label={section.tabsLabel}
-        panes={section.tabs
-          .filter((t) => t.frame !== "staff")
-          .map((t) => ({ key: t.frame, label: t.label, node: <Pane tab={t} /> }))}
+        panes={section.tabs.map((t) => ({ key: t.frame, label: t.label, node: <Pane tab={t} /> }))}
       />
     </Section>
   );

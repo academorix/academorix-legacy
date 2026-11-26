@@ -1036,6 +1036,75 @@
   .vf-app > .vf-sample {
     padding-inline: 16px;
   }
+  .vf-staff {
+    --vf-ring: var(--surface);
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    background: var(--surface);
+    font-size: 13.5px;
+    line-height: 1.45;
+    text-align: start;
+  }
+  .vf-staff-h {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .vf-staff-h b {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .vf-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 52px;
+    block-size: 52px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+  }
+  .vf-avatar svg {
+    inline-size: 24px;
+    block-size: 24px;
+    color: var(--accent-soft-foreground);
+  }
+  .vf-kv {
+    display: grid;
+    gap: 8px;
+  }
+  .vf-kv > div {
+    display: grid;
+    grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .vf-kv dt {
+    color: var(--muted);
+  }
+  .vf-release {
+    --vf-ring: var(--surface-secondary);
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+  }
+  .vf-release-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .vf-code {
+    padding: 6px 8px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    direction: ltr;
+  }
   .vf-notes {
     display: grid;
     gap: 12px;

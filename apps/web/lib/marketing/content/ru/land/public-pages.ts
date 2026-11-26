@@ -73,6 +73,7 @@ export const STRINGS: Record<string, string> = {
     "Где видна каждая отметка и что не показывается никогда",
   Mark: "Отметка",
   "Academy site": "Сайт академии",
+  "Staff view": "Вид для персонала",
   "Never shown": "Не показывается никогда",
   "Verified academy": "Подтверждённая академия",
   'Beside the name on every page; opens "What this means".':

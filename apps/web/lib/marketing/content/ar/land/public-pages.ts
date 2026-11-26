@@ -68,6 +68,7 @@ export const STRINGS: Record<string, string> = {
   "Where each mark shows, and what is never shown": "أين تظهر كل علامة، وما الذي لا يظهر أبدًا",
   Mark: "العلامة",
   "Academy site": "موقع الأكاديمية",
+  "Staff view": "عرض الطاقم",
   "Never shown": "لا يظهر أبدًا",
   "Verified academy": "أكاديمية موثّقة",
   'Beside the name on every page; opens "What this means".':

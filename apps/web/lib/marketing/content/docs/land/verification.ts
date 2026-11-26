@@ -335,7 +335,7 @@ const HOW_ACADEMIES_ARE_VERIFIED: PageDoc = {
         },
         {
           frame: "staff",
-          label: "Academy staff",
+          label: "Staff view",
           alt: "Example staff view: a guardian's profile with Identity checked beside the name, and the release screen showing Guardian verified to the coach on duty",
           bar: "People › Guardians",
           name: "Ahmed Rahman",

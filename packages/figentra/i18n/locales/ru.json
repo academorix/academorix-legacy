@@ -25312,6 +25312,8 @@
   "console.settings.workflows.partial": "Не удалось загрузить процессы из: {services}.",
   "console.settings.workflows.emptyStuck": "Ничего не застряло. Все процессы идут или завершены.",
   "console.settings.workflows.emptyRecent": "Процессов ещё не было.",
+  "console.settings.workflows.emptyStuckWhy": "Процесс появляется здесь, если он завершился ошибкой или не продвигался 15 минут.",
+  "console.settings.workflows.emptyRecentWhy": "Здесь появляются сообщения, напоминания и шаги настройки, которые запускает ваша академия.",
   "console.settings.workflows.stuck": "Застрял",
   "console.settings.workflows.filter.service": "Раздел",
   "console.settings.workflows.filter.allServices": "Все разделы",

@@ -25312,6 +25312,8 @@
   "console.settings.workflows.partial": "تعذّر تحميل العمليات من: {services}.",
   "console.settings.workflows.emptyStuck": "لا توجد عمليات متوقفة. كل العمليات تعمل أو انتهت.",
   "console.settings.workflows.emptyRecent": "لم تُشغَّل أي عملية بعد.",
+  "console.settings.workflows.emptyStuckWhy": "تظهر العملية هنا إذا فشلت أو لم تتقدم لمدة 15 دقيقة.",
+  "console.settings.workflows.emptyRecentWhy": "تظهر هنا الرسائل والتذكيرات وخطوات الإعداد التي تبدأها أكاديميتك أثناء تشغيلها.",
   "console.settings.workflows.stuck": "متوقفة",
   "console.settings.workflows.filter.service": "القسم",
   "console.settings.workflows.filter.allServices": "كل الأقسام",

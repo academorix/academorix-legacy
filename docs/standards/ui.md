@@ -2547,7 +2547,8 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   person just did, never for something to read later (5e notice table). The web toast keeps the library's
   announcement (assertive, no focus move); the full recipe is "Feedback: toasts, alerts and notices" (Shared parts).
   On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
-  it fills in each toast's duration from its variant and action (`lib/toast-rules.ts`: danger `'persistent'`, a
+  it fills in each toast's duration from its variant and action (`@academorix/ui/feedback`, the same rules as the
+  web `notify`: danger `'persistent'`, a
   toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
   The times are settings, not constants: the numbers above are the defaults; Ops sets the platform defaults
   (`ui.feedback.toastMs.success` / `.info` / `.warning` / `.withAction`, bounded 2–10 s, 2–10 s, 3–15 s and 4–20 s)

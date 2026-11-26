@@ -6,7 +6,7 @@ import {
   feedbackSettingsFrom,
   toastDuration,
   withToastRules,
-} from "./toast-rules";
+} from "./feedback";
 
 describe("feedbackDuration", () => {
   it("follows ui.md 5g.8: 4 s success and info, 6 s warning, danger stays", () => {

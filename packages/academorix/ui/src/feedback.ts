@@ -1,11 +1,9 @@
 /*
- * How long a phone toast stays (docs/standards/ui.md 5g.8 "Feedback"): the same rule as the web `notify`,
- * so a toast stays as long on a phone as it does in the console. Success and info 4 s, warning 6 s, a
+ * `@academorix/ui/feedback`: the feedback family's platform-free rules (docs/standards/ui.md 5g.8
+ * "Feedback"), one source for the web `notify` (src/web/notify.tsx) and the phone's `useToast`
+ * (apps/mobile/lib/toast.ts). Plain values, no React, no platform. Success and info 4 s, warning 6 s, a
  * toast with an action 8 s, danger and loading until they are closed ('persistent' in heroui-native). A
- * caller that passes its own `duration` keeps it.
- *
- * The platform-free values (times, counts) are meant to move to `@academorix/ui/feedback` once that
- * package lands on development (ACA-1961); until then they live here, plain values with no React.
+ * caller that passes its own `duration` keeps it. At most three toasts on the web, two on the phone.
  */
 export type FeedbackKind = "success" | "info" | "warning" | "danger";
 
@@ -101,7 +99,7 @@ export function feedbackSettingsFrom(entries: readonly Entry[] | undefined): Fee
 }
 
 /*
- * The live settings the app handed over (`FeedbackSettingsBridge`, components/feedback-settings.tsx);
+ * The live settings the app handed over (the phone's `FeedbackSettingsBridge`, components/feedback-settings.tsx);
  * until they arrive, or if the read fails, the built-in defaults hold.
  */
 let live: { ms: Readonly<FeedbackDurations>; scale: number } = { ms: FEEDBACK_MS, scale: 1 };

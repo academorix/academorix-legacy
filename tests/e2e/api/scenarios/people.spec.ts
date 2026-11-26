@@ -255,9 +255,21 @@ test.describe("athletes", () => {
     );
     const d = rec(detail.json);
     expect(rec(d.athlete).lastName).toBe(sharedLast);
-    expect(rec(d.athlete).medicalNotes, "staff with view see medical notes on the detail").toBe(
-      "Peanut allergy sentinel",
+    // ACA-2208: the free-text notes are special category. Staff with athletes.view (the owner's "*"
+    // included) get null; only medical staff (restricted medical.profile.read) read them.
+    expect(rec(d.athlete).medicalNotes, "owner gets no medical notes on the detail").toBeNull();
+    const medicalDetail = await must(
+      await as("medical"),
+      "medical",
+      "GET",
+      `/people/athletes/${a.id}`,
+      "2xx",
+      "get athlete as medical staff",
     );
+    expect(
+      rec(rec(medicalDetail.json).athlete).medicalNotes,
+      "medical staff read the notes on the detail",
+    ).toBe("Peanut allergy sentinel");
     expect(arr(d.guardians)).toHaveLength(1);
     const actions = arr(d.statusActions).map((x) => x.action);
     expect(actions).toEqual(expect.arrayContaining(["suspend", "archive"]));

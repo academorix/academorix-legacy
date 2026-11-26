@@ -237,6 +237,31 @@ export async function invoiceEvent(
 }
 
 /**
+ * A payment's own mark on its invoice event: the amount that came in and its frozen amount in the
+ * reporting currency. Reports book the collection from these, so it is right and dated by the
+ * payment however late or out of order the event arrives (ACA-2010).
+ */
+async function withPayment(
+  em: EntityManager,
+  inv: Invoice,
+  event: Awaited<ReturnType<typeof invoiceEvent>>,
+  key: string,
+  amountMinor: number,
+) {
+  const own = event.reporting
+    ? (await frozenFxOf(em, inv.id)).payments.find(
+        (p) => p.subjectKey === key && p.currency === event.reporting?.currency,
+      )
+    : undefined;
+  return {
+    ...event,
+    paid: money(amountMinor, inv.currency),
+    reporting:
+      event.reporting && own ? { ...event.reporting, paidMinor: own.amountMinor } : event.reporting,
+  };
+}
+
+/**
  * The invoice's `reporting` for an event (rows 2.48 / 2.73): the total at the invoice's frozen
  * rate, and the amount still due less every payment's own frozen amount — so the drop between
  * two events' `amountDueMinor` is exactly the payment's frozen amount, and a report never
@@ -454,7 +479,11 @@ export async function applyPayment(
   if (left === 0) {
     inv.paidOn = tx.today;
     await settleDependents(tx, inv);
-    await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "paid", 0) });
+    const base = await invoiceEvent(tx, inv, "paid", 0);
+    await tx.emit({
+      topic: "invoice-changed",
+      message: r.created ? await withPayment(em, inv, base, key, amountMinor) : base,
+    });
   } else if (r.created) {
     // A part payment is an event too (money audit J-L5): the finance dashboard's collections and the
     // payer's receipt follow every payment, not only the one that brings the amount due to zero.
@@ -469,7 +498,7 @@ export async function applyPayment(
     );
     await tx.emit({
       topic: "invoice-changed",
-      message: { ...base, paid: money(amountMinor, c) },
+      message: await withPayment(em, inv, base, key, amountMinor),
     });
   }
   if (r.created)

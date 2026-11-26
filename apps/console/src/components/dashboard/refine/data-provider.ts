@@ -128,9 +128,11 @@ const HANDLERS: Readonly<Record<string, ResourceHandler>> = {
   invoices: {
     async list(api, filters) {
       const status = eqValue(filters, "status") as InvoiceStatus | undefined;
+      // The desk (payments.record_desk, no finance.manage) may list one payer's invoices only.
+      const payerUserId = eqValue(filters, "payerUserId") as Id<"user"> | undefined;
       return {
-        rows: await api.adminInvoices(status ? { status } : undefined),
-        consumed: ["status"],
+        rows: await api.adminInvoices(status || payerUserId ? { status, payerUserId } : undefined),
+        consumed: ["status", "payerUserId"],
       };
     },
     one: (api, id) => api.invoice(id as Id<"invoice">),

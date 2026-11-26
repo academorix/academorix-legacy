@@ -580,3 +580,13 @@ test("the operator Worker has no workers.dev address and no preview URLs in any 
     }
   }
 });
+
+test("ACA-2141: the operator Worker verifies the Access token in every environment that has a public host; only dev (no address) is off", () => {
+  const w = wrangler("operator");
+  assert.equal(w.vars.ACCESS_MODE, "enforce", "production");
+  for (const [name, b] of Object.entries((w.env ?? {}) as Record<string, any>))
+    assert.equal(b.vars.ACCESS_MODE, name === "dev" ? "off" : "enforce", name);
+  // Dev may only skip the check because it has no route and no workers.dev address.
+  assert.deepEqual(w.env.dev.routes, []);
+  assert.equal(w.env.dev.workers_dev, false);
+});

@@ -1,0 +1,13 @@
+-- A durable mark that the provider is about to be called (ACA-2185, on top of ACA-2120's claim).
+--
+-- A delivery is claimed as `sending` in its own transaction and the provider is called afterwards.
+-- A process that dies in between left an emergency alert as `failed` (the reaper cannot tell it
+-- from a send whose outcome was lost), so a safeguarding alert nobody ever tried to send was held
+-- for a person. `provider_call_at` is set, in its own committed transaction, right before the
+-- provider is called for a safeguarding notice; the claim clears it for every new attempt. A
+-- `sending` safeguarding row with no mark is therefore a row the provider never saw: the reaper
+-- puts it back to `queued`. With the mark it stays `failed` (the provider may have sent it).
+--
+-- One nullable column; RLS ENABLE + FORCE and the tenant policy are unchanged. Counts and
+-- timestamps only, no person, no text.
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS provider_call_at timestamptz NULL;

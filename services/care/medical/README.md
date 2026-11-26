@@ -5,7 +5,7 @@ to it; other services get status words and an alert flag through events / `statu
 
 | Endpoint               | Method | Path                            | Access                                                                                                          |
 | ---------------------- | ------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `medicalCard`          | GET    | `/medical/cards/:athleteId`     | guardian; medical staff; a coach of the athlete's team inside the session window (30 min before → 30 min after) |
+| `medicalCard`          | GET    | `/medical/cards/:athleteId`     | guardian; medical staff; a coach ASSIGNED to a session with the athlete, inside its window (30 min before → 30 min after; ACA-2202) |
 | `updateMedicalCard`    | PUT    | `/medical/cards/:athleteId`     | guardian                                                                                                        |
 | `medicalProfile`       | GET    | `/medical/profiles/:athleteId`  | full (guardian / medical staff), emergency (on-duty coach), status (`medical.status.read`)                      |
 | `updateMedicalProfile` | PUT    | `/medical/profiles/:athleteId`  | `medical.profile.edit` (restricted)                                                                             |

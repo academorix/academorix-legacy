@@ -180,6 +180,25 @@ export function athleteWire(a: Athlete): AthleteWire {
   };
 }
 
+/**
+ * Medical notes are special category: staff read them only with the restricted
+ * `medical.profile.read` (medical staff; never implied by `athletes.view` or the owner's "*"),
+ * which the medical service audits on every read. Guardians and an adult athlete keep theirs
+ * (`viewerParts`); a coach reads status words and the medical card, never this free text.
+ */
+export const staffMayReadMedicalNotes = (a: Viewer["a"], x: Pick<Athlete, "scopePath">): boolean =>
+  can(a, "medical.profile.read", x.scopePath);
+
+/**
+ * The athlete as a staff caller may read it: medical notes withheld without the permission, unless the
+ * caller is also this child's guardian (`ownChild`: an active guardian link), who keeps the notes as any
+ * guardian does (`relationTo` answers "staff" first for someone holding `athletes.view`).
+ */
+export const athleteWireForStaff = (a: Viewer["a"], x: Athlete, ownChild = false): AthleteWire =>
+  ownChild || staffMayReadMedicalNotes(a, x)
+    ? athleteWire(x)
+    : { ...athleteWire(x), medicalNotes: null };
+
 /** A list row never carries medical notes (special category). */
 export const athleteListWire = (a: Athlete): AthleteWire => ({
   ...athleteWire(a),
@@ -661,7 +680,7 @@ export function selfEligibility(e: AthleteEligibilityWire, adult: boolean): Athl
 /**
  * The parts of an athlete's record that differ by who is looking (the mobile profile and the
  * account data export share this: one source of truth for what the athlete themself, a guardian,
- * a coach or staff may read). Medical notes: staff, guardians, and the athlete only as an adult.
+ * a coach or staff may read). Medical notes: medical staff (`medical.profile.read`), guardians, and the athlete only as an adult.
  * Custody notes: staff and coaches. The athlete's own login gets no guardian contact details,
  * consent decisions, identity documents or document state.
  */
@@ -671,11 +690,17 @@ export function viewerParts(
   kind: ViewerKind,
   v: Viewer,
   now = new Date(),
+  /** The data-subject export (owner, second factor, audited as `record.exported`) carries them. */
+  exportAll = false,
 ) {
   const athlete = b.athletes.get(athleteId)!;
   const self = kind === "self";
   const adult = !isMinor(athlete.dateOfBirth, now);
-  const medical = kind === "staff" || kind === "guardian" || (self && adult);
+  const medical =
+    (kind === "staff" &&
+      (exportAll || v.childIds.has(athleteId) || staffMayReadMedicalNotes(v.a, athlete))) ||
+    kind === "guardian" ||
+    (self && adult);
   return {
     athlete: {
       ...athleteWire(athlete),

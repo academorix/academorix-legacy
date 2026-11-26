@@ -31,7 +31,7 @@ import { warn } from "encore.dev/log";
 import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
@@ -78,8 +78,13 @@ import type {
  *   - guardians (and an adult athlete) read the full profile, never clinical notes;
  *   - medical staff (restricted `medical.profile.read`) read everything; clinical notes sit
  *     behind a RESTRICTIVE RLS policy that only `withClinical` opens, after that check;
- *   - a coach of the athlete's team (`medical.card.read`, own-teams) reads the card + emergency
- *     plan only from 30 minutes before to 30 minutes after a session with the athlete;
+ *   - a coach ASSIGNED to a scheduled session with the athlete on its roster (its
+ *     `coachStaffIds`, ACA-2202) reads the card + emergency plan only from 30 minutes before to
+ *     30 minutes after that session. Assignment decides, never team membership: a coach of the
+ *     team who is not on the session is refused, and a cover coach from another team who is on
+ *     it (put there by `scheduling.assignSessionCoach`: events.manage, the vetting gate, audited)
+ *     is on duty. The caller must be staff who may hold `medical.card.read` at all
+ *     (`holdsAsStaff`: a coach's own-teams grant, never a family hold);
  *   - `medical.status.read` holders see the status words; owner / admin never hold a restricted
  *     key, so they never see a profile.
  * Every read is audited (`record.viewed`); non-guardian content reads reach the family's access
@@ -124,42 +129,65 @@ function canStatus(a: AuthData, x: CareAthlete): boolean {
   );
 }
 
+/**
+ * The medical decision, plus whether the caller is ASSIGNED to one of the athlete's sessions in
+ * the read window (now - 3 h to now + 7 days), in or out of its 30-minute window. That is a
+ * basis for being told "not now" rather than "not found" (the coach already knows the child).
+ */
+type Decision = MedicalProfileDecision & { assigned: boolean };
+
 /** What this caller may see of this athlete's medical record, right now. */
 async function decide(
   a: Caller,
   x: CareAthlete,
   q: { eventId?: string | null },
-): Promise<MedicalProfileDecision> {
-  const coached = x.teams.filter((t) => allowedOn(a, "medical.card.read", teamObj(t)));
+): Promise<Decision> {
   let sessions: DutySession[] = [];
-  if (coached.length && !can(a, "medical.profile.read", x.scopePath)) {
-    const from = new Date(Date.now() - 3 * 3_600_000);
-    const to = new Date(Date.now() + 7 * 86_400_000);
-    const teamIds = new Set(coached.map((t) => t.teamId));
-    // Only the coached teams' sessions: narrowed to avoid loading unrelated sessions (the internal
-    // read pages every match; the window itself stays as it is).
-    const r = await scheduling.sessionsBetween({
-      from: from.toISOString(),
-      to: to.toISOString(),
-      teamIds: [...teamIds],
-    });
-    sessions = r.sessions
-      .filter(
+  let assigned = false;
+  // On duty (ACA-2202, threat model F-06; the CTO's ruling: the safeguarding rule) means all of:
+  //   (a) the session is scheduled; (b) the athlete is on its roster; (c) the caller's staff id,
+  //   safety's own read of who they are (never the request), is one of its coaches; (d) now is
+  //   inside its window (`medicalProfileAccess`); (e) the caller is staff who may hold
+  //   `medical.card.read` at all (`holdsAsStaff`: a coach's own-teams grant or an unconditional
+  //   one, never a guardian's own-children). Team membership is NOT a condition: a cover coach of
+  //   another team who is on the session is on duty, a coach of the team who is not is refused.
+  if (
+    x.teams.length &&
+    !can(a, "medical.profile.read", x.scopePath) &&
+    holdsAsStaff(a, "medical.card.read")
+  ) {
+    const myStaffId = (await safety.relations()).staffId;
+    if (myStaffId !== null) {
+      const from = new Date(Date.now() - 3 * 3_600_000);
+      const to = new Date(Date.now() + 7 * 86_400_000);
+      // The ATHLETE's teams' sessions, all of them: narrowed to avoid loading unrelated sessions
+      // (the internal read pages every match; the window itself stays as it is).
+      const teamIds = new Set(x.teams.map((t) => t.teamId));
+      const r = await scheduling.sessionsBetween({
+        from: from.toISOString(),
+        to: to.toISOString(),
+        teamIds: [...teamIds],
+      });
+      const mine = r.sessions.filter(
         (s) =>
           s.event.status === "scheduled" &&
           teamIds.has(s.team.id) &&
-          s.roster.some((m) => m.athleteId === x.id) &&
-          (!q.eventId || s.event.id === q.eventId),
-      )
-      .map((s) => ({
-        eventId: s.event.id as never,
-        startsAt: s.event.startsAt,
-        endsAt: s.event.endsAt,
-        onDutyUserIds: [a.userID],
-        athleteIds: s.roster.map((m) => m.athleteId),
-      }));
+          s.coachStaffIds.includes(myStaffId) &&
+          s.roster.some((m) => m.athleteId === x.id),
+      );
+      assigned = mine.length > 0;
+      sessions = mine
+        .filter((s) => !q.eventId || s.event.id === q.eventId)
+        .map((s) => ({
+          eventId: s.event.id as never,
+          startsAt: s.event.startsAt,
+          endsAt: s.event.endsAt,
+          onDutyUserIds: [a.userID],
+          athleteIds: s.roster.map((m) => m.athleteId),
+        }));
+    }
   }
-  return medicalProfileAccess({
+  const decision = medicalProfileAccess({
     viewerUserId: a.userID,
     viewerRoles: [],
     isGuardian: x.guardianUserIds.includes(a.userID),
@@ -172,6 +200,7 @@ async function decide(
     // D6 (ACA-2107): the on-duty coach sees the whole card only with this consent (opt-in).
     medicalSharing: x.medicalSharing === true,
   });
+  return { ...decision, assigned };
 }
 
 /** Clinical notes answer only inside a transaction that opened them, after the permission check. */
@@ -438,10 +467,12 @@ export const medicalCard = api(
       const x = await athleteOr404(req.athleteId);
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       const guardian = x.guardianUserIds.includes(a.userID);
-      // Nobody without any basis learns that the athlete exists here.
+      // Nobody without any basis learns that the athlete exists here. A basis: a coach of one of
+      // the athlete's teams, or a coach assigned to one of the athlete's sessions (ACA-2202).
       if (
         !guardian &&
         access.scope === "none" &&
+        !access.assigned &&
         !x.teams.some((t) => allowedOn(a, "medical.card.read", teamObj(t)))
       )
         throw coded.notFound("medical_athlete_not_found", "athlete not found");

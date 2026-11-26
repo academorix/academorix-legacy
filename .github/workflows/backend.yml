@@ -60,7 +60,9 @@ on:
     # launch/** too: a pull request into the launch base (launch/merged-2026-11-16) ran only ci.yml's verify, so
     # no backend test ran for a change to a service before it reached main. It gets the same AFFECTED tests as
     # a pull request into integrate/** (the `changes` job's Plan step: anything but main selects).
-    branches: [main, "integrate/**", "launch/**"]
+    # development and staging too (CTO, 25 Nov): a pull request into either runs the same affected tests.
+    # ci/scripts/pr-trigger-branches.test.mjs pins the list.
+    branches: [main, development, staging, "integrate/**", "launch/**"]
   push:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).

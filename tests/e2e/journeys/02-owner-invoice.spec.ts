@@ -21,6 +21,11 @@ async function invoiceByDescription(api: LiveApi, description: string) {
 test("issue an invoice → record a cash payment → it shows in Finance and on the dashboard", async ({
   page,
 }) => {
+  // Five steps, four full page loads on a console dev server that compiles on first visit, a form
+  // flow and ledger reads: on the CI runner that took longer than the default 90 s (train 20n2:
+  // every attempt ended in "Test timeout of 90000ms exceeded" while only waiting for the Invoices
+  // row, INV-00058 and INV-00060, which existed). The other long journeys set 180 to 240 s too.
+  test.setTimeout(240_000);
   const owner = await apiAs(staff.owner.email, ELITE); // an independent read of the ledger
   try {
     const description = `E2E private session pack ${Date.now().toString(36)}`;

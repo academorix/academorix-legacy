@@ -146,6 +146,21 @@ describe("the coach console", () => {
     expect(consoleRoleCanOpen("medical", "/people/guardians")).toBe(false);
   });
 
+  it("lets the desk roles open the invoice list to take a payment, and nothing else of finance", () => {
+    for (const role of ["front_desk", "branch_manager", "finance", "owner", "admin"])
+      expect([role, consoleRoleCanOpen(role, "/finance/invoices")]).toEqual([role, true]);
+    // issuing and the opening-balances import stay with finance.manage / reports.finance
+    for (const path of ["/finance/invoices/new", "/finance/invoices/import"]) {
+      expect(consoleRoleCanOpen("finance", path)).toBe(true);
+      expect(consoleRoleCanOpen("front_desk", path)).toBe(false);
+      expect(consoleRoleCanOpen("branch_manager", path)).toBe(false);
+    }
+    for (const path of ["/finance", "/finance/overview", "/finance/payroll"])
+      expect(consoleRoleCanOpen("front_desk", path)).toBe(false);
+    for (const role of ["coach", "medical"])
+      expect(consoleRoleCanOpen(role, "/finance/invoices")).toBe(false);
+  });
+
   it("opens nothing for families, athletes or no role", () => {
     for (const role of ["guardian", "parent_guardian", "athlete", null, "nobody"])
       expect(consoleRoleCanOpen(role, "/")).toBe(false);

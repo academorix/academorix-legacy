@@ -35,6 +35,10 @@ export interface TestWorld {
   frontDesk: AuthData;
   branchManager: AuthData;
   finance: AuthData;
+  /** Medical staff: the only staff role that holds `medical.profile.read`. */
+  medical: AuthData;
+  /** Holds both the medical role and the front desk's `athletes.edit`: the only way to name the notes. */
+  medicalEditor: AuthData;
   coachUserId: string;
   coach: AuthData;
   /** U10 (cap 200, coached by `coach`), U12 (cap 2), U10 in branch 2, a swimming squad (no age limit). */
@@ -143,6 +147,12 @@ export async function buildTestWorld(
     frontDesk: as("front_desk", t.rootPath, "Hessa Desk"),
     branchManager: as("branch_manager", b1.path, "Bader Manager"),
     finance: as("finance", t.rootPath, "Fatima Finance"),
+    medical: as("medical", t.rootPath, "Dr Mariam Medic"),
+    medicalEditor: authAs({
+      tenantID: t.tenantId,
+      grants: [grant("medical", t.rootPath), grant("front_desk", t.rootPath)],
+      name: "Dr Samir Medic",
+    }),
     coachUserId,
     coach: as("coach", u10.scopePath, "Coach Karim", coachUserId),
     teams: { u10, u12, u10b, swim },
@@ -250,7 +260,7 @@ export async function linkFamily(
           consentLog: [] as never,
           custodyNote: null,
           canPickUp: true,
-          communication: {} as never,
+          communication: { channels: [], language: "en" } as never,
           status,
           createdAt: now,
           updatedAt: now,

@@ -301,7 +301,11 @@ async function reuseEarlier(
       changes: [
         { field: "mime", after: f.mime, class: "internal" },
         { field: "sizeBytes", after: f.sizeBytes, class: "internal" },
-        { field: "reusedFrom", after: src.id, class: "internal" },
+        // Not for safeguarding evidence: the source is the reporter's own earlier upload, whose
+        // event names them (ACA-2200).
+        ...(f.purpose === "safeguarding_evidence"
+          ? []
+          : [{ field: "reusedFrom", after: src.id, class: "internal" as const }]),
       ],
       idempotencyKey: req.idempotencyKey,
     });

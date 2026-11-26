@@ -22,6 +22,7 @@ import { useOverview } from "../refine";
 import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
+import { RaiseConcernAction } from "../safety/raise-concern-action";
 import { FamiliesToChase } from "../families/families-to-chase";
 import {
   DashboardStudio,
@@ -150,6 +151,7 @@ export function AcademyDashboard() {
         <PageHeader
           actions={
             <>
+              <RaiseConcernAction />
               {pathEnabled("/reports") ? (
                 <Link className={link} to="/reports">
                   {t("console.analytics.reportsLink")}

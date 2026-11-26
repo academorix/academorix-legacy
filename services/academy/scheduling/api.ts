@@ -3,6 +3,7 @@ import {
   detectConflicts,
   freeWindows,
   isWithin,
+  MEDICAL_WINDOW,
   mergeBusy,
   resourcesOverlap,
   validateBreak,
@@ -11,7 +12,7 @@ import {
   type Id,
   type RsvpStatus,
 } from "@academorix/domain";
-import { newPublicId, withScope, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { safety, settings, tenancy } from "~encore/clients";
 
@@ -69,6 +70,7 @@ import {
   draftPreview,
   lockCalendar,
   movePreview,
+  requireACoach,
   type ChangeSet,
 } from "./sessions";
 import type {
@@ -436,6 +438,9 @@ export const moveSession = api(
             await lockCalendar(em, a.tenantID);
             const { e, team, series } = await loadForEdit(em, a, req.eventId);
             requirePermission(a, "events.manage", e.scopePath);
+            // The moved session keeps (or is given) a coach, also one saved before the rule
+            // (ACA-2202): refused here with the coded error, before the conflict check.
+            requireACoach(req.coachStaffIds ?? e.coachStaffIds);
             if (req.coachStaffIds)
               await requireSessionCoachesCleared(a, team, req.coachStaffIds, e.coachStaffIds);
             if (req.expectedVersion !== undefined && req.expectedVersion !== e.version)
@@ -664,6 +669,7 @@ export const createSessions = api(
             if (!team || !staffOn(a, team.scopePath))
               throw coded.notFound("scheduling_team_not_found", "team not found");
             requirePermission(a, "events.manage", team.scopePath);
+            requireACoach(req.coachStaffIds);
             await requireSessionCoachesCleared(a, team, req.coachStaffIds ?? [], []);
             const p = draftPreview(req, team, eng, now);
             if (p.invalid) throw coded.invalidArgument("scheduling_invalid_argument", p.invalid);
@@ -745,6 +751,99 @@ export const createSessions = api(
             idempotencyKey: req.idempotencyKey,
           });
           return { seriesId, eventIds: created.map((e) => e.id), skipped };
+        },
+      );
+    }),
+);
+
+// --- late coach assignment (ACA-2202) ---------------------------------------------------------------
+
+interface AssignSessionCoachRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  eventId: string;
+  staffId: string;
+}
+
+interface AssignSessionCoachResult {
+  eventId: string;
+  coachStaffIds: string[];
+  /** false when the coach was already on the session (nothing changed, nothing audited). */
+  added: boolean;
+}
+
+/**
+ * Put a coach on a session, also one that has already started (ACA-2202): the cover coach who
+ * runs it is then the on-duty coach for its children (medical card and emergency plan, inside
+ * the window, every read audited as before). `events.manage` on the session (a branch manager or
+ * an admin); the coach passes safety's vetting gate unless they coach the team; open until the
+ * medical window closes (30 minutes after the end), never on a cancelled or completed session.
+ * Audited as `session.coach_assigned` with the actor, the session and the coach: ids only.
+ */
+export const assignSessionCoach = api(
+  { expose: true, auth: true, method: "POST", path: "/schedule/sessions/:eventId/coaches" },
+  async (req: AssignSessionCoachRequest): Promise<AssignSessionCoachResult> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "assignSessionCoach",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const orm = await getOrm();
+          const res = await withTenant(orm, a, async (em) => {
+            await lockCalendar(em, a.tenantID);
+            const { e, team } = await loadForEdit(em, a, req.eventId);
+            requirePermission(a, "events.manage", e.scopePath);
+            if (e.status !== "scheduled")
+              throw coded.failedPrecondition(
+                "scheduling_this_session_is_already",
+                `this session is already ${e.status}`,
+              );
+            const closes = e.endsAt.getTime() + MEDICAL_WINDOW.afterMinutes * 60_000;
+            if (Date.now() > closes)
+              throw coded.failedPrecondition(
+                "scheduling_past_sessions_are_not_changed",
+                "past sessions aren't changed",
+              );
+            if (e.coachStaffIds.includes(req.staffId)) return { e, added: false };
+            await requireSessionCoachesCleared(a, team, [req.staffId], e.coachStaffIds);
+            e.coachStaffIds = [...e.coachStaffIds, req.staffId];
+            e.version += 1;
+            e.updatedAt = new Date();
+            await em.flush();
+            return { e, added: true };
+          });
+          if (res.added) {
+            await announce(
+              recordChanged.publish(
+                recordChange(a.tenantID, res.e.scopePath, "event", res.e.id, "update"),
+              ),
+            );
+            await recordAudit(a, a.tenantID, {
+              action: "session.coach_assigned",
+              scopePath: res.e.scopePath,
+              target: { type: "session", id: res.e.id, label: res.e.title, eventId: res.e.id },
+              changes: [
+                { field: "coachStaffId", after: req.staffId, class: "internal" },
+                {
+                  field: "started",
+                  after: res.e.startsAt.getTime() <= Date.now(),
+                  class: "public",
+                },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+          }
+          return {
+            eventId: res.e.id,
+            coachStaffIds: [...res.e.coachStaffIds],
+            added: res.added,
+          };
         },
       );
     }),

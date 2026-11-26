@@ -57,8 +57,9 @@ describe("sameDoc", () => {
 
 describe("demoSiteSeedAllowed (a demo site is published in staging, never in production)", () => {
   it("staging, local runs, dev and previews may", () => {
-    expect(demoSiteSeedAllowed(env("staging", "development", "encore"), "staging")).toBe(true);
-    expect(demoSiteSeedAllowed(env("staging", "production", "aws"), "staging")).toBe(true);
+    // Staging by its exact seedable names only (ACA-2016): staging-gcp and staging-aws.
+    expect(demoSiteSeedAllowed(env("staging-gcp", "development", "gcp"), "staging")).toBe(true);
+    expect(demoSiteSeedAllowed(env("staging-aws", "production", "aws"), "staging")).toBe(true);
     expect(demoSiteSeedAllowed(env("local", "test", "local"), "test")).toBe(true);
     expect(demoSiteSeedAllowed(env("local", "development", "local"), "local")).toBe(true);
     expect(demoSiteSeedAllowed(env("dev", "development", "encore"), "staging")).toBe(true);
@@ -75,14 +76,20 @@ describe("demoSiteSeedAllowed (a demo site is published in staging, never in pro
       expect(demoSiteSeedAllowed(e, "production")).toBe(false);
     // Either check alone is enough: a staging-looking environment whose config says production,
     // and a production-looking one whose config says staging, are both refused.
-    expect(demoSiteSeedAllowed(env("staging", "development", "encore"), "production")).toBe(false);
+    expect(demoSiteSeedAllowed(env("staging-gcp", "development", "gcp"), "production")).toBe(false);
     expect(demoSiteSeedAllowed(env("production", "production", "aws"), "staging")).toBe(false);
-    expect(demoSiteSeedAllowed(env("staging", "development", "encore"), " Production ")).toBe(
+    expect(demoSiteSeedAllowed(env("staging-gcp", "development", "gcp"), " Production ")).toBe(
       false,
     );
   });
 
   it("an unknown environment never may", () => {
     expect(demoSiteSeedAllowed(env("ci", "test", "aws"), "staging")).toBe(false);
+  });
+
+  it("plain staging and staging look-alikes never may: they are not seedable (ACA-2016)", () => {
+    expect(demoSiteSeedAllowed(env("staging", "development", "encore"), "staging")).toBe(false);
+    expect(demoSiteSeedAllowed(env("staging", "production", "aws"), "staging")).toBe(false);
+    expect(demoSiteSeedAllowed(env("staging-eu", "production", "gcp"), "staging")).toBe(false);
   });
 });

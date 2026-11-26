@@ -16,7 +16,8 @@ import { SITE_TERMS_TEXT, seedWebsite } from "./demo-world-site";
  * nothing at all when the environment is production — whatever the seed mode.
  */
 
-const STAGING: SeedEnvironment = { name: "staging", type: "development", cloud: "encore" };
+// A seedable staging name (ACA-2016: staging-gcp or staging-aws; plain "staging" is refused).
+const STAGING: SeedEnvironment = { name: "staging-gcp", type: "development", cloud: "encore" };
 const PRODUCTION: SeedEnvironment = { name: "production", type: "production", cloud: "aws" };
 
 const code = async (p: Promise<unknown>) => {

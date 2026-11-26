@@ -85,6 +85,8 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "companyFacts",
   "companyHero",
   "comparison",
+  "contactDesk",
+  "contactHero",
   "contactRoutes",
   "cta",
   "dataProtection",

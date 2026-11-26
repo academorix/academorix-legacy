@@ -95,12 +95,13 @@ const FORMS = {
     path: "/contact",
     kind: "contact",
     region: ".co-form",
-    // The submit button stays disabled while the form is untouched: type one letter first.
-    prepEmpty: async (p) => p.locator("[data-field=name] input").fill("x"),
+    // ACA-2339: the submit button is enabled while the form is empty (an empty submit shows the
+    // field notes), and the topic is a row of radio chips (the Pro RadioButtonGroup), not a Select.
     fill: async (p, page) => {
       await p.locator("[data-field=name] input").fill("Khalid Al Mansoori");
       await p.locator("[data-field=email] input").fill("khalid@example.com");
-      await pickSelect(page, p, "topic");
+      await p.locator("[data-field=topic] .radio-button-group__item").first().click();
+      await settle(page);
       await p
         .locator("[data-field=message] textarea")
         .fill("We run three academies and want to talk.");

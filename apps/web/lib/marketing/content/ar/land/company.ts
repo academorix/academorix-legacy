@@ -445,10 +445,55 @@ export const STRINGS: Record<string, string> = {
   "Four promises shape every screen": "أربعة التزامات تشكّل كل شاشة",
   Licence: "الرخصة",
   "RAKEZ licence 47034892": "رخصة راكز رقم 47034892",
+  // Contact page revamp (ACA-2339).
+  "Tell us who you are and we'll show you who to talk to. A person on our team reads every message.":
+    "أخبرنا من أنت، وسنريك بمن تتواصل. يقرأ كل رسالة شخصٌ من فريقنا.",
+  "We reply within one working day, Sunday to Thursday": "نردّ خلال يوم عمل واحد، من الأحد إلى الخميس",
+  "I am…": "أنا…",
+  "Your choice sets the topic of the form below. You can change it any time.":
+    "اختيارك يحدّد موضوع رسالتك أدناه. يمكنك تغييره في أي وقت.",
+  "Running an academy": "أدير أكاديمية",
+  "See it with your own sports, then talk plans with a person, not a script.":
+    "شاهد المنصة برياضاتك أنت، ثم تحدّث عن الباقات مع شخص من فريقنا.",
+  "A coach or staff at an academy": "مدرّب أو موظف في أكاديمية",
+  "Most answers are in the help centre. Ask from the console and the reply comes back there.":
+    "معظم الإجابات في مركز المساعدة. اسأل من لوحة التحكم وسيصلك الرد هناك.",
+  "A parent or guardian": "وليّ أمر",
+  "Your academy answers questions about sessions, payments and pickups. For help with the app, we're here.":
+    "أكاديميتك تجيب عن أسئلة الحصص والمدفوعات والاستلام. ولمساعدتك في التطبيق، نحن هنا.",
+  "Press or a partner": "صحافة أو شريك",
+  "Pictures, logos and facts are ready in the press kit. Write for interviews and partnerships.":
+    "الصور والشعارات والحقائق جاهزة في الملف الصحفي. اكتب لنا للمقابلات والشراكات.",
+  "Asking about data or privacy": "أسأل عن البيانات أو الخصوصية",
+  "Write to legal@ for anything about data. The Trust centre answers most questions first.":
+    "اكتب إلى legal@ لأي أمر يخص البيانات. ومركز الثقة يجيب عن معظم الأسئلة أولاً.",
+  "Worried about a child": "قلق على طفل",
+  "Your route and the contact form": "طريقك ونموذج التواصل",
+  "Your route": "طريقك",
+  "Every route": "كل الطرق",
+  "Choose who you are above and we'll show the route that fits. Or pick from here:":
+    "اختر من أنت في الأعلى لنُظهر لك الطريق المناسب. أو اختر من هنا:",
+  "Safeguarding and Data and privacy are always below.":
+    "حماية الأطفال والبيانات والخصوصية في الأسفل، دائماً.",
+  "Your full name": "اسمك الكامل",
+  "What would you like to ask?": "ما الذي تودّ أن تسألنا عنه؟",
+  "Set from your choice above.": "حُدّد من اختيارك في الأعلى.",
+  "Always here": "متاحون دائماً",
+  "Safety and privacy, whatever you asked": "الحماية والخصوصية، أياً كان سؤالك",
+  "From Ras Al Khaimah to the Gulf's academies": "من رأس الخيمة إلى أكاديميات الخليج",
+  "Figentra Technologies FZ-LLC. Visits by appointment.":
+    "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق.",
+  "GMT+4": "GMT+4",
+  "When we reply": "متى نردّ",
+  "Within one working day. Our working week is Sunday to Thursday.":
+    "خلال يوم عمل واحد. أسبوع عملنا من الأحد إلى الخميس.",
+  "Working days: Sunday to Thursday": "أيام العمل: من الأحد إلى الخميس",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
+  "Safety and privacy, whatever you asked": "أياً كان",
+  "From Ras Al Khaimah to the Gulf's academies": "رأس الخيمة",
   "Building with our first academies in the Gulf": "الخليج",
   "As parents, we felt it first": "أولياء أمور",
   "One academy, five tools and a group chat": "مجموعة دردشة",

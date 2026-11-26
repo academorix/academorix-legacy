@@ -15,7 +15,10 @@ import {
   typed,
   typedList,
 } from "../../helpers";
-import { COMPANY_ICON_KEYS } from "../../../../web/lib/marketing/content/schema/land/company";
+import {
+  COMPANY_ICON_KEYS,
+  CONTACT_AUDIENCE_IDS,
+} from "../../../../web/lib/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
 import { playerCardFields, playerCardLabelFields } from "./home";
 
@@ -25,6 +28,62 @@ const FLAGS = ["AE", "SA", "QA"];
 const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
 
 const linkFields = [str("label", { required: true }), str("href", { required: true })];
+
+/** The contact form's words (`ContactFormCopy`). */
+const contactFormFields = () => [
+  str("title", { required: true }),
+  str("reply", { required: true }),
+  str("name", { required: true }),
+  str("namePlaceholder"),
+  str("email", { required: true }),
+  str("emailPlaceholder"),
+  str("topic", { required: true }),
+  objList(
+    "topics",
+    "contactTopic",
+    [
+      str("id", { required: true, description: "The value the form endpoint accepts." }),
+      str("label", { required: true }),
+    ],
+    { preview: { select: { title: "label", subtitle: "id" } } },
+  ),
+  str("message", { required: true }),
+  text("messagePlaceholder", { rows: 2 }),
+  str("submit", { required: true }),
+  str("alternative", { required: true, description: "{email} becomes the mail link." }),
+  str("alternativeEmail", { required: true }),
+  str("successTitle", { required: true, description: "{name}: the sender's name." }),
+  text("successBody", { required: true, rows: 2, description: "{email}: the sender." }),
+  obj("errors", [
+    str("topic", { required: true }),
+    str("message", { required: true }),
+    str("email", { description: "The address note; the site's common one when empty." }),
+  ]),
+  obj(
+    "states",
+    [
+      str("reference", { required: true, description: "{ref}: the request's reference." }),
+      typed("next", "linkRef", { required: true }),
+      str("errorTitle", { required: true }),
+      text("errorBody", { required: true, rows: 2 }),
+      str("retry", { required: true }),
+      str("stuck", { required: true, description: "{email} becomes the mail link." }),
+      str("limitTitle", { required: true }),
+      text("limitBody", { required: true, rows: 2 }),
+      str("retryIn", { required: true, description: "{time}: the wait left, m:ss." }),
+      str("sending", { required: true, description: "For assistive technology." }),
+    ],
+    { description: "The form's states: sent, server error, too many tries." },
+  ),
+  str("presetNote", {
+    description: "Under the topic chips while the topic came from the picker above.",
+  }),
+  text("childNote", {
+    rows: 2,
+    description:
+      'Above the fields while "Worried about a child" is chosen. Safeguarding wording: the owner approves a change.',
+  }),
+];
 
 export const companyHero = defineSection(
   "companyHero",
@@ -107,55 +166,6 @@ export const companyHero = defineSection(
       { description: "Careers: what we value." },
     ),
     obj(
-      "contact",
-      [
-        obj("form", [
-          str("title", { required: true }),
-          str("reply", { required: true }),
-          str("name", { required: true }),
-          str("namePlaceholder"),
-          str("email", { required: true }),
-          str("emailPlaceholder"),
-          str("topic", { required: true }),
-          objList(
-            "topics",
-            "contactTopic",
-            [
-              str("id", { required: true, description: "The value the form endpoint accepts." }),
-              str("label", { required: true }),
-            ],
-            { preview: { select: { title: "label", subtitle: "id" } } },
-          ),
-          str("message", { required: true }),
-          text("messagePlaceholder", { rows: 2 }),
-          str("submit", { required: true }),
-          str("alternative", { required: true, description: "{email} becomes the mail link." }),
-          str("alternativeEmail", { required: true }),
-          str("successTitle", { required: true, description: "{name}: the sender's name." }),
-          text("successBody", { required: true, rows: 2, description: "{email}: the sender." }),
-          obj("errors", [str("topic", { required: true }), str("message", { required: true })]),
-          obj(
-            "states",
-            [
-              str("reference", { required: true, description: "{ref}: the request's reference." }),
-              typed("next", "linkRef", { required: true }),
-              str("errorTitle", { required: true }),
-              text("errorBody", { required: true, rows: 2 }),
-              str("retry", { required: true }),
-              str("stuck", { required: true, description: "{email} becomes the mail link." }),
-              str("limitTitle", { required: true }),
-              text("limitBody", { required: true, rows: 2 }),
-              str("retryIn", { required: true, description: "{time}: the wait left, m:ss." }),
-              str("sending", { required: true, description: "For assistive technology." }),
-            ],
-            { description: "The form's states: sent, server error, too many tries." },
-          ),
-        ]),
-        obj("place", [str("title", { required: true }), text("body", { rows: 2 })]),
-      ],
-      { description: "Contact: the form and where we are." },
-    ),
-    obj(
       "kit",
       [
         str("label", { required: true }),
@@ -182,14 +192,23 @@ export const companyHero = defineSection(
 
 export const companyFacts = defineSection(
   "companyFacts",
-  "Company facts (strip, columns or grid)",
+  "Company facts (strip, columns, grid or place)",
   [
     str("layout", {
-      list: ["strip", "columns", "grid"],
+      list: ["strip", "columns", "grid", "place"],
       radio: true,
       description:
-        "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon (the contact page). Grid: cards with the title in display type (a number in it rolls once).",
+        "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon. Grid: cards with the title in display type (a number in it rolls once). Place: the drawn plate of where we are beside the facts (the contact page).",
     }),
+    obj(
+      "place",
+      [
+        str("title", { required: true }),
+        text("body", { rows: 2 }),
+        str("zone", { description: 'The time zone in the plate\'s corner ("GMT+4").' }),
+      ],
+      { description: "Layout place: the plate's caption, the place in words." },
+    ),
     objList(
       "items",
       "companyFact",
@@ -202,6 +221,19 @@ export const companyFacts = defineSection(
         }),
         companyIcon(),
         typed("link", "linkRef"),
+        obj(
+          "week",
+          [
+            str("label", { required: true, description: "The week in words, read out." }),
+            objList(
+              "days",
+              "companyWeekDay",
+              [str("name", { required: true }), bool("on", { description: "A working day." })],
+              { max: 7, preview: { select: { title: "name" } } },
+            ),
+          ],
+          { description: "Layout place: the working week drawn as seven days." },
+        ),
       ],
       { required: true, max: 6, preview: { select: { title: "title", subtitle: "body" } } },
     ),
@@ -409,6 +441,104 @@ export const contactRoutes = defineSection("contactRoutes", "Contact routes", [
   ),
 ]);
 
+export const contactHero = defineSection(
+  "contactHero",
+  "Contact hero (the words, the safeguarding strip and the audience picker)",
+  [
+    text("body", { required: true, rows: 2 }),
+    str("reply", { required: true, description: "The reply promise, drawn as a chip." }),
+    obj(
+      "notice",
+      [
+        text("text", { required: true, rows: 2 }),
+        typed("link", "linkRef", { description: "Where concerns are explained." }),
+      ],
+      { description: "The safeguarding strip: always shown, never animated." },
+    ),
+    obj("picker", [
+      str("label", { required: true, description: 'The group\'s visible label ("I am…").' }),
+      str("hint", { description: 'Beside the label ("Choose one").' }),
+      text("foot", { rows: 2, description: "Under the options." }),
+      objList(
+        "audiences",
+        "contactAudience",
+        [
+          str("id", {
+            required: true,
+            list: [...CONTACT_AUDIENCE_IDS],
+            description: "Also the URL hash (#owner …).",
+          }),
+          str("label", { required: true }),
+          companyIcon(),
+          str("route", { required: true, description: "The id of a route of the contact desk." }),
+          text("lead", { rows: 2, description: "One line for this audience above the route." }),
+          strList("also", { description: "Ids of other desk routes shown under it." }),
+          str("topic", {
+            description: "The form topic id this choice fills; none for a child at risk.",
+          }),
+          str("tone", { list: ["warning"], description: "Warning: the safeguarding choice." }),
+        ],
+        { required: true, max: 6, preview: { select: { title: "label", subtitle: "id" } } },
+      ),
+    ]),
+  ],
+  { requireTitle: true },
+);
+
+export const contactDesk = defineSection(
+  "contactDesk",
+  "Contact desk (the route that fits, the form, the always-on band)",
+  [
+    str("label", { required: true, description: "Accessible name of the desk." }),
+    str("yourRoute", { required: true }),
+    str("everyRoute", { required: true }),
+    text("everyHint", { required: true, rows: 2 }),
+    str("pinnedHint", { required: true }),
+    objList(
+      "routes",
+      "contactDeskRoute",
+      [
+        str("id", { required: true, description: "What an audience names it by (sales …)." }),
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        companyIcon(),
+        typed("action", "linkRef", { description: "A secondary button. Never the lime action." }),
+        objList(
+          "links",
+          "contactDeskRouteLink",
+          [
+            str("label", { required: true }),
+            str("href", { required: true }),
+            str("status", { list: SHIP_STATUSES }),
+          ],
+          { preview: { select: { title: "label", subtitle: "href" } } },
+        ),
+        str("email", {
+          regex: { pattern: /^[^@\s]+@[^@\s]+\.[a-z]+$/, name: "an email address" },
+        }),
+        text("notice", { rows: 2, description: "A warning, drawn large with its icon." }),
+        bool("pinned", {
+          description: "Always on: in the band under the desk, whatever the visitor chose.",
+        }),
+      ],
+      { required: true, max: 8, preview: { select: { title: "title", subtitle: "id" } } },
+    ),
+    obj("form", contactFormFields(), { description: "Write to us." }),
+    obj(
+      "always",
+      [
+        str("anchor"),
+        str("eyebrow"),
+        str("title", { required: true }),
+        str("titleMark"),
+        str("copy", { required: true }),
+        str("copied", { required: true }),
+      ],
+      { description: "The band of the pinned routes." },
+    ),
+  ],
+);
+
 export const helpChatBand = defineSection(
   "helpChatBand",
   "Help chat band",
@@ -583,6 +713,8 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   aboutTeam,
   careersBand,
   contactRoutes,
+  contactHero,
+  contactDesk,
   helpChatBand,
   careersRoles,
   careersHiring,

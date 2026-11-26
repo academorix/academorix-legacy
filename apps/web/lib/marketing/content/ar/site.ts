@@ -112,7 +112,7 @@ export const STRINGS: Record<string, string> = {
   "Owner or director": "مالك أو مدير",
   "Admin or finance": "الإدارة أو المالية",
   "Head coach": "مدرّب رئيسي",
-  "Something else": "دور آخر",
+  "Something else": "غير ذلك",
   "Academy size": "حجم الأكاديمية",
   "Fewer than 50 athletes": "أقل من 50 رياضياً",
   "50 – 150 athletes": "50 – 150 رياضياً",

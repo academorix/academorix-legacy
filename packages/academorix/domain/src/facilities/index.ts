@@ -5,3 +5,4 @@ export * from "./bookings";
 export * from "./series";
 
 export * from "./utilisation";
+export * from "./hire-quotes";

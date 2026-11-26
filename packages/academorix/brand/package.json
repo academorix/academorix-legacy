@@ -41,6 +41,11 @@
       "types": "./dist/avatars.d.mts",
       "default": "./dist/avatars.mjs"
     },
+    "./characters": {
+      "academorix-source": "./characters.ts",
+      "types": "./dist/characters.d.mts",
+      "default": "./dist/characters.mjs"
+    },
     "./splash": {
       "academorix-source": "./splash.ts",
       "types": "./dist/splash.d.mts",

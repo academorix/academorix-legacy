@@ -211,7 +211,12 @@
 /* ── 3 · Entrances and loops: only with motion allowed and the script running ───────────────────── */
 @media (prefers-reduced-motion: no-preference) {
   /* Speed-bar wipe · --motion-sweep, --ease-sweep, --lean · bars 60 ms apart. Three leaning bands
-     with a lime head and a tail in the colour behind the block (--wipe-bg) uncover the content. */
+     with a lime head and a tail in the colour behind the block (--wipe-bg) uncover the content.
+     Once they have passed, the bars rest one block-width beyond the far edge, where only the block's
+     clip hid them. Safari drops that rounded clip on composited layers from time to time (a tray's
+     reel repainting next door), and the resting bars were drawn over the next frame as a lime
+     zig-zag with background-coloured tails (owner, 26 Nov, front desk). So a resting bar is never
+     painted: the bars are visible only while they cover the block or cross it. */
   :root[data-motion-ready] [data-motion~="wipe"] > .ld-wipe-bars {
     display: block;
   }
@@ -223,12 +228,14 @@
     inset-block-start: calc(var(--n) * 33.33%);
     background: linear-gradient(to right, var(--mark) 0 8%, var(--wipe-bg, var(--background)) 8%);
     transform: translateX(calc(var(--mo-dir) * 100%)) skewX(var(--mo-lean));
+    visibility: hidden;
   }
   [dir="rtl"] .ld-wipe-bars > i {
     background: linear-gradient(to left, var(--mark) 0 8%, var(--wipe-bg, var(--background)) 8%);
   }
   :root[data-motion-ready] [data-motion~="wipe"]:not([data-in]) > .ld-wipe-bars > i {
     transform: translateX(calc(var(--mo-dir) * -8%)) skewX(var(--mo-lean));
+    visibility: visible;
   }
   [data-motion~="wipe"][data-in] > .ld-wipe-bars > i {
     animation: ld-mo-wipe var(--motion-sweep) var(--ease-sweep) backwards;
@@ -598,9 +605,14 @@
 }
 
 /* ── 4 · keyframes ────────────────────────────────────────────────────────────────────────────────── */
+/* the bars show for the whole sweep (the delay included, `backwards`) and rest hidden after it */
 @keyframes ld-mo-wipe {
   from {
     transform: translateX(calc(var(--mo-dir) * -8%)) skewX(var(--mo-lean));
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
   }
 }
 @keyframes ld-mo-land {

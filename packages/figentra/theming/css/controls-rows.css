@@ -189,6 +189,32 @@
     }
   }
 
+  /* THEME-H (lead, 19 Nov; ACA-968). One desktop control height: 32 px, the standard step (the library
+     draws 36, which is not a step). A search group, a text field, a select trigger and a button that sit
+     side by side share it, at every density. From 768 px up with a fine pointer only, so C9 keeps 44 px
+     targets on phones and touch tablets. Small and large buttons keep their own size; an icon-only
+     button stays square. */
+  @media (min-width: 768px) and (pointer: fine) {
+    :root {
+      --control-h: calc(var(--spacing, 0.25rem) * 8);
+    }
+    .input,
+    .input-group,
+    .search-field__group,
+    .number-field__group,
+    .date-input-group,
+    .select__trigger,
+    .autocomplete__trigger,
+    .button:not(.button--sm, .button--lg) {
+      height: var(--control-h);
+      min-height: var(--control-h);
+    }
+    .button--icon-only:not(.button--sm, .button--lg) {
+      width: var(--control-h);
+      min-width: var(--control-h);
+    }
+  }
+
   /* C8. Reduced motion: at once, a pressed key just loses its ledge, no shake. */
   @media (prefers-reduced-motion: reduce) {
     .button--primary,

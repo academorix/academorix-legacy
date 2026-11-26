@@ -6,6 +6,7 @@
  * snake_case, never renamed, and added here before a service throws them (`services/lib/errors.ts`).
  */
 import { ACADEMY_CARE_ERROR_CODES } from "./error-codes-academy-care";
+import { OVERSIGHT_ERROR_CODES } from "./error-codes-oversight";
 import { PLATFORM_ERROR_CODES } from "./error-codes-platform";
 import { SERVICE_ERROR_CODES } from "./error-codes-services";
 import { stableCodeIn } from "./error-code-shape";
@@ -74,6 +75,8 @@ export const ERROR_CODES = [
   ...SERVICE_ERROR_CODES,
   // platform services and the shared guards (error-codes-platform.ts)
   ...PLATFORM_ERROR_CODES,
+  // Oversight, the authorities' command centre (error-codes-oversight.ts, ADR 0063)
+  ...OVERSIGHT_ERROR_CODES,
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

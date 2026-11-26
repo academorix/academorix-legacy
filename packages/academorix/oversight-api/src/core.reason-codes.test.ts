@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ERROR_CODE_SHAPE, isErrorCode } from "@academorix/domain";
+import { ERROR_CODE_SHAPE, ERROR_CODES, isErrorCode } from "@academorix/domain";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -147,6 +147,23 @@ describe("the codes", () => {
       if (code === null || OVERSIGHT_FAMILY_PROPOSED_CODES.includes(code)) continue;
       expect(isErrorCode(code), `${family} -> ${code}`).toBe(true);
     }
+  });
+});
+
+describe("the catalogue", () => {
+  it("registers every Oversight code, and no other oversight_ code", () => {
+    const ours = [...OVERSIGHT_PROPOSED_CODES, ...OVERSIGHT_FAMILY_PROPOSED_CODES].sort();
+    expect(ours.length).toBe(174);
+    for (const code of ours) expect(isErrorCode(code), code).toBe(true);
+    // OVERSIGHT_ERROR_CODES (error-codes-oversight.ts) is the only source of oversight_ codes.
+    expect(ERROR_CODES.filter((c) => c.startsWith("oversight_")).sort()).toEqual(ours);
+  });
+
+  it("holds every code a reason is sent as and every family default", () => {
+    for (const reason of OVERSIGHT_REASONS)
+      expect(isErrorCode(reasonCode(reason)), reason).toBe(true);
+    for (const code of Object.values(FAMILY_DEFAULT_CODES))
+      if (code !== null) expect(isErrorCode(code), code).toBe(true);
   });
 });
 

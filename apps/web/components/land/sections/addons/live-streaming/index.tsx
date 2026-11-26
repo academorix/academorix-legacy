@@ -1,6 +1,6 @@
 /**
  * Live streaming (`/pricing/add-ons/live-streaming`, boards LandAddOnLiveStreamingP1 / P2 and the
- * three phone parts). A Coming add-on, so every picture says it is a drawing. Its own parts:
+ * three phone parts). Live on day one; every picture is still a drawing. Its own parts:
  *
  *   LiveHero     a Night stage, centred: a framed player (a pitch drawn in CSS: a preview of the
  *                planned view) beside the families-only rail, the price capsule as a wide bar under

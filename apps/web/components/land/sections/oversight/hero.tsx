@@ -77,7 +77,7 @@ export function OvsHero({ section, site }: SectionProps<OvsHeroSection>) {
                     href={secondary.href}
                     size="lg"
                     track="oversight.hero.privacy"
-                    variant="outline"
+                    variant="secondary"
                   >
                     {secondary.label}
                   </Cta>

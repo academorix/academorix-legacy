@@ -7,8 +7,9 @@
  */
 import type { CSSProperties } from "react";
 
-import { MAP_H, MAP_W, arcPath, type ResolvedPlace } from "./geo";
+import { MAP_H, MAP_W, arcPath, hasArc, type ResolvedPlace } from "./geo";
 import { DR_H, DR_LAND, DR_W } from "./dr-world";
+import { HOME_MS, PLACE_MS, arcArrive, arcStart, delay } from "./map-motion";
 import { WORLD_LAND } from "./world";
 
 export function MapDrawing({
@@ -22,10 +23,8 @@ export function MapDrawing({
   active?: string | null;
 }) {
   const arcs = places.flatMap((p) => {
-    const d = p.geo ? arcPath(p.geo) : null;
-    return d && (p.kind === "stored" || p.kind === "ai")
-      ? [{ key: p.key, d, ai: p.kind === "ai" }]
-      : [];
+    const d = p.geo && hasArc(p) ? arcPath(p.geo) : null;
+    return d ? [{ key: p.key, d, ai: p.kind === "ai" }] : [];
   });
   const pattern = `${id}-dots`;
   return (
@@ -43,9 +42,34 @@ export function MapDrawing({
       </defs>
       <path className="tm-landbg" d={WORLD_LAND} />
       <path d={WORLD_LAND} fill={`url(#${pattern})`} />
-      {arcs.map((a) => (
-        <g key={a.key} className="tm-arcg" data-on={active === a.key ? "" : undefined}>
-          <path className={a.ai ? "tm-arc ai" : "tm-arc st"} d={a.d} />
+      {/* the entrance draws each arc by a mask that reveals it along its length (map-motion.ts) */}
+      <defs>
+        {arcs.map((a, i) => (
+          <mask
+            key={a.key}
+            height={MAP_H * 3}
+            id={`${id}-reveal-${a.key}`}
+            maskUnits="userSpaceOnUse"
+            width={MAP_W * 3}
+            x={-MAP_W}
+            y={-MAP_H}
+          >
+            <path className="mp-reveal" d={a.d} pathLength={100} style={delay(arcStart(i))} />
+          </mask>
+        ))}
+      </defs>
+      {arcs.map((a, i) => (
+        <g
+          key={a.key}
+          className="tm-arcg"
+          data-on={active === a.key ? "" : undefined}
+          style={delay(arcStart(i))}
+        >
+          <path
+            className={a.ai ? "tm-arc ai" : "tm-arc st"}
+            d={a.d}
+            mask={`url(#${id}-reveal-${a.key})`}
+          />
           <path className="tm-arc-hi" d={a.d} />
           <path className={a.ai ? "tm-comet ai" : "tm-comet"} d={a.d} pathLength={100} />
         </g>
@@ -81,16 +105,16 @@ export function LegendKey({ kind }: { kind: "stored" | "ai" | "sub" | "future" }
  * The data residency hero's map (board LandDataResidency): the dotted land, the live region with
  * its halo, the coming region's ring and the dashed arcs to the two places where the Assistant
  * processes. Points are in the 235 × 80 space of `dr-world.ts`; the labels sit over it in HTML.
- * Draw-in (ACA-2278): when the map first scrolls into view the arcs draw from home (`.dr-arc-in`,
- * `pathLength` 100), the halos pulse once and the pins and ring fade in; `--dr-i` staggers each arc.
- * The motion lives in `styles/land/trust.css` and runs once; the drawn state is the final one.
  */
 export function ResidencyDots({
+  id,
   home,
   ring,
   pins,
   active,
 }: {
+  /** A unique prefix for the ids the drawing defines (one map per page is the norm). */
+  id: string;
   /** The live region (the UAE). */
   home: { x: number; y: number };
   /** A coming region (Saudi Arabia), drawn as a dashed ring. */
@@ -103,98 +127,167 @@ export function ResidencyDots({
   return (
     <svg
       aria-hidden="true"
-      className="dr-svg"
+      className="dr-svg mp-wipe"
       focusable="false"
       preserveAspectRatio="xMidYMid meet"
       viewBox={`0 0 ${DR_W} ${DR_H}`}
     >
       <path className="dr-land" d={DR_LAND} />
-      {pins.map((p, i) => (
-        <g
-          key={`${p.x}-${p.y}`}
-          className="dr-arcg"
-          style={{ "--dr-i": i } as CSSProperties}
-          data-on={active && active === p.key ? "" : undefined}
-        >
-          <path className="dr-arc" d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`} />
-          <path
-            className="dr-arc-in"
-            d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
-            pathLength={100}
-          />
-          <path
-            className="dr-arc-hi"
-            d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
-          />
-        </g>
-      ))}
-      {ring ? <circle className="dr-ring" cx={ring.x} cy={ring.y} r="2.6" /> : null}
-      <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />
-      <circle className="dr-halo2" cx={home.x} cy={home.y} r="3.6" />
-      <circle className="dr-home" cx={home.x} cy={home.y} r="1.6" />
+      <defs>
+        {pins.map((p, i) => (
+          <mask
+            key={`${p.x}-${p.y}`}
+            height={DR_H * 3}
+            id={`${id}-reveal-${i}`}
+            maskUnits="userSpaceOnUse"
+            width={DR_W * 3}
+            x={-DR_W}
+            y={-DR_H}
+          >
+            <path
+              className="mp-reveal"
+              d={`M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`}
+              pathLength={100}
+              style={delay(arcStart(i))}
+            />
+          </mask>
+        ))}
+      </defs>
+      {pins.map((p, i) => {
+        const d = `M${home.x} ${home.y}Q${p.c[0]} ${p.c[1]} ${p.x} ${p.y}`;
+        return (
+          <g
+            key={`${p.x}-${p.y}`}
+            className="dr-arcg"
+            data-on={active && active === p.key ? "" : undefined}
+            style={delay(arcStart(i))}
+          >
+            <path className="dr-arc" d={d} mask={`url(#${id}-reveal-${i})`} />
+            <path className="dr-arc-hi" d={d} />
+            <path className="dr-comet" d={d} pathLength={100} />
+          </g>
+        );
+      })}
+      {ring ? (
+        <circle
+          className="dr-ring mp-pop"
+          cx={ring.x}
+          cy={ring.y}
+          r="2.6"
+          style={delay(PLACE_MS)}
+        />
+      ) : null}
+      <g className="mp-pop" style={delay(HOME_MS)}>
+        <circle className="dr-halo" cx={home.x} cy={home.y} r="6" />
+        <circle className="dr-halo2" cx={home.x} cy={home.y} r="3.6" />
+        <circle className="dr-home" cx={home.x} cy={home.y} r="1.6" />
+      </g>
       {pins.map((p, i) => (
         <circle
           key={`${p.x}-${p.y}`}
-          className="dr-pin"
+          className="dr-pin mp-pop"
           cx={p.x}
           cy={p.y}
           r="1.1"
-          style={{ "--dr-i": i } as CSSProperties}
+          style={delay(arcArrive(i))}
         />
       ))}
     </svg>
   );
 }
 
+/** One line of the trust centre's scene, in the scene's own px (`scene-motion.tsx` measures it). */
+export interface SceneLine {
+  /** The card it joins (`r0` … readers, `h0` … helpers), the same key as the card's `data-k`. */
+  k: string;
+  /** From the hub's edge to the card's near edge: data flows outward. */
+  d: string;
+  /** Where it ends (the card's edge), for the end dot. */
+  x: number;
+  y: number;
+  /** Runs only when switched on (the Assistant): dashed. */
+  dashed?: boolean;
+}
+
+/** The path of one scene line: a soft S from the hub's edge (`x0`, `y0`) to a card's edge. */
+export const scenePath = (x0: number, y0: number, x1: number, y1: number) => {
+  const m = (x0 + x1) / 2;
+  const r = (n: number) => Math.round(n * 10) / 10;
+  return `M${r(x0)} ${r(y0)}C${r(m)} ${r(y0)} ${r(m)} ${r(y1)} ${r(x1)} ${r(y1)}`;
+};
+
 /**
- * The lines of the trust centre's hero scene (board LandSecurity): from each reader's card to the
- * academy's data, and from the data to each helper's card (dashed where it runs only when the
- * Assistant is on). Coordinates are the scene's own px (`heroes.tsx`); decorative.
+ * The lines of the trust centre's hero scene (ACA-2317, board LandSecurity): from the academy's
+ * data to each reader's card and to each helper's card (dashed where it runs only when the
+ * Assistant is on), each ending in a dot. Coordinates are the scene's own px, measured from the
+ * cards in physical space, so the drawing follows the page's direction without mirroring.
+ * Decorative: the cards say everything, and the figure's caption describes the whole scene.
+ *
+ * Motion parts (styles/land/trust.css, the residency map's grammar): each line is drawn through a
+ * mask whose stroke sweeps once (`mp-draw`, so a dashed line draws in too), a comet (`tm-flow`,
+ * the AI line's in ink and slower) and the end dot (`mp-pop`); `--i` orders them, readers first.
  */
 export function SceneLines({
   w,
   h,
-  hub,
-  readers,
-  helpers,
+  id,
+  lines,
+  active,
 }: {
   w: number;
   h: number;
-  /** The hub's start edge, end edge and middle. */
-  hub: { x0: number; x1: number; y: number };
-  /** Each reader card's end edge and middle. */
-  readers: { x: number; y: number }[];
-  /** Each helper card's start edge and middle; `dashed` when it runs only when switched on. */
-  helpers: { x: number; y: number; dashed?: boolean }[];
+  /** Unique per scene: the lines' mask ids. */
+  id: string;
+  lines: readonly SceneLine[];
+  /** The card in focus (hovered, focused or pinned): its line lights, the others step back. */
+  active?: string | null;
 }) {
   return (
     <svg
       aria-hidden="true"
       className="tr-lines"
       focusable="false"
-      height={h}
+      preserveAspectRatio="none"
       viewBox={`0 0 ${w} ${h}`}
-      width={w}
     >
-      {readers.map((r) => {
-        const m = (hub.x0 + r.x) / 2;
-        return (
-          <path key={`r${r.y}`} d={`M${hub.x0} ${hub.y}C${m} ${hub.y} ${m} ${r.y} ${r.x} ${r.y}`} />
-        );
-      })}
-      {helpers.map((r) => {
-        const m = (hub.x1 + r.x) / 2;
-        return (
-          <path
-            key={`h${r.y}`}
-            className={r.dashed ? "dash" : undefined}
-            d={`M${hub.x1} ${hub.y}C${m} ${hub.y} ${m} ${r.y} ${r.x} ${r.y}`}
-          />
-        );
-      })}
-      {[...readers, ...helpers].map((r) => (
-        <circle key={`c${r.x}-${r.y}`} className="tr-lines-end" cx={r.x} cy={r.y} r="3.5" />
+      {lines.map((l, i) => (
+        <g
+          key={l.k}
+          className="tr-ln-g"
+          data-k={l.k}
+          data-on={active === l.k ? "" : undefined}
+          style={{ "--i": i } as CSSProperties}
+        >
+          <mask
+            height={h + 40}
+            id={`${id}-m${i}`}
+            maskUnits="userSpaceOnUse"
+            width={w + 40}
+            x={-20}
+            y={-20}
+          >
+            <path className="tr-ln-rv" d={l.d} pathLength={100} />
+          </mask>
+          <path className={l.dashed ? "tr-ln dash" : "tr-ln"} d={l.d} mask={`url(#${id}-m${i})`} />
+          <path className="tr-ln-hi" d={l.d} />
+          <path className={l.dashed ? "tr-comet ai" : "tr-comet"} d={l.d} pathLength={100} />
+          <circle className="tr-ln-end" cx={l.x} cy={l.y} r="4" />
+        </g>
       ))}
     </svg>
+  );
+}
+
+/**
+ * The scene's spine in one column (phones, ACA-2317): a dot runs down it from the hub, the comets'
+ * grammar on a vertical line (`.tr-hx-spine` in styles/land/trust.css). Decorative.
+ */
+export function SceneSpine() {
+  return (
+    <span aria-hidden="true" className="tr-hx-spine">
+      <svg focusable="false" preserveAspectRatio="none" viewBox="0 0 8 100">
+        <path d="M4 0V100" pathLength={100} />
+      </svg>
+    </span>
   );
 }

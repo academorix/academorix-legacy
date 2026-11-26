@@ -4,9 +4,13 @@
  * release date (`publishedAt` of `/release.json`, the same cached request), each file's size when
  * the manifest lists one (`installers[].size`, bytes) and names each file.
  */
-import { getDesktopRelease, type DesktopInstaller } from "@/lib/marketing/desktop-release";
+import {
+  getDesktopRelease,
+  getReleaseManifest,
+  parseReleaseExtras,
+  type DesktopInstaller,
+} from "@/lib/marketing/desktop-release";
 import { intlTag, type Locale } from "@/lib/i18n/locale";
-import { DESKTOP_DOWNLOADS } from "@/lib/marketing/site";
 
 export interface ReleaseInfo {
   version: string;
@@ -21,28 +25,7 @@ export interface ReleaseInfo {
 export async function getReleaseInfo(): Promise<ReleaseInfo | undefined> {
   const release = await getDesktopRelease();
   if (!release) return undefined;
-  let publishedAt: string | undefined;
-  const sizes: Record<string, number> = {};
-  try {
-    // Same address and cache options as `getDesktopRelease`: Next answers it from the same fetch.
-    const res = await fetch(DESKTOP_DOWNLOADS.manifest, {
-      next: { revalidate: 3600, tags: ["desktop-release"] },
-      headers: { accept: "application/json" },
-    });
-    const json = res.ok
-      ? ((await res.json()) as { publishedAt?: unknown; installers?: unknown })
-      : {};
-    if (typeof json.publishedAt === "string" && !Number.isNaN(Date.parse(json.publishedAt)))
-      publishedAt = json.publishedAt;
-    if (Array.isArray(json.installers))
-      for (const raw of json.installers as unknown[]) {
-        const f = (raw ?? {}) as { name?: unknown; size?: unknown };
-        if (typeof f.name === "string" && typeof f.size === "number" && f.size > 0)
-          sizes[f.name] = f.size;
-      }
-  } catch {
-    publishedAt = undefined;
-  }
+  const { publishedAt, sizes } = parseReleaseExtras(await getReleaseManifest());
   return { ...release, publishedAt, sizes };
 }
 

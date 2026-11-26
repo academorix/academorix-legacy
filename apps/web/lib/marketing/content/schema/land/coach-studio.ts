@@ -92,7 +92,7 @@ export interface StudioChip {
 export interface StudioLayersHeroSection extends SectionBase {
   _type: "studioLayersHero";
   title: string;
-  /** The lede on a phone (shorter); the desktop one otherwise. */
+  /** A phone board's shorter lede. Not drawn: a phone says the whole lede (ACA-2291). */
   ledeShort?: string;
   ctas?: Cta[];
   /** The chip beside the lockup ("On every plan"). */
@@ -120,7 +120,7 @@ export interface StudioScrollStatesSection extends SectionBase {
   ledeShort?: string;
   /** The hero sport whose stack the first two states show. */
   sport: string;
-  /** The three states: name, one line, what the picture shows, and whether a phone keeps it. */
+  /** The three states: name, one line, what the picture shows. `phone` is not read: a phone shows all three (ACA-2291). */
   states: { title: string; body: string; label: string; phone?: boolean }[];
   /** The flat board of the third state. */
   shot: ProductShot;
@@ -130,7 +130,7 @@ export interface StudioScrollStatesSection extends SectionBase {
 export interface StudioRulesSection extends SectionBase {
   _type: "studioRules";
   title: string;
-  /** The checks, read down the first column then the second. `phone`: kept on a phone too. */
+  /** The checks, read down the first column then the second. `phone` is not read: a phone shows every check (ACA-2291). */
   items: { text: string; phone?: boolean }[];
 }
 
@@ -163,7 +163,10 @@ export interface StudioWeekRow {
 export interface StudioBlock {
   _key: string;
   kind: "chips" | "card" | "draft";
-  /** Shown on one width only (the phone boards drop or shorten some cards). */
+  /**
+   * `desktop` blocks draw at every width; `phone` blocks (a phone board's shorter copy) are never drawn:
+   * a phone shows every block desktop shows (ACA-2291).
+   */
   only?: "desktop" | "phone";
   /** The head's icon. */
   icon?: "zone" | "steps" | "share" | "ai" | "players" | "plan" | "week";
@@ -204,7 +207,7 @@ export interface StudioBlock {
 export interface StudioLayerRowSection extends SectionBase {
   _type: "studioLayerRow";
   title: string;
-  /** The lede on a phone (shorter); the desktop one otherwise. */
+  /** A phone board's shorter lede. Not drawn: a phone says the whole lede (ACA-2291). */
   ledeShort?: string;
   /** The hero sport whose stack this section lifts from. */
   sport: string;
@@ -237,7 +240,7 @@ export interface StudioPresentSection extends SectionBase {
   ledeShort?: string;
   /** The tablet's screen (frame `tablet`). */
   shot: ProductShot;
-  /** The lifted step control ("Step 2 of 3", "Long pass to number 7 on the wing"). */
+  /** The lifted step control ("Step 2 of 3", "Long pass to number 7 on the wing"); `bodyShort` is not drawn (ACA-2291). */
   lift: { title: string; body: string; bodyShort?: string };
 }
 

@@ -51,6 +51,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Highlight marker: one per headline, only its own word (0.08em above cap height to 0.12em below baseline, 0.12em ends), never over another line, mirrors in RTL, never on body text, buttons or links | [5g.1](#5g1-foundations) |
 | SHOULD | One title and at most two heading levels below it per page | [5g.1](#5g1-foundations) |
 | MUST | Gaps from the scale 4 to 48 and the gap table; marketing-only `space-16` to `space-20` | [Spacing scale](#spacing-scale) |
+| MUST | Landing: one control height. Fields and buttons that sit side by side share one height from `--ld-control-sm` / `-md` / `-lg` (36 / 40 / 48 px, `apps/web/styles/land/states-forms.css`); the label sits above the row, never inside it, in English and Arabic | [§4](#4-visual-rules) |
 | MUST | Corners by role: mark 2, control 4, surface 6, pill full; screens write only `rounded-control`, `rounded-surface`, `rounded-full` | [Radius roles](#radius-roles) |
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
@@ -261,7 +262,9 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Durations and easing from the motion tokens only; transform and opacity only, no layout animation | [5g.11](#5g11-motion), [§4](#4-visual-rules) |
 | MUST | Mobile uses interruptible springs, except linear progress | [§4](#4-visual-rules) |
 | MUST | Under reduced motion everything is 0 ms except sprint and sweep at 120 ms; nothing counts, slides, tilts or loops | [5g.11](#5g11-motion) |
-| MUST | Nothing loops except real progress and the AI streak; motion never carries meaning alone | [5g.11](#5g11-motion) |
+| MUST | Nothing loops except real progress, the AI streak and a landing product demo while on screen (the loop rule); motion never carries meaning alone | [5g.11](#5g11-motion) |
+| MUST | Landing demos and reveals start by the one in-view rule (`useDemoInView`: 25 % of the element or 200 px, never on mount); a looped demo shows its first change within 1.5 s and pauses on hover, focus, a hidden tab and off screen | [5g.11](#5g11-motion) |
+| MUST | Landing motion comes from the one kit (`components/land/kit/motion-kit.tsx`); no private `IntersectionObserver`, `setInterval` loop or motion-library import (the oxlint guard) | [5g.11](#5g11-motion) |
 | MUST | AI motion: only the streak and one edge sweep | [§4](#4-visual-rules) |
 | MUST | Carousels reserve a fixed box, change every 5 to 7 s with progress tied to tabs, pause on hover, focus and off screen, at most 6 slides; reduced motion shows slide one with manual tabs | [5g.11](#5g11-motion) |
 | MUST | The logo handover plays once per academy per device and never blocks | [5b](#5b-logo-handover) |
@@ -369,6 +372,20 @@ holds the detail; the section wins if a line here reads differently.
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
+### Help centre visuals
+
+- **MUST** Every picture in the Help Centre (ACA-2351) sits in the ONE guide frame (`apps/docs/components/guide-frame.tsx`):
+  16:9, the 6 px surface corner, the illustration panel behind it, its content fitted inside and never cropped or
+  stretched (ACA-2290, ACA-2303). Three kinds: a plain picture (a section or a concept), a console frame (a browser,
+  for guides done in the console) and a phone frame (for guides done in the app); a short video adds a play disc.
+  Only the width changes: a 96 px search thumbnail, a card, a 176 px step, a 640 px article lead.
+- **MUST** Until a real capture exists the frame shows the guide's brand illustration; no word is drawn inside a picture
+  (the caption beside it carries the meaning, in the reader's language). A capture comes from the sample academy only,
+  never a real child, family or staff member, one per language and theme.
+- **MUST** Which picture, frame and video a guide shows, and the home's Popular and New lists, live in one data file
+  (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
+  analytics), "New" leaves the list 60 days after its date.
+
 ## 3. Choosing a component (stop at the first that fits)
 
 1. A platform primitive already in the app (`components/platform`, `components/dashboard/{crud,drawer,layout,flows}`; mobile `components/`).
@@ -414,6 +431,11 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 
 - **Tokens only.** `bg-surface`, `text-muted`, `bg-accent`, `border-default` … No hex, rgb or arbitrary
   Tailwind colours outside token files and charts (`check-platform` enforces it in the console).
+  One written exception: colour DATA that a library control needs in a fixed notation, such as the
+  swatches a visitor tries on a sample academy (`apps/web/components/land/sections/white-label/try-colour.tsx`,
+  `ColorSwatchPicker` reads hex while the programme tokens are oklch). Each literal is its token converted to
+  sRGB, the screen paints from the tokens, and a node test (`apps/web/scripts/try-colour.test.mjs`) holds
+  every literal within one step of its token. A hex that only styles is never allowed.
 - **Readable accent.** Volt (`--accent`) is a fill with `accent-foreground` on it; on a light surface it is 1.2:1, so it
   is never text, an icon, a border or a ring there. Use `text-mark` / `border-mark` / `ring-mark` (the readable accent,
   AA-gated), `text-link` for links and `text-warning-text` for amber text. Fields carry a 1px edge in both modes
@@ -1593,6 +1615,30 @@ rest as a count ("+4"), with every name in the accessible label.
 A country or region name is preceded by its flag, from `country-flag-icons`, decorative
 (`aria-hidden`). A language is never shown with a flag (section 4, "Navigation").
 
+### Verification marks (ACA-2323)
+
+One slanted shield with four meanings (board VerifiedMarks), on the landing drawn by `VerifyMark`
+(`apps/web/components/land/sections/verification/mark.tsx`): **Verified academy** (the solid shield
+with a crest band), **Verified coach** (solid), **Identity checked** and **Guardian verified** (the
+hollow shield), and the **certificate seal** (solid, a star and two ribbon tails). Grass green with a
+white check on light, lime with an ink check on dark, a ring in the colour of the surface under it.
+
+- **MUST** A mark always shows with its name beside it (the shield alone never carries the meaning);
+  the shield itself is decorative (`aria-hidden`).
+- **MUST** The shield never mirrors in right to left (its lean is the brand's, drawn with a clip path,
+  not a transform).
+- **MUST** A mark never shows a document, a number or a method; it says what was checked, who
+  confirmed it and when.
+
+### Mark lifecycle (ACA-2323)
+
+A mark is checked, shown with its date, checked again (yearly and on each expiry) and taken down the
+day a check stops being true; it returns with its new date once fixed.
+
+- **MUST** A lapsed or expired mark is **removed, never greyed out**: families see no mark and no
+  reason; staff see that it is off and why, in words (a status chip with an icon), never colour alone.
+- **MUST** "Off" is never red or an alarm: an empty outline plus words.
+
 ### Glass, in three places only
 
 The brand kit says no glass. This is the one exception:
@@ -1922,6 +1968,32 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
   cannot be translated). **MAY** add a muted loop only under 1 MB, with its poster painted first, and never under
   reduced motion or data saver.
 
+**Landing band patterns** (ACA-2306, the `/product` overview; components in
+`apps/web/components/land/sections/platform/`). A page of many bands gives each band its own shape, and two
+neighbouring bands never share a layout. These four are offered to any landing page; the motion rules are 5g.11.
+
+- **Constellation hero.** A split hero: the words on the reading-start side, and on the far side one sample record
+  card with the page's areas as linked nodes around it. Each node is an anchor link to its band, so the
+  constellation is also the page's "On this page" navigation. **MUST** be real links in the server render; the lines
+  are decoration (`aria-hidden`). Motion: the nodes pop 80 ms apart and one mark-colour pulse runs from the card to
+  each node, ONCE on view (`useDemoInView`); never a loop. On a phone the nodes are a 2 × 3 grid under the card and
+  the lines are hidden.
+- **Bento.** A grid of linked tiles, 4 columns on a wide screen, 2 on a tablet, 1 on a phone, tiles spanning one to
+  three columns and one or two rows. Each tile is one card link with a title, a line and a small real sample (a
+  board, a chart, masked rows, a captured shot, a figure); never an empty placeholder block. Status chips carry a
+  word and an icon. Motion: one main move per bento (a card gliding to its column), once on view; none on a phone
+  or under reduced motion.
+- **Layered stack.** Full-width layers, one under the other: the layer's name on the reading-start side, its
+  content on the end side (a tree, a sample line, provider tiles, links). It shows what sits above or below what.
+  On a phone the name goes above the content. Motion: the layers rise 80 ms apart, once on view.
+- **Module index.** Every capability of the page as plain link rows in ruled columns, one column per area, the
+  column's count in its head; plan, add-on and beta chips only. **MUST** be complete and server-rendered with every
+  column visible; an area filter (`ToggleButtonGroup`, one choice) is a progressive enhancement that only hides
+  columns. No motion besides hover.
+- **The one showcase.** A page has at most one auto-advancing showcase (for the overview: the tabbed day). It
+  follows the carousel rules of 5g.11 on HeroUI `Tabs`, through `useDemoInView` and `useLoop`
+  (`components/land/kit/in-view.ts`); every other demo on the page runs once on view and then rests.
+
 **Density.** The person's preference, never the page's (section 4 "Radius ... Density"; spec 051 D14).
 
 - **MUST** Every list, form, menu and settings page works in comfortable, compact and dense. HeroUI sizes map
@@ -1965,6 +2037,12 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 | Action link | quiet link with icon (and arrow when it navigates) | standalone links (5e) |
 
 - **MUST** One accent button per view (section 5, 5e "Danger actions").
+- **MUST** **The ledge** (the raised edge: a keyline all round and a 2 to 4 px bottom edge in `--key-edge`, inside
+  the button's height, travelling down when pressed; `@academorix/theming` `controls.css`) belongs to the Primary
+  alone, the one main action of a view. Pickers, switchers (language, theme), segments, chips, menu rows and
+  secondary or quiet buttons never take it: they use the field look (5e "One field look") at the control height,
+  and the selected look of 5e "Stacked items never touch" (a pale accent tint, a 1 px ring, the strong text; a
+  neutral hover). The help centre's language and theme switchers follow this (ACA-2350).
 - **MUST** A button starts with a verb and says what happens ("Save changes", "Send again", "Register Aisha");
   never "OK" or "Submit". The last step of a flow names its verb; a stacked layer names the return ("Add
   guardian").
@@ -2253,8 +2331,61 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 - **MUST** Durations come from the tokens, never typed into a screen.
 - **MUST** Under reduced motion every duration is 0 except `motion-sprint` and `motion-sweep` at 120 ms; nothing
   counts up, slides, sweeps, tilts or loops; a crossfade or a still replaces it.
-- **MUST** Nothing loops except progress that tracks real work and the AI streak while a request runs (section 4).
+- **MUST** Nothing loops except progress that tracks real work, the AI streak while a request runs (section 4), and a
+  landing product demo while it is on screen (the loop rule below).
 - **MUST** Motion never carries meaning on its own.
+
+**One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
+420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
+`@academorix/brand/tokens.css` (with its reduced-motion block); no other stylesheet defines them again. On the landing the
+other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's `--duration-fast` → quick and
+`--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
+`--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
+`components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
+is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
+generates both.
+
+**In view** (landing; ACA-2384, ACA-2385).
+
+- **MUST** Every landing demo and reveal starts by the one in-view rule, `useDemoInView(ref)` in
+  `components/land/kit/in-view.ts`: when the visible part reaches 25 % of the element or 200 px, whichever comes first.
+  Never on mount, never with a positive `rootMargin`, never before it is on screen. The page's runtimes (`MotionRuntime`,
+  the enter runtime) use the same rule (`meetsInView`).
+- **MUST** A component never makes its own `IntersectionObserver`, `setInterval` loop or mount-time start: it uses
+  `useDemoInView`, `useLoop` or a kit piece.
+
+**Loop** (landing product demos; owner and CTO, 25 Nov, ACA-2384 point 3).
+
+- **MUST** A product demo (the product doing something) loops while it is on screen; it pauses while the pointer or
+  keyboard focus is on it, while the tab is hidden and while it is off screen, and starts its round again when it comes
+  back into view.
+- **MUST** Its first visible change comes within 1.5 s of the start (the kit's default is 1.2 s).
+- **MUST** One-time reveals (a fade or rise on scroll, a count-up, a marker sweep) stay one-time: once per page view, when
+  they enter.
+- **MUST** Under reduced motion it shows its settled frame and never moves.
+
+**Kit** (web landing). One entry, `apps/web/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
+`motion-client.tsx`, `enter-client.ts`, `styles/land/motion.css`, `enter.css`):
+
+| Piece | What |
+| --- | --- |
+| `useDemoInView`, `useLoop`, `useReducedMotion`, `useTabHidden` | the in-view rule, the loop, the visitor's settings |
+| `Reveal`, `Stagger`, `Fan`, `Wipe`, `Land`, `Mark`, `Roll`, `Rise`, `Runner` | one-time entrances (server components) |
+| `LoopDemo` | a looped demo in frames: first change within 1.5 s, loops while on screen, pauses by the rule |
+| `LoopStage` | the same rule for a demo whose moves are the page's CSS keyframes |
+| `Typewriter` | a line typed in on entry, the whole line read once by assistive tech |
+| `CountUp` | a number counted to its value on entry; money in integer minor units through `formatMoney` |
+| `Presence` | a panel in and out with height and opacity (accordions, panels); instant under reduced motion |
+| `PRESS` | the press class: sink to `--press-scale`, spring back |
+
+- **MUST** The guard: an oxlint override in `.oxlintrc.jsonc` on `apps/web/components/**` refuses a raw
+  `IntersectionObserver`, `setInterval` and imports of `motion`, `motion/react` and `framer-motion` outside
+  `components/land/kit/**`. Its allow-list holds the components still being moved onto the kit ("migrating (ACA-2385)")
+  and a few that watch the page rather than play anything (scroll spies, sticky bars, a form countdown); a file leaves the
+  list as soon as it no longer needs it.
+- **Catalogue:** every pattern live, with its tokens, light and dark, English and Arabic:
+  [`/internal/motion`](https://academorix.com/internal/motion) (internal: noindex, in no sitemap or menu;
+  `apps/web/app/[locale]/internal/motion`). A new pattern is added to the kit and the catalogue first.
 
 **Carousels** (owner, 14 Nov; hero and showcase).
 
@@ -2456,6 +2587,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
+| 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |
+| 26 Nov 2026 | Help centre visuals: one 16:9 guide frame (picture, console, phone, play disc) on every help page type; the visual list and Popular / New in one data file (2 "Help centre visuals", ACA-2351) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
 | 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |

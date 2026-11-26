@@ -24,14 +24,17 @@ import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_CURRENCY,
   ADD_ONS,
+  TRIAL_DAYS,
+  type AcademyPlanId,
+} from "../../../plan-facts";
+import {
   DEFAULT_EXPENSE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
-  TRIAL_DAYS,
 } from "@academorix/domain";
-import type { AcademyPlanId } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { formatPrice } from "../../../prices/money";
+import { formatFeeBps } from "../../../prices/percent";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
 
 /* ------------------------------------------------------------------------------------- shared */
@@ -56,10 +59,8 @@ const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
 
 /** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
-const payFee = (id: AcademyPlanId) => {
-  const bps = ACADEMY_PLANS[id].payFeeBps;
-  return `${(bps / 100).toFixed(bps % 10 === 0 ? 1 : 2)}%`;
-};
+const payFee = (id: AcademyPlanId) =>
+  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
 
 /** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
 const payrollIncluded = (id: AcademyPlanId) => {
@@ -356,6 +357,7 @@ const PAYMENTS: PageDoc = {
       groups: [
         {
           title: "Bill the way families pay",
+          icon: "receipt",
           items: [
             { text: "Membership plans with renewals and retries" },
             { text: "Freeze and injury pause" },
@@ -367,6 +369,7 @@ const PAYMENTS: PageDoc = {
         },
         {
           title: "Collect without chasing",
+          icon: "card",
           items: [
             { text: "One invoice per family, as a PDF with VAT lines" },
             { text: "Payment links and a public invoice pay page" },
@@ -378,6 +381,7 @@ const PAYMENTS: PageDoc = {
         },
         {
           title: "Put mistakes right",
+          icon: "wallet",
           items: [
             { text: "Refunds to the card or to wallet credit" },
             { text: `A second approver over ${REFUND_LIMIT}` },
@@ -389,6 +393,7 @@ const PAYMENTS: PageDoc = {
         },
         {
           title: "Get paid, and stay in order",
+          icon: "checklist",
           items: [
             { text: "Your own Stripe account, set up in four steps" },
             { text: "Automatic payouts to your bank" },
@@ -626,6 +631,7 @@ const FINANCE: PageDoc = {
       groups: [
         {
           title: "See the month",
+          icon: "chartLine",
           items: [
             { text: "Finance overview with the Assistant brief" },
             { text: "Ledger, reconciliation and journal" },
@@ -637,6 +643,7 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Spend with control",
+          icon: "receipt",
           items: [
             { text: "Expenses and claims with receipts" },
             { text: `Approval by an owner or admin over ${APPROVAL_OVER}` },
@@ -648,6 +655,7 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Pay your people",
+          icon: "persons",
           items: [
             { text: "Monthly pay runs with approval" },
             { text: "Salary, allowances, session pay and match pay" },
@@ -659,6 +667,7 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Close and hand over",
+          icon: "file",
           items: [
             { text: "Ledger journal export" },
             { text: "Tax export" },
@@ -879,6 +888,7 @@ const COACHING: PageDoc = {
       groups: [
         {
           title: "Develop and assess",
+          icon: "target",
           items: [
             { text: "Test grids with norms for each age" },
             { text: "Personal bests kept for every test" },
@@ -893,6 +903,7 @@ const COACHING: PageDoc = {
         },
         {
           title: "Recognise and share",
+          icon: "medal",
           items: [
             { text: "One card layout for each sport" },
             { text: "Card Studio: style, picture and stats" },
@@ -985,7 +996,7 @@ const APP: PageDoc = {
           href: "/download",
           label: "Get the Academorix app for iPhone",
         },
-        { platform: "Android", store: "Google Play", status: "coming" },
+        { platform: "Android", store: "Google Play" },
       ],
       shot: shot(
         "app-hero",
@@ -1129,12 +1140,13 @@ const APP: PageDoc = {
       _key: "checklist",
       eyebrow: "Features",
       title: "Built for how you work",
-      lede: "One app for every role, in Arabic, English and Russian. The Android listing on Google Play follows the first release.",
+      lede: "One app for every role, in Arabic, English and Russian. The Android app on Google Play is in review.",
       layout: "rows",
       marker: "check",
       groups: [
         {
           title: "For families",
+          icon: "home",
           items: [
             { text: "Every child's week in one list" },
             { text: "RSVP and absence report in two taps" },
@@ -1149,6 +1161,7 @@ const APP: PageDoc = {
         },
         {
           title: "For coaches and staff",
+          icon: "stopwatch",
           items: [
             { text: "Register on the phone" },
             { text: "Medical flag while you are on duty" },
@@ -1203,7 +1216,7 @@ const APP: PageDoc = {
       anchor: "download",
       eyebrow: "Download",
       title: "Get the app on your phone",
-      lede: "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is coming.",
+      lede: "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is in review.",
       stores: [
         {
           platform: "iPhone",
@@ -1211,7 +1224,7 @@ const APP: PageDoc = {
           href: "/download",
           label: "Get the Academorix app for iPhone",
         },
-        { platform: "Android", store: "Google Play", status: "coming" },
+        { platform: "Android", store: "Google Play" },
       ],
       items: [
         { text: "Arabic and English, laid out right to left where it should be" },
@@ -1441,6 +1454,7 @@ const MESSAGING: PageDoc = {
       groups: [
         {
           title: "Keep children safe",
+          icon: "shield",
           items: [
             { text: "A guardian copied on every staff thread with a child under 18" },
             { text: "Staff cannot delete messages; families hide for themselves" },
@@ -1452,6 +1466,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Reach everyone",
+          icon: "megaphone",
           items: [
             { text: "Direct, group, team and broadcast threads" },
             { text: "Announcements to an audience with read receipts" },
@@ -1463,6 +1478,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Bring your own channels",
+          icon: "key",
           items: [
             { text: "Your own Unifonic account, free to connect" },
             { text: "Your own Twilio account, free to connect" },
@@ -1474,6 +1490,7 @@ const MESSAGING: PageDoc = {
         },
         {
           title: "Community",
+          icon: "comments",
           items: [
             { text: "Spaces, posts, polls and events" },
             { text: "Moderation queue with the reason shown" },

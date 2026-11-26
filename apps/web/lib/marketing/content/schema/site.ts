@@ -587,6 +587,11 @@ export interface LandCopy {
     module: string;
     sample: string;
     new: string;
+    /**
+     * "In review": handed to a store, waiting for its review (the Android app). Optional until the
+     * dataset is re-imported: `inReviewWord` (lib/marketing/status-words.ts) answers without it.
+     */
+    review?: string;
   };
   /** Plural names of the people a part of the platform is for ("Owners", "Front desk"). */
   roles: Record<RoleKey, string>;

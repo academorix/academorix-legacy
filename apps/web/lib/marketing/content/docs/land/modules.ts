@@ -38,14 +38,13 @@
  *   (`@academorix/domain`: `ACADEMY_PLANS`, `METERS`, `ADD_ONS`, `TRIAL_DAYS`) through
  *   `formatPrice` (two decimals); never typed. "Pro and up" is `PRO_AND_UP`.
  * - Siblings: previous / next / brief words come from pages.json (`siblings`, `brief`).
- * - Phone words: where the phone board (…PhoneP1..Pn) shortens a title, lede or body, put its words
- *   in `phoneTitle` / `phoneLede` / `phoneBody`; a figure the phone board leaves out gets
- *   `phoneHide: true`.
+ * - Phone words: phones show every word and figure desktop shows (ACA-2291), so a phone board's
+ *   shorter `phoneTitle` / `phoneLede` / `phoneBody` and `phoneHide` are not drawn; add no new ones.
  * - Look: a board drawn with 52 px titles and a head in halves (`me-` / `ms-` classes: Enrolment,
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.
  */
-import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "@academorix/domain";
+import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
@@ -385,6 +384,7 @@ const SCHEDULE: PageDoc = {
       groups: [
         {
           title: "Timetable",
+          icon: "calendar",
           items: [
             { text: "Schedule builder with series, and move or cancel by scope" },
             { text: "Live clash checks for spaces, coaches and athletes" },
@@ -395,6 +395,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Attendance",
+          icon: "checklist",
           items: [
             { text: "Registers at the desk and on the coach's phone" },
             { text: "Locked registers, with corrections kept on the record" },
@@ -405,6 +406,7 @@ const SCHEDULE: PageDoc = {
         },
         {
           title: "Spaces and matches",
+          icon: "pin",
           items: [
             { text: "Facility and resource bookings, hires and deposits" },
             { text: "Ratio rules with cover found and asked" },
@@ -706,7 +708,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "Tap to Pay and the desktop app",
-          body: "Card payments on the phone, and a desktop app that prints badges and receipts, are on the way.",
+          body: "Card payments on the phone, and a desktop app that prints badges and receipts, are included.",
           shot: shot(
             "front-desk-approvals-3",
             1320,
@@ -756,6 +758,7 @@ const FRONT_DESK: PageDoc = {
       groups: [
         {
           title: "At the door",
+          icon: "qr",
           items: [
             { text: "Desk board and desk check-in" },
             { text: "Check-in station in the browser, PIN locked, with kiosk mode" },
@@ -767,6 +770,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "At the till",
+          icon: "receipt",
           items: [
             { text: "Cashier till: open, close and Z-report" },
             { text: "Four-eyes review of the closing count" },
@@ -777,6 +781,7 @@ const FRONT_DESK: PageDoc = {
         },
         {
           title: "Decisions",
+          icon: "check",
           items: [
             { text: "Desk approvals inbox with eight request kinds" },
             { text: "Front desk books a guest: guardian, consent, session, pay" },
@@ -1319,6 +1324,7 @@ const ENROLMENT: PageDoc = {
       groups: [
         {
           title: "Leads and trials",
+          icon: "target",
           note: "From the first message to a verdict.",
           items: [
             { text: "Leads board, seven stages", plan: PRO_AND_UP },
@@ -1331,6 +1337,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Registration",
+          icon: "file",
           note: "Requests from the app and your public link.",
           items: [
             { text: "Six states, five decisions" },
@@ -1343,6 +1350,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Waitlist and offers",
+          icon: "clock",
           note: "Places that fill themselves.",
           items: [
             { text: "Queue order: siblings, returning, join day", plan: PRO_AND_UP },
@@ -1355,6 +1363,7 @@ const ENROLMENT: PageDoc = {
         },
         {
           title: "Families and people",
+          icon: "persons",
           note: "One record for each family.",
           items: [
             { text: "Guardians, households and family links" },
@@ -1439,7 +1448,7 @@ const STAFF: PageDoc = {
   seo: {
     title: "Staff and workforce",
     description:
-      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists, the duty rota and inventory follow after launch.",
+      "Every staff record, role, credential and official photo in one place. A coach whose certificate has run out is never assigned; tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
   },
   sections: [
     {
@@ -1449,7 +1458,7 @@ const STAFF: PageDoc = {
       title: "Is this coach cleared today?",
       titleMark: "cleared today",
       markStyle: "slab",
-      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists, the duty rota and inventory follow after launch.",
+      body: "An expired first aid should never reach the pool deck. Academorix keeps every staff record, role, credential and official photo in one place, and will not assign a coach whose certificate has run out. Tasks, checklists and the duty rota are in the Workforce add-on, and inventory is on every plan.",
       ctas: [DEMO, { label: "See credentials and photos", href: "#credentials-and-verification" }],
       shot: shot(
         "staff-hero",
@@ -1677,6 +1686,7 @@ const STAFF: PageDoc = {
       groups: [
         {
           title: "Records and roles",
+          icon: "persons",
           note: "Who works here and what they can do.",
           items: [
             { text: "Staff records, invitations and first run" },
@@ -1689,6 +1699,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Credentials and photos",
+          icon: "shield",
           note: "Cleared today, shown plainly.",
           items: [
             { text: "Background check, licence, first aid, safeguarding" },
@@ -1701,6 +1712,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Verification",
+          icon: "fingerprint",
           note: "Beyond a certificate in a drawer.",
           items: [
             {
@@ -1715,6 +1727,7 @@ const STAFF: PageDoc = {
         },
         {
           title: "Workforce",
+          icon: "checklist",
           note: "The working day, signed off.",
           items: [
             { text: "Workforce tasks with evidence and sign-off" },
@@ -2091,6 +2104,7 @@ const BRANCHES: PageDoc = {
       groups: [
         {
           title: "Structure",
+          icon: "branches",
           note: "How the academy is laid out",
           items: [
             { text: "Academy, areas, branches and teams as a scope tree" },
@@ -2103,6 +2117,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "Each branch",
+          icon: "pin",
           note: "Its own way of running",
           items: [
             { text: "Branch settings and venues on the map" },
@@ -2115,6 +2130,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "Look across",
+          icon: "eye",
           note: "One view of all of it",
           items: [
             { text: "Owner overview with a branch switch" },
@@ -2127,6 +2143,7 @@ const BRANCHES: PageDoc = {
         },
         {
           title: "People",
+          icon: "persons",
           note: "Who sees what",
           items: [
             { text: "Roles given for one branch only" },

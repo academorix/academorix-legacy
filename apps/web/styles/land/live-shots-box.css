@@ -925,6 +925,14 @@
   height: 14px;
   stroke-width: 2.25;
 }
+.axl.axb .pdot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--pc);
+  transform: skewX(var(--lean));
+  flex: none;
+}
 .axl.axb .stripe {
   width: 4px;
   align-self: stretch;
@@ -992,6 +1000,11 @@
   font-size: 13.5px;
   white-space: nowrap;
   flex: none;
+}
+.axl.axb .chip.on {
+  background: var(--default);
+  border-color: var(--default);
+  font-weight: 600;
 }
 .axl.axb .chip.sm {
   height: 26px;
@@ -1869,6 +1882,20 @@
   color: var(--accent-soft-foreground);
   font-weight: 600;
   box-shadow: inset 0 -2px 0 var(--mark);
+}
+.axl.axb
+  .chip:is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  border-color: var(--mark);
+  font-weight: 600;
 }
 .axl.axb
   .iconbtn:is(
@@ -2793,6 +2820,21 @@
   box-shadow: inset 0 -2px 0 var(--mark);
 }
 .axl.axb
+  :is(.chip, .lr-anchors a, .cx-mtab):is(
+    .on,
+    .is-selected,
+    [aria-selected="true"],
+    [aria-current]:not([aria-current="false"]),
+    [aria-pressed="true"],
+    [aria-checked="true"]
+  ) {
+  background-color: var(--accent-soft);
+  border-color: var(--mark);
+  color: var(--accent-soft-foreground);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--mark);
+}
+.axl.axb
   .choice:is(
     .on,
     .is-selected,
@@ -3045,8 +3087,8 @@
   height: 12px;
   stroke-width: 2.6;
 }
-.axl.axb .ev .clip,
-.axl.axb .ev > * {
+.axl.axb:where(.lvb0) .ev .clip,
+.axl.axb:where(.lvb0) .ev > * {
   min-width: 0;
 }
 .axl.axb .lm-sc > .fr-window {
@@ -3089,6 +3131,9 @@
   width: calc(100% + 4px);
 }
 @supports (animation-timeline: view()) {
+  .axl.axb:where(.lvb0) {
+    view-timeline: --fbf block;
+  }
   .axl.axb:where(.lvb0)
     .lm-sc:not(.lm-money)
     :is(.list > li, .sch-occ, .sch-mrow, .lm-row, tbody tr, .hx-r) {
@@ -5361,7 +5406,107 @@
 .axl.axb .ms-case-p .ms-fr {
   border-radius: 14px 0 0 0;
 }
-
+.axl.axb .rs-view {
+  position: relative;
+  overflow: hidden;
+  background: var(--background);
+  font-size: 14px;
+}
+.axl.axb .rs-view .topbar {
+  height: 48px;
+  padding: 0 18px;
+}
+.axl.axb .rs-view .title {
+  font-size: 24px;
+}
+.axl.axb .rs-pad {
+  padding: 18px 20px;
+}
+.axl.axb .rs-crow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 4px;
+  border-bottom: 1px solid var(--separator);
+}
+.axl.axb .rs-crow:last-child {
+  border-bottom: 0;
+}
+.axl.axb .rs-inv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+}
+.axl.axb .rs-invl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--separator);
+  font-size: 14px;
+}
+.axl.axb .rs-invl.rs-tot {
+  border-bottom: 0;
+  font-weight: 600;
+}
+.axl.axb .rs-clash {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--surface-shadow);
+}
+.axl.axb .rs-free {
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--success-soft);
+  color: var(--success-soft-foreground);
+  font-size: 14px;
+}
+.axl.axb .rs-code {
+  display: flex;
+  gap: 8px;
+}
+.axl.axb .rs-code span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font: 700 34px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.axl.axb .rs-rel {
+  color: var(--foreground);
+}
+.axl.axb .rs-code span {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  animation: axb-rs2-digit 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(700ms + var(--d, 0) * 90ms);
+}
+.axl.axb .rs-code span:nth-child(2) {
+  --d: 1;
+}
+.axl.axb .rs-code span:nth-child(3) {
+  --d: 2;
+}
+.axl.axb .rs-code span:nth-child(4) {
+  --d: 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .axl.axb .rs-code span {
+    animation: none;
+  }
+}
 @keyframes axb-c-grow {
   from {
     transform: scale(0);
@@ -5523,6 +5668,16 @@
   60% {
     opacity: 1;
     transform: scale(1.14);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes axb-rs2-digit {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
   }
   to {
     opacity: 1;

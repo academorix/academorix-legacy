@@ -9,7 +9,7 @@ import {
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "@/lib/marketing/plan-facts";
 
 import { intlTag, type Locale } from "@/lib/i18n/locale";
 

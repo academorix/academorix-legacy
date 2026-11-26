@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
 import { withGlobal } from "@academorix/db";
 import { describe, expect, it } from "vitest";
@@ -5,6 +9,21 @@ import { describe, expect, it } from "vitest";
 import { getOrm } from "./orm";
 import { PROVIDERS } from "./provider-catalogue";
 import { codeCeiling } from "./status-rule";
+import { isTestKey } from "./test-world";
+
+/** The ten sports with an `#ai-and-analysis` topic chip on their page (seeded Coming by migration 1). */
+const SPORTS = [
+  "athletics",
+  "basketball",
+  "football",
+  "gymnastics",
+  "handball",
+  "karate",
+  "padel",
+  "swimming",
+  "tennis",
+  "volleyball",
+];
 
 describe("website migrations", () => {
   it("every table is global by design (code-enforced access behind the `website` capability): no tenant, no RLS", async () => {
@@ -69,7 +88,7 @@ describe("website migrations", () => {
     });
   });
 
-  it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, Intercom is not one", async () => {
+  it("seeds: Stripe and Cloudflare are subprocessors with no location (an owner gap), Resend is ours, and there is no intercom provider", async () => {
     await withGlobal(await getOrm(), async (em) => {
       const rows = await em
         .getConnection()
@@ -79,7 +98,7 @@ describe("website migrations", () => {
       const by = Object.fromEntries(rows.map((r) => [r.key, r]));
       for (const k of ["stripe", "cloudflare", "resend"])
         expect(by[k], k).toMatchObject({ subprocessor: true, processing_location: null });
-      expect(by.intercom).toMatchObject({ subprocessor: false });
+      expect(by.intercom).toBeUndefined();
       expect(by.resend_byo).toMatchObject({ subprocessor: false });
     });
   });
@@ -88,13 +107,21 @@ describe("website migrations", () => {
     await withGlobal(await getOrm(), async (em) => {
       const c = em.getConnection();
       const providers = await c.execute<{ key: string }[]>(`SELECT key FROM website_providers`);
-      expect(providers.map((p) => p.key).sort()).toEqual(PROVIDERS.map((p) => p.key).sort());
-      const chips = await c.execute<{ key: string; status: string }[]>(
-        `SELECT key, status FROM website_status_chips`,
-      );
+      // Test-only rows (zz-test-...) of other files come and go while this runs; the seeded ones are read.
+      expect(
+        providers
+          .map((p) => p.key)
+          .filter((k) => !isTestKey(k))
+          .sort(),
+      ).toEqual(PROVIDERS.map((p) => p.key).sort());
+      const chips = (
+        await c.execute<{ key: string; status: string }[]>(
+          `SELECT key, status FROM website_status_chips`,
+        )
+      ).filter((chip) => !isTestKey(chip.key));
       expect(chips.length).toBeGreaterThan(40);
-      for (const chip of chips)
-        if (codeCeiling(chip.key) === "coming") expect(chip.status, chip.key).toBe("coming");
+      for (const chip of chips.filter((x) => codeCeiling(x.key) === "coming"))
+        expect(chip.status, chip.key).toBe("coming");
       expect(chips.find((x) => x.key === "/product/shop")).toBeTruthy();
       // Owner, 2026-11-16: the four add-ons say Live, and so does the Shop page.
       for (const key of [
@@ -107,5 +134,117 @@ describe("website migrations", () => {
         expect(chips.find((x) => x.key === key)?.status, key).toBe("live");
       expect(chips.find((x) => x.key === "/oversight")).toBeTruthy();
     });
+  });
+
+  it("migration 7: the ten sport AI and analysis topic chips are Live and have no code ceiling", async () => {
+    // Only the ten known keys, never a LIKE over every sport: another test file sharing the database may
+    // write its own sport chips at the same time.
+    const keys = SPORTS.map((s) => `/sports/${s}#ai-and-analysis`);
+    await withGlobal(await getOrm(), async (em) => {
+      const chips = await em
+        .getConnection()
+        .execute<{ key: string; kind: string; status: string }[]>(
+          // MikroORM expands an array parameter into a comma list, so one placeholder per key, not ANY(?::text[]).
+          `SELECT key, kind, status FROM website_status_chips WHERE key IN (${keys.map(() => "?").join(", ")})`,
+          keys,
+        );
+      expect(chips.map((c) => c.key).sort()).toEqual([...keys].sort());
+      for (const chip of chips) {
+        expect(chip.kind, chip.key).toBe("topic");
+        expect(chip.status, chip.key).toBe("live");
+        expect(codeCeiling(chip.key), chip.key).toBeNull();
+      }
+    });
+  });
+
+  it("migration 7 leaves a chip an operator edited alone, flips a seeded Coming one, and is idempotent", async () => {
+    const sql = readFileSync(
+      join(__dirname, "migrations", "7_sport_ai_topics_live.up.sql"),
+      "utf8",
+    );
+    // Keys unique to this test, so a parallel test file never sees them. Re-running the whole migration SQL
+    // updates every unedited Coming sport AI chip, not only these two, so the assertions below read only
+    // these two rows.
+    const suffix = randomUUID().slice(0, 8);
+    const edited = `/sports/zz-migration7-test-edited-${suffix}#ai-and-analysis`;
+    const seeded = `/sports/zz-migration7-test-seeded-${suffix}#ai-and-analysis`;
+    await withGlobal(await getOrm(), async (em) => {
+      const c = em.getConnection();
+      const status = async (key: string) =>
+        (
+          await c.execute<{ status: string }[]>(
+            `SELECT status FROM website_status_chips WHERE key = ?`,
+            [key],
+          )
+        )[0]?.status;
+      try {
+        await c.execute(
+          `INSERT INTO website_status_chips (key, label, kind, status, notes, changed_by, changed_at, reason) VALUES
+             (?, 'Edited: AI and analysis', 'topic', 'coming', '{}', gen_random_uuid(), now(), 'operator choice'),
+             (?, 'Seeded: AI and analysis', 'topic', 'coming', '{}', NULL, now(), NULL)`,
+          [edited, seeded],
+        );
+        await c.execute(sql);
+        expect(await status(edited)).toBe("coming");
+        expect(await status(seeded)).toBe("live");
+        await c.execute(sql); // idempotent
+        expect(await status(edited)).toBe("coming");
+        expect(await status(seeded)).toBe("live");
+      } finally {
+        await c.execute(`DELETE FROM website_status_chips WHERE key IN (?, ?)`, [edited, seeded]);
+      }
+    });
+  });
+
+  it("migration 6 drops the seeded intercom row, leaves one an operator edited, and is idempotent", async () => {
+    const sql = readFileSync(join(__dirname, "migrations", "6_drop_intercom.up.sql"), "utf8");
+    // The same statement, run for two keys of this test (a row under the real key would show up in the
+    // other test files that assert there is no intercom provider while they run).
+    expect(sql).toMatch(/WHERE key = 'intercom' AND changed_by IS NULL;/);
+    const suffix = randomUUID().slice(0, 8);
+    const edited = `zz-test-migration6-edited-${suffix}`;
+    const seeded = `zz-test-migration6-seeded-${suffix}`;
+    await withGlobal(await getOrm(), async (em) => {
+      const c = em.getConnection();
+      const has = async (key: string) =>
+        (
+          await c.execute<{ n: number }[]>(
+            `SELECT count(*)::int AS n FROM website_providers WHERE key = ?`,
+            [key],
+          )
+        )[0]!.n;
+      const run = (key: string) => c.execute(sql.replace("key = 'intercom'", `key = '${key}'`));
+      try {
+        await c.execute(
+          `INSERT INTO website_providers (key, show_on_site, wording, subprocessor, processing_location, purpose, changed_by, changed_at) VALUES
+             (?, true, '{}', false, 'Ireland', '{}', gen_random_uuid(), now()),
+             (?, true, '{}', false, NULL, '{}', NULL, now())`,
+          [edited, seeded],
+        );
+        await run(edited);
+        await run(seeded);
+        expect(await has(edited)).toBe(1);
+        expect(await has(seeded)).toBe(0);
+        await run(edited); // idempotent
+        await run(seeded);
+        expect(await has(edited)).toBe(1);
+        expect(await has(seeded)).toBe(0);
+      } finally {
+        await c.execute(`DELETE FROM website_providers WHERE key IN (?, ?)`, [edited, seeded]);
+      }
+    });
+  });
+
+  it("migration 7's public claim is the owner's decision, written in the migration (no history row by design)", () => {
+    const sql = readFileSync(
+      join(__dirname, "migrations", "7_sport_ai_topics_live.up.sql"),
+      "utf8",
+    );
+    expect(sql).toMatch(/Owner decision/);
+    expect(sql).toMatch(/owner's decision/);
+    expect(sql).toMatch(/AND changed_by IS NULL;/);
+    // It is the ONLY statement: it writes to no history table.
+    expect(sql).not.toMatch(/website_changes\s*\(/);
+    expect(sql.match(/\b(INSERT|UPDATE|DELETE)\b/g)).toEqual(["UPDATE"]);
   });
 });

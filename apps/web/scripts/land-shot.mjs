@@ -300,14 +300,14 @@ if (cmd === "list") {
   // --drop: parts left out of a deliberately framed panel, which closes up around them
   if (drop) await page.addStyleTag({ content: `${drop}{display:none!important}` });
   // Lifted cards and captions that overlap the frame without being part of it, and --hide.
-  const hidden = await el.evaluate((target, extra) => {
+  const hidden = await el.evaluate((frame, extra) => {
     let n = 0;
     const off = (e) => {
       e.style.setProperty("visibility", "hidden", "important");
       n++;
     };
     for (const e of document.querySelectorAll(".lk-lift, .fr-cap"))
-      if (!target.contains(e) && !e.contains(target)) off(e);
+      if (!frame.contains(e) && !e.contains(frame)) off(e);
     if (extra) for (const e of document.querySelectorAll(extra)) off(e);
     return n;
   }, hide || null);
@@ -324,6 +324,13 @@ if (cmd === "list") {
       document.body.style.setProperty("visibility", "hidden", "important");
       frame.style.setProperty("visibility", "visible", "important");
     });
+  // The picture is the screen at rest: entrance animations that run once (a pickup code's digits
+  // arriving one by one) are finished first, so the fallback never shows them half drawn; loops
+  // are left as they are.
+  await page.evaluate(() => {
+    for (const a of document.getAnimations())
+      if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish();
+  });
   const png = await el.screenshot({ type: "png" });
   const out = join(WEB, "public", "shots", `${target}.webp`);
   mkdirSync(dirname(out), { recursive: true });

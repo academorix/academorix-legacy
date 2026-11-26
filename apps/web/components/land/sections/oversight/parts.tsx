@@ -1,9 +1,10 @@
 /**
- * Small parts the Oversight page's sections share: the dark section with its hairline column
- * guides (`OvsSec`), the label over a title (`OvsLabelLine`), the page's icons, a boxed statement
- * and a panel of screens (`OvsPanel`: the board's pale panel with one or two windows cut by its
- * edges, drawn live by the kit's `Shot`). The page is one of the two dark pages (owner, 15 Nov):
- * every section carries the dark tokens whatever the visitor's theme. Styles:
+ * Small parts the Oversight page's sections share: the section (`OvsSec`), the label over a title
+ * (`OvsLabelLine`), the page's icons, a boxed statement and a panel of screens (`OvsPanel`: the
+ * board's pale panel with one or two windows cut by its edges, drawn live by the kit's `Shot`).
+ * The page follows the visitor's theme (Light / Dark / System, ACA-2328; it was one of the "two
+ * dark pages" of the 15 Nov rule): no section forces a tone, except the one inverse stage ("Know",
+ * `OvsCards` shape `stage`: Night on a light page, Paper on a dark page, PAGE-TYPES 18). Styles:
  * styles/land/oversight.css (`ov-*`).
  */
 import { Bell, House, Layers, ListCheck, Lock, Persons, Shield } from "@gravity-ui/icons";
@@ -35,7 +36,7 @@ export function OvsIcon({ name, className }: { name: OvsIconKey; className?: str
 /** The in-page id of a section: its `anchor`, else its key. */
 export const anchorOf = (s: { anchor?: string; _key: string }) => s.anchor ?? s._key;
 
-/** One section of the page: always dark, with the column guides and a hairline above it. */
+/** One section of the page, in the visitor's theme. */
 export function OvsSec({
   id,
   labelledBy,
@@ -51,7 +52,7 @@ export function OvsSec({
   children: ReactNode;
 }) {
   return (
-    <section aria-labelledby={labelledBy} className={cn("dark ld-band ov-sec", className)} id={id}>
+    <section aria-labelledby={labelledBy} className={cn("ld-band ov-sec", className)} id={id}>
       <div className={cn("ov-in ld-wrap", wrapClassName)}>{children}</div>
     </section>
   );

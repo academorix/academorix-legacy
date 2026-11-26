@@ -18,10 +18,10 @@ import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_CURRENCY,
   ADD_ONS,
-  DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
   TRIAL_DAYS,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
+import { DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR } from "@academorix/domain";
 
 import {
   INTEGRATION_DIRECTORY,
@@ -36,6 +36,7 @@ import {
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
 import { formatPrice } from "../../../prices/money";
+import { formatFeeBps } from "../../../prices/percent";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -139,7 +140,6 @@ const BLURB: Record<string, string> = {
   meta: "Facebook and Instagram: audiences, lead forms and results from your console.",
   tiktok: "Reach families on TikTok from the same ads app.",
   "uae-pass": "Let adults sign in with their UAE PASS.",
-  intercom: "Answer families' questions from your academy's own Intercom inbox.",
   zendesk: "Turn families' questions into tickets in your academy's own Zendesk.",
   freshdesk: "Turn families' questions into tickets in your academy's own Freshdesk.",
   "tawk-to": "Answer website visitors in your academy's own Tawk.to chat.",
@@ -232,7 +232,7 @@ const directory: PageDoc = {
         { label: "Accounting", providers: ["quickbooks", "xero", "odoo"] },
         { label: "Calendar", providers: ["google-calendar"] },
         { label: "Ads and social", providers: ["meta", "tiktok"] },
-        { label: "Support desks", providers: ["intercom", "zendesk", "freshdesk", "tawk-to"] },
+        { label: "Support desks", providers: ["zendesk", "freshdesk", "tawk-to"] },
         { label: "Automation", providers: ["zapier"] },
       ],
       liveKey: "Live today: {count}",
@@ -462,6 +462,15 @@ const costs = (name: string) => ({
   a: `No. Connecting is free on every plan. ${name} bills you for its own service.`,
 });
 
+/**
+ * A provider that is not built yet: when it can be used (the status fact and the Connectors note,
+ * as a question), so a coming provider's page still answers what a reader asks first.
+ */
+const whenShips = (name: string) => ({
+  q: "When can I use it?",
+  a: `When ${name} ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.`,
+});
+
 /** "QuickBooks'", "Xero's". */
 const possessive = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
 
@@ -653,11 +662,8 @@ function accounting(e: IntegrationEntry): DetailWords {
 /** An amount of the sample screens, from integer minor units. */
 const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
-/** The plan's card fee from the price book, in the Pay tour's shape ("1.0%", "0.75%"). */
-const payFee = (id: AcademyPlanId) => {
-  const bps = ACADEMY_PLANS[id].payFeeBps;
-  return `${(bps / 100).toFixed(bps % 10 === 0 ? 1 : 2)}%`;
-};
+const payFee = (id: AcademyPlanId) =>
+  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
 
 /**
  * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,
@@ -853,6 +859,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         never: [
           "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection",
         ],
+        faq: [whenShips(e.name)],
       };
     case "tiktok":
       return {
@@ -862,6 +869,7 @@ function detailWords(e: IntegrationEntry): DetailWords {
         never: [
           "Children's details, medical notes, safeguarding cases and messages are never sent to an advertising connection",
         ],
+        faq: [whenShips(e.name)],
       };
     case "uae-pass":
       return {
@@ -870,7 +878,6 @@ function detailWords(e: IntegrationEntry): DetailWords {
         lead: "Let adults sign in with their UAE PASS. A verified identity fills empty name fields in English and Arabic.",
         never: ["The Emirates ID number is never kept"],
       };
-    case "intercom":
     case "zendesk":
     case "freshdesk":
     case "tawk-to":
@@ -878,6 +885,10 @@ function detailWords(e: IntegrationEntry): DetailWords {
         title: `Answer families from your own ${e.name}`,
         mark: `your own ${e.name}`,
         lead: blurb(e),
+        faq: [
+          { q: "Does it cost anything?", a: "No. Connecting will be free on every plan." },
+          whenShips(e.name),
+        ],
       };
     case "zapier":
       return {
@@ -999,6 +1010,9 @@ function detailDoc(e: IntegrationEntry): PageDoc {
           { label: "Category", value: cat.name },
           { label: "Plans", value: plans },
           { label: "Status", value: status },
+          // The languages the connection's screens show in: the console's own (the product ships
+          // in all three from day one), never a claim about the provider's dashboard.
+          { label: "Languages", value: "English, Arabic and Russian" },
           ...(w.facts ?? []),
         ],
         primary: { label: TRIAL, href: START_TRIAL_HREF },

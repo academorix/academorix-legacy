@@ -10,8 +10,8 @@
  *
  * - `runHero`  the template's `moduleHero` with what these boards add: the product's "by
  *              Academorix" lockup in place of the label (`lockup`, Pay), and under the actions a row
- *              of chips naming what the page covers (`chips`), or the store tiles (`stores`), and the
- *              shorter lead the phone board uses (`phoneBody`).
+ *              of chips naming what the page covers (`chips`), or the store tiles (`stores`). The
+ *              shorter lead a phone board drew (`phoneBody`) is not drawn (ACA-2291).
  * - `runSplit` the template's `moduleSplit` with a chip under the label (`status`), a titled
  *              problem box (`quoteTitle`), a fine note with its own chip under the points
  *              (`note`, `noteStatus`) and, in place of a screen, a tray of rules drawn as live rows
@@ -56,7 +56,7 @@ export interface RunHeroSection extends Omit<ModuleHeroSection, "_type"> {
   chips?: string[];
   /** Store tiles under the actions. */
   stores?: RunStore[];
-  /** The shorter lead the phone board uses (below 768 px). */
+  /** The shorter lead a phone board drew; not drawn: phones show the whole lead (ACA-2291). */
   phoneBody?: string;
 }
 

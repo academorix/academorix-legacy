@@ -256,7 +256,26 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
   assert.equal(P.maskPrivatePath(`/c/${TOKEN}`), "/c/:token");
   assert.equal(P.maskPrivatePath(`/ar/c/${TOKEN}`), "/ar/c/:token");
   assert.equal(P.maskPrivatePath("/check/ELT-2026-0481"), "/check/:number");
-  assert.equal(P.maskPrivatePath("/zh-hans/check/ELT-2026-0481?x=1"), "/zh-hans/check/:number?x=1");
+  assert.equal(P.maskPrivatePath("/zh-hans/check/ELT-2026-0481?x=1"), "/zh-hans/check/:number");
+  // The pay link token, the join token, the share token and the signing id are credentials too.
+  assert.equal(P.maskPrivatePath(`/pay/${TOKEN}`), "/pay/:token");
+  assert.equal(P.maskPrivatePath(`/ar/pay/${TOKEN}?redirect_status=succeeded#x`), "/ar/pay/:token");
+  assert.equal(P.maskPrivatePath(`/pay/${TOKEN}/`), "/pay/:token/");
+  assert.equal(P.maskPrivatePath("/join/abc"), "/join/:token");
+  assert.equal(P.maskPrivatePath("/zh-hans/join/abc?email=a%40b.c"), "/zh-hans/join/:token");
+  assert.equal(P.maskPrivatePath("/join/abc#frag"), "/join/:token");
+  assert.equal(P.maskPrivatePath("/s/abc123"), "/s/:token");
+  assert.equal(P.maskPrivatePath("/fr/s/abc123/"), "/fr/s/:token/");
+  assert.equal(P.maskPrivatePath("/documents/sign/doc_123"), "/documents/sign/:id");
+  assert.equal(P.maskPrivatePath("/ar/documents/sign/doc_123?x=1#y"), "/ar/documents/sign/:id");
+  assert.equal(P.maskPrivatePath("/Pay/abc"), "/pay/:token");
+  assert.equal(P.maskPrivatePath("/auth/magic?token=abcdefgh12"), "/auth/magic");
+  assert.equal(P.maskPrivatePath("/ar/auth/magic?token=abcdefgh12#x"), "/ar/auth/magic");
+  assert.equal(P.maskPrivatePath("/pay"), "/pay");
+  assert.equal(P.maskPrivatePath("/payroll/abc"), "/payroll/abc");
+  assert.equal(P.maskPrivatePath("/joined/abc"), "/joined/abc");
+  assert.equal(P.maskPrivatePath("/documents/sign"), "/documents/sign");
+  assert.equal(P.maskPrivatePath("/pricing?plan=a"), "/pricing?plan=a");
   assert.equal(P.maskPrivatePath("/check"), "/check");
   assert.equal(P.maskPrivatePath("/pricing"), "/pricing");
   assert.equal(P.maskPrivatePath("/checkout/abc"), "/checkout/abc");
@@ -265,6 +284,117 @@ test("maskPrivatePath: the number and the token never reach analytics or an erro
     "https://academorix.com/c/:token",
   );
   assert.equal(P.maskPrivateUrl("/check/ELT-1234"), "/check/:number");
+  assert.equal(
+    P.maskPrivateUrl(`https://academorix.com/pay/${TOKEN}?redirect_status=succeeded`),
+    "https://academorix.com/pay/:token",
+  );
+  assert.equal(
+    P.maskPrivateUrl("https://academorix.com/en/join/abc#x"),
+    "https://academorix.com/en/join/:token",
+  );
+  assert.equal(P.maskPrivateUrl("/documents/sign/doc_1"), "/documents/sign/:id");
+});
+
+test("isPrivatePath: every private form, with a language prefix, query, hash and trailing slash", () => {
+  const T = "Xk3_aB9-LmN0pQ";
+  for (const route of ["c", "check", "pay", "join", "s", "documents/sign"]) {
+    for (const prefix of ["", "/ar", "/fr", "/zh-hans", "/pt-br"]) {
+      for (const tail of ["", "/", "?x=1", "#h", "/?x=1#h", "?redirect_status=succeeded#x"]) {
+        const path = `${prefix}/${route}/${T}${tail}`;
+        assert.equal(P.isPrivatePath(path), true, path);
+      }
+    }
+  }
+  for (const p of [
+    "/auth/magic",
+    "/auth/magic/",
+    "/auth/magic?token=abcdefgh12",
+    "/ar/auth/magic#x",
+  ])
+    assert.equal(P.isPrivatePath(p), true, p);
+  assert.equal(P.isPrivatePath("/Pay/abc"), true);
+  for (const p of [
+    "",
+    "/",
+    "/ar",
+    "/pricing",
+    "/pricing?plan=a",
+    "/check",
+    "/check/",
+    "/ar/check",
+    "/pay",
+    "/join",
+    "/s",
+    "/c",
+    "/documents/sign",
+    "/payroll/abc",
+    "/joined/abc",
+    "/checkout/abc",
+    "/auth/magical",
+    "/auth/sign-in",
+    "/legal/privacy",
+  ])
+    assert.equal(P.isPrivatePath(p), false, p);
+  // One source of truth: a path is private exactly when masking changes it or it is the magic link.
+  for (const p of ["/pay/abc", "/ar/s/abc", "/check/1", "/pricing", "/check", "/documents/sign/x"])
+    assert.equal(P.isPrivatePath(p), P.maskPrivatePath(p) !== p, p);
+});
+
+test("isPrivatePath and maskPrivatePath: the way a path is written does not make a private page public", () => {
+  const T = "Xk3_aB9-LmN0pQ";
+  const cases = [
+    // repeated slashes
+    [`//pay/${T}`, "/pay/:token"],
+    [`///ar//pay///${T}`, "/ar/pay/:token"],
+    [`/pay//${T}`, "/pay/:token"],
+    // percent-encoded letters, in the route and in the language prefix
+    [`/%70ay/${T}`, "/pay/:token"],
+    [`/%50AY/${T}`, "/pay/:token"],
+    [`/%61r/%6Aoin/${T}`, "/ar/join/:token"],
+    [`/documents/%73ign/${T}`, "/documents/sign/:id"],
+    // an encoded slash inside a segment
+    [`/pay%2F${T}`, "/pay/:token"],
+    [`%2Fpay%2F${T}`, "/pay/:token"],
+    [`/documents%2Fsign%2Fdoc_1`, "/documents/sign/:id"],
+    // case: Next paths are case-sensitive, a case-insensitive match is the safe side
+    [`/PAY/${T}`, "/pay/:token"],
+    [`/Documents/Sign/doc_1`, "/documents/sign/:id"],
+    // trailing slash, query, hash
+    [`/pay/${T}/`, "/pay/:token/"],
+    [`//pay/${T}/?redirect_status=succeeded#x`, "/pay/:token/"],
+    // dot segments, plain and encoded
+    [`/./pay/${T}`, "/pay/:token"],
+    [`/a/../pay/${T}`, "/pay/:token"],
+    [`/pay/./${T}`, "/pay/:token"],
+    [`/x/%2e%2e/pay/${T}`, "/pay/:token"],
+    [`/ar/./s/${T}`, "/ar/s/:token"],
+    // a malformed escape keeps the raw segment, and the rest is still tested
+    [`/pay/%E0%A4%A`, "/pay/:token"],
+    [`/%zz/../pay/${T}`, "/pay/:token"],
+  ];
+  for (const [path, masked] of cases) {
+    assert.equal(P.isPrivatePath(path), true, path);
+    assert.equal(P.maskPrivatePath(path), masked, path);
+    assert.equal(P.maskPrivatePath(path).includes(T), false, path);
+  }
+  assert.equal(P.isPrivatePath("//auth//magic?token=abcdefgh12"), true);
+  assert.equal(P.maskPrivatePath("//%61uth/magic?token=abcdefgh12"), "/auth/magic");
+  assert.equal(P.isPrivatePath("/./auth/magic/"), true);
+  // Public paths stay public and come back unchanged, however they are written.
+  for (const p of [
+    "//pricing",
+    "/%70ricing",
+    "/pay/../pricing",
+    "/a/../pay",
+    "/%zz",
+    "/pay%2F",
+    "//check",
+    "/payroll//abc",
+    "/%70ayroll/abc",
+  ]) {
+    assert.equal(P.isPrivatePath(p), false, p);
+    assert.equal(P.maskPrivatePath(p), p, p);
+  }
 });
 
 test("formatDay and formatMoment: Latin digits, the page's language, day first in English", () => {
@@ -304,4 +434,29 @@ test("the routes: noindex, no Referer, never prerendered, generic metadata, a ma
   assert.match(config, /"\/check\/:number", "\/c\/:token"/);
   const analytics = readFileSync(join(WEB, "lib", "analytics.tsx"), "utf8");
   assert.match(analytics, /maskPrivatePath/);
+});
+
+test("the check form: the button is pending while the answer loads, and the states keep a way to try again", () => {
+  const form = readFileSync(
+    join(WEB, "components", "land", "sections", "flows", "certificate-form.tsx"),
+    "utf8",
+  );
+  // One press, one check: pending while navigating, a second submit is ignored.
+  assert.match(form, /useTransition\(\)/);
+  assert.match(form, /isPending=\{checking\}/);
+  assert.match(form, /if \(blocked \|\| checking \|\| inFlight\.current\) return;/);
+  // A ref set synchronously in `submit` closes the gap before the transition state renders.
+  assert.match(form, /inFlight\.current = true;\s*startChecking/);
+  assert.match(form, /if \(!checking\) inFlight\.current = false;/);
+  // Too many tries disables the field and the button until the countdown ends.
+  assert.match(form, /isDisabled=\{blocked\}/);
+  // Not found, too many tries and "not available" all draw the form again (retry) under one h1.
+  const view = readFileSync(
+    join(WEB, "components", "land", "sections", "flows", "certificate-check.tsx"),
+    "utf8",
+  );
+  for (const kind of ["limited", "unavailable"])
+    assert.match(view, new RegExp(`view\\.kind === "${kind}"`));
+  assert.equal((view.match(/<CertificateForm/g) ?? []).length >= 5, true);
+  assert.equal((view.match(/<Title as="h1"/g) ?? []).length, 1);
 });

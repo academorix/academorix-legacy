@@ -58,9 +58,6 @@ export function CasesRow({
     el.scrollBy({ left: dir * step * (rtl ? -1 : 1), behavior: reduce ? "auto" : "smooth" });
   };
 
-  const navBtn =
-    "size-10 min-w-10 rounded-full shadow-[inset_0_0_0_1px_var(--border)] active:scale-[0.97] motion-reduce:active:scale-100";
-
   return (
     <>
       <div className="en-cases-h">
@@ -70,7 +67,6 @@ export function CasesRow({
             <Button
               isIconOnly
               aria-label={previous}
-              className={navBtn}
               isDisabled={edge.start}
               variant="ghost"
               onPress={() => move(-1)}
@@ -83,7 +79,6 @@ export function CasesRow({
             <Button
               isIconOnly
               aria-label={next}
-              className={navBtn}
               isDisabled={edge.end}
               variant="ghost"
               onPress={() => move(1)}

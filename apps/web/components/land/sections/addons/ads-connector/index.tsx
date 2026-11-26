@@ -1,14 +1,14 @@
 /**
  * Ads connector (`/pricing/add-ons/ads-connector`, boards LandAddOnAdsConnectorP1 / P2 and the three
- * phone parts). A Coming add-on: nothing is connected, and the page says so. Its own parts:
+ * phone parts). Live on day one. Its own parts:
  *
  *   AdsHero      paper stage. The headline beside the price capsule, then one wide flow: four Trial
  *                booked events travel their lanes. The two lanes of an adult who said yes (a
  *                guardian, an adult athlete) light their line, the consent gate door opens for each
  *                as the token arrives, "Hashed here" appears, the token carries on and the Meta and
  *                Google boxes (both Planned) pop in. The two lanes without a yes stop at the closed
- *                lock, fade to a ghost and "Not sent" appears. Plays once when it comes into view,
- *                no loop, no numbers.
+ *                lock, fade to a ghost and "Not sent" appears. Loops while on screen (`LoopStage`:
+ *                pauses on hover, focus, a hidden tab; restarts on return), no numbers.
  *   AdsLeaves    a Night stage: what is sent, what is never sent, lead forms.
  *   AdsConsent   the lime stage (ink type): the wording an adult reads before saying yes.
  *
@@ -35,6 +35,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
 import { ToneChip } from "../tone";
@@ -45,11 +46,12 @@ type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
 export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
   const f = s.flow;
-  let yes = -1;
+  // the index among the adult-said-yes lanes, for each lane
+  const yesAt = f.lanes.map((_, n) => f.lanes.slice(0, n + 1).filter((x) => x.yes).length - 1);
   return (
     <AddOnHeroShell className="ao-ad-hero" section={s} site={site}>
       <div className="ld-wrap">
-        <div aria-label={s.alt} className="ao-ad-flow" role="img">
+        <LoopStage aria-label={s.alt} className="ao-ad-flow" every={7000} role="img">
           <div aria-hidden="true" className="contents">
             <span className="ao-ad-gatelab">
               <Lock />
@@ -58,8 +60,7 @@ export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
             <div className="ao-ad-lanes">
               <i className="ao-ad-pillar" />
               {f.lanes.map((l, i) => {
-                if (l.yes) yes += 1;
-                const target = l.yes ? f.targets[yes] : undefined;
+                const target = l.yes ? f.targets[yesAt[i]] : undefined;
                 return (
                   <div
                     className={cn("ao-ad-lane", l.yes ? "yes" : "no")}
@@ -113,7 +114,7 @@ export function AdsHero({ section: s, site }: SectionProps<AoAdsHeroSection>) {
             </div>
             <p className="ao-ad-foot">{f.foot}</p>
           </div>
-        </div>
+        </LoopStage>
       </div>
     </AddOnHeroShell>
   );

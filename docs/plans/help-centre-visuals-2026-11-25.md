@@ -1,18 +1,18 @@
 # Help centre visuals: what is planned, what exists, the first piece (ACA-2351)
 
-Source: the owner's and Qossai's request (`/work/state/specs/ui/ACA-2351.md`). Design in the artifacts first (ACA-2324): the planned screens below are listed here and go into the artifacts before any further build.
+Source: the owner's and Qossai's request (`/work/state/specs/ui/ACA-2351.md`). Design in the artifacts first (ACA-2324): drawn in `/work/state/squads/ui-landing-all-designs/help-visuals.html`, then built (26 Nov 2026).
 
 ## Planned screens and components
 
 | Planned | State |
 | --- | --- |
 | Home: hero, nine section cards | live (`apps/docs/content/docs/index.mdx`) |
-| Home: a visual on every section card | this piece (`GuideFrame`, placeholder drawings) |
-| Home: popular guides, new guides | planned; needs the guide list and a source of "popular" (no analytics are kept, so an editor's list) |
-| Home: a short tour video | planned; one video placeholder on the Getting started card now |
-| Section pages: a card grid with a visual per guide | planned |
-| Article: a lead visual, step-by-step screenshots, short clips | planned; screenshots use the sample academy only |
-| Search results with a thumbnail | planned |
+| Home: a visual on every section card | built (`GuideFrame`, placeholder drawings) |
+| Home: popular guides, new guides | built: editor's lists in `apps/docs/lib/guides.ts` (`POPULAR`, `NEW`, 60 days) |
+| Home: a short tour video | built as a placeholder beside the hero (`TOUR`); real clip waits for the owner's hosting choice |
+| Section pages: a card grid with a visual per guide | built (`/<lang>/<section>`, linked from the home card, the menu and the breadcrumb) |
+| Article: a lead visual, step-by-step screenshots, short clips | built as placeholders (lead frame or clip; every numbered list drawn as steps with a frame); captures use the sample academy only |
+| Search results with a thumbnail | built (search dialog and `/search`) |
 
 ## Standard for visuals
 

@@ -53,8 +53,10 @@ import type { Locale } from "@/lib/i18n/locale";
 import { formatPrice } from "@/lib/marketing/prices/money";
 import type {
   PlatformAmount,
+  PlatformCard,
   PlatformChip,
   PlatformIcon,
+  PlatformLine,
   PlatformMoment,
   PlatformPill,
   PlatformShopItem,
@@ -62,8 +64,9 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Status } from "../../kit/base";
-import { Roll } from "../../kit/motion";
+import { Roll, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
+import { SmartLink } from "../../util/smart-link";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -372,4 +375,65 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         </span>
       );
   }
+}
+
+/**
+ * The end of a drawn line (`PlatformLine`): an amount through the money formatter, or a chip, with a
+ * lock before it when the value is closed to the viewer (the words say so too: colour and the lock
+ * are never the only signal).
+ */
+export function LineEnd({ line }: { line: PlatformLine }) {
+  if (line.amount) return <b className="pf-amt">{formatAmount(line.amount)}</b>;
+  if (!line.end) return null;
+  if (line.lock) {
+    return (
+      <span className="ld-st pf-lock">
+        <Lock aria-hidden="true" />
+        {line.end.text}
+      </span>
+    );
+  }
+  return <Pill pill={line.end} />;
+}
+
+/** Drawn lines: the words on the reading-start side, the value on the end side. */
+export function Lines({
+  lines,
+  className,
+}: {
+  lines: readonly PlatformLine[];
+  className?: string;
+}) {
+  return (
+    <span className={cn("pf-lines", className)}>
+      {lines.map((l) => (
+        <span key={l._key ?? l.label} className="pf-line">
+          <span className="min-w-0">{l.label}</span>
+          <LineEnd line={l} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A band's other capabilities under its picture: a row of compact linked cards (4 / 2 / 1 columns),
+ * the title with its chip, then the line. They rise 60 ms apart once in view.
+ */
+export function CardRow({ cards }: { cards: readonly PlatformCard[] }) {
+  return (
+    <ul className="pf-row4" {...motion("stagger")}>
+      {cards.map((c) => (
+        <li key={c._key ?? c.title}>
+          <SmartLink className="ld-feat pf-r4" href={c.href} icon={false}>
+            <span className="pf-r4-h">
+              <h3 className="pf-t">{c.title}</h3>
+              {c.chip ? <Chip chip={c.chip} /> : null}
+            </span>
+            <span className="pf-p">{c.body}</span>
+          </SmartLink>
+        </li>
+      ))}
+    </ul>
+  );
 }

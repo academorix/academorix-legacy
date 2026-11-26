@@ -36,6 +36,12 @@ here) replaces «Как в системе» so three choices fit the sidebar; na
 | Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
 | Getting started: Getting started as an academy owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
 | Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
+| Getting started: Working the front desk | `getting-started/front-desk.mdx` | translated (2026-11-25, ui-sites-help; native review owed) | translated (2026-11-25, ui-sites-help; native review owed) |
+| Getting started: Working in finance | `getting-started/finance.mdx` | translated (2026-11-25, ui-sites-help; native review owed) | translated (2026-11-25, ui-sites-help; native review owed) |
+| Getting started: Working as medical staff | `getting-started/medical.mdx` | translated (2026-11-25, ui-sites-help; native review owed) | translated (2026-11-25, ui-sites-help; native review owed) |
+| Getting started: Working as a coach | `getting-started/coach.mdx` | translated (2026-11-25, ui-sites-help; native review owed) | translated (2026-11-25, ui-sites-help; native review owed) |
+| Getting started: Using the app as a parent | `getting-started/parent.mdx` | translated (2026-11-25, ui-sites-help; native review owed) | translated (2026-11-25, ui-sites-help; native review owed) |
+| Getting started: Using the app as an athlete | `getting-started/athlete.mdx` | translated (2026-11-25, ui-sites-help; native review owed) | translated (2026-11-25, ui-sites-help; native review owed) |
 | Getting started: Roles and what each can do | `getting-started/roles.mdx` | needs native translation | needs native translation |
 | Getting started: Signing in and two-step verification | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
 | Academy setup: Organisations, branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |

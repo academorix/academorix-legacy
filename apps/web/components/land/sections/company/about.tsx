@@ -9,8 +9,8 @@
  *
  * Server components; every word is content.
  */
-import type { IconKey } from "@/lib/marketing/content";
 import type {
+  IconKey,
   AboutCompanySection,
   AboutStorySection,
   AboutTeamSection,
@@ -20,43 +20,57 @@ import { Bars, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { CompanyPicto, Details, Flag, MailLink } from "./parts";
 
-/** The four jobs drawn on the story's tile: the squad, the schedule, safety, payments. */
-const STORY_ICONS: readonly IconKey[] = ["persons", "calendar", "shield", "card"];
+/**
+ * The six seats of the About story drawn on the story's tile (ACA-2336), in chapter order:
+ * families, coaches, owners, the front desk and finance, athletes, safeguarding leads.
+ */
+const STORY_ICONS: readonly IconKey[] = [
+  "persons",
+  "checklist",
+  "branches",
+  "card",
+  "medal",
+  "shield",
+];
 
 export function AboutStory({ section }: SectionProps<AboutStorySection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="ld-sec" id={id}>
-      <div className="ld-wrap ld-frow items-stretch!">
-        <div className="ld-ftext justify-center">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <Title id={`${id}-heading`} mark={section.titleMark}>
-            {section.title}
-          </Title>
-          {section.paragraphs.map((p) => (
-            <p key={p} className="ld-body">
-              {p}
-            </p>
-          ))}
-        </div>
-        {section.quote ? (
-          <figure className="ld-co-pull dark">
-            <Bars className="abs end-6 top-8 max-[639px]:hidden sm:end-10 sm:top-12" size="lg" />
-            <span aria-hidden="true" className="flex flex-wrap gap-3">
-              {STORY_ICONS.map((i) => (
-                <Picto key={i} icon={i} size="lg" />
-              ))}
-            </span>
-            <blockquote className="m-0">
-              <q>{section.quote}</q>
-            </blockquote>
-            {section.caption ? (
-              <figcaption className="ld-small text-muted">{section.caption}</figcaption>
-            ) : null}
-          </figure>
-        ) : null}
+    <Section
+      bare
+      head={false}
+      id={id}
+      labelledBy={`${id}-heading`}
+      wrapClassName="ld-frow items-stretch!"
+    >
+      <div className="ld-ftext justify-center">
+        {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+        <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
+          {section.title}
+        </Title>
+        {section.paragraphs.map((p) => (
+          <p key={p} className="ld-body">
+            {p}
+          </p>
+        ))}
       </div>
-    </section>
+      {section.quote ? (
+        <figure className="ld-co-pull dark">
+          <Bars className="abs end-6 top-8 max-[639px]:hidden sm:end-10 sm:top-12" size="lg" />
+          <span aria-hidden="true" className="flex flex-wrap gap-3">
+            {STORY_ICONS.map((i) => (
+              <Picto key={i} icon={i} size="lg" />
+            ))}
+          </span>
+          <blockquote className="m-0">
+            <q>{section.quote}</q>
+          </blockquote>
+          {section.caption ? (
+            <figcaption className="ld-small text-muted">{section.caption}</figcaption>
+          ) : null}
+        </figure>
+      ) : null}
+    </Section>
   );
 }
 

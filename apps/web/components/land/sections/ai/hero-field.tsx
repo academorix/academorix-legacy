@@ -8,18 +8,18 @@
  * mark at its corner.
  *
  * The photo itself is a normal `next/image` (the first is the largest paint); this canvas only
- * paints on top. Each slide plays once (about 1.6 s) and then rests: nothing loops. Reduced motion:
- * the final picture, drawn once. Decorative (`aria-hidden`).
+ * paints on top. Each slide plays once (about 1.6 s) and then rests: nothing loops. When it plays
+ * follows the landing's one in-view rule (`useDemoInView` in the carousel, ACA-2385): never before
+ * the hero is first in view (`round` 0 draws nothing), again on each return (a new round), and a
+ * scan cut short by the hero leaving or the tab hiding (`live` false) jumps to its settled frame.
+ * Reduced motion: the final picture, drawn once. Decorative (`aria-hidden`).
  */
 import { useEffect, useRef } from "react";
 
 import { readPalette, type Palette } from "./field";
+import { FORM_MS, SCAN_MS, SETTLE_MS, START } from "./motion";
 
 const LEAN = Math.tan((12 * Math.PI) / 180);
-/** One sweep of the scan across the photo. */
-const SCAN_MS = 1300;
-/** A bar's own arrival once the scan has passed it. */
-const FORM_MS = 520;
 
 /** Where the athlete stands in the photo, as fractions of the photo. */
 export interface SubjectBox {
@@ -157,28 +157,47 @@ export function HeroField({
   index,
   focus,
   subject,
+  round,
+  live,
+  reduced,
+  onPlay,
 }: {
   index: number;
   focus: string;
   subject?: SubjectBox;
+  /** The carousel's in-view round: 0 before it was first in view, +1 on each return. */
+  round: number;
+  /** In view, tab shown and motion allowed: a scan may run. */
+  live: boolean;
+  /** Reduced motion: draw the settled picture, never a scan. */
+  reduced: boolean;
+  /** A scan started (the first visible change, for the motion check). */
+  onPlay?: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const run = useRef<Run | null>(null);
+  const stop = useRef<(() => void) | null>(null);
+  const still = useRef(reduced);
+  const played = useRef(onPlay);
+  const liveNow = useRef(live);
+  useEffect(() => {
+    still.current = reduced;
+    played.current = onPlay;
+    liveNow.current = live;
+  });
 
-  // Canvas, theme, size and visibility, once.
+  // Canvas, theme and size, once.
   useEffect(() => {
     const cv = canvas.current;
     const host = cv?.parentElement;
     if (!cv || !host) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let scene: Scene = { bars: [], frame: null };
     let raf = 0;
     let started = 0;
     let animate = false;
-    let visible = true;
     let palette: Palette = readPalette(host);
     let last: { img: HTMLImageElement; focus: string; subject?: SubjectBox } | null = null;
-    const total = SCAN_MS + FORM_MS + 420;
+    const total = SCAN_MS + FORM_MS + SETTLE_MS;
 
     const bar = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => {
       const k = (h / 2) * LEAN;
@@ -249,7 +268,7 @@ export function HeroField({
       // The tracking frame locks onto the athlete as the scan passes them.
       const f = scene.frame;
       if (f) {
-        const p = Math.min(1, Math.max(0, (t - f.u * SCAN_MS) / 420));
+        const p = Math.min(1, Math.max(0, (t - f.u * SCAN_MS) / SETTLE_MS));
         if (p > 0) {
           const e = 1 - Math.pow(1 - p, 3);
           const grow = (1 - e) * 18;
@@ -293,7 +312,7 @@ export function HeroField({
     const loop = (now: number) => {
       raf = 0;
       draw(now);
-      if (animate && visible && now - started < total) raf = requestAnimationFrame(loop);
+      if (animate && now - started < total) raf = requestAnimationFrame(loop);
       else animate = false;
     };
     const form: Run = (img, f, subj, play) => {
@@ -303,12 +322,23 @@ export function HeroField({
       cv.height = Math.round(host.clientHeight * dpr);
       scene = build(host, img, f, subj, document.documentElement.classList.contains("dark"));
       started = performance.now();
-      animate = play && !still;
+      animate = play && !still.current;
       cv.dataset.ready = "";
       if (!animate) draw(started);
-      else if (!raf) raf = requestAnimationFrame(loop);
+      else {
+        played.current?.();
+        if (!raf) raf = requestAnimationFrame(loop);
+      }
     };
     run.current = form;
+    // The hero left the view or the tab hid mid-scan: show the settled frame at once.
+    stop.current = () => {
+      if (!raf) return;
+      cancelAnimationFrame(raf);
+      raf = 0;
+      animate = false;
+      draw(performance.now());
+    };
 
     let width = host.clientWidth;
     const ro = new ResizeObserver(() => {
@@ -317,16 +347,6 @@ export function HeroField({
       if (last) form(last.img, last.focus, last.subject, false);
     });
     ro.observe(host);
-    const io = new IntersectionObserver(([e]) => {
-      visible = Boolean(e?.isIntersecting);
-      if (!visible && raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        animate = false;
-        draw(performance.now());
-      }
-    });
-    io.observe(host);
     const mo = new MutationObserver(() => {
       palette = readPalette(host);
       if (last) form(last.img, last.focus, last.subject, false);
@@ -334,34 +354,45 @@ export function HeroField({
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => {
       run.current = null;
+      stop.current = null;
       if (raf) cancelAnimationFrame(raf);
       ro.disconnect();
-      io.disconnect();
       mo.disconnect();
     };
   }, []);
 
-  // Each slide: wait for its photo, then scan it (on idle the first time).
+  // Off screen or a hidden tab: a running scan settles (the next round plays it again).
   useEffect(() => {
+    if (!live) stop.current?.();
+  }, [live]);
+
+  // Each slide, and each new round: wait for its photo, then scan it (on idle the first time).
+  // Nothing is drawn before the hero was first in view; under reduced motion the settled picture.
+  const first = useRef(true);
+  useEffect(() => {
+    if (round < 1) return;
     const host = canvas.current?.parentElement;
     const img = host?.querySelector<HTMLImageElement>(`[data-slide="${index}"] img`);
     if (!img) return;
     let cancelled = false;
+    let idle = 0;
     const go = () => {
-      if (!cancelled) run.current?.(img, focus, subject, true);
+      if (!cancelled) run.current?.(img, focus, subject, liveNow.current);
     };
     const ready = () => {
-      if (index === 0 && typeof window.requestIdleCallback === "function")
-        window.requestIdleCallback(go, { timeout: 1200 });
-      else go();
+      if (first.current && typeof window.requestIdleCallback === "function") {
+        first.current = false;
+        idle = window.requestIdleCallback(go, { timeout: START.heroIdleMs });
+      } else go();
     };
     if (img.complete && img.naturalWidth) ready();
     else img.addEventListener("load", ready, { once: true });
     return () => {
       cancelled = true;
+      if (idle) window.cancelIdleCallback(idle);
       img.removeEventListener("load", ready);
     };
-  }, [index, focus, subject]);
+  }, [index, focus, subject, round]);
 
   return <canvas ref={canvas} aria-hidden="true" className="aj-hero-canvas" />;
 }

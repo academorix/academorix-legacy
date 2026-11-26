@@ -6,6 +6,8 @@
 export const STRINGS: Record<string, string> = {
   "Send texts through your own Unifonic or Twilio account. Connecting is free. WhatsApp follows.":
     "أرسل الرسائل النصية عبر حسابك على Unifonic أو Twilio. الربط مجاني. وواتساب يأتي لاحقاً.",
+  "Send texts through your own Unifonic or Twilio account. Connecting is free, and so is your own WhatsApp account.":
+    "أرسل الرسائل النصية عبر حسابك على Unifonic أو Twilio. الربط مجاني، وكذلك حسابك على واتساب.",
   "Memberships, session packs and pay as you go on one invoice per family, paid from the phone, with the money going to your own Stripe account.":
     "اشتراكات وباقات حصص والدفع لكل حصة في فاتورة واحدة لكل عائلة، تُدفع من الهاتف، وتصل الأموال إلى حسابك على Stripe.",
   "Fees paid, not chased": "رسوم تُدفع بلا مطاردة",
@@ -304,6 +306,8 @@ export const STRINGS: Record<string, string> = {
   "Medals and the trophy shelf": "الميداليات ورف الكؤوس",
   "Medals and badges collect on a shelf the family keeps. They follow the first release.":
     "تتجمع الميداليات والشارات على رف تحتفظ به العائلة. وهي تأتي بعد الإصدار الأول.",
+  "Medals and badges collect on a shelf the family keeps.":
+    "تتجمع الميداليات والشارات على رف تحتفظ به العائلة.",
   "The trophy shelf: medals for a coach's award, an orange belt, ten appearances and a full term, and a certificate for the Wallet":
     "رف الكؤوس: ميداليات لجائزة مدرّب وحزام برتقالي وعشر مشاركات وفصل كامل، وشهادة لـ Wallet",
   "A card that moves when the child does": "بطاقة تتحرك مع حركة الطفل",
@@ -397,6 +401,8 @@ export const STRINGS: Record<string, string> = {
   "Staff mode, one wave at a time": "وضع الموظفين، موجة بعد موجة",
   "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches already have the register and the medical flag; the rest of the working day follows after launch.":
     "يحصل الاستقبال ومديرو المناوبة والطاقم الطبي على أدوات دورهم داخل التطبيق نفسه، وبتسجيل الدخول نفسه. لدى المدرّبين سجل الحضور والعلامة الطبية، وبقية يوم العمل تأتي بعد الإطلاق.",
+  "Front desk, duty managers and medical staff get the tools for their role inside the same app, behind the same sign-in. Coaches have the register and the medical flag, and the rest of the working day sits beside them: checklists, the duty rota and stock checks.":
+    "يحصل الاستقبال ومديرو المناوبة والطاقم الطبي على أدوات دورهم داخل التطبيق نفسه، وبتسجيل الدخول نفسه. لدى المدرّبين سجل الحضور والعلامة الطبية، وبقية يوم العمل بجانبهم: قوائم التحقق وجدول المناوبات وجرد المخزون.",
   "Coach register with a medical flag": "سجل حضور المدرّب مع علامة طبية",
   "Opening and closing checklists with photo evidence": "قوائم فتح وإغلاق مع صور إثبات",
   "Inventory and stock checks on the phone": "المخزون وجرده على الهاتف",
@@ -438,6 +444,8 @@ export const STRINGS: Record<string, string> = {
     "أسبوع العائلة بالعربية بجانب الشاشة نفسها بالإنجليزية",
   "One app for every role, in Arabic, English and Russian. Items marked Coming follow the first release. The Android listing on Google Play follows too.":
     "تطبيق واحد لكل دور، بالعربية والإنجليزية والروسية. العناصر الموسومة بـ «قريباً» تأتي بعد الإصدار الأول. وتأتي بعده أيضاً صفحة Android على Google Play.",
+  "One app for every role, in Arabic, English and Russian. The Android app on Google Play is in review.":
+    "تطبيق واحد لكل دور، بالعربية والإنجليزية والروسية. تطبيق Android على Google Play قيد المراجعة.",
   "Every child's week in one list": "أسبوع كل طفل في قائمة واحدة",
   "RSVP and absence report in two taps": "تأكيد الحضور وبلاغ الغياب بنقرتين",
   "Calendar feeds for the whole family": "تقاويم مشتركة للعائلة كلها",
@@ -446,6 +454,7 @@ export const STRINGS: Record<string, string> = {
   "Private sessions: request, pay, cancel": "حصص خاصة: اطلب وادفع وألغِ",
   "Push notifications, one tap to the screen": "إشعارات فورية، ونقرة واحدة إلى الشاشة",
   "Community stories and live, in the 1.1 release": "القصص والبث المباشر في الإصدار 1.1",
+  "Community stories and live": "قصص المجتمع والبث المباشر",
   "For coaches and staff": "للمدرّبين والموظفين",
   "Register on the phone": "سجل الحضور على الهاتف",
   "Medical flag while you are on duty": "العلامة الطبية وأنت في المناوبة",
@@ -473,8 +482,8 @@ export const STRINGS: Record<string, string> = {
   "The notification list on a family phone, with Layla's pass ready at the gate and a receipt for term 2 beside it":
     "قائمة الإشعارات على هاتف عائلة، مع بطاقة ليلى جاهزة عند البوابة وإيصال الفصل 2 بجانبها",
   "Get the app on your phone": "احصل على التطبيق على هاتفك",
-  "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is coming.":
-    "تنزّل العائلات والمدرّبون تطبيق Academorix ويسجّلون الدخول إلى أكاديميتهم. وهو على App Store الآن، وتطبيق Android على Google Play قادم.",
+  "Families and coaches download the Academorix app and sign in to their academy. It is on the App Store now, and Android on Google Play is in review.":
+    "تنزّل العائلات والمدرّبون تطبيق Academorix ويسجّلون الدخول إلى أكاديميتهم. وهو على App Store الآن، وتطبيق Android على Google Play قيد المراجعة.",
   "Arabic and English, laid out right to left where it should be":
     "العربية والإنجليزية، والتصميم من اليمين إلى اليسار حيث ينبغي",
   "A membership pass for Apple Wallet, scanned at the gate":
@@ -492,6 +501,7 @@ export const STRINGS: Record<string, string> = {
     "صندوق وارد واحد للمحادثات والإعلانات ومجتمع للأعضاء فقط. ولي الأمر في نسخة من كل محادثة مع طفل دون 18.",
   "Threads and announcements are live. The community follows launch.":
     "المحادثات والإعلانات متاحة الآن. والمجتمع يأتي بعد الإطلاق.",
+  "Threads, announcements and the community are live.": "المحادثات والإعلانات والمجتمع متاحة الآن.",
   "A staff thread with the guardian copied, a team announcement being read by 31 of 38, and the same inbox on a phone":
     "محادثة موظف مع ولي أمر في النسخة، وإعلان لفريق قرأه 31 من 38، وصندوق الوارد نفسه على هاتف",
   "A staff thread on a phone with the guardian copied, and an announcement read by 31 of 38":
@@ -599,6 +609,7 @@ export const STRINGS: Record<string, string> = {
   "Live streaming control room": "غرفة تحكم البث المباشر",
   "Stories and live on the phone, in version 1.1.0":
     "القصص والبث المباشر على الهاتف، في الإصدار 1.1.0",
+  "Stories and live on the phone": "القصص والبث المباشر على الهاتف",
   "A sample case": "حالة نموذجية",
   "Saturday's away match, told to every family": "مباراة السبت خارج الملعب، تُبلَّغ لكل عائلة",
   "One pitch change, 38 families, no personal phones": "تغيير ملعب واحد، 38 عائلة، دون هواتف شخصية",

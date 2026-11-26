@@ -30,9 +30,11 @@ import type {
   ShipStatus,
   SiteSettingsDoc,
 } from "@/lib/marketing/content";
+import { inReviewWord } from "@/lib/marketing/status-words";
+import type { Locale } from "@/lib/i18n/locale";
 
 import { Icon } from "../../brand/icon";
-import { Bars, Eyebrow, More, Status } from "../../kit/base";
+import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
 import { Roll, WipeBars, motion } from "../../kit/motion";
@@ -43,74 +45,41 @@ import type { SectionProps } from "../types";
 
 const TONE: Record<string, string> = { default: "", muted: "alt", night: "dark ld-band" };
 
-type PhoneWords = { phoneTitle?: string; phoneLede?: string };
-
 /** A chip in the page's words, or nothing for a shipped part. */
 function Chip({ status, settings }: { status?: ShipStatus; settings: SiteSettingsDoc }) {
   if (!status || status === "shipped") return null;
   return <Status kind={status}>{settings.land.status[status]}</Status>;
 }
 
-/** Words with the shorter version the phone board uses below 768 px. */
-function Words({ text, phone, className }: { text?: string; phone?: string; className: string }) {
+/**
+ * Words, the same at every width: a phone shows everything desktop says (ACA-2291), so the shorter
+ * phone versions the boards drew (`phoneTitle`, `phoneLede`, `phoneBody`) are not drawn.
+ */
+function Words({ text, className }: { text?: string; className: string }) {
   if (!text) return null;
-  if (!phone) return <p className={className}>{text}</p>;
-  return (
-    <>
-      <p className={cn(className, "max-md:hidden")}>{text}</p>
-      <p className={cn(className, "md:hidden")}>{phone}</p>
-    </>
-  );
+  return <p className={className}>{text}</p>;
 }
 
-function H2({ section }: { section: SectionBase & PhoneWords }) {
+function H2({ section }: { section: SectionBase }) {
   if (!section.title) return null;
   const id = section.anchor ?? section._key;
-  const title = <MarkTitle mark={section.titleMark} title={section.title} />;
   return (
     <h2 className="ld-h2" id={`${id}-heading`}>
-      {section.phoneTitle ? (
-        <>
-          <span className="max-md:hidden">{title}</span>
-          <span className="md:hidden">
-            <MarkTitle mark={section.titleMark} title={section.phoneTitle} />
-          </span>
-        </>
-      ) : (
-        title
-      )}
+      <MarkTitle mark={section.titleMark} title={section.title} />
     </h2>
   );
 }
 
-/** The template's band: anchor offset under the header and the product bar, tone, guides. */
-function Band({
-  section,
-  className,
-  guides,
-  children,
-}: {
-  section: SectionBase;
-  className?: string;
-  guides?: boolean;
-  children: ReactNode;
-}) {
-  const id = section.anchor ?? section._key;
-  return (
-    <section
-      aria-label={section.title ? undefined : section.eyebrow}
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn("ld-sec mod-sec", ANCHOR_CLASS, TONE[section.tone ?? "default"], className)}
-      id={id}
-    >
-      {guides ? <Guides /> : null}
-      <div className="ld-wrap relative">{children}</div>
-    </section>
-  );
-}
+/** The template's frame: anchor offset under the header and the product bar, tone; named by its title or, without one, its eyebrow. */
+const BAND = {
+  head: false,
+  kind: `mod-sec ${ANCHOR_CLASS}`,
+  ownHead: true,
+  wrapKind: "relative",
+} as const;
 
 /** Label and title on the start side, the lede on the far side (the boards' head in halves). */
-function Head({ section, after }: { section: SectionBase & PhoneWords; after?: ReactNode }) {
+function Head({ section, after }: { section: SectionBase; after?: ReactNode }) {
   return (
     <header className="mod-head is-split run-head">
       <div className="flex flex-col gap-4">
@@ -119,7 +88,7 @@ function Head({ section, after }: { section: SectionBase & PhoneWords; after?: R
       </div>
       {section.lede || after ? (
         <div className="flex flex-col gap-4">
-          <Words className="mod-lede text-muted" phone={section.phoneLede} text={section.lede} />
+          <Words className="mod-lede text-muted" text={section.lede} />
           {after}
         </div>
       ) : null}
@@ -129,15 +98,33 @@ function Head({ section, after }: { section: SectionBase & PhoneWords; after?: R
 
 /* --------------------------------------------------------------------------------- stores */
 
-function StoreTile({ store, settings }: { store: RunStore; settings: SiteSettingsDoc }) {
+/**
+ * The Google Play tile is the Android app, which is in review (owner, 25 Nov 2026): whatever the
+ * document's chip says ("Coming" in the dataset until the next import), it reads "In review" and
+ * is never a link. Matched on the store's name in the page's words (`labels.store.googlePlay`).
+ */
+function StoreTile({
+  store,
+  settings,
+  locale,
+}: {
+  store: RunStore;
+  settings: SiteSettingsDoc;
+  locale: Locale;
+}) {
+  const review = store.store === settings.labels.store.googlePlay;
   const inner = (
     <>
       <small className="run-store-p">{store.platform}</small>
       <span className="run-store-n">{store.store}</span>
-      <Chip settings={settings} status={store.status} />
+      {review ? (
+        <Status kind="review">{inReviewWord(settings.land.status.review, locale)}</Status>
+      ) : (
+        <Chip settings={settings} status={store.status} />
+      )}
     </>
   );
-  if (!store.href) return <span className="run-store">{inner}</span>;
+  if (!store.href || review) return <span className="run-store">{inner}</span>;
   return (
     <SmartLink
       aria-label={store.label}
@@ -153,17 +140,19 @@ function StoreTile({ store, settings }: { store: RunStore; settings: SiteSetting
 function Stores({
   stores,
   settings,
+  locale,
   className,
 }: {
   stores?: RunStore[];
   settings: SiteSettingsDoc;
+  locale: Locale;
   className?: string;
 }) {
   if (!stores?.length) return null;
   return (
     <div className={cn("run-stores", className)} {...motion("stagger")}>
       {stores.map((s) => (
-        <StoreTile key={s.store} settings={settings} store={s} />
+        <StoreTile key={s.store} locale={locale} settings={settings} store={s} />
       ))}
     </div>
   );
@@ -225,9 +214,9 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
             )
           ) : null}
           <h1 className="mod-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style={section.markStyle} title={section.title} />
+            <MarkTitle mark={section.titleMark} look={section.markStyle} title={section.title} />
           </h1>
-          <Words className="ld-lead text-muted" phone={section.phoneBody} text={section.body} />
+          <Words className="ld-lead text-muted" text={section.body} />
           {section.ctas?.length ? (
             <Actions className={split ? undefined : "justify-center"}>
               {section.ctas.map((c, i) => (
@@ -236,7 +225,9 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
                   href={c.href}
                   size="lg"
                   variant={
-                    c.variant === "tertiary" ? "ghost" : (c.variant ?? (i ? "outline" : "primary"))
+                    c.variant === "tertiary"
+                      ? "ghost"
+                      : (c.variant ?? (i ? "secondary" : "primary"))
                   }
                 >
                   {c.label}
@@ -255,6 +246,7 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
           ) : null}
           <Stores
             className={split ? undefined : "justify-center"}
+            locale={site.locale}
             settings={site.settings}
             stores={section.stores}
           />
@@ -337,8 +329,8 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
           </p>
         )
       ) : null}
-      <Words className="ld-lead text-muted" phone={section.phoneLede} text={section.lede} />
-      <Words className="mod-p run-body" phone={section.phoneBody} text={section.body} />
+      <Words className="ld-lead text-muted" text={section.lede} />
+      <Words className="mod-p run-body" text={section.body} />
       {section.points?.length ? (
         <ul className="mod-points">
           {section.points.map((p) => (
@@ -419,7 +411,7 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
 
 export function RunFees({ section }: SectionProps<RunFeesSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
       <dl className="run-fees">
         {section.items.map((it, i) => (
@@ -432,7 +424,7 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
           </div>
         ))}
       </dl>
-    </Band>
+    </Section>
   );
 }
 
@@ -440,9 +432,14 @@ export function RunFees({ section }: SectionProps<RunFeesSection>) {
 
 export function RunList({ section, site }: SectionProps<RunListSection>) {
   return (
-    <Band section={section}>
+    <Section {...BAND} label={section.eyebrow} section={section}>
       <Head section={section} />
-      <Stores className="run-stores-list" settings={site.settings} stores={section.stores} />
+      <Stores
+        className="run-stores-list"
+        locale={site.locale}
+        settings={site.settings}
+        stores={section.stores}
+      />
       <ul className="run-list" {...motion("stagger", "live")}>
         {section.items.map((it) => {
           const coming = it.status && it.status !== "shipped";
@@ -459,16 +456,16 @@ export function RunList({ section, site }: SectionProps<RunListSection>) {
           );
         })}
       </ul>
-    </Band>
+    </Section>
   );
 }
 
 /* -------------------------------------------------------------------------------- closing */
 
 /** A closing action's look: lime only where the document says `primary`. */
-const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "outline" | "ghost"> = {
+const LOOK: Record<NonNullable<CtaLink["variant"]>, "primary" | "secondary" | "ghost"> = {
   primary: "primary",
-  secondary: "outline",
+  secondary: "secondary",
   tertiary: "ghost",
 };
 
@@ -493,7 +490,7 @@ export function RunClosing({ section }: SectionProps<RunClosingSection>) {
         <div className="flex flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
           <h2 className="ld-h1" id={`${id}-heading`}>
-            <MarkTitle mark={section.titleMark} style="slab" title={section.title} />
+            <MarkTitle look="slab" mark={section.titleMark} title={section.title} />
           </h2>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </div>

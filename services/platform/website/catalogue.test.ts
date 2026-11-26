@@ -4,10 +4,10 @@ import {
   PACK_IDS,
   PRICING_CATALOGUE_VERSION,
   PRICING_DECIDED_ON,
-  ACADEMY_PLAN_IDS,
   CATALOGUE_CURRENCIES,
   priceBookVersionAt,
   quotedMonthlyMinor,
+  type ACADEMY_PLAN_IDS,
 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, website } from "~encore/clients";

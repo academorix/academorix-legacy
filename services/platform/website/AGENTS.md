@@ -42,8 +42,8 @@ The owner signs in to Ops only. Rules the design rests on:
   trail (`support.recordOperatorAction`): ids, states, field names, version numbers. Never wording,
   amounts or notes. A trail failure is logged, never thrown.
 - Public endpoints: `limit.ts` / `limit-rule.ts` (per visitor, 429 with `Retry-After`; the two POST beacons are
-  tighter and only count: fixed path/kind/locale shapes, at most 300 paths per day, rows purged after 90 days by
-  the cron `website-content-counts-retention`). Both need the landing's edge proof
+  tighter and only count: fixed path/kind/locale shapes, at most 300 path+locale rows per kind and day (the rest count under `/other`, tested in `content.test.ts`), rows purged
+  after 90 days by the cron `website-content-counts-retention`). Both need the landing's edge proof
   (`x-academorix-edge-proof` = `EdgeWorkerSharedSecret`, `BEACON_NEEDS_EDGE_PROOF` on in `limit-rule.ts`); without it
   they answer `website_not_found` and count nothing.
 - Crons live in `jobs.ts` (and are listed in `platform/support/cron-catalogue.ts`).
@@ -69,6 +69,11 @@ The owner signs in to Ops only. Rules the design rests on:
   says `live` (`staleOverrides()`; its test fails until you do).
   A provider's product status is read from the code (`INTEGRATIONS` or a status declared next to its proof);
   an operator edits only site fields.
+  Intercom is out of the stack: no entry in `provider-catalogue.ts`, no `website_providers` row (migration 6
+  deleted it; migrations 2, 3 and 5 still name it in comments, as history). Seeds: 76 status chips, 75 Live and
+  `/oversight` Beta by invitation, none Coming (migration 5 made the add-on, Shop, `/status` and staff chips Live,
+  migration 7 the ten `/sports/<sport>#ai-and-analysis` topics; each only where `changed_by IS NULL`). The list of
+  migrations, the provider catalogue and the chip table are in the README.
 
 ## PII
 

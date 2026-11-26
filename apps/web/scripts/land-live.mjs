@@ -589,6 +589,8 @@ const INHERITED = new Set(
   ),
 );
 const VIEWPORT_MEDIA = /\b(width|height|aspect-ratio|orientation|resolution)\b/;
+/** Properties that name (or shape) a scroll or view timeline its descendants play on. */
+const TIMELINE_NAMES = /^(view|scroll)-timeline(-name|-axis|-inset)?$/;
 
 let order = 0;
 /** key -> { ctx, selectors: [{ raw, out, test }], decls, sources:Set, order } */
@@ -659,13 +661,13 @@ function addSheet(text, source) {
           walk(n.nodes, [...ctx, { name, params: n.params.replace(/\s+/g, " ").trim() }]);
         } else if (name.endsWith("keyframes")) {
           const prev = keyframes.get(n.params);
-          const text = n.nodes
+          const kfText = n.nodes
             .map((x) => x.toString())
             .join("")
             .replace(/\s+/g, " ");
-          if (prev && prev !== text)
+          if (prev && prev !== kfText)
             warn(`@keyframes ${n.params} differs between sources; the first is used`);
-          if (!prev) keyframes.set(n.params, text);
+          if (!prev) keyframes.set(n.params, kfText);
         } else if (name === "font-face" || name === "import" || name === "charset") {
           // fonts come from the site; imports are not followed
         } else warn(`${source}: @${name} ${n.params} not carried over`);
@@ -950,7 +952,16 @@ for (const { canvas, board, shots: boardShots } of boardsOf.values()) {
 await browser.close();
 
 /** Runs in the board page: the frame's markup, its size and which test selectors match it. */
-function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisplay, inherited }) {
+function extract({
+  selector,
+  nth,
+  index,
+  tests: matchTests,
+  prefix,
+  hideVisibility,
+  hideDisplay,
+  inherited,
+}) {
   const warnings = [];
   const el = selector
     ? document.querySelectorAll(selector)[nth]
@@ -997,12 +1008,12 @@ function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisp
   // which selectors match: the frame and everything in it (full rules), the board root (full),
   // the ancestors in between (inherited values only)
   const chain = [];
-  for (let a = el.parentElement; a && a !== axRoot && el !== axRoot; a = a.parentElement)
-    chain.push(a);
+  if (el !== axRoot)
+    for (let a = el.parentElement; a && a !== axRoot; a = a.parentElement) chain.push(a);
   const full = [];
   const chainOnly = [];
   const bad = [];
-  tests.forEach((t, i) => {
+  matchTests.forEach((t, i) => {
     try {
       if (el.matches(t) || el.querySelector(t) || axRoot.matches(t)) full.push(i);
       else if (chain.some((a) => a.matches(t))) chainOnly.push(i);
@@ -1190,7 +1201,7 @@ function extract({ selector, nth, index, tests, prefix, hideVisibility, hideDisp
     rootStyle,
     full,
     chainOnly,
-    bad: bad.map((i) => tests[i]),
+    bad: bad.map((i) => matchTests[i]),
     warnings,
   };
 }
@@ -1214,7 +1225,7 @@ const usedKeyframes = new Set();
 const KF_PROPS = /^(-webkit-)?animation(-name)?$/;
 for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
   // a viewport query is decided at each board's width: the rule then holds for those boards only
-  let ctx = [];
+  const ctx = [];
   let onBoards = null;
   for (const a of r.ctx) {
     if (a.name === "media" && VIEWPORT_MEDIA.test(a.params)) {
@@ -1267,6 +1278,15 @@ for (const r of [...rules.values()].sort((a, b) => a.order - b.order)) {
     fill(chained),
     r.decls.filter((d) => d.prop.startsWith("--") || INHERITED.has(d.prop.toLowerCase())),
   );
+  // A timeline an ancestor names (`.lm-sc{view-timeline:--fbf block}`) would be lost on its
+  // display: contents copy, which has no box: the rows, chips and bars that play on it would then
+  // stay on their first, hidden keyframe. The shot's root is a box around the same frame, so it names
+  // the timeline instead (with the rule's own scope: no new scope class is handed out).
+  if (chained.length)
+    emit(
+      [`.${SCOPE}${scope}`],
+      r.decls.filter((d) => TIMELINE_NAMES.test(d.prop.toLowerCase())),
+    );
 }
 // the scope classes each shot's root carries
 for (const s of results) {
@@ -1404,11 +1424,17 @@ const declText = (d) => {
     }
   return `${d.prop}:${v}${d.important ? "!important" : ""}`;
 };
+// The motion tokens have one source, the brand CSS (ACA-2385, kit/motion-tokens.ts): a board's own
+// copy of them (the canvas's lab values) is never written again, so the frames move on the site's clock.
+const MOTION_TOKEN =
+  /^--(?:motion-(?:instant|quick|snap|sprint|sweep)|ease-(?:burst|drive|sweep|press))$/;
 let css = "";
 let open = [];
 const ctxEq = (a, b) =>
   a.length === b.length && a.every((x, i) => x.name === b[i].name && x.params === b[i].params);
-for (const r of outRules) {
+for (const rule of outRules) {
+  const r = { ...rule, decls: rule.decls.filter((d) => !MOTION_TOKEN.test(d.prop)) };
+  if (!r.decls.length) continue;
   if (!ctxEq(open, r.ctx)) {
     css += "}".repeat(open.length) + (open.length ? "\n" : "");
     for (const a of r.ctx) css += `@${a.name} ${a.params}{`;

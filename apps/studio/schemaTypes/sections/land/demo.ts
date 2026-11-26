@@ -1,13 +1,14 @@
 /**
  * The "demo" area (`/demo`) — mirrors `apps/web/lib/marketing/content/schema/land/demo.ts` field
- * for field. It adds no section type: `demoBookingCopy` is the optional `booking` field of the
- * existing `demoBooking` section (`../core.ts`), the words around the coded demo request form.
+ * for field. `demoBookingCopy` is the optional `booking` field of the existing `demoBooking`
+ * section (`../core.ts`), the words around the coded demo request form; `demoCall` (ACA-2344) is
+ * the one section type the area adds: how the 30 minutes of the call are spent.
  *
  * Tokens the site fills: `{name}` (the visitor's first name), `{email}` (the address they typed),
  * `{academy}`, `{address}` (our contact address from Site settings → Contact) and `{reference}`
  * (the request's short reference, shown only when the server returns it).
  */
-import { type defineSection, obj, str, strList, text, typed } from "../../helpers";
+import { defineSection, num, obj, objList, str, strList, text, typed } from "../../helpers";
 
 const TOKENS =
   "Tokens filled by the site: {name}, {email}, {academy}, {address} (our contact address), {reference}.";
@@ -190,4 +191,47 @@ export const demoBookingCopy = obj(
   },
 );
 
-export const SECTIONS: ReturnType<typeof defineSection>[] = [];
+/** `demoCall`: the title and lede beside a bar split by minutes and one column per part. */
+export const demoCall = defineSection(
+  "demoCall",
+  "Demo: on the call (minutes bar)",
+  [
+    str("unit", {
+      required: true,
+      description:
+        'The minutes above a part: "{minutes} min". {total} is the whole call (for "5 of 30").',
+    }),
+    str("barPart", {
+      required: true,
+      description:
+        'One part as the bar\'s accessible name says it: "{minutes} minutes: {title}" ({total} too). The parts are joined as a list.',
+    }),
+    objList(
+      "parts",
+      "demoCallPart",
+      [
+        num("minutes", {
+          required: true,
+          integer: true,
+          min: 1,
+          max: 120,
+          description:
+            "Whole minutes. The parts add up to the call's length; each sets its share of the bar.",
+        }),
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+      ],
+      {
+        required: true,
+        min: 2,
+        max: 4,
+        description:
+          "In the order of the call. Never numbered: the minutes are the information. The split is a promise; the owner confirms it.",
+        preview: { select: { title: "title", subtitle: "minutes" } },
+      },
+    ),
+  ],
+  { requireTitle: true },
+);
+
+export const SECTIONS: ReturnType<typeof defineSection>[] = [demoCall];

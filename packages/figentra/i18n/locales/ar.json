@@ -28987,5 +28987,8 @@
   "mobile.walletTicket.state.used": "مستخدمة",
   "mobile.walletTicket.state.valid": "صالحة",
   "mobile.walletTicket.unavailable.body": "لم تُفعّل أكاديميتك التذاكر. حجزك ما زال محفوظًا.",
-  "mobile.walletTicket.unavailable.title": "التذاكر غير متاحة بعد"
+  "mobile.walletTicket.unavailable.title": "التذاكر غير متاحة بعد",
+  "console.schemaForm.optional": "{label} (اختياري)",
+  "console.schemaForm.timeOf": "{label}: الوقت",
+  "console.schemaForm.uploading": "انتظر حتى يكتمل رفع الملف."
 }

@@ -28987,5 +28987,8 @@
   "mobile.walletTicket.state.used": "Used",
   "mobile.walletTicket.state.valid": "Valid",
   "mobile.walletTicket.unavailable.body": "Your academy has not turned on tickets. Your booking is still saved.",
-  "mobile.walletTicket.unavailable.title": "Tickets are not available yet"
+  "mobile.walletTicket.unavailable.title": "Tickets are not available yet",
+  "console.schemaForm.optional": "{label} (optional)",
+  "console.schemaForm.timeOf": "{label}: time",
+  "console.schemaForm.uploading": "Wait for the upload to finish."
 }

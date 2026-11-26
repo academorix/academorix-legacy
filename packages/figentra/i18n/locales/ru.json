@@ -28987,5 +28987,8 @@
   "mobile.walletTicket.state.used": "Использован",
   "mobile.walletTicket.state.valid": "Действителен",
   "mobile.walletTicket.unavailable.body": "Ваша академия ещё не включила билеты. Бронирование сохранено.",
-  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны"
+  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны",
+  "console.schemaForm.optional": "{label} (необязательно)",
+  "console.schemaForm.timeOf": "{label}: время",
+  "console.schemaForm.uploading": "Дождитесь окончания загрузки файла."
 }

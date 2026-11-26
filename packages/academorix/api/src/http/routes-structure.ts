@@ -530,11 +530,25 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.iam.revokeStaffInvite(i.inviteId, { idempotencyKey: i.idempotencyKey })),
   },
+  // ACA-2144: the pending invite rides in an httpOnly cookie the browser sends itself.
   acceptStaffInvite: {
     service: "iam",
     endpoint: "POST /iam/invites/accept",
-    impl: (c) => (i) =>
-      wire(c.enc.iam.acceptStaffInvite({ idempotencyKey: i.idempotencyKey, token: i.token })),
+    impl: (c) => (i) => wire(c.enc.iam.acceptStaffInvite({ idempotencyKey: i.idempotencyKey })),
+  },
+  exchangeStaffInvite: {
+    service: "iam",
+    endpoint: "POST /iam/invites/exchange",
+    impl: (c) => async (i) => {
+      const r = await c.enc.iam.exchangeStaffInvite(i);
+      // Only the academy: the Set-Cookie header is the browser's, never read here.
+      return wire({ academy: r.academy });
+    },
+  },
+  pendingStaffInvite: {
+    service: "iam",
+    endpoint: "GET /iam/invites/pending",
+    impl: (c) => () => wire(c.enc.iam.pendingStaffInvite({})),
   },
 
   // --- rosters (people) ----------------------------------------------------------------------------

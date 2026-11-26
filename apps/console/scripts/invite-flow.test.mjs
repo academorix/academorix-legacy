@@ -1,9 +1,23 @@
 #!/usr/bin/env node
-/* #17: the invite token (a bearer secret) never sits in localStorage. */
+/*
+ * #17 + ACA-2144: the invite link is read once. Its code (or an older email's token) leaves the
+ * address bar at boot, lives in memory only, never in storage, the history or `?next=`; this tab
+ * keeps a flag only.
+ */
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
 
-import { forgetInvite, pendingInvite, rememberInvite } from "../src/lib/invite-flow.ts";
+import {
+  captureInviteLink,
+  dropHeldInvite,
+  forgetInvite,
+  heldInvite,
+  INVITE_PATH,
+  inviteFromLocation,
+  pendingInvite,
+  rememberInvite,
+} from "../src/lib/invite-flow.ts";
+import { safeNext } from "../src/lib/safe-next.ts";
 
 function memoryStorage() {
   const m = new Map();
@@ -20,32 +34,94 @@ function memoryStorage() {
 }
 
 const KEY = "academorix.console.invite";
+const TOKEN = "ten_0123456789abcdefghjkmnpqrs.abcDEF_-1234567890abcdefgh";
 const g = globalThis;
 
-describe("invite flow storage (#17)", () => {
+function bootAt(href) {
+  const url = new URL(href);
+  const w = {
+    location: { pathname: url.pathname, search: url.search },
+    replaced: [],
+    history: {
+      replaceState(_state, _unused, to) {
+        w.replaced.push(to);
+        const next = new URL(to, url.origin);
+        w.location = { pathname: next.pathname, search: next.search };
+      },
+    },
+  };
+  const took = captureInviteLink(w);
+  return { w, took };
+}
+
+describe("invite link, read once (ACA-2144)", () => {
   beforeEach(() => {
     g.localStorage = memoryStorage();
     g.sessionStorage = memoryStorage();
-  });
-
-  it("keeps the token in sessionStorage only, never localStorage", () => {
-    g.localStorage.setItem(KEY, "ten_old.legacytoken");
-    rememberInvite("ten_1.abcdefghijk");
-    assert.equal(g.localStorage.getItem(KEY), null);
-    assert.equal(g.sessionStorage.getItem(KEY), "ten_1.abcdefghijk");
-    assert.equal(pendingInvite(), "ten_1.abcdefghijk");
-  });
-
-  it("forgets it from both stores", () => {
-    rememberInvite("ten_1.abcdefghijk");
-    g.localStorage.setItem(KEY, "ten_old.legacytoken");
     forgetInvite();
-    assert.equal(pendingInvite(), null);
-    assert.equal(g.localStorage.getItem(KEY), null);
   });
 
-  it("ignores malformed tokens", () => {
-    rememberInvite("<script>");
-    assert.equal(pendingInvite(), null);
+  it("finds the code in /i/<code> and an older email's token, nothing else", () => {
+    assert.deepEqual(inviteFromLocation("/i/K7QM-4XPA", ""), { code: "K7QM-4XPA" });
+    assert.deepEqual(inviteFromLocation("/i/k7qm4xpa/", ""), { code: "k7qm4xpa" });
+    assert.deepEqual(inviteFromLocation("/invite/accept", `?token=${TOKEN}`), { token: TOKEN });
+    assert.equal(inviteFromLocation("/invite/accept", ""), null);
+    assert.equal(inviteFromLocation("/invite/accept", "?token=<script>"), null);
+    assert.equal(inviteFromLocation("/teams", `?token=${TOKEN}`), null);
+    assert.equal(inviteFromLocation("/i/", ""), null);
+  });
+
+  it("after load the address has no code: it is replaced, held in memory, and only a flag is stored", () => {
+    const { w, took } = bootAt("https://console.academorix.com/i/K7QM-4XPA");
+    assert.equal(took, true);
+    assert.deepEqual(w.replaced, [INVITE_PATH]);
+    assert.equal(w.location.pathname, "/invite/accept");
+    assert.equal(w.location.search, "");
+    assert.deepEqual(heldInvite(), { code: "K7QM-4XPA" });
+    assert.equal(g.sessionStorage.getItem(KEY), "1");
+    assert.equal(g.localStorage.getItem(KEY), null);
+    const stored = [...Array(g.sessionStorage.length).keys()].map((i) =>
+      g.sessionStorage.getItem(g.sessionStorage.key(i)),
+    );
+    assert.ok(!JSON.stringify(stored).includes("K7QM"));
+  });
+
+  it("an older link's token leaves the address the same way", () => {
+    const { w } = bootAt(`https://console.academorix.com/invite/accept?token=${TOKEN}#x`);
+    assert.equal(w.location.search, "");
+    assert.deepEqual(w.replaced, [INVITE_PATH]);
+    assert.deepEqual(heldInvite(), { token: TOKEN });
+    assert.ok(!JSON.stringify(w.replaced).includes(TOKEN));
+  });
+
+  it("any other page is left alone, and a token stored by an older build is dropped", () => {
+    g.sessionStorage.setItem(KEY, TOKEN);
+    g.localStorage.setItem(KEY, TOKEN);
+    const { w, took } = bootAt("https://console.academorix.com/teams?tab=1");
+    assert.equal(took, false);
+    assert.deepEqual(w.replaced, []);
+    assert.equal(g.sessionStorage.getItem(KEY), null);
+    assert.equal(g.localStorage.getItem(KEY), null);
+    assert.equal(heldInvite(), null);
+  });
+
+  it("the flag carries no secret, and forgetting clears memory and storage", () => {
+    rememberInvite();
+    assert.equal(pendingInvite(), true);
+    bootAt("https://console.academorix.com/i/K7QM-4XPA");
+    dropHeldInvite();
+    assert.equal(heldInvite(), null);
+    assert.equal(pendingInvite(), true);
+    forgetInvite();
+    assert.equal(pendingInvite(), false);
+    assert.equal(g.sessionStorage.getItem(KEY), null);
+  });
+
+  it("?next never carries the invite: the bare page passes, a token is refused", () => {
+    assert.equal(safeNext("/invite/accept"), "/invite/accept");
+    assert.equal(safeNext(`/invite/accept?token=${TOKEN}`), "/");
+    assert.equal(safeNext("/i/K7QM-4XPA"), "/");
+    assert.equal(safeNext("/I/k7qm4xpa/"), "/");
+    assert.equal(safeNext("/teams"), "/teams");
   });
 });

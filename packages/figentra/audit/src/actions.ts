@@ -913,6 +913,21 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "security",
   ),
+  // ACA-2144: the invite link exchanged for the pending-invite cookie (single-use), or refused.
+  "staff_invite.opened": a(
+    "Staff invite opened",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
+  "staff_invite.open_refused": a(
+    "Staff invite link refused",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
   // access grants (iam)
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),

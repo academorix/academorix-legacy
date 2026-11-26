@@ -1,11 +1,21 @@
-import { newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, onboarding, settings, tenancy } from "~encore/clients";
 
 // Test-only: the verification link is a Better Auth call (raw `/auth/*`, no typed client).
 import { getAuth } from "../identity/better-auth";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { devInviteToken, VERIFIED_IDENTITY_REQUIRED } from "./invites";
+import { overrideRateLimitClock } from "../../lib/rate-limit";
+import {
+  countInviteOpen,
+  devInviteCode,
+  devInviteToken,
+  INVITE_OPEN_CODE,
+  INVITE_OPEN_IP,
+  inviteLink,
+  VERIFIED_IDENTITY_REQUIRED,
+} from "./invites";
+import { renderEmail } from "@academorix/emails";
 import { getOrm } from "./orm";
 import { onInviteeVerified } from "./subscriptions";
 
@@ -26,6 +36,15 @@ const verifyToken = async (email: string) => {
  * on the team, staff record; revoke; the plan's staff-login room counts open invites; another
  * academy sees none of them (RLS + not_found).
  */
+
+/**
+ * Open the emailed link the way the console does (ACA-2144): exchange the code once and keep the
+ * httpOnly cookie as the browser would (`name=value`, sent back in `Cookie`).
+ */
+const openInvite = async (email: string) => {
+  const r = await iam.exchangeStaffInvite({ code: devInviteCode(email)! });
+  return r.setCookie!.split(";")[0]!;
+};
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -166,6 +185,7 @@ describe("staff invites", () => {
     expect(inv).toMatchObject({ status: "pending", role: "coach", invitedByName: "Olivia Owner" });
     const token = devInviteToken(email)!;
     expect(token).toBeTruthy();
+    const cookie = await openInvite(email);
     // Mail framing: the invite's academy only for the address it was sent to.
     expect((await iam.inviteAcademy({ token })).tenantId).toBe(A.tenantId);
     expect((await iam.inviteAcademy({ token, email: email.toUpperCase() })).tenantId).toBe(
@@ -200,14 +220,14 @@ describe("staff invites", () => {
     expect(
       await code(
         iam.acceptStaffInvite(
-          { idempotencyKey: idem(), token },
+          { idempotencyKey: idem(), cookie },
           { authData: authAs({ tenantID: null, userID: stranger.userId }) },
         ),
       ),
     ).toBe("not_found");
 
     const r = await iam.acceptStaffInvite(
-      { idempotencyKey: idem(), token },
+      { idempotencyKey: idem(), cookie },
       { authData: authAs({ tenantID: null, userID: invitee.userId, name: "Daniel Coach" }) },
     );
     expect(r).toEqual({ tenantId: A.tenantId, role: "coach", active: true });
@@ -225,7 +245,7 @@ describe("staff invites", () => {
     expect(
       await code(
         iam.acceptStaffInvite(
-          { idempotencyKey: idem(), token },
+          { idempotencyKey: idem(), cookie },
           { authData: authAs({ tenantID: null, userID: invitee.userId }) },
         ),
       ),
@@ -240,7 +260,7 @@ describe("staff invites", () => {
       { idempotencyKey: idem(), email, name: "Nadia New", role: "coach", teamIds: [teamId] },
       { authData: A.owner },
     );
-    const token = devInviteToken(email)!;
+    const cookie = await openInvite(email);
     // The invite created the account; its address isn't proven yet.
     const invitee = await identity.createUser({
       email,
@@ -254,7 +274,7 @@ describe("staff invites", () => {
     const memberships = async () =>
       (await identity.myMemberships({ authData: me })).memberships.map((m) => m.tenantId);
 
-    const r = await iam.acceptStaffInvite({ idempotencyKey: idem(), token }, { authData: me });
+    const r = await iam.acceptStaffInvite({ idempotencyKey: idem(), cookie }, { authData: me });
     expect(r).toEqual({ tenantId: A.tenantId, role: "coach", active: false });
     // Spent, granted, but inert: no academy until the address is proven (spec 4.1).
     expect(await memberships()).toEqual([]);
@@ -367,7 +387,7 @@ describe("staff invites", () => {
       { idempotencyKey: idem(), email, name: "Una Verified", role: "front_desk" },
       { authData: V.owner },
     );
-    const token = devInviteToken(email)!;
+    const cookie = await openInvite(email);
     const invitee = await identity.createUser({
       email,
       name: "Una Verified",
@@ -378,7 +398,7 @@ describe("staff invites", () => {
     await verifyAccount(invitee.userId, email);
     const e = await iam
       .acceptStaffInvite(
-        { idempotencyKey: idem(), token },
+        { idempotencyKey: idem(), cookie },
         { authData: authAs({ tenantID: null, userID: invitee.userId }) },
       )
       .catch((x: unknown) => x);
@@ -411,5 +431,165 @@ describe("staff invites", () => {
       em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM staff_invites`),
     );
     expect(inB[0]?.n).toBe(0);
+  });
+
+  describe("ACA-2144: the invite link is read once", () => {
+    const code_ = code;
+    const invite = async (tag: string) => {
+      const email = `${testSlug(tag)}@example.test`;
+      const inv = await iam.createStaffInvite(
+        { idempotencyKey: idem(), email, name: "Lina Link", role: "front_desk" },
+        { authData: A.owner },
+      );
+      return { email, inv, code: devInviteCode(email)!, token: devInviteToken(email)! };
+    };
+    const account = async (email: string) =>
+      (
+        await identity.createUser({
+          email,
+          name: "Lina Link",
+          password: null,
+          givenName: "Lina",
+          familyName: "Link",
+        })
+      ).userId;
+
+    it("the email carries only the /i/<code> link, never the token", async () => {
+      const { code, token } = await invite("mail");
+      expect(code).toMatch(/^[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/);
+      const link = inviteLink(code);
+      expect(link).toMatch(/\/i\/[0-9A-Z]{4}-[0-9A-Z]{4}$/);
+      const mail = await renderEmail("staff-invite", {
+        academy: { name: "Link academy", logoUrl: null, logoOn: "light" },
+        inviterName: "Olivia Owner",
+        inviteeFirstName: "Lina",
+        role: "front_desk",
+        acceptUrl: link,
+        expiresInDays: 7,
+        locale: "en",
+      });
+      const all = JSON.stringify(mail);
+      expect(all).toContain(`/i/${code.slice(0, 4)}-${code.slice(4)}`);
+      expect(all).not.toContain(token);
+      expect(all).not.toContain(token.split(".")[1]!);
+      expect(all).not.toContain("token=");
+      expect(all).not.toContain("/invite/accept");
+    });
+
+    it("exchange: single-use, the code and token never echoed, accept reads only the cookie", async () => {
+      const { email, inv, code, token } = await invite("once");
+      // Case, the display dash and look-alike letters don't matter.
+      const typed = `${code.slice(0, 4)}-${code.slice(4)}`.toLowerCase();
+      const r = await iam.exchangeStaffInvite({ code: typed });
+      expect(r.academy).toMatchObject({ id: A.tenantId });
+      const { setCookie, ...body } = r;
+      // The body names the academy only: no code, token, marker or address.
+      const echoed = JSON.stringify(body);
+      for (const secret of [code, typed, token, token.split(".")[1]!, email])
+        expect(echoed).not.toContain(secret);
+      expect(echoed).not.toContain(setCookie!.split(";")[0]!.split("=")[1]!);
+      // An httpOnly, Secure, same-site cookie on this host only, capped at an hour.
+      expect(setCookie).toMatch(/^__Host-academorix-invite=ten_[0-9a-z]{26}\.[\w-]{43}; /);
+      for (const attr of ["Path=/", "HttpOnly", "Secure", "SameSite=Lax"])
+        expect(setCookie).toContain(attr);
+      expect(setCookie).not.toContain("Domain=");
+      const age = Number(/Max-Age=(\d+)/.exec(setCookie!)![1]);
+      expect(age).toBeGreaterThan(3500);
+      expect(age).toBeLessThanOrEqual(3600);
+
+      // Single-use: the same code, or the old link's token, is refused the same way.
+      expect(await code_(iam.exchangeStaffInvite({ code }))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({ token }))).toBe("not_found");
+
+      const cookie = setCookie!.split(";")[0]!;
+      expect(await iam.pendingStaffInvite({ cookie })).toMatchObject({
+        pending: true,
+        academy: { id: A.tenantId },
+      });
+      expect(await iam.pendingStaffInvite({})).toEqual({ pending: false, academy: null });
+      // A forged marker (right academy, made-up value) is no invite.
+      const forged = cookie.replace(/\.[\w-]{43}$/, `.${"x".repeat(43)}`);
+      expect((await iam.pendingStaffInvite({ cookie: forged })).pending).toBe(false);
+
+      const userId = await account(email);
+      const me = authAs({ tenantID: null, userID: userId, name: "Lina Link" });
+      // Without the cookie there is nothing to accept.
+      expect(await code_(iam.acceptStaffInvite({ idempotencyKey: idem() }, { authData: me }))).toBe(
+        "not_found",
+      );
+      expect(
+        await code_(
+          iam.acceptStaffInvite({ idempotencyKey: idem(), cookie: forged }, { authData: me }),
+        ),
+      ).toBe("not_found");
+      const accepted = await iam.acceptStaffInvite(
+        { idempotencyKey: idem(), cookie },
+        { authData: me },
+      );
+      expect(accepted).toMatchObject({ tenantId: A.tenantId, role: "front_desk" });
+      expect(JSON.stringify(accepted)).not.toContain(token);
+      // Spent: the cookie no longer counts.
+      expect((await iam.pendingStaffInvite({ cookie })).pending).toBe(false);
+      const list = await iam.staffInvites({ authData: A.owner });
+      expect(list.invites.find((x) => x.id === inv.id)?.status).toBe("accepted");
+    });
+
+    it("an older email's token is exchanged once too, and then its code is spent", async () => {
+      const { code, token } = await invite("legacy");
+      const r = await iam.exchangeStaffInvite({ token });
+      expect(r.setCookie).toMatch(/^__Host-academorix-invite=/);
+      expect(await code_(iam.exchangeStaffInvite({ token }))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({ code }))).toBe("not_found");
+    });
+
+    it("an unknown, malformed, revoked or expired code answers the same not_found", async () => {
+      const unknownCode = "ZZZZZZZZ";
+      expect(await code_(iam.exchangeStaffInvite({ code: unknownCode }))).toBe("not_found");
+      // U is not in the alphabet, and length matters.
+      expect(await code_(iam.exchangeStaffInvite({ code: "UUUU-UUUU" }))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({ code: "ABC" }))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({}))).toBe("not_found");
+      expect(await code_(iam.exchangeStaffInvite({ token: "not-a-token" }))).toBe("not_found");
+
+      const revoked = await invite("revoked");
+      await iam.revokeStaffInvite(
+        { idempotencyKey: idem(), inviteId: revoked.inv.id },
+        { authData: A.owner },
+      );
+      const e1 = await iam.exchangeStaffInvite({ code: revoked.code }).catch((x: unknown) => x);
+      expect(e1).toMatchObject({ code: "not_found", message: "invite not found" });
+
+      const expired = await invite("expired");
+      await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute(
+          `UPDATE staff_invites SET expires_at = now() - interval '1 minute' WHERE id = ?`,
+          [fromPublicId("staffInvite", expired.inv.id)],
+        ),
+      );
+      const e2 = await iam.exchangeStaffInvite({ code: expired.code }).catch((x: unknown) => x);
+      // The same words for every refusal: nothing that tells a guesser which case it was.
+      expect(e2).toMatchObject({ code: "not_found", message: "invite not found" });
+    });
+
+    it("rate limits: per code from anywhere, and per address", async () => {
+      overrideRateLimitClock(() => Date.UTC(2026, 10, 26, 12, 0, 0));
+      try {
+        const { code } = await invite("limit");
+        // Wrong guesses at one code value are counted against it, then refused before any read.
+        const guess = `${code.slice(0, 7)}${code.endsWith("Z") ? "Y" : "Z"}`;
+        for (let i = 0; i < INVITE_OPEN_CODE.max; i++)
+          expect(await code_(iam.exchangeStaffInvite({ code: guess }))).toBe("not_found");
+        expect(await code_(iam.exchangeStaffInvite({ code: guess }))).toBe("resource_exhausted");
+        // The real code is its own counter: still opens.
+        expect((await iam.exchangeStaffInvite({ code })).setCookie).toBeTruthy();
+        // Per address (tests carry no client address, so the rule is driven directly).
+        const ip = "203.0.113.44";
+        for (let i = 0; i < INVITE_OPEN_IP.max; i++) await countInviteOpen(ip, `v${i}`);
+        expect(await code_(countInviteOpen(ip, "one-more"))).toBe("resource_exhausted");
+        expect(await code_(countInviteOpen("203.0.113.45", "fresh"))).toBe("ok");
+      } finally {
+        overrideRateLimitClock(null);
+      }
+    });
   });
 });

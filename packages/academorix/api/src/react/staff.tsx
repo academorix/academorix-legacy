@@ -25,6 +25,8 @@ import { useTenancy } from "./tenancy";
 
 export const staffKeys = {
   invites: ["admin", "staff-invites"] as const,
+  /** ACA-2144: the invite this browser opened (its httpOnly cookie). */
+  pendingInvite: ["invite", "pending"] as const,
 };
 
 type WithKey<T> = T & { idempotencyKey?: string };
@@ -313,16 +315,45 @@ export const useRevokeStaffInvite = () => {
   });
 };
 
-/** The signed-in invitee accepts (`/invite/accept?token=…`); `me` is refreshed so the academy shows. */
+/**
+ * The signed-in invitee accepts the invite this browser opened (ACA-2144: the httpOnly cookie,
+ * no token); `me` is refreshed so the academy shows.
+ */
 export const useAcceptStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: WithKey<{ token: string }>): ReturnType<StaffApi["acceptStaffInvite"]> =>
-      api.acceptStaffInvite({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
+    mutationFn: (input: WithKey<object> = {}): ReturnType<StaffApi["acceptStaffInvite"]> =>
+      api.acceptStaffInvite({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
     onSuccess: () => qc.invalidateQueries(),
+  });
+};
+
+/**
+ * Opens the invite link once (ACA-2144): the emailed code (or an older email's token) is spent
+ * for the httpOnly pending-invite cookie. Single-use by design, so there is no idempotency key
+ * and no retry: a second exchange of the same code answers `not_found`.
+ */
+export const useExchangeStaffInvite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: { code: string } | { token: string },
+    ): ReturnType<StaffApi["exchangeStaffInvite"]> => api.exchangeStaffInvite(input),
+    retry: false,
+    onSettled: () => qc.invalidateQueries({ queryKey: staffKeys.pendingInvite }),
+  });
+};
+
+/** Whether this browser holds an opened invite, and its academy (no sign-in needed). */
+export const usePendingStaffInvite = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: staffKeys.pendingInvite,
+    queryFn: () => api.pendingStaffInvite(),
+    enabled,
+    staleTime: 0,
+    retry: false,
   });
 };

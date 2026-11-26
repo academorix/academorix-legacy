@@ -74,6 +74,12 @@ const asPaid = (
     { authData },
   );
 
+const asPaidPair = (orderId: string, invoiceId: string, amountMinor: number | null) =>
+  commerce.refundAsPaid(
+    { idempotencyKey: idem(), orderId, invoiceId, amountMinor, reason: "goodwill", note: "Pair" },
+    { authData: W.finance },
+  );
+
 /** The stable code of a refusal. */
 function codeOf(e: unknown): string | undefined {
   const fields = (e as { details?: { fields?: { field: string; message: string }[] } }).details
@@ -115,6 +121,59 @@ describe("a refund the way it was paid (N6-7)", () => {
     const after = await route(orderId);
     expect(after.refundable.amountMinor).toBe(0);
     expect(after.ways).toEqual([]);
+    // Nothing left: a second full refund says so, not "enter a positive amount".
+    expect(after.fullRefund).toMatchObject({
+      destination: null,
+      problem: "Nothing left to refund",
+    });
+    expect(await refusal(asPaid(orderId, null))).toMatchObject({
+      code: "failed_precondition",
+      details: { reason: "nothing_to_refund" },
+    });
+    expect(await refundCount(orderId)).toBe(1);
+  });
+
+  it("an order and an invoice that do not belong together are refused, and nothing is written", async () => {
+    // B: paid in cash and fully refunded. A: a draft order with no invoice yet.
+    const paidId = await paidInCash();
+    await asPaid(paidId, null);
+    const paidInvoiceId = (await commerce.adminRefunds({}, { authData: W.finance })).refunds.find(
+      (r) => r.orderId === paidId,
+    )!.invoiceId!;
+    const draft = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        lines: [{ productId: kit, quantity: 1 }],
+        submit: false,
+      },
+      { authData: W.owner },
+    );
+    expect(draft.invoiceId).toBeNull();
+    // A draft order never borrows another record's invoice (no wallet credit nobody paid for).
+    expect(await refusal(asPaidPair(draft.id, paidInvoiceId, null))).toMatchObject({
+      code: "not_found",
+    });
+    expect(await refusal(asPaidPair(draft.id, paidInvoiceId, 1_000))).toMatchObject({
+      code: "not_found",
+    });
+    expect(
+      await refusal(
+        commerce.refundRouteAsPaidEndpoint(
+          { orderId: draft.id, invoiceId: paidInvoiceId },
+          { authData: W.finance },
+        ),
+      ),
+    ).toMatchObject({ code: "not_found" });
+    // A paid order with another order's invoice is refused the same way.
+    const otherPaid = await paidInCash();
+    expect(await refusal(asPaidPair(otherPaid, paidInvoiceId, 1_000))).toMatchObject({
+      code: "not_found",
+    });
+    expect(await refundCount(draft.id)).toBe(0);
+    expect(await refundCount(otherPaid)).toBe(0);
+    expect(await refundCount(paidId)).toBe(1);
   });
 
   it("a partial refund goes back the way it was paid, for that amount only", async () => {
@@ -280,6 +339,16 @@ describe("a refund the way it was paid (N6-7)", () => {
     // A caller without the permission is refused before the key is looked at.
     expect(await refusal(asPaid(orderId, 2_000, W.family, key))).toMatchObject({
       code: "permission_denied",
+    });
+    // So is a finance grant on another branch: the scope is checked before the key, so the
+    // answer is not_found, never the idempotency refusal or the first caller's refund.
+    const riyadhFinance = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("finance", W.riyadh.path)],
+      name: "Rami Riyadh",
+    });
+    expect(await refusal(asPaid(orderId, 2_000, riyadhFinance, key))).toMatchObject({
+      code: "not_found",
     });
     expect(await refundCount(orderId)).toBe(1);
   });

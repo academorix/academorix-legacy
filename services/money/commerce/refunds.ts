@@ -84,6 +84,11 @@ export async function targetOf(
 ) {
   const o = orderId ? await em.findOne(OrderRow, { id: orderId as never }) : null;
   if (orderId && !o) throw coded.notFound("commerce_order_not_found", "order not found");
+  // An order and an invoice given together must be the order's own invoice. A draft order (no
+  // invoice yet) never borrows another record's invoice: that would count another invoice's
+  // payments against this order's refunds and payer. Answered as not found, no existence leak.
+  if (o && invoiceId && (o.invoiceId ?? null) !== invoiceId)
+    throw coded.notFound("commerce_invoice_not_found", "invoice not found");
   const invId = o?.invoiceId ?? invoiceId;
   const inv = invId ? await em.findOne(InvoiceRow, { id: invId as never }) : null;
   if (!o && !inv)

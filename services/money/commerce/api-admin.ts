@@ -821,13 +821,16 @@ async function refundScopeFor(
   orderId: string | null,
   invoiceId: string | null,
 ): Promise<string> {
-  const path = await read(a, async (em) => {
+  const { path, invoicePath } = await read(a, async (em) => {
     const { o, inv } = await targetOf(em, orderId, invoiceId);
-    return (o ?? inv)!.scopePath;
+    return { path: (o ?? inv)!.scopePath, invoicePath: inv?.scopePath ?? null };
   });
-  if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`)))
+  const inGrants = (s: string) => a.grantedPaths.some((p) => s === p || s.startsWith(`${p}.`));
+  // The order AND the invoice whose payments are refunded must be inside the caller's grants.
+  if (!inGrants(path) || (invoicePath !== null && !inGrants(invoicePath)))
     throw coded.notFound("commerce_order_not_found", "order not found");
   staff(a, "refunds.request", path);
+  if (invoicePath !== null && invoicePath !== path) staff(a, "refunds.request", invoicePath);
   return path;
 }
 
@@ -925,6 +928,7 @@ export const refundAsPaid = api(
           const { o, inv } = await targetOf(tx.em, orderId, invoiceId);
           const path = (o ?? inv)!.scopePath;
           staff(a, "refunds.request", path);
+          if (inv && inv.scopePath !== path) staff(a, "refunds.request", inv.scopePath);
           const s = await loadSettings(tx.em);
           const r = await createRefundAsPaid(tx, s, {
             orderId,

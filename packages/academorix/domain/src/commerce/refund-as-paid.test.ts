@@ -53,6 +53,12 @@ describe("a refund the way it was paid", () => {
     expect(p).toMatchObject({ ok: false, reason: "over_refundable" });
     expect(!p.ok && p.problem).toMatch(/AED\s?100\.00 is still refundable/);
     expect(plan(1, 0, none)).toMatchObject({ ok: false, reason: "nothing_to_refund" });
+    // A full refund of a fully refunded record asks for 0: still "nothing left", not a bad amount.
+    expect(plan(0, 0, none)).toMatchObject({
+      ok: false,
+      reason: "nothing_to_refund",
+      problem: "Nothing left to refund",
+    });
   });
 
   it("integer minor units only", () => {

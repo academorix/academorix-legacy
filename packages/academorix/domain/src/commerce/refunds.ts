@@ -255,13 +255,18 @@ export function planRefundAsPaid(input: {
   const ways = refundWaysAsPaid(stillRefundable, input.channelLeft);
   const fmt = (minor: number) => formatMoney({ amountMinor: minor, currency }, "en");
   const wallet = (upTo: number): RefundWay => ({ destination: "wallet", leftMinor: upTo });
-  const amountProblem = checkRefundAmount(amountMinor, stillRefundable);
+  // Nothing left answers first: a full refund of a fully refunded record asks for 0, and the
+  // honest answer is "nothing left", not "enter a positive amount".
+  const amountProblem =
+    stillRefundable <= 0
+      ? "Nothing left to refund"
+      : checkRefundAmount(amountMinor, stillRefundable);
   if (amountProblem) {
     const reason: RefundAsPaidRefusal =
-      !Number.isSafeInteger(amountMinor) || amountMinor <= 0
-        ? "invalid_amount"
-        : stillRefundable <= 0
-          ? "nothing_to_refund"
+      stillRefundable <= 0
+        ? "nothing_to_refund"
+        : !Number.isSafeInteger(amountMinor) || amountMinor <= 0
+          ? "invalid_amount"
           : "over_refundable";
     return {
       ok: false,

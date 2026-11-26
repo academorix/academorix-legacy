@@ -1,13 +1,7 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useT } from "@/lib/i18n";
 import type { AdminSportRow } from "@academorix/api";
-import { usePlayerCardSettings, useSavePlayerCardSettings } from "@academorix/api/react";
-import {
-  HIDE_NUMBERS_AGE_MAX,
-  HIDE_NUMBERS_AGE_MIN,
-  TERMINOLOGY_KEYS,
-  type Terminology,
-} from "@academorix/domain";
+import { TERMINOLOGY_KEYS, type Terminology } from "@academorix/domain";
 import { ArrowLeft, Lock, Pencil } from "@gravity-ui/icons";
 import {
   Button,
@@ -30,8 +24,8 @@ import { useMediaQuery } from "./crud/use-media-query";
 
 import { CustomFieldsPanel } from "./custom-fields";
 import { GoalSettingsPanel } from "./development/goal-settings-panel";
-import { EnumCombobox } from "./pickers";
 import { SportTag } from "./programme";
+import { CardStudio } from "./player-card";
 import { useSportList } from "./refine";
 import { EnabledChip, ViewOnlyNote } from "./structure-kit";
 import { ErrorNote, Panel } from "./ui";
@@ -121,7 +115,7 @@ export function SportsSettingsView() {
           )}
         </Tabs.Panel>
         <Tabs.Panel className="space-y-6 pt-4" id="rules">
-          <PlayerCardPanel />
+          <CardStudio compact />
           <GoalSettingsPanel />
           <CustomFieldsPanel />
         </Tabs.Panel>
@@ -397,89 +391,5 @@ function AttributeSubset({ row, canManage }: { row: AdminSportRow; canManage: bo
       </div>
       <Description>{t("console.sportsSettings.statsHint")}</Description>
     </CheckboxGroup>
-  );
-}
-
-const AGES = Array.from(
-  { length: HIDE_NUMBERS_AGE_MAX - HIDE_NUMBERS_AGE_MIN + 1 },
-  (_, i) => HIDE_NUMBERS_AGE_MIN + i,
-);
-
-/**
- * Player card → hide numbers for juniors. Under the chosen age the card shows only its tier
- * colour and badges — no overall, stats or times — in the coach, family and athlete apps.
- * The server applies it per athlete (`playerCardExtras.numbersHidden`); nothing here is
- * recomputed by the apps.
- */
-function PlayerCardPanel() {
-  const t = useT();
-  const q = usePlayerCardSettings();
-  const save = useSavePlayerCardSettings();
-  const limit = q.data?.settings.hideNumbersUnderAge ?? null;
-  const canManage = q.data?.canManage ?? false;
-  const disabled = !canManage || save.isPending;
-
-  const commit = (next: number | null) =>
-    save.mutate(
-      { settings: { hideNumbersUnderAge: next } },
-      {
-        onSuccess: () =>
-          notify.success(
-            next === null
-              ? t("console.sportsSettings.numbersShown")
-              : t("console.sportsSettings.numbersHidden", { age: next }),
-          ),
-        onError: (e) =>
-          notify.danger(e instanceof Error ? e.message : t("console.sportsSettings.couldntSave")),
-      },
-    );
-
-  return (
-    <Panel
-      action={q.data && !canManage ? <ViewOnlyNote /> : null}
-      description={t("console.sportsSettings.howTheFifaStylePlayer")}
-      title={t("console.sportsSettings.playerCard")}
-    >
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !q.data ? (
-        <Skeleton className="h-16 w-full" />
-      ) : (
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
-          <div className="max-w-md space-y-1">
-            <Switch
-              isDisabled={disabled}
-              isSelected={limit !== null}
-              onChange={(on) => commit(on ? (limit ?? 10) : null)}
-            >
-              <Switch.Content className="type-small font-semibold">
-                <Switch.Control>
-                  <Switch.Thumb />
-                </Switch.Control>
-                {t("console.sportsSettings.hideNumbersForYoungerPlayers")}
-              </Switch.Content>
-            </Switch>
-            <p className="type-small text-muted">{t("console.sportsSettings.hideNote")}</p>
-          </div>
-          {limit !== null ? (
-            <EnumCombobox
-              className="w-48"
-              description={t("console.sportsSettings.playersThisAgeAndOlder")}
-              isDisabled={disabled}
-              label={t("console.sportsSettings.hideForPlayers")}
-              options={AGES.map((age) => ({
-                id: String(age),
-                label: t("console.sportsSettings.underAge", { age }),
-              }))}
-              value={String(limit)}
-              onChange={(id) => {
-                const age = id ? Number(id) : NaN;
-                if (Number.isInteger(age) && age !== limit) commit(age);
-              }}
-            />
-          ) : null}
-        </div>
-      )}
-    </Panel>
   );
 }

@@ -188,6 +188,163 @@
     min-height: 64px;
   }
 
+  /* ── the contact page (ACA-2339, design ui-landing-pages-designs/contact.html) ─────────────── */
+  @media (min-width: 1100px) {
+    .co-cx .co-hx-grid.co-hx-two {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+    }
+  }
+  .co-cx-grid {
+    align-items: start;
+  }
+  /* the reply promise: the fact chip on the success tint, allowed to wrap on a phone */
+  .ld-chip.co-cx-reply {
+    height: auto;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--success-soft);
+    color: var(--success-soft-foreground);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  /* the safeguarding strip: warning surface, a 4 px edge on the start side, icon and bold words
+     (colour is never the only signal); painted with the page, never animated */
+  .co-sg-strip {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 4px 12px;
+    align-items: start;
+    width: 100%;
+    max-width: 560px;
+    padding: 14px 16px;
+    border-radius: var(--radius-lg);
+    border-inline-start: 4px solid var(--warning);
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .co-sg-ico {
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+  }
+  .co-sg-strip b {
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .co-sg-strip .co-sg-more {
+    grid-column: 2;
+    color: inherit;
+  }
+
+  /* the "I am…" picker: the Pro radio cards as six rows (two columns from 420 px) */
+  .co-aud-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px;
+  }
+  .co-aud.radio-button-group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  @media (min-width: 420px) {
+    .co-aud.radio-button-group {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .co-aud-head {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+  .co-aud .co-aud-label {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .co-aud .radio-button-group__item.co-aud-o {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 10px 12px;
+    border-color: transparent;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .co-aud .radio-button-group__item.co-aud-o:hover {
+    background: var(--surface-tertiary);
+  }
+  .co-aud .radio-button-group__item.co-aud-o[data-selected="true"] {
+    --tw-ring-color: var(--mark);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .co-aud .radio-button-group__item.co-aud-o.is-warn {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .co-aud .radio-button-group__item.co-aud-o.is-warn[data-selected="true"] {
+    --tw-ring-color: var(--warning);
+  }
+  .co-aud-ico {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--foreground);
+  }
+  .co-aud-o.is-warn .co-aud-ico {
+    background: color-mix(in oklch, var(--warning) 22%, transparent);
+    color: inherit;
+  }
+  .co-aud .co-aud-ico svg {
+    width: 18px;
+    height: 18px;
+  }
+  .co-aud .radio-button-group__item-content {
+    flex: 1;
+  }
+  .co-aud .co-aud-t {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  /* the check at the END of the row: an empty ring, filled when chosen */
+  .co-aud .radio-button-group__indicator.co-aud-tick,
+  .co-topics .radio-button-group__indicator.co-topic-tick {
+    position: static;
+    flex: none;
+    display: grid;
+    place-items: center;
+    opacity: 1;
+  }
+  .co-aud .co-aud-tick {
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1.5px var(--border);
+    color: transparent;
+  }
+  .co-aud .co-aud-tick svg {
+    width: 12px;
+    height: 12px;
+  }
+  .co-aud [data-selected="true"] > .co-aud-tick {
+    background: var(--mark);
+    box-shadow: none;
+    color: var(--background);
+  }
+
   /* ── the press kit's pictures: a part of a screen on a pale tile, cut by its bottom edge ──── */
   .co-pic {
     position: relative;

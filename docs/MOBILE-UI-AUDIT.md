@@ -286,6 +286,17 @@ Runner-up: pay CTA to `SlideButton` pilot (#36), gated on an a11y fallback.
 
 Open work: `REMAINING-TASKS.md` row 4.34 (step 0 is done). The file sets below are the reference for that row.
 
+Status (26 Nov 2026, checked against the code): A and D are in (Pro charts in `viz/trend-chart` and `wearables/splits-chart`, chips on Pro
+`ToggleButton`, attendance on `ToggleButtonGroup`, goal and form dates on Pro `DatePicker` /
+`DateTimePicker`, goal amounts on `NumberField`, the pay pilots `slide-to-pay-button` /
+`hold-to-pay-button`, `MorphConfirmButton` on the undo actions). B's `day-strip` is on
+`ToggleButtonGroup` and the coach schedule pages days with Pro `SwipeableTabs` (`schedule/swipeable-days`). C: `Empty` has its compact variant, `Pill` and `Card` render HeroUI `Chip` /
+`Card`, the assess sheet is a native formSheet route, and no RN `Modal` sheet is left (only the
+full-screen QR camera, #28c). Guarded in `components/ui/kit-adoption.test.ts` (no new RN `Modal`,
+no community date picker). Nothing in the four streams is left in code. Money text fields
+(`pay-split`, `refund`) stay on `FormField` with `parseMinor`: `NumberField` holds a floating-point
+major-unit value, which the money rule forbids, and the fields already read the amount back (F58).
+
 Every file appears in exactly one stream. Where a route file needs a change from two streams, one stream owns the route and
 the other changes only its component file. All streams start after step 0 (dependencies).
 

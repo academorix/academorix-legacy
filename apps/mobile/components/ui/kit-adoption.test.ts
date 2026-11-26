@@ -76,6 +76,45 @@ describe("no new copies of the kit's field and toggle rows (FS-3)", () => {
   });
 });
 
+// Row 4.34 C / D (audit #28a, #44): sheets are native formSheet routes or the kit's BottomSheet, and
+// dates use the Pro DatePicker / DateTimePicker. React Native's own `Modal` is left only where the
+// content is not a sheet (the full-screen camera), and the community date picker is gone; the list
+// may only shrink.
+describe("no new RN Modal sheets or community date pickers (4.34, audit #28a, #44)", () => {
+  const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) return walk(p);
+      return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [p] : [];
+    });
+  const files = [...walk(join(ROOT, "app")), ...walk(join(ROOT, "components"))].map((p) =>
+    relative(ROOT, p).split("\\").join("/"),
+  );
+  const src = (p: string) => readFileSync(join(ROOT, p), "utf8");
+  const importsModal = (s: string) =>
+    /import\s*\{[^}]*\bModal\b[^}]*\}\s*from\s*"react-native"/.test(s);
+
+  const MODAL_ALLOWED = new Set([
+    // A full-screen camera, not a sheet (audit #28c: keep).
+    "components/safety/qr-scanner.tsx",
+  ]);
+
+  it("React Native's Modal is imported only by the listed files", () => {
+    const users = files.filter((f) => importsModal(src(f)));
+    expect(users.filter((f) => !MODAL_ALLOWED.has(f))).toEqual([]);
+  });
+
+  it("the Modal allow-list holds no file that has already moved", () => {
+    for (const f of MODAL_ALLOWED) expect(importsModal(src(f)), f).toBe(true);
+  });
+
+  it("no file imports the community date picker (the Pro pickers replace it)", () => {
+    const users = files.filter((f) => src(f).includes("@react-native-community/datetimepicker"));
+    expect(users).toEqual([]);
+  });
+});
+
 describe("desk registration next steps (spec 054 8.5)", () => {
   it("after a registration the screen offers payment, the console and the desk, and does not just go back", () => {
     const s = read("../../app/staff/(desk)/register.tsx");

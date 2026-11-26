@@ -202,20 +202,34 @@ export const createCardAvatar = api(
               em.nativeDelete(CardAvatarRow, { athleteId: pre.athleteId as never }),
             );
           }
-          const model = await files.storeGenerated({
-            purpose: "avatar_model",
-            ownerId: pre.athleteId,
-            name: "avatar.glb",
-            mime: result.model.mime,
-            base64: Buffer.from(result.model.bytes).toString("base64"),
-          });
-          const render = await files.storeGenerated({
-            purpose: "avatar_render",
-            ownerId: pre.athleteId,
-            name: "avatar.png",
-            mime: result.render.mime,
-            base64: Buffer.from(result.render.bytes).toString("base64"),
-          });
+          // A refused store (no virus scanner here, ACA-2223) or any other failure leaves no
+          // provider copy and no half-stored file behind: both are made from a consented photo.
+          const { model, render } = await (async () => {
+            try {
+              const m = await files.storeGenerated({
+                purpose: "avatar_model",
+                ownerId: pre.athleteId,
+                name: "avatar.glb",
+                mime: result.model.mime,
+                base64: Buffer.from(result.model.bytes).toString("base64"),
+              });
+              const r = await files.storeGenerated({
+                purpose: "avatar_render",
+                ownerId: pre.athleteId,
+                name: "avatar.png",
+                mime: result.render.mime,
+                base64: Buffer.from(result.render.bytes).toString("base64"),
+              });
+              return { model: m, render: r };
+            } catch (e) {
+              for (const purpose of PURPOSES)
+                await files.removeOwnedFiles({ ownerId: pre.athleteId, purpose }).catch(() => {});
+              await p.remove(result.providerRef).catch(() => {
+                warn("avatars: provider copy left behind", { provider: p.key });
+              });
+              throw e;
+            }
+          })();
           const now = new Date();
           const avatar: StoredAvatar = {
             athleteId: pre.athleteId,

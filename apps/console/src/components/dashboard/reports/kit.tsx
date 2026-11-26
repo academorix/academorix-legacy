@@ -12,7 +12,7 @@ import {
 import { roleCan } from "@academorix/iam";
 import { ArrowDownToLine, Printer } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import type { ReactNode } from "react";
+import { useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import { InlineDisclosure } from "@/components/platform/disclosure-section";
@@ -358,4 +358,78 @@ export function Legend({ items }: { items: readonly { label: string; color: stri
       ))}
     </ul>
   );
+}
+
+// --- the reports index: groups and stars -----------------------------------------------------
+
+/** The groups of the reports index, in the order the page shows them. */
+export const REPORT_GROUPS = [
+  {
+    id: "attendance",
+    title: "console.ops.reports.home.groupAttendance",
+    hint: "console.ops.reports.home.groupAttendanceHint",
+  },
+  {
+    id: "enrolment",
+    title: "console.ops.reports.home.groupEnrolment",
+    hint: "console.ops.reports.home.groupEnrolmentHint",
+  },
+  {
+    id: "money",
+    title: "console.ops.reports.home.groupMoney",
+    hint: "console.ops.reports.home.groupMoneyHint",
+  },
+] as const;
+
+export type ReportGroupId = (typeof REPORT_GROUPS)[number]["id"];
+
+const STARS_KEY = "academorix.reports.starred";
+const starListeners = new Set<() => void>();
+const subscribeStars = (cb: () => void) => {
+  starListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    starListeners.delete(cb);
+    window.removeEventListener("storage", cb);
+  };
+};
+
+/**
+ * The reports (and saved views, as `saved:<id>`) a person stars on the index. Stored per person
+ * and academy in this browser until the settings registry has a user-scope key for it (the
+ * stars would then follow the person across devices); the write path is this hook alone, so
+ * that swap touches nothing else. Other tabs arrive through the `storage` event.
+ */
+export function useReportStars() {
+  const { me } = useConsoleSession();
+  const key = `${STARS_KEY}.${me?.activeTenantId ?? "-"}.${me?.user.id ?? "-"}`;
+  const raw = useSyncExternalStore(
+    subscribeStars,
+    () => {
+      try {
+        return window.localStorage.getItem(key) ?? "[]";
+      } catch {
+        return "[]";
+      }
+    },
+    () => "[]",
+  );
+  const stars = useMemo((): readonly string[] => {
+    try {
+      const v: unknown = JSON.parse(raw);
+      return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  }, [raw]);
+  const toggle = (id: string) => {
+    const next = stars.includes(id) ? stars.filter((x) => x !== id) : [...stars, id];
+    try {
+      window.localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      /* storage blocked: the star is not kept */
+    }
+    for (const l of starListeners) l();
+  };
+  return { stars, isStarred: (id: string) => stars.includes(id), toggle };
 }

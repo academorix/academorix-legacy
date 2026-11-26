@@ -24197,6 +24197,8 @@
   "console.commerce.feePlans.new": "Новый тариф",
   "console.commerce.feePlans.edit": "Изменить",
   "console.commerce.feePlans.toggle": "Включить или выключить",
+  "console.commerce.feePlans.bulk.offTitle": "Отключить {count, plural, one {# план} few {# плана} many {# планов} other {# плана}}?",
+  "console.commerce.feePlans.bulk.offBody": "Включённые выбранные планы будут отключены, а отключённые — включены. Отключённый план больше не предлагается; участники, которые уже на нём, остаются на нём.",
   "console.commerce.feePlans.search": "Поиск тарифов",
   "console.commerce.feePlans.ariaLabel": "Тарифы взносов",
   "console.commerce.feePlans.noAccessWhat": "управлять тарифами взносов",

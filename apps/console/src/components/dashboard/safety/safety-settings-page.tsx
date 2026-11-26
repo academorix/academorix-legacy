@@ -28,8 +28,7 @@ import type { Translate } from "@academorix/i18n";
 import { scopeLevelWord, useScopeLevels } from "@academorix/tenancy";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { runWithToast } from "../crud";
-import { Field } from "../crud/resource-form";
+import { Field, runWithToast } from "../crud";
 import { formatTimeRange } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "../settings/kit";

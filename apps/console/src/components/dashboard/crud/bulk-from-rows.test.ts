@@ -99,9 +99,67 @@ describe("liftRowActions", () => {
       [],
       d,
     );
-    const spec = a!.confirm!(rows);
+    const spec = a!.confirm!(rows)!;
     assert.equal(spec.title, "Delete:2");
     assert.equal(spec.tone, "danger");
+  });
+
+  it("a list's own bulk confirm sees the applicable rows and may not ask", () => {
+    const { d } = deps();
+    const seen: string[][] = [];
+    const [a] = liftRowActions(
+      [
+        {
+          id: "toggle",
+          label: "Toggle",
+          isAvailable: (r) => r.id !== "b",
+          bulk: {
+            confirm: (sel) => {
+              seen.push(sel.map((r) => r.id));
+              const off = sel.filter((r) => r.open).length;
+              return off > 0
+                ? { title: `off:${off}`, body: "", confirmLabel: "Toggle" }
+                : undefined;
+            },
+          },
+          onAction: () => {},
+        },
+      ],
+      rows,
+      [],
+      d,
+    );
+    assert.equal(a!.confirm!(rows)!.title, "off:2");
+    assert.equal(a!.confirm!([rows[1]!]), undefined);
+    assert.deepEqual(seen, [["a", "c"], []]);
+  });
+
+  it("runs the bulk write instead of the row handler when given", async () => {
+    const { d } = deps();
+    const row: string[] = [];
+    const bulk: string[] = [];
+    const [a] = liftRowActions(
+      [
+        {
+          id: "toggle",
+          label: "Toggle",
+          bulk: {
+            write: async (r) => {
+              bulk.push(r.id);
+            },
+          },
+          onAction: (r) => {
+            row.push(r.id);
+          },
+        },
+      ],
+      rows,
+      [],
+      d,
+    );
+    await a!.onAction(rows);
+    assert.deepEqual(bulk, ["a", "b", "c"]);
+    assert.deepEqual(row, []);
   });
 
   it("shows disabled with the reason when it applies to none of the selection", () => {

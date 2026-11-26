@@ -33,7 +33,7 @@ import { notify } from "@/components/platform";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import type { FieldValue, FormField, FormValues } from "../crud";
 import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import {
   changedPolicyFields,

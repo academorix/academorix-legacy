@@ -14,13 +14,12 @@ import {
   Table,
   TextArea,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
 } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { FitSegment } from "./components/fit-segment";
 import { PageActions } from "./components/page-actions";
+import { MultiPicker } from "./components/picker";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
 
@@ -386,7 +385,8 @@ export function Facts({
 
 /**
  * One choice out of a few: the library's Segment (L21), with a visible group label. At phone width
- * the options stay equal parts while every label fits; when one would be cut it is a Select.
+ * the options stay equal parts while every label fits; when one would be cut, or there are more than
+ * four, it is the Picker. 36 px, level with the fields beside it in a filter row (L16).
  */
 export function Choice<T extends string>({
   label,
@@ -432,8 +432,9 @@ export function ActionError({ error }: { error: unknown }) {
 }
 
 /**
- * Several choices: HeroUI ToggleButtonGroup (multiple), with a visible group label. A value not in
- * `options` is kept as is (see `nextChoices`).
+ * Several choices: the Picker in multiple mode (ui.md "One Picker, chosen by case"), with a visible
+ * label; the chosen options show as chips in the field. A value not in `options` is kept as is (see
+ * `nextChoices`). Segment is single choice only, so it never carries this case.
  */
 export function MultiChoice<T extends string>({
   label,
@@ -447,27 +448,15 @@ export function MultiChoice<T extends string>({
   onChange: (v: T[]) => void;
 }) {
   return (
-    <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
-      <ToggleButtonGroup
-        aria-label={label}
-        className="flex-wrap"
-        selectedKeys={value}
-        selectionMode="multiple"
-        size="sm"
-        onSelectionChange={(keys) => {
-          // Options' order, plus any value this build doesn't know (never dropped on save).
-          onChange(nextChoices(value, options, keys));
-        }}
-      >
-        {options.map((o, i) => (
-          <ToggleButton key={o.id} id={o.id}>
-            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-            {o.label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-    </div>
+    <MultiPicker
+      label={label}
+      options={options}
+      value={value}
+      onChange={(ids) => {
+        // Options' order, plus any value this build doesn't know (never dropped on save).
+        onChange(nextChoices(value, options, ids));
+      }}
+    />
   );
 }
 

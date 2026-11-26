@@ -6,9 +6,9 @@ import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { openOrReuse, roleKeys, rootPathOf, seesAll, wire, type VerificationCaseWire } from "./api";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { roleKeys, rootPathOf, seesAll, wire } from "./cases";
 import {
   evaluatePolicy,
   isPartyRole,
@@ -22,6 +22,8 @@ import {
 } from "./domain";
 import { VerificationCaseRow, VerificationPartyRow, type VerificationCaseEntity } from "./entities";
 import { getOrm } from "./orm";
+import { openOrReuse } from "./open";
+import type { VerificationCaseWire } from "./wire";
 
 /*
  * Business verification — KYB (backlog 17.4; D4: required before Academorix Pay is activated).

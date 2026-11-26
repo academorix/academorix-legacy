@@ -10,6 +10,7 @@ import { api, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
+import type { ActionContext, ActionResult, Em } from "../../lib/kit/action";
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -17,12 +18,13 @@ import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { allowedForAthlete, athleteAccess, requireForAthlete } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { refusedRaw, type RateLimitRule } from "../../lib/rate-limit";
-import { idempotencyStore, publicLimits } from "./cache";
+import { idempotencyStore } from "./cache";
 import { fakeProviders } from "../../lib/provider-mode";
 import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
 import { wearableConnectionChanged } from "./events";
 import { clientFor, sealTokens } from "./footbar";
+import { publicLimits } from "./limits";
 import { getOrm } from "./orm";
 import { academyName, userNames } from "./names";
 import { importSession, names, type EventSource, schedulingEvents } from "./sessions";
@@ -65,55 +67,80 @@ export interface WearableConnectionViewWire {
   sessionCount: number;
 }
 
-async function view(a: AuthData, athleteId: string): Promise<WearableConnectionViewWire> {
-  const orm = await getOrm();
-  const v = await withTenant(orm, a, async (em) => {
-    const acc = await athleteAccess(em, athleteId);
-    await requireForAthlete(a, "wearables.view", acc);
-    const c = await em.findOne(ConnectionRow, {
-      athleteId: athleteId as never,
-      provider: "footbar",
-    });
-    const consent = await em.findOne(
-      ConsentRow,
-      { athleteId: athleteId as never, provider: "footbar", revokedAt: null },
-      { orderBy: { grantedAt: "desc" } },
-    );
-    const sessionCount = await em.count(SessionRow, { athleteId: athleteId as never });
-    const mayConnect = await allowedForAthlete(a, "wearables.connect", acc);
-    const blocked = mayConnect
-      ? checkCanConnect("footbar", acc.sports as SportKey[])
-      : "Ask a parent or guardian to connect Footbar";
-    return {
-      athleteId,
-      provider: "footbar",
-      status: c && c.status !== "pending" ? c.status : null,
-      connection:
-        c && c.status !== "pending"
-          ? {
-              id: c.id,
-              scope: c.scope,
-              connectedAt: c.connectedAt?.toISOString() ?? null,
-              lastSyncAt: c.lastSyncAt?.toISOString() ?? null,
-              statusReason: c.statusReason ?? null,
-              connectedBy: c.connectedBy,
-            }
-          : null,
-      canConnect: blocked === null,
-      blockedReason: blocked,
-      consent: {
-        granted: !!consent,
-        grantedBy: consent?.grantedBy ?? null,
-        at: consent?.grantedAt.toISOString() ?? null,
-      },
-      sessionCount,
-    };
+/** What `viewRead` reads inside the transaction (names are added after it, see `finishConnectionView`). */
+export interface ConnectionViewRead {
+  tenantId: string;
+  athleteId: string;
+  provider: string;
+  status: string | null;
+  connection: {
+    id: string;
+    scope: string;
+    connectedAt: string | null;
+    lastSyncAt: string | null;
+    statusReason: string | null;
+    connectedBy: string;
+  } | null;
+  canConnect: boolean;
+  blockedReason: string | null;
+  consent: { granted: boolean; grantedBy: string | null; at: string | null };
+  sessionCount: number;
+}
+
+async function viewRead(a: AuthData, em: Em, athleteId: string): Promise<ConnectionViewRead> {
+  const acc = await athleteAccess(em, athleteId);
+  await requireForAthlete(a, "wearables.view", acc);
+  const c = await em.findOne(ConnectionRow, {
+    athleteId: athleteId as never,
+    provider: "footbar",
   });
-  // Names come from their owners after the transaction (people, identity, tenancy).
+  const consent = await em.findOne(
+    ConsentRow,
+    { athleteId: athleteId as never, provider: "footbar", revokedAt: null },
+    { orderBy: { grantedAt: "desc" } },
+  );
+  const sessionCount = await em.count(SessionRow, { athleteId: athleteId as never });
+  const mayConnect = await allowedForAthlete(a, "wearables.connect", acc);
+  const blocked = mayConnect
+    ? checkCanConnect("footbar", acc.sports as SportKey[])
+    : "Ask a parent or guardian to connect Footbar";
+  return {
+    tenantId: a.tenantID!,
+    athleteId,
+    provider: "footbar",
+    status: c && c.status !== "pending" ? c.status : null,
+    connection:
+      c && c.status !== "pending"
+        ? {
+            id: c.id,
+            scope: c.scope,
+            connectedAt: c.connectedAt?.toISOString() ?? null,
+            lastSyncAt: c.lastSyncAt?.toISOString() ?? null,
+            statusReason: c.statusReason ?? null,
+            connectedBy: c.connectedBy,
+          }
+        : null,
+    canConnect: blocked === null,
+    blockedReason: blocked,
+    consent: {
+      granted: !!consent,
+      grantedBy: consent?.grantedBy ?? null,
+      at: consent?.grantedAt.toISOString() ?? null,
+    },
+    sessionCount,
+  };
+}
+
+/** The names come from their owners after the transaction (people, identity, tenancy). */
+export async function finishConnectionView(
+  read: ConnectionViewRead,
+): Promise<WearableConnectionViewWire> {
+  const { tenantId, ...v } = read;
+  const { athleteId } = v;
   const [athletes, users, academy] = await Promise.all([
-    names(a.tenantID!, [athleteId]),
+    names(tenantId, [athleteId]),
     userNames([v.connection?.connectedBy, v.consent.grantedBy]),
-    academyName(a.tenantID!),
+    academyName(tenantId),
   ]);
   const nameOf = (id: string | null) => (id ? (users.get(id) ?? "Unknown") : null);
   return {
@@ -138,16 +165,26 @@ async function view(a: AuthData, athleteId: string): Promise<WearableConnectionV
   };
 }
 
-/** One athlete's Footbar link as the family / athlete / coach sees it. */
-export const footbarStatus = api(
-  { expose: true, auth: true, method: "GET", path: "/wearables/footbar/status/:athleteId" },
-  async ({ athleteId }: { athleteId: string }): Promise<WearableConnectionViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("athlete", athleteId);
-      return view(a, athleteId);
-    }),
-);
+async function view(a: AuthData, athleteId: string): Promise<WearableConnectionViewWire> {
+  const orm = await getOrm();
+  const v = await withTenant(orm, a, (em) => viewRead(a, em, athleteId));
+  return finishConnectionView(v);
+}
+
+/** `fromPublicId` of the path's athlete id: a malformed id is refused before a connection is used. */
+export function prepareAthleteId(req: { athleteId: string }): string {
+  fromPublicId("athlete", req.athleteId);
+  return req.athleteId;
+}
+
+/** One athlete's Footbar link as the family / athlete / coach sees it (the transaction's part). */
+export async function footbarStatusHandler(
+  { a, em }: ActionContext,
+  _req: { athleteId: string },
+  athleteId: string,
+): Promise<ConnectionViewRead> {
+  return viewRead(a, em, athleteId);
+}
 
 export interface ConnectStartWire {
   authorizeUrl: string;
@@ -505,94 +542,103 @@ export const confirmFootbarConnect = api(
     }),
 );
 
-interface DisconnectRequest {
+export interface DisconnectRequest {
   idempotencyKey?: Header<"Idempotency-Key">;
   athleteId: string;
   /** false also deletes the imported sessions and EPTS aggregates. */
   keepImported: boolean;
 }
 
-/** Purge the tokens, stop the sync, apply the retention choice. */
-export const disconnectFootbar = api(
-  { expose: true, auth: true, method: "POST", path: "/wearables/footbar/disconnect" },
-  async (req: DisconnectRequest): Promise<WearableConnectionViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      fromPublicId("athlete", req.athleteId);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "disconnectFootbar",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const now = new Date();
-          const done = await withTenant(orm, a, async (em) => {
-            const acc = await athleteAccess(em, req.athleteId);
-            await requireForAthlete(a, "wearables.connect", acc);
-            const c = await em.findOne(ConnectionRow, {
-              athleteId: req.athleteId as never,
-              provider: "footbar",
-            });
-            if (!c)
-              throw coded.notFound(
-                "wearables_no_footbar_connection_for_this_athlete",
-                "no Footbar connection for this athlete",
-              );
-            await purgeConnection(em, c, "Disconnected", now);
-            if (!req.keepImported) {
-              const ids = (await em.find(SessionRow, { connectionId: c.id as never })).map(
-                (s) => s.id,
-              );
-              if (ids.length)
-                await em.nativeDelete(EptsRow, { wearableSessionId: { $in: ids as never[] } });
-              await em.nativeDelete(SessionRow, { connectionId: c.id as never });
-            }
-            await em.nativeUpdate(
-              ConsentRow,
-              { athleteId: req.athleteId as never, provider: "footbar", revokedAt: null },
-              { revokedAt: now },
-            );
-            await em.flush();
-            return { c, scopePath: acc.scopePath ?? "root" };
-          });
-          await withGlobal(orm, (em) =>
-            em.execute("DELETE FROM footbar_users WHERE connection_id = ?", [
-              fromPublicId("connection", done.c.id),
-            ]),
-          );
-          await wearableConnectionChanged.publish({
-            version: 1,
-            dedupeKey: `xcn:${done.c.id}:revoked:${now.getTime()}`,
-            tenantId: a.tenantID,
-            connectionId: done.c.id,
-            athleteId: req.athleteId,
-            provider: "footbar",
-            kind: "revoked",
-            reason: "Disconnected",
-            notifyUserIds: [done.c.connectedBy],
-            occurredAt: now.toISOString(),
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "wearable_connection.disconnected",
-            scopePath: done.scopePath,
-            target: {
-              type: "wearable_connection",
-              id: done.c.id,
-              athleteId: req.athleteId,
-              label: "Footbar",
-            },
-            changes: [{ field: "keepImported", after: req.keepImported, class: "internal" }],
-            idempotencyKey: req.idempotencyKey ?? null,
-          });
-          return view(a, req.athleteId);
-        },
-      );
-    }),
-);
+/** `fromPublicId` of the athlete id, before the replay lookup. */
+export function prepareDisconnect(req: DisconnectRequest): string {
+  fromPublicId("athlete", req.athleteId);
+  return req.athleteId;
+}
+
+/** What `disconnectFootbarHandler` hands to `afterDisconnect` and `finishDisconnect`. */
+export interface DisconnectDone {
+  a: AuthData;
+  now: Date;
+  connectionId: string;
+  connectedBy: string;
+  athleteId: string;
+}
+
+/** Purge the tokens, stop the sync, apply the retention choice (the transaction's part). */
+export async function disconnectFootbarHandler(
+  { a, em }: ActionContext,
+  req: DisconnectRequest,
+  _athleteId: string,
+): Promise<ActionResult<DisconnectDone>> {
+  const now = new Date();
+  const acc = await athleteAccess(em, req.athleteId);
+  await requireForAthlete(a, "wearables.connect", acc);
+  const c = await em.findOne(ConnectionRow, {
+    athleteId: req.athleteId as never,
+    provider: "footbar",
+  });
+  if (!c)
+    throw coded.notFound(
+      "wearables_no_footbar_connection_for_this_athlete",
+      "no Footbar connection for this athlete",
+    );
+  await purgeConnection(em, c, "Disconnected", now);
+  if (!req.keepImported) {
+    const ids = (await em.find(SessionRow, { connectionId: c.id as never })).map((s) => s.id);
+    if (ids.length) await em.nativeDelete(EptsRow, { wearableSessionId: { $in: ids as never[] } });
+    await em.nativeDelete(SessionRow, { connectionId: c.id as never });
+  }
+  await em.nativeUpdate(
+    ConsentRow,
+    { athleteId: req.athleteId as never, provider: "footbar", revokedAt: null },
+    { revokedAt: now },
+  );
+  await em.flush();
+  return {
+    out: { a, now, connectionId: c.id, connectedBy: c.connectedBy, athleteId: req.athleteId },
+    audit: {
+      scopePath: acc.scopePath ?? "root",
+      target: {
+        type: "wearable_connection",
+        id: c.id,
+        athleteId: req.athleteId,
+        label: "Footbar",
+      },
+      changes: [{ field: "keepImported", after: req.keepImported, class: "internal" }],
+    },
+  };
+}
+
+/** After the commit and before the audit line: the global user row goes, then the event. */
+export async function afterDisconnect(
+  a: AuthData & { tenantID: string },
+  _req: DisconnectRequest,
+  done: DisconnectDone,
+): Promise<void> {
+  const orm = await getOrm();
+  await withGlobal(orm, (em) =>
+    em.execute("DELETE FROM footbar_users WHERE connection_id = ?", [
+      fromPublicId("connection", done.connectionId),
+    ]),
+  );
+  await wearableConnectionChanged.publish({
+    version: 1,
+    dedupeKey: `xcn:${done.connectionId}:revoked:${done.now.getTime()}`,
+    tenantId: a.tenantID,
+    connectionId: done.connectionId,
+    athleteId: done.athleteId,
+    provider: "footbar",
+    kind: "revoked",
+    reason: "Disconnected",
+    notifyUserIds: [done.connectedBy],
+    occurredAt: done.now.toISOString(),
+  });
+}
+
+/** The answer, still inside the replay: the athlete's view as it is now. */
+export function finishDisconnect(done: DisconnectDone): Promise<WearableConnectionViewWire> {
+  return view(done.a, done.athleteId);
+}
 
 /** Tokens gone, status revoked. Caller flushes. */
 export async function purgeConnection(

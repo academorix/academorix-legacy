@@ -2,7 +2,6 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
 import { people, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -17,61 +16,25 @@ import {
   newPassToken,
   ownPassMemberName,
   passMemberName,
-  TOKEN_SHAPE,
-  type PassKind,
-  type PassStatus,
 } from "./domain";
-import { WalletPassRow, type WalletPassEntity } from "./entities";
+import { WalletPassRow } from "./entities";
 import { googleSaveUrl } from "./google";
 import { getOrm } from "./orm";
+import { wire } from "./passes";
 import { appleWalletConfig, googleWalletConfig } from "./secrets";
-import type { ActionContext } from "../../lib/kit/action";
+import type { IssuedPassWire } from "./wire";
 
 /*
- * Wallet passes (row 2.21, ADR 0023). Tenant, holder and relationships come from AuthData only:
- *
- *   POST /wallet/passes              issue a membership pass for me or my child (revokes the old one)
- *   POST /wallet/passes/own          issue my own staff ID or shop loyalty card (FA-9a; revokes the old one)
- *   GET  /wallet/passes              my passes (no token: it is shown once, at issue)
- *   PUT  /wallet/passes/:id/revoke   holder, or owner / admin; a second call is a no-op
- *   POST /internal/wallet/resolve    (internal) the desk turns a scanned token into its subject
+ * `POST /wallet/passes` and `POST /wallet/passes/own`, written by hand (not generated), moved here
+ * from api.ts as they are today: they call people / tenancy before their transaction, record one
+ * audit line per revoked pass and one for the new pass, and build the answer (the signed .pkpass,
+ * the Google link) after the audit, with the provider secrets. issuePass authorises the athlete in
+ * front of the idempotency helper (C-37, ACA-830). See service.declaration.ts.
  */
-
-export interface WalletPassWire {
-  id: string;
-  kind: PassKind;
-  /** Membership: the athlete (`ath_…`). The holder's own passes (staff ID, loyalty): the holder (`usr_…`). */
-  subjectId: string;
-  status: PassStatus;
-  createdAt: string;
-  revokedAt: string | null;
-}
-
-export interface IssuedPassWire {
-  pass: WalletPassWire;
-  /** The QR payload. Returned once; only its hash is kept. */
-  token: string;
-  /** The signed .pkpass (base64), or null when Apple Wallet is not configured here. */
-  applePkpassBase64: string | null;
-  /** "Add to Google Wallet" link, or null when Google Wallet is not configured here. */
-  googleSaveUrl: string | null;
-}
 
 /** The academy's root ltree label from any granted path. */
 const rootPathOf = (paths: readonly string[]): string | null =>
   [...new Set(paths.map((p) => p.split(".")[0]!).filter(Boolean))].sort()[0] ?? null;
-
-const seesAll = (a: Pick<AuthData, "grants">): boolean =>
-  a.grants.some((g) => g.role === "owner" || g.role === "admin");
-
-const wire = (r: WalletPassEntity): WalletPassWire => ({
-  id: r.id as string,
-  kind: r.kind as PassKind,
-  subjectId: (r.subjectId ?? r.holderUserId) as string,
-  status: r.status as PassStatus,
-  createdAt: r.createdAt.toISOString(),
-  revokedAt: r.revokedAt?.toISOString() ?? null,
-});
 
 interface IssueRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -295,109 +258,5 @@ export const issueOwnPass = api(
           };
         },
       );
-    }),
-);
-
-/** The body of `listPasses`: the generated wrapper does the session, the permission, the transaction. */
-export async function listPassesHandler({
-  a,
-  em,
-}: ActionContext): Promise<{ items: WalletPassWire[] }> {
-  const rows = await em.find(
-    WalletPassRow,
-    { holderUserId: a.userID as never },
-    { orderBy: { createdAt: "desc" }, limit: 100 },
-  );
-  return { items: rows.map(wire) };
-}
-
-interface RevokeRequest {
-  id: string;
-  idempotencyKey: Header<"Idempotency-Key">;
-}
-
-export const revokePass = api(
-  { expose: true, auth: true, method: "PUT", path: "/wallet/passes/:id/revoke" },
-  async (req: RevokeRequest): Promise<WalletPassWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      try {
-        fromPublicId("walletPass", req.id);
-      } catch {
-        throw coded.invalidArgument("wallet_pass_id_invalid", "not a wallet pass id");
-      }
-      // Authorise before the helper (C-37): a replay never runs the callback. The holder, or an
-      // owner / admin; anyone else reads not_found (no leak). The holder of a pass never changes.
-      const held = await withTenant(await getOrm(), a, (em) =>
-        em.findOne(WalletPassRow, { id: req.id as never }),
-      );
-      if (!held || (!seesAll(a) && (held.holderUserId as string) !== a.userID))
-        throw coded.notFound("wallet_pass_not_found", "wallet pass not found");
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: `revoke:${req.id}`,
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const { row, changed } = await withTenant(await getOrm(), a, async (em) => {
-            // idem-sweep: checked. Authorised above; the not-found is the pass's own existence.
-            const r = await em.findOne(WalletPassRow, { id: req.id as never });
-            if (!r) throw coded.notFound("wallet_pass_not_found", "wallet pass not found");
-            if (r.status === "revoked") return { row: r, changed: false };
-            r.status = "revoked";
-            r.revokedAt = new Date();
-            r.revokedBy = a.userID as never;
-            await em.flush();
-            return { row: r, changed: true };
-          });
-          if (changed)
-            await recordAudit(a, a.tenantID, {
-              action: "wallet_pass.revoked",
-              scopePath: row.rootPath,
-              target: { type: "wallet_pass", id: row.id as string },
-              changes: [{ field: "status", before: "active", after: "revoked", class: "public" }],
-              idempotencyKey: req.idempotencyKey,
-            });
-          return wire(row);
-        },
-      );
-    }),
-);
-
-export interface ResolvedPassWire {
-  passId: string;
-  kind: PassKind;
-  subjectId: string;
-  holderUserId: string;
-}
-
-/**
- * Internal: a scanned QR → the pass's subject, in the caller's academy. Unknown, malformed,
- * revoked or another academy's token all answer not_found. The caller (the desk) decides what
- * the subject may do; this only says which record the code stands for.
- */
-export const resolvePass = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/wallet/resolve" },
-  async (req: { token: string }): Promise<ResolvedPassWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!TOKEN_SHAPE.test(req.token))
-        throw coded.notFound("wallet_pass_not_found", "pass not found");
-      return withTenant(await getOrm(), a, async (em) => {
-        const r = await em.findOne(WalletPassRow, {
-          tokenHash: hashToken(req.token),
-          status: "active",
-        });
-        if (!r) throw coded.notFound("wallet_pass_not_found", "pass not found");
-        return {
-          passId: r.id as string,
-          kind: r.kind as PassKind,
-          subjectId: (r.subjectId ?? r.holderUserId) as string,
-          holderUserId: r.holderUserId as string,
-        };
-      });
     }),
 );

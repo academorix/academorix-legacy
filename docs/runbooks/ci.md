@@ -15,9 +15,10 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 
 | Event | encore tests (backend.yml) | verify (ci.yml) |
 | --- | --- | --- |
-| Pull request into `integrate/**` | the **affected** Encore tests, on as few shards as they need | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
+| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | the **affected** Encore tests, one parallel job per service (more than 9 jobs: as few duration shards as they need) | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
 | Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`) | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
+| Push to `development` (every merge) | not run on this push (backend.yml's push branches are `main` and `integrate/**`; box-green runs every suite on the pull request's head before it merges) | everything, every commit, never cancelled (ACA-2356 step 3) |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
 | Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
@@ -92,6 +93,18 @@ endpoint marks all of its endpoints. Two calls cover a test → endpoint → end
 A break that only shows three calls away is caught by the full suite on the push to `integrate/**` (never
 cancelled) and again on the pull request into `main`.
 
+**One job per service (ACA-2356 step 3, CI speed).** An affected selection runs as one parallel job per service:
+the planner (`testMatrix` in `ci/scripts/encore-affected.mjs`) groups the selected files by the nearest folder holding an
+`encore.service.ts` (a file outside every service, such as `lib/…`, by its top folder), so a new service gets a job of
+its own with nothing to edit. A service past ~5 minutes of measured tests is split into parts (`part` = Vitest
+`--shard=k/m` over that service's files only). Services under a minute of measured tests (`MIN_SERVICE_MS`: the
+code-base scans in `ALWAYS` reach about ten services for a few seconds each on every backend change) share one
+`small services` row. Every row carries its own file list (`files`) and runs on `vars.CI_TEST_RUNNER` (our machines),
+heaviest first; jobs are named `encore test affected (n/N) <service>`. Every job pays one Encore start (about 5
+minutes, §6), so a change reaching more than `MAX_SERVICE_JOBS` (9, the duration planner's own maximum) rows runs on
+the duration shards below instead. The full suite is unchanged. Measured on this tree: a change in
+`academy/people` plans 5 rows (people in 4 parts of ~4 minutes, small services), one in `academy/attendance` 2.
+
 **Shards.** One shard per ~5 minutes of measured test time (`SHARD_TARGET_MS`, weights in
 `services/scripts/test-weights.json`; an unknown file counts as the median), at least one, at most 9 and the
 number of files. Every shard packs the same list by duration and takes its share (`services/vite.config.ts`
@@ -118,12 +131,13 @@ or cancelled shard, a planned shard that did not run, or a failed `changes` job 
 
 `ci.yml` checks out the merge commit with its first parent (`fetch-depth: 2`) and asks
 `node ci/scripts/changed-files.mjs verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
-`turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request into `integrate/**` whose every
+`turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request (into `development`, `staging` or `integrate/**`) whose every
 non-note change sits under `apps/`, `packages/`, `services/` or `tests/`. Turbo maps anything else (`tools/**`, such
 as the backend lint's `guard-queries.mjs` and `event-versions.mjs`; `.github/**`; `ci/**`; root manifests; docs
 data) to no package and would verify nothing, so those, odd paths and every pull request into `main` verify
 everything. Turbo itself fails rather than narrows when it cannot read the base. Format, the `ci/scripts` tests and
-the illustration check always run in full. Pushes verify everything.
+the illustration check always run in full. Pushes verify everything, including every merge into `development`
+(ACA-2356 step 3: the narrowed pull request answers early, the push after the merge proves the whole tree).
 
 ### The i18n check, and the routine for a reviewer or check lane
 

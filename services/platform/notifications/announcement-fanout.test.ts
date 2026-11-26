@@ -16,7 +16,7 @@ import {
   sweepStuckAnnouncements,
 } from "./announcement-fanout";
 import { overrideEmailSender, type EmailInput } from "./channels";
-import { deliverIntent, dispatchDue, reapInterruptedDeliveries } from "./core";
+import { deliverIntent, dispatchDue, reapInterruptedDeliveries, sendingStuckMinutes } from "./core";
 import { AnnouncementRow, DeliveryRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -785,6 +785,10 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     expect(row).toMatchObject({ status: "failed", next_retry_at: null });
     expect(row!.last_error).toMatch(/^interrupted/);
   }, 120_000);
+
+  it("the reaper's stuck time is the platform setting, 15 minutes by default", async () => {
+    expect(await sendingStuckMinutes()).toBe(15);
+  });
 
   it("a sending row under 15 minutes old is left alone by the reaper", async () => {
     const [note] = await queueThree();

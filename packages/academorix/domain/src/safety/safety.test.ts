@@ -30,6 +30,7 @@ import {
   isOverdue,
   issuePickupCode,
   cardForScope,
+  hasEmergencyAlert,
   medicalAccess,
   mediaBlurList,
   latePickupIntents,
@@ -619,6 +620,24 @@ describe("medical card access", () => {
       bloodType: null,
     });
     expect(cardForScope(card, "none")).toBeNull();
+  });
+  it("ACA-2151: the medical alert flag reflects the emergency information only", () => {
+    const card = (severity: "mild" | "moderate" | "severe" | "anaphylaxis" | null) => ({
+      allergies: severity ? [{ name: "Peanuts", severity, action: "Pen" }] : [],
+      conditions: [{ name: "Asthma", notes: "" }],
+      medications: ["Salbutamol"],
+    });
+    const plan = { summary: "Seizure plan", steps: ["Call 999"], hospital: null };
+    // A condition and medication alone never raise the flag (held back without consent).
+    expect(hasEmergencyAlert(card(null), null)).toBe(false);
+    expect(hasEmergencyAlert(card("mild"), null)).toBe(false);
+    expect(hasEmergencyAlert(card("moderate"), null)).toBe(false);
+    expect(hasEmergencyAlert(card("severe"), null)).toBe(true);
+    expect(hasEmergencyAlert(card("anaphylaxis"), null)).toBe(true);
+    // An emergency plan raises it, with or without a card.
+    expect(hasEmergencyAlert(card(null), plan)).toBe(true);
+    expect(hasEmergencyAlert(null, plan)).toBe(true);
+    expect(hasEmergencyAlert(null, null)).toBe(false);
   });
   it("validates the card", () => {
     expect(validateMedicalCard({ allergies: [], conditions: [], emergencyContacts: [] })).toMatch(

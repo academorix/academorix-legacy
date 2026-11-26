@@ -995,6 +995,9 @@ function detailDoc(e: IntegrationEntry): PageDoc {
           { label: "Category", value: cat.name },
           { label: "Plans", value: plans },
           { label: "Status", value: status },
+          // The languages the connection's screens show in: the console's own (the product ships
+          // in all three from day one), never a claim about the provider's dashboard.
+          { label: "Languages", value: "English, Arabic and Russian" },
           ...(w.facts ?? []),
         ],
         primary: { label: TRIAL, href: START_TRIAL_HREF },

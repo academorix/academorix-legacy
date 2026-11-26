@@ -23948,7 +23948,7 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source | guide
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft
          */
         kind: string
 
@@ -23973,6 +23973,11 @@ export namespace assistant {
          * guide: the steps (manifest anchors and routes only, already filtered for this person).
          */
         guide?: GuideWire
+
+        /**
+         * message_draft: the draft (staff in the console only; nothing is sent from the assistant).
+         */
+        draft?: MessageDraftWire
     }
 
     export interface AssistantFeaturesWire {
@@ -24536,6 +24541,23 @@ export namespace assistant {
          * Drafts still to generate (a second generate call continues).
          */
         remaining: number
+    }
+
+    /**
+     * A message draft the person edits and sends from the app's own composer (ACA-2434).
+     */
+    export interface MessageDraftWire {
+        title: string
+        body: string
+        /**
+         * guardian | athlete | coach | staff
+         */
+        audience: string[]
+
+        /**
+         * push | email (in-app always goes)
+         */
+        channels: string[]
     }
 
     export interface OperatorFeedbackWire {

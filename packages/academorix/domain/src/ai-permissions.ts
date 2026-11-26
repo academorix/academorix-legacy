@@ -309,6 +309,8 @@ export const AI_BLOCK_ACTION_PERMISSION: Readonly<Record<string, AiPermissionId>
   pay_invoice: "billing.read",
   open_record: "answers.ask",
   studio_proposal: "studio.drafts",
+  // A message draft (ACA-2434): Use opens the announcement composer prefilled; the person sends.
+  message_draft: "messages.drafts",
 };
 
 /** The interface tiers of plan §6. */

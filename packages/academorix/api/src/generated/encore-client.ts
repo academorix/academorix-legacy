@@ -29088,8 +29088,10 @@ export namespace commerce {
          * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
          * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
          * walk-in payment (spec 054 B4), never the academy's walk-in payer's (other customers' sales).
-         * Rows stay limited to the caller's granted scopes. Each row carries `walkIn`, `canDecide` and
-         * `billingPaused` (CN-21).
+         * Every row is checked at its OWN scope: `finance.manage` there, or the desk there for a payer that
+         * is not the walk-in payer. A grant elsewhere never opens a row (finance at one branch plus a coach
+         * or desk grant at another lists nothing of the other branch's beyond what that grant allows).
+         * Each row carries `walkIn`, `canDecide` and `billingPaused` (CN-21).
          */
         public async adminInvoices(params: {
     status?: string
@@ -29151,7 +29153,10 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first.
+         * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. Walk-in
+         * sales (the academy's one synthetic walk-in payer) stay on this list for `orders.manage`, which
+         * the desk holds to sell and settle them: the orders list is the desk's own sales book. The invoice
+         * list (`adminInvoices`) is the one that hides them from the desk (CN-21, ACA-673).
          */
         public async adminOrders(params: AdminOrdersRequest): Promise<{
     orders: AdminOrderRowOutWire[]

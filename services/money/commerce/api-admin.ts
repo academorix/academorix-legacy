@@ -465,7 +465,12 @@ interface AdminOrdersRequest {
   limit?: Query<number, "limit">;
 }
 
-/** `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. */
+/**
+ * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. Walk-in
+ * sales (the academy's one synthetic walk-in payer) stay on this list for `orders.manage`, which
+ * the desk holds to sell and settle them: the orders list is the desk's own sales book. The invoice
+ * list (`adminInvoices`) is the one that hides them from the desk (CN-21, ACA-673).
+ */
 export const adminOrders = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders" },
   async (

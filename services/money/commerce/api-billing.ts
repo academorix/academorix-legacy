@@ -949,8 +949,10 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
  * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
  * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
  * walk-in payment (spec 054 B4), never the academy's walk-in payer's (other customers' sales).
- * Rows stay limited to the caller's granted scopes. Each row carries `walkIn`, `canDecide` and
- * `billingPaused` (CN-21).
+ * Every row is checked at its OWN scope: `finance.manage` there, or the desk there for a payer that
+ * is not the walk-in payer. A grant elsewhere never opens a row (finance at one branch plus a coach
+ * or desk grant at another lists nothing of the other branch's beyond what that grant allows).
+ * Each row carries `walkIn`, `canDecide` and `billingPaused` (CN-21).
  */
 export const adminInvoices = api(
   {
@@ -966,9 +968,8 @@ export const adminInvoices = api(
   }): Promise<{ invoices: AdminInvoiceRowWire[] }> =>
     guard(async () => {
       const a = me();
-      const finance = holds(a, "finance.manage");
-      if (!finance && !(req.payerUserId && holds(a, "payments.record_desk")))
-        staff(a, "finance.manage");
+      const desk = Boolean(req.payerUserId) && holds(a, "payments.record_desk");
+      if (!holds(a, "finance.manage") && !desk) staff(a, "finance.manage");
       // Review L2: the VAT-included setting once, before the read (not per invoice).
       const vat = await vatIncludedSetting(a.tenantID);
       const got = await readScoped(a, async (em) => {
@@ -979,16 +980,17 @@ export const adminInvoices = api(
           orderBy: { issuedOn: "desc", number: "desc" },
           limit: 200,
         });
-        // The desk sees only invoices under scopes where it may take a payment, and never the
-        // academy's walk-in payer's (CN-21, ACA-673): every walk-in sale shares that one synthetic
-        // payer, so "its" invoices are other customers' sales. A walk-in sale is settled at the
-        // desk when it is made, and the desk reads one by its own id (`adminInvoice`).
-        const walkIn = finance ? null : await walkInPayerOf(em);
-        const rows = finance
-          ? found
-          : found.filter(
-              (r) => r.payerUserId !== walkIn && holds(a, "payments.record_desk", r.scopePath),
-            );
+        // Each row at its own scope (CN-21, ACA-673): `finance.manage` there sees it (walk-in
+        // sales flagged). Otherwise the desk sees it only under a scope where it may take a
+        // payment, and never the academy's walk-in payer's: every walk-in sale shares that one
+        // synthetic payer, so "its" invoices are other customers' sales. A walk-in sale is settled
+        // at the desk when it is made, and the desk reads one by its own id (`adminInvoice`).
+        const walkIn = await walkInPayerOf(em);
+        const rows = found.filter(
+          (r) =>
+            holds(a, "finance.manage", r.scopePath) ||
+            (desk && r.payerUserId !== walkIn && holds(a, "payments.record_desk", r.scopePath)),
+        );
         return { rows, ...(await adminRows(em, rows, vat)) };
       });
       return { invoices: await enrich(a, got.rows, got.wires, got.labels) };
@@ -1013,14 +1015,21 @@ export const adminInvoice = api(
   async ({ id }: { id: string }): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
-      const finance = holds(a, "finance.manage");
-      if (!finance && !holds(a, "payments.record_desk")) staff(a, "finance.manage");
+      if (!holds(a, "finance.manage") && !holds(a, "payments.record_desk"))
+        staff(a, "finance.manage");
       if (!tryFromPublicId("invoice", id))
         throw coded.notFound("commerce_invoice_not_found", "invoice not found");
-      // The invoice's own scope decides (a desk may take payments only under its scopes); the
-      // read itself is limited to the caller's granted scopes.
+      // The invoice's own scope decides, for finance as for the desk (finance at one branch plus
+      // another grant at a second never opens the second branch's invoice); the read itself is
+      // limited to the caller's granted scopes.
       const inv = await readScoped(a, (em) => em.findOne(InvoiceRow, { id: id as never }));
-      if (!inv || (!finance && !holds(a, "payments.record_desk", inv.scopePath)))
+      if (
+        !inv ||
+        !(
+          holds(a, "finance.manage", inv.scopePath) ||
+          holds(a, "payments.record_desk", inv.scopePath)
+        )
+      )
         throw coded.notFound("commerce_invoice_not_found", "invoice not found");
       const [row] = await adminInvoiceRows(a, [id]);
       if (!row) throw coded.notFound("commerce_invoice_not_found", "invoice not found");

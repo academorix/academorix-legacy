@@ -126,6 +126,43 @@ describe("invoice flags (CN-21)", () => {
     ).toBe(true);
   });
 
+  it("scope: finance at one branch plus another grant at a second never opens the second", async () => {
+    // Finance at Riyadh and a coach at Dubai: the Dubai sales are neither listed nor readable.
+    const mixedCoach = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("finance", A.riyadh.path), grant("coach", A.dubai.path)],
+    });
+    const listed = (await commerce.adminInvoices({}, { authData: mixedCoach })).invoices;
+    expect(listed.map((r) => r.id)).not.toContain(familyInvoice);
+    expect(listed.map((r) => r.id)).not.toContain(walkInInvoice);
+    const byPayer = await commerce.adminInvoices(
+      { payerUserId: walkInId },
+      { authData: mixedCoach },
+    );
+    expect(byPayer.invoices).toEqual([]);
+    await expect(
+      commerce.adminInvoice({ id: familyInvoice }, { authData: mixedCoach }),
+    ).rejects.toMatchObject({ code: "not_found" });
+
+    // Finance at Riyadh and the desk at Dubai: the desk reach at Dubai only (one real payer,
+    // never the walk-in payer, never a decision).
+    const mixedDesk = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("finance", A.riyadh.path), grant("front_desk", A.dubai.path)],
+    });
+    expect(
+      (await commerce.adminInvoices({}, { authData: mixedDesk })).invoices.map((r) => r.id),
+    ).not.toContain(familyInvoice);
+    expect(
+      (await commerce.adminInvoices({ payerUserId: walkInId }, { authData: mixedDesk })).invoices,
+    ).toEqual([]);
+    const family = (
+      await commerce.adminInvoices({ payerUserId: A.family.userID }, { authData: mixedDesk })
+    ).invoices;
+    expect(family.map((r) => r.id)).toContain(familyInvoice);
+    expect(family.every((r) => !r.walkIn && !r.canDecide)).toBe(true);
+  });
+
   it("canDecide: a payer and a coach get no admin row at all", async () => {
     // The payer reads their own invoice on the family route, which carries no decision.
     const own = await commerce.familyInvoice({ id: familyInvoice }, { authData: A.family });

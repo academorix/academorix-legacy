@@ -3394,3 +3394,51 @@
     opacity: 1;
   }
 }
+
+/* ── Showcase studio: a shape chosen in the hero's segment (sections/addons/showcase-studio/
+   shapes-client.tsx). `data-shape` on the box stops the poster's loop on that shape: the window, the
+   poster that shows and the filled pill (a fill, not only a colour). Outside any layer, so it wins
+   over the layout; the loop's own rules are out-ranked by specificity. ── */
+:root[data-motion-ready]
+  .ao-ss-hero[data-in]
+  .ao-ss-shapes[data-shape]
+  :is(.ao-ss-win, .ao-ss-var, .ao-ss-pill > .on) {
+  animation: none;
+}
+.ao-ss-shapes[data-shape] .ao-ss-var,
+.ao-ss-shapes[data-shape] .ao-ss-pill > .on {
+  opacity: 0;
+}
+.ao-ss-shapes[data-shape="v"] :is(.ao-ss-var-v, .ao-ss-pill.v > .on),
+.ao-ss-shapes[data-shape="s"] :is(.ao-ss-var-s, .ao-ss-pill.s > .on),
+.ao-ss-shapes[data-shape="l"] :is(.ao-ss-var-l, .ao-ss-pill.l > .on) {
+  opacity: 1;
+}
+.ao-ss-shapes[data-shape="v"] .ao-ss-win {
+  clip-path: inset(0 175px 0 175px round 16px);
+}
+.ao-ss-shapes[data-shape="s"] .ao-ss-win {
+  clip-path: inset(40px 110px 40px 110px round 16px);
+}
+.ao-ss-shapes[data-shape="l"] .ao-ss-win {
+  clip-path: inset(65.5px 0 65.5px 0 round 16px);
+}
+@media (max-width: 1099px) {
+  .ao-ss-shapes[data-shape="v"] .ao-ss-win {
+    clip-path: inset(0 55px 0 55px round 16px);
+  }
+  .ao-ss-shapes[data-shape="s"] .ao-ss-win {
+    clip-path: inset(47.5px 9px 47.5px 9px round 16px);
+  }
+  .ao-ss-shapes[data-shape="l"] .ao-ss-win {
+    clip-path: inset(115px 0 115px 0 round 16px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ao-ss-shapes[data-shape] .ao-ss-win {
+    transition: clip-path 560ms var(--ease-sweep, ease);
+  }
+  .ao-ss-shapes[data-shape] :is(.ao-ss-var, .ao-ss-pill > .on) {
+    transition: opacity 240ms ease;
+  }
+}

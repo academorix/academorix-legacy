@@ -4,7 +4,7 @@
  "totals": {
   "topics": 122,
   "subscriptions": 262,
-  "cronJobs": 90,
+  "cronJobs": 91,
   "services": 45
  },
  "topics": [
@@ -3307,6 +3307,13 @@
    "name": "identity-purge-data-exports",
    "service": "identity",
    "schedule": "23 3 * * *",
+   "every": null,
+   "source": "services/platform/identity/jobs.ts"
+  },
+  {
+   "name": "identity-purge-sign-in-residue",
+   "service": "identity",
+   "schedule": "37 3 * * *",
    "every": null,
    "source": "services/platform/identity/jobs.ts"
   },

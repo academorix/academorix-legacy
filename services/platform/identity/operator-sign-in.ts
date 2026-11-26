@@ -19,6 +19,7 @@ import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
 import { consume, RATE_LIMITED, type RateLimitKey, type RateLimitRule } from "../../lib/rate-limit";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { authSecret } from "./secrets";
 import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
 
 /*
@@ -107,7 +108,8 @@ import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
  *   and a Bearer header, verdict F60) are both judged (`sessionRows`).
  *
  * Limits (shared cache, hashed keys): requests 1 per 45 s and 5 per 15 min per address, 20 per
- * 15 min per network; link and code attempts 10 per 15 min per address and 30 per network.
+ * 15 min per network; link and code attempts 10 per 15 min per address and 30 per network. The
+ * attempt limits fail closed when the cache cannot count; the request limits fail open.
  * Nothing here logs an address (only its domain), a token, a code or a link.
  */
 
@@ -126,9 +128,24 @@ export const OPERATOR_SIGN_IN_LIMITS = {
   attemptIp: { bucket: "ops-signin-attempt-ip", max: 30, windowMs: 15 * MIN },
 } as const satisfies Record<string, RateLimitRule>;
 
+/** The limits that refuse while the shared cache cannot count (`take` in the plugin). */
+const FAIL_CLOSED_RULES: ReadonlySet<RateLimitRule> = new Set([
+  OPERATOR_SIGN_IN_LIMITS.attemptEmail,
+  OPERATOR_SIGN_IN_LIMITS.attemptIp,
+]);
+
 const sha256 = (v: string) => createHash("sha256").update(v).digest("base64url");
-/** The code's hash, salted with its request (a code means nothing outside its row). */
-const codeHash = (requestId: string, code: string) => sha256(`${requestId}:${code}`);
+/**
+ * The code's hash: an HMAC keyed with the Better Auth secret, over its request id and the code (a
+ * code means nothing outside its row). Six digits are only a million values, so a plain or merely
+ * salted SHA-256 would give the code back in seconds to anyone who read the table (ID-D12
+ * follow-ups 13, 108; the typed console code is kept the same way, sign-in-code.ts). A row written
+ * before this change no longer matches: it lived ten minutes, and the operator asks again.
+ */
+const codeHash = (requestId: string, code: string) =>
+  createHmac("sha256", authSecret() ?? "academorix-local-operator-code-key")
+    .update(`operator-sign-in-code\n${requestId}:${code}`)
+    .digest("base64url");
 const same = (a: string, b: string) => {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -691,7 +708,11 @@ export function operatorSignInPlugin(opts: {
 }) {
   const take = async (rule: RateLimitRule, value: string) => {
     if (!opts.limits) return;
-    const d = await consume(opts.counter, rule, value);
+    // The link and code attempt limits fail CLOSED (ID-D12 follow-up 11): with the cache down a
+    // request limit lets requests through, and every new request is five more guesses, so only
+    // the attempt limits bound guessing then. A cache outage refuses Ops code sign-in instead
+    // (the passkey path is untouched). The request limits stay open, so mail still goes out.
+    const d = await consume(opts.counter, rule, value, Date.now(), FAIL_CLOSED_RULES.has(rule));
     if (!d.allowed) throw tooMany(d.retryAfter);
   };
   const signIn = async (

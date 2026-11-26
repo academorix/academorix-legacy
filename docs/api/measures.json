@@ -3,17 +3,17 @@
  "version": 1,
  "totals": {
   "services": 45,
-  "sourceFiles": 1566,
-  "sourceLines": 327698,
-  "testFiles": 874,
-  "testLines": 178306,
-  "endpoints": 2001
+  "sourceFiles": 1572,
+  "sourceLines": 329068,
+  "testFiles": 880,
+  "testLines": 179515,
+  "endpoints": 2003
  },
  "casts": {
   "services": {
    "asAny": 3,
    "asNever": 3322,
-   "asUnknownAs": 83
+   "asUnknownAs": 84
   },
   "workspaces": {
    "apps/console": {
@@ -176,10 +176,10 @@
  "ceremony": {
   "apiError": 354,
   "can": 369,
-  "coded": 3349,
+  "coded": 3350,
   "defineEndpoint": 0,
   "fromPublicId": 1417,
-  "guard": 1698,
+  "guard": 1699,
   "idempotent": 491,
   "recordAudit": 462,
   "recordSystemAudit": 53,
@@ -188,7 +188,7 @@
   "withTenant": 1422
  },
  "handlers": {
-  "endpoints": 2001,
+  "endpoints": 2003,
   "unmeasured": 0,
   "median": 32,
   "p90": 88,
@@ -832,12 +832,12 @@
    }
   },
   "identity": {
-   "sourceLines": 16564,
-   "testLines": 12419,
+   "sourceLines": 17855,
+   "testLines": 13536,
    "casts": {
     "asAny": 0,
     "asNever": 12,
-    "asUnknownAs": 4
+    "asUnknownAs": 5
    },
    "ceremony": {
     "apiError": 11,
@@ -854,9 +854,9 @@
     "withTenant": 8
    },
    "handlers": {
-    "endpoints": 103,
+    "endpoints": 104,
     "median": 21,
-    "p90": 64,
+    "p90": 69,
     "max": 130
    }
   },
@@ -1383,8 +1383,8 @@
    }
   },
   "support": {
-   "sourceLines": 8719,
-   "testLines": 3534,
+   "sourceLines": 8763,
+   "testLines": 3626,
    "casts": {
     "asAny": 0,
     "asNever": 104,
@@ -1393,7 +1393,7 @@
    "ceremony": {
     "apiError": 1,
     "can": 1,
-    "coded": 76,
+    "coded": 77,
     "defineEndpoint": 0,
     "fromPublicId": 5,
     "guard": 83,
@@ -1412,7 +1412,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 36947,
+   "sourceLines": 36975,
    "testLines": 17127,
    "casts": {
     "asAny": 0,
@@ -1425,7 +1425,7 @@
     "coded": 394,
     "defineEndpoint": 0,
     "fromPublicId": 203,
-    "guard": 205,
+    "guard": 206,
     "idempotent": 71,
     "recordAudit": 62,
     "recordSystemAudit": 1,
@@ -1434,7 +1434,7 @@
     "withTenant": 200
    },
    "handlers": {
-    "endpoints": 226,
+    "endpoints": 227,
     "median": 32,
     "p90": 81,
     "max": 299
@@ -1646,7 +1646,7 @@
    }
   },
   "@lib": {
-   "sourceLines": 10590,
+   "sourceLines": 10597,
    "testLines": 5268,
    "casts": {
     "asAny": 0,

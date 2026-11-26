@@ -24,6 +24,7 @@ import { EmailStep } from "@/components/auth/sign-in/email-step";
 import { FactorStep } from "@/components/auth/sign-in/factor-step";
 import { MethodStep } from "@/components/auth/sign-in/method-step";
 import {
+  afterCodeSignIn,
   afterLookup,
   codeComplete,
   codeFailure,
@@ -457,23 +458,44 @@ function WebSignInPage() {
       setBusy(null);
       return;
     }
+    // What the accepted code led to (model.ts `afterCodeSignIn`, tested there).
+    let me: Awaited<ReturnType<typeof api.me>> | null = null;
+    let meError: "unauthenticated" | "permission_denied" | "other" | null = null;
     try {
-      const me = await api.me();
-      if (!pendingInvite() && !holdsConsoleSession(me)) {
-        await identity.signOut().catch(() => undefined);
-        setCodeStatus("idle");
-        setCode("");
-        setAppOnly(me.user.firstName);
-        setBusy(null);
-        return;
-      }
+      me = await api.me();
     } catch (e) {
+      meError = isApiError(e, "unauthenticated")
+        ? "unauthenticated"
+        : isApiError(e, "permission_denied")
+          ? "permission_denied"
+          : "other";
+    }
+    const outcome = afterCodeSignIn({
+      meError,
+      holdsConsole: me !== null && holdsConsoleSession(me),
+      pendingInvite: pendingInvite() !== null,
+    });
+    if (outcome === "session_missing") {
+      // The code is spent but this browser holds no session: say so, never a silent loop back here.
+      step$("magic_sent", "magic_link", "failure");
+      setCodeStatus("idle");
+      setCode("");
+      setError(t("console.signIn.codeSessionLost"));
+      setBusy(null);
+      return;
+    }
+    if (outcome === "finish_sign_up") {
       // Signed in, but no academy yet: finish sign-up instead of a dead end.
-      if (isApiError(e, "permission_denied")) {
-        window.location.assign("/sign-up?step=academy");
-        return;
-      }
-      // The session exists: the load below shows what is wrong, if anything.
+      window.location.assign("/sign-up?step=academy");
+      return;
+    }
+    if (outcome === "app_only" && me) {
+      await identity.signOut().catch(() => undefined);
+      setCodeStatus("idle");
+      setCode("");
+      setAppOnly(me.user.firstName);
+      setBusy(null);
+      return;
     }
     setCodeStatus("valid");
     clearDeviceStationSignOutNote();

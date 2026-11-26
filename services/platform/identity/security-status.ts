@@ -32,8 +32,13 @@ export interface MySecurityWire {
   accepted: AcceptedFactor[];
   /**
    * The account has a password (a credential account with one set). False for passkey-only, SSO
-   * and magic-link accounts. Display only: the console offers to set a password first; the
-   * server (Better Auth two-factor) decides.
+   * and magic-link accounts. Display only; the server decides. Two-factor runs with
+   * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
+   * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
+   * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
+   * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
+   * "set a password first" to a member, never to an operator: it reacts to the server's refusal
+   * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
    */
   hasPassword: boolean;
 }

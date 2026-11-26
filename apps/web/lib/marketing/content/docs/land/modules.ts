@@ -240,7 +240,8 @@ const SCHEDULE: PageDoc = {
     {
       _type: "moduleOverview",
       _key: "spaces",
-      headLayout: "split",
+      headLayout: "center",
+      layout: "wideTwo",
       eyebrow: "Spaces, ratios and matches",
       title: "Pitches, cover and match days on one calendar",
       titleMark: "on one calendar",
@@ -1453,13 +1454,13 @@ const STAFF: PageDoc = {
       shot: shot(
         "staff-hero",
         1600,
-        935,
+        880,
         "The credentials list in the console: each staff member with background check, coaching licence, first aid and safeguarding training, an official photo with the verified mark, and a Can't be assigned status where one has expired; beside it Omar Haddad's card, cleared today, and the opening checklist for Downtown Sports Park",
       ),
       phoneShot: shot(
         "staff-hero-phone",
         1050,
-        1833,
+        2280,
         "Omar Haddad, head coach: official photo with the verified mark, cleared today, with his credentials, and today's opening checklist",
       ),
     },
@@ -1524,7 +1525,7 @@ const STAFF: PageDoc = {
           shot: shot(
             "staff-credentials-1",
             1600,
-            959,
+            1169,
             "The credentials table with five staff, their four credentials and who cannot be assigned",
           ),
         },
@@ -1534,7 +1535,7 @@ const STAFF: PageDoc = {
           shot: shot(
             "staff-credentials-2",
             1470,
-            1233,
+            1572,
             "The staff photo review queue with approve and reject, a rejection reason and the warn or block setting",
           ),
         },
@@ -1566,17 +1567,17 @@ const STAFF: PageDoc = {
           body: "Her branch, teams and past sessions do not change. Only new assignments stop.",
         },
       ],
-      scene: "bleed",
+      scene: "tray",
       shot: shot(
         "staff-expiry",
         1600,
-        1154,
+        1050,
         "Sara Nasser's record with a notice that she can't be assigned because her first aid expired, and her four credentials",
       ),
       phoneShot: shot(
         "staff-expiry-phone",
-        1110,
-        1263,
+        1170,
+        1671,
         "Sara Nasser's record: she can't be assigned because her first aid expired",
       ),
     },
@@ -1757,8 +1758,14 @@ const STAFF: PageDoc = {
       shot: shot(
         "staff-case",
         1600,
-        1664,
-        "The coach picker for Saturday 16:00 with Omar Haddad cleared today and Sara Nasser greyed out because her first aid expired",
+        1661,
+        "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
+      ),
+      phoneShot: shot(
+        "staff-case-phone",
+        1320,
+        2118,
+        "The coach picker for Saturday 16:00: Omar Haddad and Mariam Saleh cleared today, Sara Nasser and Hamdan Nasser can't be assigned, Noor Kareem not a coach, and why Sara is greyed out",
       ),
     },
     {

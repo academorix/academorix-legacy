@@ -836,6 +836,16 @@ export const STRINGS: Record<string, string> = {
   "Pricing and the 15-day trial": "الأسعار والتجربة لمدة 15 يوماً",
   "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done":
     "اختر كيف تبدأ: استورد بياناتك أو ابدأ ببيانات نموذجية أو ابدأ فارغاً؛ وبطاقة الإعداد في الرئيسية وقد اكتملت خطوتان من 6",
+  "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each of the six steps with its state and its button":
+    "اختر كيف تبدأ: استورد بياناتك أو ابدأ ببيانات نموذجية أو ابدأ فارغاً؛ وبطاقة الإعداد في الرئيسية وقد اكتملت خطوتان من 6، ولكلٍّ من الخطوات الست حالتها وزرّها",
+  "Choose how to start: import your data, start with sample data or start empty; and the set-up card on Home with 2 of 6 steps done, each step with its state and its button":
+    "اختر كيف تبدأ: استورد بياناتك أو ابدأ ببيانات نموذجية أو ابدأ فارغاً؛ وبطاقة الإعداد في الرئيسية وقد اكتملت خطوتان من 6، ولكل خطوة حالتها وزرّها",
+  "Import step 2 of 5: six columns of the athletes workbook, each with its sample, our field and Matched, Check or Left out, a day-first or month-first question, and Back or Check the rows":
+    "خطوة الاستيراد 2 من 5: ست أعمدة من ملف الرياضيين، لكلٍّ منها عيّنته وحقلنا و«مطابق» أو «تحقّق» أو «مستبعد»، وسؤال عن ترتيب اليوم أو الشهر أولاً، وزرّا «رجوع» و«تحقّق من الصفوف»",
+  "Import step 3 of 5: four problems found (a birth date in the future, athletes under 18 with no guardian, an unknown team and likely duplicates), each with its fix, the rows to fix to download, a button to add 145 athletes and its progress bar":
+    "خطوة الاستيراد 3 من 5: أربع مشكلات وُجدت (تاريخ ميلاد في المستقبل، ورياضيون دون 18 بلا وليّ أمر، وفريق غير معروف، وتكرارات محتملة)، لكلٍّ منها إصلاحها، والصفوف التي تحتاج إصلاحاً للتنزيل، وزر لإضافة 145 رياضياً وشريط تقدّمه",
+  "The export dialog: this view, the selected rows or everything; as shown or all you may see; CSV, Excel or PDF; a note that the file holds personal data, and Start export":
+    "نافذة التصدير: هذا العرض أو الصفوف المحدّدة أو الكل؛ كما يظهر أو كل ما يحق لك رؤيته؛ CSV أو Excel أو PDF؛ وملاحظة أن الملف يحوي بيانات شخصية، وزر «ابدأ التصدير»",
   "Set-up mode": "وضع الإعداد",
   "A quiet academy, until you say go": "أكاديمية هادئة، حتى تقول انطلق",
   "Everything you add is real and stays as it is when you go live. Until then, nothing reaches families or athletes, and card payments stay in test mode.":

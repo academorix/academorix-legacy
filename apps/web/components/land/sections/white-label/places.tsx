@@ -1,9 +1,9 @@
 /**
  * `wlPlaces` — where families meet the brand (board LandWhiteLabelP1, "Your name in the browser,
  * the inbox and the app"): one row each for the browser, the inbox and the phone, the words beside
- * one screen, the screen on alternating sides. Console screens sit light in their tray, cut by the
- * row's end and bottom edges; the phone is the zoomed phone cut by its box with the academy it
- * found lifted in front (PAGE-TYPES section 7). Captions under the frames.
+ * one screen, the screen on alternating sides. Console screens sit light in their tray; the phone
+ * stands whole with the academy it found lifted under the phone's found card, inside the phone's
+ * edges (ACA-2335; PAGE-TYPES section 7). Captions under the frames.
  */
 import { cn } from "@heroui/styles";
 import Image from "next/image";
@@ -15,7 +15,19 @@ import { PhoneCrop } from "../../kit/frames";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import { Shot, type StatusWords } from "../../kit/shot";
 import type { SectionProps } from "../types";
-import { Crest } from "./mock";
+
+/** The crest the phone's found card shows for the academy (board LandWhiteLabelP1), drawn again
+ * for the lifted label so one academy has one crest in the picture (ACA-2335). */
+function FoundCrest() {
+  return (
+    <span aria-hidden="true" className="wl-found-crest">
+      <svg viewBox="0 0 36 40">
+        <path className="wl-shield" d="M2 2h32v20c0 9-7 14-16 17C9 36 2 31 2 22z" />
+        <path className="wl-mark" d="M12 28l6-17 6 17h-4l-2-6-2 6z" />
+      </svg>
+    </span>
+  );
+}
 
 /** The phone screen, live when the board's markup exists, else its picture. */
 function PhoneScreen({ shot }: { shot: ProductShot }) {
@@ -35,9 +47,7 @@ function Media({ row, words }: { row: WlPlaceRow; words: StatusWords }) {
         <PhoneCrop
           lift={
             <div aria-label={lift.alt} className="wl-found" role="img">
-              <span className="wl-c-team wl-own flex">
-                <Crest initial={lift.initial} size="lg" />
-              </span>
+              <FoundCrest />
               <span aria-hidden="true" className="flex min-w-0 flex-col gap-0.5">
                 <b>{lift.name}</b>
                 <span className="ld-fine text-muted">{lift.note}</span>
@@ -47,7 +57,7 @@ function Media({ row, words }: { row: WlPlaceRow; words: StatusWords }) {
           liftClassName="wl-found-lift"
           show={typeof shot.crop === "number" ? shot.crop : undefined}
           theme={shot.theme}
-          width={340}
+          width={320}
         >
           <PhoneScreen shot={shot} />
         </PhoneCrop>

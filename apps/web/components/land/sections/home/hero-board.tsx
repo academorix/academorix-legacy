@@ -1,6 +1,21 @@
 import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
+import { priceText } from "@/lib/marketing/prices/money";
 
 import { HeroBoard } from "./hero-board-client";
+import { CURRENCY, VENUES } from "./hero-board-data";
+
+/**
+ * Every amount on the board as text, formatted here on the server: `Intl` output can differ between
+ * the server and a browser engine, and the first render must be the same on both (hydration).
+ */
+function amountTexts(): Record<number, string> {
+  const out: Record<number, string> = {};
+  for (const v of VENUES) {
+    out[v.overdueMinor] = priceText(v.overdueMinor, CURRENCY);
+    for (const r of v.money) out[r.amountMinor] = priceText(r.amountMinor, CURRENCY);
+  }
+  return out;
+}
 
 /** The captured screen the working board replaces: its size and its styles' scope are read from it. */
 export const HERO_BOARD_SHOT = "home/hero-today";
@@ -14,6 +29,7 @@ export async function HeroBoardShot({ theme }: { theme?: "light" | "dark" }) {
   const shot = (await LIVE_SHOTS[HERO_BOARD_SHOT]!()).default;
   return (
     <HeroBoard
+      amounts={amountTexts()}
       lang={shot.lang}
       rootClass={shot.rootClass}
       theme={theme ?? shot.theme}

@@ -38,14 +38,12 @@ import { copyLocale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { heroBoardWords, type HeroBoardWords } from "@/lib/marketing/hero-board-words";
 import type { FrameWords } from "@/lib/marketing/live-frame-words";
-import { priceText } from "@/lib/marketing/prices/money";
 
 import { useSiteCopyOptional } from "../../../site/site-copy";
 import { FitBox } from "../../kit/fit-scale";
 import {
   ACADEMY,
   BOARD_TIME,
-  CURRENCY,
   DEFAULT_VENUE,
   SCREEN,
   type BoardRow,
@@ -59,7 +57,8 @@ import {
 /** A board a visitor changed goes back to its first state after this long untouched (as the frames). */
 const IDLE_RESET_MS = 20_000;
 
-const money = (minor: number) => priceText(minor, CURRENCY);
+/** Money as text: formatted once on the server (./hero-board), so the first render is the same on both. */
+type MoneyText = (minor: number) => string;
 
 /** The board's status chip (`.axl .st`), with its mark: the word is never the colour alone. */
 function Status({ tone, children }: { tone: "ok" | "warn"; children: string }) {
@@ -109,7 +108,7 @@ const pickupName = (row: PickupRow) =>
   fill(SCREEN.pickupName, { child: row.child, collector: row.collector });
 
 /** What a row shows on the right. */
-function Trail({ row, approved }: { row: BoardRow; approved: boolean }) {
+function Trail({ row, approved, money }: { row: BoardRow; approved: boolean; money: MoneyText }) {
   if (row.kind === "session") {
     if (row.next)
       return (
@@ -158,7 +157,12 @@ function rowSub(row: BoardRow, approved: boolean): string {
 }
 
 /** The detail's fields: the row's own data under the page's words. */
-function fields(row: BoardRow, w: HeroBoardWords, approved: boolean): [string, string][] {
+function fields(
+  row: BoardRow,
+  w: HeroBoardWords,
+  approved: boolean,
+  money: MoneyText,
+): [string, string][] {
   if (row.kind === "session") {
     const missing = row.expected - row.present;
     return row.next
@@ -204,9 +208,11 @@ function BoardRowButton({
   open,
   approved,
   note,
+  money,
   onOpen,
   onAction,
 }: {
+  money: MoneyText;
   row: BoardRow;
   words: HeroBoardWords;
   open: boolean;
@@ -230,7 +236,7 @@ function BoardRowButton({
       >
         <Lead row={row} />
         <RowText name={name} sub={rowSub(row, approved)} />
-        <Trail approved={approved} row={row} />
+        <Trail approved={approved} money={money} row={row} />
       </Button>
       <Popover.Content className="hhb-pop" offset={6} placement="bottom">
         <Popover.Dialog aria-labelledby={headId} className="hhb-dlg">
@@ -250,7 +256,7 @@ function BoardRowButton({
             </KitButton>
           </div>
           <dl className="hhb-pop-dl">
-            {fields(row, words, approved).map(([k, v]) => (
+            {fields(row, words, approved, money).map(([k, v]) => (
               <div key={k}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
@@ -280,7 +286,10 @@ export function HeroBoard({
   theme,
   rootClass,
   lang,
+  amounts,
 }: {
+  /** Every amount the board shows, minor units to text, formatted on the server (`priceText`). */
+  amounts: Readonly<Record<number, string>>;
   /** The board's size in px (the captured screen's). */
   viewW: number;
   viewH: number;
@@ -305,6 +314,7 @@ export function HeroBoard({
   /** Bumped by every change, so the idle clock starts again. */
   const [beat, setBeat] = useState(0);
   const box = useRef<HTMLDivElement>(null);
+  const money: MoneyText = (minor) => amounts[minor] ?? String(minor);
 
   const changed = useCallback(() => {
     setDirty(true);
@@ -347,6 +357,7 @@ export function HeroBoard({
     open: open === row.id,
     approved: approved.has(row.id),
     note: note?.row === row.id ? note.text : "",
+    money,
     onOpen: (o: boolean) => {
       setOpen(o ? row.id : null);
       if (!o) setNote(null);

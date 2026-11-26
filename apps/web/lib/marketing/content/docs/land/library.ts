@@ -720,6 +720,11 @@ const KIT: LibraryKitSection = {
   },
   // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "pay-delivery-safer-sign-in", area: "Academorix Pay", art: "payment" },
+    { slug: "console-tables-drawers-help", area: "Console", art: "sample-data" },
+    { slug: "clear-errors-retry", area: "Console", art: "error" },
+    { slug: "languages-russian", area: "Languages", art: "language" },
+    { slug: "real-data-trial-sign-in", area: "Accounts and roles", art: "academy" },
     { slug: "start-free-and-share", area: "Console", art: "team-pennant" },
     { slug: "mobile-app-store-builds", area: "The app", shot: CL_PICKUP },
     { slug: "console-pickers-families-responsive", area: "Console", shot: REL_FAMILY },

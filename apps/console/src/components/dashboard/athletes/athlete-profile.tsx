@@ -438,7 +438,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         // Previous / next through the athletes list page as filtered and sorted (T18).
         pager={
           <RecordPagerControl
-            className="bg-background/70 backdrop-blur"
+            className="border border-border bg-surface"
             spec={{ list: "athletes", id, onMove: move }}
           />
         }

@@ -3,7 +3,7 @@
 import { ArrowRight, Bars, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";

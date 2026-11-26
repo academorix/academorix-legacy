@@ -2069,6 +2069,32 @@ neighbouring bands never share a layout. These four are offered to any landing p
 - **MUST** Navigation inside the console never opens a new tab; anything that leaves carries the new-tab mark
   (5e "Action links and the new-tab mark").
 
+#### Landing navigation (`apps/web`, owner, 26 Nov 2026)
+
+How the public site moves between pages and to sections. Built in
+`apps/web/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
+"Page change" block of `styles/land.css`).
+
+- **MUST** A link to another page opens it at the top, at once: no smooth scroll from the old place, no
+  frame of the old scroll position, no jump after the first paint. The page is put at scrollY 0 while the
+  new page is committed (a layout effect, before paint), the header comes back at rest (no headroom
+  slide) and the product bar is read at rest in the same commit. Do not rely on Next's own scroll (it
+  skips the scroll whenever the new page's first box is already in the viewport). Never set
+  `scroll-behavior: smooth` on `<html>`.
+- **MUST** Back and Forward keep the browser's own restoration: the old place comes back, nothing fades.
+- **MUST** A link to a section of the same page (`#id`, the product bar, an add-on page's navigation)
+  scrolls smoothly to it and lands just below the stuck stack (header when it shows, plus the stuck bar);
+  under reduced motion it jumps. The address takes the hash and focus moves to the section.
+- **MUST** A page change cross-fades the main content only, about 160 ms (`2 × --motion-instant`,
+  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3). The header and the stuck
+  stack carry their own `view-transition-name` while a transition runs and do not animate. No slide, no
+  scale, no long fade. Off under reduced motion; a browser without View Transitions just swaps the page.
+- **MUST** Only a navigation typed as a page change fades: every internal link uses
+  `components/land/kit/page-link.tsx` (or `SiteLink`), never `next/link` directly; `router.push` from a
+  HeroUI control goes through the shell's `RouterProvider`, which adds the type.
+- **MUST** After a page change, focus moves to the new page's `h1` (`tabindex="-1"`, no focus ring), so a
+  screen reader announces the page and the next Tab starts there.
+
 ### 5g.4 Actions
 
 | Kind | Look | Use |
@@ -2716,6 +2742,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |
 | 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |

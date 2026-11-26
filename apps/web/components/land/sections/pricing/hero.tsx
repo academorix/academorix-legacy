@@ -9,7 +9,7 @@
  */
 import { Check, ChevronRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import type { Cta as CtaRef, PricingHeroSection } from "@/lib/marketing/content";
 

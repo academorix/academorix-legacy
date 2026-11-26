@@ -3,7 +3,7 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from "@gravity-ui/icons";
 import { Drawer } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import {
   useCallback,
   useEffect,
@@ -255,6 +255,12 @@ function Bar({
     io.observe(el);
     return () => io.disconnect();
   }, [headH]);
+  // A page change puts the new page at its top before its first paint (page-nav.tsx): read the
+  // bar's place again in that commit, so it is at rest on that paint, never pinned and then let go.
+  useLayoutEffect(() => {
+    const el = sentinel.current;
+    if (el) setStuck(el.getBoundingClientRect().top < headH - 0.5);
+  }, [pathname, headH]);
   // A pinned bar tells the header (html[data-pbar-stuck]): while it is pinned the header comes back
   // only near the top of the page, and the bar's own action shows only while the header is hidden
   // (header.tsx useHeadroom, land.css `.lk-pbar-cta`).

@@ -330,6 +330,16 @@ component's props stable.
 
 Suggested order: step 0, then A/B/C/D in parallel; D's SlideButton and B's Agenda pilots land last and behind a flag.
 
+## 8a. Kit adoption guard (FS-3)
+
+Labelled text fields use `ui/form-field.tsx` (`FormField`) and toggle rows use `ui/switch-row.tsx`
+(`SwitchRow`). `components/ui/kit-adoption.test.ts` fails when a file outside `components/ui` draws
+HeroUI's raw `TextField` or `Switch` and is not on its allow-list. The list holds the copies left
+today, each with its reason (the date picker field, the community tag row, the coach availability
+day row, the staff photo "where" row), and may only shrink: move a file to the kit and drop it from
+the list in the same change. A pattern the kit cannot draw is added to the kit (and to
+`docs/standards/ui.md`) first, never as a new local copy.
+
 ## 9. Things Pro lacks that we still need custom
 
 - Horizontal master/detail (iPad): only a vertical SplitView exists.

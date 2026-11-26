@@ -1,8 +1,9 @@
 /**
  * The press kit's sections (boards LandPressKitP1, P2), at `/press`:
  *
- * - `pressDownloads` — the files: each card is the link (a download, a page) and says what it
- *   holds and its format; a file that does not exist yet keeps a plain card with a Coming chip;
+ * - `pressDownloads` — the files: each card is the link (a download, a page, the brand guide on
+ *   this page) and says what it holds and its format; a ZIP's size and file count are read from
+ *   the files (`press-files.ts`), never typed;
  * - `pressLogos` — the wordmark on the grounds the brand allows, the files for each, do and don't;
  * - `pressPictures` — product pictures: a part of each screen on a pale tile, captioned on a chip;
  * - `pressFacts` — the company in short, the paragraph about us (copy button, counted words) and
@@ -14,6 +15,7 @@ import { ArrowDownToLine, CircleCheck, CircleXmark, Picture } from "@gravity-ui/
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
+import { fill } from "@/lib/marketing/copy";
 import type {
   PressDownloadsSection,
   PressFactsSection,
@@ -22,7 +24,9 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Wordmark } from "../../brand/wordmark";
-import { Head, MoreLabel, Section, Status } from "../../kit/base";
+import { pressValues } from "@/lib/marketing/press-kit";
+
+import { Head, MoreLabel, Section } from "../../kit/base";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { CopyButton } from "./copy-button";
@@ -51,17 +55,15 @@ export function PressDownloads({ section, site }: SectionProps<PressDownloadsSec
     <Section section={section} tight>
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {section.items.map((d) => {
-          const coming = d.status === "coming" || !d.href;
+          const values = pressValues(site.locale, d.file);
           const inner = (
             <>
               <CompanyPicto icon={d.icon} size="sm" />
               <h3 className="ld-h4 font-semibold">{d.title}</h3>
-              <p className="ld-small min-h-12 text-muted">{d.body}</p>
+              <p className="ld-small min-h-12 text-muted">{fill(d.body, values)}</p>
               <span className="mt-auto flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
-                <span className="text-muted">{d.format}</span>
-                {coming ? (
-                  <Status kind="coming">{site.settings.land.status.coming}</Status>
-                ) : d.download ? (
+                <span className="text-muted">{fill(d.format, values)}</span>
+                {d.download ? (
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <ArrowDownToLine aria-hidden="true" className="size-4" />
                     {d.linkLabel}
@@ -74,17 +76,13 @@ export function PressDownloads({ section, site }: SectionProps<PressDownloadsSec
           );
           return (
             <li key={d.title} className="flex min-w-0">
-              {coming ? (
-                <div className="ld-feat w-full gap-3!">{inner}</div>
-              ) : (
-                <a
-                  className="ld-feat w-full gap-3! text-foreground no-underline"
-                  download={d.download || undefined}
-                  href={d.href}
-                >
-                  {inner}
-                </a>
-              )}
+              <a
+                className="ld-feat w-full gap-3! text-foreground no-underline"
+                download={d.download || undefined}
+                href={d.href}
+              >
+                {inner}
+              </a>
             </li>
           );
         })}

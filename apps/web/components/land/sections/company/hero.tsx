@@ -16,6 +16,8 @@ import type { ComponentType, SVGProps } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 import type { CompanyHeroAction, CompanyHeroSection } from "@/lib/marketing/content";
+import { fill } from "@/lib/marketing/copy";
+import { pressValues } from "@/lib/marketing/press-kit";
 
 import { Wordmark } from "../../brand/wordmark";
 import { Eyebrow, More, Status, Title } from "../../kit/base";
@@ -119,20 +121,12 @@ function ValuesCard({ values }: { values: NonNullable<CompanyHeroSection["values
   );
 }
 
-function KitCard({
-  kit,
-  locale,
-  coming,
-}: {
-  kit: NonNullable<CompanyHeroSection["kit"]>;
-  locale: Locale;
-  coming: string;
-}) {
+function KitCard({ kit, locale }: { kit: NonNullable<CompanyHeroSection["kit"]>; locale: Locale }) {
   return (
     <div aria-label={kit.label} className="co-hx-card co-hx-pad flex flex-col gap-4" role="img">
       <span className="flex flex-wrap items-center justify-between gap-2">
         <b className="text-base font-semibold">{kit.title}</b>
-        <Status kind="ok">{kit.updated}</Status>
+        <Status kind="ok">{fill(kit.updated, pressValues(locale))}</Status>
       </span>
       <span className="co-hx-tiles" aria-hidden="true">
         {kit.grounds.map((g) => (
@@ -152,8 +146,7 @@ function KitCard({
           <span key={f.label} className="co-hx-file">
             <CompanyPicto className="size-8! [&_svg]:size-4.5!" icon={f.icon} />
             <span className="min-w-0 flex-1">{f.label}</span>
-            {f.status === "coming" ? <Status kind="coming">{coming}</Status> : null}
-            <small>{f.format}</small>
+            <small>{fill(f.format, pressValues(locale, f.file))}</small>
           </span>
         ))}
       </span>
@@ -163,7 +156,6 @@ function KitCard({
 
 export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>) {
   const id = section.anchor ?? section._key;
-  const coming = site.settings.land.status.coming;
   const art = section.mission ? (
     <MissionCard locale={site.locale} mission={section.mission} />
   ) : section.values ? (
@@ -184,7 +176,7 @@ export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>)
       </div>
     </>
   ) : section.kit ? (
-    <KitCard coming={coming} kit={section.kit} locale={site.locale} />
+    <KitCard kit={section.kit} locale={site.locale} />
   ) : null;
   return (
     <section
@@ -210,7 +202,11 @@ export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>)
               ))}
             </Actions>
           ) : null}
-          {section.note ? <p className="ld-fine">{section.note}</p> : null}
+          {section.note ? (
+            <p className="ld-fine">
+              {fill(section.note, pressValues(site.locale, section.noteFile))}
+            </p>
+          ) : null}
         </div>
         {art ? <div className="co-hx-art">{art}</div> : null}
       </div>

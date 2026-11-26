@@ -11,6 +11,7 @@
  */
 import type { LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
+import type { PressFileKey } from "../../../press-files";
 import type { ProductShot, ShipStatus } from "../land";
 
 /** A country flag drawn beside a fact (always with the country named in the words). */
@@ -100,8 +101,13 @@ export interface CompanyHeroSection extends SectionBase {
   title: string;
   body: string;
   actions?: CompanyHeroAction[];
-  /** A fine line under the actions ("ZIP · 1.7 MB · updated 15 Nov 2026"). */
+  /**
+   * A fine line under the actions ("ZIP · {mb} MB · updated {date}"): `{mb}`, `{files}` and
+   * `{date}` are read from `noteFile`'s ZIP and the kit's date (`press-files.ts`), never typed.
+   */
   note?: string;
+  /** The press kit file the note's `{mb}` / `{files}` describe. */
+  noteFile?: PressFileKey;
   /** Hero bottom padding as the board draws it: `tight` (Contact) or `short` (48 px). */
   bottom?: "tight" | "short";
   mission?: {
@@ -128,11 +134,17 @@ export interface CompanyHeroSection extends SectionBase {
   kit?: {
     label: string;
     title: string;
-    /** The chip beside the title ("Updated 15 Nov 2026"). */
+    /** The chip beside the title ("Updated {date}", the kit's date). */
     updated: string;
     /** The grounds the brand allows the wordmark on (LOGO.md: paper and night). */
     grounds: ("light" | "dark")[];
-    files: { label: string; format: string; icon?: CompanyIconKey; status?: ShipStatus }[];
+    files: {
+      label: string;
+      /** "ZIP · {mb} MB" (from `file`) or "Page". */
+      format: string;
+      icon?: CompanyIconKey;
+      file?: PressFileKey;
+    }[];
   };
 }
 
@@ -294,15 +306,19 @@ export interface PressDownload {
   title: string;
   body: string;
   icon?: CompanyIconKey;
-  /** The file's kind and size as people know it ("ZIP · 0.3 MB", "Page"). */
+  /**
+   * The file's kind and size as people know it ("ZIP · {mb} MB", "Page"); `{mb}` and `{files}`
+   * come from `file`'s ZIP (`press-files.ts`), never typed. `{files}` may appear in `body` too.
+   */
   format: string;
-  /** The file (a download) or a page; unset while `status` is `coming`. */
-  href?: string;
+  /** The press kit ZIP this card downloads (its size and file count fill the words). */
+  file?: PressFileKey;
+  /** The file (a download), a page or an anchor on this page (`#brand-guide`). */
+  href: string;
   /** The link's words ("Download", "Open the page"). */
   linkLabel?: string;
   /** True when `href` is a file to save (it gets the download attribute and the new-tab mark). */
   download?: boolean;
-  status?: ShipStatus;
 }
 
 /** `pressDownloads` — the press kit's files: logo pack, product pictures, brand guide, fact sheet. */

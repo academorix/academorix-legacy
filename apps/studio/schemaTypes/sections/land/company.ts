@@ -23,6 +23,11 @@ const FLAGS = ["AE", "SA", "QA"];
 /** The shared icons plus the few the company boards draw that the shared set lacks. */
 const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
 
+/** The press kit's ZIPs (`apps/web/lib/marketing/press-files.ts`): their size fills `{mb}`. */
+const PRESS_FILE_KEYS = ["full", "logos", "pictures"];
+const pressFile = (description: string, name = "file") =>
+  str(name, { list: PRESS_FILE_KEYS, description });
+
 const linkFields = [str("label", { required: true }), str("href", { required: true })];
 
 export const companyHero = defineSection(
@@ -44,7 +49,10 @@ export const companyHero = defineSection(
       ],
       { max: 3, preview: { select: { title: "label", subtitle: "href" } } },
     ),
-    str("note", { description: "A fine line under the actions." }),
+    str("note", {
+      description: "A fine line under the actions. {mb}, {files}, {date}: read from noteFile.",
+    }),
+    pressFile("Press: the ZIP the note's {mb} and {files} describe.", "noteFile"),
     str("bottom", {
       list: ["tight", "short"],
       description: "Bottom padding as the board draws it (tight: Contact; short: 48 px).",
@@ -140,16 +148,19 @@ export const companyHero = defineSection(
       [
         str("label", { required: true }),
         str("title", { required: true }),
-        str("updated", { required: true }),
+        str("updated", {
+          required: true,
+          description: "{date}: the kit's date, read from the ZIPs.",
+        }),
         strList("grounds", { list: ["light", "dark"], description: "LOGO.md: paper and night." }),
         objList(
           "files",
           "companyHeroKitFile",
           [
             str("label", { required: true }),
-            str("format", { required: true }),
+            str("format", { required: true, description: '"ZIP · {mb} MB" or "Page".' }),
             companyIcon(),
-            str("status", { list: SHIP_STATUSES }),
+            pressFile("The ZIP whose size fills {mb}."),
           ],
           { max: 6, preview: { select: { title: "label", subtitle: "format" } } },
         ),
@@ -335,11 +346,14 @@ export const pressDownloads = defineSection("pressDownloads", "Press kit: downlo
       str("title", { required: true }),
       text("body", { required: true, rows: 2 }),
       companyIcon(),
-      str("format", { required: true, description: 'Kind and size: "ZIP · 0.3 MB", "Page".' }),
-      str("href", { description: "The file or page. Leave empty while it is Coming." }),
+      str("format", {
+        required: true,
+        description: 'Kind and size: "ZIP · {mb} MB" ({mb} read from the file), "Page".',
+      }),
+      pressFile("The ZIP whose size and file count fill {mb} and {files}."),
+      str("href", { required: true, description: "The file, a page or #brand-guide." }),
       str("linkLabel", { description: '"Download", "Open the page".' }),
       bool("download", { description: "On for a file to save (adds the new-tab mark)." }),
-      str("status", { list: SHIP_STATUSES, description: "Coming: no link, a Coming chip." }),
     ],
     { required: true, max: 6, preview: { select: { title: "title", subtitle: "format" } } },
   ),

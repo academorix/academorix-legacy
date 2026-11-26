@@ -3,6 +3,8 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+
 export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar": "مستضافة في الدوحة، قطر",
   "Our mission, and the Academorix team by role": "مهمتنا، وفريق Academorix حسب الدور",
@@ -167,20 +169,19 @@ export const STRINGS: Record<string, string> = {
   "30 days off": "30 يوم إجازة",
   "Plus UAE public holidays, and time to watch your own children play.":
     "إضافة إلى العطل الرسمية في الإمارات، ووقت لمشاهدة أطفالك وهم يلعبون.",
-  "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
-    "شعارات وصور للمنتج وحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
+  "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
+    "الشعارات والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
   "Everything you need to write about Academorix": "كل ما تحتاجه للكتابة عن Academorix",
-  "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
-    "شعارات وصور للمنتج وحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
+  "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
+    "الشعار والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
   "Download the full kit": "نزّل المجموعة كاملة",
   "Contact the press team": "تواصل مع فريق الصحافة",
-  "ZIP · 1.7 MB · updated 15 Nov 2026": "ZIP · 1.7 MB · حُدّث في 15 نوفمبر 2026",
+  "ZIP · {mb} MB · updated {date}": "ZIP · {mb} MB · حُدّث في {date}",
   "The press kit: the wordmark on light and dark grounds, and the files inside":
     "الملف الصحفي: الشعار النصي على خلفيتين فاتحة وداكنة، والملفات التي بداخله",
   "Academorix press kit": "الملف الصحفي لـ Academorix",
-  "Updated 15 Nov 2026": "حُدّث في 15 نوفمبر 2026",
   "Logo pack": "حزمة الشعارات",
-  "ZIP · 0.3 MB": "ZIP · 0.3 MB",
+  "ZIP · {mb} MB": "ZIP · {mb} MB",
   "Brand guide": "دليل الهوية",
   PDF: "PDF",
   "Fact sheet": "صحيفة الحقائق",
@@ -190,11 +191,11 @@ export const STRINGS: Record<string, string> = {
   "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.":
     "الشعار النصي والرمز بصيغتي SVG وPNG، للخلفيات الفاتحة والداكنة، بالإنجليزية والعربية.",
   "Product pictures": "صور المنتج",
-  "The console, the app and an academy website, in English and Arabic, light and dark.":
-    "لوحة التحكم والتطبيق وموقع أكاديمية، بالإنجليزية والعربية، بالنمطين الفاتح والداكن.",
-  "ZIP · 1.5 MB": "ZIP · 1.5 MB",
-  "Colours, type, the slash and how to place the logo.":
-    "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار.",
+  "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.":
+    "{files} شاشات بصيغة PNG: لوحة التحكم، وتطبيق العائلة بالعربية، وموقع أكاديمية، وCoach Studio، والاستقبال، وسجل الحضور.",
+  "Colours, type, the slash and how to place the logo, on this page.":
+    "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار، في هذه الصفحة.",
+  "Open the guide": "افتح الدليل",
   "One page: what Academorix does, where data is kept and who it is for.":
     "صفحة واحدة: ماذا تفعل Academorix، وأين تُحفظ البيانات، ولمن صُمّمت.",
   "Open the page": "افتح الصفحة",
@@ -242,8 +243,8 @@ export const STRINGS: Record<string, string> = {
   "Figentra Technologies FZ-LLC, United Arab Emirates":
     "Figentra Technologies FZ-LLC، الإمارات العربية المتحدة",
   "Sports built in": "رياضات مدمجة",
-  "10, from football and swimming to karate and padel":
-    "10 رياضات، من كرة القدم والسباحة إلى الكاراتيه والبادل",
+  // Keyed from the registry's count, as the English line is, so it never falls back to English.
+  [`${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`]: `${REGISTRY_SPORT_COUNT} ${REGISTRY_SPORT_COUNT <= 10 ? "رياضات" : "رياضة"}، من كرة القدم والسباحة إلى الكاراتيه والبادل`,
   "Web console, Mac and Windows, iPhone and Android":
     "لوحة تحكم على الويب، وMac وWindows، وiPhone وAndroid",
   "Where data is hosted": "أين تُستضاف البيانات",

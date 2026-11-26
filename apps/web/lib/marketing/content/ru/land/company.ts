@@ -3,6 +3,8 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+
 export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar": "Размещены в Дохе (Катар)",
   "Our mission, and the Academorix team by role": "Наша миссия и команда Academorix по ролям",
@@ -170,20 +172,19 @@ export const STRINGS: Record<string, string> = {
   "30 days off": "30 дней отпуска",
   "Plus UAE public holidays, and time to watch your own children play.":
     "Плюс государственные праздники ОАЭ и время, чтобы посмотреть, как играют ваши собственные дети.",
-  "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
-    "Логотипы, изображения продукта, факты и абзац об Academorix: можно свободно использовать в статьях.",
+  "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
+    "Логотипы, цвета, шрифты, рисунки, изображения продукта, факты и абзац об Academorix: можно свободно использовать в статьях.",
   "Everything you need to write about Academorix": "Всё, что нужно, чтобы написать об Academorix",
-  "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
-    "Логотипы, изображения продукта, факты и абзац о нас: можно свободно использовать в статьях об Academorix. Для интервью или вопроса напишите нам, и человек ответит в течение одного рабочего дня.",
+  "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
+    "Логотип, цвета, шрифты, рисунки, изображения продукта, факты и абзац о нас: можно свободно использовать в статьях об Academorix. Для интервью или вопроса напишите нам, и человек ответит в течение одного рабочего дня.",
   "Download the full kit": "Скачать весь комплект",
   "Contact the press team": "Связаться с пресс-службой",
-  "ZIP · 1.7 MB · updated 15 Nov 2026": "ZIP · 1,7 МБ · обновлено 15 нояб. 2026",
+  "ZIP · {mb} MB · updated {date}": "ZIP · {mb} МБ · обновлено {date}",
   "The press kit: the wordmark on light and dark grounds, and the files inside":
     "Пресс-кит: словесный знак на светлом и тёмном фоне и файлы внутри",
   "Academorix press kit": "Пресс-кит Academorix",
-  "Updated 15 Nov 2026": "Обновлено 15 нояб. 2026",
   "Logo pack": "Набор логотипов",
-  "ZIP · 0.3 MB": "ZIP · 0,3 МБ",
+  "ZIP · {mb} MB": "ZIP · {mb} МБ",
   "Brand guide": "Руководство по бренду",
   PDF: "PDF",
   "Fact sheet": "Справка о компании",
@@ -193,11 +194,11 @@ export const STRINGS: Record<string, string> = {
   "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.":
     "Словесный знак и символ в SVG и PNG, для светлого и тёмного фона, на английском и арабском.",
   "Product pictures": "Изображения продукта",
-  "The console, the app and an academy website, in English and Arabic, light and dark.":
-    "Панель управления, приложение и сайт академии, на английском и арабском, в светлой и тёмной теме.",
-  "ZIP · 1.5 MB": "ZIP · 1,5 МБ",
-  "Colours, type, the slash and how to place the logo.":
-    "Цвета, шрифты, косая черта и правила размещения логотипа.",
+  "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.":
+    "Экраны в PNG ({files}): панель управления, семейное приложение на арабском, сайт академии, Coach Studio, стойка регистрации и журнал посещений.",
+  "Colours, type, the slash and how to place the logo, on this page.":
+    "Цвета, шрифты, косая черта и правила размещения логотипа, на этой странице.",
+  "Open the guide": "Открыть руководство",
   "One page: what Academorix does, where data is kept and who it is for.":
     "Одна страница: что делает Academorix, где хранятся данные и для кого продукт.",
   "Open the page": "Открыть страницу",
@@ -247,8 +248,8 @@ export const STRINGS: Record<string, string> = {
     "Academorix — программа для управления спортивными академиями",
   "Figentra Technologies FZ-LLC, United Arab Emirates": "Figentra Technologies FZ-LLC, ОАЭ",
   "Sports built in": "Встроенные виды спорта",
-  "10, from football and swimming to karate and padel":
-    "10, от футбола и плавания до карате и падела",
+  // Keyed from the registry's count, as the English line is, so it never falls back to English.
+  [`${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`]: `${REGISTRY_SPORT_COUNT}, от футбола и плавания до карате и падела`,
   "Web console, Mac and Windows, iPhone and Android":
     "Веб-панель управления, Mac и Windows, iPhone и Android",
   "Where data is hosted": "Где размещены данные",

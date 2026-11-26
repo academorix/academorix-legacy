@@ -21,7 +21,8 @@
  *   (`packages/academorix/brand/assets/logos` → `public/press/logos`, with PNGs made from them),
  *   zipped as `public/press/academorix-logos.zip`; the product pictures (the shots below, as PNG)
  *   as `academorix-product-pictures.zip`; both together as `academorix-press-kit.zip`. A file's
- *   size is the size of that ZIP. Files that do not exist yet (brand guide) show a Coming chip.
+ *   size, file count and the kit's date are read from the ZIPs (`scripts/gen-press-files.mjs`),
+ *   never typed. The brand guide is this page's own sections (ACA-2340), so nothing is Coming.
  *   The board's third logo ground (lime) is left out: LOGO.md allows paper and night only. The
  *   board's press@ address, Linux app and "2880 by 1800" picture size are not true today, so the
  *   facts keep hello@, Mac and Windows, and no size.
@@ -31,6 +32,7 @@
  */
 import { TRIAL_DAYS } from "../../../plan-facts";
 
+import { PRESS_FILES } from "../../../press-files";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
@@ -565,11 +567,14 @@ const CAREERS: PageDoc = {
 const ABOUT_PARAGRAPH =
   "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
 
-/** The press kit's files (public/press), their sizes as built on 15 Nov 2026. */
+/**
+ * The press kit's files (public/press). Their sizes, file counts and the kit's date are read from
+ * the ZIPs (`press-files.ts`, generated): the words carry `{mb}`, `{files}` and `{date}`.
+ */
 const KIT = {
-  full: "/press/academorix-press-kit.zip",
-  logos: "/press/academorix-logos.zip",
-  pictures: "/press/academorix-product-pictures.zip",
+  full: PRESS_FILES.full.href,
+  logos: PRESS_FILES.logos.href,
+  pictures: PRESS_FILES.pictures.href,
 } as const;
 
 const PRESS: PageDoc = {
@@ -581,7 +586,7 @@ const PRESS: PageDoc = {
   seo: {
     title: "Press kit",
     description:
-      "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.",
+      "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.",
   },
   sections: [
     {
@@ -590,7 +595,7 @@ const PRESS: PageDoc = {
       eyebrow: "Press kit",
       title: "Everything you need to write about Academorix",
       titleMark: "Academorix",
-      body: "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.",
+      body: "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.",
       bottom: "short",
       actions: [
         {
@@ -607,15 +612,16 @@ const PRESS: PageDoc = {
           icon: "mail",
         },
       ],
-      note: "ZIP · 1.7 MB · updated 15 Nov 2026",
+      note: "ZIP · {mb} MB · updated {date}",
+      noteFile: "full",
       kit: {
         label: "The press kit: the wordmark on light and dark grounds, and the files inside",
         title: "Academorix press kit",
-        updated: "Updated 15 Nov 2026",
+        updated: "Updated {date}",
         grounds: ["light", "dark"],
         files: [
-          { label: "Logo pack", format: "ZIP · 0.3 MB", icon: "picture" },
-          { label: "Brand guide", format: "PDF", icon: "file", status: "coming" },
+          { label: "Logo pack", format: "ZIP · {mb} MB", icon: "picture", file: "logos" },
+          { label: "Brand guide", format: "Page", icon: "file" },
           { label: "Fact sheet", format: "Page", icon: "file" },
         ],
       },
@@ -631,26 +637,29 @@ const PRESS: PageDoc = {
           title: "Logo pack",
           body: "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.",
           icon: "picture",
-          format: "ZIP · 0.3 MB",
+          format: "ZIP · {mb} MB",
+          file: "logos",
           href: KIT.logos,
           linkLabel: "Download",
           download: true,
         },
         {
           title: "Product pictures",
-          body: "The console, the app and an academy website, in English and Arabic, light and dark.",
+          body: "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.",
           icon: "display",
-          format: "ZIP · 1.5 MB",
+          format: "ZIP · {mb} MB",
+          file: "pictures",
           href: KIT.pictures,
           linkLabel: "Download",
           download: true,
         },
         {
           title: "Brand guide",
-          body: "Colours, type, the slash and how to place the logo.",
+          body: "Colours, type, the slash and how to place the logo, on this page.",
           icon: "file",
-          format: "PDF",
-          status: "coming",
+          format: "Page",
+          href: "#brand-guide",
+          linkLabel: "Open the guide",
         },
         {
           title: "Fact sheet",
@@ -665,7 +674,7 @@ const PRESS: PageDoc = {
     {
       _type: "pressLogos",
       _key: "logo",
-      anchor: "logo",
+      anchor: "brand-guide",
       tone: "muted",
       eyebrow: "The logo",
       title: "One wordmark, two grounds",

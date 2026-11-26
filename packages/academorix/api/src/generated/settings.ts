@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1pnondz";
+export const SETTINGS_REGISTRY_FINGERPRINT = "dlmkmh";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -47,6 +47,7 @@ export type SettingKey =
   | "avatars.seasonal.anniversary"
   | "avatars.seasonal.enabled"
   | "avatars.seasonal.themes"
+  | "billing.addOns.trialDays"
   | "billing.credits.ai.academyCap"
   | "billing.credits.sms.academyCap"
   | "billing.credits.video.academyCap"
@@ -139,6 +140,9 @@ export type SettingKey =
   | "invoicing.numbering.orderPrefix"
   | "invoicing.numbering.receiptPrefix"
   | "invoicing.numbering.sequence"
+  | "legal.foundingAgreement.path"
+  | "legal.foundingAgreement.sha256"
+  | "legal.foundingAgreement.version"
   | "locale.calendar"
   | "locale.dateFormat"
   | "locale.numberFormat"
@@ -217,6 +221,7 @@ export type SettingKey =
   | "modules.teams"
   | "modules.trials"
   | "modules.wearables"
+  | "modules.workforce"
   | "notifications.delivery"
   | "notifications.digestAt"
   | "notifications.familyInvites.sms"
@@ -275,6 +280,7 @@ export type SettingKey =
   | "privacy.dataExport.linkHours"
   | "privacy.leaderboards"
   | "privacy.profile.visibility"
+  | "privacy.website.staffPhoto"
   | "privateSessions.cancelHoursBefore"
   | "privateSessions.noShowFee"
   | "reception.checkin.requireCode"
@@ -282,11 +288,19 @@ export type SettingKey =
   | "refunds.approvalThresholdMinor"
   | "refunds.requestWindowDays"
   | "reporting.currency"
+  | "retention.academy.erasureGraceDays"
+  | "retention.account.deletionGraceDays"
   | "retention.ai.usageMonths"
+  | "retention.ai.workingCopyDays"
   | "retention.audit.years"
+  | "retention.connectors.purgeDays"
   | "retention.financial.years"
+  | "retention.leads.days"
+  | "retention.ocr.fieldDays"
   | "retention.purge.enabled"
   | "retention.safeguarding.yearsAfterClose"
+  | "retention.stories.days"
+  | "retention.verification.evidenceDays"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
   | "safety.autonomy"
@@ -334,7 +348,14 @@ export type SettingKey =
   | "ui.dismissals"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
-  | "units.system";
+  | "units.system"
+  | "workforce.clock.earlyMinutes"
+  | "workforce.clock.graceMinutes"
+  | "workforce.clock.missingLocation"
+  | "workforce.clock.placeRadiusMeters"
+  | "workforce.leave.noticeDays"
+  | "workforce.rota.branchManagersSeeAll"
+  | "workforce.swaps.needApproval";
 
 export interface SettingValues {
   "ai.academy.features": unknown;
@@ -375,6 +396,7 @@ export interface SettingValues {
   "avatars.seasonal.anniversary": string;
   "avatars.seasonal.enabled": boolean;
   "avatars.seasonal.themes": ("new-year" | "national-day" | "season-kickoff" | "anniversary" | "ramadan" | "eid" | "halloween" | "winter-holidays")[];
+  "billing.addOns.trialDays": number;
   "billing.credits.ai.academyCap": number;
   "billing.credits.sms.academyCap": number;
   "billing.credits.video.academyCap": number;
@@ -467,6 +489,9 @@ export interface SettingValues {
   "invoicing.numbering.orderPrefix": string;
   "invoicing.numbering.receiptPrefix": string;
   "invoicing.numbering.sequence": "tenant" | "entity" | "node";
+  "legal.foundingAgreement.path": string;
+  "legal.foundingAgreement.sha256": string;
+  "legal.foundingAgreement.version": string;
   "locale.calendar": "gregory" | "islamic-umalqura";
   "locale.dateFormat": "locale" | "d-mon-y" | "dmy" | "mdy" | "ymd";
   "locale.numberFormat": "locale" | "comma-dot" | "dot-comma" | "space-comma";
@@ -545,6 +570,7 @@ export interface SettingValues {
   "modules.teams": boolean;
   "modules.trials": boolean;
   "modules.wearables": boolean;
+  "modules.workforce": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
   "notifications.familyInvites.sms": boolean;
@@ -603,6 +629,7 @@ export interface SettingValues {
   "privacy.dataExport.linkHours": number;
   "privacy.leaderboards": boolean;
   "privacy.profile.visibility": "private" | "team" | "academy";
+  "privacy.website.staffPhoto": boolean;
   "privateSessions.cancelHoursBefore": number;
   "privateSessions.noShowFee": "full" | "none";
   "reception.checkin.requireCode": boolean;
@@ -610,11 +637,19 @@ export interface SettingValues {
   "refunds.approvalThresholdMinor": number;
   "refunds.requestWindowDays": number;
   "reporting.currency": string;
+  "retention.academy.erasureGraceDays": number;
+  "retention.account.deletionGraceDays": number;
   "retention.ai.usageMonths": number;
+  "retention.ai.workingCopyDays": number;
   "retention.audit.years": number;
+  "retention.connectors.purgeDays": number;
   "retention.financial.years": number;
+  "retention.leads.days": number;
+  "retention.ocr.fieldDays": number;
   "retention.purge.enabled": boolean;
   "retention.safeguarding.yearsAfterClose": number;
+  "retention.stories.days": number;
+  "retention.verification.evidenceDays": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
   "safety.autonomy": unknown;
@@ -663,6 +698,13 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "workforce.clock.earlyMinutes": number;
+  "workforce.clock.graceMinutes": number;
+  "workforce.clock.missingLocation": "refuse" | "flag";
+  "workforce.clock.placeRadiusMeters": number;
+  "workforce.leave.noticeDays": number;
+  "workforce.rota.branchManagersSeeAll": boolean;
+  "workforce.swaps.needApproval": boolean;
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -2248,6 +2290,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "billing.addOns.trialDays": {
+    "key": "billing.addOns.trialDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.billing.addOns.trialDays",
+    "description": "setting.billing.addOns.trialDays.description",
+    "keywords": [
+      "add-on",
+      "trial",
+      "days",
+      "apps"
+    ],
+    "page": "platform",
+    "group": "billing",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "billing.credits.ai.academyCap": {
     "key": "billing.credits.ai.academyCap",
@@ -5690,6 +5767,116 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "legal.foundingAgreement.path": {
+    "key": "legal.foundingAgreement.path",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.path",
+    "description": "setting.legal.foundingAgreement.path.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "link",
+      "path"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 3,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.foundingAgreement.sha256": {
+    "key": "legal.foundingAgreement.sha256",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.sha256",
+    "description": "setting.legal.foundingAgreement.sha256.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "hash",
+      "sha256"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 2,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.foundingAgreement.version": {
+    "key": "legal.foundingAgreement.version",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.foundingAgreement.version",
+    "description": "setting.legal.foundingAgreement.version.description",
+    "keywords": [
+      "founding",
+      "agreement",
+      "order form",
+      "legal",
+      "version"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "locale.calendar": {
     "key": "locale.calendar",
     "module": "identity",
@@ -8542,6 +8729,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.workforce": {
+    "key": "modules.workforce",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.workforce",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "workforce"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "notifications.delivery": {
     "key": "notifications.delivery",
     "module": "notifications",
@@ -10828,6 +11051,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "privacy.website.staffPhoto": {
+    "key": "privacy.website.staffPhoto",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.privacy.website.staffPhoto",
+    "description": "setting.privacy.website.staffPhoto.description",
+    "keywords": [
+      "website",
+      "photo",
+      "consent",
+      "privacy",
+      "public"
+    ],
+    "page": "privacy",
+    "group": "websitePhoto",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "mobile"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
+  },
   "privateSessions.cancelHoursBefore": {
     "key": "privateSessions.cancelHoursBefore",
     "module": "scheduling",
@@ -11082,6 +11341,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.academy.erasureGraceDays": {
+    "key": "retention.academy.erasureGraceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.academy.erasureGraceDays",
+    "description": "setting.retention.academy.erasureGraceDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 11,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "retention.account.deletionGraceDays": {
+    "key": "retention.account.deletionGraceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.account.deletionGraceDays",
+    "description": "setting.retention.account.deletionGraceDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 30,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "retention.ai.usageMonths": {
     "key": "retention.ai.usageMonths",
     "module": "tenancy",
@@ -11116,6 +11447,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.ai.workingCopyDays": {
+    "key": "retention.ai.workingCopyDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.ai.workingCopyDays",
+    "description": "setting.retention.ai.workingCopyDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 12,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.audit.years": {
     "key": "retention.audit.years",
@@ -11152,6 +11519,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "retention.connectors.purgeDays": {
+    "key": "retention.connectors.purgeDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.connectors.purgeDays",
+    "description": "setting.retention.connectors.purgeDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 13,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "retention.financial.years": {
     "key": "retention.financial.years",
     "module": "tenancy",
@@ -11187,6 +11590,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.leads.days": {
+    "key": "retention.leads.days",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.leads.days",
+    "description": "setting.retention.leads.days.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 17,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "retention.ocr.fieldDays": {
+    "key": "retention.ocr.fieldDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.ocr.fieldDays",
+    "description": "setting.retention.ocr.fieldDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 15,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "retention.purge.enabled": {
     "key": "retention.purge.enabled",
@@ -11261,6 +11736,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "retention.stories.days": {
+    "key": "retention.stories.days",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.stories.days",
+    "description": "setting.retention.stories.days.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 14,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 365,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "retention.verification.evidenceDays": {
+    "key": "retention.verification.evidenceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.retention.verification.evidenceDays",
+    "description": "setting.retention.verification.evidenceDays.description",
+    "keywords": [
+      "retention",
+      "delete",
+      "purge",
+      "days",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 16,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "revenue.recognition": {
     "key": "revenue.recognition",
@@ -13106,6 +13653,278 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "workforce.clock.earlyMinutes": {
+    "key": "workforce.clock.earlyMinutes",
+    "module": "workforce",
+    "type": "integer",
+    "default": 30,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.earlyMinutes",
+    "description": "setting.workforce.clock.earlyMinutes.description",
+    "keywords": [
+      "clock",
+      "early",
+      "shift",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 240,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.clock.graceMinutes": {
+    "key": "workforce.clock.graceMinutes",
+    "module": "workforce",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.graceMinutes",
+    "description": "setting.workforce.clock.graceMinutes.description",
+    "keywords": [
+      "clock",
+      "late",
+      "grace",
+      "shift",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 120,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.clock.missingLocation": {
+    "key": "workforce.clock.missingLocation",
+    "module": "workforce",
+    "type": "enum",
+    "default": "flag",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.missingLocation",
+    "description": "setting.workforce.clock.missingLocation.description",
+    "keywords": [
+      "clock",
+      "location",
+      "gps",
+      "place",
+      "refuse",
+      "flag",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 4,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "refuse",
+        "i18n": "setting.option.workforceMissingLocation.refuse"
+      },
+      {
+        "id": "flag",
+        "i18n": "setting.option.workforceMissingLocation.flag"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "rank",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.clock.placeRadiusMeters": {
+    "key": "workforce.clock.placeRadiusMeters",
+    "module": "workforce",
+    "type": "integer",
+    "default": 150,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.clock.placeRadiusMeters",
+    "description": "setting.workforce.clock.placeRadiusMeters.description",
+    "keywords": [
+      "clock",
+      "place",
+      "radius",
+      "venue",
+      "distance",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "clock",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 50,
+    "max": 1000,
+    "unit": "setting.unit.meters",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.leave.noticeDays": {
+    "key": "workforce.leave.noticeDays",
+    "module": "workforce",
+    "type": "integer",
+    "default": 0,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.leave.noticeDays",
+    "description": "setting.workforce.leave.noticeDays.description",
+    "keywords": [
+      "leave",
+      "notice",
+      "holiday",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "leave",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 60,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.rota.branchManagersSeeAll": {
+    "key": "workforce.rota.branchManagersSeeAll",
+    "module": "workforce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.rota.branchManagersSeeAll",
+    "description": "setting.workforce.rota.branchManagersSeeAll.description",
+    "keywords": [
+      "rota",
+      "branch",
+      "manager",
+      "venue",
+      "scope",
+      "reach",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "rota",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "workforce.swaps.needApproval": {
+    "key": "workforce.swaps.needApproval",
+    "module": "workforce",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.workforce.swaps.needApproval",
+    "description": "setting.workforce.swaps.needApproval.description",
+    "keywords": [
+      "shift",
+      "swap",
+      "cover",
+      "approval",
+      "rota",
+      "workforce"
+    ],
+    "page": "workforce",
+    "group": "swaps",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -13646,7 +14465,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.studio",
           "modules.teams",
           "modules.trials",
-          "modules.wearables"
+          "modules.wearables",
+          "modules.workforce"
         ]
       }
     ]
@@ -13811,7 +14631,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "billing",
         "keys": [
           "billing.dunning.readOnlyDays",
-          "billing.dunning.suspendDays"
+          "billing.dunning.suspendDays",
+          "billing.addOns.trialDays"
         ]
       },
       {
@@ -13830,6 +14651,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "domains",
         "keys": [
           "domains.connect.providers"
+        ]
+      },
+      {
+        "id": "legal",
+        "keys": [
+          "legal.foundingAgreement.version",
+          "legal.foundingAgreement.sha256",
+          "legal.foundingAgreement.path"
         ]
       },
       {
@@ -13856,7 +14685,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
-          "studio.eventMaps.purge.enabled"
+          "studio.eventMaps.purge.enabled",
+          "retention.account.deletionGraceDays",
+          "retention.academy.erasureGraceDays",
+          "retention.ai.workingCopyDays",
+          "retention.connectors.purgeDays",
+          "retention.stories.days",
+          "retention.ocr.fieldDays",
+          "retention.verification.evidenceDays",
+          "retention.leads.days"
         ]
       },
       {
@@ -13936,6 +14773,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "websiteForms",
         "keys": [
           "sites.forms.botCheck"
+        ]
+      },
+      {
+        "id": "websitePhoto",
+        "keys": [
+          "privacy.website.staffPhoto"
         ]
       }
     ]
@@ -14105,6 +14948,38 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       }
     ]
+  },
+  {
+    "id": "workforce",
+    "groups": [
+      {
+        "id": "clock",
+        "keys": [
+          "workforce.clock.graceMinutes",
+          "workforce.clock.earlyMinutes",
+          "workforce.clock.placeRadiusMeters",
+          "workforce.clock.missingLocation"
+        ]
+      },
+      {
+        "id": "leave",
+        "keys": [
+          "workforce.leave.noticeDays"
+        ]
+      },
+      {
+        "id": "rota",
+        "keys": [
+          "workforce.rota.branchManagersSeeAll"
+        ]
+      },
+      {
+        "id": "swaps",
+        "keys": [
+          "workforce.swaps.needApproval"
+        ]
+      }
+    ]
   }
 ];
 
@@ -14199,6 +15074,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.avatars.seasonal.enabled.description",
   "setting.avatars.seasonal.themes",
   "setting.avatars.seasonal.themes.description",
+  "setting.billing.addOns.trialDays",
+  "setting.billing.addOns.trialDays.description",
   "setting.billing.credits.academyCap.description",
   "setting.billing.credits.ai.academyCap",
   "setting.billing.credits.sms.academyCap",
@@ -14379,6 +15256,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.invoicing.numbering.receiptPrefix.description",
   "setting.invoicing.numbering.sequence",
   "setting.invoicing.numbering.sequence.description",
+  "setting.legal.foundingAgreement.path",
+  "setting.legal.foundingAgreement.path.description",
+  "setting.legal.foundingAgreement.sha256",
+  "setting.legal.foundingAgreement.sha256.description",
+  "setting.legal.foundingAgreement.version",
+  "setting.legal.foundingAgreement.version.description",
   "setting.locale.calendar",
   "setting.locale.calendar.description",
   "setting.locale.dateFormat",
@@ -14461,6 +15344,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.teams",
   "setting.modules.trials",
   "setting.modules.wearables",
+  "setting.modules.workforce",
   "setting.notifications.delivery",
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
@@ -14650,6 +15534,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.weekday.tue",
   "setting.option.weekday.wed",
   "setting.option.weeklyDigest.off",
+  "setting.option.workforceMissingLocation.flag",
+  "setting.option.workforceMissingLocation.refuse",
   "setting.pages.billing",
   "setting.pages.calendar",
   "setting.pages.description",
@@ -14715,6 +15601,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.privacy.leaderboards.description",
   "setting.privacy.profile.visibility",
   "setting.privacy.profile.visibility.description",
+  "setting.privacy.website.staffPhoto",
+  "setting.privacy.website.staffPhoto.description",
   "setting.privateSessions.cancelHoursBefore",
   "setting.privateSessions.cancelHoursBefore.description",
   "setting.privateSessions.noShowFee",
@@ -14729,16 +15617,32 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.refunds.requestWindowDays.description",
   "setting.reporting.currency",
   "setting.reporting.currency.description",
+  "setting.retention.academy.erasureGraceDays",
+  "setting.retention.academy.erasureGraceDays.description",
+  "setting.retention.account.deletionGraceDays",
+  "setting.retention.account.deletionGraceDays.description",
   "setting.retention.ai.usageMonths",
   "setting.retention.ai.usageMonths.description",
+  "setting.retention.ai.workingCopyDays",
+  "setting.retention.ai.workingCopyDays.description",
   "setting.retention.audit.years",
   "setting.retention.audit.years.description",
+  "setting.retention.connectors.purgeDays",
+  "setting.retention.connectors.purgeDays.description",
   "setting.retention.financial.years",
   "setting.retention.financial.years.description",
+  "setting.retention.leads.days",
+  "setting.retention.leads.days.description",
+  "setting.retention.ocr.fieldDays",
+  "setting.retention.ocr.fieldDays.description",
   "setting.retention.purge.enabled",
   "setting.retention.purge.enabled.description",
   "setting.retention.safeguarding.yearsAfterClose",
   "setting.retention.safeguarding.yearsAfterClose.description",
+  "setting.retention.stories.days",
+  "setting.retention.stories.days.description",
+  "setting.retention.verification.evidenceDays",
+  "setting.retention.verification.evidenceDays.description",
   "setting.revenue.recognition",
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
@@ -14823,11 +15727,26 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.credits",
   "setting.unit.days",
   "setting.unit.hours",
+  "setting.unit.meters",
   "setting.unit.minorUnits",
   "setting.unit.minutes",
   "setting.unit.months",
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
-  "setting.units.system.description"
+  "setting.units.system.description",
+  "setting.workforce.clock.earlyMinutes",
+  "setting.workforce.clock.earlyMinutes.description",
+  "setting.workforce.clock.graceMinutes",
+  "setting.workforce.clock.graceMinutes.description",
+  "setting.workforce.clock.missingLocation",
+  "setting.workforce.clock.missingLocation.description",
+  "setting.workforce.clock.placeRadiusMeters",
+  "setting.workforce.clock.placeRadiusMeters.description",
+  "setting.workforce.leave.noticeDays",
+  "setting.workforce.leave.noticeDays.description",
+  "setting.workforce.rota.branchManagersSeeAll",
+  "setting.workforce.rota.branchManagersSeeAll.description",
+  "setting.workforce.swaps.needApproval",
+  "setting.workforce.swaps.needApproval.description"
 ];

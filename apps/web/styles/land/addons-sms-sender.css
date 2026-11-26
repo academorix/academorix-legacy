@@ -3722,3 +3722,78 @@
     offset-distance: 100%;
   }
 }
+
+/* ══ SMS sender name: the pictures answer a press (sections/addons/sms-sender, kit/example-picture) ══
+   A text on the lock screen and a step of the track are buttons that open their detail; the phase
+   words are a segment whose chosen word is marked under it (a line, not only a colour) and fades the
+   steps outside it. `.ld-ex-row` / `.ld-ex-opt` add the states; the look stays the picture's. */
+.ao-sms-n.ld-ex-row {
+  inline-size: 100%;
+  text-align: start;
+}
+.ao-sms-nb {
+  display: block;
+}
+.ao-sms-trackbox {
+  border-radius: 20px;
+}
+.ao-sms-step.ld-ex-row {
+  padding-block: 8px;
+  border-radius: 12px;
+  transition:
+    opacity var(--motion-quick, 140ms) ease,
+    box-shadow var(--motion-quick, 140ms) ease;
+}
+.ao-sms-track .is-out {
+  opacity: 0.5;
+}
+.ao-sms-steplist li > .ao-sms-sli {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: start;
+  inline-size: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: start;
+}
+.ao-sms-drow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ao-sms-drow .ao-sms-nt {
+  margin-inline-start: auto;
+}
+.ao-sms-dtx {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ao-sms-dph {
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@media (min-width: 1280px) {
+  .ao-sms-trackbox {
+    border-radius: 24px;
+  }
+  .ao-sms-phases .ao-sms-ph {
+    padding: 0 4px 12px;
+    border-radius: 6px 6px 0 0;
+    font: 600 13px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--muted);
+  }
+  .ao-sms-phases .ao-sms-ph.on {
+    color: var(--foreground);
+    box-shadow: inset 0 -2px 0 var(--mark);
+  }
+}

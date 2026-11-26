@@ -3311,6 +3311,13 @@
    "source": "services/platform/identity/jobs.ts"
   },
   {
+   "name": "identity-purge-sign-in-residue",
+   "service": "identity",
+   "schedule": "37 3 * * *",
+   "every": null,
+   "source": "services/platform/identity/jobs.ts"
+  },
+  {
    "name": "identity-security-events-purge",
    "service": "identity",
    "schedule": null,

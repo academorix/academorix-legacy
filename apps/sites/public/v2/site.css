@@ -56,6 +56,8 @@ html[data-site="v2"] {
   --v2-muted: #4a4f42;
   --v2-line: #d9dcd1;
   --v2-line-soft: #eceee6;
+  /* The surface a card sits on (ui.md "Surfaces"): white in light, a raised tone in dark. */
+  --v2-surface: #ffffff;
   --v2-band: #1b1d18;
   --v2-on-band: #ffffff;
   --v2-brand: var(--brand, #2563eb);
@@ -82,6 +84,7 @@ html[data-site="v2"][data-mode="dark"] {
   --v2-muted: #b9bfae;
   --v2-line: #2f342a;
   --v2-line-soft: #23271f;
+  --v2-surface: #1a1d17;
   --v2-band: #000000;
   --v2-brand: var(--accent-dark, #4a7eee);
   --v2-on-brand: var(--on-accent-dark, #14161a);
@@ -99,6 +102,7 @@ html[data-site="v2"][data-mode="dark"] {
     --v2-muted: #b9bfae;
     --v2-line: #2f342a;
     --v2-line-soft: #23271f;
+    --v2-surface: #1a1d17;
     --v2-band: #000000;
     --v2-brand: var(--accent-dark, #4a7eee);
     --v2-on-brand: var(--on-accent-dark, #14161a);
@@ -530,13 +534,26 @@ html[dir="rtl"] .v2-bars {
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 20px;
 }
+/* Cards take the common look (SITE-T31; ui.md "Surfaces" and 5g.7 "Cards"): every card (a
+   programme, a fee, a feature, a branch, a trial or event row, a schedule group on phones) is the
+   surface with ONE fine edge all round, the theme's corners and NO shadow, in light and dark. Cards
+   in a row keep one height (the grid stretches them; the foot sits at the bottom). A card is not a
+   link: its one action is the button or link inside it, so it has no hover or press of its own. A
+   long word in Arabic or Russian wraps inside the card. */
+.v2-card,
+.v2-trial,
+.v2-groups details {
+  min-width: 0;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius);
+  background: var(--v2-surface);
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
 .v2-card {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
   overflow: hidden;
-  background: var(--v2-ground);
 }
 .v2-card-top {
   height: 8px;
@@ -546,8 +563,13 @@ html[dir="rtl"] .v2-bars {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 22px;
+  padding: 20px;
   flex: 1;
+}
+@media (max-width: 700px) {
+  .v2-card-body {
+    padding: 16px;
+  }
 }
 .v2-card .v2-h {
   font-size: 30px;
@@ -642,8 +664,6 @@ html[data-site="v2"] .v2-band a {
   display: none;
 }
 .v2-groups details {
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
   margin-block-end: 10px;
 }
 .v2-groups summary {
@@ -683,9 +703,7 @@ html[data-site="v2"] .v2-band a {
   display: flex;
   gap: 16px;
   align-items: flex-start;
-  padding: 18px;
-  border: 1px solid var(--v2-line);
-  border-radius: var(--v2-radius);
+  padding: 20px;
 }
 .v2-date {
   flex: none;
@@ -722,6 +740,7 @@ html[data-site="v2"] .v2-band a {
 @media (max-width: 700px) {
   .v2-trial {
     flex-wrap: wrap;
+    padding: 16px;
   }
   .v2-trial-body {
     flex: 1 1 calc(100% - 80px);

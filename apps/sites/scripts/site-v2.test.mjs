@@ -416,3 +416,39 @@ test("the notice takes the feedback family's look: one fine edge, flat, an icon 
   assert.match(unavailable, /<span>\{ctx\.v2\.unavailable\}<\/span>/);
   assert.doesNotMatch(unavailable, /role="alert"/);
 });
+
+test("cards take the common look: the surface, one fine edge, no shadow, 20/16 padding, wrap", () => {
+  const css = read("public", "v2", "site.css");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The surface token exists in light and in both dark paths, and differs from the dark ground.
+  assert.equal(css.match(/--v2-surface: #[0-9a-f]{6};/g)?.length, 3);
+  assert.match(css, /--v2-ground: #0f110d;[\s\S]*?--v2-surface: #1a1d17;/);
+  // Every card kind shares one rule: one edge all round, the theme's corners, the surface, flat.
+  const shared = rule(".v2-card,\n.v2-trial,\n.v2-groups details");
+  assert.match(shared, /border: 1px solid var\(--v2-line\);/);
+  assert.match(shared, /border-radius: var\(--v2-radius\);/);
+  assert.match(shared, /background: var\(--v2-surface\);/);
+  assert.match(shared, /box-shadow: none;/);
+  assert.match(shared, /overflow-wrap: anywhere;/);
+  assert.match(shared, /min-width: 0;/);
+  // No card draws a shadow, a one-sided edge or a grey band anywhere in the sheet.
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const m of body.matchAll(/([^{}]*\.v2-(?:card|trial)[^{}]*)\{([^}]*)\}/g)) {
+    assert.doesNotMatch(
+      m[2],
+      /box-shadow:(?!\s*none)|border-(?:inline|block)-(?:start|end)\s*:|--v2-ground-2/,
+      m[1].trim(),
+    );
+  }
+  // Padding: 20 px, 16 px on phones (ui.md 5g.7 "16 or 20 padding").
+  assert.match(rule(".v2-card-body"), /padding: 20px;/);
+  assert.match(rule(".v2-trial"), /padding: 20px;/);
+  assert.match(css, /@media \(max-width: 700px\) \{\s*\.v2-card-body \{\s*padding: 16px;/);
+  assert.match(css, /\.v2-trial \{\s*flex-wrap: wrap;\s*padding: 16px;/);
+  // Cards are not links: no hover, press or lift of their own.
+  assert.doesNotMatch(body, /\.v2-(?:card|trial)[^{,]*:(?:hover|active)/);
+});

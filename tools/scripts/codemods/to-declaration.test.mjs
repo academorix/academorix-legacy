@@ -640,6 +640,94 @@ export const drawerSecret = api(
   });
 });
 
+describe("meta.risk carries the hand row's risk from the catalogue", () => {
+  const SRC = "services/platform/trinkets/api.ts";
+  /** A copy of the fixture with docs/api/actions.json holding the given hand rows `{ name: risk | null }`. */
+  function withCatalogue(rows, extra = []) {
+    const root = copy();
+    mkdirSync(join(root, "docs/api"), { recursive: true });
+    const actions = Object.entries(rows).map(([name, risk]) => ({
+      key: `trinkets.${name}`,
+      service: "trinkets",
+      name,
+      risk,
+      source: SRC,
+    }));
+    writeFileSync(
+      join(root, "docs/api/actions.json"),
+      JSON.stringify({ actions: [...actions, ...extra] }),
+    );
+    return root;
+  }
+
+  test("with no catalogue the level is the permission-risk table's (L1 for an action, L0 for a query when it has none)", () => {
+    const e = byName(convertService({ root: copy(), id: ID, ts }));
+    assert.equal(e.listTrinkets.risk, "L0");
+    assert.equal(e.listTrinkets.riskFrom, "table");
+    assert.equal(e.createTrinket.risk, "L2");
+    assert.equal(e.createTrinket.riskFrom, "table");
+  });
+
+  test("a hand row with a different risk wins over the table", () => {
+    // two permissions in a hand body: the catalogue takes the highest, the codemod hoists only one
+    const root = withCatalogue({ listTrinkets: "L3", createTrinket: "L0" });
+    const e = byName(convertService({ root, id: ID, ts }));
+    assert.equal(e.listTrinkets.risk, "L3");
+    assert.equal(e.listTrinkets.riskFrom, "catalogue");
+    assert.equal(e.createTrinket.risk, "L0");
+    assert.equal(e.createTrinket.riskFrom, "catalogue");
+  });
+
+  test("a row with no risk, a missing row and another service's row keep the table's level", () => {
+    const other = {
+      key: "other.getTrinket",
+      service: "other",
+      name: "getTrinket",
+      risk: "L4",
+      source: "services/platform/other/api.ts",
+    };
+    const root = withCatalogue({ listTrinkets: null, renameTrinket: "L4" }, [other]);
+    const e = byName(convertService({ root, id: ID, ts }));
+    assert.equal(e.listTrinkets.risk, "L0");
+    assert.equal(e.listTrinkets.riskFrom, "table");
+    assert.equal(e.getTrinket.risk, "L0");
+    assert.equal(e.getTrinket.riskFrom, "table");
+    assert.equal(e.renameTrinket.risk, "L4");
+  });
+
+  test("an unreadable catalogue is ignored", () => {
+    const root = copy();
+    mkdirSync(join(root, "docs/api"), { recursive: true });
+    writeFileSync(join(root, "docs/api/actions.json"), "{ not json");
+    assert.equal(byName(convertService({ root, id: ID, ts })).listTrinkets.riskFrom, "table");
+  });
+
+  test("the catalogue option stands in for the file", () => {
+    const e = byName(convertService({ root: copy(), id: ID, ts, catalogue: { getTrinket: "L2" } }));
+    assert.equal(e.getTrinket.risk, "L2");
+  });
+
+  test("--apply writes the hand row's risk into meta, and the folder still passes the generator", () => {
+    const root = withCatalogue({ listTrinkets: "L3", createTrinket: "L0" });
+    const r = convertService({ root, id: ID, ts, write: true });
+    assert.equal(r.status, "applied", r.blockers.join("\n"));
+    const dir = svc(root);
+    assert.match(read(join(dir, "queries/list-trinkets.query.ts")), /risk: "L3"/);
+    assert.match(read(join(dir, "actions/create-trinket.action.ts")), /risk: "L0"/);
+    assert.match(read(join(dir, "queries/get-trinket.query.ts")), /risk: "L0"/);
+    const g = generate({ root, id: ID, ts, legacy: false });
+    assert.deepEqual(g.findings, []);
+  });
+
+  test("the plan text names the level and where it came from", () => {
+    const text = planText(
+      convertService({ root: withCatalogue({ listTrinkets: "L3" }), id: ID, ts }),
+    );
+    assert.match(text, /listTrinkets +declared .*risk L3 \(catalogue\)/);
+    assert.match(text, /getTrinket +declared .*risk L0 \(table\)/);
+  });
+});
+
 describe("the command line", () => {
   const run = (args) => spawnSync(process.execPath, [script, ...args], { encoding: "utf8" });
 

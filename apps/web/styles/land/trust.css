@@ -1204,179 +1204,272 @@
     }
   }
 
-  /* ── /trust: the scene of who reads the data and who helps run it (board LandSecurity) ────── */
+  /* ── /trust: the scene of who reads the data and who helps run it (ACA-2317; board LandSecurity) ──
+     A split head (`.tr-hsplit`, as /security and /trust/data-residency), then the scene on the full
+     column under it: one DOM for every width (heroes.tsx), the lines measured by scene-motion.tsx.
+     From 900 px of scene (a container query) the readers, the hub and the helpers stand in three
+     columns joined by lines; below that one column in reading order beside a lime spine. Text never
+     scales: cards read at 16 / 14 px. The scene follows the page's direction (logical properties;
+     the lines are measured in place, so they need no mirror). */
   .tr-hx {
     position: relative;
     overflow: hidden;
     padding: 72px var(--ld-gutter) 80px;
     border-block-end: 1px solid var(--separator);
   }
-  .tr-hx-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
-    align-items: center;
-  }
-  @media (min-width: 1100px) {
-    .tr-hx-grid {
-      grid-template-columns: 420px minmax(0, 1fr);
-      gap: 34px;
-    }
-  }
-  .tr-hx-h1 {
-    font-size: clamp(44px, 4.45vw, 64px);
-    line-height: 0.92;
-  }
   .tr-hx-scene {
     position: relative;
-    width: 100%;
-    max-width: 726px;
+    margin: 0;
     container-type: inline-size;
   }
   .tr-hx-scene::before {
     content: "";
     position: absolute;
-    inset: -20px -60px -20px 0;
+    inset: -40px;
     background: radial-gradient(
-      55% 55% at 58% 48%,
-      color-mix(in oklch, var(--accent) 20%, transparent),
+      40% 55% at 50% 50%,
+      color-mix(in oklch, var(--accent) 16%, transparent),
       transparent 72%
     );
     pointer-events: none;
   }
-  /* the scene is drawn at its board size and scaled down to the column (no layout shift: the box
-     keeps the ratio) */
-  .tr-hx-scene > .tr-hx-canvas {
-    position: absolute;
-    inset-block-start: 0;
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    width: 726px;
-    height: 510px;
-    transform-origin: 0 0;
-    scale: min(1, tan(atan2(100cqw, 726px)));
-  }
-  .tr-hx-scene {
-    aspect-ratio: 726 / 510;
-  }
-  .tr-lines {
-    position: absolute;
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    top: 0;
-    fill: none;
-    stroke: var(--mark);
-    stroke-width: 1.6;
-    pointer-events: none;
-  }
-  .tr-lines .dash {
-    stroke-dasharray: 5 5;
-  }
-  .tr-lines .tr-lines-end {
-    fill: var(--mark);
-    stroke: none;
+  .tr-hx-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr) minmax(0, 1fr);
+    column-gap: clamp(64px, 9cqw, 136px);
+    align-items: center;
   }
   .tr-hx-col {
-    position: absolute;
-    top: 0;
-    color: var(--muted);
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
   }
-  .tr-hx-col.r {
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
+  .tr-hx-ul {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .tr-hx-col.h {
-    left: 484px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
+  .tr-hx-col.h .tr-hx-ul {
+    gap: 16px;
   }
+
+  /* a card: a button (its words are its name); focus lifts and rings it */
   .tr-hx-card {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
     border-radius: var(--radius-lg);
     background: var(--surface);
     color: var(--foreground);
-    font-size: 13px;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
     box-shadow:
       0 0 0 1px var(--border),
+      var(--ld-lift-edge),
       0 1px 2px color-mix(in oklch, var(--ink) 6%, transparent),
       0 8px 16px -8px color-mix(in oklch, var(--ink) 14%, transparent),
-      0 36px 64px -28px color-mix(in oklch, var(--ink) 34%, transparent);
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
+    transition:
+      transform var(--motion-snap) var(--ease-burst),
+      opacity var(--motion-quick) ease-out,
+      box-shadow var(--motion-quick) ease-out;
   }
-  .tr-hx-canvas .tr-hx-card {
-    position: absolute;
+  .tr-hx-card:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
   }
-  .tr-hx-p {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0 14px;
+  .tr-hx-t {
+    font: 600 16px/1.25 var(--font-sans);
   }
-  .tr-hx-canvas .tr-hx-p {
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    width: 214px;
-    height: 84px;
-  }
-  .tr-hx-hub {
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 16px;
-    box-shadow:
-      0 0 0 2px var(--mark),
-      0 24px 48px -20px color-mix(in oklch, var(--ink) 30%, transparent);
-  }
-  .tr-hx-canvas .tr-hx-hub {
-    left: 254px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    top: 150px;
-    width: 190px;
-    height: 250px;
-  }
-  .tr-hx-big {
-    font: italic 900 26px/1.05 var(--font-display);
-    text-transform: uppercase;
-  }
-  [lang="ar"] .tr-hx-big {
-    font-style: normal;
-    text-transform: none;
-  }
-  .tr-hx-hub .ld-chip {
-    height: 24px;
-    font-size: 12px;
+  .tr-hx-b {
+    font: 400 14px/1.4 var(--font-sans);
+    color: var(--muted);
   }
   .tr-hx-r {
-    display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    align-items: flex-start;
     gap: 10px;
-    padding: 14px;
-  }
-  .tr-hx-canvas .tr-hx-r {
-    left: 484px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    width: 242px;
+    padding: 16px;
   }
   .tr-hx-r.dash {
     background: color-mix(in oklch, var(--surface) 60%, transparent);
     box-shadow: none;
-    outline: 1px dashed color-mix(in oklch, var(--foreground) 35%, transparent);
+    outline: 1px dashed color-mix(in oklch, var(--foreground) 40%, transparent);
     outline-offset: -1px;
   }
-  .tr-hx-list {
-    display: none;
-    flex-direction: column;
-    gap: 10px;
+  .tr-hx-card[data-on] {
+    z-index: 2;
+    transform: translateY(-2px) scale(1.035);
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
   }
-  .tr-hx-list .tr-hx-p {
-    min-height: 72px;
+  .tr-hx-r.dash[data-on] {
+    outline: 2px solid var(--mark);
+    outline-offset: -1px;
+  }
+  .tr-hx-scene[data-active] .tr-hx-card:not([data-on]) {
+    opacity: 0.5;
+  }
+
+  /* the hub: where the data is, with the hosting country's flag */
+  .tr-hx-hub {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 28px 56px -24px color-mix(in oklch, var(--ink) 34%, transparent);
+  }
+  .tr-hx-hub .tr-hx-b {
+    font-size: 15px;
+  }
+  .tr-hx-big {
+    font: italic 900 clamp(30px, 3.1cqw, 40px) / 0.95 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  [lang="ar"] .tr-hx-big {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    line-height: 1.2;
+    text-transform: none;
+  }
+  .tr-hx-halo {
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 2px var(--mark);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* the lines (SVG, map-drawing.tsx SceneLines): from the hub to each card, an end dot on each */
+  .tr-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .tr-ln {
+    fill: none;
+    stroke: color-mix(in oklch, var(--mark) 70%, transparent);
+    stroke-width: 1.6;
+    transition: opacity var(--motion-quick) ease-out;
+  }
+  .tr-ln.dash {
+    stroke: color-mix(in oklch, var(--foreground) 45%, transparent);
+    stroke-dasharray: 5 5;
+  }
+  .tr-ln-hi {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    opacity: 0;
+    transition: opacity var(--motion-snap) ease-out;
+  }
+  .tr-ln-end {
+    fill: var(--mark);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity var(--motion-quick) ease-out;
+  }
+  .tr-ln-g[data-on] .tr-ln-hi {
+    opacity: 1;
+  }
+  .tr-hx-scene[data-active] .tr-ln-g:not([data-on]) :is(.tr-ln, .tr-comet, .tr-ln-end) {
+    opacity: 0.3;
+  }
+  .tr-hx-spine {
+    display: none;
+  }
+
+  /* below 900 px of scene: one column in reading order, a spine down the start side */
+  @container (max-width: 899px) {
+    .tr-hx-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
+      padding-inline-start: 26px;
+    }
+    .tr-hx-grid::before {
+      content: "";
+      position: absolute;
+      inset-block: 8px;
+      inset-inline-start: 8px;
+      width: 2px;
+      background: color-mix(in oklch, var(--mark) 45%, transparent);
+    }
+    .tr-lines {
+      display: none;
+    }
+    .tr-hx-spine {
+      position: absolute;
+      display: block;
+      inset-block: 8px;
+      inset-inline-start: 5px;
+      width: 8px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .tr-hx-spine i {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+    }
+    .tr-hx-spine i::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--mark);
+    }
+    .tr-hx-hub {
+      padding: 20px;
+    }
+    /* on a phone, focus rings a card: no lift, nothing steps back */
+    .tr-hx-card[data-on] {
+      transform: none;
+    }
+    .tr-hx-scene[data-active] .tr-hx-card:not([data-on]) {
+      opacity: 1;
+    }
   }
   @media (max-width: 767px) {
     .tr-hx {
       padding-block: 48px 56px;
     }
-    .tr-hx-scene {
-      aspect-ratio: auto;
-      max-width: none;
-      container-type: normal;
-    }
-    .tr-hx-scene > .tr-hx-canvas {
-      display: none;
-    }
-    .tr-hx-list {
-      display: flex;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tr-hx-card,
+    .tr-ln,
+    .tr-ln-hi,
+    .tr-ln-end {
+      transition: none;
     }
   }
 

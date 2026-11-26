@@ -1,9 +1,9 @@
 /**
  * The heroes of the trust area (canvas v43, 15 Nov), each its own page's subject (PAGE-TYPES
  * section 1 and 4): the trust centre's scene of who reads the data and who helps run it
- * (`trustHero`, board LandSecurity), the layers a request passes through beside the access log
- * (`securityHero`, board LandSecurityPage) and the map with the UAE lit (`residencyHero`, board
- * LandDataResidency). Light, no slanted lime panel. Server components.
+ * (`trustHero`, board LandSecurity, redrawn for ACA-2317), the layers a request passes through
+ * beside the access log (`securityHero`, board LandSecurityPage) and the map with the UAE lit
+ * (`residencyHero`, board LandDataResidency). Light, no slanted lime panel. Server components.
  */
 import { Check, CircleCheck } from "@gravity-ui/icons";
 import { dataRegion, defaultDataRegion } from "@/lib/marketing/residency";
@@ -27,8 +27,8 @@ import type { SectionProps } from "../types";
 import { Flag, isFlagCode } from "./flag";
 import { ResidencyHeroMap } from "./hero-map";
 import { HOME_MS, LATE_MS, PLACE_MS, arcArrive, delay } from "./map-motion";
-import { SceneLines, scenePath } from "./map-drawing";
 import { ProviderName } from "./provider-name";
+import { TrustSceneFigure } from "./scene-motion";
 
 /** A document action's variant as a button: the page's lime one, an outline, or a quiet one. */
 const variantOf = (c: CtaRef, i: number) =>
@@ -330,186 +330,142 @@ export function ResidencyHero({ section, site }: SectionProps<ResidencyHeroSecti
 
 /* ---------------------------------------------------------------------------------- /trust */
 
-/** The scene's layout in px (board LandSecurity): three columns, the hub in the middle. */
-const SCENE = {
-  w: 726,
-  h: 498,
-  readers: { x: 0, w: 214, top: 30, h: 84, step: 96 },
-  hub: { x: 254, w: 190, top: 150, h: 250 },
-  helpers: [
-    { top: 30, h: 122 },
-    { top: 164, h: 112 },
-    { top: 288, h: 200 },
-  ],
-  helpersX: 484,
-  helpersW: 242,
-} as const;
-
-/** `trustHero` — the page title, and the scene of who reads the data and who helps run it. */
+/**
+ * `trustHero` (ACA-2317) — the page title as a split head (as /security and /trust/data-residency),
+ * then the scene of who reads the data and who helps run it on the full column under it. One DOM for
+ * every width: a figure whose caption (screen readers) describes the whole scene, two labelled lists
+ * of cards and the hub between them. From 900 px of scene the three columns are joined by lines
+ * (`scene-motion.tsx`); below that the cards stand in one column in reading order beside a spine.
+ * The cards are buttons: hover, focus or a press lifts one and lights its line. Every word stays
+ * visible at rest. The hub's flag is where the data is hosted today (`hosting.country`).
+ */
 export function TrustHero({ section }: SectionProps<TrustHeroSection>) {
   const id = section.anchor ?? section._key;
   const region = defaultDataRegion();
-  const homeFlag = isFlagCode(region.country) ? region.country : null;
+  const hosting = region.hosting?.country.toUpperCase();
+  const homeFlag = isFlagCode(hosting) ? hosting : null;
   const [button, link] = section.ctas ?? [];
   const scene = section.scene;
-  const hubY = SCENE.hub.top + SCENE.hub.h / 2;
   return (
     <section aria-labelledby={`${id}-heading`} className="tr-hx" id={id}>
-      <div className="ld-wrap tr-hx-grid">
-        <div className="flex min-w-0 flex-col items-start gap-6">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          <Title
-            as="h1"
-            className="tr-hx-h1"
-            id={`${id}-heading`}
-            mark={section.titleMark}
-            size="display"
-          >
-            {section.title}
-          </Title>
-          <p className="ld-lead text-muted">{section.body}</p>
-          {button || link ? (
-            <Actions className="items-center">
-              {button ? (
-                <Cta href={button.href} size="lg" variant={variantOf(button, 1)}>
-                  {button.label}
-                </Cta>
-              ) : null}
-              {link ? <More href={link.href}>{link.label}</More> : null}
-            </Actions>
-          ) : null}
-          {section.chips?.length ? (
-            <ul className="flex flex-wrap gap-2">
-              {section.chips.map((c) => (
-                <li key={c.text} className="ld-chip inline-flex items-center gap-1.5">
-                  {c.flag && homeFlag ? (
-                    <Flag code={homeFlag} />
-                  ) : (
-                    <Check aria-hidden="true" className="size-3.5 text-mark" />
-                  )}
-                  {c.text}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+      <Bars className="abs end-34 top-10 max-[899px]:hidden" size="sm" />
+      <div className="ld-wrap flex flex-col gap-14 max-md:gap-10">
+        <div className="tr-hsplit">
+          <div className="flex min-w-0 flex-col items-start gap-6">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            <Title as="h1" id={`${id}-heading`} mark={section.titleMark} size="display">
+              {section.title}
+            </Title>
+          </div>
+          <div className="flex min-w-0 flex-col items-start gap-6">
+            <p className="ld-lead text-muted">{section.body}</p>
+            {button || link ? (
+              <Actions className="items-center">
+                {button ? (
+                  <Cta href={button.href} size="lg" variant={variantOf(button, 1)}>
+                    {button.label}
+                  </Cta>
+                ) : null}
+                {link ? <More href={link.href}>{link.label}</More> : null}
+              </Actions>
+            ) : null}
+            {section.chips?.length ? (
+              <ul className="flex flex-wrap gap-2">
+                {section.chips.map((c) => (
+                  <li key={c.text} className="ld-chip inline-flex items-center gap-1.5">
+                    {c.flag && homeFlag ? (
+                      <Flag code={homeFlag} />
+                    ) : (
+                      <Check aria-hidden="true" className="size-3.5 text-mark" />
+                    )}
+                    {c.text}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         </div>
         {scene ? (
-          <div aria-label={scene.label} className="tr-hx-scene" role="img">
-            <div aria-hidden="true" className="tr-hx-canvas" dir="ltr">
-              <SceneLines
-                h={SCENE.h + 12}
-                lines={[
-                  ...scene.readers.map((_, i) => {
-                    const y = SCENE.readers.top + i * SCENE.readers.step + SCENE.readers.h / 2;
-                    const d = scenePath(SCENE.hub.x, hubY, SCENE.readers.w, y);
-                    return { k: `r${i}`, d, x: SCENE.readers.w, y };
-                  }),
-                  ...SCENE.helpers.map((g, i) => {
-                    const y = g.top + (i === 2 ? 90 : g.h / 2);
-                    const d = scenePath(SCENE.hub.x + SCENE.hub.w, hubY, SCENE.helpersX, y);
-                    return { k: `h${i}`, d, x: SCENE.helpersX, y, dashed: i === 2 };
-                  }),
-                ]}
-                w={SCENE.w}
-              />
-              <span className="ld-label tr-hx-col r">{scene.readersLabel}</span>
-              <span className="ld-label tr-hx-col h">{scene.helpersLabel}</span>
-              {scene.readers.map((r, i) => (
-                <div
-                  key={r.title}
-                  className="tr-hx-card tr-hx-p"
-                  style={{ top: SCENE.readers.top + i * SCENE.readers.step }}
-                >
-                  {r.icon ? <Picto icon={r.icon} size="sm" /> : null}
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <b className="ld-small font-semibold">{r.title}</b>
-                    <span className="ld-fine text-muted">{r.body}</span>
-                  </span>
-                </div>
-              ))}
-              <div className="tr-hx-card tr-hx-hub">
-                <span className="flex items-center gap-2">
-                  {homeFlag ? <Flag code={homeFlag} /> : null}
-                  <b className="ld-small font-semibold">{scene.hub.label}</b>
-                </span>
-                <b className="tr-hx-big">{scene.hub.title}</b>
-                <span className="ld-fine text-muted">{scene.hub.body}</span>
-                <span className="flex flex-col items-start gap-1.5">
+          <TrustSceneFigure label={scene.label}>
+            <div className="tr-hx-col r">
+              <span className="ld-label" id={`${id}-readers`}>
+                {scene.readersLabel}
+              </span>
+              <ul aria-labelledby={`${id}-readers`} className="tr-hx-ul">
+                {scene.readers.map((r, i) => (
+                  <li key={r.title}>
+                    <button
+                      aria-pressed="false"
+                      className="tr-hx-card tr-hx-p"
+                      data-k={`r${i}`}
+                      type="button"
+                    >
+                      {r.icon ? <Picto icon={r.icon} size="sm" /> : null}
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <b className="tr-hx-t">{r.title}</b>
+                        <span className="tr-hx-b">{r.body}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="tr-hx-hub" data-hub="">
+              <span aria-hidden="true" className="tr-hx-halo" />
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                {homeFlag ? <Flag code={homeFlag} /> : null}
+                {scene.hub.label}
+              </span>
+              <b className="tr-hx-big">{scene.hub.title}</b>
+              <span className="tr-hx-b">{scene.hub.body}</span>
+              {scene.hub.chips.length ? (
+                <ul className="flex flex-wrap gap-2">
                   {scene.hub.chips.map((c) => (
-                    <span key={c} className="ld-chip inline-flex items-center gap-1.5">
+                    <li key={c} className="ld-chip inline-flex items-center gap-1.5">
                       <CircleCheck aria-hidden="true" className="size-3.5 text-mark" />
                       {c}
-                    </span>
+                    </li>
                   ))}
-                </span>
-              </div>
-              {scene.helpers.map((h, i) => {
-                const g = SCENE.helpers[i] ?? SCENE.helpers[2];
-                const flag = h.flag?.toUpperCase();
-                return (
-                  <div
-                    key={h.title}
-                    className={cn("tr-hx-card tr-hx-r", i === 2 && "dash")}
-                    style={{ top: g.top, minHeight: g.h }}
-                  >
-                    <span className="flex items-center gap-2">
-                      {isFlagCode(flag) ? <Flag code={flag} /> : null}
-                      <b className="ld-small font-semibold">{h.title}</b>
-                    </span>
-                    {h.providers?.length ? (
-                      <span className="flex flex-wrap gap-1.5">
-                        {h.providers.map((p) => (
-                          <ProviderName key={p} name={p} small />
-                        ))}
-                      </span>
-                    ) : null}
-                    <span className="ld-fine text-muted">{h.body}</span>
-                  </div>
-                );
-              })}
+                </ul>
+              ) : null}
             </div>
-            {/* below the scene's width: the same cards, stacked, without the lines */}
-            <div aria-hidden="true" className="tr-hx-list">
-              <span className="ld-label">{scene.readersLabel}</span>
-              {scene.readers.map((r) => (
-                <div key={r.title} className="tr-hx-card tr-hx-p">
-                  {r.icon ? <Picto icon={r.icon} size="sm" /> : null}
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <b className="ld-small font-semibold">{r.title}</b>
-                    <span className="ld-fine text-muted">{r.body}</span>
-                  </span>
-                </div>
-              ))}
-              <div className="tr-hx-card tr-hx-hub">
-                <span className="flex items-center gap-2">
-                  {homeFlag ? <Flag code={homeFlag} /> : null}
-                  <b className="ld-small font-semibold">{scene.hub.label}</b>
-                </span>
-                <b className="tr-hx-big">{scene.hub.title}</b>
-                <span className="ld-fine text-muted">{scene.hub.body}</span>
-              </div>
-              <span className="ld-label">{scene.helpersLabel}</span>
-              {scene.helpers.map((h, i) => {
-                const flag = h.flag?.toUpperCase();
-                return (
-                  <div key={h.title} className={cn("tr-hx-card tr-hx-r", i === 2 && "dash")}>
-                    <span className="flex items-center gap-2">
-                      {isFlagCode(flag) ? <Flag code={flag} /> : null}
-                      <b className="ld-small font-semibold">{h.title}</b>
-                    </span>
-                    {h.providers?.length ? (
-                      <span className="flex flex-wrap gap-1.5">
-                        {h.providers.map((p) => (
-                          <ProviderName key={p} name={p} small />
-                        ))}
-                      </span>
-                    ) : null}
-                    <span className="ld-fine text-muted">{h.body}</span>
-                  </div>
-                );
-              })}
+            <div className="tr-hx-col h">
+              <span className="ld-label" id={`${id}-helpers`}>
+                {scene.helpersLabel}
+              </span>
+              <ul aria-labelledby={`${id}-helpers`} className="tr-hx-ul">
+                {scene.helpers.map((h, i) => {
+                  const flag = h.flag?.toUpperCase();
+                  // the last helper runs only when the Assistant is on: dashed, card and line
+                  const dashed = i === 2;
+                  return (
+                    <li key={h.title}>
+                      <button
+                        aria-pressed="false"
+                        className={cn("tr-hx-card tr-hx-r", dashed && "dash")}
+                        data-dashed={dashed ? "" : undefined}
+                        data-k={`h${i}`}
+                        type="button"
+                      >
+                        <span className="flex items-center gap-2">
+                          {isFlagCode(flag) ? <Flag code={flag} /> : null}
+                          <b className="tr-hx-t">{h.title}</b>
+                        </span>
+                        {h.providers?.length ? (
+                          <span className="flex flex-wrap gap-1.5">
+                            {h.providers.map((p) => (
+                              <ProviderName key={p} name={p} small />
+                            ))}
+                          </span>
+                        ) : null}
+                        <span className="tr-hx-b">{h.body}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-          </div>
+          </TrustSceneFigure>
         ) : null}
       </div>
     </section>

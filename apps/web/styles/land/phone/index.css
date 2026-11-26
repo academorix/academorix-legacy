@@ -1,0 +1,6 @@
+/*
+ * The landing on phones (375 to 430 px), one file per area. Every rule sits inside
+ * `@media (max-width: 767px)` and is unlayered, so it beats the layered desktop rules and the
+ * unlayered kit rules loaded before it, without editing them. Desktop is never changed here.
+ */
+@import "./home.css";

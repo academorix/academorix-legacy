@@ -113,7 +113,7 @@
 }
 
 @layer components {
-  /* HeroUI (@heroui/styles 3.2.6) */
+  /* HeroUI (@heroui/styles 3.2.8) */
   .close-button {
     border-radius: var(--radius);
   }
@@ -283,6 +283,7 @@
   .slider .slider__track,
   .slider .slider__thumb,
   .slider .slider__thumb:after,
+  .slider .slider__step,
   .switch__control,
   .switch--sm .switch__control,
   .switch__thumb,
@@ -343,7 +344,7 @@
     border-start-end-radius: var(--radius);
     border-end-end-radius: var(--radius);
   }
-  .table__column-resizer {
+  .table__column-resizer:before {
     border-radius: var(--radius-mark);
   }
   .alert {
@@ -435,9 +436,7 @@
   .separator {
     border-radius: var(--radius-mark);
   }
-  .avatar,
-  .avatar--sm,
-  .avatar--lg {
+  .avatar {
     border-radius: 27%;
   }
   .alert-dialog__dialog {
@@ -484,6 +483,45 @@
   .autocomplete__clear-button,
   .kbd {
     border-radius: var(--radius);
+  }
+  .sheet__content--bottom {
+    border-top-left-radius: var(--radius-surface-size);
+    border-top-right-radius: var(--radius-surface-size);
+  }
+  .sheet__content--top {
+    border-bottom-right-radius: var(--radius-surface-size);
+    border-bottom-left-radius: var(--radius-surface-size);
+  }
+  .sheet__content--left {
+    border-top-right-radius: var(--radius-surface-size);
+    border-bottom-right-radius: var(--radius-surface-size);
+  }
+  .sheet__content--right {
+    border-top-left-radius: var(--radius-surface-size);
+    border-bottom-left-radius: var(--radius-surface-size);
+  }
+  .sheet__content[data-detached],
+  .sheet__content[data-detached] .sheet__dialog {
+    border-radius: var(--radius-surface-size);
+  }
+  .sheet__dialog--bottom {
+    border-top-left-radius: var(--radius-surface-size);
+    border-top-right-radius: var(--radius-surface-size);
+  }
+  .sheet__dialog--top {
+    border-bottom-right-radius: var(--radius-surface-size);
+    border-bottom-left-radius: var(--radius-surface-size);
+  }
+  .sheet__dialog--left {
+    border-top-right-radius: var(--radius-surface-size);
+    border-bottom-right-radius: var(--radius-surface-size);
+  }
+  .sheet__dialog--right {
+    border-top-left-radius: var(--radius-surface-size);
+    border-bottom-left-radius: var(--radius-surface-size);
+  }
+  .sheet__handle-bar {
+    border-radius: var(--radius-pill);
   }
 
   /* HeroUI Pro (@heroui-pro/react 1.0.0-beta.10) */

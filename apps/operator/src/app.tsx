@@ -28,6 +28,7 @@ import { AccessScreen } from "./screens/access";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
 import { HealthScreen } from "./screens/health";
@@ -68,6 +69,7 @@ const SCREENS: Record<string, ReactNode> = {
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
+  calculator: <CalculatorScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   releases: <ReleasesScreen />,

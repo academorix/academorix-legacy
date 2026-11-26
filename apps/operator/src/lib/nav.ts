@@ -91,6 +91,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "subscriptions",
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
+      { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
     ],
   },

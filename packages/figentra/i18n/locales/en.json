@@ -20936,6 +20936,8 @@
   "console.money.alerts.kind.paygBalanceOpen": "Cancelled session balance open",
   "console.money.alerts.body.walkInRefundDue": "A walk-in visitor's pay-as-you-go session was cancelled in time. Approve the refund waiting in Refunds and pay the visitor back the way they paid.",
   "console.money.alerts.kind.walkInRefundDue": "Walk-in refund to pay out",
+  "console.money.alerts.body.currencyMismatch": "A card payment arrived in a different currency from its invoice, so it was not applied. Refund it in Stripe, or book it by hand in the invoice's currency.",
+  "console.money.alerts.kind.currencyMismatch": "Card payment in another currency",
   "mobile.pay.link.failedBody": "Please try again in a moment, or pay the academy directly.",
   "mobile.pay.link.fullAmount": "The payment page charges the full {amount} by card; wallet credit isn't used there.",
   "setting.units.system": "Measurement units",

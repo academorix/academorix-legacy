@@ -20936,6 +20936,8 @@
   "console.money.alerts.kind.paygBalanceOpen": "رصيد مفتوح لحصة ملغاة",
   "console.money.alerts.body.walkInRefundDue": "أُلغيت حصة دفع حسب الاستخدام لزائر بلا حساب في الوقت المسموح. وافق على الاسترداد المنتظر في المستردات وأعد المبلغ للزائر بالطريقة التي دفع بها.",
   "console.money.alerts.kind.walkInRefundDue": "استرداد لزائر بلا حساب",
+  "console.money.alerts.body.currencyMismatch": "وصلت دفعة بطاقة بعملة تختلف عن عملة فاتورتها، فلم تُطبَّق عليها. استردها في Stripe أو سجّلها يدويًا بعملة الفاتورة.",
+  "console.money.alerts.kind.currencyMismatch": "دفعة بطاقة بعملة مختلفة",
   "mobile.pay.link.failedBody": "حاول مرة أخرى بعد قليل، أو ادفع للأكاديمية مباشرة.",
   "mobile.pay.link.fullAmount": "تخصم صفحة الدفع المبلغ كاملًا {amount} من البطاقة؛ لا يُستخدم رصيد المحفظة هناك.",
   "setting.units.system": "نظام وحدات القياس",

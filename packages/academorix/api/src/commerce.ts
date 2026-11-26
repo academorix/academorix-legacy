@@ -509,7 +509,9 @@ export type FinanceAlertKind =
   /** A cancelled part-paid pay-as-you-go invoice on a ZATCA issuer: credit its balance with a refund. */
   | "payg_balance_open"
   /** A walk-in visitor's cancelled pay-as-you-go session: approve the held refund and pay them back. */
-  | "walk_in_refund_due";
+  | "walk_in_refund_due"
+  /** A card payment in another currency than its invoice's: not applied; refund or book it by hand. */
+  | "currency_mismatch";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {

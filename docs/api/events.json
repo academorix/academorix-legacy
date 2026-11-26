@@ -4,7 +4,7 @@
  "totals": {
   "topics": 122,
   "subscriptions": 268,
-  "cronJobs": 94,
+  "cronJobs": 95,
   "services": 47
  },
  "topics": [
@@ -3360,6 +3360,13 @@
    "schedule": null,
    "every": "24h",
    "source": "services/platform/identity/sso.ts"
+  },
+  {
+   "name": "identity-verify-code-length",
+   "service": "identity",
+   "schedule": "11 * * * *",
+   "every": null,
+   "source": "services/platform/identity/jobs.ts"
   },
   {
    "name": "marketing-crm-leads-sync",

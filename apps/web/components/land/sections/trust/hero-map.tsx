@@ -9,6 +9,10 @@
  * one and focus goes back to the point. The stored point is open by default on a phone, where the
  * popover sits under the map. The labels and the lifted card are server markup passed as `children`.
  *
+ * Motion (ACA-2278): once JavaScript runs and motion is allowed, the map waits (`data-in="wait"`)
+ * and plays its draw-in once when it first scrolls into view (`data-in="play"`); the observer then
+ * disconnects. Without JavaScript or under reduced motion the final, drawn state shows.
+ *
  * Geography: the map keeps its places in every language (`dir="ltr"`); the popover's words follow
  * the page's direction (`dir`). Words come from the trust documents.
  */
@@ -71,6 +75,8 @@ export function ResidencyHeroMap({
   const [pinned, setPinned] = useState<string | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [drawIn, setDrawIn] = useState<"wait" | "play" | null>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const opener = useRef<string | null>(null);
   const focusPop = useRef(false);
@@ -82,6 +88,24 @@ export function ResidencyHeroMap({
   useEffect(() => {
     if (first && window.matchMedia(PHONE).matches) setPinned((k) => k ?? first);
   }, [first]);
+
+  useEffect(() => {
+    const el = mapRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setDrawIn("wait");
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setDrawIn("play");
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const keepOpen = useCallback(() => window.clearTimeout(leaving.current), []);
   const hover = (key: string | null) => () => {
@@ -150,7 +174,14 @@ export function ResidencyHeroMap({
 
   return (
     <div ref={wrap} className="dr-wrap">
-      <div aria-label={label} className="dr-map" dir="ltr" role="group">
+      <div
+        ref={mapRef}
+        aria-label={label}
+        className="dr-map"
+        data-in={drawIn ?? undefined}
+        dir="ltr"
+        role="group"
+      >
         <ResidencyDots active={shown} home={home} pins={arcs} ring={ring} />
         {children}
         {points.map((p) => (

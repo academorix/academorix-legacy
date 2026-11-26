@@ -212,6 +212,17 @@ export function providerFailure(e: unknown): {
       type = null;
     }
   }
+  // Bedrock's body is `{ message }` only; its exception name (ValidationException, …) is in the
+  // `x-amzn-errortype` header, before the first ":". A name, never the provider's text.
+  if (type === null) {
+    const headers = (e as { responseHeaders?: unknown } | null)?.responseHeaders;
+    const amzn =
+      headers && typeof headers === "object"
+        ? (headers as Record<string, unknown>)["x-amzn-errortype"]
+        : undefined;
+    const name = typeof amzn === "string" ? amzn.split(":")[0]!.trim() : "";
+    type = /^[A-Za-z]{1,40}$/.test(name) ? name : null;
+  }
   return {
     status: typeof code === "number" ? code : 0,
     type,

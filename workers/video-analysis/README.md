@@ -185,3 +185,12 @@ GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BS
 (Apache-2.0), supervision (MIT), transformers (Apache-2.0), opencv-python-headless (Apache-2.0),
 paddleocr / paddlepaddle (Apache-2.0), numpy (BSD-3-Clause), pydantic (MIT), boto3 (Apache-2.0,
 weights download only).
+
+## GPU seconds per video hour (ACA-874, analysis machine only)
+
+`worker/evaluation/gpu_cost.py` measures what one real job costs on the GPU: `run` times the whole
+job the way `worker/batch.py` does (wall clock, rounded up, model load included) and appends a
+numbers-only record (a short label, device, GPU model, durations, stage seconds; never a path, a
+frame or a person); `summary` pools the records into GPU seconds per video hour by device, against
+the planning figure of 5,400. The dry-run pack that uses it is
+`docs/reviews/video-dry-run-oryx-2026-11-26/`. Tests: `tests/test_gpu_cost.py` (no model, no video).

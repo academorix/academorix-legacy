@@ -146,6 +146,27 @@ A new part goes at the end of its list here and of the matching allow-list in th
 choices and everyone's default index into that order), drawn in materials only so both styles get
 it, and is looked at on the contact sheet at 32 px before it ships.
 
+## Ready-made characters (`@academorix/brand/characters`)
+
+The owner's decision of 15 Nov 2026 (backlog AC-1 / AC-2): an athlete may pick one of 32 drawn
+children in the plain product kit (near-black navy, white trim, no crest and no brand colour, so it
+suits every academy and white label). `characters.ts` is the key-to-file map for web and native:
+
+- `CHARACTER_IDS`: the 32 ids, append-only, equal to `AVATAR_CHARACTERS` in `@academorix/domain`
+  (tested there).
+- `CHARACTER_CROPS`: `full` (768 x 1152 cut-out, player card), `head` (512 square) and `head256`
+  (256 square, list rows); all transparent WebP. `characterCropForSize(px)` picks the head crop.
+- `characterAssetPath(id, crop)` (`assets/characters/head/omar@256.webp`) and
+  `characterAssetSpecifier(id, crop)` (the same behind `@academorix/brand/`) for web; native keeps one
+  literal `require()` table built from the same paths, since Metro needs static requires.
+- `parseCharacterManifest(json)` checks the design lane's `manifest.json` (`count` 32, every id once,
+  sport, age band and alt text) and `missingCharacterFiles(paths)` checks a copied pack is whole.
+
+The images are the design lane's product pack (`imagery/cast-v2/product-pack/`), copied into
+`assets/characters/` as is (`full/<id>.webp`, `head/<id>.webp`, `head/<id>@256.webp`,
+`manifest.json`); see `assets/characters/README.md`. Alt text comes from the manifest; a child's name
+never appears in a file name or in analytics. No photo is involved.
+
 ## Academorix AI (`@academorix/brand/ai-mark`)
 
 The owner's design of 2026-11-12 (preview canvas, artboard "AI mark"; rule: `docs/standards/ui.md`,

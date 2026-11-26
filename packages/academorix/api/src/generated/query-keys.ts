@@ -1349,6 +1349,12 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
     },
+    /** `GET /support/operator/releases/live` (support.operatorLiveReleases) */
+    operatorLiveReleases: {
+      resource: "opsReleasesLive",
+      op: "list",
+      method: "GET",
+    },
     /** `GET /support/operator/releases` (support.operatorReleases) */
     operatorReleases: {
       resource: "opsReleases",
@@ -2962,6 +2968,7 @@ export const endpointKeys = {
   },
   opsConsole: {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
+    operatorLiveReleases: () => endpointKey(endpointSpecs.opsConsole.operatorLiveReleases),
     operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
     operatorRoster: () => endpointKey(endpointSpecs.opsConsole.operatorRoster),
     operatorTicket: (id: unknown) => endpointKey(endpointSpecs.opsConsole.operatorTicket, { id }),
@@ -3090,6 +3097,7 @@ export const resourceRoots = {
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
+  opsReleasesLive: ["opsReleasesLive"],
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],

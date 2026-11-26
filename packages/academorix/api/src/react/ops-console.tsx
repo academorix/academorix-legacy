@@ -19,6 +19,7 @@ import { useEndpointMutation, useEndpointQuery } from "./endpoint-hooks";
 export {
   useInfiniteOperatorTickets,
   useOperatorJobs,
+  useOperatorLiveReleases,
   useOperatorReleases,
   useOperatorReplyTicketMutation as useOperatorReplyTicket,
   useOperatorResolveTicketMutation as useOperatorResolveTicket,

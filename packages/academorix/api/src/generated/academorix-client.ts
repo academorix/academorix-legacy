@@ -780,6 +780,7 @@ export const CONTRACT_METHODS = {
   operatorHealthHistory: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/health/history", encore: ["support.operatorHealthHistory"], idempotent: false, resource: null, sensitive: false },
   operatorJobs: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/jobs", encore: ["support.operatorJobs"], idempotent: false, resource: "opsJobs", sensitive: false },
   operatorLeads: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/leads", encore: ["support.operatorLeads"], idempotent: false, resource: null, sensitive: false },
+  operatorLiveReleases: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/releases/live", encore: ["support.operatorLiveReleases"], idempotent: false, resource: "opsReleasesLive", sensitive: false },
   operatorPayments: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/payments", encore: ["support.operatorPayments"], idempotent: false, resource: null, sensitive: false },
   operatorReleases: { part: "SupportApi", service: "support", endpoint: "GET /support/operator/releases", encore: ["support.operatorReleases"], idempotent: false, resource: "opsReleases", sensitive: false },
   operatorReplyTicket: { part: "SupportApi", service: "support", endpoint: "POST /support/operator/tickets/:id/messages", encore: ["support.operatorReply"], idempotent: true, resource: "opsTickets", sensitive: false },

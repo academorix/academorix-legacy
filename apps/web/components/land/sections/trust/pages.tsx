@@ -35,9 +35,11 @@ import {
 import { Icon } from "../../brand/icon";
 import { Bars, Cap, Checks, Eyebrow, More, Picto, Status, Title } from "../../kit/base";
 import { Cta } from "../../kit/cta";
+import { Faq } from "../../kit/faq";
 import { Shot } from "../../kit/shot";
 import { RelatedFor } from "../../util/related-products";
 import type { SectionProps } from "../types";
+import { CertificateSeal } from "../verification/seal";
 import { InverseStage } from "../../kit/inverse-stage";
 import { Flag, isFlagCode } from "./flag";
 import { ProviderName } from "./provider-name";
@@ -733,7 +735,10 @@ export function TrustChecks({ section }: SectionProps<TrustChecksSection>) {
 
 /* ------------------------------------------------------------------------------------- qa */
 
-/** `trustQa` — questions with their answers, all open, side by side. */
+/**
+ * `trustQa` — questions with their answers, all open, side by side; `variant: "accordion"` folds
+ * the split layout's answers (kit `Faq`, the first one open).
+ */
 export function TrustQa({ section }: SectionProps<TrustQaSection>) {
   const id = section.anchor ?? section._key;
   if (section.layout === "split")
@@ -749,14 +754,18 @@ export function TrustQa({ section }: SectionProps<TrustQaSection>) {
               title={section.title}
             />
           </div>
-          <ul className="tr-qa-stack">
-            {section.items.map((it) => (
-              <li key={it.q} className="tr-step">
-                <h3 className="ld-h4">{it.q}</h3>
-                <p className="ld-small text-muted">{it.a}</p>
-              </li>
-            ))}
-          </ul>
+          {section.variant === "accordion" ? (
+            <Faq group={`${id}-qa`} items={section.items} openFirst />
+          ) : (
+            <ul className="tr-qa-stack">
+              {section.items.map((it) => (
+                <li key={it.q} className="tr-step">
+                  <h3 className="ld-h4">{it.q}</h3>
+                  <p className="ld-small text-muted">{it.a}</p>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </Sec>
     );
@@ -832,6 +841,7 @@ export function TrustClosing({ section }: SectionProps<TrustClosingSection>) {
           ))}
           {section.fine ? <p className="ld-fine text-muted">{section.fine}</p> : null}
         </div>
+        {section.seal ? <CertificateSeal seal={section.seal} /> : null}
       </div>
     </section>
   );

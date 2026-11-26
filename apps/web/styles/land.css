@@ -3563,6 +3563,12 @@
   --focus: var(--ink);
 }
 
+/* The closing slab in DARK: its flat secondary and outline buttons take --surface (theming
+   controls.css C1), dark there, under the slab's ink label (1.1:1). White as in light (ACA-2323). */
+:is(.dark, [data-theme="dark"]) .lk-cta {
+  --surface: oklch(1 0 0);
+}
+
 /* The briefing form's white card on the lime slab: the card's own `.light` scope (unlayered) puts the
    lime accent back, which overrode the ink accent of `.ov-slab .ov-form` (oversight.css, layered), so
    the selected radio card's ring and check were lime on white (1.2:1). The ink accent again. */

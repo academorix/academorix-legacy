@@ -233,10 +233,18 @@ function audit(html: string): string[] {
   }
   for (const b of withHook(els, h.cta)) {
     const fill = hexOf(b.style["background-color"]);
-    // The Academorix volt button keeps the brand kit's graphite label.
-    const volt = fill === color.volt;
-    if (volt) atLeast(contrast(hexOf(b.style.color)!, fill!), TEXT_CONTRAST, "volt button label");
-    else pair("button label", fill, hexOf(b.style.color));
+    // The Academorix button: ink with the brand kit's white (chalk) label, AA in light and after
+    // a forced dark mode too (ACA-2432: a lime fill was washed out there).
+    const own = fill === ACADEMORIX_BRAND.accent;
+    const label = hexOf(b.style.color)!;
+    if (own) {
+      atLeast(contrast(label, fill!), TEXT_CONTRAST, "Academorix button label");
+      atLeast(
+        contrast(forcedDark(label), forcedDark(fill!)),
+        TEXT_CONTRAST,
+        "Academorix button label, forced dark (model)",
+      );
+    } else pair("button label", fill, label);
     darkPair("button label", h.cta, h.cta);
   }
 
@@ -341,8 +349,9 @@ describe("the brand derivation", () => {
   it("without a palette, or with values that are not plain hex, stays Academorix", () => {
     expect(brandOf(null)).toBe(ACADEMORIX_BRAND);
     const junk = brandOf({ ...hostile("#16a34a"), accent: "red;}</style><script>" });
-    expect(junk.accent).toBe(color.volt);
-    expect(junk.accentForeground).toBe(color.graphite);
+    expect(junk.accent).toBe(ACADEMORIX_BRAND.accent);
+    expect(junk.accentForeground).toBe(ACADEMORIX_BRAND.accentForeground);
+    expect(junk.accentBorder).toBe(color.volt);
   });
 });
 

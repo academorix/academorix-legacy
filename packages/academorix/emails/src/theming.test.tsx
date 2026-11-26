@@ -39,10 +39,12 @@ describe("academy email palette", () => {
     expect(html).toContain("sent for");
   });
 
-  it("without a palette the frame stays night + volt", async () => {
+  it("without a palette the frame stays night, with the ink button and its lime keyline", async () => {
     const html = (await renderEmail("announcement", base)).html.toLowerCase();
     expect(html).toContain(`bgcolor="${color.night}"`);
-    expect(html).toContain(`background-color:${color.volt}`);
+    expect(html).toContain(
+      `background-color:${color.ink};color:${color.chalk};border:2px solid ${color.volt}`,
+    );
   });
 });
 
@@ -102,7 +104,7 @@ describe("academy-branded email (#65)", () => {
   });
 
   it("ignores palette values that aren't plain hex", () => {
-    expect(brandOf({ ...palette, accent: "red;}</style><script>" }).accent).toBe(color.volt);
+    expect(brandOf({ ...palette, accent: "red;}</style><script>" }).accent).toBe(color.ink);
   });
 
   it("previews every branding email in the academy frame", async () => {

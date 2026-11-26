@@ -1,9 +1,8 @@
-import { VisualEditing } from "next-sanity/visual-editing";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/app/providers";
 import { HelpChat } from "@/components/land/help-chat";
-import { DraftModeToolbar } from "@/components/sanity/draft-mode-toolbar";
+import { DraftTools } from "@/components/sanity/draft-tools";
 import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
 import { getLibrary, getNavigation, getSiteSettings } from "@/lib/marketing/content";
 import { organizationId, websiteLd } from "@/lib/marketing/ld";
@@ -163,12 +162,7 @@ export async function RootShell({ locale, children }: { locale: Locale; children
                     publisherId: organizationId(SITE_URL),
                   })}
                 />
-                {editing && (
-                  <>
-                    <VisualEditing />
-                    <DraftModeToolbar />
-                  </>
-                )}
+                <DraftTools editing={Boolean(editing)} />
               </div>
             </Providers>
           </SliderLocale>

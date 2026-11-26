@@ -207,6 +207,7 @@ const nextConfig = {
     "@academorix/domain",
     "@academorix/brand",
     "@academorix/forms",
+    "@academorix/i18n",
     "@academorix/analytics",
     "@academorix/emails",
   ],

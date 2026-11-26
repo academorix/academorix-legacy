@@ -390,6 +390,11 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
     !own && isAssetLocale(locale) ? await draft(toSiteSettings(res), locale) : toSiteSettings(res);
   // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
   if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
+  // Redesign default 1b: the language switcher's words (ACA-2285), until the dataset's document has them.
+  if (!settings.preferences.languageSearch) {
+    const local = (await draft(LOCAL_SITE_SETTINGS, locale)).preferences;
+    settings.preferences = { ...local, ...settings.preferences };
+  }
   return localizeHrefs(settings, locale);
 }
 

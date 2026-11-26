@@ -909,3 +909,24 @@
     }
   }
 }
+
+/* ── the contact page's motion (ACA-2339): the picker's cards rise 60 ms apart from the first paint
+   with the kit's stagger keyframes (the Pro radio items sit in display:contents wrappers, so the
+   kit's `[data-motion~="stagger"] > *` cannot reach them); a new route cross-fades 8 px from the
+   start edge (--motion-snap, --ease-burst, mirrored right to left). Transform, opacity and
+   clip-path only; nothing under reduced motion. ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .co-cx .co-aud .radio-button-group__item.co-aud-o {
+    animation: ld-mo-card var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(200ms + var(--mo-i, 0) * 60ms);
+  }
+  .co-route-in {
+    animation: co-route-in var(--motion-snap) var(--ease-burst);
+  }
+}
+@keyframes co-route-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--mo-dir, 1) * -8px) 0;
+  }
+}

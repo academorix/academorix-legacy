@@ -43,6 +43,7 @@ export function SafetyRowBlock({ section, site }: SectionProps<SafetyRowSection>
         <SafetyShot
           lift={section.lift}
           liftWidth={section.liftWidth}
+          phoneShot={section.phoneShot}
           settings={site.settings}
           shot={section.shot}
           width={section.shotWidth}

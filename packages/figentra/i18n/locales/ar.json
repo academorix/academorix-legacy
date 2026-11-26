@@ -28987,5 +28987,21 @@
   "mobile.walletTicket.state.used": "مستخدمة",
   "mobile.walletTicket.state.valid": "صالحة",
   "mobile.walletTicket.unavailable.body": "لم تُفعّل أكاديميتك التذاكر. حجزك ما زال محفوظًا.",
-  "mobile.walletTicket.unavailable.title": "التذاكر غير متاحة بعد"
+  "mobile.walletTicket.unavailable.title": "التذاكر غير متاحة بعد",
+  "setting.retention.account.deletionGraceDays": "فترة السماح لحذف الحساب",
+  "setting.retention.account.deletionGraceDays.description": "عدد الأيام بين طلب العضو حذف حسابه ومحو بيانات الحساب. يتوقف تسجيل الدخول فورًا، ويستطيع العضو العدول عن قراره حتى ذلك الحين. يذكر إشعار الخصوصية هذا الرقم. يتكرر هذا الرقم في نصوص التطبيقات نفسها: حدّثها مع إشعار الخصوصية قبل تغييره.",
+  "setting.retention.academy.erasureGraceDays": "فترة السماح لإغلاق الأكاديمية",
+  "setting.retention.academy.erasureGraceDays.description": "عدد الأيام التي تستطيع فيها الأكاديمية التي طلبت الإغلاق أن تعدل عن قرارها قبل أن تدخل بياناتها مرحلة المحو. يذكر إشعار الخصوصية هذا الرقم. يتكرر هذا الرقم في نصوص التطبيقات نفسها: حدّثها مع إشعار الخصوصية قبل تغييره.",
+  "setting.retention.ai.workingCopyDays": "النسخ العاملة للذكاء الاصطناعي",
+  "setting.retention.ai.workingCopyDays.description": "عدد الأيام التي تُحفظ فيها مسودات الذكاء الاصطناعي والطلبات المحفوظة والمحادثات المحفوظة وتشغيلات سير العمل قبل حذفها.",
+  "setting.retention.connectors.purgeDays": "أذونات المساعدين الخارجيين",
+  "setting.retention.connectors.purgeDays.description": "عدد الأيام التي يُحفظ فيها إذن التطبيق المتصل بعد انتهائه أو سحبه ثم يُحذف.",
+  "setting.retention.stories.days": "مسودات القصص التلقائية",
+  "setting.retention.stories.days.description": "عدد الأيام التي تُحفظ فيها مسودة القصة التلقائية ثم تُحذف.",
+  "setting.retention.ocr.fieldDays": "الحقول المقروءة من المستندات",
+  "setting.retention.ocr.fieldDays.description": "عدد الأيام التي تُحفظ فيها الحقول المقروءة من المستند المرفوع ثم تُحذف.",
+  "setting.retention.verification.evidenceDays": "أدلة التحقق من الهوية",
+  "setting.retention.verification.evidenceDays.description": "عدد الأيام التي تُحفظ فيها الأدلة التي يعيدها مزوّد التحقق من الهوية ثم تُحذف.",
+  "setting.retention.leads.days": "قائمة انتظار عملاء الموقع المحتملين",
+  "setting.retention.leads.days.description": "عدد الأيام التي ينتظر فيها طلب العرض التجريبي أو معالجة البيانات في قائمة CRM ثم يُحذف."
 }

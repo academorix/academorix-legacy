@@ -28958,6 +28958,8 @@
   "mobile.walletTicket.back.cancelledBody": "A cancelled ticket shows no code.",
   "mobile.walletTicket.back.cancelledTitle": "This ticket was cancelled",
   "mobile.walletTicket.back.codeLabel": "Ticket code",
+  "mobile.walletTicket.back.how": "Show this code to the team at {academy}. One scan admits everyone on the ticket.",
+  "mobile.walletTicket.back.howTitle": "At the door",
   "mobile.walletTicket.back.noCode": "The code is not ready yet. Pull down to refresh.",
   "mobile.walletTicket.back.qrA11y": "Ticket code for {title}. {admits}",
   "mobile.walletTicket.back.typeCode": "Or give this code at the door",

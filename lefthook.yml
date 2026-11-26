@@ -1,6 +1,8 @@
 # Stackra file contract (neutral preset):
 # Purpose: git hooks. pre-commit CHECKS staged files (format, lint, secrets), commit-msg checks conventional commits. No pre-push: typecheck,
-#          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare -> lefthook install).
+#          tests and the full gate run on the testbed and in CI, never from a hook. Installed by `pnpm install` (prepare ->
+#          tools/scripts/git-hooks.mjs install -> lefthook install; a stale lefthook pre-push is moved aside, ACA-2147).
+#          Only lefthook installs git hooks; `pnpm hooks:check` warns when a hook would not reach lefthook.
 # Boundary: pre-commit never rewrites files (several agent sessions share a working tree). Bypass once with LEFTHOOK=0 only on the owner's word.
 # Runtime: node
 # Governing contract: Stackra lefthook.yml (core), ADR 0528

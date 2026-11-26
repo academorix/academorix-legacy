@@ -208,6 +208,7 @@ Scope words: operator (platform), organization (account), academy (tenant), bran
 | `invoicing.numbering.sequence` | Number series | Invoices and numbering | academy | owner / admin (settings.tenant.edit) | Console: /settings/sales-billing | `"tenant"` |  |
 | `invoicing.dueDays` | Invoice due in | Invoices and numbering | academy > branch | owner / admin (settings.tenant.edit); the same permission at a branch | Console: /settings/sales-billing | `7` |  |
 | `invoicing.family.consolidate` | One invoice per family | Invoices and numbering | academy | owner / admin (settings.tenant.edit) | Console: /settings/sales-billing | `false` |  |
+| `commerce.invoices.raiseWhilePaused` | Raise invoices while paused | Invoices and numbering | academy | owner / admin (settings.tenant.edit) | Console: /settings/sales-billing | `false` | a suspended academy never may; every change is in the settings history and audit |
 | `invoicing.lateFee.mode` | Late fee | Invoices and numbering | academy > branch | owner / admin (settings.tenant.edit); the same permission at a branch | Console: /settings/sales-billing | `"off"` |  |
 | `invoicing.lateFee.amountMinor` | Late fee amount | Invoices and numbering | academy > branch | owner / admin (settings.tenant.edit); the same permission at a branch | Console: /settings/sales-billing | `0` |  |
 | `invoicing.lateFee.percentBps` | Late fee percent | Invoices and numbering | academy > branch | owner / admin (settings.tenant.edit); the same permission at a branch | Console: /settings/sales-billing | `0` |  |

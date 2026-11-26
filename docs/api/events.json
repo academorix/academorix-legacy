@@ -4,7 +4,7 @@
  "totals": {
   "topics": 122,
   "subscriptions": 263,
-  "cronJobs": 92,
+  "cronJobs": 93,
   "services": 45
  },
  "topics": [
@@ -3356,6 +3356,13 @@
    "schedule": null,
    "every": "5m",
    "source": "services/comms/marketing/website-leads.ts"
+  },
+  {
+   "name": "medical-alert-flag-republish",
+   "service": "medical",
+   "schedule": "15 * * * *",
+   "every": null,
+   "source": "services/care/medical/jobs.ts"
   },
   {
    "name": "medical-clearance-lifecycle",

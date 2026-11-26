@@ -1979,7 +1979,8 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 | Frame | Width |
 | --- | --- |
 | `PageShell` `document` (settings, forms, a record's detail) and the settings column | centred, at most 720 |
-| `PageShell` `list` and `canvas` | the shell, at most 1600 (`canvas` is full bleed, viewport height) |
+| `PageShell` `list` and `canvas`, and the shell's frame for every page | the shell, at most 1600 (`max-w-content`; `canvas` is full bleed, viewport height) |
+| Console top bar | never capped: the whole width beside the rail, while the page under it stops at 1600 (THEME-W, lead's ruling 19 Nov 2026) |
 | Fields inside a drawer | one column, at most 560; wider drawers add a side column |
 | Tooltip and info popover | at most 320 |
 | Public pages (landing, academy sites) | content 1200, narrow 960, prose 680 |

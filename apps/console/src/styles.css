@@ -57,6 +57,11 @@
  * and the font families are mapped once, in @academorix/theming/roles.css.
  */
 @theme inline {
+  /* THEME-W (ACA-1011, lead's ruling 19 Nov 2026): the top bar spans the whole width beside the
+     rail; the page under it is capped at 1600 px (`max-w-content`). One value for every framed
+     page (`page`, `document`, `list`); a `document` page narrows its own column to 720. */
+  --container-content: 1600px;
+
   --color-volt: var(--volt);
   --color-volt-100: var(--volt-100);
   --color-volt-300: var(--volt-300);

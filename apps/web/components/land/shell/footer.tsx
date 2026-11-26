@@ -1,6 +1,6 @@
 import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 import { ChevronDown } from "@gravity-ui/icons";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";

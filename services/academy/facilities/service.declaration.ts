@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the facilities service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 5 of 38 endpoints are generated, 33 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 5 of 45 endpoints are generated, 40 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -30,6 +30,8 @@ against scheduling's sessions by the same conflict engine.`,
       "HireSeriesRow",
       "VenueModelRow",
       "VenueVersionRow",
+      "HireTermsRow",
+      "HireExtraRow",
     ],
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
@@ -122,6 +124,20 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "publishVenue", file: "./venues" },
       // the permission is checked at a scope computed from the session or the request
       { export: "restoreVenueVersion", file: "./venues" },
+      // the flag check (requireHireOn) runs before the permission, and each row is filtered by its own scope
+      { export: "hireTerms", file: "./hire-terms" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)
+      { export: "setHireTerms", file: "./hire-terms" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)
+      { export: "setHireTermsOff", file: "./hire-terms" },
+      // the flag check (requireHireOn) runs before the permission, and each row is filtered by its own scope
+      { export: "hireExtras", file: "./hire-extras" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)
+      { export: "createHireExtra", file: "./hire-extras" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)
+      { export: "updateHireExtra", file: "./hire-extras" },
+      // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)
+      { export: "setHireExtraActive", file: "./hire-extras" },
     ],
   },
 });

@@ -59,7 +59,7 @@ Payments · Family`, athlete `Home · Schedule · Progress · Goals · Me`, all 
   card-tier keys (`lib/card-tiers.ts`) or analytics identity, and `qc.clear()` runs while the tab
   screens are still mounted.
 - Lists: 0 `FlatList` / `FlashList` in the app; every list is `ScrollView` + `.map()`
-  (`docs/MOBILE-UI-AUDIT.md` row 19).
+  (`docs/history/MOBILE-UI-AUDIT.md` row 19).
 - Missing features found: no account deletion anywhere in `apps/mobile`; onboarding links
   `/security/passkeys` and `/security/two-factor`, which are not routes (BACKLOG 4.1); the offline
   queue is not built (BACKLOG 4.10); AASA / `assetlinks.json` are not served (BACKLOG 4.3).
@@ -100,7 +100,7 @@ assumed free during authoring — flows are written, not run, by this spec's fir
 | `apps/mobile/components/tab-stack.tsx`, `components/ui/typography.tsx`                                                                                                                       | Latin heading font, tracking                         |
 | `apps/mobile/components/commerce/shortcuts.tsx`, `components/front-desk/front-desk-entry.tsx`, `app/safety/index.tsx`, `components/player-card/enrollment-card.tsx`, `app/invoices/[id].tsx` | unguarded entries, Pay button                        |
 | `apps/mobile/.maestro/**`, `docs/TESTING.md`                                                                                                                                                 | current flows, prerequisites, persona accounts       |
-| `REMAINING-TASKS.md` section 4, `docs/MOBILE-UI-AUDIT.md`, `docs/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
+| `REMAINING-TASKS.md` section 4, `docs/history/MOBILE-UI-AUDIT.md`, `docs/MOBILE-RELEASE.md`                                                                                                                    | open mobile items, list virtualisation, EAS profiles |
 | `services/platform/tenancy/dev-seed-world.ts`                                                                                                                                                         | seed fallbacks                                       |
 
 ## Introduction

@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the wallet service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 1 of 4 endpoints are generated, 3 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 1 of 5 endpoints are generated, 4 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -35,6 +35,8 @@ every tenant-owned table — wallet passes are personal data (a holder's device 
     endpoints: [
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
       { export: "issuePass", file: "./endpoints" },
+      // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
+      { export: "issueOwnPass", file: "./endpoints" },
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
       { export: "revokePass", file: "./endpoints" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only

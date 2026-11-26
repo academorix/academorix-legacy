@@ -230,6 +230,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_signup_must_be_json",
   "identity_signup_origin_refused",
   "identity_step_up_bad_code",
+  "identity_step_up_code_not_for_enrolled",
+  "identity_step_up_code_not_for_operators",
   "identity_step_up_no_factor",
   "identity_support_access_has_expired",
   "identity_switching_needs_session_sign_in_again",
@@ -398,6 +400,7 @@ export const PLATFORM_ERROR_CODES = [
   "support_grant_hours_rule",
   "support_grant_not_found",
   "support_invalid_cursor",
+  "support_invalid_tenant",
   "support_keep_banner_under_280_characters",
   "support_message_must_be_characters",
   "support_not_available_under_support_access",
@@ -556,6 +559,7 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_policy_can_hold_up_to_characters",
   "tenancy_purpose_must_be_console_or_website",
   "tenancy_reason_is_required",
+  "tenancy_ended_at_is_a_past_date",
   "tenancy_records_you_added_use_sample_data",
   "tenancy_region_not_found",
   "tenancy_registration_window_not_found",
@@ -697,6 +701,7 @@ export const PLATFORM_ERROR_CODES = [
   "settings_node_rows_need_nodeid",
   "support_give_reason_of_10_to_500_characters",
   "support_offer_is_founding_offer_key_or_null",
+  "support_type_academy_name_exactly_to_confirm",
   "tenancy_academy_founding_offer_changed_while_this_checkout",
   "tenancy_vat_number_not_valid",
   "tenancy_founding_grants_failed_precondition",
@@ -795,6 +800,8 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_refid_is_required_1_64_letters_digits",
   "tenancy_subscription_billing_is_not_configured_for_this",
   "tenancy_unknown_video_pack",
+  // the add-ons an academy has (tenancy/add-ons.ts, P21)
+  "tenancy_unknown_add_on",
   "tenancy_video_packs_arent_sold_in_your_currency",
   "tenancy_video_packs_off",
   // staff official photos (2026-11-14, tenancy/staff-photos.ts)
@@ -806,4 +813,10 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_staff_photo_reason_needed",
   "tenancy_staff_photo_still_checking",
   "tenancy_staff_photo_used_elsewhere",
+  // an academy's own trial of an add-on (tenancy/add-on-trials.ts, P21)
+  "tenancy_add_on_included",
+  "tenancy_add_on_not_for_trial",
+  "tenancy_add_on_not_launched",
+  "tenancy_add_on_running",
+  "tenancy_add_on_trial_used",
 ] as const;

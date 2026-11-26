@@ -45,6 +45,11 @@ export interface ResourceColumn<T> {
    * label ("Active", "U10 Boys"). Absent = the list cannot be grouped by this column.
    */
   group?: (row: T) => string;
+  /**
+   * The day this column holds, as `YYYY-MM-DD` or a date-time (R1-34): the list can then be drawn
+   * as a calendar on it. Absent, a column whose value is a day on every row is found by itself.
+   */
+  date?: (row: T) => string | null | undefined;
   /** Editable in place (R1-34): Enter or double-click opens it, Esc cancels, Undo in the toast. */
   edit?: InPlaceEdit<T>;
 }
@@ -176,6 +181,12 @@ export interface RowAction<T> extends ActionExtras {
   confirm?: (row: T) => ConfirmSpec;
   /** Hide the action for rows where this returns false (e.g. a refund on an unpaid invoice). Absent = always shown. */
   isAvailable?: (row: T) => boolean;
+  /**
+   * Also offer it on the bulk bar (12.35b): the list runs it over the selected rows one at a time,
+   * skips rows `isAvailable` leaves out and shows one summary toast. Only for an action that writes
+   * directly (not one that opens a sheet for one row). `label` replaces the row wording on the bar.
+   */
+  bulk?: boolean | { label?: string };
 }
 
 /** How a bulk action was pressed: from a button (can confirm in place) or a menu item, and what to do once it ran. */

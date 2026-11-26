@@ -1,0 +1,155 @@
+{
+  "service": "academy/facilities",
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
+  "modules": [
+    {
+      "name": "bookings",
+      "summary": "Spaces on top of scheduling's resources: opening hours, pricing, public booking rules, sub-divisions, blackouts, holds and hires (single and recurring) with refundable deposits, checked by the shared conflict engine, plus the facility settings and the occupancy and booking events.",
+      "pii": [
+        "External hirer name, email, phone",
+        "Member hirer name + user id",
+        "Booking / block creator ids",
+        "Recurring hirer name, email, phone",
+        "Deposit kept reason"
+      ]
+    },
+    {
+      "name": "venues",
+      "summary": "Venue in 3D: a venue's drawn shape (draft and published versions, restore), its live page of what is on each space now, and the Assistant's 'describe it' draft; places only, never a person.",
+      "pii": ["Venue shape"]
+    }
+  ],
+  "moves": [
+    {
+      "from": "api.ts",
+      "to": "src/modules/bookings/actions/facilities.action.ts",
+      "purpose": "Declares the facility and booking endpoints (facilities, hours and pricing, subdivide, blocks, settings, bookings, day board, utilisation, public booking, my bookings, commerce's order and payment callbacks) and the shared helpers they use."
+    },
+    {
+      "from": "series.ts",
+      "to": "src/modules/bookings/actions/hire-series.action.ts",
+      "purpose": "Declares the recurring hire and refundable deposit endpoints: a weekly series of ordinary bookings, skipping one occurrence, releasing or keeping the deposit."
+    },
+    {
+      "from": "settings.ts",
+      "to": "src/modules/bookings/services/facility-settings.service.ts",
+      "purpose": "Reads and writes the facilities.* Setting Values through the Settings Service and moves an academy's former facility_settings row on first read."
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/bookings/bookings.settings.ts",
+      "purpose": "Declares the facilities.* setting keys (public booking switch, billing currency) that the Settings Service registry imports."
+    },
+    {
+      "from": "entities.ts",
+      "to": "src/modules/bookings/models/facility-entities.model.ts",
+      "purpose": "Defines the MikroORM entities of the service (profile, block, booking, hire series, venue model, venue version) and their inferred types."
+    },
+    {
+      "from": "events.ts",
+      "to": "src/modules/bookings/events/facility-events.event.ts",
+      "purpose": "Declares the facility-occupancy-changed, booking-created and booking-cancelled topics and their payload shapes."
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/bookings/actions/demo-data.action.ts",
+      "purpose": "Declares the private demo coverage endpoint that counts this service's tenant rows for the seed coverage check."
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/bookings/actions/demo-purge.action.ts",
+      "purpose": "Declares the private endpoints that wipe all rows of this service's database for the demo reset, refresh the review academy, and purge sample rows; the full wipe is refused in production."
+    },
+    {
+      "from": "venues.ts",
+      "to": "src/modules/venues/actions/venues.action.ts",
+      "purpose": "Declares the venue endpoints (list, model, versions, save draft, publish, restore) and the helpers that find a venue's spaces and published model."
+    },
+    {
+      "from": "venue-live.ts",
+      "to": "src/modules/venues/queries/venue-live.query.ts",
+      "purpose": "Declares the read endpoint for a venue's live page: what is on each drawn space at a moment, from scheduling's calendar plus bookings and blocks."
+    },
+    {
+      "from": "venue-live-state.ts",
+      "to": "src/modules/venues/functions/venue-live-state.function.ts",
+      "purpose": "Pure computation of each drawn space's live state at one moment from the given bookings, sessions and blocks."
+    },
+    {
+      "from": "venue-draft-ai.ts",
+      "to": "src/modules/venues/actions/venue-draft-ai.action.ts",
+      "purpose": "Declares the endpoint that turns a manager's description into a checked draft venue model through the Assistant, saving nothing."
+    },
+    {
+      "from": "venue-draft-core.ts",
+      "to": "src/modules/venues/functions/venue-draft-core.function.ts",
+      "purpose": "Pure half of the describe-it draft: the prompts, the tool schema, the compact plan and its expansion into a VenueModel."
+    },
+    {
+      "from": "venue-draft-ai.fixtures.ts",
+      "to": "src/contracts/testing/venue-draft-ai.testing.ts",
+      "purpose": "Two described sample venues with the counts and sizes a good draft must contain, shared by the describe-it draft tests."
+    },
+    {
+      "from": "erasure.test.ts",
+      "to": "src/__tests__/erasure.test.ts",
+      "purpose": "Tests that tenant erasure removes this service's rows."
+    },
+    {
+      "from": "isolation.test.ts",
+      "to": "src/__tests__/isolation.test.ts",
+      "purpose": "Tests tenant isolation of every table of the service."
+    },
+    {
+      "from": "migrations.test.ts",
+      "to": "src/__tests__/migrations.test.ts",
+      "purpose": "Tests that the migrations apply and match the entities."
+    },
+    {
+      "from": "live-publish.test.ts",
+      "to": "src/__tests__/live-publish.test.ts",
+      "purpose": "Tests that each facility write publishes a record-changed notice carrying ids only."
+    },
+    {
+      "from": "facilities.test.ts",
+      "to": "src/modules/bookings/actions/__tests__/facilities.action.test.ts",
+      "purpose": "Tests the facility and booking endpoints against the conflict engine, pricing and deposits."
+    },
+    {
+      "from": "settings.test.ts",
+      "to": "src/modules/bookings/services/__tests__/facility-settings.service.test.ts",
+      "purpose": "Tests reading settings with defaults and the move of the legacy settings row."
+    },
+    {
+      "from": "venues.test.ts",
+      "to": "src/modules/venues/actions/__tests__/venues.action.test.ts",
+      "purpose": "Tests the venue draft, publish, restore and scope endpoints."
+    },
+    {
+      "from": "venue-draft-ai.test.ts",
+      "to": "src/modules/venues/actions/__tests__/venue-draft-ai.action.test.ts",
+      "purpose": "Tests the describe-it endpoint with a fake model, and the pure draft expansion."
+    },
+    {
+      "from": "venues-live.test.ts",
+      "to": "src/modules/venues/functions/__tests__/venue-live-state.function.test.ts",
+      "purpose": "Tests the pure live state of drawn spaces at a moment, and the venue live endpoint against real bookings and blocks."
+    }
+  ],
+  "keep": [
+    "audit-publish.ts",
+    "cache.ts",
+    "db.ts",
+    "encore.service.ts",
+    "erasure.ts",
+    "field-classes.ts",
+    "orm.ts",
+    "support-recorder.ts",
+    "migrations/1_facilities.up.sql",
+    "migrations/2_hire_series_deposits.up.sql",
+    "migrations/3_venue_models.up.sql"
+  ]
+}

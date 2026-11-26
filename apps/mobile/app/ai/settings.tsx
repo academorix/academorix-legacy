@@ -33,6 +33,7 @@ import { ScrollView, Text, View } from "react-native";
 
 import { NeedsConnection, ReadFailed } from "@/components/ai/read-failed";
 import { toastFailure } from "@/components/commerce/feedback";
+import { Empty } from "@/components/ui/empty";
 import { AiMark } from "@/components/ui/ai-mark";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { QueryPending } from "@/components/ui/screen";
@@ -390,9 +391,7 @@ function Conversations() {
           ))}
         </RowGroup>
       ) : (
-        <Text className="font-body text-sm text-muted">
-          {t("mobile.ai.settings.noConversations")}
-        </Text>
+        <Empty compact pictogram="message" title={t("mobile.ai.settings.noConversations")} />
       )}
     </View>
   );

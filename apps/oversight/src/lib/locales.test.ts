@@ -42,11 +42,11 @@ test("the registry holds the fifteen languages of LANGUAGES-15.md, in order", ()
   assert.equal(new Set(APP_LOCALES.map((c) => LOCALE_INFO[c].nativeLabel)).size, 15);
 });
 
-test("a language is written in its own script, with no flag, and only English and Arabic are not Beta", () => {
+test("a language is written in its own script, with no flag, and none is Beta", () => {
   for (const code of APP_LOCALES) {
     const info = LOCALE_INFO[code];
     assert.doesNotMatch(info.nativeLabel, /[\u{1F1E6}-\u{1F1FF}]/u, `${code} has a flag`);
-    assert.equal(info.beta, code !== "en" && code !== "ar", code);
+    assert.equal(info.beta, false, code);
   }
   assert.equal(LOCALE_INFO.ur.nativeLabel, "اردو");
   assert.equal(LOCALE_INFO["zh-Hans"].nativeLabel, "简体中文");

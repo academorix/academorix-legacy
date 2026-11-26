@@ -22,6 +22,7 @@ import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
 import videoAnalysis from "../../coaching/video-analysis/settings-definitions";
+import workforce from "../../academy/workforce/settings-definitions";
 
 /*
  * Every module's Definitions File (spec 049). Data and pure validators only — no Encore
@@ -55,4 +56,5 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   safety,
   calendar,
   videoAnalysis,
+  workforce,
 ];

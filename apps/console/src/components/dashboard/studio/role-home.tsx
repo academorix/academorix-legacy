@@ -152,7 +152,7 @@ export function RoleHomeBand() {
       data-testid="role-home-band"
     >
       <div
-        className="relative overflow-hidden rounded-[var(--radius-lg)] bg-surface text-foreground shadow-[var(--surface-shadow)] dark:bg-ink"
+        className="relative overflow-hidden rounded-surface bg-surface text-foreground shadow-[var(--surface-shadow)] dark:bg-ink"
         data-testid="home-greeting-band"
       >
         <svg
@@ -295,15 +295,15 @@ function NeedsYouCard() {
         <OpenActivity />
       </div>
       {failed ? (
-        <div className="rounded-[var(--radius-lg)] bg-surface p-4 shadow-[var(--surface-shadow)]">
+        <div className="rounded-surface bg-surface p-4 shadow-[var(--surface-shadow)]">
           <ErrorState compact error={failed} onRetry={() => void list.refetch()} />
         </div>
       ) : !list.data && list.isPending ? (
-        <div className="rounded-[var(--radius-lg)] bg-surface p-4 shadow-[var(--surface-shadow)]">
+        <div className="rounded-surface bg-surface p-4 shadow-[var(--surface-shadow)]">
           <RowsSkeleton rows={3} />
         </div>
       ) : rows.length ? (
-        <ul className="divide-y divide-separator rounded-[var(--radius-lg)] bg-surface shadow-[var(--surface-shadow)]">
+        <ul className="divide-y divide-separator rounded-surface bg-surface shadow-[var(--surface-shadow)]">
           {rows.map((n) => {
             const due = deadlineState(n.deadline, now);
             const title = labels.title(n);
@@ -319,7 +319,7 @@ function NeedsYouCard() {
               <li key={n.id} className="flex min-h-14 items-center gap-3 px-3 py-2">
                 <span
                   aria-hidden
-                  className={`grid size-9 shrink-0 place-items-center rounded-[var(--radius)] bg-default ${
+                  className={`grid size-9 shrink-0 place-items-center rounded-control bg-default ${
                     due === "overdue"
                       ? "text-danger"
                       : due === "soon"
@@ -352,7 +352,7 @@ function NeedsYouCard() {
           })}
         </ul>
       ) : (
-        <div className="rounded-[var(--radius-lg)] bg-surface shadow-[var(--surface-shadow)]">
+        <div className="rounded-surface bg-surface shadow-[var(--surface-shadow)]">
           <EmptyState
             className="py-4"
             title={t("console.home.needs.empty")}

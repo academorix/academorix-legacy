@@ -52,9 +52,13 @@ export interface WebsiteLocaleInfo {
 }
 
 /**
- * THE shared list of site languages. `services/platform/website/locales.ts` mirrors it (a test reads both
- * files and fails on any difference), `apps/web/lib/i18n/locale.ts` `LOCALE_META` carries the same `beta`
- * flags, and Ops reads it from here. Every language except English and Arabic is Beta.
+ * THE shared list of site languages (fifteen). Two copies mirror it because they cannot import this
+ * package: `SITE_LOCALES` in the website service's `locales.ts` and `LOCALES` + `LOCALE_META` in the
+ * landing's `apps/web/lib/i18n/locale.ts`. The service's `locales.test.ts` reads the source of all three
+ * (and this file's `WebsiteContentLocale` union) and fails on any difference in ids, order or Beta flags.
+ * Ops imports it directly (`apps/operator/src/lib/website/site-languages.ts`); the Studio desk list
+ * (`apps/studio/env.ts` `LANGUAGES`) is kept in step by hand. Every language except English and Arabic
+ * is Beta.
  */
 export const WEBSITE_LOCALES: readonly WebsiteLocaleInfo[] = [
   { id: "en", beta: false },

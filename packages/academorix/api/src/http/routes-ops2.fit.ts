@@ -113,6 +113,7 @@ export const OPS2_ROUTE_SERVES = {
   updateAiSettings: fits<Serves<Wire<"ai", "updateAiSettings">, Out<"updateAiSettings">>>(true),
   checkAiProvider: fits<Serves<Wire<"ai", "checkAiProvider">, Out<"checkAiProvider">>>(true),
   myAssistantJobs: fits<Serves<Wire<"assistant", "myAssistantJobs">, Out<"myAssistantJobs">>>(true),
+  aiProviderHealth: fits<Serves<Wire<"ai", "providerHealthLines">, Out<"aiProviderHealth">>>(true),
   myAiCredits: fits<Serves<Wire<"ai", "myAiCredits">, Out<"myAiCredits">>>(true),
   academyAiCredits: fits<Serves<Wire<"ai", "academyAiCredits">, Out<"academyAiCredits">>>(true),
   aiAllowances: fits<Serves<Wire<"ai", "aiAllowances">, Out<"aiAllowances">>>(true),

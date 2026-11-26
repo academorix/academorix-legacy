@@ -67,7 +67,7 @@ for (const slug of ["terms", "privacy", "dpa"])
       assert.ok(!label.includes(notices.legalDraftTitle), `${locale}: the draft title`);
     });
 
-for (const slug of ["cookies", "delete-account"])
+for (const slug of ["cookies", "delete-account", "child-safety"])
   for (const locale of Object.keys(LOCALES))
     test(`${slug} (${locale}): keeps the "Pending legal review" notice`, () => {
       assert.equal(noticeKind(en(slug)), "legalDraft");

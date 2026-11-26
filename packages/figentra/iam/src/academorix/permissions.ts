@@ -369,6 +369,23 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no
   // permission (any staff role, tenancy/staff-photos.ts).
   "staff.photos.review": { group: "Staff", label: "Approve or reject staff official photos" },
+  // Workforce (services/academy/workforce): the duty rota, swaps, availability, leave and
+  // clocking. Owners / admins through "*"; not restricted, so a custom role may hold any of them.
+  "workforce.view": {
+    group: "Staff",
+    label: "See the duty rota, swaps, leave and clock events of every staff member",
+  },
+  "workforce.manage": {
+    group: "Staff",
+    label:
+      "Run the duty rota: assign shifts, decide swaps and leave, set entitlements, enter clock events",
+  },
+  "workforce.self": {
+    group: "Staff",
+    label: "See and manage your own duty shifts, availability, leave, swaps and clock events",
+    description:
+      "Acts only on the signed-in person's own records; the staff member is never taken from the request.",
+  },
 
   // --- facilities + bookings (M11) ----------------------------------------------------------
   "facilities.view": { group: "Facilities", label: "View facilities, bookings and utilisation" },

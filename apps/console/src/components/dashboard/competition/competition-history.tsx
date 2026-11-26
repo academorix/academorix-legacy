@@ -1,6 +1,6 @@
 import type { CompetitionRow } from "@academorix/api";
 import { useCompetitions, useFixtures } from "@academorix/api/react";
-import { COMPETITION_FORMAT_LABEL, competitionRecords, sport } from "@academorix/domain";
+import { COMPETITION_FORMAT_LABEL, competitionRecords } from "@academorix/domain";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
 
@@ -10,6 +10,7 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
+import { formatLabel, sportLabel } from "../sports-labels";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
@@ -115,7 +116,8 @@ function historyColumns(
         <span>
           <span className="font-semibold">{c.name}</span>
           <span className="type-small block text-muted">
-            {sport(c.sportKey).name} · {c.ageGroup} · {COMPETITION_FORMAT_LABEL[c.format]}
+            {sportLabel(t, c.sportKey)} · {c.ageGroup} ·{" "}
+            {formatLabel(t, c.format, COMPETITION_FORMAT_LABEL[c.format])}
           </span>
         </span>
       ),

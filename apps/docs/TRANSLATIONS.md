@@ -34,42 +34,58 @@ here) replaces «Как в системе» so three choices fit the sidebar; na
 | Section | File | Arabic | Russian |
 | --- | --- | --- | --- |
 | Home: Academorix Help Centre | `index.mdx` | needs native translation | needs native translation |
-| Getting started: Getting started as an academy owner | `getting-started/owners.mdx` | needs native translation | needs native translation |
-| Getting started: Getting started as staff | `getting-started/staff.mdx` | needs native translation | needs native translation |
-| Getting started: Roles and what each can do | `getting-started/roles.mdx` | needs native translation | needs native translation |
-| Getting started: Signing in and two-step verification | `getting-started/sign-in-and-security.mdx` | needs native translation | needs native translation |
-| Academy setup: Organisations, branches and regions | `academy-setup/structure.mdx` | needs native translation | needs native translation |
-| Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | needs native translation | needs native translation |
-| Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | needs native translation | needs native translation |
-| Academy setup: Academy settings, branding and notifications | `academy-setup/settings.mdx` | needs native translation | needs native translation |
-| People and families: Athletes | `people-and-families/athletes.mdx` | needs native translation | needs native translation |
-| People and families: Registrations, waitlists, offers and trials | `people-and-families/registrations.mdx` | needs native translation | needs native translation |
-| People and families: Families and guardians | `people-and-families/families.mdx` | needs native translation | needs native translation |
-| People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | needs native translation | needs native translation |
-| Schedule and attendance: Scheduling sessions | `schedule-and-attendance/sessions.mdx` | needs native translation | needs native translation |
-| Schedule and attendance: Taking attendance | `schedule-and-attendance/registers.mdx` | needs native translation | needs native translation |
-| Schedule and attendance: Check-in, pickup and ratios | `schedule-and-attendance/check-in-and-pickup.mdx` | needs native translation | needs native translation |
-| Schedule and attendance: Bookings and session credits | `schedule-and-attendance/bookings-and-credits.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | needs native translation | needs native translation |
-| Payments and invoices: Memberships, pricing and discounts | `payments-and-invoices/memberships-and-pricing.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Incidents, return to play and emergencies | `safety/incidents-and-emergencies.mdx` | needs native translation | needs native translation |
-| Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | needs native translation | needs native translation |
-| The mobile app: Getting the app and joining your academy | `mobile-app/getting-the-app.mdx` | needs native translation | needs native translation |
-| The mobile app: The app for families | `mobile-app/families.mdx` | needs native translation | needs native translation |
-| The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | needs native translation | needs native translation |
-| The mobile app: The app for athletes | `mobile-app/athletes.mdx` | needs native translation | needs native translation |
-| The mobile app: Notifications and preferences | `mobile-app/notifications.mdx` | needs native translation | needs native translation |
-| Privacy and data: Where your data is stored | `privacy-and-data/where-data-is-stored.mdx` | needs native translation | needs native translation |
-| Privacy and data: AI features and your data | `privacy-and-data/ai.mdx` | needs native translation | needs native translation |
-| Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | needs native translation | needs native translation |
-| Privacy and data: Cookies and analytics choices | `privacy-and-data/cookies-and-analytics.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Problems signing in | `troubleshooting/signing-in.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Emails and notifications not arriving | `troubleshooting/messages-not-arriving.mdx` | needs native translation | needs native translation |
-| Troubleshooting: A page or record is missing | `troubleshooting/missing-pages-or-data.mdx` | needs native translation | needs native translation |
-| Troubleshooting: App updates and working offline | `troubleshooting/app-problems.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Letting support see your account | `troubleshooting/support-access.mdx` | needs native translation | needs native translation |
-| Troubleshooting: Contacting support | `troubleshooting/contact-support.mdx` | needs native translation | needs native translation |
+| Getting started: Getting started as an owner | `getting-started/owners.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Getting started: Getting started as staff | `getting-started/staff.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Getting started: Working as an admin | `getting-started/admin.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Working the front desk | `getting-started/front-desk.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Working in finance | `getting-started/finance.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Working as medical staff | `getting-started/medical.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Working as a coach | `getting-started/coach.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Using the app as a parent | `getting-started/parent.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Using the app as an athlete | `getting-started/athlete.mdx` | translated (2026-11-20, drafted by the assistant from the console's Arabic catalogue; Qossai reviews the wording) | needs native translation |
+| Getting started: Roles and what each can do | `getting-started/roles.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Getting started: Signing in and security | `getting-started/sign-in-and-security.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Branches and regions | `academy-setup/structure.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Seasons, age groups and teams | `academy-setup/seasons-and-teams.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Sports and terminology | `academy-setup/sports-and-terminology.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Settings and branding | `academy-setup/settings.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Academy setup: Facilities and hires | `academy-setup/facilities-and-hires.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| People and families: Athletes | `people-and-families/athletes.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Registrations and trials | `people-and-families/registrations.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Families and guardians | `people-and-families/families.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Staff, invitations and credentials | `people-and-families/staff-and-credentials.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| People and families: Announcements and messages | `people-and-families/announcements-and-messages.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| People and families: Progress, goals and awards | `people-and-families/progress-goals-and-awards.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| People and families: Leads and marketing | `people-and-families/leads-and-marketing.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| People and families: Community | `people-and-families/community.mdx` | translated (2026-11-20, from the product's own help catalogue and the community spec, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Scheduling sessions | `schedule-and-attendance/sessions.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Taking attendance | `schedule-and-attendance/registers.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Check-in, pickup and ratios | `schedule-and-attendance/check-in-and-pickup.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Bookings and session credits | `schedule-and-attendance/bookings-and-credits.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Competitions and matches | `schedule-and-attendance/competitions-and-matches.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Reports and exports | `schedule-and-attendance/reports-and-exports.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| Schedule and attendance: Boards, drills and curricula | `schedule-and-attendance/boards-drills-and-curricula.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Invoices and payment plans | `payments-and-invoices/invoices.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Taking payments | `payments-and-invoices/taking-payments.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Refunds and wallet credit | `payments-and-invoices/refunds.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Memberships and pricing | `payments-and-invoices/memberships-and-pricing.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Payments and invoices: Orders, discounts and returns | `payments-and-invoices/orders-discounts-and-returns.mdx` | translated (2026-11-20, from the product's own help catalogue, Arabic reviewed there; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: What staff can and can't see | `safety/who-can-see-what.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: Raising a safeguarding concern | `safety/raising-a-concern.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: Incidents and emergencies | `safety/incidents-and-emergencies.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Safeguarding and medical: Consents and the access log | `safety/consents-and-access-log.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: Getting the app | `mobile-app/getting-the-app.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: The app for families | `mobile-app/families.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: The app for coaches and staff | `mobile-app/coaches.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: The app for athletes | `mobile-app/athletes.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| The mobile app: Notifications and preferences | `mobile-app/notifications.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: Where your data is stored | `privacy-and-data/where-data-is-stored.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: AI features and your data | `privacy-and-data/ai.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: Exporting or deleting your data | `privacy-and-data/your-data.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Privacy and data: Cookies and analytics choices | `privacy-and-data/cookies-and-analytics.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Problems signing in | `troubleshooting/signing-in.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Messages not arriving | `troubleshooting/messages-not-arriving.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: A page or record is missing | `troubleshooting/missing-pages-or-data.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: App updates and working offline | `troubleshooting/app-problems.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Letting support see your account | `troubleshooting/support-access.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |
+| Troubleshooting: Contacting support | `troubleshooting/contact-support.mdx` | translated (2026-11-20, drafted by the assistant; Qossai reviews the wording) | needs native translation |

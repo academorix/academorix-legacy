@@ -1,13 +1,36 @@
 import { docs } from "fumadocs-mdx:collections/server";
 import { loader } from "fumadocs-core/source";
 
+import { createElement } from "react";
+
+import { Pictogram } from "@/components/pictogram";
+
 import { i18n, type Lang } from "./i18n";
+import { PAGE_ICONS, SECTION_ICONS } from "./nav-icons";
 
 /** Every help article, per language (English stands in where a translation is missing). */
 export const source = loader({
   baseUrl: "/",
   i18n,
   source: docs.toFumadocsSource(),
+  // An icon on every section and page in the nav, from the brand's pictogram set (lib/nav-icons.ts).
+  pageTree: {
+    transformers: [
+      {
+        file(node, filePath) {
+          const key = filePath?.replace(/(\.(ar|ru))?\.mdx?$/, "");
+          const name = key ? (PAGE_ICONS[key] ?? SECTION_ICONS[key.split("/")[0]]) : undefined;
+          if (name) node.icon = createElement(Pictogram, { name, size: 16 });
+          return node;
+        },
+        folder(node, folderPath) {
+          const name = SECTION_ICONS[folderPath.split("/").pop() ?? ""];
+          if (name) node.icon = createElement(Pictogram, { name, size: 16 });
+          return node;
+        },
+      },
+    ],
+  },
 });
 
 export type HelpPage = NonNullable<ReturnType<typeof source.getPage>>;

@@ -1,7 +1,6 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
   SIGNUP_COUNTRY_CURRENCY,
-  TRIAL_DAYS,
   TRIAL_PLAN,
   normalizeWorkspaceSlug,
   parseId,
@@ -26,6 +25,7 @@ import { firstNameOf } from "../../lib/academy-mail";
 import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
+import { billingCatalogue } from "./billing-catalogue";
 import { attachGrantToTenant } from "./founding-grants";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupCounters } from "./cache";
@@ -317,6 +317,8 @@ export async function foundAcademy(
 
   const orm = await getOrm();
   const now = new Date();
+  // The trial's length and the founding offer's terms: the catalogue in force, taken once.
+  const cat = await billingCatalogue(now);
   // A new organization is the founder's alone: they own it.
   if (!opts.organizationId)
     await withGlobal(orm, async (em) => {
@@ -343,7 +345,7 @@ export async function foundAcademy(
     if (!existing)
       em.create(TenantPlanRow, {
         tenantId: parseId("tenant", t.tenantId),
-        ...newTrial(now),
+        ...newTrial(now, cat),
         source: "self_serve",
         // L13: the founding offer the invite carried, priced by billing's checkout.
         offer: invite?.offer ?? null,
@@ -393,7 +395,7 @@ export async function foundAcademy(
   const offerPrice = invite?.offer
     ? await withTenant(orm, { tenantID: t.tenantId }, async (em) =>
         offerPriceFor(
-          foundingOffer(invite.offer),
+          foundingOffer(invite.offer, cat.foundingOffers),
           await pricingQuoteOf(em, await subscriptionRow(em)),
         ),
       )
@@ -427,7 +429,7 @@ export async function foundAcademy(
           ]
         : []),
     ],
-    reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
+    reason: `Self-serve sign-up: ${cat.trial.days}-day trial`,
   });
 
   // Enter the new academy on this session (membership-checked by identity). A caller without a

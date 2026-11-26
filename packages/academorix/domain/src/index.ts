@@ -75,6 +75,7 @@ export * from "./risk";
 export * from "./organization-billing";
 export * from "./addons";
 export * from "./pricing-catalogue";
+export * from "./billing-catalogue";
 export * from "./resident-pricing";
 export * from "./signup";
 export * from "./organizations";

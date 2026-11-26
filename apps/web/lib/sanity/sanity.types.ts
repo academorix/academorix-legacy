@@ -1967,79 +1967,10 @@ export type Values = {
 
 export type Kit = {
   label: string;
-  title: string;
-  updated: string;
-  grounds?: Array<string>;
-  files?: Array<{
-    label: string;
-    format: string;
-    icon?:
-      | "bell"
-      | "calendar"
-      | "chart"
-      | "chartLine"
-      | "check"
-      | "card"
-      | "globe"
-      | "heartPulse"
-      | "layers"
-      | "megaphone"
-      | "personsLock"
-      | "qr"
-      | "shield"
-      | "shieldAlert"
-      | "stopwatch"
-      | "receipt"
-      | "medal"
-      | "branches"
-      | "persons"
-      | "person"
-      | "console"
-      | "eye"
-      | "eyeOff"
-      | "lock"
-      | "server"
-      | "database"
-      | "clock"
-      | "warning"
-      | "alert"
-      | "search"
-      | "sparkles"
-      | "mic"
-      | "comments"
-      | "mail"
-      | "file"
-      | "book"
-      | "video"
-      | "phone"
-      | "flag"
-      | "bolt"
-      | "key"
-      | "fingerprint"
-      | "cloud"
-      | "briefcase"
-      | "home"
-      | "pin"
-      | "graduation"
-      | "checklist"
-      | "gear"
-      | "wallet"
-      | "code"
-      | "target"
-      | "rocket"
-      | "bulb"
-      | "tag"
-      | "pulse"
-      | "heart"
-      | "question"
-      | "pencil"
-      | "picture"
-      | "display"
-      | "list"
-      | "accessible"
-      | "download";
-    status?: "shipped" | "beta" | "coming";
-    _type: "companyHeroKitFile";
+  grounds: Array<{
+    ground: "light" | "dark";
+    caption: string;
+    _type: "companyHeroKitGround";
     _key: string;
   }>;
 };
@@ -2239,6 +2170,24 @@ export type Empty = {
   note?: string;
 };
 
+export type Grounds = {
+  light: string;
+  dark: string;
+};
+
+export type ClearSpace = {
+  title: string;
+  body: string;
+  slash: string;
+  x: string;
+};
+
+export type MinSize = {
+  title: string;
+  body: string;
+  value: string;
+};
+
 export type Dos = {
   title: string;
   items: Array<string>;
@@ -2260,6 +2209,21 @@ export type PressFactsContact = {
   heading: string;
   body: string;
   email: string;
+};
+
+export type Pictograms = {
+  title: string;
+  items: Array<{
+    name: string;
+    label: string;
+    _type: "pressPictogram";
+    _key: string;
+  }>;
+};
+
+export type AiMark = {
+  title: string;
+  body: string;
 };
 
 export type DownloadHubLead = {
@@ -9067,6 +9031,155 @@ export type DownloadHub = {
   art?: DownloadHubArt;
 };
 
+export type PressDrawings = {
+  _type: "pressDrawings";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  drawings: Array<{
+    name: string;
+    label: string;
+    _type: "pressDrawing";
+    _key: string;
+  }>;
+  pictograms: Pictograms;
+  aiMark: AiMark;
+};
+
+export type PressSlash = {
+  _type: "pressSlash";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  patterns: Array<{
+    pattern: "slash-field" | "lanes" | "tick-rows" | "programme-field";
+    title: string;
+    body: string;
+    _type: "pressPatternTile";
+    _key: string;
+  }>;
+};
+
+export type PressType = {
+  _type: "pressType";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    face: "display" | "sans" | "endorse" | "arabic" | "cyrillic";
+    role: string;
+    sample: string;
+    sampleBody?: string;
+    _type: "pressTypeRow";
+    _key: string;
+  }>;
+  linkLabel: string;
+};
+
+export type PressColours = {
+  _type: "pressColours";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  swatches: Array<{
+    colour:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    name: string;
+    role: string;
+    _type: "pressSwatch";
+    _key: string;
+  }>;
+  scaleLabel: string;
+  scale: Array<{
+    colour:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    label: string;
+    _type: "pressScaleStep";
+    _key: string;
+  }>;
+  pairs: Array<{
+    fg:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    bg:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    label: string;
+    _type: "pressContrastPair";
+    _key: string;
+  }>;
+  pass: string;
+  fail: string;
+  copy: string;
+  copied: string;
+};
+
+export type PressGuide = {
+  _type: "pressGuide";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  jumpLabel: string;
+  jump: Array<{
+    label: string;
+    href: string;
+    _type: "pressAnchor";
+    _key: string;
+  }>;
+  parts: Array<{
+    label: string;
+    href: string;
+    _type: "pressAnchor";
+    _key: string;
+  }>;
+};
+
 export type PressFacts = {
   _type: "pressFacts";
   eyebrow?: string;
@@ -9109,18 +9222,21 @@ export type PressLogos = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  grounds: Array<{
-    ground: "light" | "dark";
-    caption: string;
+  grounds: Grounds;
+  marks: Array<{
+    mark: "wordmark" | "wordmark-ar" | "symbol";
+    label: string;
     files?: Array<{
       label: string;
       href: string;
       _type: "pressLogoFile";
       _key: string;
     }>;
-    _type: "pressLogoGround";
+    _type: "pressLogoMark";
     _key: string;
   }>;
+  clearSpace: ClearSpace;
+  minSize: MinSize;
   dos: Dos;
   donts: Donts;
 };
@@ -9202,10 +9318,10 @@ export type PressDownloads = {
       | "accessible"
       | "download";
     format: string;
-    href?: string;
+    file?: "full" | "logos" | "pictures";
+    href: string;
     linkLabel?: string;
     download?: boolean;
-    status?: "shipped" | "beta" | "coming";
     _type: "pressDownload";
     _key: string;
   }>;
@@ -9799,6 +9915,7 @@ export type CompanyHero = {
     _key: string;
   }>;
   note?: string;
+  noteFile?: "full" | "logos" | "pictures";
   bottom?: "tight" | "short";
   mission?: Mission;
   values?: Values;
@@ -18712,6 +18829,21 @@ export type Legal = {
       } & PressFacts)
     | ({
         _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
+    | ({
+        _key: string;
       } & DownloadHub)
     | ({
         _key: string;
@@ -19642,6 +19774,21 @@ export type Resource = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -20609,6 +20756,21 @@ export type Solution = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -21581,6 +21743,21 @@ export type Sport = {
       } & PressFacts)
     | ({
         _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
+    | ({
+        _key: string;
       } & DownloadHub)
     | ({
         _key: string;
@@ -22512,6 +22689,21 @@ export type Page = {
       } & PressFacts)
     | ({
         _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
+    | ({
+        _key: string;
       } & DownloadHub)
     | ({
         _key: string;
@@ -23029,10 +23221,15 @@ export type AllSanitySchemaTypes =
   | ContactDeskForm
   | Always
   | Empty
+  | Grounds
+  | ClearSpace
+  | MinSize
   | Dos
   | Donts
   | Boilerplate
   | PressFactsContact
+  | Pictograms
+  | AiMark
   | DownloadHubLead
   | Devices
   | Phone
@@ -23450,6 +23647,11 @@ export type AllSanitySchemaTypes =
   | DownloadStart
   | DownloadFiles
   | DownloadHub
+  | PressDrawings
+  | PressSlash
+  | PressType
+  | PressColours
+  | PressGuide
   | PressFacts
   | PressPictures
   | PressLogos
@@ -24316,16 +24518,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -25246,16 +25463,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -26177,16 +26409,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -27143,16 +27390,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -28112,16 +28374,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -29054,16 +29331,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -29984,16 +30276,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -30915,16 +31222,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -31881,16 +32203,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -32850,16 +33187,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)

@@ -11,6 +11,11 @@
  */
 import type { LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
+import type { BrandIllustrationName } from "@academorix/brand/illustrations";
+import type { PictogramName } from "@academorix/brand/pictograms";
+
+import type { BrandColour } from "../../../brand-palette";
+import type { PressFileKey } from "../../../press-files";
 import type { ProductShot, ShipStatus } from "../land";
 import type { PlayerCardData, PlayerCardLabels } from "./home";
 
@@ -112,8 +117,13 @@ export interface CompanyHeroSection extends SectionBase {
   title: string;
   body: string;
   actions?: CompanyHeroAction[];
-  /** A fine line under the actions ("ZIP · 1.7 MB · updated 15 Nov 2026"). */
+  /**
+   * A fine line under the actions ("ZIP · {mb} MB · updated {date}"): `{mb}`, `{files}` and
+   * `{date}` are read from `noteFile`'s ZIP and the kit's date (`press-files.ts`), never typed.
+   */
   note?: string;
+  /** The press kit file the note's `{mb}` / `{files}` describe. */
+  noteFile?: PressFileKey;
   /** Hero bottom padding as the board draws it: `tight` (Contact) or `short` (48 px). */
   bottom?: "tight" | "short";
   mission?: {
@@ -139,14 +149,13 @@ export interface CompanyHeroSection extends SectionBase {
     eyebrow: string;
     items: { title: string; body: string; icon?: CompanyIconKey }[];
   };
+  /**
+   * Press: the wordmark on the two grounds the brand allows (LOGO.md: paper and night), side by
+   * side on the slash field (the hero's stage), each named under it.
+   */
   kit?: {
     label: string;
-    title: string;
-    /** The chip beside the title ("Updated 15 Nov 2026"). */
-    updated: string;
-    /** The grounds the brand allows the wordmark on (LOGO.md: paper and night). */
-    grounds: ("light" | "dark")[];
-    files: { label: string; format: string; icon?: CompanyIconKey; status?: ShipStatus }[];
+    grounds: { ground: "light" | "dark"; caption: string }[];
   };
 }
 
@@ -431,15 +440,19 @@ export interface PressDownload {
   title: string;
   body: string;
   icon?: CompanyIconKey;
-  /** The file's kind and size as people know it ("ZIP · 0.3 MB", "Page"). */
+  /**
+   * The file's kind and size as people know it ("ZIP · {mb} MB", "Page"); `{mb}` and `{files}`
+   * come from `file`'s ZIP (`press-files.ts`), never typed. `{files}` may appear in `body` too.
+   */
   format: string;
-  /** The file (a download) or a page; unset while `status` is `coming`. */
-  href?: string;
+  /** The press kit ZIP this card downloads (its size and file count fill the words). */
+  file?: PressFileKey;
+  /** The file (a download), a page or an anchor on this page (`#brand-guide`). */
+  href: string;
   /** The link's words ("Download", "Open the page"). */
   linkLabel?: string;
   /** True when `href` is a file to save (it gets the download attribute and the new-tab mark). */
   download?: boolean;
-  status?: ShipStatus;
 }
 
 /** `pressDownloads` — the press kit's files: logo pack, product pictures, brand guide, fact sheet. */
@@ -456,14 +469,30 @@ export interface PressLogoFile {
   href: string;
 }
 
+/** The marks the logo section draws: the wordmark, the Arabic wordmark and the symbol alone. */
+export const PRESS_MARKS = ["wordmark", "wordmark-ar", "symbol"] as const;
+export type PressMark = (typeof PRESS_MARKS)[number];
+
 /**
- * `pressLogos` — the wordmark on the grounds the brand allows (LOGO.md: paper and night), the
- * files for each, and what to do and not do with them.
+ * `pressLogos` — the three marks, each on paper and night (LOGO.md allows those two) with its
+ * files; the clear space (one slash around the wordmark, one x around the symbol) and the minimum
+ * size drawn to scale (the numbers from `brand-facts.ts` `LOGO_RULES`); what to do and not do.
  */
 export interface PressLogosSection extends SectionBase {
   _type: "pressLogos";
-  /** `files` (optional): the files for that ground, as links under its caption. */
-  grounds: { ground: "light" | "dark"; caption: string; files?: PressLogoFile[] }[];
+  /** The two grounds' names, under each mark ("Paper", "Night"). */
+  grounds: { light: string; dark: string };
+  marks: { mark: PressMark; label: string; files?: PressLogoFile[] }[];
+  clearSpace: {
+    title: string;
+    body: string;
+    /** The wordmark's unit, on the drawing ("1 slash"). */
+    slash: string;
+    /** The symbol's unit ("x"). */
+    x: string;
+  };
+  /** `value`: "{px} px · {mm} mm", filled from LOGO.md's rule. */
+  minSize: { title: string; body: string; value: string };
   dos: { title: string; items: string[] };
   donts: { title: string; items: string[] };
 }
@@ -603,6 +632,112 @@ export interface AboutChaptersSection extends SectionBase {
   }[];
 }
 
+/** A link to a part of the press page (`#logo`). */
+export interface PressAnchor {
+  label: string;
+  href: string;
+}
+
+/**
+ * `pressGuide` — the brand guide's head (ACA-2340): the jump bar to every part of the page (plain
+ * chips, not sticky), the title and lede, and the guide's parts numbered in reading order. Its
+ * anchor is `brand-guide`, the target of the Downloads card "Brand guide".
+ */
+export interface PressGuideSection extends SectionBase {
+  _type: "pressGuide";
+  /** The jump bar's label ("On this page"). */
+  jumpLabel: string;
+  /** Every part of the page, in order. */
+  jump: PressAnchor[];
+  /** The guide's own parts (Logo, Colours, Type, The slash, Drawings), numbered on the page. */
+  parts: PressAnchor[];
+}
+
+/** The brand colours a swatch can show (`lib/marketing/brand-palette.ts`, read from tokens.css). */
+export const PRESS_COLOURS = [
+  "volt",
+  "grass-volt",
+  "night",
+  "graphite",
+  "chalk",
+  "paper",
+  "volt-100",
+  "volt-300",
+  "volt-900",
+] as const satisfies readonly BrandColour[];
+
+/**
+ * `pressColours` — the brand colours: each swatch with its name, role, token and values (HEX, RGB
+ * and OKLCH, converted from the token, never typed) and a copy button; the lime scale; and the
+ * contrast pairs, each ratio computed and judged against WCAG AA (`pass` / `fail` words).
+ */
+export interface PressColoursSection extends SectionBase {
+  _type: "pressColours";
+  swatches: { colour: BrandColour; name: string; role: string }[];
+  /** The scale's accessible name ("The lime scale, light to dark"). */
+  scaleLabel: string;
+  /** The lime scale, light to dark ("500 volt"). */
+  scale: { colour: BrandColour; label: string }[];
+  /** Text on a ground: `fg` on `bg`, with the pair's name ("Graphite on volt"). */
+  pairs: { fg: BrandColour; bg: BrandColour; label: string }[];
+  /** After the ratio of a pair that meets AA ("text") and of one that does not ("never text"). */
+  pass: string;
+  fail: string;
+  /** The copy button ("Copy HEX") and its confirmation ("Copied"). */
+  copy: string;
+  copied: string;
+}
+
+/** The type faces the guide shows, by role (`lib/marketing/brand-facts.ts` `TYPE_FACES`). */
+export const PRESS_TYPE_FACES = ["display", "sans", "endorse", "arabic", "cyrillic"] as const;
+export type PressTypeFace = (typeof PRESS_TYPE_FACES)[number];
+
+/**
+ * `pressType` — one specimen row per face: a sample set in that face, its role, and the
+ * families, weights, stack token and licence (from `brand-facts.ts`, never typed) with a link to
+ * each family's Google Fonts page. Samples stay in their own script in every language.
+ */
+export interface PressTypeSection extends SectionBase {
+  _type: "pressType";
+  rows: {
+    face: PressTypeFace;
+    /** What the face is for ("Display and titles, italic capitals"). */
+    role: string;
+    /** The specimen (`**word**` is set bold in a reading-text sample). */
+    sample: string;
+    /** A second, reading-size line (the Arabic row's text face). */
+    sampleBody?: string;
+  }[];
+  /** The link to the families' pages ("Get it from Google Fonts"). */
+  linkLabel: string;
+}
+
+/** The brand patterns (`@academorix/brand/patterns.css` `brand-pattern-*`). */
+export const PRESS_PATTERNS = ["slash-field", "lanes", "tick-rows", "programme-field"] as const;
+export type PressPattern = (typeof PRESS_PATTERNS)[number];
+
+/**
+ * `pressSlash` — the slash at the lean on its stage (the slash field allowed there: a stage), and
+ * the four brand patterns, each with where it belongs.
+ */
+export interface PressSlashSection extends SectionBase {
+  _type: "pressSlash";
+  /** The stage's accessible name ("The slash, leaning 12 degrees, on the slash field"). */
+  label: string;
+  patterns: { pattern: PressPattern; title: string; body: string }[];
+}
+
+/**
+ * `pressDrawings` — brand drawings (`@academorix/brand/illustrations`; the lede's `{count}` is
+ * the set's size, counted), the brand pictograms, and the AI mark with its rule.
+ */
+export interface PressDrawingsSection extends SectionBase {
+  _type: "pressDrawings";
+  drawings: { name: BrandIllustrationName; label: string }[];
+  pictograms: { title: string; items: { name: PictogramName; label: string }[] };
+  aiMark: { title: string; body: string };
+}
+
 export type LandCompanySection =
   | AboutProblemSection
   | AboutChaptersSection
@@ -619,4 +754,9 @@ export type LandCompanySection =
   | PressDownloadsSection
   | PressLogosSection
   | PressPicturesSection
-  | PressFactsSection;
+  | PressFactsSection
+  | PressGuideSection
+  | PressColoursSection
+  | PressTypeSection
+  | PressSlashSection
+  | PressDrawingsSection;

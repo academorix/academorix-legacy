@@ -16,6 +16,7 @@ import { ContactHero } from "./contact-hero";
 import { CompanyFacts } from "./facts";
 import { CompanyHero } from "./hero";
 import { PressDownloads, PressFacts, PressLogos, PressPictures } from "./press";
+import { PressColours, PressDrawings, PressGuide, PressSlash, PressType } from "./press-brand";
 
 export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   companyHero: CompanyHero as ComponentType<SectionProps<never>>,
@@ -36,4 +37,9 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   pressLogos: PressLogos as ComponentType<SectionProps<never>>,
   pressPictures: PressPictures as ComponentType<SectionProps<never>>,
   pressFacts: PressFacts as ComponentType<SectionProps<never>>,
+  pressColours: PressColours as ComponentType<SectionProps<never>>,
+  pressType: PressType as ComponentType<SectionProps<never>>,
+  pressGuide: PressGuide as ComponentType<SectionProps<never>>,
+  pressSlash: PressSlash as ComponentType<SectionProps<never>>,
+  pressDrawings: PressDrawings as ComponentType<SectionProps<never>>,
 };

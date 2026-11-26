@@ -13,12 +13,15 @@ export function CopyButton({
   copy,
   copied,
   label,
+  context,
 }: {
   text: string;
   copy: string;
   copied: string;
   /** A name that says what is copied ("Copy legal@academorix.com"), when "Copy" alone is unclear. */
   label?: string;
+  /** Read after the words when several copy buttons share them ("Volt": "Copy HEX, Volt"). */
+  context?: string;
 }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -44,6 +47,7 @@ export function CopyButton({
         <Copy aria-hidden="true" className="size-3.5" />
       )}
       <span aria-live="polite">{done ? copied : copy}</span>
+      {context ? <span className="sr-only">, {context}</span> : null}
     </Button>
   );
 }

@@ -176,20 +176,16 @@ export const STRINGS: Record<string, string> = {
   "30 days off": "30 يوم إجازة",
   "Plus UAE public holidays, and time to watch your own children play.":
     "إضافة إلى العطل الرسمية في الإمارات، ووقت لمشاهدة أطفالك وهم يلعبون.",
-  "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
-    "شعارات وصور للمنتج وحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
+  "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
+    "الشعارات والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عن Academorix، متاحة للاستخدام في المقالات مجاناً.",
   "Everything you need to write about Academorix": "كل ما تحتاجه للكتابة عن Academorix",
-  "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
-    "شعارات وصور للمنتج وحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
+  "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
+    "الشعار والألوان والخطوط والرسوم وصور المنتج والحقائق وفقرة تعريفية عنا، متاحة للاستخدام مجاناً في المقالات عن Academorix. لطلب مقابلة أو لطرح سؤال، اكتب لنا وسيردّ عليك شخص خلال يوم عمل واحد.",
   "Download the full kit": "نزّل المجموعة كاملة",
   "Contact the press team": "تواصل مع فريق الصحافة",
-  "ZIP · 1.7 MB · updated 15 Nov 2026": "ZIP · 1.7 MB · حُدّث في 15 نوفمبر 2026",
-  "The press kit: the wordmark on light and dark grounds, and the files inside":
-    "الملف الصحفي: الشعار النصي على خلفيتين فاتحة وداكنة، والملفات التي بداخله",
-  "Academorix press kit": "الملف الصحفي لـ Academorix",
-  "Updated 15 Nov 2026": "حُدّث في 15 نوفمبر 2026",
+  "ZIP · {mb} MB · updated {date}": "ZIP · {mb} MB · حُدّث في {date}",
   "Logo pack": "حزمة الشعارات",
-  "ZIP · 0.3 MB": "ZIP · 0.3 MB",
+  "ZIP · {mb} MB": "ZIP · {mb} MB",
   "Brand guide": "دليل الهوية",
   PDF: "PDF",
   "Fact sheet": "صحيفة الحقائق",
@@ -199,20 +195,16 @@ export const STRINGS: Record<string, string> = {
   "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.":
     "الشعار النصي والرمز بصيغتي SVG وPNG، للخلفيات الفاتحة والداكنة، بالإنجليزية والعربية.",
   "Product pictures": "صور المنتج",
-  "The console, the app and an academy website, in English and Arabic, light and dark.":
-    "لوحة التحكم والتطبيق وموقع أكاديمية، بالإنجليزية والعربية، بالنمطين الفاتح والداكن.",
-  "ZIP · 1.5 MB": "ZIP · 1.5 MB",
-  "Colours, type, the slash and how to place the logo.":
-    "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار.",
+  "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.":
+    "{files} شاشات بصيغة PNG: لوحة التحكم، وتطبيق العائلة بالعربية، وموقع أكاديمية، وCoach Studio، والاستقبال، وسجل الحضور.",
+  "Colours, type, the slash and how to place the logo, on this page.":
+    "الألوان والخطوط والشرطة المائلة وطريقة وضع الشعار، في هذه الصفحة.",
+  "Open the guide": "افتح الدليل",
   "One page: what Academorix does, where data is kept and who it is for.":
     "صفحة واحدة: ماذا تفعل Academorix، وأين تُحفظ البيانات، ولمن صُمّمت.",
   "Open the page": "افتح الصفحة",
   "The logo": "الشعار",
   "One wordmark, two grounds": "شعار نصي واحد، وخلفيتان",
-  "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.":
-    "اترك حول الشعار مساحة فارغة بارتفاع الشرطة المائلة من كل جهة. لا تمدّد الشعار ولا تغيّر ألوانه ولا تضعه على صورة مزدحمة.",
-  "On light grounds": "على الخلفيات الفاتحة",
-  "On dark grounds": "على الخلفيات الداكنة",
   Do: "افعل",
   "Write Academorix with one capital letter": "اكتب Academorix بحرف كبير واحد",
   "Use the product pictures as they are, with their caption": "استخدم صور المنتج كما هي، مع وصفها",
@@ -251,8 +243,8 @@ export const STRINGS: Record<string, string> = {
   "Figentra Technologies LLC, United Arab Emirates":
     "Figentra Technologies LLC، الإمارات العربية المتحدة",
   "Sports built in": "رياضات مدمجة",
-  "10, from football and swimming to karate and padel":
-    "10 رياضات، من كرة القدم والسباحة إلى الكاراتيه والبادل",
+  // Keyed from the registry's count, as the English line is, so it never falls back to English.
+  [`${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`]: `${REGISTRY_SPORT_COUNT} ${REGISTRY_SPORT_COUNT <= 10 ? "رياضات" : "رياضة"}، من كرة القدم والسباحة إلى الكاراتيه والبادل`,
   "Web console, Mac and Windows, iPhone and Android":
     "لوحة تحكم على الويب، وMac وWindows، وiPhone وAndroid",
   "Where data is hosted": "أين تُستضاف البيانات",
@@ -492,6 +484,113 @@ export const STRINGS: Record<string, string> = {
   "Within one working day. Our working week is Sunday to Thursday.":
     "خلال يوم عمل واحد. أسبوع عملنا من الأحد إلى الخميس.",
   "Working days: Sunday to Thursday": "أيام العمل: من الأحد إلى الخميس",
+  "The Academorix wordmark on paper and on night, the two grounds the brand allows":
+    "شعار Academorix النصي على الخلفية الورقية والخلفية الليلية، الخلفيتان اللتان تسمح بهما الهوية",
+  Night: "ليلي",
+  "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.":
+    "الشعار النصي على الورقي بنص داكن ورمز أخضر، وعلى الليلي بنص فاتح ورمز ليموني. استخدم الرمز وحده حين لا يتسع الشعار النصي.",
+  Wordmark: "الشعار النصي",
+  "Arabic wordmark": "الشعار النصي بالعربية",
+  Symbol: "الرمز",
+  "SVG, paper": "SVG، ورقي",
+  "SVG, night": "SVG، ليلي",
+  "Clear space": "المساحة الفارغة",
+  "Leave one slash width clear on every side of the wordmark. Around the symbol alone, leave one x: {x} of the symbol's height.":
+    "اترك حول الشعار النصي عرض شرطة مائلة واحدة من كل جهة، وحول الرمز وحده وحدة x واحدة، وهي {x} من ارتفاع الرمز.",
+  "1 slash": "شرطة واحدة",
+  x: "x",
+  "Minimum size": "أصغر مقاس",
+  "{px} px · {mm} mm": "{px} بكسل · {mm} مم",
+  "The wordmark is never narrower than {px} px on screen or {mm} mm in print. Smaller than that, use the symbol.":
+    "لا يقل عرض الشعار النصي عن {px} بكسل على الشاشة أو {mm} مم في الطباعة. أصغر من ذلك، استخدم الرمز.",
+  "Stretch, recolour or put the logo on a busy photo":
+    "لا تمدّد الشعار ولا تغيّر ألوانه ولا تضعه على صورة مزدحمة",
+  // Press kit brand guide: colours and type (ACA-2340). Type samples stay in their own script.
+  "Register taken, Hall A": "Register taken, Hall A",
+  "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.":
+    "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+  "Coach Studio by Academorix": "Coach Studio by Academorix",
+  "4 × 100 m · lane 3 · 2:00": "4 × 100 m · lane 3 · 2:00",
+  "سُجّل الحضور في القاعة A": "سُجّل الحضور في القاعة A",
+  Colours: "الألوان",
+  "Lime on night, ink on paper": "الليموني على الليلي، والحبر على الورقي",
+  "Lime is our signature. Use it for marks and fills, never for text on white.":
+    "الليموني توقيعنا. استخدمه للعلامات والمساحات الملوّنة، ولا تستخدمه أبداً للنص على الأبيض.",
+  Volt: "فولت",
+  "Signature lime: marks, fills, the highlighted word":
+    "الليموني المميز: العلامات والمساحات والكلمة المبرزة",
+  "Grass volt": "فولت العشبي",
+  "The mark and links on light grounds": "الرمز والروابط على الخلفيات الفاتحة",
+  "The dark ground": "الخلفية الداكنة",
+  Graphite: "غرافيت",
+  "Text on light grounds": "النص على الخلفيات الفاتحة",
+  Chalk: "طباشيري",
+  "Text on dark grounds": "النص على الخلفيات الداكنة",
+  "The light ground": "الخلفية الفاتحة",
+  "The lime scale, light to dark": "درجات الليموني، من الفاتح إلى الداكن",
+  "500 volt": "500 فولت",
+  "700 grass": "700 عشبي",
+  "Graphite on volt": "غرافيت على فولت",
+  "Volt on night": "فولت على الليلي",
+  "Grass volt on paper": "فولت العشبي على الورقي",
+  "Volt on paper": "فولت على الورقي",
+  "fine for text": "مناسب للنص",
+  "never for text": "لا يُستخدم للنص أبداً",
+  "Copy HEX": "انسخ HEX",
+  Type: "الخطوط",
+  "Type for Latin, Arabic and Cyrillic": "خطوط للاتينية والعربية والسيريلية",
+  "Headings lean forward; reading text stands straight. Every face is open source.":
+    "العناوين اللاتينية تميل إلى الأمام، ونص القراءة يقف مستقيماً. كل الخطوط مفتوحة المصدر.",
+  "Display and titles, italic capitals": "العناوين الكبيرة، بأحرف كبيرة مائلة",
+  "Reading text, labels and data": "نص القراءة والتسميات والبيانات",
+  "The endorsement line and captions; numbers and code in the mono":
+    "سطر التبنّي والتعليقات؛ والأرقام والرموز بالخط أحادي المسافة",
+  "Arabic titles stand upright, never leaning; reading text; the endorsement line":
+    "العناوين العربية تقف مستقيمة ولا تميل أبداً؛ ونص القراءة؛ وسطر التبنّي",
+  "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
+    "للسيريلية فقط: لا يتضمن Barlow أحرفاً سيريلية، فيُعرض النص الروسي بهذين الخطين",
+  "{family} on Google Fonts": "{family} على Google Fonts",
+  // Press kit brand guide: the guide's head, the slash and the drawings (ACA-2340).
+  "The brand guide, on this page": "دليل الهوية، في هذه الصفحة",
+  "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.":
+    "الشعار والألوان والخطوط والشرطة المائلة والرسوم، مع قواعد كل منها. كل لون ومقاس أدناه مأخوذ من ملفات الهوية في المنتج نفسه.",
+  Logo: "الشعار",
+  "The slash": "الشرطة المائلة",
+  Drawings: "الرسوم",
+  Pictures: "الصور",
+  "The slash means speed": "الشرطة المائلة تعني السرعة",
+  "It leans 12 degrees, and only titles, the current-page tick, the speed bar and the slash itself lean. The slash field belongs to stages: sign-in, the kiosk, empty dashboards.":
+    "تميل 12 درجة، ولا يميل سوى العناوين اللاتينية وعلامة الصفحة الحالية وشريط السرعة والشرطة نفسها. وحقل الشرطات للمنصات وحدها: تسجيل الدخول والكشك واللوحات الفارغة.",
+  "The slash in lime on a night stage, leaning 12 degrees":
+    "الشرطة المائلة باللون الليموني على منصة ليلية، بميل 12 درجة",
+  "Slash field": "حقل الشرطات",
+  "Stages only: sign-in, the kiosk, empty dashboards":
+    "للمنصات فقط: تسجيل الدخول والكشك واللوحات الفارغة",
+  Lanes: "المسارات",
+  "Behind bands and tables, faded": "خلف الأشرطة والجداول، باهتاً",
+  "Tick rows": "صفوف العلامات",
+  "The edge of a section, faded": "حافة لقسم، باهتة",
+  "Programme field": "حقل البرامج",
+  "Programme pictograms, faded": "رموز البرامج، باهتة",
+  "Drawings and pictograms": "الرسوم والرموز التوضيحية",
+  "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.":
+    "{count} رسماً بنسختين فاتحة وداكنة تميل 10 درجات، ورموز على شبكة 24 بكسل. مجانية للاستخدام بجانب مقال عن Academorix.",
+  "An academy": "أكاديمية",
+  "A payment": "دفعة",
+  "A win": "فوز",
+  "A goal": "هدف",
+  "A venue": "منشأة",
+  Pictograms: "الرموز",
+  "The AI mark": "علامة الذكاء الاصطناعي",
+  "One mark, in brand lime. Never a sparkle, purple or a glow.":
+    "علامة واحدة باللون الليموني. لا نجوم لامعة ولا بنفسجي ولا توهج.",
+  // Press kit pictures, downloads and closing band (ACA-2340).
+  "The full kit": "الحزمة الكاملة",
+  "The logo pack and the product pictures in one file, {files} files in all.":
+    "حزمة الشعارات وصور المنتج في ملف واحد، {files} ملفاً في المجموع.",
+  "Writing a story?": "تكتب قصة؟",
+  "For an interview, a picture or a fact, write to us and a person answers within one working day.":
+    "لمقابلة أو صورة أو معلومة، راسلنا ويرد عليك شخص خلال يوم عمل واحد.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -505,4 +604,6 @@ export const MARKS: Record<string, string> = {
   "Each person at the academy carries a different load": "عبئاً مختلفاً",
   "Where Academorix stands today": "اليوم",
   "Four promises shape every screen": "كل شاشة",
+  "Lime on night, ink on paper": "الليموني",
+  "The slash means speed": "الشرطة المائلة",
 };

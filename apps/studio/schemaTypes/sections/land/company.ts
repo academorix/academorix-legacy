@@ -18,6 +18,10 @@ import {
 import {
   COMPANY_ICON_KEYS,
   CONTACT_AUDIENCE_IDS,
+  PRESS_COLOURS,
+  PRESS_MARKS,
+  PRESS_PATTERNS,
+  PRESS_TYPE_FACES,
 } from "../../../../web/lib/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
 import { playerCardFields, playerCardLabelFields } from "./home";
@@ -26,6 +30,11 @@ const FLAGS = ["AE", "SA", "QA"];
 
 /** The shared icons plus the few the company boards draw that the shared set lacks. */
 const companyIcon = () => str("icon", { list: [...ICONS, ...COMPANY_ICON_KEYS] });
+
+/** The press kit's ZIPs (`apps/web/lib/marketing/press-files.ts`): their size fills `{mb}`. */
+const PRESS_FILE_KEYS = ["full", "logos", "pictures"];
+const pressFile = (description: string, name = "file") =>
+  str(name, { list: PRESS_FILE_KEYS, description });
 
 const linkFields = [str("label", { required: true }), str("href", { required: true })];
 
@@ -104,7 +113,10 @@ export const companyHero = defineSection(
       ],
       { max: 3, preview: { select: { title: "label", subtitle: "href" } } },
     ),
-    str("note", { description: "A fine line under the actions." }),
+    str("note", {
+      description: "A fine line under the actions. {mb}, {files}, {date}: read from noteFile.",
+    }),
+    pressFile("Press: the ZIP the note's {mb} and {files} describe.", "noteFile"),
     str("bottom", {
       list: ["tight", "short"],
       description: "Bottom padding as the board draws it (tight: Contact; short: 48 px).",
@@ -168,23 +180,23 @@ export const companyHero = defineSection(
     obj(
       "kit",
       [
-        str("label", { required: true }),
-        str("title", { required: true }),
-        str("updated", { required: true }),
-        strList("grounds", { list: ["light", "dark"], description: "LOGO.md: paper and night." }),
+        str("label", { required: true, description: "What the stage shows, read out." }),
         objList(
-          "files",
-          "companyHeroKitFile",
+          "grounds",
+          "companyHeroKitGround",
           [
-            str("label", { required: true }),
-            str("format", { required: true }),
-            companyIcon(),
-            str("status", { list: SHIP_STATUSES }),
+            str("ground", {
+              required: true,
+              list: ["light", "dark"],
+              radio: true,
+              description: "LOGO.md: paper and night.",
+            }),
+            str("caption", { required: true, description: '"Paper", "Night".' }),
           ],
-          { max: 6, preview: { select: { title: "label", subtitle: "format" } } },
+          { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
         ),
       ],
-      { description: "Press: the kit's preview." },
+      { description: "Press: the wordmark on its two grounds, on the slash field." },
     ),
   ],
   { requireTitle: true },
@@ -619,11 +631,14 @@ export const pressDownloads = defineSection("pressDownloads", "Press kit: downlo
       str("title", { required: true }),
       text("body", { required: true, rows: 2 }),
       companyIcon(),
-      str("format", { required: true, description: 'Kind and size: "ZIP · 0.3 MB", "Page".' }),
-      str("href", { description: "The file or page. Leave empty while it is Coming." }),
+      str("format", {
+        required: true,
+        description: 'Kind and size: "ZIP · {mb} MB" ({mb} read from the file), "Page".',
+      }),
+      pressFile("The ZIP whose size and file count fill {mb} and {files}."),
+      str("href", { required: true, description: "The file, a page or #brand-guide." }),
       str("linkLabel", { description: '"Download", "Open the page".' }),
       bool("download", { description: "On for a file to save (adds the new-tab mark)." }),
-      str("status", { list: SHIP_STATUSES, description: "Coming: no link, a Coming chip." }),
     ],
     { required: true, max: 6, preview: { select: { title: "title", subtitle: "format" } } },
   ),
@@ -640,20 +655,42 @@ const logoFile = objList(
 );
 
 export const pressLogos = defineSection("pressLogos", "Press kit: the logo", [
+  obj("grounds", [str("light", { required: true }), str("dark", { required: true })], {
+    required: true,
+    description: 'The two grounds\' names under each mark ("Paper", "Night").',
+  }),
   objList(
-    "grounds",
-    "pressLogoGround",
+    "marks",
+    "pressLogoMark",
     [
-      str("ground", {
+      str("mark", {
         required: true,
-        list: ["light", "dark"],
-        radio: true,
-        description: "The grounds LOGO.md allows: paper and night.",
+        list: [...PRESS_MARKS],
+        description: "The wordmark, the Arabic wordmark or the symbol, drawn on paper and night.",
       }),
-      str("caption", { required: true }),
-      { ...logoFile, description: "Optional: the files for that ground, under its caption." },
+      str("label", { required: true }),
+      { ...logoFile, description: "The mark's files (shipped under /press/logos)." },
     ],
-    { required: true, max: 2, preview: { select: { title: "caption", subtitle: "ground" } } },
+    { required: true, max: 3, preview: { select: { title: "label", subtitle: "mark" } } },
+  ),
+  obj(
+    "clearSpace",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      str("slash", { required: true, description: 'The wordmark\'s unit ("1 slash").' }),
+      str("x", { required: true, description: 'The symbol\'s unit ("x").' }),
+    ],
+    { required: true },
+  ),
+  obj(
+    "minSize",
+    [
+      str("title", { required: true }),
+      text("body", { required: true, rows: 2 }),
+      str("value", { required: true, description: "{px} and {mm} come from LOGO.md." }),
+    ],
+    { required: true },
   ),
   obj("dos", [str("title", { required: true }), strList("items", { required: true })], {
     required: true,
@@ -705,6 +742,128 @@ export const pressFacts = defineSection("pressFacts", "Press kit: facts and boil
   ),
 ]);
 
+const pressAnchors = (name: string, description: string) =>
+  objList(
+    name,
+    "pressAnchor",
+    [str("label", { required: true }), str("href", { required: true })],
+    {
+      required: true,
+      max: 12,
+      description,
+      preview: { select: { title: "label", subtitle: "href" } },
+    },
+  );
+
+const pressColour = (name: string, description?: string) =>
+  str(name, { required: true, list: [...PRESS_COLOURS], description });
+
+export const pressGuide = defineSection("pressGuide", "Press kit: the brand guide (head)", [
+  str("jumpLabel", { required: true, description: 'The jump bar\'s label ("On this page").' }),
+  pressAnchors("jump", "Every part of the page, in order (#anchor)."),
+  pressAnchors("parts", "The guide's own parts, numbered on the page."),
+]);
+
+export const pressColours = defineSection("pressColours", "Press kit: colours", [
+  objList(
+    "swatches",
+    "pressSwatch",
+    [
+      pressColour("colour", "Values are read from tokens.css."),
+      str("name", { required: true }),
+      str("role", { required: true }),
+    ],
+    { required: true, max: 9, preview: { select: { title: "name", subtitle: "colour" } } },
+  ),
+  str("scaleLabel", { required: true, description: "The scale's accessible name." }),
+  objList("scale", "pressScaleStep", [pressColour("colour"), str("label", { required: true })], {
+    required: true,
+    max: 7,
+    preview: { select: { title: "label", subtitle: "colour" } },
+  }),
+  objList(
+    "pairs",
+    "pressContrastPair",
+    [
+      pressColour("fg", "The text."),
+      pressColour("bg", "The ground."),
+      str("label", { required: true }),
+    ],
+    { required: true, max: 6, preview: { select: { title: "label" } } },
+  ),
+  str("pass", { required: true, description: 'After a ratio that meets AA ("text").' }),
+  str("fail", { required: true, description: 'After a ratio under AA ("never text").' }),
+  str("copy", { required: true, description: '"Copy HEX".' }),
+  str("copied", { required: true, description: '"Copied".' }),
+]);
+
+export const pressType = defineSection("pressType", "Press kit: type", [
+  objList(
+    "rows",
+    "pressTypeRow",
+    [
+      str("face", {
+        required: true,
+        list: [...PRESS_TYPE_FACES],
+        description: "Families, weights and licence come from the brand files.",
+      }),
+      str("role", { required: true }),
+      text("sample", { required: true, rows: 2, description: "**word** is set bold." }),
+      text("sampleBody", { rows: 2, description: "A second line at reading size." }),
+    ],
+    { required: true, max: 6, preview: { select: { title: "role", subtitle: "face" } } },
+  ),
+  str("linkLabel", { required: true, description: '"Get it from Google Fonts".' }),
+]);
+
+export const pressSlash = defineSection("pressSlash", "Press kit: the slash", [
+  str("label", { required: true, description: "The stage's accessible name." }),
+  objList(
+    "patterns",
+    "pressPatternTile",
+    [
+      str("pattern", { required: true, list: [...PRESS_PATTERNS] }),
+      str("title", { required: true }),
+      str("body", { required: true }),
+    ],
+    { required: true, max: 4, preview: { select: { title: "title", subtitle: "pattern" } } },
+  ),
+]);
+
+export const pressDrawings = defineSection("pressDrawings", "Press kit: drawings", [
+  objList(
+    "drawings",
+    "pressDrawing",
+    [
+      str("name", { required: true, description: "A drawing of @academorix/brand/illustrations." }),
+      str("label", { required: true }),
+    ],
+    { required: true, max: 12, preview: { select: { title: "label", subtitle: "name" } } },
+  ),
+  obj(
+    "pictograms",
+    [
+      str("title", { required: true }),
+      objList(
+        "items",
+        "pressPictogram",
+        [
+          str("name", {
+            required: true,
+            description: "A pictogram of @academorix/brand/pictograms.",
+          }),
+          str("label", { required: true }),
+        ],
+        { required: true, max: 16, preview: { select: { title: "label", subtitle: "name" } } },
+      ),
+    ],
+    { required: true },
+  ),
+  obj("aiMark", [str("title", { required: true }), text("body", { required: true, rows: 2 })], {
+    required: true,
+  }),
+]);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   aboutProblem,
   aboutChapters,
@@ -722,4 +881,9 @@ export const SECTIONS: ReturnType<typeof defineSection>[] = [
   pressLogos,
   pressPictures,
   pressFacts,
+  pressGuide,
+  pressColours,
+  pressType,
+  pressSlash,
+  pressDrawings,
 ];

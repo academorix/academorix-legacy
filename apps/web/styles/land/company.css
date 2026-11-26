@@ -126,31 +126,157 @@
     width: 22px;
     height: 22px;
   }
-  /* the press kit's preview: the wordmark on each ground the brand allows, then the files */
-  .co-hx-tiles {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: 10px;
+  /* ── the press kit's stage: the wordmark on paper and on night, the slash field faded behind ── */
+  .co-kit {
+    position: relative;
+    min-width: 0;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent),
+      0 16px 32px -8px color-mix(in oklch, var(--foreground) 9%, transparent),
+      0 40px 80px -24px color-mix(in oklch, var(--foreground) 13%, transparent);
   }
-  .co-hx-tile {
+  .co-kit-grounds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .co-kit-ground {
+    position: relative;
     display: grid;
     place-items: center;
-    height: 76px;
-    border-radius: 12px;
-    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
+    min-width: 0;
+    aspect-ratio: 13 / 12;
+    padding: 24px 16px;
+    background: var(--background);
+    color: var(--foreground);
   }
-  .co-hx-file {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-top: 1px solid var(--separator);
-    font: 500 14px / 1.3 var(--font-sans);
+  .co-kit-field {
+    position: absolute;
+    inset: 0;
+    background-size: 96px auto;
+    opacity: 0.55;
+    mask-image: linear-gradient(to bottom, #000 30%, transparent 100%);
   }
-  .co-hx-file small {
-    font: 400 13px / 1 var(--font-mono, var(--font-sans));
+  .co-kit-mark {
+    position: relative;
+    width: 88%;
+    min-width: 96px;
+    max-width: 220px;
+    height: auto;
+  }
+  .co-kit-cap {
+    position: absolute;
+    inset-inline-start: 14px;
+    bottom: 12px;
+    font: 500 12px / 1 var(--font-sans);
     color: var(--muted);
+  }
+  @media (max-width: 479px) {
+    .co-kit-ground {
+      aspect-ratio: 1;
+      padding: 16px 10px;
+    }
+  }
+
+  /* ── the press kit's logo: each mark on paper | night, clear space and minimum size to scale ── */
+  .co-mark {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-mark-ground {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    height: 150px;
+    padding: 16px 12px;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .co-mark-art {
+    width: 100%;
+    min-width: 96px;
+    max-width: 170px;
+    height: auto;
+  }
+  .co-mark-art.is-symbol {
+    width: 56px;
+    min-width: 0;
+    height: 56px;
+  }
+  /* clear space: the dashed box sits one slash width (wordmark) or one x (symbol) outside the mark.
+     Padding is a share of the drawing's width: slash = 28.875 / 420 of the wordmark (LOGO.md), so
+     p = 0.06875 (W - 2p) = 6.044 % of W; x = 7 / 64 of the symbol, so p = 7 / 78 = 8.97 % of W. */
+  .co-clear {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .co-clear-word,
+  .co-clear-sym {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 12px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+  }
+  .co-clear-word {
+    flex: 1 1 260px;
+    max-width: 380px;
+  }
+  .co-clear-sym {
+    flex: 0 0 auto;
+    width: 120px;
+  }
+  .co-clear-unit {
+    font: 500 11px / 1 var(--font-mono, var(--font-sans));
+    color: var(--mark);
+  }
+  .co-clear-box {
+    display: block;
+    width: 100%;
+    padding: 6.044%;
+    outline: 1px dashed var(--mark);
+    outline-offset: -1px;
+    background: color-mix(in oklch, var(--mark) 10%, transparent);
+  }
+  .co-clear-sym .co-clear-box {
+    padding: 8.97%;
+  }
+  .co-clear-box > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: var(--surface-secondary);
+  }
+  .co-clear-sym .co-clear-box > svg {
+    aspect-ratio: 1;
+  }
+  .co-min {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+  .co-min-art {
+    flex: none;
+    padding: 10px 0 12px;
+    border-block-end: 2px solid var(--mark);
+    background:
+      linear-gradient(var(--mark), var(--mark)) left bottom / 2px 8px no-repeat,
+      linear-gradient(var(--mark), var(--mark)) right bottom / 2px 8px no-repeat;
+  }
+  .co-min-value {
+    font: 500 13px / 1 var(--font-mono, var(--font-sans));
+    color: var(--muted);
+    unicode-bidi: isolate;
+    direction: ltr;
   }
   .co-form :where(textarea) {
     min-height: 120px;
@@ -326,6 +452,33 @@
     }
   }
   .co-route-area {
+  }
+  /* ── the press kit's pictures: each in its frame on a pale tile that cuts it, caption under ── */
+  .co-pics {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .co-pics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 900px) {
+    .co-pics {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .co-pic.is-big {
+      grid-column: span 2;
+    }
+  }
+  .co-pic {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     min-width: 0;
   }
   .co-route {
@@ -389,6 +542,14 @@
   }
   .co-route-also {
     padding: 14px 16px;
+  }
+  .co-pic-tile {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    max-height: 220px;
+    padding: 20px 20px 0;
+    overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--surface-secondary);
   }
@@ -396,6 +557,11 @@
   .co-route-also .ld-picto {
     width: 32px;
     height: 32px;
+  }
+  @media (min-width: 900px) {
+    .co-pic.is-big .co-pic-tile {
+      max-height: 320px;
+    }
   }
   .co-route-warn {
     border-radius: var(--radius-lg);
@@ -435,9 +601,18 @@
     font-weight: 700;
     line-height: 1.35;
   }
+  .co-pic-screen,
+  .co-pic-tablet {
+    width: 100%;
+    max-width: 560px;
+  }
   .co-big-notice svg {
     width: 26px;
     height: 26px;
+  }
+  .co-pic-phone {
+    width: 62%;
+    max-width: 230px;
   }
 
   /* the form's card: the title in display type, fields and the button one height (48 px) */
@@ -488,11 +663,565 @@
   }
   .co-topics .radio-button-group__item.co-topic {
     flex-direction: row;
+  }
+  .co-pic-cap {
+    margin: 0;
+    color: var(--foreground);
+    font: 500 14px / 1.4 var(--font-sans);
+  }
+
+  /* ── the press kit's files: the full kit leads as the night card, the rest follow ── */
+  .co-dl {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .co-dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .co-dl-full {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (min-width: 1024px) {
+    .co-dl {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .co-dl-full {
+      grid-column: auto;
+      grid-row: span 2;
+    }
+  }
+  .co-dl-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    color: var(--foreground);
+    text-decoration: none;
+    transition:
+      box-shadow var(--motion-quick) ease-out,
+      transform var(--motion-quick) ease-out;
+  }
+  .co-dl-card:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  .co-dl-card:active {
+    transform: scale(0.97);
+  }
+  .co-dl-card:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-dl-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-block-start: auto;
+    padding-block-start: 10px;
+    border-block-start: 1px solid var(--separator);
+    font-size: 14px;
+  }
+  .co-dl-full .co-dl-card {
+    padding: 24px;
+    background: var(--night);
+    color: var(--chalk);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--chalk) 14%, transparent);
+  }
+  .co-dl-full .co-dl-card .ld-h4 {
+    font-size: 24px;
+  }
+  .co-dl-full .ld-picto {
+    background: var(--volt);
+  }
+  .co-dl-full.dark .ld-picto svg {
+    color: var(--graphite);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .co-dl-card {
+      transition: none;
+    }
+    .co-dl-card:active {
+      transform: none;
+    }
+  }
+
+  /* ── the brand guide: colours (ACA-2340). A swatch is the brand's fixed colour in both themes;
+     the keyline lets paper read on a light page and night on a dark one. ── */
+  .co-swatches {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 560px) {
+    .co-swatches {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 900px) {
+    .co-swatches {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .co-sw {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    transition: box-shadow var(--motion-quick, 160ms) ease-out;
+  }
+  .co-sw:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  .co-sw-chip {
+    display: flex;
+    align-items: flex-end;
+    height: 112px;
+    padding: 10px 12px;
+    box-shadow: inset 0 -1px 0 color-mix(in oklch, var(--foreground) 12%, transparent);
+    font: 600 13px / 1 var(--font-sans);
+  }
+  .co-sw-body {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    min-width: 0;
+    padding: 16px;
+  }
+  .co-sw-name {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8px;
+    width: 100%;
+    margin: 0;
+    font: 600 17px / 1.25 var(--font-sans);
+  }
+  .co-sw-name code,
+  .co-spec-code {
+    color: var(--muted);
+    font: 500 12px / 1.6 var(--font-mono);
+  }
+  .co-sw-vals {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+    margin: 0;
+    font: 400 13px / 1.55 var(--font-mono);
+  }
+  .co-sw-vals dt {
+    color: var(--muted);
+  }
+  .co-sw-vals dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .co-scale {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 24px 0 0;
+    padding: 0;
+    overflow: hidden;
+    list-style: none;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-scale li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 28px 10px 10px;
+    font: 500 12px / 1.4 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .co-pairs {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-pair {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    font-size: 14px;
+  }
+  .co-pair-demo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 64px;
+    height: 44px;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+    font: 800 20px / 1 var(--font-display);
+  }
+  .co-verdict {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+  }
+  .co-verdict.is-ok svg {
+    color: var(--mark);
+  }
+  .co-verdict.is-no svg {
+    color: var(--danger);
+  }
+  @media (max-width: 559px) {
+    .co-scale {
+      grid-template-columns: 1fr;
+    }
+    .co-scale li {
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 14px 12px;
+    }
+  }
+
+  /* ── the brand guide: type. Each sample is set in its own face and script. ── */
+  .co-specs {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-spec {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  @media (min-width: 900px) {
+    .co-spec {
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      align-items: center;
+    }
+  }
+  .co-sample {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .co-sample p {
+    margin: 0;
+  }
+  .co-sample.is-display .co-sample-main,
+  .co-sample.is-cyrillic .co-sample-main {
+    font: italic 900 clamp(36px, 6vw, 72px) / 0.92 var(--font-display);
+    text-transform: uppercase;
+  }
+  .co-sample.is-sans .co-sample-main {
+    font: 400 20px / 1.5 var(--font-sans);
+  }
+  .co-sample.is-sans b {
+    font-weight: 700;
+  }
+  .co-sample.is-endorse .co-sample-main {
+    font: 600 clamp(24px, 3vw, 32px) / 1.15 var(--font-endorse);
+    letter-spacing: -0.03em;
+  }
+  .co-sample.is-endorse .co-sample-body {
+    font: 400 17px / 1.6 var(--font-mono);
+    color: var(--muted);
+  }
+  /* Arabic titles stand upright: never italic, never leaning (docs/standards/ui.md 5g.1). */
+  .co-sample.is-arabic .co-sample-main {
+    font: 800 clamp(30px, 5vw, 52px) / 1.35 var(--font-arabic-display);
+  }
+  .co-sample.is-arabic .co-sample-body {
+    font: 400 19px / 1.8 var(--font-arabic);
+  }
+  .co-spec-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+  .co-weights {
+    display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     min-height: 40px;
     padding: 8px 14px;
     border-color: transparent;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-weights li {
+    padding: 5px 7px;
+    border-radius: 4px;
+    background: var(--surface-secondary);
+    font: 500 12px / 1 var(--font-mono);
+  }
+
+  /* ── the brand guide's head: the jump bar (chips, not sticky) and the numbered parts ── */
+  .co-jump {
+    border-block: 1px solid var(--separator);
+    background: var(--surface);
+    margin-block-end: 48px;
+  }
+  .co-jump-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-block: 10px;
+  }
+  .co-jump-label {
+    flex: none;
+    color: var(--muted);
+    font: 500 13px / 1.4 var(--font-sans);
+  }
+  .co-jump-list {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 2px;
+    overflow-x: auto;
+    list-style: none;
+    scrollbar-width: none;
+  }
+  .co-jump-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--foreground);
+    font: 500 14px / 1 var(--font-sans);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color var(--motion-quick) ease-out;
+  }
+  .co-jump-chip:hover {
+    background: var(--surface-secondary);
+  }
+  .co-jump-chip:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-jump-chip[aria-current] {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+  }
+  .co-jump-chip[aria-current]::before {
+    content: "";
+    width: 4px;
+    height: 10px;
+    background: var(--accent);
+    transform: skewX(var(--lean, -12deg));
+  }
+  @media (max-width: 639px) {
+    .co-jump-label {
+      display: none;
+    }
+    .co-jump-chip {
+      min-height: 44px;
+    }
+  }
+  .co-guide {
+    display: grid;
+    gap: 24px;
+    align-items: end;
+  }
+  @media (min-width: 900px) {
+    .co-guide {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--ld-col-gap, 48px);
+    }
+  }
+  .co-toc {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--separator);
+  }
+  .co-toc li {
+    border-bottom: 1px solid var(--separator);
+  }
+  .co-toc-link {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 44px;
+    padding: 12px 4px;
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .co-toc-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .co-toc-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-toc-n {
+    color: var(--muted);
+    font: 500 13px / 1.6 var(--font-mono);
+  }
+
+  /* ── the slash: the wordmark's slash on a night stage (always night: a brand stage) ── */
+  .co-slash-grid {
+    display: grid;
+    gap: 16px;
+  }
+  @media (min-width: 900px) {
+    .co-slash-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+  .co-slash-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 320px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--night);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-slash-field {
+    position: absolute;
+    inset: 0;
+    opacity: 0.8;
+    mask-image: linear-gradient(to bottom, black 20%, transparent 95%);
+  }
+  .co-slash-art {
+    position: relative;
+    width: auto;
+    height: 220px;
+  }
+  .co-slash-angle {
+    position: absolute;
+    inset-block-start: 16px;
+    inset-inline-end: 16px;
+    color: color-mix(in oklch, var(--chalk) 72%, transparent);
+    font: 500 12px / 1.4 var(--font-mono);
+    text-align: end;
+  }
+  .co-patterns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-pat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .co-pat-tile {
+    position: relative;
+    display: block;
+    height: 120px;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+  }
+  .co-pat-ink {
+    position: absolute;
+    inset: 0;
+    background-repeat: repeat;
+    mask-image: linear-gradient(to bottom, black 30%, transparent);
+  }
+
+  /* ── drawings, pictograms, the AI mark ── */
+  .co-illos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 720px) {
+    .co-illos {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .co-illo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .co-illo-art {
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    transition: box-shadow var(--motion-quick) ease-out;
+  }
+  .co-illo-art:hover {
+    box-shadow:
+      var(--surface-shadow),
+      0 0 0 1px var(--border);
+  }
+  .co-pictos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-pictos li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 6px 10px;
     border-radius: var(--radius);
     background: var(--surface-secondary);
   }
@@ -562,6 +1291,13 @@
     width: 18px;
     height: 18px;
     margin-top: 2px;
+    background: var(--surface-secondary);
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+  .co-pictos svg {
+    color: var(--foreground);
   }
 
   /* the always-on band: safeguarding first (7 : 5 from 900 px), then data and privacy */

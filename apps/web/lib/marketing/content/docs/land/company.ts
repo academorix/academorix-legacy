@@ -24,7 +24,8 @@
  *   (`packages/academorix/brand/assets/logos` → `public/press/logos`, with PNGs made from them),
  *   zipped as `public/press/academorix-logos.zip`; the product pictures (the shots below, as PNG)
  *   as `academorix-product-pictures.zip`; both together as `academorix-press-kit.zip`. A file's
- *   size is the size of that ZIP. Files that do not exist yet (brand guide) show a Coming chip.
+ *   size, file count and the kit's date are read from the ZIPs (`scripts/gen-press-files.mjs`),
+ *   never typed. The brand guide is this page's own sections (ACA-2340), so nothing is Coming.
  *   The board's third logo ground (lime) is left out: LOGO.md allows paper and night only. The
  *   board's press@ address, Linux app and "2880 by 1800" picture size are not true today, so the
  *   facts keep hello@, Mac and Windows, and no size.
@@ -34,6 +35,7 @@
  */
 import { TRIAL_DAYS } from "../../../plan-facts";
 
+import { PRESS_FILES } from "../../../press-files";
 import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
@@ -982,11 +984,14 @@ const CAREERS: PageDoc = {
 const ABOUT_PARAGRAPH =
   "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.";
 
-/** The press kit's files (public/press), their sizes as built on 15 Nov 2026. */
+/**
+ * The press kit's files (public/press). Their sizes, file counts and the kit's date are read from
+ * the ZIPs (`press-files.ts`, generated): the words carry `{mb}`, `{files}` and `{date}`.
+ */
 const KIT = {
-  full: "/press/academorix-press-kit.zip",
-  logos: "/press/academorix-logos.zip",
-  pictures: "/press/academorix-product-pictures.zip",
+  full: PRESS_FILES.full.href,
+  logos: PRESS_FILES.logos.href,
+  pictures: PRESS_FILES.pictures.href,
 } as const;
 
 const PRESS: PageDoc = {
@@ -998,7 +1003,7 @@ const PRESS: PageDoc = {
   seo: {
     title: "Press kit",
     description:
-      "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.",
+      "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.",
   },
   sections: [
     {
@@ -1007,7 +1012,7 @@ const PRESS: PageDoc = {
       eyebrow: "Press kit",
       title: "Everything you need to write about Academorix",
       titleMark: "Academorix",
-      body: "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.",
+      body: "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.",
       bottom: "short",
       actions: [
         {
@@ -1024,59 +1029,41 @@ const PRESS: PageDoc = {
           icon: "mail",
         },
       ],
-      note: "ZIP · 1.7 MB · updated 15 Nov 2026",
+      note: "ZIP · {mb} MB · updated {date}",
+      noteFile: "full",
       kit: {
-        label: "The press kit: the wordmark on light and dark grounds, and the files inside",
-        title: "Academorix press kit",
-        updated: "Updated 15 Nov 2026",
-        grounds: ["light", "dark"],
-        files: [
-          { label: "Logo pack", format: "ZIP · 0.3 MB", icon: "picture" },
-          { label: "Brand guide", format: "PDF", icon: "file", status: "coming" },
-          { label: "Fact sheet", format: "Page", icon: "file" },
+        label: "The Academorix wordmark on paper and on night, the two grounds the brand allows",
+        grounds: [
+          { ground: "light", caption: "Paper" },
+          { ground: "dark", caption: "Night" },
         ],
       },
     },
     {
-      _type: "pressDownloads",
-      _key: "downloads",
-      anchor: "downloads",
-      eyebrow: "Downloads",
-      title: "Take only what you need",
-      items: [
-        {
-          title: "Logo pack",
-          body: "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.",
-          icon: "picture",
-          format: "ZIP · 0.3 MB",
-          href: KIT.logos,
-          linkLabel: "Download",
-          download: true,
-        },
-        {
-          title: "Product pictures",
-          body: "The console, the app and an academy website, in English and Arabic, light and dark.",
-          icon: "display",
-          format: "ZIP · 1.5 MB",
-          href: KIT.pictures,
-          linkLabel: "Download",
-          download: true,
-        },
-        {
-          title: "Brand guide",
-          body: "Colours, type, the slash and how to place the logo.",
-          icon: "file",
-          format: "PDF",
-          status: "coming",
-        },
-        {
-          title: "Fact sheet",
-          body: "One page: what Academorix does, where data is kept and who it is for.",
-          icon: "file",
-          format: "Page",
-          href: "/about/facts",
-          linkLabel: "Open the page",
-        },
+      _type: "pressGuide",
+      _key: "guide",
+      anchor: "brand-guide",
+      eyebrow: "Brand guide",
+      title: "The brand guide, on this page",
+      lede: "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.",
+      jumpLabel: "On this page",
+      jump: [
+        { label: "Brand guide", href: "#brand-guide" },
+        { label: "Logo", href: "#logo" },
+        { label: "Colours", href: "#colours" },
+        { label: "Type", href: "#type" },
+        { label: "The slash", href: "#slash" },
+        { label: "Drawings", href: "#drawings" },
+        { label: "Pictures", href: "#pictures" },
+        { label: "Facts", href: "#facts" },
+        { label: "Downloads", href: "#downloads" },
+      ],
+      parts: [
+        { label: "Logo", href: "#logo" },
+        { label: "Colours", href: "#colours" },
+        { label: "Type", href: "#type" },
+        { label: "The slash", href: "#slash" },
+        { label: "Drawings", href: "#drawings" },
       ],
     },
     {
@@ -1086,11 +1073,45 @@ const PRESS: PageDoc = {
       tone: "muted",
       eyebrow: "The logo",
       title: "One wordmark, two grounds",
-      lede: "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.",
-      grounds: [
-        { ground: "light", caption: "On light grounds" },
-        { ground: "dark", caption: "On dark grounds" },
+      lede: "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.",
+      grounds: { light: "Paper", dark: "Night" },
+      marks: [
+        {
+          mark: "wordmark",
+          label: "Wordmark",
+          files: [
+            { label: "SVG, paper", href: "/press/logos/academorix-logo-light.svg" },
+            { label: "SVG, night", href: "/press/logos/academorix-logo-dark.svg" },
+          ],
+        },
+        {
+          mark: "wordmark-ar",
+          label: "Arabic wordmark",
+          files: [
+            { label: "SVG, paper", href: "/press/logos/academorix-logo-arabic-light.svg" },
+            { label: "SVG, night", href: "/press/logos/academorix-logo-arabic-dark.svg" },
+          ],
+        },
+        {
+          mark: "symbol",
+          label: "Symbol",
+          files: [
+            { label: "SVG, paper", href: "/press/logos/academorix-symbol-light.svg" },
+            { label: "SVG, night", href: "/press/logos/academorix-symbol-dark.svg" },
+          ],
+        },
       ],
+      clearSpace: {
+        title: "Clear space",
+        body: "Leave one slash width clear on every side of the wordmark. Around the symbol alone, leave one x: {x} of the symbol's height.",
+        slash: "1 slash",
+        x: "x",
+      },
+      minSize: {
+        title: "Minimum size",
+        value: "{px} px · {mm} mm",
+        body: "The wordmark is never narrower than {px} px on screen or {mm} mm in print. Smaller than that, use the symbol.",
+      },
       dos: {
         title: "Do",
         items: [
@@ -1102,10 +1123,154 @@ const PRESS: PageDoc = {
       donts: {
         title: "Don't",
         items: [
+          "Stretch, recolour or put the logo on a busy photo",
           "Show the logo beside another company's logo as if we were partners",
           "Crop a picture so a child's name or medical detail shows",
           "Use the lime for text on a white ground",
         ],
+      },
+    },
+    {
+      _type: "pressColours",
+      _key: "colours",
+      anchor: "colours",
+      eyebrow: "Colours",
+      title: "Lime on night, ink on paper",
+      titleMark: "Lime",
+      lede: "Lime is our signature. Use it for marks and fills, never for text on white.",
+      swatches: [
+        {
+          colour: "volt",
+          name: "Volt",
+          role: "Signature lime: marks, fills, the highlighted word",
+        },
+        { colour: "grass-volt", name: "Grass volt", role: "The mark and links on light grounds" },
+        { colour: "night", name: "Night", role: "The dark ground" },
+        { colour: "graphite", name: "Graphite", role: "Text on light grounds" },
+        { colour: "chalk", name: "Chalk", role: "Text on dark grounds" },
+        { colour: "paper", name: "Paper", role: "The light ground" },
+      ],
+      scaleLabel: "The lime scale, light to dark",
+      scale: [
+        { colour: "volt-100", label: "100" },
+        { colour: "volt-300", label: "300" },
+        { colour: "volt", label: "500 volt" },
+        { colour: "grass-volt", label: "700 grass" },
+        { colour: "volt-900", label: "900" },
+      ],
+      pairs: [
+        { fg: "graphite", bg: "volt", label: "Graphite on volt" },
+        { fg: "volt", bg: "night", label: "Volt on night" },
+        { fg: "grass-volt", bg: "paper", label: "Grass volt on paper" },
+        { fg: "volt", bg: "paper", label: "Volt on paper" },
+      ],
+      pass: "fine for text",
+      fail: "never for text",
+      copy: "Copy HEX",
+      copied: "Copied",
+    },
+    {
+      _type: "pressType",
+      _key: "type",
+      anchor: "type",
+      tone: "muted",
+      eyebrow: "Type",
+      title: "Type for Latin, Arabic and Cyrillic",
+      lede: "Headings lean forward; reading text stands straight. Every face is open source.",
+      rows: [
+        {
+          face: "display",
+          role: "Display and titles, italic capitals",
+          sample: "Register taken, Hall A",
+        },
+        {
+          face: "sans",
+          role: "Reading text, labels and data",
+          sample:
+            "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+        },
+        {
+          face: "endorse",
+          role: "The endorsement line and captions; numbers and code in the mono",
+          sample: "Coach Studio by Academorix",
+          sampleBody: "4 × 100 m · lane 3 · 2:00",
+        },
+        {
+          face: "arabic",
+          role: "Arabic titles stand upright, never leaning; reading text; the endorsement line",
+          sample: "سُجّل الحضور في القاعة A",
+          sampleBody: "سباحة الفريق عند 16:30 في المسار 3، والكاراتيه عند 17:00 في قاعة الدوجو.",
+        },
+        {
+          face: "cyrillic",
+          role: "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these",
+          sample: "Журнал посещений",
+        },
+      ],
+      linkLabel: "{family} on Google Fonts",
+    },
+    {
+      _type: "pressSlash",
+      _key: "slash",
+      anchor: "slash",
+      eyebrow: "The slash",
+      title: "The slash means speed",
+      titleMark: "slash",
+      lede: "It leans 12 degrees, and only titles, the current-page tick, the speed bar and the slash itself lean. The slash field belongs to stages: sign-in, the kiosk, empty dashboards.",
+      label: "The slash in lime on a night stage, leaning 12 degrees",
+      patterns: [
+        {
+          pattern: "slash-field",
+          title: "Slash field",
+          body: "Stages only: sign-in, the kiosk, empty dashboards",
+        },
+        { pattern: "lanes", title: "Lanes", body: "Behind bands and tables, faded" },
+        { pattern: "tick-rows", title: "Tick rows", body: "The edge of a section, faded" },
+        {
+          pattern: "programme-field",
+          title: "Programme field",
+          body: "Programme pictograms, faded",
+        },
+      ],
+    },
+    {
+      _type: "pressDrawings",
+      _key: "drawings",
+      anchor: "drawings",
+      tone: "muted",
+      eyebrow: "Drawings",
+      title: "Drawings and pictograms",
+      lede: "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.",
+      drawings: [
+        { name: "academy", label: "An academy" },
+        { name: "attendance", label: "Attendance" },
+        { name: "payment", label: "A payment" },
+        { name: "pennant-win", label: "A win" },
+        { name: "goal", label: "A goal" },
+        { name: "venue", label: "A venue" },
+        { name: "sport-swimming", label: "Swimming" },
+        { name: "sport-football", label: "Football" },
+      ],
+      pictograms: {
+        title: "Pictograms",
+        items: [
+          { name: "sport-football", label: "Football" },
+          { name: "sport-swimming", label: "Swimming" },
+          { name: "sport-martial-arts", label: "Martial arts" },
+          { name: "sport-padel", label: "Padel" },
+          { name: "sport-basketball", label: "Basketball" },
+          { name: "sport-tennis", label: "Tennis" },
+          { name: "attendance", label: "Attendance" },
+          { name: "schedule", label: "Schedule" },
+          { name: "guardian", label: "Guardian" },
+          { name: "coach", label: "Coach" },
+          { name: "payment", label: "Payment" },
+          { name: "venue", label: "Venue" },
+        ],
+      },
+      aiMark: {
+        title: "The AI mark",
+        body: "One mark, in brand lime. Never a sparkle, purple or a glow.",
       },
     },
     {
@@ -1126,15 +1291,6 @@ const PRESS: PageDoc = {
           caption: "Console overview, light",
         },
         {
-          frame: "phone",
-          theme: "light",
-          src: "/shots/company/press-family-week.webp",
-          width: 963,
-          height: 2079,
-          alt: "The family app in Arabic, right to left: this week's swimming, karate and volleyball sessions with their day, time and place",
-          caption: "Family app, week view, Arabic",
-        },
-        {
           frame: "browser",
           theme: "light",
           src: "/shots/company/press-academy-site.webp",
@@ -1146,7 +1302,16 @@ const PRESS: PageDoc = {
           caption: "An academy website",
         },
         {
-          frame: "browser",
+          frame: "phone",
+          theme: "light",
+          src: "/shots/company/press-family-week.webp",
+          width: 963,
+          height: 2079,
+          alt: "The family app in Arabic, right to left: this week's swimming, karate and volleyball sessions with their day, time and place",
+          caption: "Family app, week view, Arabic",
+        },
+        {
+          frame: "tablet",
           theme: "light",
           src: "/shots/company/press-coach-studio.webp",
           width: 1008,
@@ -1203,6 +1368,69 @@ const PRESS: PageDoc = {
         body: "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.",
         email: HELLO,
       },
+    },
+    {
+      _type: "pressDownloads",
+      _key: "downloads",
+      anchor: "downloads",
+      eyebrow: "Downloads",
+      title: "Take only what you need",
+      items: [
+        {
+          title: "The full kit",
+          body: "The logo pack and the product pictures in one file, {files} files in all.",
+          icon: "download",
+          format: "ZIP · {mb} MB",
+          file: "full",
+          href: KIT.full,
+          linkLabel: "Download",
+          download: true,
+        },
+        {
+          title: "Logo pack",
+          body: "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.",
+          icon: "picture",
+          format: "ZIP · {mb} MB",
+          file: "logos",
+          href: KIT.logos,
+          linkLabel: "Download",
+          download: true,
+        },
+        {
+          title: "Product pictures",
+          body: "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.",
+          icon: "display",
+          format: "ZIP · {mb} MB",
+          file: "pictures",
+          href: KIT.pictures,
+          linkLabel: "Download",
+          download: true,
+        },
+        {
+          title: "Brand guide",
+          body: "Colours, type, the slash and how to place the logo, on this page.",
+          icon: "file",
+          format: "Page",
+          href: "#brand-guide",
+          linkLabel: "Open the guide",
+        },
+        {
+          title: "Fact sheet",
+          body: "One page: what Academorix does, where data is kept and who it is for.",
+          icon: "file",
+          format: "Page",
+          href: "/about/facts",
+          linkLabel: "Open the page",
+        },
+      ],
+    },
+    {
+      _type: "cta",
+      _key: "cta",
+      title: "Writing a story?",
+      body: "For an interview, a picture or a fact, write to us and a person answers within one working day.",
+      primary: { label: "Contact the press team", href: `mailto:${HELLO}` },
+      secondary: { label: "Download the full kit", href: KIT.full },
     },
   ],
 };

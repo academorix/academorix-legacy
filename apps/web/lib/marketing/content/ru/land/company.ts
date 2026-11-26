@@ -185,20 +185,16 @@ export const STRINGS: Record<string, string> = {
   "30 days off": "30 дней отпуска",
   "Plus UAE public holidays, and time to watch your own children play.":
     "Плюс государственные праздники ОАЭ и время, чтобы посмотреть, как играют ваши собственные дети.",
-  "Logos, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
-    "Логотипы, изображения продукта, факты и абзац об Academorix: можно свободно использовать в статьях.",
+  "Logos, colours, type, drawings, product pictures, the facts and a paragraph about Academorix, free to use in articles.":
+    "Логотипы, цвета, шрифты, рисунки, изображения продукта, факты и абзац об Academorix: можно свободно использовать в статьях.",
   "Everything you need to write about Academorix": "Всё, что нужно, чтобы написать об Academorix",
-  "Logos, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
-    "Логотипы, изображения продукта, факты и абзац о нас: можно свободно использовать в статьях об Academorix. Для интервью или вопроса напишите нам, и человек ответит в течение одного рабочего дня.",
+  "The logo, colours, type, drawings, product pictures, the facts and a paragraph about us, free to use in articles about Academorix. For an interview or a question, write to us and a person answers within one working day.":
+    "Логотип, цвета, шрифты, рисунки, изображения продукта, факты и абзац о нас: можно свободно использовать в статьях об Academorix. Для интервью или вопроса напишите нам, и человек ответит в течение одного рабочего дня.",
   "Download the full kit": "Скачать весь комплект",
   "Contact the press team": "Связаться с пресс-службой",
-  "ZIP · 1.7 MB · updated 15 Nov 2026": "ZIP · 1,7 МБ · обновлено 15 нояб. 2026",
-  "The press kit: the wordmark on light and dark grounds, and the files inside":
-    "Пресс-кит: словесный знак на светлом и тёмном фоне и файлы внутри",
-  "Academorix press kit": "Пресс-кит Academorix",
-  "Updated 15 Nov 2026": "Обновлено 15 нояб. 2026",
+  "ZIP · {mb} MB · updated {date}": "ZIP · {mb} МБ · обновлено {date}",
   "Logo pack": "Набор логотипов",
-  "ZIP · 0.3 MB": "ZIP · 0,3 МБ",
+  "ZIP · {mb} MB": "ZIP · {mb} МБ",
   "Brand guide": "Руководство по бренду",
   PDF: "PDF",
   "Fact sheet": "Справка о компании",
@@ -208,20 +204,16 @@ export const STRINGS: Record<string, string> = {
   "Wordmark and mark in SVG and PNG, for light and dark grounds, in English and Arabic.":
     "Словесный знак и символ в SVG и PNG, для светлого и тёмного фона, на английском и арабском.",
   "Product pictures": "Изображения продукта",
-  "The console, the app and an academy website, in English and Arabic, light and dark.":
-    "Панель управления, приложение и сайт академии, на английском и арабском, в светлой и тёмной теме.",
-  "ZIP · 1.5 MB": "ZIP · 1,5 МБ",
-  "Colours, type, the slash and how to place the logo.":
-    "Цвета, шрифты, косая черта и правила размещения логотипа.",
+  "{files} screens as PNG: the console, the family app in Arabic, an academy website, Coach Studio, the front desk and a register.":
+    "Экраны в PNG ({files}): панель управления, семейное приложение на арабском, сайт академии, Coach Studio, стойка регистрации и журнал посещений.",
+  "Colours, type, the slash and how to place the logo, on this page.":
+    "Цвета, шрифты, косая черта и правила размещения логотипа, на этой странице.",
+  "Open the guide": "Открыть руководство",
   "One page: what Academorix does, where data is kept and who it is for.":
     "Одна страница: что делает Academorix, где хранятся данные и для кого продукт.",
   "Open the page": "Открыть страницу",
   "The logo": "Логотип",
   "One wordmark, two grounds": "Один словесный знак, два фона",
-  "Keep clear space the height of the slash on every side. Never stretch, recolour or put the logo on a busy photo.":
-    "Оставляйте вокруг логотипа свободное поле высотой с косую черту. Не растягивайте логотип, не перекрашивайте его и не помещайте на пёструю фотографию.",
-  "On light grounds": "На светлом фоне",
-  "On dark grounds": "На тёмном фоне",
   Do: "Делайте",
   "Write Academorix with one capital letter": "Пишите Academorix с одной заглавной буквы",
   "Use the product pictures as they are, with their caption":
@@ -262,8 +254,8 @@ export const STRINGS: Record<string, string> = {
     "Academorix — программа для управления спортивными академиями",
   "Figentra Technologies LLC, United Arab Emirates": "Figentra Technologies LLC, ОАЭ",
   "Sports built in": "Встроенные виды спорта",
-  "10, from football and swimming to karate and padel":
-    "10, от футбола и плавания до карате и падела",
+  // Keyed from the registry's count, as the English line is, so it never falls back to English.
+  [`${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`]: `${REGISTRY_SPORT_COUNT}, от футбола и плавания до карате и падела`,
   "Web console, Mac and Windows, iPhone and Android":
     "Веб-панель управления, Mac и Windows, iPhone и Android",
   "Where data is hosted": "Где размещены данные",
@@ -511,6 +503,112 @@ export const STRINGS: Record<string, string> = {
   "Within one working day. Our working week is Sunday to Thursday.":
     "В течение одного рабочего дня. Наша рабочая неделя — с воскресенья по четверг.",
   "Working days: Sunday to Thursday": "Рабочие дни: с воскресенья по четверг",
+  "The Academorix wordmark on paper and on night, the two grounds the brand allows":
+    "Словесный знак Academorix на фоне «бумага» и на фоне «ночь», двух фонах, которые допускает бренд",
+  Night: "Ночь",
+  "The wordmark sits on paper with graphite text and a grass-green mark, or on night with chalk text and a lime mark. Use the symbol alone where the wordmark does not fit.":
+    "Словесный знак стоит на фоне «бумага» с графитовым текстом и травяно-зелёным символом или на фоне «ночь» с меловым текстом и лаймовым символом. Где словесный знак не помещается, используйте один символ.",
+  Wordmark: "Словесный знак",
+  "Arabic wordmark": "Арабский словесный знак",
+  Symbol: "Символ",
+  "SVG, paper": "SVG, бумага",
+  "SVG, night": "SVG, ночь",
+  "Clear space": "Свободное поле",
+  "Leave one slash width clear on every side of the wordmark. Around the symbol alone, leave one x: {x} of the symbol's height.":
+    "Оставляйте вокруг словесного знака свободное поле шириной в одну косую черту с каждой стороны. Вокруг одного символа — одну единицу x: {x} высоты символа.",
+  "1 slash": "1 черта",
+  x: "x",
+  "Minimum size": "Минимальный размер",
+  "{px} px · {mm} mm": "{px} пкс · {mm} мм",
+  "The wordmark is never narrower than {px} px on screen or {mm} mm in print. Smaller than that, use the symbol.":
+    "Словесный знак никогда не бывает уже {px} пкс на экране или {mm} мм в печати. Если меньше, используйте символ.",
+  "Stretch, recolour or put the logo on a busy photo":
+    "Не растягивайте и не перекрашивайте логотип, не помещайте его на пёструю фотографию",
+  // Press kit brand guide: colours and type (ACA-2340). Type samples stay in their own script.
+  "Register taken, Hall A": "Register taken, Hall A",
+  "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.":
+    "Squad swim at **4:30 pm** in lane 3. Orange belts at 5:00 pm in the dojo. Reading text in Barlow, upright, 16 to 18 px.",
+  "Coach Studio by Academorix": "Coach Studio by Academorix",
+  "4 × 100 m · lane 3 · 2:00": "4 × 100 m · lane 3 · 2:00",
+  "سُجّل الحضور في القاعة A": "سُجّل الحضور في القاعة A",
+  Colours: "Цвета",
+  "Lime on night, ink on paper": "Лайм на ночи, графит на бумаге",
+  "Lime is our signature. Use it for marks and fills, never for text on white.":
+    "Лайм — наш фирменный цвет. Он для знаков и заливок, но никогда не для текста на белом.",
+  Volt: "Вольт",
+  "Signature lime: marks, fills, the highlighted word":
+    "Фирменный лайм: знаки, заливки, выделенное слово",
+  "Grass volt": "Травяной вольт",
+  "The mark and links on light grounds": "Знак и ссылки на светлом фоне",
+  "The dark ground": "Тёмный фон",
+  Graphite: "Графит",
+  "Text on light grounds": "Текст на светлом фоне",
+  Chalk: "Мел",
+  "Text on dark grounds": "Текст на тёмном фоне",
+  "The light ground": "Светлый фон",
+  "The lime scale, light to dark": "Шкала лайма, от светлого к тёмному",
+  "500 volt": "500 вольт",
+  "700 grass": "700 травяной",
+  "Graphite on volt": "Графит на вольте",
+  "Volt on night": "Вольт на ночи",
+  "Grass volt on paper": "Травяной вольт на бумаге",
+  "Volt on paper": "Вольт на бумаге",
+  "fine for text": "подходит для текста",
+  "never for text": "никогда для текста",
+  "Copy HEX": "Скопировать HEX",
+  Type: "Шрифты",
+  "Type for Latin, Arabic and Cyrillic": "Шрифты для латиницы, арабского и кириллицы",
+  "Headings lean forward; reading text stands straight. Every face is open source.":
+    "Заголовки наклонены вперёд, основной текст стоит прямо. Все шрифты открытые.",
+  "Display and titles, italic capitals": "Крупные заголовки, курсивные прописные",
+  "Reading text, labels and data": "Основной текст, подписи и данные",
+  "The endorsement line and captions; numbers and code in the mono":
+    "Строка «by Academorix» и подписи; цифры и код моноширинным",
+  "Arabic titles stand upright, never leaning; reading text; the endorsement line":
+    "Арабские заголовки стоят прямо, без наклона; основной текст; строка «by Academorix»",
+  "Cyrillic only: Barlow has no Cyrillic, so Russian falls through to these":
+    "Только кириллица: в Barlow нет кириллицы, поэтому русский текст набирается этими шрифтами",
+  "{family} on Google Fonts": "{family} в Google Fonts",
+  // Press kit brand guide: the guide's head, the slash and the drawings (ACA-2340).
+  "The brand guide, on this page": "Брендбук — на этой странице",
+  "The logo, colours, type, the slash and the drawings, with the rules for each. Every colour and size below is read from the product's own brand files.":
+    "Логотип, цвета, шрифты, косая черта и иллюстрации с правилами для каждого. Все цвета и размеры ниже взяты из файлов бренда самого продукта.",
+  Logo: "Логотип",
+  "The slash": "Косая черта",
+  Drawings: "Иллюстрации",
+  Pictures: "Снимки",
+  "The slash means speed": "Косая черта — это скорость",
+  "It leans 12 degrees, and only titles, the current-page tick, the speed bar and the slash itself lean. The slash field belongs to stages: sign-in, the kiosk, empty dashboards.":
+    "Наклон — 12 градусов, и наклонены только заголовки, отметка текущей страницы, полоса скорости и сама черта. Поле из черт — только для сцен: вход, киоск, пустые панели.",
+  "The slash in lime on a night stage, leaning 12 degrees":
+    "Косая черта цвета лайм на ночной сцене, наклон 12 градусов",
+  "Slash field": "Поле черт",
+  "Stages only: sign-in, the kiosk, empty dashboards": "Только сцены: вход, киоск, пустые панели",
+  Lanes: "Дорожки",
+  "Behind bands and tables, faded": "За полосами и таблицами, приглушённо",
+  "Tick rows": "Ряды отметок",
+  "The edge of a section, faded": "Край раздела, приглушённо",
+  "Programme field": "Поле программ",
+  "Programme pictograms, faded": "Пиктограммы программ, приглушённо",
+  "Drawings and pictograms": "Иллюстрации и пиктограммы",
+  "{count} drawings in light and dark that lean 10 degrees, and pictograms on a 24 px grid. Free to use beside an article about Academorix.":
+    "Иллюстрации ({count}) в светлом и тёмном вариантах с наклоном 10 градусов и пиктограммы на сетке 24 px. Их можно бесплатно использовать в статье об Academorix.",
+  "An academy": "Академия",
+  "A payment": "Платёж",
+  "A win": "Победа",
+  "A goal": "Цель",
+  "A venue": "Площадка",
+  Pictograms: "Пиктограммы",
+  "The AI mark": "Знак ИИ",
+  "One mark, in brand lime. Never a sparkle, purple or a glow.":
+    "Один знак, цвета лайм. Никаких звёздочек, фиолетового и свечения.",
+  // Press kit pictures, downloads and closing band (ACA-2340).
+  "The full kit": "Весь пресс-кит",
+  "The logo pack and the product pictures in one file, {files} files in all.":
+    "Логотипы и снимки продукта одним файлом, всего файлов: {files}.",
+  "Writing a story?": "Пишете материал?",
+  "For an interview, a picture or a fact, write to us and a person answers within one working day.":
+    "Для интервью, снимка или справки напишите нам, и человек ответит в течение одного рабочего дня.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -524,4 +622,6 @@ export const MARKS: Record<string, string> = {
   "Each person at the academy carries a different load": "своя ноша",
   "Where Academorix stands today": "сегодня",
   "Four promises shape every screen": "каждый экран",
+  "Lime on night, ink on paper": "Лайм",
+  "The slash means speed": "Косая черта",
 };

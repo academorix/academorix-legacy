@@ -425,6 +425,7 @@ export function createFixtureClient(
     deskVerifyPickup: (...args) => run("deskVerifyPickup", args),
     developmentOverview: (...args) => run("developmentOverview", args),
     developmentStats: (...args) => run("developmentStats", args),
+    devSeedSignIn: (...args) => run("devSeedSignIn", args),
     discardEmergencyBroadcast: (...args) => run("discardEmergencyBroadcast", args),
     discardFormDraft: (...args) => run("discardFormDraft", args),
     discardMatchReport: (...args) => run("discardMatchReport", args),

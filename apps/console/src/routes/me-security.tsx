@@ -396,6 +396,17 @@ export function TwoFactorCard() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // ACA-2437: turning the authenticator on or off and new backup codes need a session that proved
+  // a factor once the account has one. The server refuses otherwise; prove it, then run it again.
+  const consoleSession = useConsoleSession();
+  const navigate = useNavigate();
+  const [stepUp, setStepUp] = useState<{ reason: string; retry: () => Promise<void> } | null>(null);
+  const signInAgain = () => {
+    setStepUp(null);
+    void consoleSession.signOut().finally(() => {
+      void navigate(`/sign-in?next=${encodeURIComponent("/me/security")}`, { replace: true });
+    });
+  };
 
   useEffect(() => {
     if (flow.kind !== "scan" || flow.qr) return;
@@ -418,14 +429,18 @@ export function TwoFactorCard() {
   async function withPassword(e: FormEvent) {
     e.preventDefault();
     if (flow.kind !== "password") return;
+    await run(flow.action, password);
+  }
+
+  async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      if (flow.action === "enable") {
+      if (action === "enable") {
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
-      } else if (flow.action === "disable") {
+      } else if (action === "disable") {
         await identity.disableTwoFactor({ password });
         notify.success(t("auth.security.twoFactorOff"));
         reset();
@@ -437,6 +452,19 @@ export function TwoFactorCard() {
       }
       setPassword("");
     } catch (err) {
+      if (needsFactor(err)) {
+        const verb =
+          action === "enable"
+            ? t("auth.security.turnOn")
+            : action === "disable"
+              ? t("auth.security.turnOff")
+              : t("auth.security.regenerate");
+        setStepUp({
+          reason: `${t("auth.security.twoFactor")} · ${verb}`,
+          retry: () => run(action, password),
+        });
+        return;
+      }
       setError(
         isIdentityError(err, "invalid_credentials")
           ? t("auth.security.wrongPassword")
@@ -649,6 +677,20 @@ export function TwoFactorCard() {
       ) : flow.kind === "codes" ? (
         <BackupCodes codes={flow.codes} onDone={reset} />
       ) : null}
+      <ConfirmItsYou
+        isOpen={stepUp !== null}
+        reason={stepUp?.reason ?? ""}
+        withCode={mine?.totp ?? true}
+        onConfirmed={async () => {
+          const retry = stepUp?.retry;
+          setStepUp(null);
+          await retry?.();
+        }}
+        onOpenChange={(open) => {
+          if (!open) setStepUp(null);
+        }}
+        onSignInAgain={signInAgain}
+      />
     </Section>
   );
 }

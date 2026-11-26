@@ -54,7 +54,10 @@ describe("configFor on the AWS environments", () => {
     // Its own registrable domain: never widened onto production's.
     expect(c.sessionCookieDomain).toBe("academorix.online");
     expect(c.passkeyRpId).toBe("academorix.online");
-    expect(c.trustedOrigins).toEqual(["https://*.academorix.online"]);
+    expect(c.trustedOrigins).toEqual([
+      "https://*.academorix.online",
+      "https://ace.academorix.online", // the seeded demo academy's 3-letter slug, named exactly
+    ]);
     expect(c.untrustedHosts).toEqual(["360.academorix.online", "pitch.academorix.online"]);
     expect(c.sites).toMatchObject({ apex: "sites.academorix.online", domainTarget: "" });
     expect(c.signIn.google).toBe(configFor("staging", own, "staging").signIn.google);

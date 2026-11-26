@@ -53,6 +53,12 @@ import { signInMethodForPath } from "./sign-in-method";
 import { markAppSession, noteSignIn, sessionClientOf } from "./sign-in-alert";
 import { signInLockoutPlugin } from "./sign-in-lockout";
 import { siteOriginGuardPlugin } from "./site-origin-guard";
+import {
+  APP_SCHEME_ORIGIN,
+  authTrustedOrigins,
+  isUnlistedSignInUrl,
+  trustedOriginsFor,
+} from "./sign-in-hosts";
 import { consoleHandoffPlugin } from "./console-handoff-redeem";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
@@ -80,46 +86,13 @@ import {
 // the service refuses to start while it is set (the origins come from code only; F72).
 assertNoTrustedOriginsEnv(process.env, isLocal());
 
-const LOCAL_ORIGINS = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://localhost:3200", // console dev server (VITE_API_MODE=http)
-  "http://localhost:4200", // e2e: console `vite preview` (tests/e2e)
-  "http://localhost:4201", // e2e: console `vite dev` (E2E_CONSOLE_DEV=1)
-  "http://localhost:3000",
-  "http://localhost:3300", // ops console dev server (apps/operator, ADR-0015)
-  "http://localhost:8081",
-];
+// The trusted origins (and the local dev servers) and the hosts that may sign in live in sign-in-hosts.ts (lead F45), which
+// the site-origin guard reads too; re-exported here for the callers that import them from here.
+export { APP_SCHEME_ORIGIN, authTrustedOrigins, trustedOriginsFor };
 
 // The dashboard plugin is only built where BetterAuthApiKey is set, so its package loads then (ACA-2096).
 const loadInfra = lazyRequire<typeof BetterAuthInfra>("@better-auth/infra");
 
-/** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
-export function authTrustedOrigins(): string[] {
-  return trustedOriginsFor(envConfig().trustedOrigins, isLocal());
-}
-
-/**
- * The trusted origins of an environment (pure): the static list, that environment's own hosts
- * (env-config `trustedOrigins`: `*.academorix.online` on staging-aws, the exact workers.dev
- * consoles on dev and in a preview; never another environment's), the app scheme, and the local
- * dev servers on a local run only.
- */
-export function trustedOriginsFor(own: readonly string[], local: boolean): string[] {
-  return [
-    ...ACADEMORIX_AUTH_SERVER.trustedOrigins,
-    ...own,
-    APP_SCHEME_ORIGIN,
-    ...(local ? LOCAL_ORIGINS : []),
-  ];
-}
-
-/**
- * The mobile app's URL scheme (apps/mobile app.json `scheme`). Trusted only as a magic-link
- * `callbackURL`: Better Auth checks the callback against these origins. The native app sends no
- * `Origin` header, so this never widens the cookie-session CSRF check for a browser.
- */
-export const APP_SCHEME_ORIGIN = "academorix://";
 /** The callbackURL the app asks for; its magic link is then the app link below, not the API's. */
 export const APP_MAGIC_LINK_CALLBACK = "academorix://magic-link";
 
@@ -168,6 +141,8 @@ export function isTrustedUrlFor(
   // sign-in may land, even though `https://*.academorix.com` is trusted (ADR-0021 §4).
   if (isSiteHost(u.hostname, ALL_SITE_APEXES)) return false;
   if (isSiteHost(u.hostname, denied)) return false;
+  // A wildcard names the academy hosts only (sign-in-hosts.ts): any other host under it is refused.
+  if (isUnlistedSignInUrl(url, origins)) return false;
   return origins.some((o) => {
     const star = o.indexOf("://*.");
     if (star < 0) return u.origin === o;

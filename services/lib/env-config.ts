@@ -369,6 +369,13 @@ export const STAGING_AWS_DENIED_HOSTS: readonly string[] = [
 ];
 
 /**
+ * Seeded demo academies whose slug is older than the slug rules (the demo world's `ace`, 3
+ * characters): the wildcard covers workspace slugs only, so their hosts are named exactly, on
+ * staging-aws only (services/encore.app already lists them for CORS). Lead F45, Wave 6.
+ */
+export const STAGING_AWS_DEMO_ORIGINS: readonly string[] = [`https://ace.${STAGING_AWS_APEX}`];
+
+/**
  * Custom API domains (Encore → Settings → Custom Domains, CNAME → custom-domain.encr.app). The
  * browser console needs the API on the same site as itself: a cookie set by *.encr.app is a
  * third-party cookie and is blocked. "" = Encore's own URL (dev and previews, which the console
@@ -625,7 +632,7 @@ function originsFor(hosts: HostSet, encoreEnvName: string, apiBaseUrl: string): 
         siteUrl: `https://${STAGING_AWS_APEX}`,
         sessionCookieDomain: STAGING_AWS_APEX,
         rpId: STAGING_AWS_APEX,
-        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`],
+        trustedOrigins: [`https://*.${STAGING_AWS_APEX}`, ...STAGING_AWS_DEMO_ORIGINS],
         untrustedHosts: STAGING_AWS_DENIED_HOSTS,
       };
     // ADR 0014 §1, owner 25 Nov: `console.` is the console; the retired `app.` only 301s to it

@@ -122,6 +122,28 @@ describe("the plan (dry run)", () => {
     assert.equal(r.endpoints.find((e) => e.name === "createTrinket").key, "trinket.create");
   });
 
+  test("an erasure handler that does more than the standard call stays by hand", () => {
+    const standard = convertService({ root: copy(), id: ID, ts });
+    assert.ok(!standard.notes.some((n) => n.startsWith("erasure.ts stays by hand")));
+    // support's shape: extra deletes after the standard call (the template would drop them)
+    const root = copy();
+    const f = join(svc(root), "erasure.ts");
+    const text = read(f);
+    const extra = text
+      .replace("return handleTenantErasure(", "const result = await handleTenantErasure(")
+      .replace(/msg,\n {2}\);\n\}/, "msg,\n  );\n  await clearDrawers(msg);\n  return result;\n}");
+    assert.notEqual(extra, text);
+    writeFileSync(f, `${extra}\nasync function clearDrawers(_m: unknown) {}\n`);
+    const r = convertService({ root, id: ID, ts });
+    assert.ok(r.notes.includes("erasure.ts stays by hand (not the standard two-export shape)"));
+    // a second top-level declaration beside the standard handler is also kept by hand
+    const root2 = copy();
+    const f2 = join(svc(root2), "erasure.ts");
+    writeFileSync(f2, `${read(f2)}\nconst keep = 1;\nvoid keep;\n`);
+    const r2 = convertService({ root: root2, id: ID, ts });
+    assert.ok(r2.notes.includes("erasure.ts stays by hand (not the standard two-export shape)"));
+  });
+
   test("a dry run writes nothing", () => {
     const root = copy();
     const untouched = snapshot(root);

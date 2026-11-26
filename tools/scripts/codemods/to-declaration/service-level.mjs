@@ -359,10 +359,32 @@ export function deriveServiceLevel(ts, { read, files, id }) {
       ts.forEachChild(n, walk);
     })(esf);
     ok = ok && handleArgs === 4 && word !== null && subName === `${word}-tenant-erasure`;
-    if (ok) {
-      const fn = esf.statements.find(
-        (st) => ts.isFunctionDeclaration(st) && st.name?.text === "onTenantErasure",
+    const fn = esf.statements.find(
+      (st) => ts.isFunctionDeclaration(st) && st.name?.text === "onTenantErasure",
+    );
+    // The generated file is imports, the handler and the subscription, and the handler's whole body is
+    // `return handleTenantErasure(...)`. Anything more (work after the call, a second statement, another
+    // top-level declaration) is erasure work the template would drop, so the file stays by hand.
+    const handlerBody = fn?.body?.statements ?? [];
+    const only =
+      handlerBody.length === 1 && ts.isReturnStatement(handlerBody[0])
+        ? handlerBody[0].expression
+        : undefined;
+    ok =
+      ok &&
+      only !== undefined &&
+      ts.isCallExpression(only) &&
+      ts.isIdentifier(only.expression) &&
+      only.expression.text === "handleTenantErasure" &&
+      esf.statements.every(
+        (st) =>
+          ts.isImportDeclaration(st) ||
+          st === fn ||
+          (ts.isVariableStatement(st) &&
+            st.declarationList.declarations.length === 1 &&
+            st.declarationList.declarations[0].name.getText(esf) === "_tenantErasure"),
       );
+    if (ok) {
       const ranges = (fn && ts.getLeadingCommentRanges(erasureText, fn.getFullStart())) ?? [];
       const c = [...ranges].reverse().find((r) => erasureText.startsWith("/*", r.pos));
       let summary;

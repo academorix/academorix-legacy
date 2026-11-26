@@ -29,6 +29,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "facilities.view",
       "facilities.manage",
       "facilities.book",
+      "planning.view",
       "person_links.view",
       "person_links.request",
       "console.access",
@@ -77,6 +78,9 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "visitors.manage",
       "approvals.view",
       "leave.approve",
+      "workforce.view",
+      "workforce.manage",
+      "workforce.self",
       "expenses.view",
       "expenses.submit",
       "payments.record_desk",
@@ -125,6 +129,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "approvals.view",
       "expenses.submit",
       "payments.record_desk",
+      "workforce.self",
     ],
   },
   finance: {
@@ -164,6 +169,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "reports.view",
       "reports.finance",
       "reports.export",
+      "workforce.self",
     ],
   },
   head_coach: {
@@ -205,6 +211,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       // Gate check-in (M9). Unconditional within the grant, which is scoped to the team's
       // node, so the mobile "Front desk" view shows for head coaches and covers their teams.
       "reception.checkin",
+      "workforce.self",
     ],
   },
   coach: {
@@ -244,6 +251,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "scouting.write",
       "studio.use",
       "safeguarding.concern.raise",
+      "workforce.self",
     ],
   },
   dsl: {
@@ -258,6 +266,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.oversee",
       "audit.reveal_pii",
       "audit.reveal_special",
+      "workforce.self",
     ],
   },
   guardian: {
@@ -320,6 +329,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "community.view",
       "community.participate",
       "safeguarding.concern.raise",
+      "workforce.self",
     ],
   },
   viewer: {

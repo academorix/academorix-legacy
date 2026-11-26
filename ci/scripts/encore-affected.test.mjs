@@ -9,7 +9,7 @@
 //   quiet (platform/quiet)       a service without tests
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -26,6 +26,8 @@ import {
   HOSTED_RUNNER,
   HOSTED_SHARDS,
   MAX_CALL_HOPS,
+  MAX_SERVICE_JOBS,
+  MIN_SERVICE_MS,
   OWN_SERVICE_READERS,
   READS,
   readsRepo,
@@ -33,11 +35,17 @@ import {
   SEPARATE,
   selectEncoreTests,
   SELF_HOSTED_SHARDS,
+  serviceGroupOf,
+  serviceMatrix,
+  serviceOfFactory,
+  servicePlan,
   shardMatrix,
   shardPlan,
   SHARD_TARGET_MS,
+  SMALL_SERVICES,
   SMOKE_TEST,
   subscriptionTopics,
+  testMatrix,
 } from "./encore-affected.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -315,13 +323,27 @@ const cli = (args, env = {}) =>
     encoding: "utf8",
   });
 
-test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", () => {
+test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", (t) => {
   const out = join(dir, "github-output");
   const summary = join(dir, "step-summary");
   const changed = join(dir, "changed.txt");
   writeFileSync(out, "");
   writeFileSync(changed, "services/academy/people/core.ts\n");
   const env = { GITHUB_OUTPUT: out, GITHUB_STEP_SUMMARY: summary, ENCORE_SELF_RUNNER: "" };
+  // Measured minutes (services/scripts/test-weights.json) for the per-service rows below; removed again at the end.
+  const weightsFile = join(dir, "services/scripts/test-weights.json");
+  mkdirSync(dirname(weightsFile), { recursive: true });
+  writeFileSync(
+    weightsFile,
+    json({
+      files: {
+        "money/commerce/cart-unit.test.ts": 90_000,
+        "money/commerce/cart.test.ts": 90_000,
+        "academy/people/athletes.test.ts": 120_000,
+      },
+    }),
+  );
+  t.after(() => rmSync(weightsFile, { force: true }));
   cli(["--changed-from", changed, "--github-output"], env);
   const outputs = readOutputs(out);
   assert.equal(outputs.mode, "affected");
@@ -329,9 +351,39 @@ test("the CLI writes the step outputs backend.yml reads, as heredoc blocks", () 
     outputs.files,
     "academy/people/athletes.test.ts money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
   );
-  assert.equal(outputs.shards, "1");
-  assert.deepEqual(JSON.parse(outputs.matrix), { include: [{ shard: 1, runner: HOSTED_RUNNER }] });
+  // ACA-2356 step 3: one job per service the selection reaches (two here), heaviest first.
+  assert.equal(outputs.shards, "2");
+  assert.deepEqual(JSON.parse(outputs.matrix), {
+    include: [
+      {
+        shard: 1,
+        runner: HOSTED_RUNNER,
+        service: "money/commerce",
+        label: "money/commerce",
+        part: "1/1",
+        files: "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts",
+      },
+      {
+        shard: 2,
+        runner: HOSTED_RUNNER,
+        service: "academy/people",
+        label: "academy/people",
+        part: "1/1",
+        files: "academy/people/athletes.test.ts",
+      },
+    ],
+  });
   assert.match(readFileSync(summary, "utf8"), /3 affected files/);
+  assert.match(readFileSync(summary, "utf8"), /2 job\(s\), one per service/);
+  assert.match(readFileSync(summary, "utf8"), /- money\/commerce: 2 file\(s\)/);
+
+  // With our runner label every per-service job runs on it (none goes to a GitHub-hosted runner).
+  writeFileSync(out, "");
+  cli(["--changed-from", changed, "--github-output"], {
+    ...env,
+    ENCORE_SELF_RUNNER: "academorix-ci",
+  });
+  assert.ok(JSON.parse(readOutputs(out).matrix).include.every((r) => r.runner === "academorix-ci"));
 
   writeFileSync(out, "");
   cli(["--full", "pull request into main", "--github-output"], {
@@ -367,6 +419,107 @@ test("ACA-2112: the full suite is one wave on our 7 runners plus 2 shards on Git
   assert.ok(shardMatrix(FULL_SHARDS, "").include.every((r) => r.runner === "ubuntu-latest"));
   assert.ok(shardMatrix(3, undefined).include.every((r) => r.runner === "ubuntu-latest"));
   assert.deepEqual(shardMatrix(0, "academorix-ci"), { include: [] });
+});
+
+test("ACA-2356: an affected selection runs one job per service, read from the services tree", () => {
+  const serviceOf = serviceOfFactory(join(dir, "services"));
+  // The nearest encore.service.ts names the service; a file outside every service groups by its top folder.
+  assert.equal(serviceGroupOf("money/commerce/cart.test.ts", serviceOf), "money/commerce");
+  assert.equal(serviceGroupOf("lib/errors.test.ts", serviceOf), "lib");
+  // A service added to the tree is picked up with no list to edit.
+  const tree = mkdtempSync(join(tmpdir(), "encore-services-"));
+  mkdirSync(join(tree, "services/platform/fresh"), { recursive: true });
+  assert.equal(
+    serviceGroupOf("platform/fresh/a.test.ts", serviceOfFactory(join(tree, "services"))),
+    "platform",
+  );
+  writeFileSync(join(tree, "services/platform/fresh/encore.service.ts"), service("fresh"));
+  assert.equal(
+    serviceGroupOf("platform/fresh/a.test.ts", serviceOfFactory(join(tree, "services"))),
+    "platform/fresh",
+  );
+
+  const files = [
+    "academy/people/athletes.test.ts",
+    "care/safety/login.test.ts",
+    "lib/errors.test.ts",
+    "money/commerce/cart-unit.test.ts",
+    "money/commerce/cart.test.ts",
+    "platform/audit/trail.test.ts",
+  ];
+  const min = 60_000;
+  assert.equal(MIN_SERVICE_MS, min);
+  const rows = servicePlan(
+    files,
+    {
+      "money/commerce/cart.test.ts": 7 * min,
+      "money/commerce/cart-unit.test.ts": 4 * min,
+      "academy/people/athletes.test.ts": 2 * min,
+      "lib/errors.test.ts": 1 * min,
+      // Two services under a minute each (the code-base scans): one shared row.
+      "care/safety/login.test.ts": 12_000,
+      "platform/audit/trail.test.ts": 6_000,
+    },
+    serviceOf,
+  );
+  // commerce (11 min) is past SHARD_TARGET_MS: three parts by time, but at most one part per file, so two.
+  assert.equal(SHARD_TARGET_MS, 5 * min);
+  assert.deepEqual(
+    rows.map((r) => [r.service, r.part, r.files.join(" ")]),
+    [
+      ["money/commerce", "1/2", "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts"],
+      ["money/commerce", "2/2", "money/commerce/cart-unit.test.ts money/commerce/cart.test.ts"],
+      ["academy/people", "1/1", "academy/people/athletes.test.ts"],
+      ["lib", "1/1", "lib/errors.test.ts"],
+      [SMALL_SERVICES, "1/1", "care/safety/login.test.ts platform/audit/trail.test.ts"],
+    ],
+  );
+  // Every file is in exactly one service's rows.
+  assert.deepEqual([...new Set(rows.flatMap((r) => r.files))].sort(), files);
+  const { include } = serviceMatrix(rows, "academorix-ci");
+  assert.deepEqual(
+    include.map((r) => [r.shard, r.runner, r.label, r.part]),
+    [
+      [1, "academorix-ci", "money/commerce 1/2", "1/2"],
+      [2, "academorix-ci", "money/commerce 2/2", "2/2"],
+      [3, "academorix-ci", "academy/people", "1/1"],
+      [4, "academorix-ci", "lib", "1/1"],
+      [5, "academorix-ci", SMALL_SERVICES, "1/1"],
+    ],
+  );
+  // One small service alone keeps its own name.
+  assert.deepEqual(
+    servicePlan(["lib/errors.test.ts"], {}, serviceOf).map((r) => [r.service, r.part]),
+    [["lib", "1/1"]],
+  );
+});
+
+test("ACA-2356: past MAX_SERVICE_JOBS jobs, or for the full suite, the duration shards run instead", () => {
+  // Never more jobs than the duration planner's own maximum.
+  assert.equal(MAX_SERVICE_JOBS, FULL_SHARDS);
+  const serviceOf = (rel) => rel.split("/").slice(0, 2).join("/");
+  const many = Array.from({ length: MAX_SERVICE_JOBS + 1 }, (_, i) => `area/s${i}/a.test.ts`);
+  // Two minutes each: every service a row of its own.
+  const weights = Object.fromEntries(many.map((f) => [f, 120_000]));
+  const wide = testMatrix({ mode: "affected", files: many }, weights, serviceOf, "academorix-ci");
+  assert.equal(wide.split, "duration");
+  assert.deepEqual(wide.matrix, shardMatrix(wide.shards, "academorix-ci"));
+  const fits = testMatrix(
+    { mode: "affected", files: many.slice(0, MAX_SERVICE_JOBS) },
+    weights,
+    serviceOf,
+    "academorix-ci",
+  );
+  assert.equal(fits.split, "service");
+  assert.equal(fits.shards, MAX_SERVICE_JOBS);
+  assert.equal(fits.matrix.include.length, MAX_SERVICE_JOBS);
+  const full = testMatrix({ mode: "full", files: [] }, {}, serviceOf, "academorix-ci");
+  assert.equal(full.split, "duration");
+  assert.equal(full.shards, FULL_SHARDS);
+  assert.deepEqual(full.matrix, shardMatrix(FULL_SHARDS, "academorix-ci"));
+  const none = testMatrix({ mode: "none", files: [] }, {}, serviceOf, "academorix-ci");
+  assert.equal(none.shards, 0);
+  assert.deepEqual(none.matrix, { include: [] });
 });
 
 test("a pull request into main runs the full suite for anything but notes (H1)", () => {

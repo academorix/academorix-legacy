@@ -12,6 +12,8 @@ import { getOrm } from "./orm";
 import { readStoredTheme } from "./theme-store";
 import { planOf } from "./plans";
 import { releaseHeldInvitesOnLive } from "./release-held-invites";
+import { loadRequirementsInput } from "./requirements-store";
+import { requirementRowsOf } from "./requirements-view";
 import {
   computeSteps,
   goLiveBlocker,
@@ -105,6 +107,11 @@ async function gather(a: ReturnType<typeof tenantCaller>): Promise<{
     ? { state: p.state, payoutsEnabled: p.payoutsEnabled, dueCount: p.currentlyDue.length }
     : null;
   const e = local.entity;
+  // ACA-2165: the requirements gate (the same rows the Requirements page lists). Gathered as the caller;
+  // one that cannot be read leaves the three requirement steps blocked, never assumed done.
+  const requirements = await loadRequirementsInput(a, payFacts)
+    .then((input) => ({ rows: requirementRowsOf(input) }))
+    .catch(() => null);
   return {
     liveAt: t.liveAt ?? null,
     setup: t.sandboxOf == null && t.liveAt == null,
@@ -131,6 +138,7 @@ async function gather(a: ReturnType<typeof tenantCaller>): Promise<{
       domainVerified: local.domain > 0,
       // Only an explicit false (set when an academy is founded) switches the Stripe steps off.
       onlinePayments: t.flags?.onlinePayments !== false,
+      requirements,
     },
   };
 }

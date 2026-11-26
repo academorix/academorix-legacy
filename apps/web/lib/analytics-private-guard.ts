@@ -11,8 +11,10 @@ import type { AnalyticsAdapter, ConsentChoices } from "@academorix/analytics";
  * - no `page_view`, event or identify reaches a destination while the path is private;
  * - a destination that is already loaded is switched off at runtime where it has a switch:
  *   `ga-disable-<id>` for a GA4 measurement id (the only id gtag documents it for), `fbq("consent",
- *   "revoke")` for Meta, and gtag consent denied (`ad_storage`, `ad_user_data`, `ad_personalization`)
+ *   "revoke")` for Meta, `ttq.revokeConsent()` for TikTok, and gtag consent denied (`ad_storage`, `ad_user_data`, `ad_personalization`)
  *   for Google Ads; the opt-out is lifted when the visitor reaches a public page again;
+ * - Snap and LinkedIn have no revoke call: their adapters stop sending at once, and the full page
+ *   load below is what ends the library;
  * - `enforcePrivatePath` forces a full page load when a loaded destination meets a private path:
  *   that is the only way to stop a loaded script from reading `location.href`, and for a destination
  *   without a switch it is the only control.
@@ -175,6 +177,15 @@ export function fbqOptOut() {
     if (typeof window === "undefined") return;
     const fbq = (window as unknown as { fbq?: (...a: unknown[]) => void }).fbq;
     if (off) fbq?.("consent", "revoke");
+  };
+}
+
+/** TikTok Pixel consent switch: revoke stops sending, grant (the adapter's own call) resumes. */
+export function ttqOptOut() {
+  return (off: boolean) => {
+    if (typeof window === "undefined") return;
+    const ttq = (window as unknown as { ttq?: { revokeConsent?: () => void } }).ttq;
+    if (off) ttq?.revokeConsent?.();
   };
 }
 

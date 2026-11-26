@@ -1,9 +1,9 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
-import { careFiles } from "./bucket";
+import { tenantErasureHandled, type TenantErasureRequestedV1 } from "../../platform/tenancy/events";
+import { brandAssets, careFiles } from "./bucket";
 import { onTenantErasure } from "./erasure";
 import { getOrm } from "./orm";
 
@@ -27,15 +27,15 @@ const msg = (tenantId: string, kind: TenantErasureRequestedV1["kind"]) => ({
   occurredAt: new Date().toISOString(),
 });
 
-const seed = (tenantId: string) => {
+const seed = (tenantId: string, purpose = "document") => {
   const uuid = fromPublicId("tenant", tenantId);
   const fileId = fromPublicId("file", newPublicId("file"));
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     await em.execute(
       `INSERT INTO files (id, tenant_id, purpose, name, mime, size_bytes, object_key, status, uploaded_by, created_at)
-       VALUES (?::uuid, ?::uuid, 'document', 'scan.pdf', 'application/pdf', 10, ?, 'clean', ?::uuid, now())
+       VALUES (?::uuid, ?::uuid, ?, 'scan.pdf', 'application/pdf', 10, ?, 'clean', ?::uuid, now())
        ON CONFLICT DO NOTHING`,
-      [fileId, uuid, `${uuid}/${fileId}`, fromPublicId("user", newPublicId("user"))],
+      [fileId, uuid, purpose, `${uuid}/${fileId}`, fromPublicId("user", newPublicId("user"))],
     );
     await em.execute(
       `INSERT INTO scan_queue (object_key, tenant_id, file_id, queued_at)
@@ -49,6 +49,22 @@ const count = async (tenantId: string) =>
   withTenant(orm, { tenantID: tenantId }, async (em) => {
     const [r] = await em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM files`);
     return r!.n;
+  });
+
+const queued = (tenantId: string) =>
+  withGlobal(orm, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM scan_queue WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r!.n;
+  });
+
+/** The seeded file's object key (seed() keys it `<tenant uuid>/<file uuid>`). */
+const rowKey = (tenantId: string) =>
+  withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const [r] = await em.execute<{ object_key: string }[]>(`SELECT object_key FROM files`);
+    return r!.object_key;
   });
 
 beforeAll(async () => {
@@ -79,5 +95,115 @@ describe("files tenant erasure", () => {
     expect(await count(A)).toBe(0);
     expect(await count(B)).toBe(1);
     await careFiles.remove(bKey);
+  });
+
+  /*
+   * C-12 step 1: nothing is swallowed. A bucket failure stops the pass before the rows go and
+   * before the receipt, so the academy stays erasing and the redelivery still has every key.
+   */
+  describe("a bucket failure", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("throws before any row goes and before the receipt; a redelivery finishes", async () => {
+      const T = newPublicId("tenant");
+      await seed(T);
+      const key = await rowKey(T);
+      const orphan = `${fromPublicId("tenant", T)}/orphan-no-row`;
+      await careFiles.upload(key, Buffer.from("x"));
+      await careFiles.upload(orphan, Buffer.from("x"));
+      const real = careFiles.remove.bind(careFiles);
+      const remove = vi.spyOn(careFiles, "remove").mockImplementation(async (k: string) => {
+        if (k === key) throw new Error("bucket unavailable sentinel-bucket-0a1b2c-never-printed");
+        return real(k);
+      });
+      const publish = vi.spyOn(tenantErasureHandled, "publish");
+      const err = await onTenantErasure(msg(T, "due")).then(
+        () => null,
+        (e: unknown) => e as Error,
+      );
+      expect(err).toBeInstanceOf(Error);
+      // The error names counts and the error class only: no key, no message of the bucket.
+      expect(err!.message).not.toContain("sentinel-");
+      expect(err!.message).not.toContain(key);
+      expect(publish).not.toHaveBeenCalled();
+      expect(await count(T)).toBe(1);
+      expect(await queued(T)).toBe(1);
+      // The bucket recovers: the redelivery completes and reports once.
+      remove.mockRestore();
+      await onTenantErasure(msg(T, "due"));
+      expect(await count(T)).toBe(0);
+      expect(await queued(T)).toBe(0);
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(await careFiles.exists(key)).toBe(false);
+      expect(await careFiles.exists(orphan)).toBe(false);
+    });
+
+    it("an object already gone is done; only a real error stops the pass", async () => {
+      const T = newPublicId("tenant");
+      await seed(T);
+      const real = careFiles.remove.bind(careFiles);
+      vi.spyOn(careFiles, "remove").mockImplementation(async (k: string) => {
+        await real(k).catch(() => undefined);
+        throw Object.assign(new Error("no such object"), { name: "ObjectNotFound" });
+      });
+      await onTenantErasure(msg(T, "due"));
+      expect(await count(T)).toBe(0);
+    });
+
+    it("a failed listing throws too (the final check cannot pass unproven)", async () => {
+      const T = newPublicId("tenant");
+      await seed(T);
+      const publish = vi.spyOn(tenantErasureHandled, "publish");
+      vi.spyOn(careFiles, "list").mockImplementation(() => {
+        throw new Error("listing unavailable");
+      });
+      await expect(onTenantErasure(msg(T, "due"))).rejects.toBeInstanceOf(Error);
+      expect(publish).not.toHaveBeenCalled();
+      expect(await count(T)).toBe(1);
+      vi.restoreAllMocks();
+      await onTenantErasure(msg(T, "due"));
+      expect(await count(T)).toBe(0);
+    });
+  });
+
+  it("removes an object that has no row, and never touches another academy's keys", async () => {
+    const T = newPublicId("tenant");
+    const tUuid = fromPublicId("tenant", T);
+    // Another academy whose uuid shares every character but the last, and a key that starts with
+    // this academy's uuid but is not under `<uuid>/`.
+    const lastChar = tUuid.endsWith("0") ? "1" : "0";
+    const other = toPublicId("tenant", `${tUuid.slice(0, -1)}${lastChar}`);
+    await seed(T);
+    await seed(other);
+    const mine = [`${tUuid}/orphan-a`, `${tUuid}/video-jobs/j/result.json`, `${tUuid}/x/y/z`];
+    const theirs = [
+      `${fromPublicId("tenant", other)}/orphan-a`,
+      `${fromPublicId("tenant", other)}/${await rowKey(other).then((k) => k.split("/")[1])}`,
+      `${tUuid}2/orphan-a`,
+      `${tUuid}-orphan`,
+    ];
+    for (const k of [...mine, ...theirs]) await careFiles.upload(k, Buffer.from("x"));
+    await brandAssets.upload(`${tUuid}/logo-orphan`, Buffer.from("x"));
+    await onTenantErasure(msg(T, "due"));
+    for (const k of mine) expect([k, await careFiles.exists(k)]).toEqual([k, false]);
+    expect(await brandAssets.exists(`${tUuid}/logo-orphan`)).toBe(false);
+    for (const k of theirs) expect([k, await careFiles.exists(k)]).toEqual([k, true]);
+    expect(await count(other)).toBe(1);
+    for (const k of theirs) await careFiles.remove(k);
+  });
+
+  it("tries the public brand bucket for logo rows only, by row key", async () => {
+    const T = newPublicId("tenant");
+    await seed(T);
+    await seed(T, "brand_logo");
+    const remove = vi.spyOn(brandAssets, "remove");
+    await onTenantErasure(msg(T, "due"));
+    const keys = remove.mock.calls.map((c) => c[0]);
+    // Only the logo's key and its variants (2 + 1), never the document's.
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys.map((k) => k.split("/v/")[0])).size).toBe(1);
+    vi.restoreAllMocks();
   });
 });

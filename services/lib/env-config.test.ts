@@ -150,12 +150,16 @@ describe("configFor", () => {
   });
 });
 
-describe("sign-up gate (owner decision 23 Nov, ACA-2170)", () => {
-  it("public sign-up is open in every environment, production and staging included", () => {
-    for (const name of ["local", "test", "staging", "production"] as const)
+describe("sign-up gate (owner decision 23 Nov, ACA-2170, replaced by ACA-2135's version)", () => {
+  it("the sandboxes force sign-up open; staging and production follow the Ops setting", () => {
+    // ACA-2135: `signupOpen` is the sandbox override only. Outside it the Ops-global setting
+    // `signup.inviteOnly` (OFF by default, so sign-up is open) decides (identity/signup-policy.ts).
+    for (const name of ["local", "test"] as const)
       expect(configFor(name, API).signupOpen, name).toBe(true);
-    expect(configFor("staging", API, "staging-aws").signupOpen).toBe(true);
-    expect(configFor("production", API, "prod-aws").signupOpen).toBe(true);
+    for (const name of ["staging", "production"] as const)
+      expect(configFor(name, API).signupOpen, name).toBe(false);
+    expect(configFor("staging", API, "staging-aws").signupOpen).toBe(false);
+    expect(configFor("production", API, "prod-aws").signupOpen).toBe(false);
   });
 });
 

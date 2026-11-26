@@ -35,9 +35,9 @@ describe("noticeTone", () => {
 });
 
 describe("noticeBoxClass", () => {
-  it("is the callout box by default: md radius, hairline, p-4", () => {
+  it("is the callout box by default: the family corner (xl), hairline, p-4", () => {
     expect(noticeBoxClass({ tone: "warning" })).toBe(
-      "rounded-md border border-warning p-4 bg-warning-soft",
+      "rounded-xl border border-warning p-4 bg-warning-soft",
     );
   });
 
@@ -54,7 +54,7 @@ describe("noticeBoxClass", () => {
 
   it("info is the quiet secondary surface with the border colour", () => {
     expect(noticeBoxClass({ tone: "info" })).toBe(
-      "rounded-md border border-border p-4 bg-surface-secondary",
+      "rounded-xl border border-border p-4 bg-surface-secondary",
     );
   });
 });

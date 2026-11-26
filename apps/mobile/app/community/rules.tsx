@@ -67,7 +67,6 @@ export default function RulesSheet() {
                 tone="warning"
                 icon={Clock}
                 compact
-                radius="lg"
                 bordered={false}
                 role="none"
                 testID="community.rules.minor"

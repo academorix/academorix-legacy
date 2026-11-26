@@ -19,6 +19,7 @@ describe("fakeStripeBilling", () => {
         name: "Test Academy",
         priceBook: "high",
         billingCountry: "AE",
+        idempotencyKey: "billing-customer:t1",
       }),
     ).rejects.toThrow("billing provider: resource_missing");
     expect(
@@ -27,12 +28,19 @@ describe("fakeStripeBilling", () => {
         name: "Test Academy",
         priceBook: "high",
         billingCountry: "AE",
+        idempotencyKey: "billing-customer:t1",
       }),
     ).toMatch(/^cus_fake_/);
     billing.assertSent({ method: "createCustomer", params: { tenantId: "t1" } });
     billing.assertSentCount(1);
     expect(billing.calls("createCustomer")).toEqual([
-      { tenantId: "t1", name: "Test Academy", priceBook: "high", billingCountry: "AE" },
+      {
+        tenantId: "t1",
+        name: "Test Academy",
+        priceBook: "high",
+        billingCountry: "AE",
+        idempotencyKey: "billing-customer:t1",
+      },
     ]);
   });
 });

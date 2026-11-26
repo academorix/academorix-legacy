@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -17,25 +17,25 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.medical;
 
 /** `POST /medical/injuries/:injuryId/entries` (medical.addInjuryEntry); the idempotency key is added here. Refreshes: medical, athletes, athlete, admin, studio, audit, safety. */
-export const useAddInjuryEntryMutation = () =>
-  useEndpointMutation(E.addInjuryEntry, (api, input: In<"addInjuryEntry">) => api.addInjuryEntry(input));
+export const useAddInjuryEntryMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addInjuryEntry, (api, input: In<"addInjuryEntry">) => api.addInjuryEntry(input), options);
 
 /** `GET /medical/roster` (medical.medicalRoster). Idle while `enabled` is false. */
 export const useMedicalRoster = (params?: In<"medicalRoster">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"medicalRoster">>, Out<"medicalRoster">>(E.medicalRoster, params ?? {}, (api, p) => api.medicalRoster(p), { enabled, keepPrevious: true });
 
 /** `POST /medical/clearances` (medical.recordClearance); the idempotency key is added here. Refreshes: medical, athletes, athlete, admin, studio, audit, safety. */
-export const useRecordClearanceMutation = () =>
-  useEndpointMutation(E.recordClearance, (api, input: In<"recordClearance">) => api.recordClearance(input));
+export const useRecordClearanceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.recordClearance, (api, input: In<"recordClearance">) => api.recordClearance(input), options);
 
 /** `POST /medical/injuries` (medical.recordInjury); the idempotency key is added here. Refreshes: medical, athletes, athlete, admin, studio, audit, safety. */
-export const useRecordInjuryMutation = () =>
-  useEndpointMutation(E.recordInjury, (api, input: In<"recordInjury">) => api.recordInjury(input));
+export const useRecordInjuryMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.recordInjury, (api, input: In<"recordInjury">) => api.recordInjury(input), options);
 
 /** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus). Pass null (or undefined) until ready. */
 export const useTeamMedicalStatus = (teamId: In<"teamMedicalStatus"> | null | undefined) =>
   useEndpointQuery(E.teamMedicalStatus, { teamId }, (api) => api.teamMedicalStatus(teamId as In<"teamMedicalStatus">), { enabled: teamId != null });
 
 /** `PUT /medical/profiles/:athleteId` (medical.updateMedicalProfile); the idempotency key is added here. Refreshes: medical, athletes, athlete, admin, studio, audit, safety. */
-export const useUpdateMedicalProfileMutation = () =>
-  useEndpointMutation(E.updateMedicalProfile, (api, input: In<"updateMedicalProfile">) => api.updateMedicalProfile(input));
+export const useUpdateMedicalProfileMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateMedicalProfile, (api, input: In<"updateMedicalProfile">) => api.updateMedicalProfile(input), options);

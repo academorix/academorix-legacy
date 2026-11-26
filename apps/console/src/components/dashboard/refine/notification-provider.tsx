@@ -1,10 +1,12 @@
+import { notify } from "@academorix/ui/web";
 import { toast } from "@heroui/react";
 import type { NotificationProvider } from "@refinedev/core";
 
 /*
- * Refine notifications → HeroUI Toast (the app's one Toast.Provider lives in
- * app/providers.tsx). Refine's keys map onto toast ids so `close(key)` works and a
- * "progress" toast (undoable mutations) can be replaced by its outcome.
+ * Refine notifications → the shared `notify` (the app's one toast region, `NotifyRegion`, lives in
+ * app/providers.tsx): the success and danger durations of ui.md "Feedback" (danger stays until
+ * closed). Refine's keys map onto toast ids so `close(key)` works and a "progress" toast (undoable
+ * mutations, Refine's own countdown) can be replaced by its outcome.
  */
 
 const ids = new Map<string, string>();
@@ -15,9 +17,9 @@ export const notificationProvider: NotificationProvider = {
     if (prior) toast.close(prior);
     const id =
       type === "success"
-        ? toast.success(message, { description })
+        ? notify.success(message, { description })
         : type === "error"
-          ? toast.danger(message, { description })
+          ? notify.danger(message, { description })
           : toast(message, {
               description,
               isLoading: true,

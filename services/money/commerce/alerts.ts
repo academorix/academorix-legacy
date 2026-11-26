@@ -23,7 +23,9 @@ export type FinanceAlertKind =
   /** Billing day 1: a cancelled part-paid PAYG invoice on a ZATCA issuer whose balance stays open. */
   | "payg_balance_open"
   /** Review M2: a walk-in visitor's cancelled PAYG session is refunded the way they paid (held). */
-  | "walk_in_refund_due";
+  | "walk_in_refund_due"
+  /** F-09 (ACA-2212): a card payment in another currency than its invoice's, left unapplied. */
+  | "currency_mismatch";
 
 export interface FinanceAlertInput {
   kind: FinanceAlertKind;

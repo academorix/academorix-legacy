@@ -1,6 +1,6 @@
 import { isNotAvailable } from "@academorix/api";
 import { ApiProvider, ConfigEnvironment, RealtimeProvider } from "@academorix/api/react";
-import { Toast } from "@heroui/react";
+import { NotifyRegion } from "@academorix/ui/web";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
@@ -74,7 +74,8 @@ export function Providers({ children }: { children: ReactNode }) {
               <PreferencesProvider>
                 <RealtimeProvider realtime={backend?.realtime ?? null}>{children}</RealtimeProvider>
               </PreferencesProvider>
-              <Toast.Provider placement="bottom" />
+              {/* The one toast region: bottom centre, 460 px, three at most (ui.md "Feedback"). */}
+              <NotifyRegion />
             </ConfigEnvironment>
           </ApiProvider>
         </QueryClientProvider>

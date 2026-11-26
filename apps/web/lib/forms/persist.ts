@@ -36,11 +36,12 @@ export type BackendLeadKind = "demo" | "dpa" | "beta";
 
 /**
  * Forms the backend has no lead kind for: the contact message (free text, often not a sales
- * lead) and the newsletter sign-up (a marketing opt-in, whose list is the owner's to choose). They
- * are emailed to the team inbox only; when that email fails, the visitor is told so and nothing is
+ * lead), the newsletter sign-up (a marketing opt-in, whose list is the owner's to choose) and the
+ * Oversight briefing request (an official's request, answered by a person: nothing of it goes to the
+ * CRM). They are emailed to the team inbox only; when that email fails, the visitor is told so and nothing is
  * kept anywhere else.
  */
-export const EMAIL_ONLY_FORMS: readonly FormKind[] = ["contact", "newsletter"];
+export const EMAIL_ONLY_FORMS: readonly FormKind[] = ["contact", "newsletter", "oversight"];
 
 const label = (xs: readonly { id: string; label: string }[], id: unknown) =>
   xs.find((x) => x.id === id)?.label ?? String(id ?? "");

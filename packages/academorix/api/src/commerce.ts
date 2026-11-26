@@ -451,6 +451,26 @@ export interface ConnectStatus {
   payoutBank?: { last4: string; bankName: string | null } | null;
   /** The payout schedule, read only (changed on Stripe). Null as for `payoutBank`. */
   payoutSchedule?: PayoutSchedule | null;
+  /** One payout bank per currency (last 4 and bank name), read as `payoutBank`; empty otherwise. */
+  payoutBanks: readonly PayoutBank[];
+  /**
+   * Why `payoutBank` is what it is (CN-17), so a failed read never reads as "no bank":
+   * `read` Stripe answered (a null bank then really means none is attached), `failed` Stripe
+   * could not be read, `withheld` the caller may not see it (no second factor, or a support
+   * session), `not_read` this response does not read it (or the academy is not connected).
+   */
+  payoutRead: PayoutRead;
+}
+
+/** Why a status carries the payout bank it does (CN-17). */
+export type PayoutRead = "read" | "failed" | "withheld" | "not_read";
+
+/** One payout bank of the connected account, per currency. */
+export interface PayoutBank {
+  /** ISO 4217, lower case as Stripe sends it. */
+  currency: string;
+  last4: string;
+  bankName: string | null;
 }
 
 /** The connected account's payout schedule from Stripe. */
@@ -509,7 +529,9 @@ export type FinanceAlertKind =
   /** A cancelled part-paid pay-as-you-go invoice on a ZATCA issuer: credit its balance with a refund. */
   | "payg_balance_open"
   /** A walk-in visitor's cancelled pay-as-you-go session: approve the held refund and pay them back. */
-  | "walk_in_refund_due";
+  | "walk_in_refund_due"
+  /** A card payment in another currency than its invoice's: not applied; refund or book it by hand. */
+  | "currency_mismatch";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {
@@ -554,6 +576,17 @@ export interface ConnectPayout {
   createdAt: Iso;
   /** Why a failed payout failed; null when it did not fail. Absent on older servers. */
   failureCode?: PayoutFailureCode | null;
+  /**
+   * The payout bank for this payout's own currency (last 4, bank name; CN-17), read with the list
+   * for this response only. Null when Stripe holds no bank in that currency or the bank read
+   * failed (`status.payoutRead` tells which).
+   */
+  bank: { last4: string; bankName: string | null } | null;
+  /**
+   * The bank's own reference for the payout (Stripe's trace id), only where the bank returned
+   * one; null while pending or where the bank gives none. Absent on older servers.
+   */
+  bankReference?: string | null;
 }
 
 /** This month's (UTC) statement for one currency, from the ledger; minor units. */

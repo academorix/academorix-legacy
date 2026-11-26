@@ -20,7 +20,8 @@ import { AGENT_TOOL_NAMES } from "./tools/names";
  *   1. the page's own tools: the domain tools of the record or section on screen
  *      (`PAGE_TOOLS_BY_KIND`, `PAGE_TOOLS_BY_SECTION`), then the UI actions the screen registered,
  *      at most `PAGE_TOOL_BUDGET` of them together, so a screen that registers every action
- *      cannot crowd out the core set;
+ *      cannot crowd out the core set. Every write tool belongs to at least one page of its role
+ *      (ACA-2159): a write is never in the core set, so a write no page names is never offered;
  *   2. the core set (`CORE_TOOLS`): the always-on tools, navigate and guides plus the first read
  *      each audience has;
  *   3. whatever room is left, in the catalogue order.
@@ -66,33 +67,34 @@ export const CORE_TOOLS: readonly string[] = [
 
 /** The domain tools that belong to the record on screen (`context.kind`). */
 export const PAGE_TOOLS_BY_KIND: Readonly<Record<string, readonly string[]>> = {
-  athlete: ["athlete_summary", "child_progress"],
+  athlete: ["athlete_summary", "child_progress", "send_guardian_note"],
   event: ["session_details", "missed_sessions"],
   register: ["session_details", "missed_sessions"],
   team: ["team_goals", "missed_sessions"],
-  invoice: ["billing_overview", "overdue_invoices"],
+  invoice: ["billing_overview", "overdue_invoices", "send_payment_reminder"],
   board: ["my_boards"],
   fixture: ["video_match_stats", "video_match_events"],
 };
 
 /** The domain tools of the section on screen: the first path segment of `context.route`. */
 export const PAGE_TOOLS_BY_SECTION: Readonly<Record<string, readonly string[]>> = {
-  schedule: ["my_schedule", "session_details"],
-  calendar: ["my_schedule", "session_details"],
-  sessions: ["my_schedule", "session_details"],
-  attendance: ["missed_sessions", "session_details"],
-  people: ["athlete_summary", "children"],
-  athletes: ["athlete_summary", "child_progress"],
+  schedule: ["my_schedule", "session_details", "book_session", "cancel_booking"],
+  calendar: ["my_schedule", "session_details", "book_session", "cancel_booking"],
+  sessions: ["my_schedule", "session_details", "book_session", "cancel_booking"],
+  attendance: ["missed_sessions", "session_details", "send_guardian_note"],
+  people: ["athlete_summary", "children", "send_guardian_note"],
+  athletes: ["athlete_summary", "child_progress", "send_guardian_note"],
   teams: ["my_teams", "team_goals"],
-  finance: ["overdue_invoices", "unusual_invoices", "billing_overview"],
-  billing: ["billing_overview", "booking_quote"],
+  finance: ["overdue_invoices", "unusual_invoices", "send_payment_reminder", "billing_overview"],
+  billing: ["billing_overview", "booking_quote", "book_session", "cancel_booking"],
   studio: ["my_boards", "draft_session_plan"],
-  development: ["team_goals", "my_goals"],
+  development: ["team_goals", "my_goals", "goal_checkin"],
   goals: ["my_goals", "goal_checkin"],
   competition: ["video_match_stats", "video_match_events"],
   fixtures: ["video_match_stats", "video_match_events"],
   reports: ["academy_trends", "draft_report_writeup"],
-  family: ["family_week", "my_tasks"],
+  family: ["family_week", "my_tasks", "book_session", "cancel_booking"],
+  communication: ["send_guardian_note"],
 };
 
 /** The UI actions a screen keeps first when it registered more than it has room for. */

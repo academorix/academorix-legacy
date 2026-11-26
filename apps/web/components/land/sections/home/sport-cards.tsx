@@ -6,13 +6,14 @@ import { MotionRuntime } from "../../kit/motion";
 import { PlayerCard, playerCardView } from "../../kit/player-card";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
-import { PauseControl, SportStage } from "./sport-cards-client";
+import { PauseControl, ShelfProgress, SportStage } from "./sport-cards-client";
 
 /**
  * `homeSportCards` — "Every sport, one card" (board LandHomeV3P2; PAGE-TYPES 13, 14, 18): the ONLY
  * card section of the home. A shelf of ten sport cards that scrolls sideways (the kit's Rail, with its
  * fade mask and its one nudge) and one large interactive card beside it. The cards are the one player
- * card; the client stage moves the shelf on one card every 3.5 s while the large card changes to that
+ * card; the client stage moves the shelf on one card every 5.5 s (a progress line under the shelf card
+ * fills over the hold, WEB-T29) while the large card changes to that
  * sport with the tier-up wipe, looping while it is on screen (ACA-2384). In light the section sits on the page's ground
  * without a panel (the cards carry their own colour); in dark it is the lifted surface panel
  * (`data-ld-stage="picture"`, styles/land/home.css).
@@ -66,6 +67,7 @@ export function HomeSportCards({ section }: SectionProps<HomeSportCardsSection>)
                   <span>{section.cards[i]?.venue}</span>
                   <b dir="ltr">{section.cards[i]?.time}</b>
                 </figcaption>
+                <ShelfProgress at={i} />
               </figure>
             ))}
           </Rail>

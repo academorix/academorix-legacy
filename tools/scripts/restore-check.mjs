@@ -4,7 +4,7 @@
 //   RESTORE_CHECK_URL=<staging branch URL> node tools/scripts/restore-check.mjs snapshot > snap.json
 //   RESTORE_CHECK_URL=<restored branch URL> node tools/scripts/restore-check.mjs verify snap.json
 //
-// Per Encore database (names parsed from services/**/db.ts, or RESTORE_CHECK_DBS=a,b,c): runs ANALYZE, then
+// Per Encore database (names found by content under services/, or RESTORE_CHECK_DBS=a,b,c): runs ANALYZE, then
 // records every table's row estimate (pg_class.reltuples) and the latest applied migration. reltuples is read
 // from the catalog, so the check sees counts through FORCE RLS without reading a single row: no PII leaves
 // the database and the snapshot file holds only table names and numbers.
@@ -12,9 +12,9 @@
 // Needs `psql` on PATH. Exit 1 when verify finds a missing database/table, a migration mismatch or a count
 // mismatch (exact under SAMPLE_EXACT rows, within 1% above, where ANALYZE samples).
 import { execFileSync } from "node:child_process";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { databaseNames } from "./lib/encore-databases.mjs";
 
 // ANALYZE reads every row of a table up to 300 x default_statistics_target (100) rows.
 export const SAMPLE_EXACT = 30_000;
@@ -27,21 +27,9 @@ SELECT json_build_object(
                AND n.nspname NOT LIKE 'pg_toast%'),
   'migration', (SELECT max(version) FROM schema_migrations))`;
 
-/** Encore database names declared in services/**\/db.ts. */
+/** Encore database names declared under services/, found by content (lib/encore-databases.mjs); fewer than the pinned floor throws. */
 export function encoreDatabases(root) {
-  const names = new Set();
-  const walk = (dir) => {
-    for (const e of readdirSync(dir)) {
-      if (e === "node_modules" || e.startsWith(".")) continue;
-      const p = join(dir, e);
-      if (statSync(p).isDirectory()) walk(p);
-      else if (e === "db.ts")
-        for (const m of readFileSync(p, "utf8").matchAll(/new SQLDatabase\("([\w-]+)"/g))
-          names.add(m[1]);
-    }
-  };
-  walk(join(root, "services"));
-  return [...names].sort();
+  return databaseNames(root);
 }
 
 /** libpq env vars for one database on the branch the URL points at. */

@@ -8,7 +8,7 @@
  *
  * Three ways in:
  *   - `getCatalogue()` and the small readers below, for a component that needs a number
- *     (the founding offer's price, places left, the trial length).
+ *     (the founding offer's terms, places left, the trial length).
  *   - `applyCatalogue(doc, catalogue)`, for the page documents: the content loader
  *     (`lib/marketing/content/index.ts`) runs every loaded document through it, so every plan card,
  *     the plan comparison, the estimator, the home pricing teaser and the currency list draw the

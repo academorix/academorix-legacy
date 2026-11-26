@@ -146,29 +146,30 @@ export function structureProblems(raw: unknown): string[] {
   sameKeys("trial", b.trial, Object.keys(CODE_CATALOGUE_BOOK.trial), out);
   if (isObj(b.foundingOffers))
     for (const [k, o] of Object.entries(b.foundingOffers)) {
+      // ACA-2135: the terms are Ops-global settings; a version names the offer and its months and
+      // places (a version from before then may still carry its old price list: it parses).
       if (
         !isObj(o) ||
-        !Array.isArray(o.prices) ||
+        typeof o.plan !== "string" ||
         typeof o.maxGrants !== "number" ||
         typeof o.lockMonths !== "number"
       )
-        out.push(
-          `foundingOffers.${k} needs plan, prices, lockMonths, maxGrants and grantableUntil`,
-        );
+        out.push(`foundingOffers.${k} needs plan, lockMonths and maxGrants`);
     }
   else out.push("foundingOffers is missing");
   return out;
 }
 
 /**
- * Whether billing (tenancy) reads plan prices, the founding offer and the trial from the stored
- * catalogue: TRUE since ACA-1543 (move 1). Tenancy takes them from `billingCatalogueFrom`
- * (@academorix/domain), made of the approved versions this service hands over
- * (`billing-catalogue.ts`), with the code's price books, `FOUNDING_OFFERS` and trial as the seed and
- * the fallback. With it true, `chargedFromCodeProblems` no longer pins a version's plan prices,
- * founding terms and trial length to the code, because billing charges what the version says (the
- * rest of the trial is still enforced from the code). It stays a parameter so the guard (and its
- * tests) can still be run in the old mode.
+ * Whether billing (tenancy) reads plan prices and the trial from the stored catalogue: TRUE since
+ * ACA-1543 (move 1). Tenancy takes them from `billingCatalogueFrom` (@academorix/domain), made of
+ * the approved versions this service hands over (`billing-catalogue.ts`), with the code's price
+ * books and trial as the seed and the fallback. The founding offer is charged from its Ops-global
+ * settings (ACA-2135), never from a version: a version only names it, and the public catalogue shows
+ * the live terms over it. With it true, `chargedFromCodeProblems` no longer pins a version's plan
+ * prices and trial length to the code, because billing charges what the version says (the rest of
+ * the trial is still enforced from the code). It stays a parameter so the guard (and its tests) can
+ * still be run in the old mode.
  */
 export const BILLING_READS_RESOLVER = true;
 
@@ -208,7 +209,7 @@ export function chargedFromCodeProblems(
     }
   if (!sameJson(book.foundingOffers, CODE_CATALOGUE_BOOK.foundingOffers))
     out.push(
-      "charged: the founding offers are enforced from the code (price, lock, cap, deadline) and cannot differ from it yet",
+      "charged: the founding offer is enforced from its Ops settings (free months, price, places, notice) and a version cannot differ from their defaults yet",
     );
   if (!sameJson(book.trial, CODE_CATALOGUE_BOOK.trial))
     out.push("charged: the trial is enforced from the code and cannot differ from it yet");

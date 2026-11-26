@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,17 +16,17 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.customAttributes;
 
 /** `PUT /structure/custom-attributes/:id/archive` (structure.archiveCustomAttribute); the idempotency key is added here. Refreshes: custom-attributes, admin, audit. */
-export const useArchiveCustomAttributeMutation = () =>
-  useEndpointMutation(E.archiveCustomAttribute, (api, input: In<"archiveCustomAttribute">) => api.archiveCustomAttribute(input));
+export const useArchiveCustomAttributeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.archiveCustomAttribute, (api, input: In<"archiveCustomAttribute">) => api.archiveCustomAttribute(input), options);
 
 /** `POST /structure/custom-attributes` (structure.createCustomAttribute); the idempotency key is added here. Refreshes: custom-attributes, admin, audit. */
-export const useCreateCustomAttributeMutation = () =>
-  useEndpointMutation(E.createCustomAttribute, (api, input: In<"createCustomAttribute">) => api.createCustomAttribute(input));
+export const useCreateCustomAttributeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createCustomAttribute, (api, input: In<"createCustomAttribute">) => api.createCustomAttribute(input), options);
 
 /** `GET /structure/custom-attributes` (structure.listCustomAttributes). */
 export const useCustomAttributes = (params?: In<"customAttributes">) =>
   useEndpointQuery<NonNullable<In<"customAttributes">>, Out<"customAttributes">>(E.customAttributes, params ?? {}, (api, p) => api.customAttributes(p));
 
 /** `PATCH /structure/custom-attributes/:id` (structure.updateCustomAttribute); the idempotency key is added here. Refreshes: custom-attributes, admin, audit. */
-export const useUpdateCustomAttributeMutation = () =>
-  useEndpointMutation(E.updateCustomAttribute, (api, input: In<"updateCustomAttribute">) => api.updateCustomAttribute(input));
+export const useUpdateCustomAttributeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateCustomAttribute, (api, input: In<"updateCustomAttribute">) => api.updateCustomAttribute(input), options);

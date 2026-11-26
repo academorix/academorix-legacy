@@ -43,7 +43,10 @@ import {
   TOP_KEYS,
   WRAPPER_LOCALS,
   WRITE_METHODS,
+  WORKFLOW_ENGINE,
 } from "./registry.mjs";
+import { payloadVersion, topicVersionProblems } from "./topic-versions.mjs";
+import { workflowFolderProblems, workflowProblems } from "./workflows.mjs";
 
 export const CHECK = "gen-service";
 const IDENT = /^[A-Za-z_$][\w$]*$/;
@@ -771,6 +774,12 @@ export function validateDeclaration(d, ctx) {
       }
     }
   }
+  // G22: the event versions of the generated topics (docs/standards/event-versioning.md, from the declaration)
+  if (isObj(d.generated) && Array.isArray(d.generated.topics))
+    for (const x of topicVersionProblems(d.generated.topics)) no("G22", x.path, x.message);
+  // G23: `workflows: true` writes the engine's triggers; nothing else in the declaration may take their names
+  for (const x of workflowProblems(d)) no(x.rule, x.path, x.message);
+
   function checkTypeImports(path, list) {
     if (!Array.isArray(list)) return no("shape", path, "typeImports must be a list");
     list.forEach((t, i) => {
@@ -1474,6 +1483,69 @@ export function validateFolder(d, ctx) {
       );
   });
 
+  // G22: the payload of a versioned generated topic carries that literal `version: N` in the file it is
+  // imported from (the same rule event-versions.mjs applies to a hand-written events.ts)
+  (d.generated?.topics ?? []).forEach((t, i) => {
+    if (!isObj(t) || t.internalJob === true || !Number.isInteger(t.version) || !isStr(t.payload))
+      return;
+    const p = `generated.topics.${i}`;
+    const from = (Array.isArray(t.typeImports) ? t.typeImports : []).find(
+      (x) => isObj(x) && Array.isArray(x.names) && x.names.includes(t.payload),
+    )?.from;
+    if (!isStr(from))
+      return no(
+        "G22",
+        `${p}.payload`,
+        `topic ${t.name}: its payload ${t.payload} is not in typeImports, so its version cannot be read`,
+      );
+    if (!from.startsWith("."))
+      return no(
+        "G22",
+        `${p}.typeImports`,
+        `topic ${t.name}: its payload ${t.payload} comes from ${from}; declare it in a file of the service, where its \`version: ${t.version}\` can be read`,
+      );
+    const f = resolve(from);
+    const v = f ? payloadVersion(ts, ctx.read(f), t.payload, f) : undefined;
+    if (v === undefined)
+      no("G22", `${p}.payload`, `topic ${t.name}: ${from} does not declare ${t.payload}`);
+    else if (v === null)
+      no(
+        "G22",
+        `${p}.payload`,
+        `topic ${t.name}: ${t.payload} (${f}) has no literal \`version: ${t.version}\``,
+        `add \`version: ${t.version};\` to ${t.payload}`,
+      );
+    else if (v !== t.version)
+      no(
+        "G22",
+        `${p}.version`,
+        `topic ${t.name}: version is ${t.version} but ${t.payload} (${f}) carries \`version: ${v}\``,
+      );
+  });
+
+  // G23: `workflows: true` runs the service's own engine (`workflows()` in ./workflows), and its triggers are
+  // written by the generator only
+  if (d.workflows === true || isObj(d.workflows)) {
+    needExport("workflows", WORKFLOW_ENGINE, "workflows: true engine");
+    const triggers = posix.join(serviceDir, FILES.workflows);
+    const files = ctx
+      .list()
+      .filter(
+        (f) =>
+          f.endsWith(".ts") &&
+          !f.endsWith(".test.ts") &&
+          !f.endsWith(".d.ts") &&
+          !f.endsWith(`/${DECLARATION_FILE_NAME}`),
+      )
+      .map((f) => {
+        const text = ctx.read(f) ?? "";
+        return { path: f, text, generated: ctx.generatedHeader(text) };
+      })
+      // a generated file that is not the triggers' (api.ts, a topics file) is rewritten from the declaration
+      .filter((f) => f.path === triggers || !f.generated);
+    for (const x of workflowFolderProblems(d, files, triggers)) no("G23", x.path, x.message);
+  }
+
   // ---- request types: a named interface is read, an op's {req.x} is checked ------------------------
   const sourceCache = new Map();
   const sourceOf = (f) => {
@@ -1631,6 +1703,9 @@ export function validateFolder(d, ctx) {
   for (const f of ctx.list()) {
     if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f.endsWith(".d.ts")) continue;
     if (f === apiTs || f.endsWith(`/${DECLARATION_FILE_NAME}`)) continue;
+    // the workflow sweeper is written by `workflows: true` (a stale one is an orphan, found by --check)
+    if (f === posix.join(serviceDir, FILES.workflows) && ctx.generatedHeader(ctx.read(f) ?? ""))
+      continue;
     const base = f.slice(serviceDir.length + 1).replace(/\.ts$/, "");
     for (const x of apiExports(ts, ctx.read(f), f)) {
       if (generated.has(x.name)) {

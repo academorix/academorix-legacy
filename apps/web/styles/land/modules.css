@@ -1819,3 +1819,37 @@
     max-inline-size: 960px;
   }
 }
+
+/* Whole panels in a tray (ACA-2274, ACA-2275, ACA-2276, ACA-2288, ACA-2292, ACA-2325, ACA-2337): these
+   screens were re-grabbed as the whole panel, so nothing of the board runs on past the tray. The
+   tray fade (styles/land/enter.css, ".mod-tray [data-ld-frame] > .axl::after") is for a window the
+   board cuts; on a whole panel it washes out the last column, badge or button the reviews asked to
+   see (a "Matched" chip, "Mark as collected", "Remind 3 families"). Unlayered, like the fade. */
+.mod-tray
+  [data-ld-frame]:is(
+    [data-shot="modules/schedule-spaces-1"],
+    [data-shot="modules/schedule-spaces-2"],
+    [data-shot="modules/schedule-spaces-3"],
+    [data-shot="modules/front-desk-door-1"],
+    [data-shot="modules/front-desk-door-1-phone"],
+    [data-shot="modules/front-desk-door-3"],
+    [data-shot="modules/front-desk-door-3-phone"],
+    [data-shot="modules/front-desk-approvals-1"],
+    [data-shot="modules/front-desk-approvals-2"],
+    [data-shot="modules/front-desk-approvals-3"],
+    [data-shot="modules/staff-credentials-1"],
+    [data-shot="modules/staff-credentials-2"],
+    [data-shot="modules/branches-switch-1"],
+    [data-shot="modules/branches-switch-2"],
+    [data-shot="modules/branches-switch-3"],
+    [data-shot="tours-run/pay-billing-1"],
+    [data-shot="tours-run/pay-billing-1-phone"],
+    [data-shot="tours-run/pay-billing-2"],
+    [data-shot="tours-run/pay-billing-2-phone"],
+    [data-shot="tours-grow/setup-import-1"],
+    [data-shot="tours-grow/setup-import-2"],
+    [data-shot="tours-grow/setup-import-3"]
+  )
+  > .axl::after {
+  content: none;
+}

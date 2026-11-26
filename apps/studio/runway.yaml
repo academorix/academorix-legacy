@@ -28,6 +28,8 @@ paths:
     - apps/web/lib/marketing/content/**
     - apps/web/lib/sanity/normalize.ts
     - apps/web/scripts/land-i18n-assemble.mjs
+    - apps/web/scripts/company-name-rule.mjs
+    - ci/scripts/temporary-debts.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

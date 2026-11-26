@@ -22,8 +22,8 @@
       "description": "Selects the driver through the root file's `drivers:` map. `external`: a named workflow does it (sanity studio, tauri desktop) until a driver exists."
     },
     "runtime": {
-      "enum": ["vite", "opennext", "static", "docker-batch", "sanity", "tauri"],
-      "description": "What a kind needs to know: vite, opennext, static (Workers); docker-batch (container); sanity, tauri (external)."
+      "enum": ["vite", "opennext", "static", "worker", "docker-batch", "sanity", "tauri"],
+      "description": "What a kind needs to know: vite, opennext, static, worker (Workers; worker = TypeScript sources deployed by wrangler with no build); docker-batch (container); sanity, tauri (external)."
     },
     "owner": {
       "type": "object",

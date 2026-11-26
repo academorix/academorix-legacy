@@ -30,6 +30,9 @@ paths:
     - tools/scripts/guide-anchors-gen.mjs
     - tools/scripts/heroui-pro-install.mjs
     - tools/scripts/ts-resolve.mjs
+    - ci/scripts/temporary-debts.mjs
+    - tools/scripts/oryx-import-rehearsal.mjs
+    - tools/scripts/oryx-prepare-athletes.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build, preview, e2e]

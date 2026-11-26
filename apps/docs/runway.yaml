@@ -24,6 +24,7 @@ paths:
     - ci/scripts/check-illustrations.mjs
     - ci/scripts/check-rtl.mjs
     - tools/scripts/worker-smoke.mjs
+    - tools/scripts/ts-resolve.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

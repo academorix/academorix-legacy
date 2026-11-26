@@ -26,6 +26,8 @@ paths:
     - ci/scripts/check-query-keys.mjs
     - ci/scripts/check-rtl.mjs
     - tools/scripts/heroui-pro-install.mjs
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
 
 ci:
   stages: [typecheck, lint, test, format, build]

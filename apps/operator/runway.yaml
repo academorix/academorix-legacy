@@ -27,6 +27,7 @@ paths:
     - ci/scripts/check-query-keys.mjs
     - ci/scripts/check-rtl.mjs
     - tools/scripts/heroui-pro-install.mjs
+    - ci/scripts/temporary-debts.mjs
 
 ci:
   stages: [typecheck, lint, test, format, build]

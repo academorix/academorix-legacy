@@ -31,7 +31,7 @@ environments:
   staging:
     trigger: push to main with target all, or workflow_dispatch env=staging (frontends.yml, its own step after the other apps), while STAGING_ENCORE_ENV is not staging-aws
     target: academorix-sites-staging
-    hosts: ["*.sites-staging.academorix.com"]
+    hosts: [academorix-sites-staging.academorix.workers.dev]
     region: edge
     data: none
     state: legacy

@@ -1455,8 +1455,11 @@ hovered one only the lighter surface. Put the gap on the list (`gap-1`, `p-1.5`)
 items.
 
 - A button label never wraps and never truncates. Give the button its width or stack the buttons.
-- At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
-  Compact and dense follow `DENSITY_TOKENS`.
+- On desktop (768 px up, fine pointer) a control is 32 px tall at every density: the search group, text
+  fields, select triggers and buttons that sit side by side share `--control-h` (the standard step; the
+  library's 36 is not a step; THEME-H, lead 19 Nov, `controls-rows.css`). Small and large buttons keep
+  their size, an icon-only button stays square, touch keeps 44 px. A table row is 44, a list row 40;
+  compact and dense rows and type follow `DENSITY_TOKENS`.
 
 ### Where a menu opens
 

@@ -21,11 +21,10 @@ ${DENSE} :is(.table__cell, .table__column) {
   padding-inline: var(--density-cell-px);
   font-size: var(--density-text);
 }
-/* Controls: text fields, selects and buttons share one height (icon-only keep their square). From
-   768 px up with a fine pointer only: on a phone or a touch tablet the C look keeps 44 px targets (controls.css, C9). */
+/* Controls: the type step only. Their height is the one desktop control height (32 px, THEME-H) at
+   every density (controls-rows.css); from 768 px up with a fine pointer only, as C9 keeps 44 px on touch. */
 @media (min-width: 768px) and (pointer: fine) {
   ${DENSE} :is(.input, .select__trigger, .button:not(.button--icon-only)) {
-    min-height: var(--density-control-h);
     font-size: var(--density-text);
   }
 }

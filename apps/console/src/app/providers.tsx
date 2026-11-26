@@ -8,6 +8,7 @@ import { api, backend } from "@/lib/api";
 import { APP_ENV } from "@/lib/config";
 import { reportRequestError } from "@/lib/error-reporting";
 import { NotifyBridge, PreferencesProvider } from "@/components/platform";
+import { TOAST_MAX_VISIBLE, TOAST_PLACEMENT } from "@/components/platform/feedback-rules";
 import { promptSecurityFor } from "@/components/platform/security-prompt";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
@@ -74,7 +75,8 @@ export function Providers({ children }: { children: ReactNode }) {
               <PreferencesProvider>
                 <RealtimeProvider realtime={backend?.realtime ?? null}>{children}</RealtimeProvider>
               </PreferencesProvider>
-              <Toast.Provider placement="bottom" />
+              {/* The one toast region: bottom centre, three at most (ui.md 5g.8). */}
+              <Toast.Provider maxVisibleToasts={TOAST_MAX_VISIBLE} placement={TOAST_PLACEMENT} />
             </ConfigEnvironment>
           </ApiProvider>
         </QueryClientProvider>

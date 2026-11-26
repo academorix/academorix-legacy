@@ -11,18 +11,18 @@ import {
   type ErrorCategory,
 } from "./errors";
 import { openJobs } from "./events";
+import { toastTimeout, type ToastKind } from "./feedback-rules";
 import { promptSecurityFor } from "./security-prompt";
 
 /*
  * The console's one toast helper (spec 051 D11, plan §82), over HeroUI's toast queue.
- * Fixed durations — success / info 4 s, warning 6 s, danger stays until dismissed — and one
- * way to report a failed request: `notify.apiError(err)`, worded like ErrorState.
+ * Durations from the feedback rules (`feedback-rules.ts`, ui.md 5g.8): success / info 4 s,
+ * warning 6 s, danger stays until dismissed. One way to report a failed request:
+ * `notify.apiError(err)`, worded like ErrorState.
  *
  * Toast copy for API errors needs the catalog outside React: `NotifyBridge` (mounted once in
  * app/providers.tsx) hands `notify` the current translator.
  */
-
-const DURATION = { success: 4000, info: 4000, warning: 6000, danger: 0 } as const;
 
 export interface NotifyOptions {
   description?: ReactNode;
@@ -47,9 +47,9 @@ export function setNotifyTranslator(t: Translate): void {
   translate = t;
 }
 
-const options = (kind: keyof typeof DURATION, o?: NotifyOptions) => ({
+const options = (kind: ToastKind, o?: NotifyOptions) => ({
   description: o?.description,
-  timeout: o?.timeout ?? DURATION[kind],
+  timeout: toastTimeout(kind, o),
   actionProps: o?.action
     ? { children: o.action.label, onPress: o.action.onPress, variant: "secondary" as const }
     : undefined,

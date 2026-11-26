@@ -1268,44 +1268,40 @@
     background-color: var(--surface-selected);
   }
 
-  /* Toasts: each variant tints the card with its soft pair and a start-edge bar. */
+  /* Toasts: success, warning and danger take their soft tint and one fine edge, never a bar; info is neutral. */
   .toast {
     border: 1px solid var(--border);
     gap: 0.5rem;
   }
-  .toast--accent {
-    --toast-tone: var(--accent);
-    --toast-soft: var(--accent-soft);
-    --toast-soft-fg: var(--accent-soft-foreground);
-  }
   .toast--success {
-    --toast-tone: var(--success);
     --toast-soft: var(--success-soft);
+    --toast-edge: color-mix(in oklch, var(--success-soft-foreground) 25%, transparent);
     --toast-soft-fg: var(--success-soft-foreground);
   }
   .toast--warning {
-    --toast-tone: var(--warning);
     --toast-soft: var(--warning-soft);
+    --toast-edge: color-mix(in oklch, var(--warning-soft-foreground) 30%, transparent);
     --toast-soft-fg: var(--warning-soft-foreground);
   }
   .toast--danger {
-    --toast-tone: var(--danger);
     --toast-soft: var(--danger-soft);
+    --toast-edge: color-mix(in oklch, var(--danger-soft-foreground) 30%, transparent);
     --toast-soft-fg: var(--danger-soft-foreground);
   }
-  .toast--accent,
   .toast--success,
   .toast--warning,
   .toast--danger {
     background-color: var(--toast-soft);
-    border-color: var(--toast-tone);
-    border-inline-start-width: 4px;
+    border-color: var(--toast-edge);
   }
-  .toast--accent .toast__description,
   .toast--success .toast__description,
   .toast--warning .toast__description,
   .toast--danger .toast__description {
     color: var(--toast-soft-fg);
+  }
+  .toast--accent .toast__title,
+  .toast--accent .toast__indicator {
+    color: var(--overlay-foreground);
   }
   @media (hover: none) {
     .toast[data-frontmost="true"] .toast__close-button {

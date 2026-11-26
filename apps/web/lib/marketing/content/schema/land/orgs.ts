@@ -207,14 +207,27 @@ export interface EntCrop {
   start?: number;
 }
 
-/** One card of the organization level: a part of a screen cut by the card, then words. */
+/**
+ * A card's top without a screen: the place its words name, as a flag, the place and the provider
+ * ("Doha, Qatar", "Google Cloud me-central1"). Used where no product screen shows that place yet.
+ */
+export interface EntLevelPlace {
+  /** ISO 3166 code of the flag (kit/country-flag.tsx). */
+  country: string;
+  place: string;
+  where: string;
+}
+
+/** One card of the organization level: a part of a screen cut by the card (or a place), then words. */
 export interface EntLevelCard {
   title: string;
   body: string;
   /** A chip beside the title. */
   status?: "coming" | "beta";
-  shot: ProductShot;
+  /** The screen part; a card without one draws `place`. */
+  shot?: ProductShot;
   crop?: EntCrop;
+  place?: EntLevelPlace;
 }
 
 /** `entLevel` — "What groups get": the organization level and the rules under it, in cards. */

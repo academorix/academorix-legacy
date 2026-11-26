@@ -279,10 +279,8 @@ export const STRINGS: Record<string, string> = {
   "Uploads scanned before anyone can open them": "تفحص الملفات المرفوعة قبل أن يتمكن أحد من فتحها",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "التفاصيل البنكية مخفية في كل مكان؛ ولا تخرج القيمة الكاملة إلا في تصدير مدقق",
-  "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
-    "النسخ الاحتياطية في إعدادات البيانات بوحدة التحكم: نسخ احتياطي تلقائي لقواعد البيانات والملفات في منطقة الاستضافة، واستعادة إلى أي لحظة مفعلة، وتدريب على الاستعادة مجدول، وتشفير أثناء النقل وعند التخزين.",
-  "sit in the same hosting region as the records, with point-in-time recovery.":
-    "تقع في منطقة الاستضافة نفسها التي تقع فيها السجلات، مع استعادة إلى أي لحظة.",
+  "Backups in the same hosting region as the records, with point-in-time recovery":
+    "النسخ الاحتياطية في منطقة الاستضافة نفسها التي فيها السجلات، مع استعادة إلى أي لحظة",
   "Access control and roles": "التحكم بالوصول والأدوار",
   "Each person sees what their job needs": "يرى كل شخص ما تحتاجه مهمته",
   "Roles say what a person can do, and a team or branch says where. Medical notes and safeguarding cases sit behind their own restricted permissions that no role inherits by default.":
@@ -436,13 +434,6 @@ export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar: records, files, video, backups and logs":
     "مستضافة في الدوحة، قطر: السجلات والملفات والفيديو والنسخ الاحتياطية والسجلات",
   "One exception, switched off by one toggle": "استثناء واحد، يغلق بمفتاح واحد",
-  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
-    "أين يحفظ كل نوع من البيانات، وقد فحص اليوم: سجلات اللاعبين والعائلات والموظفين، والحضور والجدول والمال، والمستندات، والصور والملفات، والفيديو وتحليله، والنسخ الاحتياطية وسجلات النشاط، كلها مخزنة ومعالجة في منطقة الاستضافة؛ وأسئلة المساعد تعالج في الولايات المتحدة أو الاتحاد الأوروبي بوصفها الاستثناء الوحيد، مع مفتاح لإيقاف المساعد.",
-  "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
-    "ترى كل أكاديمية أين يحفظ كل نوع من بياناتها، ويفحص ذلك يوميا. بيانات تجريبية.",
-  "In your settings.": "في إعداداتك.",
-  "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
-    "منطقتك، وتشمل 3 فروع، اختارها المالك عند التسجيل ولا تتغير إلا بنقل نجريه معك؛ مع روابط لتصدير كل بيانات الأكاديمية وتنزيل تقرير البيانات ومعرفة من اطلع على ماذا.",
   "Regional cells": "الخلايا الإقليمية",
   "One region per academy, a cell of its own": "منطقة واحدة لكل أكاديمية، وخلية خاصة بها",
   "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":

@@ -313,7 +313,8 @@ export interface TrustRowSection extends SectionBase {
   link?: LinkRef;
   /** The shot on the start side. */
   flip?: boolean;
-  shot: ProductShot;
+  /** The screen; a row without one sets its checks beside the words instead. */
+  shot?: ProductShot;
   /** The caption's bold first words ("Backups"); the rest is `shot.caption`. */
   captionLead?: string;
   aside?: ProductShot;

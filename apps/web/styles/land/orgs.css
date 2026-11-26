@@ -1320,6 +1320,23 @@
       height: 236px;
     }
   }
+  /* a card with no screen: the place its words name, centred (flag, place, provider) */
+  .en-place {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding-inline: 20px;
+    text-align: center;
+  }
+  .en-place-w {
+    color: var(--muted);
+    font: 500 13px/1.3 var(--font-mono);
+    unicode-bidi: isolate;
+    white-space: nowrap;
+  }
   /* a part of a screen at real size: the card's bottom edge cuts it straight (no radius, no shadow) */
   .en-crop {
     position: absolute;

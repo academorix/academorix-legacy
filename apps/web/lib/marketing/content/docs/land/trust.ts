@@ -784,18 +784,10 @@ const SECURITY: PageDoc = {
         "Files kept in a private store, opened by short-lived signed links, never public addresses",
         "Uploads scanned before anyone can open them",
         "Bank details masked everywhere; a full value leaves only in an audited export",
+        "Backups in the same hosting region as the records, with point-in-time recovery",
       ],
-      flip: true,
-      shot: {
-        frame: "browser",
-        theme: "light",
-        src: "/shots/trust/security-data-settings.webp",
-        width: 1600,
-        height: 753,
-        alt: "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
-        caption: "sit in the same hosting region as the records, with point-in-time recovery.",
-      },
-      captionLead: "Backups",
+      // No screen until "security-data-settings" is grabbed again with Doha, Qatar as the region
+      // (the current grab reads "in the UAE"; ACA-2318).
     },
     {
       _type: "trustRow",
@@ -1184,26 +1176,8 @@ const DATA_RESIDENCY: PageDoc = {
         "One exception, switched off by one toggle",
         "Region fixed per academy at sign-up",
       ],
-      flip: true,
-      shot: {
-        frame: "browser",
-        theme: "light",
-        src: "/shots/trust/residency-data-where.webp",
-        width: 1600,
-        height: 1284,
-        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
-        caption:
-          "Every academy sees where each kind of its data is kept, checked every day. Sample data.",
-      },
-      captionLead: "In your settings.",
-      aside: {
-        frame: "browser",
-        theme: "light",
-        src: "/shots/trust/residency-data-region.webp",
-        width: 1260,
-        height: 912,
-        alt: "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
-      },
+      // No screens until "residency-data-where" and "residency-data-region" are grabbed again with
+      // Doha, Qatar as the region (the current grabs read "United Arab Emirates"; ACA-2318).
     },
     {
       _type: "regionCells",

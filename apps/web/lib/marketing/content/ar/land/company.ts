@@ -110,8 +110,8 @@ export const STRINGS: Record<string, string> = {
   "Where we work": "أين نعمل",
   "Academies in the United Arab Emirates, Saudi Arabia and across the Gulf, in English, Arabic and Russian.":
     "أكاديميات في الإمارات العربية المتحدة والسعودية وعموم الخليج، بالإنجليزية والعربية والروسية.",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Academorix is a brand of Figentra Technologies FZ-LLC, Ras Al Khaimah, United Arab Emirates.":
     "Academorix علامة تابعة لشركة Figentra Technologies FZ-LLC، رأس الخيمة، الإمارات العربية المتحدة.",
   "About us": "من نحن",

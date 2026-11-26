@@ -9,14 +9,23 @@
  *      inside a sentence, Latin digits.
  *   3. The launch date, once set, is a real `YYYY-MM-DD` and leaves the DPA's 14 days' notice before
  *      the UAE move (DPA v1.0 §8).
+ *   4. The content: every rollout token in the English documents is well formed and resolves; no
+ *      region chip is typed "Planned" or "Coming"; no "Target: <month> <year>" anywhere.
+ *   5. The Arabic and Russian dictionaries and the on-demand ones (`public/i18n`) keep the same
+ *      rollout tokens as their English key.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const C = "../lib/marketing/content";
 const {
   PUBLIC_LAUNCH_DATE,
   ROLLOUT_GAP_DAYS,
@@ -24,7 +33,11 @@ const {
   opensOn,
   resolveRollout,
   resolveRolloutText,
+  rolloutTokensIn,
 } = await import("../lib/marketing/regions/rollout.ts");
+const { LOCAL_DOCS } = await import(`${C}/local.ts`);
+const { AR } = await import(`${C}/ar/index.ts`);
+const { RU } = await import(`${C}/ru/index.ts`);
 
 const LAUNCH = "2026-12-01";
 
@@ -101,4 +114,78 @@ test("resolveRollout fills nested strings and keeps untouched objects as they ar
   assert.equal(out.list[0].chip, "Opens 31 Dec 2026");
   assert.equal(out.list[1], "y");
   assert.equal(doc.list[0].chip, "{{opens:ksa}}", "the source is not changed");
+});
+
+/* ----------------------------------------------------------------------------- the content */
+
+/** Every string of the documents with its path. */
+function strings(node, path = "", out = []) {
+  if (typeof node === "string") out.push([path, node]);
+  else if (Array.isArray(node)) node.forEach((n, i) => strings(n, `${path}[${i}]`, out));
+  else if (node && typeof node === "object")
+    for (const [k, v] of Object.entries(node)) strings(v, path ? `${path}.${k}` : k, out);
+  return out;
+}
+
+const SITE = strings(LOCAL_DOCS);
+/** Places that are data regions not live yet, by key (the trust centre, residency map, legend). */
+const FUTURE_REGIONS = new Set(["uae-aws", "uae", "ksa", "eu", "eu-region"]);
+
+test("every rollout token in the documents is well formed and resolves", () => {
+  const seen = SITE.flatMap(([, s]) => rolloutTokensIn(s));
+  assert.ok(seen.length >= 20, `only ${seen.length} rollout tokens found`);
+  const bad = SITE.filter(
+    ([, s]) =>
+      /\{\{\s*opens/i.test(s) &&
+      s.replace(/\{\{(opens|opensOn):(uae|ksa|eu)\}\}/g, "").includes("{{opens"),
+  );
+  assert.deepEqual(bad, []);
+  const left = strings(resolveRollout(LOCAL_DOCS, "en")).filter(([, s]) => s.includes("{{opens"));
+  assert.deepEqual(left, []);
+});
+
+test("no region chip is typed 'Planned' or 'Coming', and no 'Target: <month> <year>'", () => {
+  const typed = [];
+  const walk = (node, path) => {
+    if (Array.isArray(node)) return node.forEach((n, i) => walk(n, `${path}[${i}]`));
+    if (!node || typeof node !== "object") return;
+    if (
+      FUTURE_REGIONS.has(node.key) &&
+      typeof node.chip === "string" &&
+      !/^\{\{opens:(uae|ksa|eu)\}\}$/.test(node.chip)
+    )
+      typed.push(`${path}: ${node.key} chip "${node.chip}"`);
+    for (const [k, v] of Object.entries(node)) walk(v, `${path}.${k}`);
+  };
+  walk(LOCAL_DOCS, "docs");
+  assert.deepEqual(typed, []);
+  const targets = SITE.filter(([, s]) => /\bTarget:\s*[A-Z][a-z]+ \d{4}/.test(s));
+  assert.deepEqual(targets, []);
+});
+
+/* ------------------------------------------------------------------------- the dictionaries */
+
+const tokenSet = (text) => rolloutTokensIn(text).sort().join("|");
+
+function differing(entries) {
+  return entries
+    .filter(([k, v]) => tokenSet(k) !== tokenSet(v))
+    .map(([k, v]) => `${k.slice(0, 80)} => ${v.slice(0, 80)}`);
+}
+
+for (const [name, dict] of [
+  ["ar", AR],
+  ["ru", RU],
+]) {
+  test(`${name}: dictionary entries keep their English key's rollout tokens`, () => {
+    assert.deepEqual(differing(Object.entries(dict.strings)), []);
+  });
+}
+
+test("the on-demand dictionaries (public/i18n) keep the English rollout tokens", () => {
+  const dir = join(WEB, "public/i18n");
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+    const { strings: dict } = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    assert.deepEqual(differing(Object.entries(dict)), [], file);
+  }
 });

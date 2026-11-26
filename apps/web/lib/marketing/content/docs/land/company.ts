@@ -132,7 +132,7 @@ const ABOUT: PageDoc = {
         {
           title: "Personal data hosted in Doha, Qatar",
           body: "Records, files and backups. AI processing in the EU or US is the one exception.",
-          flags: ["AE"],
+          flags: ["QA"],
           link: { label: "Trust centre", href: "/trust#data-residency" },
         },
       ],
@@ -417,8 +417,8 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Where your data lives",
-          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
-          flags: ["AE"],
+          body: "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.",
+          flags: ["QA"],
           icon: "database",
           link: { label: "Data residency", href: "/trust#data-residency" },
         },

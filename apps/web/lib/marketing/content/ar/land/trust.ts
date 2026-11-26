@@ -45,8 +45,8 @@ export const STRINGS: Record<string, string> = {
     "تنسخ البيانات احتياطيا تلقائيا داخل منطقة الاستضافة نفسها مع استعادة إلى أي لحظة، ونتدرب على الاستعادة بدل أن نفترض نجاحها.",
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "تدعم الحسابات تسجيل الدخول بخطوتين ومفاتيح المرور، ويمكن للأكاديميات إلزام كل إداري بالخطوتين.",
-  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) when that environment is ready, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
-    "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (المنطقة me-central-1) عندما تصبح تلك البيئة جاهزة، ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة استضافة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
+  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
+    "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (المنطقة me-central-1) {{opensOn:uae}}، ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة استضافة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليله، والنسخ الاحتياطية، وسجلات النشاط",
   "No silent moves.": "لا نقل خفيا.",
@@ -409,17 +409,17 @@ export const STRINGS: Record<string, string> = {
     "يؤدي كل مزود مهمة واحدة ولا يتلقى إلا ما تحتاجه تلك المهمة. وقائمة كاملة يمكن الاشتراك فيها قادمة، وتبين صفحة إقامة البيانات مكان كل منهم.",
   "Send us your security questionnaire": "أرسل لنا استبيان الأمان الخاص بك",
   "Data residency: where your children's data lives": "إقامة البيانات: أين تعيش بيانات أطفالك",
-  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE. What leaves the hosting region, and why.":
-    "سجلات الأكاديمية وملفاتها وفيديوهاتها ونسخها الاحتياطية مستضافة على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى AWS في الإمارات. ما الذي يغادر منطقة الاستضافة ولماذا.",
+  "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves the hosting region, and why.":
+    "سجلات الأكاديمية وملفاتها وفيديوهاتها ونسخها الاحتياطية مستضافة على Google Cloud في الدوحة، قطر، وتنتقل إلى AWS في الإمارات {{opensOn:uae}}. ما الذي يغادر منطقة الاستضافة ولماذا.",
   "For procurement and data protection officers": "لفرق المشتريات ومسؤولي حماية البيانات",
-  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
-    "تُستضاف السجلات والملفات والفيديو والنسخ الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل. وتغادر منطقة الاستضافة أشياء قليلة لسبب معلن، وتسمي هذه الصفحة كل واحدة منها.",
+  "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.":
+    "تُستضاف السجلات والملفات والفيديو والنسخ الاحتياطية على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات (المنطقة me-central-1) {{opensOn:uae}}، مع إشعار كتابي قبل 14 يوماً على الأقل. وتغادر منطقة الاستضافة أشياء قليلة لسبب معلن، وتسمي هذه الصفحة كل واحدة منها.",
   "Read the security page": "اقرأ صفحة الأمان",
-  "A map of where data lives: Doha, Qatar is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on":
-    "خريطة توضح أين تعيش البيانات: الدوحة، قطر تعمل، والسعودية قادمة، ويعالج المساعد في الولايات المتحدة أو الاتحاد الأوروبي فقط حين تفعله الأكاديمية",
+  "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on":
+    "خريطة توضح أين تعيش البيانات: الدوحة، قطر تعمل، والسعودية تُفتح {{opensOn:ksa}}، ويعالج المساعد في الولايات المتحدة أو الاتحاد الأوروبي فقط حين تفعله الأكاديمية",
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. السجلات والملفات والفيديو والنسخ الاحتياطية.",
-  "Its own cell. Target: December 2026.": "خلية خاصة بها. الموعد المستهدف: ديسمبر 2026.",
+  "Its own cell.": "خلية خاصة بها.",
   "EU, Stockholm": "الاتحاد الأوروبي، ستوكهولم",
   "The Assistant only, when it is on.": "للمساعد فقط، حين يكون مفعلا.",
   "The Assistant only, when it is on. Not used to train models.":
@@ -452,12 +452,13 @@ export const STRINGS: Record<string, string> = {
   "Where new academies are created": "أين تنشأ الأكاديميات الجديدة",
   "A cell of its own, so an academy there keeps its records, files and backups in the Kingdom.":
     "خلية خاصة بها، فتحتفظ الأكاديمية هناك بسجلاتها وملفاتها ونسخها الاحتياطية داخل المملكة.",
-  "Target: December 2026": "الموعد المستهدف: ديسمبر 2026",
   "Opens when its storage, outside services and privacy assessment are signed off":
     "تفتح عند اعتماد تخزينها وخدماتها الخارجية وتقييم الخصوصية",
   "ZATCA e-invoices follow with it": "وتتبعها فواتير ZATCA الإلكترونية",
   "A cell of its own for academies that need to be kept in the EU.":
     "خلية خاصة بها للأكاديميات التي تحتاج إلى البقاء داخل الاتحاد الأوروبي.",
+  "Opens {{opensOn:ksa}}": "تُفتح {{opensOn:ksa}}",
+  "Opens {{opensOn:eu}}": "تُفتح {{opensOn:eu}}",
   "Same design as the Doha cell": "التصميم نفسه كما في خلية الدوحة",
   "Academies can ask to be told when it opens": "يمكن للأكاديميات أن تطلب إبلاغها عند افتتاحها",
   "What leaves the hosting region, and why": "ما يغادر منطقة الاستضافة، ولماذا",
@@ -562,8 +563,10 @@ export const STRINGS: Record<string, string> = {
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "تُعالَج لمهمة واحدة فقط: تحليلات المنتج، بموافقة ومعرّفات مبهمة.",
   "PostHog, European Union": "PostHog، الاتحاد الأوروبي",
-  "Nothing is stored here yet. It opens after its sign-off.":
-    "لا شيء مخزّن هنا بعد. تُفتح بعد اعتمادها.",
+  "Nothing is stored here yet. It opens {{opensOn:ksa}}, after its sign-off.":
+    "لا شيء مخزّن هنا بعد. تُفتح {{opensOn:ksa}}، بعد اعتمادها.",
+  "Nothing is stored here yet. It opens {{opensOn:eu}}, after its sign-off.":
+    "لا شيء مخزّن هنا بعد. تُفتح {{opensOn:eu}}، بعد اعتمادها.",
   "Data centre: Google Cloud in Doha, Qatar (region me-central1).":
     "مركز البيانات: Google Cloud في الدوحة، قطر (المنطقة me-central1).",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
@@ -591,11 +594,12 @@ export const STRINGS: Record<string, string> = {
     "نُقدّم لكل أكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
   "Hosted here: Google Cloud, Doha (me-central1)":
     "مستضافة هنا: Google Cloud، الدوحة (me-central1)",
-  "Nothing is stored here yet. Our planned home for academy data, when that environment is ready.":
-    "لا يُخزَّن هنا شيء بعد. هذه هي الاستضافة المخطّط لها لبيانات الأكاديميات، عندما تصبح تلك البيئة جاهزة.",
-  "Planned: Amazon Web Services in the UAE (region me-central-1). We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
-    "مخطّط لها: Amazon Web Services في الإمارات (المنطقة me-central-1). لا ننقل بيانات الأكاديميات إلى هنا إلا بعد إشعار كتابي قبل 14 يوماً على الأقل، ونحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً.",
-  "Planned: Amazon Web Services, me-central-1": "مخطّط لها: Amazon Web Services، me-central-1",
+  "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.":
+    "لا يُخزَّن هنا شيء بعد. هذه هي الاستضافة المخطّط لها لبيانات الأكاديميات، وتُفتح {{opensOn:uae}}.",
+  "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
+    "Amazon Web Services في الإمارات (المنطقة me-central-1)، وتُفتح {{opensOn:uae}}. لا ننقل بيانات الأكاديميات إلى هنا إلا بعد إشعار كتابي قبل 14 يوماً على الأقل، ونحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً.",
+  "Amazon Web Services, me-central-1, opening {{opensOn:uae}}":
+    "Amazon Web Services، me-central-1، وتُفتح {{opensOn:uae}}",
   "At least 14 days' written notice before any move": "إشعار كتابي قبل 14 يوماً على الأقل من أي نقل",
   "Copies in the old region, backups included, deleted within 90 days of a move":
     "تُحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً من النقل",
@@ -606,7 +610,7 @@ export const STRINGS: Record<string, string> = {
   "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out":
     "الاستضافة المخطّط لها في منطقته في الإمارات. ولا يتلقى بيانات الأكاديميات إلا بعد النقل، ومع الإشعار المنصوص عليه في اتفاقية معالجة البيانات الخاصة بنا",
   "No academy data until the move": "لا بيانات للأكاديميات قبل النقل",
-  "UAE · me-central-1 (planned)": "الإمارات · me-central-1 (مخطّط لها)",
+  "UAE · me-central-1 · {{opens:uae}}": "الإمارات · me-central-1 · {{opens:uae}}",
   "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
     "المدفوعات بالبطاقات وغيرها من المدفوعات الإلكترونية: رسوم الخطط، وكذلك، للأكاديميات التي تفعّل المدفوعات الإلكترونية، مدفوعات العائلات وصرف المستحقات (Stripe Connect)",
   "Delivery of transactional email": "إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات",
@@ -633,12 +637,12 @@ export const STRINGS: Record<string, string> = {
     "أين بيانات أطفالكم؟ في الدوحة، قطر، حالياً.",
   "Hosting region": "منطقة الاستضافة",
   "Doha, Qatar": "الدوحة، قطر",
-  "Google Cloud today; AWS in the UAE is the planned move":
-    "Google Cloud حالياً؛ والنقل المخطّط له إلى AWS في الإمارات",
+  "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}":
+    "Google Cloud حالياً؛ والنقل إلى AWS في الإمارات {{opensOn:uae}}",
   "We give an academy at least 14 days' written notice before its data moves to another region.":
     "نُقدّم للأكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
-  "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.":
-    "Amazon Web Services، me-central-1: الاستضافة المخطّط لها لبيانات الأكاديميات، عندما تصبح تلك البيئة جاهزة.",
+  "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.":
+    "Amazon Web Services، me-central-1: الاستضافة المخطّط لها لبيانات الأكاديميات، وتُفتح {{opensOn:uae}}.",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   "Data is backed up automatically in the same hosting region.":
     "تُنسخ البيانات احتياطياً تلقائياً في منطقة الاستضافة نفسها.",

@@ -167,7 +167,11 @@ const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8
 /** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
 const STATED = {
   "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
-  "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
+  // the planned move reads "planned" or carries its opening date (`{{opens:uae}}`, ACA-2318)
+  "Amazon Web Services": [
+    /planned hosting in its UAE region \(me-central-1\)/,
+    /UAE .*(planned|\{\{opens:uae\}\})/,
+  ],
   PostHog: [/Hosted in the EU/, /European Union/],
   Anthropic: [/Processed in the United States/, /United States/],
   "Amazon Bedrock": [/Processed in the EU \(Sweden\)/, /Sweden/],
@@ -229,7 +233,7 @@ const annexNames = (provider) =>
 /** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
 const STATED_AS = {
   "Google Cloud": /Doha, Qatar/,
-  "Amazon Web Services": /UAE.*planned/,
+  "Amazon Web Services": /UAE.*(planned|\{\{opens:uae\}\})/,
   PostHog: /European Union|^EU$/,
   Anthropic: /United States/,
   "Amazon Bedrock": /Sweden|Stockholm/,

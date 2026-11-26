@@ -682,8 +682,8 @@ const PRODUCT: PageDoc = {
         {
           title: "Platform",
           items: [
-            "Saudi Arabia data region",
-            "EU data region",
+            "Saudi Arabia data region, {{opens:ksa}}",
+            "EU data region, {{opens:eu}}",
             "Branded store app on your own accounts",
             "ZATCA e-invoices for Saudi Arabia",
             "Android production listing",
@@ -718,7 +718,7 @@ const PRODUCT: PageDoc = {
             "UAE PASS sign-in",
             "WPS file for UAE payroll",
             "Data hosted in Doha, Qatar",
-            "Saudi and EU regions to come",
+            "Saudi Arabia and EU regions next",
           ],
         },
         {

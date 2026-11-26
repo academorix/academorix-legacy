@@ -15,7 +15,6 @@
  */
 import { ACADEMY_PLAN_CURRENCY, ACADEMY_PLANS, ADD_ONS, PLAN_CATALOGUE } from "../../../plan-facts";
 
-import { defaultDataRegion } from "../../../residency";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc, ProductShot } from "../../schema";
 
@@ -57,9 +56,12 @@ const BILLING = `One invoice from us, in ${ACADEMY_PLAN_CURRENCY}`;
 
 /* ─── The data region ───────────────────────────────────────────────────────────────────── */
 
-const REGION = defaultDataRegion();
-const CLOUD_REGION = REGION.cloudRegion ?? "";
-const STORED = `Stored in the ${REGION.shortName.en}`;
+/**
+ * Where academy data is hosted today: Google Cloud in Doha, Qatar (DPA v1.0 §8, ACA-2108). The
+ * registry's default region (AWS UAE, me-central-1) is the move, on the rollout's date
+ * (`{{opensOn:uae}}`, ACA-2318), not the host; the flag beside it is the registry's hosting country.
+ */
+const STORED = "Hosted in Doha, Qatar";
 
 /* ─── Pictures (captured from the boards with apps/web/scripts/land-shot.mjs) ─────────── */
 
@@ -118,7 +120,7 @@ const ENTERPRISE_PAGE: PageDoc = {
   seo: {
     title: "Academorix for academy groups and authorities",
     description:
-      "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in the UAE.",
+      "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.",
   },
   sections: [
     {
@@ -127,7 +129,7 @@ const ENTERPRISE_PAGE: PageDoc = {
       label: { lead: "Academorix for Enterprise", rest: "Groups, federations and authorities" },
       title: "Academorix for academy groups and authorities",
       titleMark: "and authorities",
-      body: "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in the UAE.",
+      body: "One organization above every academy and branch you run. Figures add up across them, each academy keeps its own records, and every record stays in our hosting region.",
       ctas: [
         { label: "Talk to us", href: "#talk-to-us", variant: "primary" },
         { label: "Security and residency", href: "#security", variant: "secondary" },
@@ -222,7 +224,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           text: "Above every academy you run, with one switcher and one place to add the next one.",
         },
         {
-          title: "Stored in the UAE",
+          title: "Hosted in Doha, Qatar",
           text: "Records, files, video and backups, for every academy in the group.",
         },
         {
@@ -379,11 +381,11 @@ const ENTERPRISE_PAGE: PageDoc = {
           ),
         },
         {
-          title: "Data in the UAE",
-          body: `Stored on Amazon Web Services in ${CLOUD_REGION}. Each academy can see where each kind of its data is kept, checked every day.`,
+          title: "Data in Doha, Qatar",
+          body: "Hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice.",
           shot: part(
             "level-residency",
-            "Where your data is kept, checked today: records, files and video, backups and website form entries in the UAE; the Assistant, when on, in the US or EU",
+            "Where your data is kept, checked today: records, files and video, backups and website form entries in the hosting region; the Assistant, when on, in the US or EU",
             1020,
             627,
           ),
@@ -421,7 +423,7 @@ const ENTERPRISE_PAGE: PageDoc = {
       _key: "security",
       anchor: "security",
       label: { lead: "Security and residency" },
-      title: "Kept in the UAE, opened on the record",
+      title: "Kept in one hosting region, opened on the record",
       lede: "Academies trust you with children's records, and you trust us with them. Here is where they live and who can open them.",
       checks: [
         "Each academy isolated in the application, and again by the database",
@@ -441,7 +443,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           title: "Academy records, files, video and backups",
           body: "For every academy in the group, in one region with its own databases, files and backups.",
           where: STORED,
-          whereNote: `AWS ${CLOUD_REGION}`,
+          whereNote: "Google Cloud me-central1",
           flag: true,
         },
         {
@@ -452,7 +454,7 @@ const ENTERPRISE_PAGE: PageDoc = {
         },
         {
           title: "Website forms",
-          body: "Entries pass through the edge on the way and are stored only in the UAE.",
+          body: "Entries pass through the edge on the way and are stored only in our hosting region.",
           where: STORED,
           whereNote: "Passes through the edge",
         },
@@ -593,7 +595,7 @@ const ENTERPRISE_PAGE: PageDoc = {
           "Three academies in Dubai, Abu Dhabi and Riyadh. We want one view of attendance and fees, with each academy kept separate.",
         consent: "Academorix may contact me about this request. No newsletters unless I ask.",
         submit: "Send to our team",
-        note: "Your message is stored in the UAE.",
+        note: "Your message is hosted on Google Cloud in Doha, Qatar.",
         successTitle: "Thank you, your message is with our team",
         successBody: "A person from our team reads it and replies to {email}.",
         errors: {

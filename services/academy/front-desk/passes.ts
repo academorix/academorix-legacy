@@ -6,10 +6,11 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
+import { api, type Header } from "encore.dev/api";
 import { commerce, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
+import type { ActionContext, Caller } from "../../lib/kit/action";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -18,7 +19,7 @@ import { recordChanged } from "../../platform/live/events";
 import { idempotencyStore } from "./cache";
 import { PassRow, SettingsRow, VenueRow, type Pass, type Venue } from "./entities";
 import { getOrm } from "./orm";
-import { deskDay, requireDeskOrVisitors } from "./shared";
+import { deskDay, requireDeskOrVisitors, type DeskDay } from "./shared";
 import type { DayPassSaleWire, DayPassVenueViewWire, DayPassViewWire } from "./wire";
 
 /*
@@ -157,57 +158,53 @@ export const saveDayPassVenue = api(
     }),
 );
 
+/** The role check and the date check that ran before the connection; returns the day it resolved. */
+export async function prepareDayPassVenues(a: Caller, q: { date?: string }): Promise<DeskDay> {
+  requireDeskOrVisitors(a, "sell day passes");
+  return deskDay(q.date);
+}
+
 /** Venues with what's left for `date`. */
-export const dayPassVenues = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/day-pass-venues" },
-  async (q: { date?: Query<"date"> }): Promise<{ venues: DayPassVenueViewWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireDeskOrVisitors(a, "sell day passes");
-      const day = await deskDay(q.date);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const venues = await em.find(VenueRow, { active: true }, { orderBy: { name: "asc" } });
-        const passes = await passesOn(
-          em,
-          venues.map((v) => v.id),
-          day.date,
-        );
-        return {
-          venues: venues.map((v) => {
-            const remaining = dayPassRemaining(v, passes, day.date);
-            return {
-              ...venueView(v),
-              date: day.date,
-              remaining,
-              sold: v.dailyCapacity - remaining,
-            };
-          }),
-        };
-      });
+export async function dayPassVenuesHandler(
+  { em }: ActionContext,
+  _q: { date?: string },
+  day: DeskDay,
+): Promise<{ venues: DayPassVenueViewWire[] }> {
+  const venues = await em.find(VenueRow, { active: true }, { orderBy: { name: "asc" } });
+  const passes = await passesOn(
+    em,
+    venues.map((v) => v.id),
+    day.date,
+  );
+  return {
+    venues: venues.map((v) => {
+      const remaining = dayPassRemaining(v, passes, day.date);
+      return {
+        ...venueView(v),
+        date: day.date,
+        remaining,
+        sold: v.dailyCapacity - remaining,
+      };
     }),
-);
+  };
+}
+
+/** The role check and the date check that ran before the connection; returns the day it resolved. */
+export async function prepareDayPasses(a: Caller, q: { date?: string }): Promise<DeskDay> {
+  requireDeskOrVisitors(a, "see day passes");
+  return deskDay(q.date);
+}
 
 /** Passes valid on `date`, newest sale first. */
-export const dayPasses = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/day-passes" },
-  async (q: { date?: Query<"date"> }): Promise<{ passes: DayPassViewWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireDeskOrVisitors(a, "see day passes");
-      const day = await deskDay(q.date);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const venues = new Map((await em.find(VenueRow, {})).map((v) => [v.id as string, v]));
-        const passes = await em.find(
-          PassRow,
-          { validOn: day.date },
-          { orderBy: { soldAt: "desc" } },
-        );
-        return { passes: passes.map((p) => passView(p, venues)) };
-      });
-    }),
-);
+export async function dayPassesHandler(
+  { em }: ActionContext,
+  _q: { date?: string },
+  day: DeskDay,
+): Promise<{ passes: DayPassViewWire[] }> {
+  const venues = new Map((await em.find(VenueRow, {})).map((v) => [v.id as string, v]));
+  const passes = await em.find(PassRow, { validOn: day.date }, { orderBy: { soldAt: "desc" } });
+  return { passes: passes.map((p) => passView(p, venues)) };
+}
 
 /**
  * The desk's walk-in POS payer — commerce's synthetic payer for this academy ("Walk-in

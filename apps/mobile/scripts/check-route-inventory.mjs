@@ -11,9 +11,68 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const out = join(root, "../../docs/specs/050-mobile-e2e/inventory.generated.md");
-// shortcut: mutation = verb-prefixed hook name; upgrade to the api package's own hook kind if it exports one.
-const MUTATION =
+/*
+ * A hook is a write when the api package builds it on a mutation (`useMutation`,
+ * `useEndpointMutation`, a generated `use…Mutation`, or a local helper that does), and a read when
+ * it builds on a query. Read from the package source, so `useIssueWalletPass` or `useDecideGoal`
+ * lands under writes and `useConnectorGrants` under reads whatever its verb. A hook the source
+ * does not settle falls back to the verb list below.
+ */
+const VERB_MUTATION =
   /^use(Save|Create|Update|Delete|Cancel|Submit|Send|Mark|Set|Add|Remove|Request|Accept|Reject|Approve|Chase|Pay|Sign|Switch|Register|Revoke|Resend|Verify|Confirm|Upload|Apply|Archive|Join|Leave|Invite|Refund|Retry|Dismiss|Connect|Disconnect|Link|Unlink|Report|Appeal|Start|(?:Issue|Buy|Record|Book|Void|Withdraw|Extend|Decline|Postpone|Edit|Hide|Complete|Reset|Publish|Post|React|Assign|Claim)(?![a-z]))/;
+
+const apiSrc = join(root, "../../packages/academorix/api/src");
+const hookKinds = (() => {
+  const files = ["react", "generated/hooks"]
+    .map((d) => join(apiSrc, d))
+    .filter(existsSync)
+    .flatMap((d) => readdirSync(d).map((n) => join(d, n)))
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+  const alias = new Map();
+  const defs = new Map();
+  for (const f of files) {
+    const src = readFileSync(f, "utf8");
+    for (const m of src.matchAll(/\b(use\w+)\s+as\s+(use\w+)/g)) alias.set(m[2], m[1]);
+    const starts = [...src.matchAll(/^(?:export\s+)?(?:const|function)\s+(use[A-Z]\w*)/gm)];
+    starts.forEach((m, i) => {
+      const body = src.slice(m.index + m[0].length, starts[i + 1]?.index ?? src.length);
+      defs.set(m[1], {
+        mutation: /\buse(?:Endpoint)?Mutation\s*[<(]/.test(body),
+        query:
+          /\buse(?:Endpoint|Suspense)?(?:Infinite)?Query\s*[<(]|\buseQueries\s*[<(]|\buseEndpointInfiniteQuery\s*[<(]/.test(
+            body,
+          ),
+        calls: [...new Set([...body.matchAll(/\b(use[A-Z]\w*)\s*[<(]/g)].map((c) => c[1]))],
+      });
+    });
+  }
+  const memo = new Map();
+  const kind = (name, stack = new Set()) => {
+    if (memo.has(name)) return memo.get(name);
+    if (stack.has(name)) return null;
+    stack.add(name);
+    let k = null;
+    if (alias.has(name) && !defs.has(name)) k = kind(alias.get(name), stack);
+    else if (name.endsWith("Mutation")) k = "write";
+    else if (defs.has(name)) {
+      const d = defs.get(name);
+      if (d.mutation !== d.query) k = d.mutation ? "write" : "read";
+      else if (!d.mutation) {
+        const ks = new Set(d.calls.filter((c) => c !== name).map((c) => kind(c, stack)));
+        ks.delete(null);
+        if (ks.size === 1) k = [...ks][0];
+      }
+    }
+    stack.delete(name);
+    memo.set(name, k);
+    return k;
+  };
+  return kind;
+})();
+const isMutation = (hook) => {
+  const k = hookKinds(hook);
+  return k ? k === "write" : VERB_MUTATION.test(hook);
+};
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((n) => {
@@ -76,12 +135,12 @@ const rows = walk(appDir)
     const strip = (h) => h.replace(/^use/, "");
     return `| \`${path}\` | ${
       hooks
-        .filter((h) => !MUTATION.test(h))
+        .filter((h) => !isMutation(h))
         .map(strip)
         .join(", ") || "—"
     } | ${moduleFor(path)} | ${
       hooks
-        .filter((h) => MUTATION.test(h))
+        .filter((h) => isMutation(h))
         .map(strip)
         .join(", ") || "—"
     } |`;

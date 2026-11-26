@@ -31,6 +31,7 @@ import { BetaChip } from "@/components/beta-strip";
 import { Loading, PersonAvatar, QueryState, ToneChip, VisitChip } from "@/components/kit";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { PhoneFrame } from "@/components/phone-frame";
+import { SharedDeviceNotice } from "@/components/shared-device-notice";
 import { Pressable } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -484,6 +485,8 @@ function Outbox({ home }: { home: InspectorHome }) {
           </p>
         </section>
       ) : null}
+
+      <SharedDeviceNotice enabled />
 
       {home.outbox.length ? (
         <div className="space-y-3">

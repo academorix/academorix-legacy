@@ -99,7 +99,7 @@ function TeamSection({ team }: { team: SkillTeamView }) {
           ))}
         </View>
       ) : q.data ? (
-        <Text className="font-body text-sm text-muted">{t("mobile.skills.noChallenges")}</Text>
+        <Empty compact pictogram="session" title={t("mobile.skills.noChallenges")} />
       ) : isNotAvailable(q.error) ? null : (
         // Loading, failed or paused: never "No challenges yet" before the read answers.
         <ReadSection

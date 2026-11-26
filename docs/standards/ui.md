@@ -30,6 +30,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
+| MUST | A redesign (a full page, a new section, a new visual style, new motion) is designed in the Academorix product artifact first, linked on the issue and labelled `needs-design` until the design is there; pure fixes build directly | [Design first](#redesigns-design-first-aca-2324) |
 
 **Foundations**
 
@@ -57,6 +58,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Tags (kind) are 4 px, chips (state) are pills; they never swap | [Radius roles](#radius-roles) |
 | MUST | Depth from surface levels and one hairline; `surface-shadow` on cards, `overlay-shadow` on overlays; no other shadow | [5g.1](#5g1-foundations) |
 | MUST | Web: glass only on the top bar, the bulk bar and the overlay backdrop; solid under reduced transparency. Mobile MAY use `GlassSurface` on floating chrome, the tab bar included | [Glass](#glass-in-three-places-only) |
+| MUST | Landing: one top stack in a fixed order (banner, header, sub-nav), driven by one controller; the header hides only on a downward scroll past the hero and returns on any upward one, with a 10 px hysteresis; transforms only, no layout shift | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
+| MUST | Landing: the top stack's glass is the `--ld-glass-*` recipe picked by the tone of the section under the stack (`data-tone`: light, dark or media); solid without `backdrop-filter`, under reduced transparency and more contrast | [Top stack](#the-landings-top-stack-and-its-adaptive-glass) |
 | MUST | Icons: Gravity on web, Lucide on mobile, brand pictograms, `country-flag-icons`; no emoji or new icon sets | [§4](#4-visual-rules) |
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
@@ -292,6 +295,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | iPhone frames show the iOS 26 chrome: floating liquid glass tab bar, collapsing large title, system glass sheets; plain under reduced transparency; Android uses Material 3 bars, no glass | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Every product picture on the landing, captured or hand-built, answers a press (segments and tabs switch, switches flip, rows open their detail, other pressables show the example note); local state only; resets after 20 s idle; a picture that cannot answer is drawn without controls | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
 | SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
@@ -366,6 +370,19 @@ holds the detail; the section wins if a line here reads differently.
    `heroui-pro-design-taste`. Look the component up before using it; never guess its API. For a console base
    component, `@stackra/ui`'s README and type definitions (`@stackra/ui/react`), and
    `tools/codemods/stackra-ui/MAPPING.md` for how it differs from the HeroUI one.
+
+### Redesigns: design first (ACA-2324)
+
+CTO decision on the owner's "for all revamp or redesign we need to sync with the artifacts first" (26 Nov 2026).
+
+- **MUST** Every redesign is designed before it is built. A redesign is a full page, a new section or band, a new
+  visual style or new motion, on the landing or any other surface.
+- **MUST** The design is made in the Academorix product artifact by the design lane (on Opus), following this file.
+  Its link goes on the issue.
+- **MUST** Until that link is there, the issue carries the label `needs-design`, and no build lane picks it up. The
+  build follows the agreed design; where the design and this file disagree, this file wins and the design is redrawn.
+- **MAY** Pure fixes build directly without a design: a broken or misplaced element, wording, a state, an
+  accessibility fix, and decisions already written here (for example the landing's phone menu and phone footer).
 
 ## 2. One stack per surface
 
@@ -1372,7 +1389,9 @@ screen is a ground with surfaces on it, in that order, in light and dark.
 3. **Tables.** The header text is muted and small (11 px, tracked, upper case) on the SAME surface, with a
    hairline (`separator`) below it: no grey header band, no pill. Row dividers are hairlines. Hovered and
    selected rows are a TINT of the surface (the accent's soft tone mixed into it: `--surface-row-hover`,
-   `--surface-row-selected`), never grey.
+   `--surface-selected`), never grey. An academy's own accent uses a reduced selected mix: the largest share
+   (at most the baseline's 28 % light / 24 % dark, at least 10 %) that keeps body and muted text at 4.5:1 on
+   the row (CN-1d, `rowSelectedMix` in `@academorix/theming`; the run time writes it inline).
 4. **Floating.** Dialogs, popovers, toasts and menus are the same white surface plus ONE soft shadow
    (`--overlay-shadow`), never clipped.
 5. **Website frames.** No grey bezel. A product frame (browser, window) is the app's own window: a white surface
@@ -1455,8 +1474,11 @@ hovered one only the lighter surface. Put the gap on the list (`gap-1`, `p-1.5`)
 items.
 
 - A button label never wraps and never truncates. Give the button its width or stack the buttons.
-- At the comfortable density a control is at least 32 px tall (small 28), a table row 44, a list row 40.
-  Compact and dense follow `DENSITY_TOKENS`.
+- On desktop (768 px up, fine pointer) a control is 32 px tall at every density: the search group, text
+  fields, select triggers and buttons that sit side by side share `--control-h` (the standard step; the
+  library's 36 is not a step; THEME-H, lead 19 Nov, `controls-rows.css`). Small and large buttons keep
+  their size, an icon-only button stays square, touch keeps 44 px. A table row is 44, a list row 40;
+  compact and dense rows and type follow `DENSITY_TOKENS`.
 
 ### Where a menu opens
 
@@ -1492,7 +1514,10 @@ parts, footers, marketing pages, widgets or boards.
   `useFocusRing`), which sets `data-hovered`, `data-pressed`, `data-focus-visible`, `data-selected`,
   `data-disabled`; styles key off those attributes. Mobile: HeroUI Native or the app's `Pressable` wrapper
   with its pressed style and haptic. A clickable `div`, `span` or `li`, or an `onClick` on a non-control,
-  is a BLOCK.
+  is a BLOCK. On the phone `apps/mobile/scripts/check-pressed-state.mjs` (in `lint`) fails on a new bare
+  `Pressable` with no pressed state: use `PressableScale`, an `active:` class or a style function, or say
+  why with a `// pressed-ok: <why>` comment; older sites sit in `pressed-state-baseline.json`, which may
+  only shrink.
 - **The states and what they look like** (tokens only, both themes, inside an academy's look):
 
 | State | When | Looks like |
@@ -1561,6 +1586,14 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
+  site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
+  detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;
+  resets after 20 s idle. A picture that cannot answer is drawn without controls. Captured screens get this from the
+  frame layer (`components/land/kit/live-frame-client.ts`); a hand-built picture uses the kit's pieces
+  (`components/land/kit/example-press.tsx`: `ExamplePress`, `useExampleNote`, `ExampleNote`, `useIdleReset`) and React
+  Aria or HeroUI controls, never a clickable `div`, with every state of 5e. It holds while the pointer or the focus is on
+  it and starts nothing on mount (5g.11); its labels and the note come in every copy language.
 - Motion inside a frame (auto-scrolling screen, a tap sequence) is allowed, stops on hover or focus, and
   is still under reduced motion.
 - Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
@@ -1685,6 +1718,80 @@ platform's own material (iOS liquid glass through `GlassSurface`, a plain surfac
 Nothing else is translucent or blurred: no card, no drawer, no page header, no menu. The effect is set once
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
 three are solid. Text over data must stay readable at AA.
+
+A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
+either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
+frame that redraws re-blurs on every frame, and the header's glass passing over it does the same; with the
+Vision demo playing, the dark Sidekick band dropped 57 % of frames while scrolling in Chromium at 2x
+(ACA-2449, 26 Nov). A drawn "video" also draws its still layers (ground, markings, vignette) once per size
+and plays at 30 frames a second, the rate of match footage.
+
+### The landing's top stack and its adaptive glass
+
+The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, always in this order:
+the announcement banner, the site header, and the page's sub-nav (the product bar on product, solution,
+sport and resource pages; the add-on navigation on add-on pages). Owner round 2, 26 Nov, ACA-2449.
+
+**One stack, one controller** (`apps/web/components/land/shell/top-stack.tsx`, `top-stack-state.ts`).
+
+- **MUST** The banner and the header sit in one sticky wrapper (`.ld-stack`); the sub-nav pins directly
+  under it. No bar sets its own `top` or reacts to scroll by itself; the controller writes
+  `<html data-head="show|hide">` and the measured stack height (`--ld-stack-h`) and everything else
+  follows from CSS.
+- **MUST** The header (with the banner) hides only on a downward scroll past the hero (the first section
+  of the page, never less than 96 px), and comes back on any upward scroll. Both need 10 px of travel in
+  one direction (hysteresis), so a small scroll never flips it. It stays while a menu is open or focus is
+  inside it, and a sub-nav's own scroll to a section never moves it.
+- **MUST** Hiding is a transform: the stack slides up by its height and the pinned sub-nav slides up into
+  its place by the same amount, on `--motion-sweep` / `--ease-press`. No `top`, `height` or margin
+  changes, so nothing under the stack moves. Under reduced motion the change is instant.
+- **MUST** The header and the pinned sub-nav meet with no gap, shown, hidden and in the middle of a
+  slide, in every tone: the stack travels exactly its own height (`-100%`, nothing extra), the same
+  distance and curve as the sub-nav, and `--ld-stack-h` is the stack's real height snapped _down_ to a
+  device pixel, so the sub-nav's top is at most a fraction of a device pixel under the header's foot,
+  never below it. One hairline between them: the header's edge. ACA-2449, Safari seam, 26 Nov.
+- **MUST** No `:has()` whose subject is a bare tag or a broad attribute (`div:not(:has(ul))`,
+  `span[aria-hidden]:has(+ h2)`) and no sibling `:has()` inside `:is()`: Chromium then re-styles the
+  whole page on every DOM change a reel, an entrance or a count-up makes, about 30 full-page restyles
+  (5 s of main thread) per scroll of the home page. Name the state with an attribute instead
+  (`data-view`). The one such rule HeroUI ships (the range calendar's
+  `td:has(+ [aria-disabled])`) is dropped at build by `apps/web/scripts/postcss-lean-has.cjs`.
+- **MUST** The stack reserves its height in the flow (it is sticky, not fixed); anchors land under the
+  visible bars (`scroll-margin-top` from `--ld-stack-h` plus the sub-nav), and a sub-nav press scrolls
+  to just under the bars that will show when it arrives.
+- **MUST** The banner leaves only through its close button (remembered, hidden before first paint
+  next time). A page's own answer from the website endpoint may change its words, never remove a bar
+  that has painted.
+- **MUST** The sub-nav's current topic is the last section whose top has passed under the visible bars
+  (an `IntersectionObserver` line at the stack's foot, moved when the header hides or shows). A press
+  lights its topic at once.
+- **MUST** Keyboard and focus order stay banner, header, sub-nav, page; RTL mirrors by logical
+  properties only.
+
+**Glass** (`apps/web/styles/land/glass.css`, tokens `--ld-glass-*`).
+
+- **MUST** One recipe per tone, picked by the section under the stack: a section declares
+  `data-tone="light"`, `"dark"` or `"media"` (a photo or video behind); without it, its `.dark` /
+  `.light` scope or the page theme decides. The controller watches the band the glass bars cover (the
+  header's top, or the pinned sub-nav's when the header is hidden, to 1 px below the visible bars) and
+  sets `<html data-stack-tone>`; where two tones share the band the darker wins, so the light glass never
+  sits over a Night section while it arrives or leaves. The header and sub-nav take that tone's text
+  tokens (`.dark` / `.light`), so text stays AA over any section. Exactly one background per bar per
+  tone; no bar reads its own tone; no colour transition between tones (a fade passes through grey).
+- **MUST** The recipe: `backdrop-filter: blur() saturate() brightness()` (light 20 px / 1.6 / 1.04,
+  dark 24 px / 1.5 / 0.6, media 28 px / 1.4 / 0.5), a tint of the tone's ground mixed in oklab
+  (light 72 % Paper; dark 94 % and media 95 % `--night`, by name: over a Night section the bar is
+  Night, one surface with it, with no grey cast from the Paper gutters around an inset panel or a white
+  shot behind, and Chalk text far above 4.5:1), a 1 px inner highlight (inset shadow), a hairline edge
+  (light: `--separator`; dark and media: a dark one, Chalk 6 % in Night, never a light line), and on
+  the light recipe only a faint noise layer (3 % opacity) so the blur never bands (grey grain on Night
+  lifts it). Owner, 26 Nov, ACA-2449: "still muddy between them".
+- **MUST** Solid fallbacks: no `backdrop-filter` support, `prefers-reduced-transparency: reduce` →
+  the tone's ground, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
+- **MAY** A refraction (`backdrop-filter: url(#…)` with `feDisplacementMap`) is not used: it is Chromium
+  only and blurred small text. Add it only behind `@supports` and only if text stays AA.
+- At rest at the top of a page the header has the hero's ground (header and hero are one surface); the
+  glass starts once the page scrolls.
 
 ### The record timeline
 
@@ -1974,7 +2081,8 @@ medium 600 to 899, expanded 900 and up. An iPad in Slide Over gets the phone lay
 | Frame | Width |
 | --- | --- |
 | `PageShell` `document` (settings, forms, a record's detail) and the settings column | centred, at most 720 |
-| `PageShell` `list` and `canvas` | the shell, at most 1600 (`canvas` is full bleed, viewport height) |
+| `PageShell` `list` and `canvas`, and the shell's frame for every page | the shell, at most 1600 (`max-w-content`; `canvas` is full bleed, viewport height) |
+| Console top bar | never capped: the whole width beside the rail, while the page under it stops at 1600 (THEME-W, lead's ruling 19 Nov 2026) |
 | Fields inside a drawer | one column, at most 560; wider drawers add a side column |
 | Tooltip and info popover | at most 320 |
 | Public pages (landing, academy sites) | content 1200, narrow 960, prose 680 |
@@ -2059,6 +2167,32 @@ neighbouring bands never share a layout. These four are offered to any landing p
   **MUST** Mobile deep links and notification taps open the right screen.
 - **MUST** Navigation inside the console never opens a new tab; anything that leaves carries the new-tab mark
   (5e "Action links and the new-tab mark").
+
+#### Landing navigation (`apps/web`, owner, 26 Nov 2026)
+
+How the public site moves between pages and to sections. Built in
+`apps/web/components/land/shell/page-nav.tsx` (with `section-scroll.ts`, `kit/page-link.tsx` and the
+"Page change" block of `styles/land.css`).
+
+- **MUST** A link to another page opens it at the top, at once: no smooth scroll from the old place, no
+  frame of the old scroll position, no jump after the first paint. The page is put at scrollY 0 while the
+  new page is committed (a layout effect, before paint), the header comes back at rest (no headroom
+  slide) and the product bar is read at rest in the same commit. Do not rely on Next's own scroll (it
+  skips the scroll whenever the new page's first box is already in the viewport). Never set
+  `scroll-behavior: smooth` on `<html>`.
+- **MUST** Back and Forward keep the browser's own restoration: the old place comes back, nothing fades.
+- **MUST** A link to a section of the same page (`#id`, the product bar, an add-on page's navigation)
+  scrolls smoothly to it and lands just below the stuck stack (header when it shows, plus the stuck bar);
+  under reduced motion it jumps. The address takes the hash and focus moves to the section.
+- **MUST** A page change cross-fades the main content only, about 160 ms (`2 × --motion-instant`,
+  `--ease-enter`), with React's `<ViewTransition>` (Next 16.4 / React 19.3). The header and the stuck
+  stack carry their own `view-transition-name` while a transition runs and do not animate. No slide, no
+  scale, no long fade. Off under reduced motion; a browser without View Transitions just swaps the page.
+- **MUST** Only a navigation typed as a page change fades: every internal link uses
+  `components/land/kit/page-link.tsx` (or `SiteLink`), never `next/link` directly; `router.push` from a
+  HeroUI control goes through the shell's `RouterProvider`, which adds the type.
+- **MUST** After a page change, focus moves to the new page's `h1` (`tabindex="-1"`, no focus ring), so a
+  screen reader announces the page and the next Tab starts there.
 
 ### 5g.4 Actions
 
@@ -2301,7 +2435,13 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
   person just did, never for something to read later (5e notice table). Read by screen readers through a polite
-  live region without moving focus.
+  live region without moving focus. On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  it fills in each toast's duration from its variant and action (`lib/toast-rules.ts`: danger `'persistent'`, a
+  toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
+  The times are settings, not constants: the numbers above are the defaults; Ops sets the platform defaults
+  (`ui.feedback.toastMs.success` / `.info` / `.warning` / `.withAction`, bounded 2–10 s, 2–10 s, 3–15 s and 4–20 s)
+  and a member may turn on "Keep messages on screen longer" (`accessibility.keepMessagesLonger`, Appearance), which
+  doubles every time and never shortens one. A missing or out-of-bounds value is its default (`feedbackSettingsFrom`).
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
@@ -2358,6 +2498,7 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 | Hover and press colour | `motion-quick` (140 ms) | colour, background and shadow only (owner decision 14 Nov, on recommendation) |
 | Small moves (an arrow nudge, a dot) | `motion-quick` | |
 | Opening and closing (a chevron, a menu, an overlay arriving) | `motion-snap` (200 ms), `ease-burst` | |
+| Collapsing and expanding (the sidebar or rail to its strip, a nav or settings group, a docked panel, the side panel) | `motion-collapse` (= snap, 200 ms), `ease-collapse` (= burst) | the named collapse motion (THEME-C, ACA-970); in the console HeroUI Pro's `--sidebar-duration` / `--sidebar-ease` and `--app-layout-aside-duration` read it |
 | Drawers, stage transitions | `motion-sprint` (280 ms), `ease-drive`; exits at `exit-ratio` (0.7) | slide from the inline end |
 | Long sweeps | `motion-sweep` (420 ms), `ease-sweep` | the AI edge sweep uses its own `--ai-sweep-*` |
 | Press | `ease-press` and `--press-scale` (0.97) | (owner decision 14 Nov, on recommendation) |
@@ -2374,7 +2515,8 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 
 **One token source** (ACA-2385). The durations (`--motion-instant` 80, `quick` 140, `snap` 200, `sprint` 280, `sweep`
 420 ms), easings (`--ease-burst`, `drive`, `sweep`, `press`), `--press-scale` and `--exit-ratio` are defined once, in
-`@academorix/brand/tokens.css` (with its reduced-motion block); no other stylesheet defines them again. On the landing the
+`@academorix/brand/tokens.css` (with its reduced-motion block; the collapse pair, `--motion-collapse` and
+`--ease-collapse`, are aliases of snap and burst there and follow them); no other stylesheet defines them again. On the landing the
 other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's `--duration-fast` → quick and
 `--duration-base` → snap, Stackra UI's `--duration-overlay-in` → snap with `--ease-overlay-in` → burst, and
 `--duration-overlay-out` → quick (snap × exit-ratio) with `--ease-overlay-out` → drive. Scripts that need numbers read
@@ -2705,6 +2847,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
+| 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |
+| 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
 | 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |

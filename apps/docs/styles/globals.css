@@ -5,6 +5,10 @@
 @import "@academorix/brand/tokens.css";
 /* THE semantic theme (light + dark), shared 1:1 with the console, the landing and the app. */
 @import "@academorix/theming/theme.css";
+/* The theme layer, as in the console, Ops and Oversight (docs/standards/theming.md; ACA-1021): corner
+   roles, the one field look (4 px corner, 1 px edge), the font stacks, density and the cursor block.
+   The help site has no HeroUI parts, so the component rules inside it match nothing here. */
+@import "@academorix/theming/roles.css";
 /* Illustration tokens (--illustration-*): docs/standards/ui.md, "Illustrations". */
 @import "@academorix/brand/illustrations.css";
 /* Self-hosted brand font faces (@fontsource) and their --font-* family variables. */
@@ -54,10 +58,6 @@
   --color-fd-diff-remove-symbol: var(--danger);
   --color-fd-diff-add: var(--success-soft);
   --color-fd-diff-add-symbol: var(--success);
-
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --font-display: var(--font-display);
 }
 
 /*
@@ -75,36 +75,9 @@
   --help-segment-edge: var(--segment-edge, oklch(0.58 0.006 125));
 }
 
-/* styles/fonts.css declares the families; point the brand's stacks at them (as apps/web). */
-:root {
-  --font-sans: var(--font-barlow), var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
-  --font-display:
-    var(--font-barlow-condensed), var(--font-roboto-condensed), var(--font-barlow),
-    var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", "Menlo", monospace;
-}
-
-/*
- * Arabic (`/ar`, `<html lang="ar" dir="rtl">`): Tajawal for text, Changa for display, with the
- * Latin faces behind them for brand names and numerals. Arabic display is never uppercased.
- */
-:root:lang(ar) {
-  --font-sans: var(--font-tajawal), var(--font-barlow), system-ui, "Segoe UI", "Tahoma", sans-serif;
-  --font-display:
-    var(--font-changa), var(--font-tajawal), var(--font-barlow-condensed), system-ui, sans-serif;
-}
-
-/*
- * A field is a flat well with a 4 px corner and one even edge (C4, C9), as in the console and Ops.
- * The theme's field corner is 12 px; this sets the field corner only (never `--radius`, which every
- * other surface reads), in both themes. The edge and fill are the theme's `--field-border` and
- * `--field-background` (the search input uses them).
- */
-:root,
-.dark {
-  --field-radius: 0.25rem;
-}
-
+/* The font stacks (Barlow, Barlow Condensed, Geist Mono; Tajawal and Changa on /ar; the Roboto
+   Cyrillic fallback) and the field's 4 px corner come from the theme layer (roles.css); styles/fonts.css
+   self-hosts the faces those stacks name. */
 body {
   font-family: var(--font-sans);
 }
@@ -134,28 +107,7 @@ h1,
   }
 }
 
-/* Cursors (docs/standards/ui.md §4), as in apps/web/styles/globals.css: the hand on every
-   clickable control Tailwind's preflight leaves on the arrow, at zero specificity. */
-@layer base {
-  :where(
-    button,
-    summary,
-    select,
-    [role="button"],
-    [role="link"],
-    [role="tab"],
-    [role="menuitem"],
-    [role="option"],
-    [role="switch"],
-    [role="checkbox"],
-    [role="radio"]
-  ):where(:not(:disabled, [aria-disabled="true"])) {
-    cursor: pointer;
-  }
-  :where(button, [role="button"]):where(:disabled, [aria-disabled="true"]) {
-    cursor: not-allowed;
-  }
-}
+/* Cursors (docs/standards/ui.md §4) come from the theme layer's cursor block (roles.css). */
 
 /*
  * Cards on the help site (the home grid, MDX `<Card>`) take the 6 px surface corner (C9) instead of

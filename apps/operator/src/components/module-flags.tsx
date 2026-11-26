@@ -1,10 +1,11 @@
 import { useOperatorFlags, useOperatorTenantAction } from "@academorix/api/react";
-import { Button, toast } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { useState } from "react";
 
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
+import { notify } from "@/lib/notify";
 import {
   isChange,
   isDanger,
@@ -135,7 +136,7 @@ export function ModuleFlags({
               onSuccess: close,
               // The dialog keeps the server's message inline; the toast makes it hard to miss.
               onError: (e) =>
-                toast.danger(t("ops.state.error"), {
+                notify.danger(t("ops.state.error"), {
                   description: e instanceof Error ? e.message : undefined,
                 }),
             },

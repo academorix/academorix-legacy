@@ -245,6 +245,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   getInspectionRoute: "inspections",
   sendRouteToPhone: "inspections",
   getInspectorHome: "inspections",
+  getInspectorDeviceKey: "inspections",
   getVisitChecklist: "inspections",
   startVisit: "inspections",
   answerChecklistItem: "inspections",

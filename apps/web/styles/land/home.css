@@ -392,7 +392,7 @@
     margin-top: 72px;
   }
   .home-cap-group {
-    scroll-margin-top: calc(var(--ld-header-h) + 24px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 24px);
   }
   .home-cap-gh {
     display: flex;
@@ -3061,4 +3061,221 @@
     opacity: 0;
     translate: 0 10px;
   }
+}
+
+/* ── The hero's working board (sections/home/hero-board-client.tsx; ui.md "Frames": every product
+   picture answers a press). The screen keeps the generated `.axl .hhc-*` look; these rules give its
+   real controls every state (ui.md 5e): hover on hover devices only, pressed, focus visible, selected
+   (the accent-soft fill and the lit edge, never the hover look). Colour, background and shadow move
+   on motion-quick; nothing moves the layout. Unlayered, like the generated rules they sit on. ── */
+
+/* the callouts are decoration over the board: a press goes through them to the row under them */
+.hh-lift {
+  pointer-events: none;
+}
+/* held (the pointer or the focus on the board, or a detail open): the callouts stop where they are */
+.hh-stage:has(.hhb[data-hold]) .hh-lift {
+  animation-play-state: paused;
+}
+
+/* the venue segment: a radio group, the arrow keys move the choice */
+.hhb .axl .seg > .hhb-opt {
+  cursor: var(--cursor-interactive, pointer);
+  transition:
+    background-color var(--motion-quick, 140ms) ease,
+    color var(--motion-quick, 140ms) ease,
+    box-shadow var(--motion-quick, 140ms) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .hhb .axl .seg > .hhb-opt[data-hovered]:not([data-selected]) {
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
+    color: var(--foreground);
+  }
+}
+.hhb .axl .seg > .hhb-opt[data-pressed]:not([data-selected]) {
+  background: color-mix(in oklab, var(--foreground) 11%, transparent);
+  color: var(--foreground);
+}
+.hhb .axl .seg > .hhb-opt[data-selected] {
+  background: var(--accent-soft, color-mix(in oklab, var(--accent) 18%, transparent));
+  color: var(--accent-soft-foreground, var(--foreground));
+  box-shadow: inset 0 0 0 1px var(--lit-edge, color-mix(in oklab, var(--accent) 55%, transparent));
+}
+.hhb .axl .seg > .hhb-opt[data-focus-visible] {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+/* a row is a button that opens its detail */
+.hhb .axl .hhb-row {
+  appearance: none;
+  align-self: stretch;
+  margin: 0 -8px;
+  padding-inline: 8px;
+  border: 0;
+  border-block-start: 1px solid var(--separator);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: var(--cursor-interactive, pointer);
+  transition:
+    background-color var(--motion-quick, 140ms) ease,
+    box-shadow var(--motion-quick, 140ms) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.hhb .axl .hhb-row.hot {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  border-block-start-color: transparent;
+  border-radius: 8px;
+  background: var(--warning-soft);
+}
+.hhb .axl .hhb-row.hot + .hhb-row {
+  border-block-start-color: transparent;
+}
+@media (hover: hover) {
+  .hhb .axl .hhb-row[data-hovered] {
+    border-radius: 8px;
+    background: var(--surface-row-hover, color-mix(in oklab, var(--accent) 9%, transparent));
+  }
+  .hhb .axl .hhb-row.hot[data-hovered] {
+    background: color-mix(in oklab, var(--warning-soft), var(--warning) 14%);
+  }
+}
+.hhb .axl .hhb-row[data-pressed] {
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+}
+.hhb .axl .hhb-row[aria-expanded="true"] {
+  border-radius: 8px;
+  background: var(--accent-soft, color-mix(in oklab, var(--accent) 18%, transparent));
+  box-shadow: inset 0 0 0 1px var(--lit-edge, color-mix(in oklab, var(--accent) 55%, transparent));
+}
+.hhb .axl .hhb-row[data-focus-visible] {
+  border-radius: 8px;
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+/* a household is drawn with its initials (ui.md "Real people") */
+.hhb .axl .hhb-ini {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 27%;
+  background: var(--accent-soft, color-mix(in oklab, var(--accent) 18%, transparent));
+  color: var(--accent-soft-foreground, var(--foreground));
+  font: 700 11px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+/* a venue swap: the figures and rows cross-fade in (a still swap under reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .hhb .axl .hhb-swap {
+    animation: hhb-swap var(--motion-snap, 200ms) var(--ease-burst, ease-out);
+  }
+}
+@keyframes hhb-swap {
+  from {
+    opacity: 0.2;
+  }
+}
+/* once a visitor has changed the board its figures stay put: a swap never replays the roll-in */
+.hhb[data-changed] .axl .hhc-p > .hhc-big > b {
+  animation: none;
+  transform: none;
+}
+
+/* a row's detail (HeroUI Popover): the row's own data, one action, the example note */
+.hhb-pop {
+  inline-size: min(300px, calc(100vw - 32px));
+}
+.hhb-dlg {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px 14px;
+  outline: none;
+}
+.hhb-pop-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hhb-pop-t {
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.hhb-pop-dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hhb-pop-dl > div {
+  display: contents;
+}
+.hhb-pop-dl dt {
+  color: var(--muted);
+}
+.hhb-pop-dl dd {
+  margin: 0;
+}
+.hhb-pop-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.hhb-pop-note:empty {
+  margin-block-start: -12px;
+}
+
+/* ── the academy websites frame answers a press (sections/home/websites-client.tsx): the links of the
+   site underline on hover instead of tinting, the two slots are a radio group ── */
+@media (hover: hover) {
+  .h3w-site :is(.h3w-navl, .h3w-lk, .d).ld-ex-press[data-hovered] {
+    box-shadow: none;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .h3w-site .d.ld-ex-press[data-hovered] {
+    color: var(--sa);
+  }
+}
+.h3w-site :is(.h3w-navl, .h3w-lk, .d).ld-ex-press {
+  border-radius: 4px;
+}
+.h3w-slots > label.h3w-slot {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  font-size: 12px;
+  cursor: var(--cursor-interactive, pointer);
+  transition:
+    background-color var(--motion-quick, 140ms) ease,
+    border-color var(--motion-quick, 140ms) ease;
+}
+@media (hover: hover) {
+  .h3w-slots > label.h3w-slot[data-hovered]:not([data-selected]) {
+    background: color-mix(in oklch, var(--sa) 8%, var(--surface));
+  }
+}
+.h3w-slots > label.h3w-slot[data-pressed]:not([data-selected]) {
+  background: color-mix(in oklch, var(--sa) 13%, var(--surface));
+}
+.h3w-slots > label.h3w-slot[data-selected] {
+  box-shadow: inset 0 0 0 1px var(--sa);
+}
+.h3w-slots > label.h3w-slot[data-focus-visible] {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
 }

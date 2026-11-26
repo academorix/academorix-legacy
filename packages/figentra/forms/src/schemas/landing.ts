@@ -324,6 +324,47 @@ export const enterpriseForm = defineForm({
   ],
 });
 
+// --- Oversight briefing request (/oversight) ----------------------------------------------
+
+/** What the official does (ids match the CMS section `ovsBriefing.form.roles`). */
+export const OVERSIGHT_ROLES = [
+  { id: "licensing", label: "Licensing" },
+  { id: "inspection", label: "Inspection" },
+  { id: "safeguarding", label: "Safeguarding" },
+  { id: "leadership", label: "Leadership" },
+  { id: "it-data-protection", label: "IT or data protection" },
+] as const;
+
+/** What the visitor oversees (ids match `ovsBriefing.form.scopes`). */
+export const OVERSIGHT_SCOPES = [
+  { id: "one-office", label: "One office" },
+  { id: "several-offices", label: "Several offices" },
+  { id: "federation", label: "A federation" },
+] as const;
+
+/**
+ * The Oversight page's "Request a briefing" form: an official of an authority or federation. Names
+ * and a work address only, never a child or an academy's record; the optional message is free text
+ * the page tells the visitor not to put a person in.
+ */
+export const oversightSchema = z.object({
+  name: z.string().trim().min(2, "Enter your full name.").max(120, "Keep it under 120 characters."),
+  email: workEmail,
+  organization: z
+    .string()
+    .trim()
+    .min(2, "Enter your authority or federation.")
+    .max(200, "Keep it under 200 characters."),
+  role: z.enum(ids(OVERSIGHT_ROLES), { error: "Choose your role." }),
+  scope: z.enum(ids(OVERSIGHT_SCOPES), { error: "Choose what you oversee." }),
+  message: z.string().trim().max(2000, "Keep it under 2,000 characters.").optional(),
+  consent: z.literal(true, {
+    error: "We need your permission to contact you about this request.",
+  }),
+});
+export type OversightInput = z.input<typeof oversightSchema>;
+export type OversightRequest = z.output<typeof oversightSchema>;
+
 // --- DPA request (/trust) ----------------------------------------------------------------
 
 export const dpaSchema = z.object({

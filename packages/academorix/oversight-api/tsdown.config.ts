@@ -8,6 +8,7 @@ export default defineConfig({
     "src/react/index.tsx",
     "src/fixture/index.ts",
     "src/approvals/index.ts",
+    "src/device-vault/index.ts",
     "src/privacy/index.ts",
     "src/http/index.ts",
     "src/http/mock-server.ts",

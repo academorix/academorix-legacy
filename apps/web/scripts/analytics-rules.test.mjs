@@ -35,8 +35,14 @@ const analytics = await import("@academorix/analytics");
 const { ACADEMORIX_EVENTS, PII_KEY_PATTERN, scrubLabel, REDACTED } = analytics;
 const { maskPrivatePath, maskClickHref, isPrivatePath } =
   await import("../lib/recognition/private-path.ts");
-const { guardDestination, enforcePrivatePath, watchHistoryNavigation, gtagOptOut, adsOptOut } =
-  await import("../lib/analytics-private-guard.ts");
+const {
+  guardDestination,
+  enforcePrivatePath,
+  watchHistoryNavigation,
+  gtagOptOut,
+  adsOptOut,
+  ttqOptOut,
+} = await import("../lib/analytics-private-guard.ts");
 
 /* ------------------------------------------------------------------------------------ sources */
 
@@ -443,6 +449,169 @@ describe("analytics only after consent", () => {
     void calls;
   });
 
+  describe("Snap, TikTok and LinkedIn pixels (land-pixels, 25 Nov)", () => {
+    const yes = { necessary: true, analytics: false, replay: false, advertising: true };
+    const make = async () => {
+      const { snapPixelAdapter } = await import(join(PKG, "adapters/snap-pixel.ts"));
+      const { tiktokPixelAdapter } = await import(join(PKG, "adapters/tiktok-pixel.ts"));
+      const { linkedInInsightAdapter } = await import(join(PKG, "adapters/linkedin-insight.ts"));
+      const win = {};
+      const signUp = (e) => e.name === "funnel_step" && e.props.step === "sign_up_started";
+      return {
+        win,
+        adapters: [
+          snapPixelAdapter({
+            pixelId: "s",
+            conversion: (e) => (signUp(e) ? "SIGN_UP" : null),
+            win,
+            loadScript: false,
+          }),
+          tiktokPixelAdapter({
+            pixelId: "t",
+            conversion: (e) => (signUp(e) ? "ClickButton" : null),
+            win,
+            loadScript: false,
+          }),
+          linkedInInsightAdapter({
+            partnerId: "1",
+            conversion: (e) => (signUp(e) ? 7 : null),
+            win,
+            loadScript: false,
+          }),
+        ],
+      };
+    };
+
+    it("all three are advertising destinations: nothing is created before the Advertising yes", async () => {
+      const { win, adapters } = await make();
+      assert.deepEqual(
+        adapters.map((a) => [a.id, a.category]),
+        [
+          ["snap-pixel", "advertising"],
+          ["tiktok-pixel", "advertising"],
+          ["linkedin-insight", "advertising"],
+        ],
+      );
+      for (const a of adapters) {
+        a.setConsent({ ...yes, advertising: false });
+        a.track({ name: "page_view", props: {}, context: {}, at: "", dropped: [] });
+      }
+      assert.deepEqual(Object.keys(win), []);
+    });
+
+    it("on a private path none of them boots; on a public page they do", async () => {
+      const { win, adapters } = await make();
+      let privateNow = true;
+      const guards = adapters.map((a) => guardDestination(a, { isPrivate: () => privateNow }));
+      for (const g of guards) g.setConsent(yes);
+      assert.deepEqual(Object.keys(win), [], "no global on a private path");
+      assert.ok(guards.every((g) => !g.loaded));
+      privateNow = false;
+      for (const g of guards) g.sync();
+      assert.ok(win.snaptr && win.ttq && win.lintrk, "booted on a public path");
+      assert.ok(guards.every((g) => g.loaded && g.started));
+      // Loaded, then a private path: the guard drops events and asks for the full page load.
+      privateNow = true;
+      let reloads = 0;
+      assert.equal(
+        enforcePrivatePath(guards, { isPrivate: () => privateNow, reload: () => reloads++ }),
+        true,
+      );
+      assert.equal(reloads, 1);
+      const before = [win.snaptr.queue.length, win.ttq.length, win.lintrk.q.length];
+      for (const g of guards)
+        g.track({
+          name: "funnel_step",
+          props: { step: "sign_up_started", surface: "landing" },
+          context: {},
+          at: "",
+          dropped: [],
+        });
+      assert.deepEqual([win.snaptr.queue.length, win.ttq.length, win.lintrk.q.length], before);
+    });
+
+    it("the sign-up start is the only conversion and carries no property", async () => {
+      const { win, adapters } = await make();
+      for (const a of adapters) a.setConsent(yes);
+      const ev = (name, props) => ({ name, props, context: {}, at: "", dropped: [] });
+      for (const a of adapters) {
+        a.track(ev("page_view", { path: "/pricing" }));
+        a.track(ev("click", { target: "hero" }));
+        a.track(ev("funnel_step", { step: "sign_up_started", surface: "landing" }));
+        a.track(ev("funnel_step", { step: "sign_up", surface: "landing" }));
+      }
+      assert.deepEqual(win.snaptr.queue.slice(1), [
+        ["track", "PAGE_VIEW"],
+        ["track", "SIGN_UP"],
+      ]);
+      assert.deepEqual(
+        [...win.ttq].filter((c) => c[0] === "page" || c[0] === "track"),
+        [["page"], ["track", "ClickButton"]],
+      );
+      assert.deepEqual(win.lintrk.q, [["track", { conversion_id: 7 }]]);
+    });
+
+    it("TikTok's outside switch revokes consent only when going off", () => {
+      const win = {};
+      globalThis.window = win;
+      try {
+        const calls = [];
+        win.ttq = { revokeConsent: () => calls.push("revoke") };
+        ttqOptOut()(false);
+        assert.deepEqual(calls, []);
+        ttqOptOut()(true);
+        assert.deepEqual(calls, ["revoke"]);
+      } finally {
+        delete globalThis.window;
+      }
+    });
+
+    it("the landing wires each pixel by env name, offers Advertising for any of them, and has no Tag Manager", () => {
+      const src = FILES.find((f) => f.rel === "lib/analytics.tsx").text;
+      for (const name of [
+        "NEXT_PUBLIC_SNAP_PIXEL_ID",
+        "NEXT_PUBLIC_TIKTOK_PIXEL_ID",
+        "NEXT_PUBLIC_LINKEDIN_PARTNER_ID",
+      ])
+        assert.ok(src.includes(`process.env.${name}`), `${name} is read`);
+      const offer = src.slice(
+        src.indexOf("const OFFER_ADVERTISING"),
+        src.indexOf("/** The landing's one ad"),
+      );
+      for (const v of ["snapPixelId", "tiktokPixelId", "linkedInPartnerId"])
+        assert.ok(offer.includes(v), `${v} turns the Advertising choice on`);
+      // Every destination goes through the guard; no adapter is pushed straight into the list.
+      assert.ok(
+        !/adapters\.push\((?!guarded|debugAdapter)/.test(src),
+        "all destinations are guarded",
+      );
+      for (const call of ["snapPixelAdapter(", "tiktokPixelAdapter(", "linkedInInsightAdapter("])
+        assert.ok(new RegExp(`destination\\(\\s*${call.replace("(", "\\(")}`).test(src), call);
+      assert.match(
+        src,
+        /function WithdrawalReload/,
+        "a withdrawn Advertising yes ends in a page load",
+      );
+      assert.match(src, /<WithdrawalReload guards=\{guards\} \/>/);
+      // No Google Tag Manager container: it would let anyone add a tag past consent and PII rules.
+      const adapterSrc = [
+        "snap-pixel",
+        "tiktok-pixel",
+        "linkedin-insight",
+        "meta-pixel",
+        "google-ads",
+        "ga4",
+      ]
+        .map((n) => readFileSync(join(PKG, "adapters", `${n}.ts`), "utf8"))
+        .join("\n");
+      for (const text of [src, adapterSrc, ...FILES.map((f) => f.text)])
+        assert.ok(
+          !/gtm\.js|GTM-[A-Z0-9]{4,}|gtm\.start|googletagmanager\.com\/ns\.html/.test(text),
+          "no Tag Manager container",
+        );
+    });
+  });
+
   it("F31: the certificate form reaches its private address by a full page load, never a router push", () => {
     const src = readFileSync(
       join(WEB, "components/land/sections/flows/certificate-form.tsx"),
@@ -691,7 +860,7 @@ const SCRIPT_URL_ALLOW = {
 };
 /** Hosts of analytics, ad and tracking vendors: never written into app or component code. */
 const THIRD_PARTY_HOSTS =
-  /googletagmanager\.com|google-analytics\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|posthog\.com|sentry\.io|hotjar\.com|clarity\.ms|segment\.(?:com|io)|mixpanel\.com|plausible\.io|intercom(?:cdn)?\.(?:com|io)|crisp\.chat|hs-scripts\.com|tiktok\.com\/i18n|snap\.licdn\.com/i;
+  /googletagmanager\.com|google-analytics\.com|doubleclick\.net|connect\.facebook\.net|facebook\.com\/tr|posthog\.com|sentry\.io|hotjar\.com|clarity\.ms|segment\.(?:com|io)|mixpanel\.com|plausible\.io|intercom(?:cdn)?\.(?:com|io)|crisp\.chat|hs-scripts\.com|tiktok\.com\/i18n|analytics\.tiktok\.com|snap\.licdn\.com|px\.ads\.linkedin\.com|sc-static\.net|tr\.snapchat\.com/i;
 
 describe("no third-party script in app and components", () => {
   const scoped = inDirs("app", "components");

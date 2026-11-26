@@ -1,5 +1,4 @@
-import { newPublicId } from "@academorix/db";
-import { withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety, scheduling } from "~encore/clients";
 

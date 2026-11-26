@@ -44,8 +44,8 @@ const TURN_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** A refused step call: always `invalid_argument` with a fixed message (never the input). */
 export class StepCallError extends Error {
   readonly code = "invalid_argument";
-  constructor(message: string) {
-    super(message);
+  constructor(messageInner: string) {
+    super(messageInner);
     this.name = "StepCallError";
   }
 }

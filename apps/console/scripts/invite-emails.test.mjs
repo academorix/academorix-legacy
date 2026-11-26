@@ -6,6 +6,10 @@ import { describe, it } from "node:test";
 import {
   MAX_INVITE_ADDRESSES,
   parseInviteEmails,
+  inviteFailure,
+  inviteKey,
+  isAlreadyInvited,
+  safeReturnTo,
 } from "../src/components/dashboard/staff/invite-emails.ts";
 
 describe("parseInviteEmails", () => {
@@ -38,13 +42,6 @@ describe("parseInviteEmails", () => {
     assert.ok(MAX_INVITE_ADDRESSES >= 5 && MAX_INVITE_ADDRESSES <= 50);
   });
 });
-
-import {
-  inviteFailure,
-  inviteKey,
-  isAlreadyInvited,
-  safeReturnTo,
-} from "../src/components/dashboard/staff/invite-emails.ts";
 
 describe("inviteFailure", () => {
   const summary = (r) => `partial: ${r}`;

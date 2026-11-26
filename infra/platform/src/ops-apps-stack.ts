@@ -97,11 +97,11 @@ export class OpsAppsStack extends Stack {
     // stacks into a cycle.
     const imported = new Map<string, secretsmanager.ISecret>();
     const secret = (src: secretsmanager.ISecret, field?: string) => {
-      const id = `Imported${src.node.id}`;
-      let s = imported.get(id);
+      const importedId = `Imported${src.node.id}`;
+      let s = imported.get(importedId);
       if (!s) {
-        s = secretsmanager.Secret.fromSecretCompleteArn(this, id, src.secretArn);
-        imported.set(id, s);
+        s = secretsmanager.Secret.fromSecretCompleteArn(this, importedId, src.secretArn);
+        imported.set(importedId, s);
       }
       return ecs.Secret.fromSecretsManager(s, field);
     };

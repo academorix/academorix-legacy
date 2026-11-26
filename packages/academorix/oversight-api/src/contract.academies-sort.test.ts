@@ -26,8 +26,7 @@ const ids = (rows: readonly RegisterRow[]) => rows.map((r) => r.academy.id);
 /** The values in order, with the rows that have none left out (they come last). */
 function present<T>(values: readonly (T | undefined)[]): T[] {
   const firstMissing = values.findIndex((v) => v === undefined);
-  if (firstMissing >= 0)
-    expect(values.slice(firstMissing).every((v) => v === undefined)).toBe(true);
+  expect(firstMissing < 0 || values.slice(firstMissing).every((v) => v === undefined)).toBe(true);
   return values.filter((v): v is T => v !== undefined);
 }
 

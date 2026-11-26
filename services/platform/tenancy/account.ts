@@ -9,7 +9,7 @@ import {
   timezoneForCountry,
   vatRegistrable,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -20,13 +20,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import {
-  AccountMemberRow,
-  AccountRow,
-  BusinessEntityRow,
-  TenantRow,
-  type BusinessEntity,
-} from "./entities";
+import { AccountRow, BusinessEntityRow, TenantRow, type BusinessEntity } from "./entities";
 import { legacySettingsDeleteOn } from "../../lib/legacy-settings";
 import { getOrm } from "./orm";
 import { pageSettingKey, SETTINGS_PAGES, type SettingsPage } from "./settings";

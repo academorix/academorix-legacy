@@ -7,11 +7,18 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import log from "encore.dev/log";
+import { warn } from "encore.dev/log";
 import { randomUUID } from "node:crypto";
 
 import { getOrm } from "../orm";
-import { buildCsr, csrForFatoora, newEgsKey, loadKey, certFacts, certFromToken } from "./crypto";
+import {
+  buildCsr,
+  csrForFatoora,
+  newEgsKey,
+  type loadKey,
+  certFacts,
+  certFromToken,
+} from "./crypto";
 import { loadCredentials, storeCredentials, type EgsCredentials } from "./credentials";
 import { fatoora, fatooraEnv, messagesOf, type Csid, type FatooraDoc } from "./fatoora";
 import { signInvoice, type SignedInvoice } from "./ubl";
@@ -309,7 +316,7 @@ export async function submitDue(
       status = r.status;
       body = r.body;
     } catch (e) {
-      log.warn("zatca submission failed", {
+      warn("zatca submission failed", {
         documentId: s.document_id,
         error: e instanceof Error ? e.message : "unknown",
       });

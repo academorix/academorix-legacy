@@ -3,7 +3,7 @@ import { isApiError } from "@academorix/api";
 import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 
 import { toastFailure } from "@/components/commerce/feedback";
 import { useToast } from "@/lib/toast";

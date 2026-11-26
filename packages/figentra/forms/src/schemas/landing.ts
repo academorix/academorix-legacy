@@ -225,7 +225,7 @@ export const demoForm = defineForm<
       kind: "select",
       required: true,
       wide: true,
-      options: LANDING_COUNTRIES.map((c) => ({ id: c, label: c })),
+      options: LANDING_COUNTRIES.map((name) => ({ id: name, label: name })),
     },
     {
       name: "sports",

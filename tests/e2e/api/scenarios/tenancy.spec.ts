@@ -32,7 +32,8 @@ import {
  * Roles (packages/figentra/iam): structure.view = owner, admin, branch manager (+ viewer); structure.edit
  * = owner, admin; settings.tenant.view/edit = owner, admin; settings.billing.manage = owner.
  *
- * Not covered: creating an academy (`POST /signup/academy` needs a verified fresh account),
+ * Not covered: creating an academy (`POST /signup/academy` needs a verified fresh account; the
+ * invite-to-founding path is in academy-invite.spec.ts),
  * choosing a plan successfully (it would change Elite's plan), scope-level changes that are
  * committed (dry run only), `/internal/*`, `/dev/*`, `/ops/*`.
  */

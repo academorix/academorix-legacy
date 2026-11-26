@@ -96,8 +96,8 @@ describe.each(AUTHORITIES)("compare (%s)", (authorityId) => {
     const swim = compare.columns.find((c) => /swim_new/.test(c.academy.id))!;
     expect(swim.band).toBe("provisional");
     // A count of athletes is a Count: under the floor it is suppressed.
-    for (const c of compare.columns)
-      if (c.athletes) expect(["value", "suppressed"]).toContain(c.athletes.kind);
+    for (const c of compare.columns.filter((col) => col.athletes))
+      expect(["value", "suppressed"]).toContain(c.athletes!.kind);
     expect(JSON.stringify(compare)).not.toMatch(/athleteName|dateOfBirth/);
   });
 

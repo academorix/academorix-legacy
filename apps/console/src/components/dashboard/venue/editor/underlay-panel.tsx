@@ -75,8 +75,8 @@ export function UnderlayPanel(p: {
         const src = URL.createObjectURL(file);
         const size = await new Promise<[number, number]>((ok, fail) => {
           const img = new Image();
-          img.onload = () => ok([img.naturalWidth, img.naturalHeight]);
-          img.onerror = () => fail(new Error("image"));
+          img.addEventListener("load", () => ok([img.naturalWidth, img.naturalHeight]));
+          img.addEventListener("error", () => fail(new Error("image")));
           img.src = src;
         }).catch((e: unknown) => {
           URL.revokeObjectURL(src); // a picture that cannot be read leaves no object URL behind

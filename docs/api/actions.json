@@ -63635,8 +63635,8 @@
    },
    "input": {
     "type": "SaveResourceRequest",
-    "fields": 11,
-    "hash": "dfa54b5e43a8"
+    "fields": 12,
+    "hash": "0768955817ab"
    },
    "output": {
     "type": "ResourceWire",

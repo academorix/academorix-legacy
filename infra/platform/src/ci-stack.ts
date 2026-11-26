@@ -245,7 +245,7 @@ export class CiStack extends Stack {
         resources: ["*"],
       }),
     );
-    new CfnOutput(this, "PlanRoleArn", { value: plan.roleArn });
+    void new CfnOutput(this, "PlanRoleArn", { value: plan.roleArn });
 
     for (const env of ["staging", "production"] as const) {
       const role = new iam.Role(this, `Deploy-${env}`, {
@@ -287,7 +287,7 @@ export class CiStack extends Stack {
           resources: ["*"],
         }),
       );
-      new CfnOutput(this, `DeployRoleArn-${env}`, { value: role.roleArn });
+      void new CfnOutput(this, `DeployRoleArn-${env}`, { value: role.roleArn });
     }
   }
 }

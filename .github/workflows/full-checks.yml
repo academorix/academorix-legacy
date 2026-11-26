@@ -29,6 +29,9 @@ name: full-checks
 on:
   push:
     branches: ["integrate/**", "train/**"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet): the same checks on a merge group,
+  # the exact tree that would land on main. Its ref is unique per group, so the groups below never share a key.
+  merge_group:
 
 permissions:
   contents: read
@@ -97,9 +100,11 @@ jobs:
     # Setup + start (~10 min) + the seed (≤ 45 min) + the two specs (about 100 min in all), and on a self-hosted machine
     # up to 120 min in the queue for the machine's exclusive Encore slot (tests/e2e/ci/machine-lock.sh): 230.
     timeout-minutes: 230
-    # One pilot job at a time in the repository; a newer one waits, none is cancelled.
+    # One pilot job at a time PER REF (a train, an integration branch, a merge group); a newer one on the same ref waits, none is
+    # cancelled. Not repository-wide any more: that made train 9's pilot wait for train 8's, and would make every merge group wait
+    # behind the one before it. On a shared self-hosted machine the machine lock below still lets one pilot run at a time.
     concurrency:
-      group: full-checks-pilot
+      group: full-checks-pilot-${{ github.ref }}
       cancel-in-progress: false
     env:
       CI: "1"
@@ -210,8 +215,20 @@ jobs:
           echo "backend ready after ${SECONDS}s"
           echo "proof: encore run to /health: $((SECONDS - t_run)) s; PostgreSQL cluster container (${cluster_c:-none seen while polling}) visible after ${cluster_seen:-unknown} s, accepting connections after ${cluster_ready:-unknown} s (polled every 3 s)"
           grep -i "postgresql" "$log" | head -n 6 | sed 's/^/proof: encore log: /' || true
-          # No ALTER SYSTEM here: the machine's Postgres is shared with other jobs, so the seed runs
-          # at normal durability (slower, inside the 45-minute budget).
+          # Durability of THIS job's own cluster only: the container of this job's namespace (never another job's, never a
+          # machine-wide Postgres), fsync and synchronous_commit off, exactly what e2e.yml's demo world job does through
+          # tests/e2e/ci/backend.sh. Without it the seed ran with fsync ON (the image default; only `encore test`'s own cluster is
+          # started with fsync=off): 31 minutes on train 12 against 18 for the demo world job with the same two seed-A values
+          # (DEMO_RPC_LIMIT and ACADEMORIX_CI_SKIP_BREATHE are in this step's env and reach the app: they are job-level). The
+          # database is thrown away with the job, so it needs no crash safety.
+          [ -n "$cluster_c" ] || cluster_c="$(docker ps --format '{{.Names}}' | grep '^sqldb-' | grep -- "-$PILOT_NAMESPACE-" | head -n 1 || true)"
+          if [ -n "$cluster_c" ] && docker exec "$cluster_c" psql -U postgres -qAt \
+              -c "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" \
+              -c "SELECT pg_reload_conf()" > /dev/null; then
+            echo "proof: postgres ($cluster_c): fsync and synchronous_commit off (this job's own cluster); seed env: DEMO_RPC_LIMIT=${DEMO_RPC_LIMIT:-unset} ACADEMORIX_CI_SKIP_BREATHE=${ACADEMORIX_CI_SKIP_BREATHE:-unset}"
+          else
+            echo "::warning::could not relax durability on this job's cluster (${cluster_c:-none found}); the seed runs at the default durability and slower"
+          fi
 
           body="$(node -e 'process.stdout.write(JSON.stringify({demoPassword: process.env.ACADEMORIX_DEMO_PASSWORD}))')"
           out="$RUNNER_TEMP/seed-world.json"

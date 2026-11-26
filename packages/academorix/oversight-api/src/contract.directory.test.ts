@@ -96,16 +96,14 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     expect(["saml", "oidc"]).toContain(c.protocol);
     expect(c.label).toBeTruthy();
     // SAML shows its certificate by fingerprint ending, end date and days left; OIDC its secret as a flag.
-    if (c.protocol === "saml") {
-      expect(c.oidc).toBeNull();
-      expect(c.saml!.certificate).toMatchObject({
-        fingerprintEnding: expect.stringMatching(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/),
-      });
-      expect(c.saml!.certificate.daysLeft).toBeGreaterThan(0);
-    } else {
-      expect(c.saml).toBeNull();
-      expect(c.oidc!.clientSecretSet).toBe(true);
-    }
+    expect(c.protocol === "saml" ? c.oidc : c.saml).toBeNull();
+    const certificate = c.saml?.certificate;
+    const expectedDetail = {
+      saml: { fingerprintEnding: expect.stringMatching(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/) },
+      oidc: { clientSecretSet: true },
+    };
+    expect(c.protocol === "saml" ? certificate : c.oidc).toMatchObject(expectedDetail[c.protocol]);
+    expect(c.protocol === "saml" ? (certificate?.daysLeft ?? 0) : 1).toBeGreaterThan(0);
     expect(c.serviceProvider.acsUrl).toMatch(/^https:\/\//);
     expect(c.serviceProvider.metadataUrl).toMatch(/^https:\/\//);
     expect(Object.keys(c.attributeMap).sort()).toEqual(["email", "groups", "name"]);
@@ -160,18 +158,19 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     await t.signInAs("head_of_licensing");
     const start = await t.api.getDirectoryConnection();
     // A connection that is OIDC with no secret on file needs one; the sample SAML one has none to keep.
-    if (start.protocol === "saml") {
-      const e = await failure(() =>
-        t.api.saveDirectoryConnection(
-          oidc(start, {
-            oidc: { issuer: "https://login.example-directory.test", clientId: "oversight" },
-          }),
-        ),
-      );
-      expect((e as { details: { field: string }[] }).details.map((d) => d.field)).toContain(
-        "oidc.clientSecret",
-      );
-    }
+    const refusedFields =
+      start.protocol === "saml"
+        ? (
+            (await failure(() =>
+              t.api.saveDirectoryConnection(
+                oidc(start, {
+                  oidc: { issuer: "https://login.example-directory.test", clientId: "oversight" },
+                }),
+              ),
+            )) as { details: { field: string }[] }
+          ).details.map((d) => d.field)
+        : ["oidc.clientSecret"];
+    expect(refusedFields).toContain("oidc.clientSecret");
     const saved = await t.api.saveDirectoryConnection(oidc(start));
     expect(saved).toMatchObject({ protocol: "oidc", saml: null });
     expect(saved.oidc).toEqual({

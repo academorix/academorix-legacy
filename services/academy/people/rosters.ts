@@ -107,24 +107,24 @@ async function clearances(ids: string[]): Promise<Map<string, string>> {
 async function teamViews(a: Caller, teams: TeamRef[]): Promise<RosterTeamWire[]> {
   const orm = await getOrm();
   const { enrollments, athletes } = await withTenant(orm, a, async (em) => {
-    const enrollments = teams.length
+    const enrollmentsInner = teams.length
       ? await em.find(
           EnrollmentRow,
           { teamId: { $in: teams.map((t) => t.id) as never[] }, endedOn: null },
           { filters: { scope: false } },
         )
       : [];
-    const athletes = enrollments.length
+    const athletesInner = enrollmentsInner.length
       ? await em.find(
           AthleteRow,
           {
-            id: { $in: enrollments.map((e) => e.athleteId) as never[] },
+            id: { $in: enrollmentsInner.map((e) => e.athleteId) as never[] },
             status: { $ne: "archived" },
           },
           { filters: { scope: false } },
         )
       : [];
-    return { enrollments, athletes };
+    return { enrollments: enrollmentsInner, athletes: athletesInner };
   });
   const byId = new Map(athletes.map((x) => [x.id as string, x]));
   const [staff, clear] = await Promise.all([staffByTeam(), clearances([...byId.keys()])]);

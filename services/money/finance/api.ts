@@ -43,11 +43,7 @@ import {
   tenancy,
 } from "~encore/clients";
 import { attachDocuments, nextDocuments } from "./documents";
-import {
-  expenseOutcomeIntents,
-  expenseSubmittedIntents,
-  reviewPermission,
-} from "./expense-notices";
+import { expenseOutcomeIntents } from "./expense-notices";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { guard, coded, withCode } from "../../lib/errors";

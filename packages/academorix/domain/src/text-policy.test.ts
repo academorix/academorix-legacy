@@ -76,9 +76,10 @@ describe("the SMS / WhatsApp policy table", () => {
       expect(textRule(bare(key), "sms"), key).toBe("fallback");
       expect(textRule(bare(key), "whatsapp"), key).toBe("never");
     }
-    for (const [key, p] of Object.entries(TEXT_POLICY))
-      if (key.startsWith("safeguarding."))
-        expect(p, key).toEqual({ sms: "fallback", whatsapp: "never" });
+    for (const [key, p] of Object.entries(TEXT_POLICY).filter(([k]) =>
+      k.startsWith("safeguarding."),
+    ))
+      expect(p, key).toEqual({ sms: "fallback", whatsapp: "never" });
   });
 
   it("mandatory billing: both channels, opt-in; invites: the academy's switch", () => {
@@ -109,11 +110,12 @@ describe("the SMS / WhatsApp policy table", () => {
   });
 
   it("staff tasks, messages and special-category kinds never go by text; marketing keeps consent", () => {
-    for (const [key, p] of Object.entries(TEXT_POLICY)) {
-      if (key.startsWith("staff.") && key !== "staff.incident_reported_staff")
-        expect(p, key).toEqual({ sms: "never", whatsapp: "never" });
-      if (key.startsWith("messages.")) expect(p, key).toEqual({ sms: "never", whatsapp: "never" });
-    }
+    const never = Object.entries(TEXT_POLICY).filter(
+      ([key]) =>
+        (key.startsWith("staff.") && key !== "staff.incident_reported_staff") ||
+        key.startsWith("messages."),
+    );
+    for (const [key, p] of never) expect(p, key).toEqual({ sms: "never", whatsapp: "never" });
     for (const key of [
       "progress.return_to_play_update",
       "progress.injury_status",

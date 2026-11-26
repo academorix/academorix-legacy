@@ -50,6 +50,9 @@ on:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
     branches: ["integrate/**", "!integrate/train-*"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet): every job here runs the same on a merge
+  # group. The concurrency group is per ref (a queue ref is unique) and nothing cancels a merge group.
+  merge_group:
   workflow_dispatch:
 
 concurrency:

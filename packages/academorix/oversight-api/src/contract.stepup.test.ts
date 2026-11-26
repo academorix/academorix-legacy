@@ -172,13 +172,13 @@ describe.each(AUTHORITIES)("step-up (%s)", (authorityId) => {
     for (let i = 0; i < 4; i += 1) {
       const r = await t.api.completeStepUp({ code: "000000" });
       expect(r.outcome).toBe("wrong_code");
-      if (r.outcome === "wrong_code") left.push(r.attemptsLeft);
+      left.push(r.outcome === "wrong_code" ? r.attemptsLeft : -1);
     }
     expect(left).toEqual([4, 3, 2, 1]);
     expect((await t.api.beginStepUp({ purpose: "approval" })).attemptsLeft).toBe(1);
     const locked = await t.api.completeStepUp({ code: "000000" });
     expect(locked).toMatchObject({ outcome: "locked", reason: "too_many_attempts" });
-    if (locked.outcome === "locked") expect(Date.parse(locked.until)).toBe(START + 15 * 60_000);
+    expect(Date.parse(locked.outcome === "locked" ? locked.until : "")).toBe(START + 15 * 60_000);
     // Locked for a sign-in too: a right code is refused while the lock stands.
     const { secondFactorCode } = await t.api.demo!.getDemoAuthSamples();
     expect((await t.api.completeStepUp({ code: secondFactorCode })).outcome).toBe("locked");

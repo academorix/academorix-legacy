@@ -1,9 +1,8 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { tenancy } from "~encore/clients";
 
-import { authAs } from "../../lib/synthetic-auth";
 import { testSlug } from "../../lib/testing";
 import { GrantRow } from "./entities";
 import { getOrm } from "./orm";

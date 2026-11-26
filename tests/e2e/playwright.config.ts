@@ -64,10 +64,21 @@ const arabicStorage = {
   ],
 };
 
+/**
+ * A build followed by a server, with the build's seconds on stderr (shown in the job log): the webServer timeouts
+ * below (5 and 6.7 minutes) have no measured number behind them (hazard H37), so every run records its own.
+ */
+const timedBuild = (label: string, build: string, serve: string) =>
+  `t0=$(date +%s); ${build} && echo "e2e: ${label} build took $(( $(date +%s) - t0 )) s" >&2 && ${serve}`;
+
 const consoleServer = {
   command: CONSOLE_DEV
     ? `pnpm --dir ../../apps/console exec vite --port ${CONSOLE_PORT} --strictPort`
-    : `pnpm --dir ../../apps/console exec vite build --outDir ${consoleDist} --emptyOutDir --logLevel warn && pnpm --dir ../../apps/console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
+    : timedBuild(
+        "console",
+        `pnpm --dir ../../apps/console exec vite build --outDir ${consoleDist} --emptyOutDir --logLevel warn`,
+        `pnpm --dir ../../apps/console exec vite preview --outDir ${consoleDist} --port ${CONSOLE_PORT} --strictPort`,
+      ),
   url: CONSOLE_URL,
   reuseExistingServer: !CI,
   timeout: 300_000,
@@ -76,7 +87,11 @@ const consoleServer = {
 };
 
 const landingServer = {
-  command: `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next build && NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next start -p ${LANDING_PORT}`,
+  command: timedBuild(
+    "landing",
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next build`,
+    `NEXT_DIST_DIR=${CI ? ".next" : ".next-e2e"} pnpm --dir ../../apps/web exec next start -p ${LANDING_PORT}`,
+  ),
   url: LANDING_URL,
   reuseExistingServer: !CI,
   timeout: 400_000,
@@ -219,6 +234,19 @@ const screenProjects: Project[] = [
   },
 ];
 
+/**
+ * The Academy-sites widget check exists only when asked for (E2E_ONLY=sites): the spec starts its own tiny
+ * static servers (the academy site's loader and frame, two customer websites) and needs no webServer.
+ * Run: E2E_ONLY=sites pnpm --filter @academorix/e2e exec playwright test --project=sites
+ */
+const sitesProjects: Project[] = [
+  {
+    name: "sites",
+    testDir: "./sites",
+    use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } },
+  },
+];
+
 /** The smoke projects exist only when asked for (E2E_ONLY=smoke): deployed staging/prod, no servers started. */
 const smokeProjects: Project[] = [
   {
@@ -324,6 +352,7 @@ export default defineConfig({
     ...(only === "smoke" ? smokeProjects : []),
     ...(only === "screens" ? screenProjects : []),
     ...(only === "preview" ? previewProjects : []),
+    ...(only === "sites" ? sitesProjects : []),
     ...(only === "journeys" ? journeyProjects : []),
     ...(only === "pilot" ? pilotProjects : []),
     {
@@ -420,7 +449,8 @@ export default defineConfig({
     only === "api" ||
     only === "smoke" ||
     only === "mobile-contract" ||
-    only === "preview"
+    only === "preview" ||
+    only === "sites"
       ? []
       : only === "console" || only === "pilot" || only === "screens" || a11yOnly
         ? [consoleServer]

@@ -1,11 +1,5 @@
 import { isWithin } from "@academorix/domain";
-import {
-  fromPublicId,
-  scopeCondition,
-  scopePredicate,
-  toPublicId,
-  withTenant,
-} from "@academorix/db";
+import { fromPublicId, scopeCondition, scopePredicate, toPublicId } from "@academorix/db";
 import { check, type AcademorixGrant, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { coded } from "../../lib/errors";

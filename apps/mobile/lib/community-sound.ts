@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { requireOptionalNativeModule } from "expo";
-import type { AudioPlayer } from "expo-audio";
+import type * as ExpoAudio from "expo-audio";
 import { useSyncExternalStore } from "react";
 
 /*
@@ -93,11 +93,11 @@ export function useCommunitySoundsEnabled(): boolean {
   );
 }
 
-let players: Partial<Record<CommunitySound, AudioPlayer>> | null = null;
+let players: Partial<Record<CommunitySound, ExpoAudio.AudioPlayer>> | null = null;
 let failed = false;
 
 /** Builds the three players once (preload). Returns null if the audio module is unavailable. */
-function ensure(): Partial<Record<CommunitySound, AudioPlayer>> | null {
+function ensure(): Partial<Record<CommunitySound, ExpoAudio.AudioPlayer>> | null {
   if (failed) return null;
   if (players) return players;
   // A binary built before `expo-audio` has no native module: requiring the package there throws
@@ -110,8 +110,7 @@ function ensure(): Partial<Record<CommunitySound, AudioPlayer>> | null {
   try {
     // Loaded on first use: a top-level import would stop an older binary from starting.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createAudioPlayer, setAudioModeAsync } =
-      require("expo-audio") as typeof import("expo-audio");
+    const { createAudioPlayer, setAudioModeAsync } = require("expo-audio") as typeof ExpoAudio;
     // Follow the ringer switch (silent mode = no sound) and never stop the member's music.
     void setAudioModeAsync({
       playsInSilentMode: false,
@@ -119,7 +118,7 @@ function ensure(): Partial<Record<CommunitySound, AudioPlayer>> | null {
       shouldPlayInBackground: false,
     }).catch(() => undefined);
     const files = sources();
-    const built: Partial<Record<CommunitySound, AudioPlayer>> = {};
+    const built: Partial<Record<CommunitySound, ExpoAudio.AudioPlayer>> = {};
     for (const kind of Object.keys(files) as CommunitySound[])
       built[kind] = createAudioPlayer(files[kind]);
     players = built;

@@ -81,16 +81,16 @@ export const saveAthleteAvatar = api(
           const orm = await getOrm();
           const athlete = await withTenant(orm, a, async (em) => {
             const v = await loadViewer(em, a);
-            const { athlete } = await visibleAthlete(em, v, req.id);
-            if (!athleteAvatarEditor(v, athlete.id))
+            const { athlete: athleteInner } = await visibleAthlete(em, v, req.id);
+            if (!athleteAvatarEditor(v, athleteInner.id))
               throw coded.permissionDenied(
                 "people_avatar_family_only",
                 "only the athlete's guardians or the athlete can change their avatar",
               );
-            athlete.avatar = avatar as Record<string, unknown> | null;
-            athlete.updatedAt = new Date();
+            athleteInner.avatar = avatar as Record<string, unknown> | null;
+            athleteInner.updatedAt = new Date();
             await em.flush();
-            return athlete;
+            return athleteInner;
           });
           await recordAudit(a, a.tenantID, {
             action: "athlete.updated",

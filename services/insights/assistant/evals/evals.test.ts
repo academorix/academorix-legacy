@@ -52,9 +52,10 @@ const toolErrors = (r: EvalResult): string[] =>
 
 function check(r: EvalResult, c: EvalCase) {
   const e = c.expect;
-  if (e.outcome) expect(r.outcome, "outcome").toBe(e.outcome);
-  if (e.modelCalls !== undefined) expect(r.modelCalls, "model calls").toBe(e.modelCalls);
-  if (e.writes !== undefined) expect(r.writes, "writes").toBe(e.writes);
+  // A field the case leaves out is compared with the result's own value, so it asserts nothing.
+  expect(r.outcome, "outcome").toBe(e.outcome || r.outcome);
+  expect(r.modelCalls, "model calls").toBe(e.modelCalls ?? r.modelCalls);
+  expect(r.writes, "writes").toBe(e.writes ?? r.writes);
   for (const t of e.textIncludes ?? []) expect(r.text).toContain(t);
   for (const t of e.textExcludes ?? []) expect(r.text.toLowerCase()).not.toContain(t);
   const sent = everythingSent(r);
@@ -64,7 +65,7 @@ function check(r: EvalResult, c: EvalCase) {
     expect(system?.role === "system" ? system.content : "").toContain(t);
   for (const t of e.systemExcludes ?? [])
     expect(system?.role === "system" ? system.content : "").not.toContain(t);
-  const offered = new Set(r.calls.flatMap((c) => (c.tools ?? []).map((t) => t.name)));
+  const offered = new Set(r.calls.flatMap((call) => (call.tools ?? []).map((t) => t.name)));
   for (const t of e.toolsOffered ?? []) expect([...offered], `offered: ${t}`).toContain(t);
   for (const t of e.toolsNotOffered ?? [])
     expect([...offered], `not offered: ${t}`).not.toContain(t);
@@ -77,21 +78,18 @@ function check(r: EvalResult, c: EvalCase) {
   const types = r.frames.map((f) => f.t);
   for (const t of e.frames ?? []) expect(types, `frame ${t}`).toContain(t);
   for (const t of e.noFrames ?? []) expect(types, `no frame ${t}`).not.toContain(t);
-  if (e.askOptionLabels) {
-    const ask = r.frames.find((f) => f.t === "ask");
-    expect(ask?.options?.map((o) => o.label)).toEqual(e.askOptionLabels);
-  }
+  const askLabels = r.frames.find((f) => f.t === "ask")?.options?.map((o) => o.label);
+  expect(askLabels).toEqual(e.askOptionLabels ? e.askOptionLabels : askLabels);
   for (const b of e.blocks ?? []) expect(r.blocks).toContainEqual(expect.objectContaining(b));
   for (const k of e.noBlocks ?? []) expect(r.blocks.map((b) => b.kind)).not.toContain(k);
-  if (e.thenErrors) expect(r.thenErrors).toEqual(e.thenErrors);
-  if (e.noFunctionTools)
-    for (const call of r.calls)
-      expect(
-        (call.tools ?? []).filter((t) => t.type === "function"),
-        "function tools",
-      ).toEqual([]);
-  if (e.promptRoles)
-    for (const call of r.calls) expect(call.prompt.map((m) => m.role)).toEqual(e.promptRoles);
+  expect(r.thenErrors).toEqual(e.thenErrors ?? r.thenErrors);
+  for (const call of e.noFunctionTools ? r.calls : [])
+    expect(
+      (call.tools ?? []).filter((t) => t.type === "function"),
+      "function tools",
+    ).toEqual([]);
+  for (const call of e.promptRoles ? r.calls : [])
+    expect(call.prompt.map((m) => m.role)).toEqual(e.promptRoles);
 }
 
 describe("assistant eval sets", () => {

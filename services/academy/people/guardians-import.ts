@@ -99,16 +99,16 @@ async function guardianImportReport(a: Caller, csv: string) {
       : [],
   );
   const { athletes, linked } = await withTenant(orm, a, async (em) => {
-    const athletes = (await visibleAthletes(em, a, athleteReach(a), {})).filter(
+    const athletesInner = (await visibleAthletes(em, a, athleteReach(a), {})).filter(
       (x) => x.status !== "archived" && can(a, "guardians.manage", x.scopePath),
     );
-    if (!athletes.length)
+    if (!athletesInner.length)
       throw coded.permissionDenied(
         "people_missing_permission_guardians_manage",
         "missing permission guardians.manage",
       );
     const links = await em.find(GuardianLinkRow, {
-      athleteId: { $in: athletes.map((x) => x.id) as never[] },
+      athleteId: { $in: athletesInner.map((x) => x.id) as never[] },
     });
     const userIds = [...new Set(links.map((l) => l.userId as string))];
     const guardians = userIds.length
@@ -116,7 +116,7 @@ async function guardianImportReport(a: Caller, csv: string) {
       : [];
     const email = new Map(guardians.map((g) => [g.userId as string, g.email]));
     return {
-      athletes: athletes.map((x) => ({ id: x.id as string, name: fullName(x) })),
+      athletes: athletesInner.map((x) => ({ id: x.id as string, name: fullName(x) })),
       linked: links.map((l) => ({
         athleteId: l.athleteId as string,
         email: email.get(l.userId as string) ?? "",

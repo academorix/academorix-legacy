@@ -10,6 +10,10 @@ Status: **draft** (AI scope wave 2, 2026-11-12). Nothing here runs on a cloud ye
 runner (`video.analysis.runner` = `"rfdetr"`) is refused everywhere but a developer machine until the
 video DPIA and ADR 0042 are signed.
 
+Counsel's licence review of these models, the training dataset and ByteTrack is prepared in
+`docs/reviews/video-model-licences-2026-11-26/README.md` (ACA-868, draft): two checks stay open there
+(the dataset's licence field and where its frames come from).
+
 | Model | Version | Source | Code licence | Weights licence | Trained on | Weights SHA-256 | Used by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | RF-DETR Small, fine-tuned `rfdetr-small-football-v2` (classes ball, goalkeeper, player, referee; one extra logit for the dataset's superclass) | Roboflow training `figentras-workspace/football-players-detection-3zvbc-amqln-2-rfdetr-small-t1`; test mAP50 86.5 %, ball 86.8 % | the owner's Roboflow workspace (trained weights downloaded once) | Apache-2.0 (`rfdetr` 1.12.1) | ours: a fine-tune of the Apache-2.0 RF-DETR Small base (Roboflow lists Nano to Large as Apache-2.0, licensing page of 2026-10-27); see ADR 0042 "Components and licences" for the training data's licence | a fork of Roboflow Universe `roboflow-jvuqo/football-players-detection-3zvbc` (adult professional broadcast frames) | `884bb3517b995369f585d42f17f3512d70c164792810f64f39f5f7307a19c600` | `workers/video-analysis/worker/detectors/rfdetr.py` |

@@ -45,6 +45,9 @@ import {
 } from "./fixtures-vision";
 import type { DemoProps } from "./types";
 
+/** The drawn match plays at 30 frames a second: a little under 33.3 ms, so 60 Hz draws every other frame. */
+const FRAME_MS = 1000 / 30 - 4;
+
 /* ------------------------------------------------------------------ words and numbers */
 
 const fill = (text: string, values: Record<string, string>) =>
@@ -179,11 +182,11 @@ interface Geometry {
   ph: number;
 }
 
-function drawMatch(ctx: CanvasRenderingContext2D, g: Geometry, c: Palette, t: number) {
+/** The pitch: ground, stripes, lines and spots. Still, so it is drawn once per size (`drawLayers`). */
+function drawPitch(ctx: CanvasRenderingContext2D, g: Geometry, c: Palette) {
   const X = (m: number) => g.x + (m / PITCH.length) * g.pw;
   const Y = (m: number) => g.y + (m / PITCH.width) * g.ph;
   const TAU = Math.PI * 2;
-  ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
   ctx.fillStyle = c.surround;
   ctx.fillRect(0, 0, g.w, g.h);
   const stripes = 12;
@@ -229,6 +232,64 @@ function drawMatch(ctx: CanvasRenderingContext2D, g: Geometry, c: Palette, t: nu
   ctx.beginPath();
   ctx.arc(X(52.5), Y(34), dot, 0, TAU);
   ctx.fill();
+}
+
+/** The vignette over the players. Still, so it is drawn once per size (`drawLayers`). */
+function drawVignette(ctx: CanvasRenderingContext2D, g: Geometry, c: Palette) {
+  const v = ctx.createRadialGradient(
+    g.w / 2,
+    g.h / 2,
+    Math.min(g.w, g.h) * 0.3,
+    g.w / 2,
+    g.h / 2,
+    Math.max(g.w, g.h) * 0.75,
+  );
+  v.addColorStop(0, c.clear);
+  v.addColorStop(1, c.vignette);
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, g.w, g.h);
+}
+
+/**
+ * The match's still layers at the canvas's size (ACA-2449 scroll lag): a frame copies the pitch,
+ * draws the players and the ball, and copies the vignette over them, instead of drawing twelve
+ * stripes, the markings and a full-frame gradient sixty times a second.
+ */
+interface Layers {
+  pitch: HTMLCanvasElement;
+  vignette: HTMLCanvasElement;
+}
+
+function layer(g: Geometry, draw: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(g.w * g.dpr);
+  cv.height = Math.round(g.h * g.dpr);
+  const ctx = cv.getContext("2d");
+  if (ctx) {
+    ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
+    draw(ctx);
+  }
+  return cv;
+}
+
+function drawLayers(g: Geometry, c: Palette): Layers {
+  return {
+    pitch: layer(g, (ctx) => drawPitch(ctx, g, c)),
+    vignette: layer(g, (ctx) => drawVignette(ctx, g, c)),
+  };
+}
+
+function drawMatch(
+  ctx: CanvasRenderingContext2D,
+  g: Geometry,
+  c: Palette,
+  t: number,
+  layers: Layers,
+) {
+  const TAU = Math.PI * 2;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(layers.pitch, 0, 0);
+  ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
   const rad = Math.max(3.2, g.pw * 0.0085);
   for (const p of PLAYERS) {
     const [qx, qy] = spot(p, t);
@@ -254,18 +315,8 @@ function drawMatch(ctx: CanvasRenderingContext2D, g: Geometry, c: Palette, t: nu
   ctx.lineWidth = 1;
   ctx.strokeStyle = c.outline;
   ctx.stroke();
-  const v = ctx.createRadialGradient(
-    g.w / 2,
-    g.h / 2,
-    Math.min(g.w, g.h) * 0.3,
-    g.w / 2,
-    g.h / 2,
-    Math.max(g.w, g.h) * 0.75,
-  );
-  v.addColorStop(0, c.clear);
-  v.addColorStop(1, c.vignette);
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, g.w, g.h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(layers.vignette, 0, 0);
 }
 
 /** #9's whole match as a sprint heatmap: drawn once per size, shown by opacity. */
@@ -493,6 +544,7 @@ export function VisionDemo({
   const tRef = useRef(PLAYBACK_START);
   const geo = useRef<Geometry | null>(null);
   const palette = useRef<Palette | null>(null);
+  const layers = useRef<Layers | null>(null);
   const boxSize = useRef(28);
   const lastLabel = useRef(0);
   const lastSecond = useRef(-1);
@@ -509,9 +561,10 @@ export function VisionDemo({
       const g = geo.current;
       const c = palette.current;
       const ctx = cvRef.current?.getContext("2d");
-      if (!g || !c || !ctx) return;
+      const still = layers.current;
+      if (!g || !c || !ctx || !still) return;
       const t = tRef.current;
-      drawMatch(ctx, g, c, t);
+      drawMatch(ctx, g, c, t, still);
       const f = t / MATCH_SECONDS;
       if (headRef.current) headRef.current.style.transform = `translateX(${(f * 100).toFixed(3)}%)`;
       if (fillRef.current) fillRef.current.style.transform = `scaleX(${f.toFixed(4)})`;
@@ -584,6 +637,7 @@ export function VisionDemo({
         el.style.width = `${s}px`;
         el.style.height = `${s}px`;
       }
+      if (palette.current) layers.current = drawLayers(geo.current, palette.current);
       const hctx = heatRef.current?.getContext("2d");
       if (hctx && palette.current) drawHeat(hctx, geo.current, palette.current);
       paint(true);
@@ -603,17 +657,23 @@ export function VisionDemo({
     paint(true);
   }, [run, paint]);
 
-  /* Playback: animation frames only while the demo plays and the video is not paused. */
+  /* Playback: animation frames only while the demo plays and the video is not paused, drawn at
+     the 30 frames a second of match footage (ACA-2449 scroll lag): every drawn frame repaints the
+     canvas and whatever lies over it, the header's glass among them. */
   useEffect(() => {
     if (!playing || reduced || videoPaused) return;
     let raf = 0;
     let last = 0;
+    let drawn = 0;
     const tick = (now: number) => {
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
       last = now;
       tRef.current += dt;
       if (tRef.current >= MATCH_SECONDS) tRef.current = PLAYBACK_START;
-      paint(false);
+      if (now - drawn >= FRAME_MS) {
+        drawn = now;
+        paint(false);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -631,9 +691,10 @@ export function VisionDemo({
   };
 
   /* ---- the conversation ---- */
-  /* The conversation keeps its newest line in sight (its own scroll box, never the page). */
+  /* The conversation keeps its newest line in sight (its own scroll box of a fixed height, never
+   * the page): every change that adds to it pins it to the bottom again. */
   const logRef = useRef<HTMLDivElement>(null);
-  const logSig = `${frame.asked}.${frame.stepsShown}.${frame.words}.${frame.action}.${decision}`;
+  const logSig = `${run}.${frame.asked}.${frame.stepsShown}.${frame.stepsDone}.${frame.words}.${frame.action}.${decision}`;
   const scrolledSig = useRef("");
   useEffect(() => {
     const log = logRef.current;
@@ -792,28 +853,42 @@ export function VisionDemo({
               <span>{copy.clips.title}</span>
               <span className="aisv-mono">{copy.clips.match}</span>
             </h4>
-            {clipsReady ? (
-              <div aria-label={copy.clips.label} className="aisv-clips" role="group">
-                {CLIPS.map((c, i) => (
-                  <button
-                    aria-pressed={clip === c.kind}
-                    className="aisv-clip ld-press"
-                    key={c.kind}
-                    style={{ "--i": i } as React.CSSProperties}
-                    type="button"
-                    onClick={() => seek(c.kind, c.at)}
-                  >
-                    <span aria-hidden="true" className="aisv-clip-i">
-                      {CLIP_ICON[c.kind]}
-                    </span>
-                    <span className="aisv-clip-k">{copy.clips[c.kind]}</span>
-                    <span className="aisv-mono">{mmss(c.at)}</span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="aisv-empty">{copy.clips.empty}</p>
-            )}
+            {/* the three rows are always there: empty slots of the same size until the clips land */}
+            <div className="aisv-clipbox">
+              {clipsReady ? (
+                <div aria-label={copy.clips.label} className="aisv-clips" role="group">
+                  {CLIPS.map((c, i) => (
+                    <button
+                      aria-pressed={clip === c.kind}
+                      className="aisv-clip ld-press"
+                      key={c.kind}
+                      style={{ "--i": i } as React.CSSProperties}
+                      type="button"
+                      onClick={() => seek(c.kind, c.at)}
+                    >
+                      <span aria-hidden="true" className="aisv-clip-i">
+                        {CLIP_ICON[c.kind]}
+                      </span>
+                      <span className="aisv-clip-k">{copy.clips[c.kind]}</span>
+                      <span className="aisv-mono">{mmss(c.at)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div aria-hidden="true" className="aisv-clips">
+                    {CLIPS.map((c) => (
+                      <span className="aisv-clip is-slot" key={c.kind}>
+                        <span className="aisv-clip-i" />
+                        <span className="aisv-clip-k">{"\u00a0"}</span>
+                        <span className="aisv-mono">{"\u00a0"}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="aisv-empty">{copy.clips.empty}</p>
+                </>
+              )}
+            </div>
           </div>
           <div className="aisv-card" data-ready={statsReady ? "" : undefined}>
             <h4 className="aisv-card-h">

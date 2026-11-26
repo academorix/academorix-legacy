@@ -6,7 +6,7 @@
  * kit). Then the related cards, the academy letter and the closing band. Print gives the PDF.
  */
 import { ArrowDownToLine } from "@gravity-ui/icons";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import {

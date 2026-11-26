@@ -27,7 +27,9 @@ import {
   AVATAR_HEADS,
   AVATAR_SKINS,
   avatarExtra,
+  readAvatarConfig,
   storedAvatar,
+  type AvatarCharacterId,
   type AvatarAudience,
   type AvatarBackground,
   type AvatarConfig,
@@ -321,14 +323,22 @@ export function defaultAvatar(input: DefaultAvatarInput): DefaultAvatar {
  * What an athlete's face is (AC-8, owner 15 Nov, ruled again 20 Nov): the athlete shows their initials on the kit
  * tile. The athlete avatar builder is removed, so a stored builder config or a face id of the first avatar set is
  * IGNORED (kept in the database, never deleted, never drawn); no character is chosen for a child from their id. A
- * character library pick (AC-1) will be the only thing that turns initials into a character, and it is added to this
- * function when its ids exist. Every other role keeps its character. Pure; reads nothing but its input. `avatarCharacter`
+ * character library pick (AC-1, `avatar.character`) is the only thing that turns initials into a character: it answers
+ * `library` with the pick's id, which the apps draw from `@academorix/brand/characters` (AC-3). Every other role keeps its character. Pure; reads nothing but its input. `avatarCharacter`
  * itself is unchanged (the other roles' builders and previews still need a full character).
  */
-export type AthleteFace = { kind: "initials" } | { kind: "character"; character: AvatarCharacter };
+export type AthleteFace =
+  | { kind: "initials" }
+  | { kind: "character"; character: AvatarCharacter }
+  /** A ready-made character from the library (AC-1), drawn from its image pack (AC-3). */
+  | { kind: "library"; id: AvatarCharacterId };
 
 export function athleteFace(input: DefaultAvatarInput): AthleteFace {
-  if (input.role === "athlete") return { kind: "initials" };
+  if (input.role === "athlete") {
+    // Only the profile's own `avatar` object can name a library pick; a first-set face id never does.
+    const id = readAvatarConfig(input.avatar)?.character;
+    return id ? { kind: "library", id } : { kind: "initials" };
+  }
   return { kind: "character", character: avatarCharacter(input) };
 }
 

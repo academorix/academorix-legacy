@@ -4,6 +4,13 @@
 @import "@heroui-pro/react/css";
 @import "@academorix/brand/tokens.css";
 @import "@academorix/theming/theme.css";
+/* The theme layer, as in the console and Ops (docs/standards/theming.md; ACA-1021): corner roles, the one
+   field look, fonts, density and the component layer, then the C look and the surface ladder, in this order.
+   Oversight's own rules below come later, so where they differ they win by order. */
+@import "@academorix/theming/roles.css";
+@import "@academorix/theming/controls.css";
+@import "@academorix/theming/controls-rows.css";
+@import "@academorix/theming/surfaces.css";
 @import "@academorix/brand/illustrations.css";
 /* The Assistant's mark keeps the Academorix lime in every authority's brand. */
 @import "@academorix/brand/ai.css";
@@ -14,22 +21,11 @@
 
 /*
  * Radius roles (docs/standards/ui.md "Radius roles"; docs/plans/radius-and-field-unification.md).
- * THE one place Oversight sets a corner: mark 2 px, control 4 px, surface 6 px, pill full. A screen
- * writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
+ * The values (mark 2 px, control 4 px, surface 6 px, pill full) come from `@academorix/theming/roles.css`.
+ * A screen writes only `rounded-control`, `rounded-surface` or `rounded-full` (`rounded-mark` is for the
  * shared kit's bars, tracks and legend swatches); a HeroUI or HeroUI Pro part takes its corner
  * from the rules below, never from a class. Avatars, switches, radio dots and status dots stay round.
  */
-:root,
-.light,
-.dark,
-[data-theme="light"],
-[data-theme="dark"] {
-  --radius-mark: 2px;
-  --radius: 0.25rem;
-  --field-radius: var(--radius);
-  --radius-surface-size: 6px;
-  --radius-pill: 9999px;
-}
 /* The role utilities, and HeroUI's multiplier steps folded onto the roles (nearest value). */
 @theme inline {
   --radius-mark: var(--radius-mark);

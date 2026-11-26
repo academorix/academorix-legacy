@@ -5,7 +5,7 @@
  * card is a document of the library; the counts are read from it.
  */
 import { ArrowRight } from "@gravity-ui/icons";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { localePath } from "@/lib/i18n/locale";
 import {

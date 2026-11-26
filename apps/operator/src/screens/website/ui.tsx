@@ -18,7 +18,6 @@ import {
   Tabs,
   TextArea,
   TextField,
-  toast,
 } from "@heroui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
@@ -26,6 +25,7 @@ import { Link } from "react-router";
 
 import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip } from "@/components/tone-chip";
+import { notify } from "@/lib/notify";
 import {
   isRtlLocale,
   LANGUAGE_STATE,
@@ -399,12 +399,12 @@ export function useWriteErrorText(): (error: unknown) => string | null {
 
 /** A write went through (AGENTS.md rule 4): the toast says it; the screen's own notice keeps it. */
 export function toastDone(text: string): void {
-  toast.success(text);
+  notify.success(text);
 }
 
 /** A failed write as a toast (AGENTS.md rule 4): the server's own reason, once per failure. */
 export function toastFailed(text: string | null): void {
-  if (text) toast.danger(text);
+  if (text) notify.danger(text);
 }
 
 /**

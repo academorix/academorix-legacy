@@ -34,6 +34,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   dashboards: { section: "appearance" },
   tables: { section: "appearance" },
   notices: { section: "appearance" },
+  // "Keep messages on screen longer" (accessibility.keepMessagesLonger): a switch row, ui.md 5g.8
+  accessibility: { section: "appearance" },
   dismissed: { section: "appearance" },
   // language and region
   language: { section: "language" },
@@ -51,6 +53,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },
+  // a staff member's own yes to their photo on the academy's public website (FA-12g)
+  websitePhoto: { section: "privacy", personas: ["coach", "staff"] },
   // support chat (Intercom) runs only after this consent (spec 046)
   chat: { section: "privacy" },
   // Sidekick reply preferences, dictation and hints: their editor is the Sidekick settings sheet

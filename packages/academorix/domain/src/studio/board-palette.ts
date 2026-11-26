@@ -79,8 +79,13 @@ export const STATUS_PAINT = {
 export const tokenRadius = (surfaceWidth: number) =>
   Math.max(0.5, Math.min(2.2, surfaceWidth / 40));
 
+/** The most zig-zag steps one segment gets, so a tiny wavelength or a huge length cannot run away. */
+const MAX_WAVE_STEPS = 2000;
+
 /**
- * A dribble is drawn as a zig-zag along the path. Returns flat points in metres.
+ * A dribble is drawn as a zig-zag along the path. Returns flat points in metres. A wavelength or
+ * amplitude that is not a finite positive number draws the path straight; a segment with a
+ * non-finite end is skipped; no input makes it loop without end or return a NaN.
  */
 export function wavyPoints(
   points: readonly number[],
@@ -88,29 +93,38 @@ export function wavyPoints(
   wavelength: number,
 ): number[] {
   const out: number[] = [];
+  const wavy = Number.isFinite(amplitude) && Number.isFinite(wavelength) && wavelength > 0;
   for (let i = 0; i + 3 < points.length; i += 2) {
     const x0 = points[i]!;
     const y0 = points[i + 1]!;
     const x1 = points[i + 2]!;
     const y1 = points[i + 3]!;
     const len = Math.hypot(x1 - x0, y1 - y0);
-    if (len === 0) continue;
+    if (len === 0 || !Number.isFinite(len)) continue;
     const nx = -(y1 - y0) / len;
     const ny = (x1 - x0) / len;
-    const steps = Math.max(2, Math.round(len / (wavelength / 2)));
+    const steps = wavy
+      ? Math.min(MAX_WAVE_STEPS, Math.max(2, Math.round(len / (wavelength / 2))))
+      : 1;
     for (let s = 0; s <= steps; s++) {
       const t = s / steps;
       // Straight final stretch so the arrowhead sits cleanly.
-      const off = s === 0 || s >= steps - 1 ? 0 : (s % 2 === 0 ? 1 : -1) * amplitude;
+      const off = !wavy || s === 0 || s >= steps - 1 ? 0 : (s % 2 === 0 ? 1 : -1) * amplitude;
       out.push(x0 + (x1 - x0) * t + nx * off, y0 + (y1 - y0) * t + ny * off);
     }
   }
   return out;
 }
 
-/** Arrowhead triangle (base, tip, base) for a path ending at its last point. */
+/**
+ * Arrowhead triangle (base, tip, base) for a path ending at its last point. A path of fewer than two
+ * points, or a non-finite coordinate or size, draws no head (an empty list, never a NaN).
+ */
 export function arrowHead(points: readonly number[], size: number): number[] {
   const n = points.length;
+  if (n < 4 || !Number.isFinite(size)) return [];
+  const last = points.slice(n - 4);
+  if (!last.every((v) => Number.isFinite(v))) return [];
   const x1 = points[n - 2]!;
   const y1 = points[n - 1]!;
   const x0 = points[n - 4]!;

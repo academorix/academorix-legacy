@@ -22,6 +22,7 @@ export const FILES_ROUTES: HttpRoutes = {
           mime: i.mime,
           sizeBytes: i.sizeBytes,
           sha256: i.sha256 ?? null,
+          durationSeconds: i.durationSeconds ?? null,
         }),
       ),
   },

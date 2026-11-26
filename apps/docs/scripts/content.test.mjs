@@ -325,3 +325,15 @@ test("screenshots and stills name catalogue shots, and the manifest matches the 
     );
   }
 });
+
+// ACA-1021: the help site takes the theme layer (roles.css) after the theme, and keeps no copy of its
+// font stacks, field corner or cursor block.
+test("the help site imports the theme layer after the theme and keeps no private copy", () => {
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  const theme = css.indexOf('@import "@academorix/theming/theme.css";');
+  const roles = css.indexOf('@import "@academorix/theming/roles.css";');
+  assert.ok(theme > 0 && roles > theme, "roles.css comes after theme.css");
+  assert.doesNotMatch(css, /--field-radius:/, "the field corner is the theme layer's");
+  assert.doesNotMatch(css, /--font-(sans|display|mono):/, "the font stacks are the theme layer's");
+  assert.doesNotMatch(css, /cursor: pointer/, "the cursor block is the theme layer's");
+});

@@ -13,6 +13,7 @@ import {
   GPU_SECOND_MICROS_L4,
   gpuCostMicros,
 } from "./prices";
+import { BEDROCK_OFFERS } from "./bedrock-policy";
 
 describe("AI price table (ADR 0038 §2)", () => {
   it("prices every default model id and stamps a version with its source date", () => {
@@ -251,5 +252,17 @@ describe("price version 2026-11-25.1 (Claude API list checked 2026-11-25)", () =
       cacheWriteTokens: 0,
       serverToolUses: 2,
     });
+  });
+});
+
+describe("every Bedrock offer is priced per model and Region (AI-D7)", () => {
+  it("the table in force prices each allow-listed model in its Region", () => {
+    for (const o of BEDROCK_OFFERS)
+      expect(isPriced(o.model, new Date(), o.region), `${o.model} @ ${o.region}`).toBe(true);
+  });
+
+  it("a Bedrock model has no price outside its Region", () => {
+    expect(isPriced("zai.glm-5", new Date(), "us-east-1")).toBe(false);
+    expect(priceOf("zai.glm-5", new Date())).toBeNull();
   });
 });

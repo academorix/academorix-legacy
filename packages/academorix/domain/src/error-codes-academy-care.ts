@@ -429,6 +429,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "safety_pickup_photo_must_be_uploaded",
   "safety_record_clinician_and_clearance",
   "safety_restricted_only_designated_safeguarding_lead",
+  "safety_rtp_already_moved",
+  "safety_rtp_unknown_stage",
   "safety_s_authorisation_is_today",
   "safety_session_not_found",
   "safety_staff_member_not_found",

@@ -265,7 +265,15 @@ export const startBackgroundJob = api(
             kind: req.kind,
             idempotencyKey,
           });
-          if (first) return { conflict: null, closed: [], row: first, replayed: true };
+          if (first) {
+            // The same key for a different request (another file) is a mistake, not a replay.
+            if (keys.dedupeKey && first.dedupeKey && first.dedupeKey !== keys.dedupeKey)
+              throw coded.failedPrecondition(
+                "notifications_idempotency_key_reused",
+                "this key was already used for a different request",
+              );
+            return { conflict: null, closed: [], row: first, replayed: true };
+          }
         }
         const { holder, closed } = await holderOf(em, a.tenantID, keys, now);
         if (holder) return { conflict: holder, closed, row: null, replayed: false };
@@ -327,6 +335,8 @@ export const findJobByIdempotencyKey = api(
   async (req: {
     kind: BackgroundJobKind;
     idempotencyKey: string;
+    /** The request's content key: a job that holds the same idempotency key for a different one is a conflict. */
+    dedupeKey?: string | null;
   }): Promise<{
     jobId: string | null;
   }> =>
@@ -341,6 +351,12 @@ export const findJobByIdempotencyKey = api(
           userId: a.userID as never,
         }),
       );
+      const dedupe = jobKey(req.dedupeKey);
+      if (row && dedupe && row.dedupeKey && row.dedupeKey !== dedupe)
+        throw coded.failedPrecondition(
+          "notifications_idempotency_key_reused",
+          "this key was already used for a different request",
+        );
       return { jobId: row?.id ?? null };
     }),
 );

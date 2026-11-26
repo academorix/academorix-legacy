@@ -25953,6 +25953,7 @@
   "error.code.people_no_valid_rows_to_import": "There are no valid rows to import. Fix the file and try again.",
   "error.code.commerce_no_valid_rows_to_import": "There are no valid rows to import. Fix the file and try again.",
   "error.code.tenancy_no_valid_rows_to_import": "There are no valid rows to import. Fix the file and try again.",
+  "error.code.notifications_idempotency_key_reused": "This key was already used for a different request. Use a new key for a different file.",
   "error.code.notifications_job_not_found": "That job was not found.",
   "error.code.people_athlete_not_found": "That athlete was not found.",
   "error.code.people_guardian_not_found": "That guardian was not found.",

@@ -1235,6 +1235,16 @@ export const importAthletes = api(
           "people_file_is_too_large_2",
           "the file is too large (2 MB max)",
         );
+      // The same key for a different file is a mistake, never a replay: refused before the
+      // response cache can answer the first file's result (the durable job holds the file's key).
+      if (!req.dryRun)
+        await jobOfIdempotencyKey({
+          jobs,
+          actor: a,
+          kind: "import",
+          idempotencyKey: req.idempotencyKey,
+          dedupeKey: `importAthletes:${contentKey(req.csv)}`,
+        });
       return idempotent(
         idempotencyStore,
         {
@@ -1263,6 +1273,7 @@ export const importAthletes = api(
             actor: a,
             kind: "import",
             idempotencyKey: req.idempotencyKey,
+            dedupeKey: `importAthletes:${contentKey(req.csv)}`,
           });
           if (first)
             return {

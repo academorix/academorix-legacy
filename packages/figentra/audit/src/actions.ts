@@ -1765,6 +1765,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "file.uploaded": a("File uploaded", "athletes", "file", "create"),
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
+  // C-12: an object removal that kept failing (object key + attempts, never a file name).
+  "file.object_cleanup_stuck": a(
+    "File cleanup stuck",
+    "athletes",
+    "file",
+    "transition",
+    "security",
+  ),
   "message.purged": a(
     "Messages purged (retention)",
     "communication",

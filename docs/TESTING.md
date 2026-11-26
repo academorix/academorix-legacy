@@ -15,7 +15,8 @@ and account: `docs/DEMO-ACCOUNTS.md`.
 | Landing | `:3000` | Worker preview |
 | Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
 | Demo data | yes, from the seed | **yes — the full demo world** (owner decision 2026-10-04), loaded with `bash tools/scripts/seed-env.sh staging` (same world on dev and previews); password accounts for every persona, password from Infisical `DemoAccountPassword` |
-| Dev hooks (`/dev/sign-in`, `/dev/demo-accounts`, `/dev/signup-outbox`) | yes, local cloud only | no |
+| Dev hooks (`/dev/sign-in`, `/dev/signup-outbox`) | yes, local cloud only | no |
+| Dev tools (`/dev/demo-accounts`, `/auth/dev/seed-sign-in`, seed accounts only) | local, dev, previews, staging behind Cloudflare Access | no |
 | Stripe | test keys | test keys |
 
 The journey suites that need the dev hooks (`/dev/sign-in`, the signup outbox) run on **development only** and skip
@@ -33,7 +34,7 @@ export ACADEMORIX_DEMO_PASSWORD='…'
 pnpm --filter @academorix/backend seed:dev
 ```
 
-- **Who exists:** `GET /dev/demo-accounts` (local only) lists the seeded people; the sign-in screens render that list.
+- **Who exists:** `GET /dev/demo-accounts` (local, and dev / previews / staging behind Cloudflare Access) lists the seeded people; the sign-in screens and the Dev tools drawer render that list.
   Maestro picks the account from it by name.
 - **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
   (Maestro). Missing, against a LOCAL API only (localhost / 127.0.0.1 / [::1]): the Playwright console and journey
@@ -166,6 +167,13 @@ Not automatable on a simulator; run by a person on a TestFlight / EAS preview bu
 
 Local-only endpoints the suites use. Each is guarded by `localDevOnly()` (`packages/figentra/backend-kit/src/core/dev-only.ts`, imported as `@academorix/backend-kit/dev-only`) and answers
 `not_found` on every deployed environment; tenant and user come from `AuthData`, never from input.
+
+The Dev tools drawer's two endpoints — the seed account list (`GET /dev/demo-accounts`) and the seed-only sign-in
+(`POST /auth/dev/seed-sign-in`) — use `testEnvOnly()` (`services/lib/test-env-only.ts`) instead: local, dev, previews
+and staging-gcp / staging-aws, never production; outside a local run each call needs a valid Cloudflare Access token
+(`Cf-Access-Jwt-Assertion`) for the environment's Access apps (`cfAccess.*` in `services/lib/env-config.ts`; unset
+fails closed). The ACA-2189 check (`services/lib/dev-endpoints-local-only.test.ts`) requires every `/dev/` endpoint to
+call one of the two guards first.
 
 | Hook | Used by |
 | --- | --- |

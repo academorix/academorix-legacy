@@ -1012,6 +1012,34 @@ describe("passwordless Ops sign-in", () => {
       expect(row).toEqual({ on: true, secret: "sentinel-secret", codes: "sentinel-codes" });
     });
 
+    it("(ACA-2438) the reverse: an operator's email-only cookie with a member's Bearer is refused too", async () => {
+      const target = await operatorWithAuthenticator("op2438rev");
+      const s = await operatorSession(target);
+      const mine = await memberCookie(s.cookie);
+      // The cookie is the operator's email-only session; the Bearer is a member's own (allowed on its own). Either
+      // session may be the one a route acts on, so the request is judged on both and refused.
+      for (const route of ["disableTwoFactor", "generateBackupCodes"] as const) {
+        const refused = await call(
+          route,
+          {},
+          new Headers({ cookie: s.cookie, authorization: `Bearer ${mine.token}` }),
+        );
+        expect(refused.status, route).toBe(403);
+        expect(await errorCode(refused), route).toBe("SECOND_FACTOR_REQUIRED");
+      }
+      const row = await db.queryRow<{ on: boolean; secret: string; codes: string }>`
+        SELECT u."twoFactorEnabled" AS on, t.secret, t."backupCodes" AS codes
+        FROM "user" u JOIN "twoFactor" t ON t."userId" = u.id WHERE u.id = ${target.uuid}`;
+      expect(row).toEqual({ on: true, secret: "sentinel-secret", codes: "sentinel-codes" });
+      // A single valid session still works: the member's own Bearer alone is not refused by our guard.
+      const alone = await call(
+        "disableTwoFactor",
+        {},
+        new Headers({ authorization: `Bearer ${mine.token}` }),
+      );
+      expect(alone.status).not.toBe(403);
+    });
+
     it("(ACA-2438) an email-only operator session cannot change the account, by cookie, Bearer or both", async () => {
       expect([...ACCOUNT_CHANGE_PATHS].sort()).toEqual(
         [

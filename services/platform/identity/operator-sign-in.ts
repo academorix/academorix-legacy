@@ -48,11 +48,17 @@ import { sendAuthEmail } from "./mailer";
  *   operator with `roster` when they invite or reset; seven days). So someone who only controls
  *   the inbox of an established operator cannot enrol a factor of their own.
  *
- *   Factor-bound routes (`FACTOR_BOUND_PATHS`, every account, ACA-2432): two-factor runs with
+ *   The first authenticator code (`/two-factor/verify-totp` while two-step is off) is judged like
+ *   enrolment too, and `get-totp-uri` is an enrolment route: a set-up started inside an invite
+ *   window cannot be read back or finished after it lapsed.
+ *
+ *   Factor-bound routes (`FACTOR_BOUND_PATHS`, ACA-2432): two-factor runs with
  *   `allowPasswordless`, so for an account with no password the routes that reveal or replace
- *   a factor (the TOTP secret, backup codes, turning it off or re-keying it) need only a session.
- *   For an account that already HAS a factor (an authenticator or a passkey) they are refused
- *   unless this session proved one; an account with no factor still enrols with no password.
+ *   a factor (the TOTP secret, backup codes, turning it off or re-keying it) need only a session,
+ *   and adding or removing a passkey never needed more. For operators and accounts with no
+ *   password, an account that already HAS a factor is refused them unless this session proved
+ *   one; an account with no factor still enrols with no password (turning two-step on needs a
+ *   fresh session). A member with a password keeps Better Auth's password check, unchanged.
  *
  *   Upgrade after enrolment (ACA-2432): nothing here writes a session's second factor. Turning
  *   two-step on with its first code (`/two-factor/verify-totp` while it was off) makes Better Auth
@@ -225,11 +231,14 @@ export async function redeemOperatorCode(
 
 /**
  * Better Auth routes that reveal or replace an account's second factor (ACA-2432): the TOTP
- * secret, the backup codes, turning two-step off, and re-keying it. With `allowPasswordless` an
- * account with no password reaches them with a session alone, so an account that already has a
- * factor needs a session that proved one (`factorBoundDecision`). Every account, not only
- * operators. `view-backup-codes` is server-only in Better Auth 1.7; it is listed so a release that
- * exposes it is covered.
+ * secret, the backup codes, turning two-step off, re-keying it, and adding or removing a passkey.
+ * With `allowPasswordless` an account with no password reaches the two-factor ones with a session
+ * alone, and the passkey ones never asked for more. For the accounts this covers
+ * (`factorBoundCovers`: operators, and accounts with no password) an account that already has a
+ * factor needs a session that proved one (`factorBoundDecision`). An account with a password keeps
+ * Better Auth's own password check, unchanged (a "Confirm it's you" path for passkeys comes first).
+ * `view-backup-codes` is server-only in Better Auth 1.7; it is listed so a release that exposes it
+ * is covered.
  */
 export const FACTOR_BOUND_PATHS: readonly string[] = [
   "/two-factor/get-totp-uri",
@@ -237,22 +246,67 @@ export const FACTOR_BOUND_PATHS: readonly string[] = [
   "/two-factor/view-backup-codes",
   "/two-factor/disable",
   "/two-factor/enable",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/passkey/delete-passkey",
 ];
 
 /**
- * Pure: may this session use a factor-bound route? An account with no factor: yes (its first
- * enrolment, with or without a password). An account with one: only a session that proved one.
+ * Pure: may this session use a factor-bound route? Not covered (a member with a password): yes,
+ * Better Auth asks for the password. An account with no factor: yes (its first enrolment). An
+ * account with one: only a session that proved one.
  */
 export function factorBoundDecision(a: {
+  covered: boolean;
   hasFactor: boolean;
   sessionFactor: string | null;
 }): "allow" | "factor_required" {
-  return !a.hasFactor || a.sessionFactor ? "allow" : "factor_required";
+  return !a.covered || !a.hasFactor || a.sessionFactor ? "allow" : "factor_required";
 }
 
-/** Better Auth routes that start or finish adding a second factor to the signed-in account. */
+/**
+ * Pure: is a session fresh enough to turn on two-step with no password (ACA-2432)? Better Auth's
+ * own rule (`session.freshAge`, seconds; 0 = off), on when the session was made: an old session
+ * left open somewhere is not enough to bind a new authenticator to an account.
+ */
+export function freshEnough(
+  createdAt: Date | string,
+  freshAgeSeconds: number,
+  now: number,
+): boolean {
+  if (!freshAgeSeconds) return true;
+  return now - new Date(createdAt).getTime() < freshAgeSeconds * 1000;
+}
+
+async function hasPasswordOf(userUuid: string): Promise<boolean> {
+  const row = await db.queryRow<{ yes: boolean }>`
+    SELECT EXISTS (SELECT 1 FROM account WHERE "userId" = ${userUuid}
+                   AND "providerId" = 'credential' AND password IS NOT NULL) AS yes`;
+  return row?.yes === true;
+}
+
+/**
+ * Whom the factor-bound guard covers: an account with no password (the hole `allowPasswordless`
+ * opens), and every operator, on the roster or invited, password or not. The roster is read
+ * fresh; when it can't be read the account is treated as an operator (fail closed).
+ */
+async function factorBoundCovers(userUuid: string, hasPassword: boolean): Promise<boolean> {
+  if (!hasPassword) return true;
+  try {
+    return (await support.isOperator({ userId: toPublicId("user", userUuid) })).operator;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Better Auth routes that start or finish adding a second factor to the signed-in account.
+ * `get-totp-uri` is here too (ACA-2432): it returns the secret of an authenticator set-up that was
+ * started and never confirmed, which the first code would then turn on. Ops never calls it.
+ */
 export const ENROL_START_PATHS: readonly string[] = [
   "/two-factor/enable",
+  "/two-factor/get-totp-uri",
   "/passkey/generate-register-options",
   "/passkey/verify-registration",
 ];
@@ -351,7 +405,7 @@ const bearerToken = (c: GenericEndpointContext): string | null =>
     c.context.secret,
   );
 
-type SessionRow = { id: string; userId: string; secondFactor: string | null };
+type SessionRow = { id: string; userId: string; secondFactor: string | null; createdAt: Date };
 
 /**
  * The session the library itself verified for this request (a cookie, or a Bearer token its plugin turned into
@@ -362,7 +416,7 @@ async function verifiedSessionRow(c: GenericEndpointContext): Promise<SessionRow
   const s = await getSessionFromCtx(c).catch(() => null);
   if (!s) return null;
   return db.queryRow<SessionRow>`
-    SELECT id, "userId", "secondFactor" FROM session WHERE id = ${s.session.id}`;
+    SELECT id, "userId", "secondFactor", "createdAt" FROM session WHERE id = ${s.session.id}`;
 }
 
 /** The session row a REFUSING guard judges: the verified session, else the one a Bearer header names correctly. */
@@ -372,7 +426,7 @@ async function sessionRow(c: GenericEndpointContext): Promise<SessionRow | null>
   const token = bearerToken(c);
   if (!token) return null;
   return db.queryRow<SessionRow>`
-    SELECT id, "userId", "secondFactor" FROM session
+    SELECT id, "userId", "secondFactor", "createdAt" FROM session
     WHERE token = ${token} AND "expiresAt" > now()`;
 }
 
@@ -564,23 +618,53 @@ export function operatorSignInPlugin(opts: {
           }),
         },
         {
-          // Every account: an existing factor is read, reset or turned off only by a session
-          // that proved one (`FACTOR_BOUND_PATHS`).
+          // The first code of an authenticator turns it on (and Better Auth then issues a session
+          // that counts it): judged like starting one, so a set-up begun inside an invite window
+          // cannot be finished after it lapsed. A code for one already on (step-up) is not this.
+          matcher: (ctx) => ctx.path === "/two-factor/verify-totp",
+          handler: createAuthMiddleware(async (ctx) => {
+            const s = await sessionRow(ctx);
+            if (!s) return; // a sign-in's own verify step: no session yet
+            if ((await factorsOf(s.userId)).totp) return;
+            if ((await enrolmentDecisionFor(s)) === "allow") return;
+            throw new AuthAPIError("FORBIDDEN", {
+              code: "OPERATOR_ENROLMENT_NOT_INVITED",
+              message:
+                "ask an operator with roster access to invite you again before setting up a second factor",
+            });
+          }),
+        },
+        {
+          // Operators and accounts with no password: an existing factor is read, reset, turned off
+          // or joined by another only by a session that proved one (`FACTOR_BOUND_PATHS`); with no
+          // password, turning two-step on needs a fresh session.
           matcher: (ctx) => FACTOR_BOUND_PATHS.includes(ctx.path ?? ""),
           handler: createAuthMiddleware(async (ctx) => {
             const s = await sessionRow(ctx);
             if (!s) return; // Better Auth answers "no session" itself
+            const hasPassword = await hasPasswordOf(s.userId);
+            const covered = await factorBoundCovers(s.userId, hasPassword);
+            if (!covered) return;
             const f = await factorsOf(s.userId);
             const decision = factorBoundDecision({
+              covered,
               hasFactor: f.passkeys > 0 || f.totp,
               sessionFactor: s.secondFactor,
             });
-            if (decision === "allow") return;
-            throw new AuthAPIError("FORBIDDEN", {
-              code: "SECOND_FACTOR_REQUIRED",
-              message:
-                "confirm your passkey or authenticator code first, then change two-step verification",
-            });
+            if (decision !== "allow")
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "SECOND_FACTOR_REQUIRED",
+                message: "confirm it's you first: sign in again with your authenticator or passkey",
+              });
+            if (
+              ctx.path === "/two-factor/enable" &&
+              !hasPassword &&
+              !freshEnough(s.createdAt, ctx.context.sessionConfig.freshAge, Date.now())
+            )
+              throw new AuthAPIError("FORBIDDEN", {
+                code: "SESSION_NOT_FRESH",
+                message: "sign in again to turn on two-step verification",
+              });
           }),
         },
       ],

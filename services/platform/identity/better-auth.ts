@@ -513,7 +513,8 @@ function create(
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
-      // Passwordless Ops: email link + code, the enrolment guard and the enrolment upgrade.
+      // Passwordless Ops: email link + code, the enrolment guard (operators), and the factor-bound
+      // guard (operators and passwordless accounts). It writes no session's second factor.
       operatorSignInPlugin({
         opsOrigin,
         counter: signupAttempts,
@@ -547,7 +548,8 @@ function create(
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
       // allowPasswordless: an account with no password (an operator signs in to Ops with a
       // passkey or an email link) can still turn two-step verification on; an account that has
-      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
+      // a password is still asked for it. For an operator and any account with no password,
+      // operator-sign-in.ts decides first (an existing factor needs a session that proved one).
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,

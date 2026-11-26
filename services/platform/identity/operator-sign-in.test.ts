@@ -1,7 +1,7 @@
 import { createHash, createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { consume } from "../../lib/rate-limit";
@@ -19,6 +19,7 @@ import {
   enrolmentDecision,
   FACTOR_BOUND_PATHS,
   factorBoundDecision,
+  freshEnough,
   operatorSignInPlugin,
   enrolmentDecisionFor,
   issueOperatorSignIn,
@@ -460,16 +461,27 @@ describe("passwordless Ops sign-in", () => {
 
   // --- ACA-2432: factor-bound routes and the upgrade after enrolment ----------------------------
 
-  it("factorBoundDecision: an existing factor is changed only by a session that proved one", () => {
-    expect(factorBoundDecision({ hasFactor: false, sessionFactor: null })).toBe("allow");
-    expect(factorBoundDecision({ hasFactor: true, sessionFactor: null })).toBe("factor_required");
-    expect(factorBoundDecision({ hasFactor: true, sessionFactor: "totp" })).toBe("allow");
+  it("factorBoundDecision: for the accounts it covers, an existing factor needs a session that proved one", () => {
+    const covered = { covered: true, hasFactor: true, sessionFactor: null };
+    expect(factorBoundDecision({ ...covered, hasFactor: false })).toBe("allow");
+    expect(factorBoundDecision(covered)).toBe("factor_required");
+    expect(factorBoundDecision({ ...covered, sessionFactor: "totp" })).toBe("allow");
+    // A member with a password: Better Auth's own password check, unchanged.
+    expect(factorBoundDecision({ ...covered, covered: false })).toBe("allow");
+    // Turning two-step on with no password: Better Auth's freshness rule, on the session's age.
+    const now = Date.parse("2026-11-26T12:00:00Z");
+    expect(freshEnough(new Date(now - 60_000), 86_400, now)).toBe(true);
+    expect(freshEnough(new Date(now - 86_400_000), 86_400, now)).toBe(false);
+    expect(freshEnough(new Date(now - 9 * 86_400_000), 0, now)).toBe(true);
     expect(FACTOR_BOUND_PATHS).toEqual(
       expect.arrayContaining([
         "/two-factor/get-totp-uri",
         "/two-factor/generate-backup-codes",
         "/two-factor/view-backup-codes",
         "/two-factor/disable",
+        "/passkey/generate-register-options",
+        "/passkey/verify-registration",
+        "/passkey/delete-passkey",
       ]),
     );
     // No after-hook of ours writes a session's second factor any more.
@@ -538,10 +550,10 @@ describe("passwordless Ops sign-in", () => {
         ] as const) {
           const r = await call(route, body, plain.headers);
           expect(r.status, route).toBe(403);
-          // An operator's re-key meets the enrolment guard first; both refuse.
+          // An operator's re-key and secret read meet the enrolment guard first; both refuse.
           const code = await errorCode(r);
           expect(
-            route === "enableTwoFactor" && operator
+            (route === "enableTwoFactor" || route === "getTOTPURI") && operator
               ? code === "OPERATOR_ENROLMENT_NOT_INVITED" || code === "SECOND_FACTOR_REQUIRED"
               : code === "SECOND_FACTOR_REQUIRED",
             `${route}: ${code}`,
@@ -582,12 +594,10 @@ describe("passwordless Ops sign-in", () => {
       ).toBe(false);
     });
 
-    it("a passkey registration leaves the session without a second factor", async () => {
-      const invited = await account("pkreg", "Ines Passkey");
-      await support.devAddOperator({ userId: invited.userId, capabilities: ["support"] });
-      const s = await plainSession(invited.uuid);
+    /** A browser adding a passkey with this session (a software authenticator stands in). */
+    async function addPasskey(headers: Headers): Promise<{ id: string; userId: string }> {
       const options = await getAuth().api.generatePasskeyRegistrationOptions({
-        headers: s.headers,
+        headers,
         returnHeaders: true,
       });
       const challengeCookie = options.headers
@@ -595,19 +605,156 @@ describe("passwordless Ops sign-in", () => {
         .map((c) => c.split(";")[0]!)
         .find((c) => c.includes("passkey"))!;
       const { challenge, rp } = options.response as { challenge: string; rp: { id: string } };
-      const registered = (await getAuth().api.verifyPasskeyRegistration({
+      return (await getAuth().api.verifyPasskeyRegistration({
         headers: new Headers({
-          authorization: s.headers.get("authorization")!,
+          authorization: headers.get("authorization")!,
           cookie: challengeCookie,
           origin: OPS,
         }),
         body: { response: softwareAttestation(challenge, rp.id, OPS) },
-      })) as { userId?: string };
+      })) as { id: string; userId: string };
+    }
+    const passkeysOf = async (uuid: string) =>
+      (
+        await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM passkey WHERE "userId" = ${uuid}`
+      )?.n ?? 0;
+
+    it("a passkey registration leaves the session without a second factor", async () => {
+      const invited = await account("pkreg", "Ines Passkey");
+      await support.devAddOperator({ userId: invited.userId, capabilities: ["support"] });
+      const s = await plainSession(invited.uuid);
+      const registered = await addPasskey(s.headers);
       expect(registered.userId).toBe(invited.uuid);
-      const n = await db.queryRow<{ n: number }>`
-        SELECT count(*)::int AS n FROM passkey WHERE "userId" = ${invited.uuid}`;
-      expect(n?.n).toBe(1);
+      expect(await passkeysOf(invited.uuid)).toBe(1);
       expect(await factorOf(s.token)).toBeNull();
+    });
+
+    it("an operator's emailed-code session can neither add nor remove a passkey once a factor exists", async () => {
+      const who = await enrolled("pkop", true);
+      const b = browser();
+      const r = (await issue(who.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithCode", {
+        email: who.email,
+        code: r.code,
+        verifier: b.verifier,
+      });
+      const emailOnly = new Headers({ authorization: `Bearer ${tokenOf(signedIn)!}` });
+      const options = await call("generatePasskeyRegistrationOptions", undefined, emailOnly);
+      expect(options.status).toBe(403);
+      const remove = await call("deletePasskey", { id: "any" }, emailOnly);
+      expect(remove.status).toBe(403);
+      expect(await errorCode(remove)).toBe("SECOND_FACTOR_REQUIRED");
+      expect(await passkeysOf(who.uuid)).toBe(0);
+    });
+
+    it("a passwordless member's first passkey is added freely; another, or a removal, needs a session that proved a factor", async () => {
+      // No factor yet: the first passkey, from a plain session.
+      const first = await account("pkfirst", "Fay First");
+      expect((await addPasskey((await plainSession(first.uuid)).headers)).userId).toBe(first.uuid);
+      expect(await passkeysOf(first.uuid)).toBe(1);
+
+      // An authenticator is on: a plain (emailed-link) session may not add or remove a passkey.
+      const who = await enrolled("pkmember");
+      const plain = await plainSession(who.uuid);
+      const options = await call("generatePasskeyRegistrationOptions", undefined, plain.headers);
+      expect(options.status).toBe(403);
+      expect(await errorCode(options)).toBe("SECOND_FACTOR_REQUIRED");
+      const remove = await call("deletePasskey", { id: "any" }, plain.headers);
+      expect(remove.status).toBe(403);
+      expect(await errorCode(remove)).toBe("SECOND_FACTOR_REQUIRED");
+
+      // The session that proved the authenticator (what the console's settings use after a sign-in
+      // with password + code, or with a passkey) adds one and removes it.
+      const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+      const added = await addPasskey(proved);
+      expect(added.userId).toBe(who.uuid);
+      expect(await passkeysOf(who.uuid)).toBe(1);
+      expect((await call("deletePasskey", { id: added.id }, proved)).status).toBe(200);
+      expect(await passkeysOf(who.uuid)).toBe(0);
+    });
+
+    it("an operator whose window lapsed with a set-up never confirmed can neither read its secret nor finish it", async () => {
+      // Invited, started the authenticator, stopped before the first code.
+      const who = await account("pklapse", "Lou Lapsed");
+      await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
+      const started = await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers);
+      expect(started.status).toBe(200);
+      const secret = new URL(
+        ((await started.json()) as { totpURI: string }).totpURI,
+      ).searchParams.get("secret")!;
+      const pending = await db.queryRow<{ verified: boolean | null; on: boolean | null }>`
+        SELECT t.verified, u."twoFactorEnabled" AS on
+        FROM "twoFactor" t JOIN "user" u ON u.id = t."userId" WHERE t."userId" = ${who.uuid}`;
+      // Not confirmed (Better Auth leaves it unset until the first code).
+      expect(pending?.verified).not.toBe(true);
+      expect(pending?.on).not.toBe(true);
+      expect(pending).not.toBeNull();
+      // Eight days on, the seven-day window has lapsed; an inbox-only session asks for the secret.
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 8 * 24 * 60 * 60_000 });
+      try {
+        const inbox = await plainSession(who.uuid);
+        const r = await call("getTOTPURI", {}, inbox.headers);
+        expect(r.status).toBe(403);
+        expect(await errorCode(r)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+        // Even holding the secret (from somewhere else), the first code no longer turns it on.
+        const verify = await call("verifyTOTP", { code: totpNow(secret) }, inbox.headers);
+        expect(verify.status).toBe(403);
+        expect(await errorCode(verify)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+        expect(await factorOf(inbox.token)).toBeNull();
+        expect(tokenOf(verify)).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+      const after = await db.queryRow<{ on: boolean | null }>`
+        SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+      expect(after?.on).not.toBe(true);
+      expect(ENROL_START_PATHS).toContain("/two-factor/get-totp-uri");
+    });
+
+    it("with no password, turning two-step on needs a fresh session", async () => {
+      const who = await account("pwstale", "Sam Stale");
+      const stale = await plainSession(who.uuid);
+      await db.exec`
+        UPDATE session SET "createdAt" = now() - interval '2 days' WHERE token = ${stale.token}`;
+      const r = await call("enableTwoFactor", {}, stale.headers);
+      expect(r.status).toBe(403);
+      expect(await errorCode(r)).toBe("SESSION_NOT_FRESH");
+      expect(
+        (await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers)).status,
+      ).toBe(200);
+    });
+
+    it("a member with a password keeps Better Auth's password check, even on a session that proved no factor", async () => {
+      // Signed in with the password, turned two-step on, then a trusted-device session (no factor).
+      const email = `${testSlug("pwmem")}@example.test`;
+      const password = "Correct-horse-battery-2";
+      const created = await identity.createUser({
+        email,
+        name: "Wren Password",
+        password,
+        givenName: "Wren",
+        familyName: "Password",
+      });
+      const uuid = fromPublicId("user", created.userId);
+      const first = await plainSession(uuid);
+      const enable = await call("enableTwoFactor", { password }, first.headers);
+      expect(enable.status).toBe(200);
+      const totpURI = ((await enable.json()) as { totpURI: string }).totpURI;
+      const secret = new URL(totpURI).searchParams.get("secret")!;
+      expect((await call("verifyTOTP", { code: totpNow(secret) }, first.headers)).status).toBe(200);
+      const trusted = await plainSession(uuid);
+      expect(await factorOf(trusted.token)).toBeNull();
+      // Without the password Better Auth refuses (its own check), never our factor guard.
+      const bare = await call("generateBackupCodes", {}, trusted.headers);
+      expect(bare.status).toBeGreaterThanOrEqual(400);
+      expect(await errorCode(bare)).not.toBe("SECOND_FACTOR_REQUIRED");
+      // With it: new backup codes, then two-step off.
+      expect((await call("generateBackupCodes", { password }, trusted.headers)).status).toBe(200);
+      expect((await call("disableTwoFactor", { password }, trusted.headers)).status).toBe(200);
+      const off = await db.queryRow<{ on: boolean | null }>`
+        SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${uuid}`;
+      expect(off?.on).not.toBe(true);
     });
   });
 

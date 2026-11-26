@@ -20902,6 +20902,7 @@
   "settings.fw.notFound": "صفحة الإعدادات هذه غير موجودة.",
   "settings.fw.operatorOnly": "محدد من Academorix",
   "settings.fw.override": "تجاوز قيمة {source}",
+  "settings.fw.overrideDefault": "تجاوز القيمة الافتراضية",
   "settings.fw.plan": "يتطلب باقة {plan} — قم بالترقية لتغييره",
   "settings.fw.reset": "إعادة إلى الموروث",
   "settings.fw.resetDone": "تمت إعادة الإعداد",

@@ -23587,6 +23587,7 @@
   "settings.fw.notFound": "यह सेटिंग्स पेज मौजूद नहीं है।",
   "settings.fw.operatorOnly": "सिर्फ़ Academorix सपोर्ट बदलता है",
   "settings.fw.override": "{source} का मान बदलें",
+  "settings.fw.overrideDefault": "डिफ़ॉल्ट बदलें",
   "settings.fw.plan": "{plan} प्लान चाहिए — बदलने के लिए अपग्रेड करें",
   "settings.fw.reset": "ऊपर से मिले मान पर लौटें",
   "settings.fw.resetDone": "सेटिंग रीसेट हो गई",

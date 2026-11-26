@@ -3,11 +3,10 @@
  * server decides everything that matters: who gets an email, whether a link or a code is good,
  * and that the session it makes opens nothing until a second factor is proved.
  *
- * The page keeps one thing between asking and finishing: a random verifier, in this browser's
- * local storage for ten minutes, next to the address that was typed. The server only ever sees
- * its SHA-256 (the "challenge") until the link or the code is used; that is what makes the
- * emailed link and code work only in the browser that asked. Neither the link's token nor the
- * code is ever stored here.
+ * The page keeps one thing between asking and finishing: a random verifier, in this tab's
+ * session storage for ten minutes, next to the address that was typed. The server only ever sees
+ * its SHA-256 (the "challenge") until the code is used; that is what makes the emailed code work
+ * only where it was asked for. Neither the link's token nor the code is ever stored here.
  */
 
 export const PENDING_KEY = "academorix.ops.signin";
@@ -28,13 +27,14 @@ const toBase64Url = (bytes: Uint8Array): string => {
 };
 
 /** A fresh verifier: 32 random bytes, base64url. */
-export const newVerifier = (random: (bytes: Uint8Array) => Uint8Array): string =>
-  toBase64Url(random(new Uint8Array(32)));
+export const newVerifier = (
+  random: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>,
+): string => toBase64Url(random(new Uint8Array(32)));
 
 /** The challenge the server stores: SHA-256 of the verifier, base64url. */
 export async function challengeOf(
   verifier: string,
-  digest: (data: Uint8Array) => Promise<ArrayBuffer>,
+  digest: (data: Uint8Array<ArrayBuffer>) => Promise<ArrayBuffer>,
 ): Promise<string> {
   return toBase64Url(new Uint8Array(await digest(new TextEncoder().encode(verifier))));
 }
@@ -122,3 +122,67 @@ export function passkeyProblem(e: unknown, errorName: string): PasskeyProblem {
 /** Whether an enrolment call was refused because the operator is not in the invited state. */
 export const enrolmentNotInvited = (e: unknown): boolean =>
   String(field(e, "detail") ?? "") === "OPERATOR_ENROLMENT_NOT_INVITED";
+
+export type CodeRefusal =
+  /** A wrong code (or a used one). */
+  | "invalid"
+  /** The request's ten minutes are over: send a new code. */
+  | "expired"
+  /** Five wrong codes voided the request: send a new code. */
+  | "too_many"
+  /** The code was asked for elsewhere (another browser, or this tab lost its verifier). */
+  | "other_browser"
+  | "rate_limited"
+  | "network"
+  | "generic";
+
+/**
+ * Before the code is sent, what this tab can already tell (null = send it). Without the verifier
+ * the server cannot match the code to a request: either the request lapsed or it was made
+ * elsewhere (or, by another tab of this browser, for another address).
+ */
+export function codeBlocked(
+  pending: Pending | null,
+  email: string,
+  expiresAt: number,
+  now: number,
+): CodeRefusal | null {
+  if (now >= expiresAt) return "expired";
+  if (!pending || pending.email.trim().toLowerCase() !== email.trim().toLowerCase())
+    return "other_browser";
+  return null;
+}
+
+/**
+ * The server's refusal of a code → what to say. The server answers a lapsed request the same as a
+ * wrong code (`OPERATOR_SIGN_IN_INVALID_CODE`), so the page's own clock tells "expired" apart.
+ */
+export function codeRefusal(e: unknown, expiresAt: number, now: number): CodeRefusal {
+  const p = emailSignInProblem(e);
+  if (p === "void") return "too_many";
+  if (p === "invalid") return now >= expiresAt ? "expired" : "invalid";
+  return p;
+}
+
+/** The line each refusal shows (message keys). */
+export const CODE_REFUSAL_COPY = {
+  invalid: "ops.signIn.codeRefused",
+  expired: "ops.signIn.codeExpired",
+  too_many: "ops.signIn.codeVoid",
+  other_browser: "ops.signIn.otherBrowser",
+  rate_limited: "auth.field.rateLimited",
+  network: "auth.error.network",
+  generic: "auth.signIn.error.generic",
+} as const satisfies Record<CodeRefusal, string>;
+
+/** A refused request for the email → its line (message key). The answer never names the address. */
+export function requestProblemCopy(
+  e: unknown,
+): "auth.field.rateLimited" | "auth.error.network" | "ops.signIn.requestFailed" {
+  const p = emailSignInProblem(e);
+  return p === "rate_limited"
+    ? "auth.field.rateLimited"
+    : p === "network"
+      ? "auth.error.network"
+      : "ops.signIn.requestFailed";
+}

@@ -1,77 +1,119 @@
 import { isIdentityError, passkeyErrorName } from "@academorix/identity";
 import type { SignInOutcome } from "@academorix/identity";
+import { createWebSafeStore } from "@academorix/logic/react";
 import { ArrowLeft, CircleInfo, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Alert, Button, Card, FieldError, Input, InputOTP, Label, TextField } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link as RouterLink } from "react-router";
 
 import { AuthFrame } from "@/components/auth-frame";
-import { PasswordField } from "@/components/password-field";
 import type { SessionEnd } from "@/lib/access";
 import { identity } from "@/lib/backend";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
+import {
+  challengeOf,
+  CODE_REFUSAL_COPY,
+  codeBlocked,
+  codeRefusal,
+  newVerifier,
+  PENDING_KEY,
+  readPending,
+  requestProblemCopy,
+  resendLeft,
+  type CodeRefusal,
+  type Pending,
+} from "@/lib/passwordless";
 import {
   afterSignIn,
   classify,
   CODE_INPUT_PATTERN,
   cleanCode,
   codeComplete,
-  otherFactor,
+  nextStep,
   validEmail,
   type Classified,
   type Step,
+  type StepEvent,
 } from "@/lib/sign-in";
 import { TextDivider } from "@/ui";
 
 /*
- * Operator sign-in on `ops.` (ADR-0015). Email first, then the password, then — because every
- * operator action needs a second factor — the authenticator code (or a backup code), or a passkey
- * at any point. The session lands in host-only cookies through the Worker; whether the account
- * may use Ops (the roster, the second factor) is the server's answer afterwards and is shown by
- * the access screen, not decided here. No sign-up, no magic link and no social sign-in: those
- * cannot give an `ops.` session (the cookie proxy only sees requests made from this origin).
+ * Operator sign-in on `ops.` (ADR-0015). Ops is passwordless (identity `operator-sign-in.ts`
+ * refuses a password from this origin): email first, then the six-digit code from the sign-in
+ * email, typed in this tab; or a passkey at any point. The code is bound to this tab by a random
+ * verifier kept in session storage; the server only ever sees its SHA-256 (the challenge) until
+ * the code is used. The session it makes carries no operator authority until a second factor is
+ * proved: whether the account may use Ops (the roster, the second factor) is the server's answer
+ * afterwards and is shown by the access screen, not decided here. No sign-up, no password, no
+ * magic link and no social sign-in.
  */
 
-type Busy = "continue" | "password" | "code" | "passkey" | null;
+type Busy = "request" | "code" | "passkey" | null;
+
+/** This tab's pending request: the verifier and the address (never the code). */
+const pendingStore = createWebSafeStore("session");
+
+/** The request this tab made: when it was sent, when the code lapses, when a new one may be asked. */
+interface Sent {
+  at: number;
+  expiresAt: number;
+  resendSeconds: number;
+}
+
+const randomBytes = (b: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(b);
+const sha256 = (d: Uint8Array<ArrayBuffer>) => crypto.subtle.digest("SHA-256", d);
 
 export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () => void }) {
   const t = useT();
+  const { locale } = useI18n();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [sent, setSent] = useState<Sent | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState<Busy>(null);
   const [emailError, setEmailError] = useState(false);
   const [problem, setProblem] = useState<{ text: string; detail: string | null } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+
+  const go = (event: StepEvent) => setStep((s) => nextStep(s, event));
 
   // Each step moves focus to its heading so a screen reader hears where it is.
   useEffect(() => {
     if (step !== "email") heading.current?.focus();
   }, [step]);
 
-  const show = (c: Classified, context: "password" | "code" | "passkey") => {
+  // The resend countdown ticks only while there is one to show.
+  const wait = sent ? resendLeft(sent.at, now, sent.resendSeconds) : 0;
+  useEffect(() => {
+    if (step !== "emailCode" || wait === 0) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [step, wait]);
+
+  const show = (c: Classified, context: "code" | "passkey") => {
     const text =
-      c.problem === "credentials"
-        ? t("auth.signIn.error.credentials")
-        : c.problem === "invalid_code"
-          ? t("auth.twoFactor.invalid")
-          : c.problem === "rate_limited"
-            ? t(context === "code" ? "auth.twoFactor.rateLimited" : "auth.field.rateLimited")
-            : c.problem === "network"
-              ? t("auth.error.network")
-              : t("auth.signIn.error.generic");
+      c.problem === "invalid_code"
+        ? t("auth.twoFactor.invalid")
+        : c.problem === "rate_limited"
+          ? t(context === "code" ? "auth.twoFactor.rateLimited" : "auth.field.rateLimited")
+          : c.problem === "network"
+            ? t("auth.error.network")
+            : t("auth.signIn.error.generic");
     // The server's own words are shown only for a failure we have no better line for.
     setProblem({ text, detail: c.problem === "generic" ? c.detail : null });
   };
 
+  const refuse = (r: CodeRefusal) => setProblem({ text: t(CODE_REFUSAL_COPY[r]), detail: null });
+
   const handle = (outcome: SignInOutcome) => {
     const next = afterSignIn(outcome);
-    if (next.kind === "signed_in") return onSignedIn();
+    if (next.kind === "signed_in") {
+      pendingStore.remove(PENDING_KEY);
+      return onSignedIn();
+    }
     if (next.kind === "second_factor") {
-      setPassword("");
       setCode("");
-      return setStep(next.step);
+      return go({ type: "second_factor", step: next.step });
     }
     setProblem({ text: t("auth.signIn.error.generic"), detail: null });
   };
@@ -134,29 +176,71 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
     // `handle` only calls setters and the stable `onSignedIn`; the effect runs per step.
   }, [step]);
 
+  /** Ask for the sign-in email: a fresh verifier for this tab, its SHA-256 to the server. */
+  async function requestCode() {
+    setBusy("request");
+    setProblem(null);
+    try {
+      const verifier = newVerifier(randomBytes);
+      const challenge = await challengeOf(verifier, sha256);
+      const address = email.trim();
+      const at = Date.now();
+      const r = await identity.requestOperatorSignIn({ email: address, challenge, locale });
+      // Kept only once the server took it, so a refused resend leaves the earlier request usable.
+      const pending: Pending = { verifier, email: address, at };
+      pendingStore.set(PENDING_KEY, pending);
+      setSent({ at, expiresAt: at + r.expiresInSeconds * 1000, resendSeconds: r.resendInSeconds });
+      setNow(Date.now());
+      setCode("");
+      go({ type: "code_requested" });
+    } catch (err) {
+      setProblem({ text: t(requestProblemCopy(err)), detail: null });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** Finish with the emailed code, from this tab (the verifier proves it is the tab that asked). */
+  async function verifyEmailCode(value: string) {
+    if (busy) return;
+    if (!sent) return go({ type: "restart" });
+    if (!codeComplete("code", value))
+      return setProblem({ text: t("auth.twoFactor.empty"), detail: null });
+    const at = Date.now();
+    const pending = readPending(pendingStore.getString(PENDING_KEY), at);
+    const blocked = codeBlocked(pending, email, sent.expiresAt, at);
+    if (blocked || !pending) return refuse(blocked ?? "other_browser");
+    setBusy("code");
+    setProblem(null);
+    try {
+      await identity.operatorSignInWithCode({
+        email: pending.email,
+        code: value,
+        verifier: pending.verifier,
+      });
+      pendingStore.remove(PENDING_KEY);
+      onSignedIn();
+    } catch (err) {
+      setCode("");
+      refuse(codeRefusal(err, sent.expiresAt, Date.now()));
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setProblem(null);
     if (step === "email") {
       if (!validEmail(email)) return setEmailError(true);
       setEmailError(false);
-      return setStep("password");
+      return requestCode();
     }
-    if (step === "password") {
-      if (!password) return;
-      setBusy("password");
-      try {
-        handle(await identity.signInPassword({ email: email.trim(), password }));
-      } catch (err) {
-        show(classify(err), "password");
-      } finally {
-        setBusy(null);
-      }
-      return;
-    }
+    if (step === "emailCode") return verifyEmailCode(code);
     await verify(code);
   }
 
+  /** The authenticator step, for a sign-in that answered "second factor required". */
   async function verify(value: string) {
     const factor = step === "backup" ? "backup_code" : "totp";
     if (!codeComplete(step === "backup" ? "backup" : "code", value))
@@ -172,20 +256,61 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
     }
   }
 
+  const restart = () => {
+    pendingStore.remove(PENDING_KEY);
+    setSent(null);
+    setCode("");
+    setProblem(null);
+    go({ type: "restart" });
+  };
+
   const title =
-    step === "email" || step === "password"
+    step === "email"
       ? t("ops.signIn.title")
-      : step === "code"
-        ? t("auth.twoFactor.title")
-        : t("auth.twoFactor.backupTitle");
+      : step === "emailCode"
+        ? t("ops.signIn.codeTitle")
+        : step === "code"
+          ? t("auth.twoFactor.title")
+          : t("auth.twoFactor.backupTitle");
   const body =
     step === "email"
       ? t("ops.signIn.body")
-      : step === "password"
-        ? t("ops.signIn.passwordBody")
+      : step === "emailCode"
+        ? t("ops.signIn.codeSent")
         : step === "code"
           ? t("ops.signIn.codeBody")
           : t("auth.twoFactor.backupBody");
+
+  const otp = (id: string, label: string, onComplete: (value: string) => void) => (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <InputOTP
+        autoComplete="one-time-code"
+        autoFocus
+        id={id}
+        inputMode="numeric"
+        isInvalid={Boolean(problem)}
+        maxLength={6}
+        name="code"
+        pattern={CODE_INPUT_PATTERN}
+        value={code}
+        onChange={(v) => setCode(cleanCode("code", v))}
+        onComplete={(v) => onComplete(cleanCode("code", v))}
+      >
+        <InputOTP.Group dir="ltr">
+          {[0, 1, 2].map((i) => (
+            <InputOTP.Slot key={i} index={i} />
+          ))}
+        </InputOTP.Group>
+        <InputOTP.Separator />
+        <InputOTP.Group dir="ltr">
+          {[3, 4, 5].map((i) => (
+            <InputOTP.Slot key={i} index={i} />
+          ))}
+        </InputOTP.Group>
+      </InputOTP>
+    </div>
+  );
 
   return (
     <AuthFrame>
@@ -236,65 +361,21 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
             </TextField>
           ) : null}
 
-          {step === "password" ? (
+          {step === "emailCode" ? (
             <>
               <p className="flex items-center justify-between gap-2 text-sm">
                 <span className="min-w-0 truncate font-medium" dir="ltr">
                   {email.trim()}
                 </span>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => {
-                    setStep("email");
-                    setPassword("");
-                    setProblem(null);
-                  }}
-                >
+                <Button size="sm" variant="ghost" onPress={restart}>
                   {t("ops.signIn.changeEmail")}
                 </Button>
               </p>
-              <PasswordField
-                autoFocus
-                autoComplete="current-password"
-                label={t("ops.signIn.password")}
-                name="password"
-                value={password}
-                onChange={setPassword}
-              />
+              {otp("ops-email-code", t("ops.signIn.codeLabel"), (v) => void verifyEmailCode(v))}
             </>
           ) : null}
 
-          {step === "code" ? (
-            <div className="space-y-2">
-              <Label htmlFor="ops-otp">{t("auth.twoFactor.code")}</Label>
-              <InputOTP
-                autoComplete="one-time-code"
-                autoFocus
-                id="ops-otp"
-                inputMode="numeric"
-                isInvalid={Boolean(problem)}
-                maxLength={6}
-                name="code"
-                pattern={CODE_INPUT_PATTERN}
-                value={code}
-                onChange={(v) => setCode(cleanCode("code", v))}
-                onComplete={(v) => void verify(cleanCode("code", v))}
-              >
-                <InputOTP.Group dir="ltr">
-                  {[0, 1, 2].map((i) => (
-                    <InputOTP.Slot key={i} index={i} />
-                  ))}
-                </InputOTP.Group>
-                <InputOTP.Separator />
-                <InputOTP.Group dir="ltr">
-                  {[3, 4, 5].map((i) => (
-                    <InputOTP.Slot key={i} index={i} />
-                  ))}
-                </InputOTP.Group>
-              </InputOTP>
-            </div>
-          ) : null}
+          {step === "code" ? otp("ops-otp", t("auth.twoFactor.code"), (v) => void verify(v)) : null}
 
           {step === "backup" ? (
             <TextField
@@ -331,25 +412,28 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
 
           <Button
             fullWidth
-            isPending={busy === "password" || busy === "code"}
+            isPending={busy === "request" || busy === "code"}
             type="submit"
             variant="primary"
           >
             {step === "email"
-              ? t("auth.signIn.continue")
-              : step === "password"
+              ? t("ops.signIn.sendCode")
+              : step === "emailCode"
                 ? t("ops.signIn.submit")
                 : t("ops.signIn.verify")}
           </Button>
 
-          {step === "password" ? (
-            <RouterLink
-              className="self-start text-sm text-link underline-offset-4 hover:underline"
-              state={{ email: email.trim() }}
-              to="/forgot-password"
+          {step === "emailCode" ? (
+            <Button
+              className="self-start"
+              isDisabled={wait > 0 || busy !== null}
+              isPending={busy === "request"}
+              size="sm"
+              variant="ghost"
+              onPress={() => void requestCode()}
             >
-              {t("console.passwordReset.forgotLink")}
-            </RouterLink>
+              {wait > 0 ? t("ops.signIn.resendIn", { seconds: wait }) : t("ops.signIn.resend")}
+            </Button>
           ) : null}
 
           {step === "code" || step === "backup" ? (
@@ -358,7 +442,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
                 size="sm"
                 variant="ghost"
                 onPress={() => {
-                  setStep(otherFactor(step));
+                  go({ type: "switch_factor" });
                   setCode("");
                   setProblem(null);
                 }}
@@ -385,16 +469,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
             </>
           ) : null}
           {step === "code" || step === "backup" ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              onPress={() => {
-                setStep("email");
-                setPassword("");
-                setCode("");
-                setProblem(null);
-              }}
-            >
+            <Button size="sm" variant="ghost" onPress={restart}>
               <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
               {t("auth.signIn.back")}
             </Button>

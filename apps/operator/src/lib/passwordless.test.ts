@@ -4,6 +4,9 @@ import { test } from "node:test";
 
 import {
   challengeOf,
+  CODE_REFUSAL_COPY,
+  codeBlocked,
+  codeRefusal,
   cleanEmailCode,
   emailCodeComplete,
   emailSignInProblem,
@@ -12,12 +15,13 @@ import {
   passkeyProblem,
   PENDING_TTL_MS,
   readPending,
+  requestProblemCopy,
   resendLeft,
   tokenFromHash,
 } from "./passwordless.ts";
 
-const random = (b: Uint8Array) => webcrypto.getRandomValues(b);
-const digest = (d: Uint8Array) => webcrypto.subtle.digest("SHA-256", d);
+const random = (b: Uint8Array<ArrayBuffer>) => webcrypto.getRandomValues(b);
+const digest = (d: Uint8Array<ArrayBuffer>) => webcrypto.subtle.digest("SHA-256", d);
 const now = Date.parse("2026-11-13T12:00:00Z");
 
 test("a verifier is 32 random bytes and its challenge is its SHA-256, both base64url", async () => {
@@ -102,4 +106,53 @@ test("an enrolment refused for want of an invite is recognised", () => {
   assert.equal(enrolmentNotInvited({ detail: "OPERATOR_ENROLMENT_NOT_INVITED" }), true);
   assert.equal(enrolmentNotInvited({ detail: "SOMETHING_ELSE" }), false);
   assert.equal(enrolmentNotInvited(null), false);
+});
+
+test("the code step: what this tab knows before it sends the code", () => {
+  const verifier = newVerifier(random);
+  const pending = { verifier, email: "Op@Example.test", at: now - 60_000 };
+  const expiresAt = now + 9 * 60_000;
+  assert.equal(codeBlocked(pending, " op@example.test ", expiresAt, now), null);
+  // The request's ten minutes are over.
+  assert.equal(codeBlocked(pending, "op@example.test", now, now), "expired");
+  // No verifier in this tab, or another address was asked for since.
+  assert.equal(codeBlocked(null, "op@example.test", expiresAt, now), "other_browser");
+  assert.equal(codeBlocked(pending, "other@example.test", expiresAt, now), "other_browser");
+});
+
+test("each refusal of a code has its own line", () => {
+  const err = (code: string, detail?: string) => ({ name: "IdentityError", code, detail });
+  const live = now + 60_000;
+  const invalid = err("invalid_code", "OPERATOR_SIGN_IN_INVALID_CODE");
+  assert.equal(codeRefusal(invalid, live, now), "invalid");
+  // The server answers a lapsed request as a wrong code; the page's clock says "expired".
+  assert.equal(codeRefusal(invalid, now - 1, now), "expired");
+  assert.equal(codeRefusal(err("unknown", "OPERATOR_SIGN_IN_VOID"), live, now), "too_many");
+  assert.equal(
+    codeRefusal(err("unknown", "OPERATOR_LINK_OTHER_BROWSER"), live, now),
+    "other_browser",
+  );
+  assert.equal(codeRefusal(err("rate_limited"), live, now), "rate_limited");
+  assert.equal(codeRefusal(new TypeError("fetch failed"), live, now), "network");
+  // A password refusal is never shown as a wrong code.
+  assert.equal(codeRefusal(err("unknown", "OPS_IS_PASSWORDLESS"), live, now), "generic");
+  assert.deepEqual(CODE_REFUSAL_COPY, {
+    invalid: "ops.signIn.codeRefused",
+    expired: "ops.signIn.codeExpired",
+    too_many: "ops.signIn.codeVoid",
+    other_browser: "ops.signIn.otherBrowser",
+    rate_limited: "auth.field.rateLimited",
+    network: "auth.error.network",
+    generic: "auth.signIn.error.generic",
+  });
+});
+
+test("a refused request for the email never says whether the address is known", () => {
+  const err = (code: string, detail?: string) => ({ name: "IdentityError", code, detail });
+  assert.equal(requestProblemCopy(err("rate_limited")), "auth.field.rateLimited");
+  assert.equal(requestProblemCopy(err("network")), "auth.error.network");
+  assert.equal(
+    requestProblemCopy(err("unknown", "OPERATOR_SIGN_IN_BAD_REQUEST")),
+    "ops.signIn.requestFailed",
+  );
 });

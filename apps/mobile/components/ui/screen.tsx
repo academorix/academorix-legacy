@@ -31,7 +31,7 @@ import { firstPending, queryView } from "./query-view";
  */
 function TopSafeArea({ children }: { children: ReactNode }) {
   const edges = screenSafeEdges(Platform.OS);
-  if (edges.length === 0) return <>{children}</>;
+  if (edges.length === 0) return children;
   return (
     <SafeAreaView edges={edges} className="flex-1 bg-background">
       {children}

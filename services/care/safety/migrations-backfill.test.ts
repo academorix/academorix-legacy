@@ -82,8 +82,10 @@ describe("migration 10 backfill (ACA-2190)", () => {
     const partial = fromPublicId("emergencyBroadcast", newPublicId("emergencyBroadcast"));
     const full = fromPublicId("emergencyBroadcast", newPublicId("emergencyBroadcast"));
     const unsent = fromPublicId("emergencyBroadcast", newPublicId("emergencyBroadcast"));
+    const inflight = fromPublicId("emergencyBroadcast", newPublicId("emergencyBroadcast"));
     const users = Array.from({ length: 3 }, () => fromPublicId("user", newPublicId("user"))).sort();
     let rows: { broadcast: string; user: string; notified: boolean }[] = [];
+    let asked: { broadcast: string; asked: boolean }[] = [];
     await orm.em
       .fork({ disableContextResolution: true })
       .transactional(async (em) => {
@@ -99,7 +101,15 @@ describe("migration 10 backfill (ACA-2190)", () => {
         await insert(partial, "now() - interval '2 days', 1, NULL");
         await insert(full, "now() - interval '2 days', 3, now() - interval '2 days'");
         await insert(unsent, "NULL, 0, NULL");
-        for (const b of [partial, full, unsent])
+        // One alert still mid-send at deploy: sent minutes ago, first recipient handed off.
+        await em.execute(
+          `INSERT INTO emergency_broadcasts (id, tenant_id, kind, title, message, sent_by, sent_by_name, sent_at,
+                                             notified_at, handed_off, handoff_completed_at)
+           VALUES (?, ?, 'weather', 'Storm', 'Stay inside', ?, 'Owner', now() - interval '5 minutes',
+                   now() - interval '5 minutes', 1, NULL)`,
+          [inflight, tenant, owner],
+        );
+        for (const b of [partial, full, unsent, inflight])
           for (const u of users)
             await em.execute(
               `INSERT INTO emergency_recipients (broadcast_id, user_id, tenant_id, name, role)
@@ -113,7 +123,12 @@ describe("migration 10 backfill (ACA-2190)", () => {
         rows = await em.execute(
           `SELECT broadcast_id::text AS broadcast, user_id::text AS "user", notified_at IS NOT NULL AS notified
              FROM emergency_recipients WHERE broadcast_id = ANY(?::uuid[]) ORDER BY broadcast_id, user_id`,
-          [`{${[partial, full, unsent].join(",")}}`],
+          [`{${[partial, full, unsent, inflight].join(",")}}`],
+        );
+        asked = await em.execute(
+          `SELECT id::text AS broadcast, handoff_requested_at = sent_at AS asked
+             FROM emergency_broadcasts WHERE id = ANY(?::uuid[]) ORDER BY id`,
+          [`{${[partial, full, unsent, inflight].join(",")}}`],
         );
         throw ROLLBACK;
       })
@@ -124,5 +139,12 @@ describe("migration 10 backfill (ACA-2190)", () => {
     expect(of(partial)).toEqual([true, false, false]);
     expect(of(full)).toEqual([true, true, true]);
     expect(of(unsent)).toEqual([false, false, false]);
+    expect(of(inflight)).toEqual([true, false, false]);
+    // Only the alert mid-send at deploy is left for the sweeper; the two-day-old ones are not.
+    const wasAsked = (b: string) => asked.find((r) => r.broadcast === b)?.asked ?? null;
+    expect(wasAsked(inflight)).toBe(true);
+    expect(wasAsked(partial)).toBeNull();
+    expect(wasAsked(full)).toBeNull();
+    expect(wasAsked(unsent)).toBeNull();
   });
 });

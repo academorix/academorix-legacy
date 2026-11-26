@@ -42,7 +42,6 @@ const inbox = async (who: AuthData) =>
 const fields = (e: unknown) =>
   (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
 
-/** The error a call ended with (null when it succeeded). */
 /**
  * The hand-off and the "cancel sessions" step run in a job after the request answers (ACA-2190): the
  * job acts for the sender through iam and the academy's plan state, so stand in for both while it
@@ -81,6 +80,7 @@ async function afterJob(
   }
 }
 
+/** The error a call ended with (null when it succeeded). */
 const failure = (p: Promise<unknown>) =>
   p.then(
     () => null,

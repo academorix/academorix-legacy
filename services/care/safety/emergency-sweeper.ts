@@ -128,7 +128,12 @@ export async function sweepTenant(
   return out;
 }
 
-/** Claim the give-up once (a second sweeper, or a race with the job finishing, doesn't repeat it), then page. */
+/**
+ * Claim the give-up once (a second sweeper, a race with the job finishing, or a job that took the
+ * lease since the sweep read the alert doesn't get it), then page. The page goes out straight after
+ * the claim: once `handoff_gave_up_at` is set no later sweep looks at the alert again, so nothing
+ * after the claim (the audit) may stand between it and on-call.
+ */
 async function giveUp(tenantId: string, d: Due): Promise<boolean> {
   const a = authAs({ tenantID: tenantId, name: "Emergency alert" });
   const claimed = await withTenant(await getOrm(), a, (em) =>
@@ -136,21 +141,12 @@ async function giveUp(tenantId: string, d: Due): Promise<boolean> {
       `UPDATE emergency_broadcasts SET handoff_gave_up_at = now()
         WHERE id = ? AND tenant_id = ${T}
           AND handoff_gave_up_at IS NULL AND handoff_completed_at IS NULL AND closed_at IS NULL
+          AND NOT (handoff_running > 0 AND handoff_started_at > now() - make_interval(secs => ?))
         RETURNING id::text AS id`,
-      [fromPublicId("emergencyBroadcast", d.id)],
+      [fromPublicId("emergencyBroadcast", d.id), STALE_ATTEMPT_MS / 1000],
     ),
   );
   if (!claimed.length) return false;
-  // Ids and counts only: no recipient, no child, no text.
-  await recordSystemAudit(tenantId, "Emergency alert", {
-    action: "emergency.send_failed",
-    scopePath: "",
-    target: { type: "emergency", id: d.id, label: "emergency" },
-    changes: [
-      { field: "recipients", after: d.total, class: "internal" },
-      { field: "handedOff", after: d.handedOff, class: "internal" },
-    ],
-  });
   error("emergency alert hand-off gave up", {
     tenant: tenantId,
     broadcastId: d.id,
@@ -158,6 +154,24 @@ async function giveUp(tenantId: string, d: Due): Promise<boolean> {
     total: d.total,
     sweeps: d.sweeps,
   });
+  // Ids and counts only: no recipient, no child, no text. A failed audit never undoes the page.
+  try {
+    await recordSystemAudit(tenantId, "Emergency alert", {
+      action: "emergency.send_failed",
+      scopePath: "",
+      target: { type: "emergency", id: d.id, label: "emergency" },
+      changes: [
+        { field: "recipients", after: d.total, class: "internal" },
+        { field: "handedOff", after: d.handedOff, class: "internal" },
+      ],
+    });
+  } catch (e) {
+    warn("safety: emergency give-up audit failed", {
+      tenant: tenantId,
+      broadcastId: d.id,
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
   return true;
 }
 

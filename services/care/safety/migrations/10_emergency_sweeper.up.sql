@@ -29,8 +29,10 @@ CREATE INDEX IF NOT EXISTS emergency_broadcasts_handoff_pending_idx
 
 -- Recipients of an alert stored before this migration: those handed off in full are all notified
 -- at the alert's own time, a partly handed-off alert has its first `handed_off` recipients
--- (recipient order, the order the hand-off used) notified. The table has RLS ENABLE + FORCE, so the
--- block runs with the migration bypass like migration 8. migrations-backfill.test.ts runs it.
+-- (recipient order, the order the hand-off used) notified. An alert still mid-send at deploy (sent in
+-- the last hour, notified, not finished, closed or discarded) gets `handoff_requested_at` = its
+-- `sent_at`, so the sweeper finishes it if its old job is lost. The table has RLS ENABLE + FORCE,
+-- so the block runs with the migration bypass like migration 8. migrations-backfill.test.ts runs it.
 -- backfill:begin
 SELECT set_config('app.bypass_rls', 'on', false);
 UPDATE emergency_recipients r
@@ -42,5 +44,10 @@ UPDATE emergency_recipients r
          WHERE b.notified_at IS NOT NULL) x
  WHERE r.broadcast_id = x.broadcast_id AND r.user_id = x.user_id AND r.notified_at IS NULL
    AND (x.handoff_completed_at IS NOT NULL OR x.rn <= x.handed_off);
+UPDATE emergency_broadcasts
+   SET handoff_requested_at = sent_at
+ WHERE handoff_requested_at IS NULL AND handoff_completed_at IS NULL
+   AND closed_at IS NULL AND discarded_at IS NULL AND notified_at IS NOT NULL
+   AND sent_at > now() - interval '1 hour';
 SELECT set_config('app.bypass_rls', '', false);
 -- backfill:end

@@ -207,8 +207,9 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       setName("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
     } catch (err) {
-      // Say why, with the WebAuthn name (a wrong RP id shows as SecurityError).
-      notify.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
+      // Say why: a refusal of the change itself, else the WebAuthn name (a wrong RP id shows as
+      // SecurityError).
+      notify.danger(factorRefusal(err, t) ?? t(`auth.passkey.error.${passkeyErrorName(err)}`));
     } finally {
       setBusy(false);
     }
@@ -220,8 +221,8 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
       await identity.removePasskey(p.id);
       notify.success(t("auth.security.passkeyRemoved"));
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
-    } catch {
-      notify.danger(t("auth.security.error"));
+    } catch (err) {
+      notify.danger(factorRefusal(err, t) ?? t("auth.security.error"));
     } finally {
       setRemoving(null);
     }
@@ -320,6 +321,17 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   );
 }
 
+/**
+ * A factor change identity refused for this session (ACA-2432): it must prove a factor first
+ * (`second_factor_required`), or be a fresh sign-in (`unauthenticated`). Its own line, so the
+ * person knows what to do; null for anything else.
+ */
+function factorRefusal(err: unknown, t: ReturnType<typeof useI18n>["t"]): string | null {
+  if (isIdentityError(err, "second_factor_required")) return t("auth.error.secondFactorRequired");
+  if (isIdentityError(err, "unauthenticated")) return t("auth.error.freshSignIn");
+  return null;
+}
+
 type TwoFactorFlow =
   | { kind: "idle" }
   | { kind: "password"; action: "enable" | "disable" | "regenerate" }
@@ -387,7 +399,7 @@ export function TwoFactorCard() {
       setError(
         isIdentityError(err, "invalid_credentials")
           ? t("auth.security.wrongPassword")
-          : t("auth.security.error"),
+          : (factorRefusal(err, t) ?? t("auth.security.error")),
       );
     } finally {
       setBusy(false);
@@ -412,7 +424,7 @@ export function TwoFactorCard() {
     } catch (err) {
       if (isIdentityError(err, "invalid_credentials"))
         setFlow({ kind: "password", action: "enable" });
-      else notify.danger(t("auth.security.error"));
+      else notify.danger(factorRefusal(err, t) ?? t("auth.security.error"));
     } finally {
       setStarting(false);
     }

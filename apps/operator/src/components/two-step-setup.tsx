@@ -97,11 +97,15 @@ export function TwoStepSetup({
       ? t("auth.security.wrongPassword")
       : p === "code"
         ? t("auth.twoFactor.invalid")
-        : p === "rate_limited"
-          ? t("auth.field.rateLimited")
-          : p === "network"
-            ? t("auth.error.network")
-            : t("auth.security.error");
+        : p === "second_factor"
+          ? t("auth.error.secondFactorRequired")
+          : p === "fresh_sign_in"
+            ? t("auth.error.freshSignIn")
+            : p === "rate_limited"
+              ? t("auth.field.rateLimited")
+              : p === "network"
+                ? t("auth.error.network")
+                : t("auth.security.error");
   };
 
   const reset = () => {
@@ -196,10 +200,12 @@ export function TwoStepSetup({
         setError(
           errorCode === "network"
             ? t("auth.error.network")
-            : // This device already holds one: point to "Use your passkey", not "try again".
-              name === "InvalidStateError"
-              ? t("ops.enrol.passkeyExists")
-              : t.dynamic(key, key),
+            : errorCode === "second_factor_required"
+              ? t("auth.error.secondFactorRequired")
+              : // This device already holds one: point to "Use your passkey", not "try again".
+                name === "InvalidStateError"
+                ? t("ops.enrol.passkeyExists")
+                : t.dynamic(key, key),
         );
       } finally {
         setPending(null);

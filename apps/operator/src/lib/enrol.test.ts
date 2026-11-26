@@ -39,6 +39,8 @@ test("enrolment errors map to a line", () => {
   assert.equal(enrolProblem("invalid_credentials"), "password");
   assert.equal(enrolProblem("invalid_code"), "code");
   assert.equal(enrolProblem("rate_limited"), "rate_limited");
+  assert.equal(enrolProblem("second_factor_required"), "second_factor");
+  assert.equal(enrolProblem("unauthenticated"), "fresh_sign_in");
   assert.equal(enrolProblem(undefined, 0), "network");
   assert.equal(enrolProblem("unknown"), "generic");
 });

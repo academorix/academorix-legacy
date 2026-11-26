@@ -71,13 +71,24 @@ export function passkeysSupported(env: {
   return env.hasWebAuthn && env.isSecureContext;
 }
 
-export type EnrolProblem = "password" | "code" | "rate_limited" | "network" | "generic";
+export type EnrolProblem =
+  | "password"
+  | "code"
+  /** The account has a factor and this session proved none (identity's factor-bound guard). */
+  | "second_factor"
+  /** The session is too old to bind a new authenticator: sign in again. */
+  | "fresh_sign_in"
+  | "rate_limited"
+  | "network"
+  | "generic";
 
 /** An identity error from the enrolment calls → which line to show. */
 export function enrolProblem(code: string | undefined, status?: number): EnrolProblem {
   if (status === 0) return "network";
   if (code === "invalid_credentials") return "password";
   if (code === "invalid_code") return "code";
+  if (code === "second_factor_required") return "second_factor";
+  if (code === "unauthenticated") return "fresh_sign_in";
   if (code === "rate_limited") return "rate_limited";
   if (code === "network") return "network";
   return "generic";

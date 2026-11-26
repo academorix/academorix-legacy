@@ -138,6 +138,11 @@ function mapError(e: {
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
   else if (stableCodeIn(e.details) === "step_up_required") c = "second_factor_required";
+  // Identity's factor-bound guard (operator-sign-in.ts, ACA-2432): this session must prove a
+  // factor (sign in again with the authenticator or a passkey) before changing one.
+  else if (code === "SECOND_FACTOR_REQUIRED") c = "second_factor_required";
+  // Better Auth's freshness rule (and ours for a passwordless two-step): sign in again first.
+  else if (code === "SESSION_NOT_FRESH") c = "unauthenticated";
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||

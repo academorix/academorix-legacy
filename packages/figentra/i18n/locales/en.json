@@ -295,6 +295,8 @@
   "auth.carousel.slide": "slide",
   "auth.carousel.slideOf": "{n} of {total}",
   "auth.error.network": "We can't reach Academorix right now. Check your connection and try again.",
+  "auth.error.secondFactorRequired": "Confirm it's you first: sign in again with your authenticator or passkey, then try again.",
+  "auth.error.freshSignIn": "For this change, sign in again first, then try once more.",
   "auth.field.email.invalid": "Enter a valid email address, like name@academy.com.",
   "console.commerce.settings.invoicing.fx.helperConverts": "Rates you enter for a currency the ECB does not publish, into {currency}. Each converts payments and invoices in that currency from its date on, and also converts movements already written that it now covers; the count is shown after you save. A correction is a newer entry.",
   "console.money.r119.tab.invoicing": "Invoicing",

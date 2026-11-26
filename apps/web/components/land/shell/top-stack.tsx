@@ -45,14 +45,20 @@ export function TopStack({ children }: { children: ReactNode }) {
 
 const announce = (type: string) => window.dispatchEvent(new Event(type));
 
-/** `--ld-stack-h` on `<html>`: the banner plus the header, measured (the banner may close or wrap). */
+/**
+ * `--ld-stack-h` on `<html>`: the banner plus the header, measured (the banner may close or wrap).
+ * The pinned sub-nav sits at this line, so it is the box's real height snapped *down* to a device
+ * pixel: never below the header's foot (a rounded-up `offsetHeight` left a hairline of the page
+ * showing between the two bars in Safari at 2x), at most a fraction of a device pixel under it.
+ */
 function useStackHeight(ref: RefObject<HTMLDivElement | null>) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const html = document.documentElement;
     const write = () => {
-      const h = Math.round(el.offsetHeight);
+      const dpr = window.devicePixelRatio || 1;
+      const h = Math.floor(el.getBoundingClientRect().height * dpr + 0.01) / dpr;
       if (stackVar("--ld-stack-h") === h && html.style.getPropertyValue("--ld-stack-h")) return;
       html.style.setProperty("--ld-stack-h", `${h}px`);
       announce(STACK_EVENT);
@@ -60,8 +66,11 @@ function useStackHeight(ref: RefObject<HTMLDivElement | null>) {
     write();
     const ro = new ResizeObserver(write);
     ro.observe(el);
+    // a browser zoom changes the device pixel without resizing the stack
+    window.addEventListener("resize", write);
     return () => {
       ro.disconnect();
+      window.removeEventListener("resize", write);
       html.style.removeProperty("--ld-stack-h");
     };
   }, [ref]);

@@ -30,6 +30,9 @@
     --aisv-cv-heat-0: rgba(181, 255, 86, 0);
     /* the glass over the video */
     --aisv-glass: oklch(from var(--ink) l c h / 0.74);
+    /* the chips and the play bar over the drawn match: a denser scrim, no backdrop blur. A blur over a
+       canvas that redraws every frame re-blurs every frame (ACA-2449 scroll lag, ui.md "Glass") */
+    --aisv-scrim: oklch(from var(--ink) l c h / 0.84);
     --aisv-glass-line: oklch(1 0 0 / 0.14);
     --aisv-on-video: var(--chalk);
     --aisv-volt-tint: oklch(from var(--volt) l c h / 0.12);
@@ -193,15 +196,13 @@
     padding: 6px 9px;
     border: 1px solid var(--aisv-glass-line);
     border-radius: 7px;
-    background: var(--aisv-glass);
+    background: var(--aisv-scrim);
     color: var(--aisv-on-video);
     font-size: 11.5px;
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0.02em;
     white-space: nowrap;
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
   }
 
   .aisv-vchip.is-volt {
@@ -264,10 +265,8 @@
     padding-inline: 6px 12px;
     border: 1px solid var(--aisv-glass-line);
     border-radius: 10px;
-    background: var(--aisv-glass);
+    background: var(--aisv-scrim);
     color: var(--aisv-on-video);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
   }
 
   .aisv-play {

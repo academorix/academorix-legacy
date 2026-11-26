@@ -23,6 +23,7 @@ import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 import { AiMark } from "../brand/ai-mark";
 import { Wordmark } from "../brand/wordmark";
 import { Cta } from "../kit/cta";
+import { chosenLink } from "../util/menu-link";
 import { isActiveHref } from "../util/nav-utils";
 import { usePagePath } from "../util/page-path";
 import { useSignedInHint } from "../util/signed-in-hint";
@@ -86,7 +87,8 @@ export interface HeaderPage {
  * Menus follow the disclosure-navigation pattern. Pointer: a menu opens shortly after the pointer
  * rests on its trigger and closes shortly after it leaves both trigger and panel; a click pins it.
  * Keyboard: Enter / Space / ↓ opens, ← → move between triggers, Tab walks into the panel, Esc
- * closes and returns focus. A route change and an outside press close it.
+ * closes and returns focus. A route change, a chosen link (even to the page being read) and an
+ * outside press close it.
  *
  * `panels` are the menus' panels, rendered on the server (`MegaPanel`) so photos and pictograms
  * stay out of this component's JavaScript.
@@ -166,6 +168,44 @@ export function LandHeader({
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
+  }, [open, close]);
+
+  // Choosing a link in the bar or the open panel closes the menu, also when it leads to the page
+  // being read (a hash or the same path: no route change follows), and Esc closes it wherever focus
+  // is (ACA-2443). A key press hands focus back to the menu's trigger, so it is not lost with the
+  // hidden panel. The press is read in the capture phase (React Aria links stop its propagation)
+  // and acted on once it is over: closing at once would take the link out of the page before
+  // next/link handles the press, and the browser would load the page in full.
+  useEffect(() => {
+    if (!open) return;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const trigger = () => navRef.current?.querySelector<HTMLElement>(`[data-menu="${open}"]`);
+    const onClick = (e: MouseEvent) => {
+      if (!chosenLink(e, navRef.current)) return;
+      const back = e.detail === 0 ? trigger() : null;
+      later = setTimeout(() => {
+        close();
+        back?.focus({ preventScroll: true });
+      });
+    };
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const back = navRef.current?.contains(document.activeElement) ? trigger() : null;
+      close();
+      back?.focus({ preventScroll: true });
+    };
+    const onHistory = () => close();
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("popstate", onHistory);
+    window.addEventListener("hashchange", onHistory);
+    return () => {
+      clearTimeout(later);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onHistory);
+      window.removeEventListener("hashchange", onHistory);
+    };
   }, [open, close]);
 
   // The open panel lights the link of the page being read (LandNavMega: "the current page's link

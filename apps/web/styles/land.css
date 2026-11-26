@@ -469,14 +469,18 @@ html[data-head="hide"] {
      the header in one sticky box, always in that order, with the page's sub-nav pinned under it. Its
      height stays in the flow; one controller sets <html data-head>, and while it is "hide" the stack
      slides up by its own height with `translate` only (the pinned sub-nav slides into its place by
-     the same --ld-stack-y), so nothing under it moves. Reduced motion: no slide. */
+     the same --ld-stack-y), so nothing under it moves. Reduced motion: no slide.
+     Seamless with the sub-nav: the stack travels exactly its own height, the same distance and curve
+     as the sub-nav's --ld-stack-y, so the two edges move together; an extra 2 px here opened a gap
+     of up to 2 px between them in the middle of every slide. The sub-nav sits at the measured height
+     snapped down to a device pixel (top-stack.tsx), so it is never below the header's foot either. */
   .ld-stack {
     position: sticky;
     top: 0;
     z-index: 40;
   }
   html[data-head="hide"] .ld-stack {
-    translate: 0 calc(-100% - 2px);
+    translate: 0 -100%;
   }
   html[data-head] .ld-stack {
     transition: translate var(--motion-sweep) var(--ease-press);

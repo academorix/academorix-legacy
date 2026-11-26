@@ -79,7 +79,7 @@ const argAfter = (flag) => {
 };
 
 if (process.argv.includes("--dist")) {
-  const dist = join(app, "dist");
+  const dist = argAfter("--dist-dir") ?? join(app, "dist");
   if (!existsSync(dist)) {
     console.error("check-no-fixtures: no dist/ (run the build first)");
     process.exit(1);

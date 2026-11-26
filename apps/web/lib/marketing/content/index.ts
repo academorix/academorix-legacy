@@ -69,6 +69,7 @@ import {
 } from "@/lib/i18n/locale";
 import { withCatalogue as withPrices, withPriceTokens } from "@/lib/website/catalogue";
 import { applyStatuses, getStatusMap, withAddOnStatuses } from "@/lib/website/status";
+import { resolveRollout } from "@/lib/marketing/regions/rollout";
 
 import { loadDictionary } from "./dictionaries";
 import { dictionaryFor, draftDoc, isLegalDraft, translate, type Dictionary } from "./translate";
@@ -90,11 +91,13 @@ import type {
 
 /**
  * What the website endpoints say over a document: the catalogue's price tables, the add-ons' chips
- * from the Ops status record (only `/pricing...` documents), then the price tokens in its words
- * (after translation, so a dictionary entry carries the same token as its English key).
+ * from the Ops status record (only `/pricing...` documents), then the price tokens and the regions'
+ * opening dates (`{{opens:…}}`, ACA-2318) in its words (after translation, so a dictionary entry
+ * carries the same token as its English key).
  */
 async function withCatalogue<T>(doc: T, locale: Locale): Promise<T> {
-  return withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
+  const priced = await withPriceTokens(await withAddOnStatuses(await withPrices(doc)), locale);
+  return resolveRollout(priced, locale);
 }
 
 /* ---------------------------------------------------------------- REDESIGN DEFAULTS */

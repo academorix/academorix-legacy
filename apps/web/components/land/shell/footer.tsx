@@ -1,5 +1,3 @@
-import { QA } from "country-flag-icons/react/3x2";
-
 import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "next/link";
@@ -11,6 +9,7 @@ import { fill } from "@/lib/marketing/copy";
 import { LEGAL_ENTITY } from "@/lib/marketing/site";
 
 import { Wordmark } from "../brand/wordmark";
+import { CountryFlag } from "../kit/country-flag";
 import { More, Status } from "../kit/base";
 import { TitleLine } from "../kit/link";
 import {
@@ -56,13 +55,7 @@ export function DataResidencyLine({
   return (
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
-      <span className="lk-flag">
-        <QA
-          aria-label={hostingFlagLabel(settings.land, locale)}
-          className="block size-full"
-          role="img"
-        />
-      </span>
+      <CountryFlag code="QA" label={hostingFlagLabel(settings.land, locale)} size="xs" />
       {settings.land.dataResidency}
     </Link>
   );

@@ -61,7 +61,6 @@
     stroke: var(--foreground);
     stroke-dasharray: 7 7;
     opacity: 0.7;
-    animation: tm-march 1.4s linear infinite;
   }
   .tm-comet {
     fill: none;
@@ -70,13 +69,13 @@
     stroke-linecap: round;
     stroke-dasharray: 5 95;
     vector-effect: non-scaling-stroke;
-    animation: tm-flow 3s linear infinite;
+    /* a travelling dot: only while the map is the live one (see "map motion" at the end) */
+    opacity: 0;
   }
   .tm-comet.ai {
     stroke: var(--foreground);
     stroke-width: 4;
     stroke-dasharray: 3 97;
-    animation-duration: 5s;
   }
   @keyframes tm-march {
     to {
@@ -150,7 +149,7 @@
     inset: 9px;
     border-radius: 9999px;
     border: 2px solid var(--volt);
-    animation: tm-pulse 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    opacity: 0;
   }
   .tm-aip {
     width: 14px;
@@ -1205,180 +1204,447 @@
     }
   }
 
-  /* ── /trust: the scene of who reads the data and who helps run it (board LandSecurity) ────── */
+  /* ── /trust: the scene of who reads the data and who helps run it (ACA-2317; board LandSecurity) ──
+     A split head (`.tr-hsplit`, as /security and /trust/data-residency), then the scene on the full
+     column under it: one DOM for every width (heroes.tsx), the lines measured by scene-motion.tsx.
+     From 900 px of scene (a container query) the readers, the hub and the helpers stand in three
+     columns joined by lines; below that one column in reading order beside a lime spine. Text never
+     scales: cards read at 16 / 14 px. The scene follows the page's direction (logical properties;
+     the lines are measured in place, so they need no mirror). */
   .tr-hx {
     position: relative;
     overflow: hidden;
     padding: 72px var(--ld-gutter) 80px;
     border-block-end: 1px solid var(--separator);
   }
-  .tr-hx-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
-    align-items: center;
-  }
-  @media (min-width: 1100px) {
-    .tr-hx-grid {
-      grid-template-columns: 420px minmax(0, 1fr);
-      gap: 34px;
-    }
-  }
-  .tr-hx-h1 {
-    font-size: clamp(44px, 4.45vw, 64px);
-    line-height: 0.92;
-  }
   .tr-hx-scene {
     position: relative;
-    width: 100%;
-    max-width: 726px;
+    margin: 0;
     container-type: inline-size;
   }
   .tr-hx-scene::before {
     content: "";
     position: absolute;
-    inset: -20px -60px -20px 0;
+    inset: -40px;
     background: radial-gradient(
-      55% 55% at 58% 48%,
-      color-mix(in oklch, var(--accent) 20%, transparent),
+      40% 55% at 50% 50%,
+      color-mix(in oklch, var(--accent) 16%, transparent),
       transparent 72%
     );
     pointer-events: none;
   }
-  /* the scene is drawn at its board size and scaled down to the column (no layout shift: the box
-     keeps the ratio) */
-  .tr-hx-scene > .tr-hx-canvas {
-    position: absolute;
-    inset-block-start: 0;
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    width: 726px;
-    height: 510px;
-    transform-origin: 0 0;
-    scale: min(1, tan(atan2(100cqw, 726px)));
-  }
-  .tr-hx-scene {
-    aspect-ratio: 726 / 510;
-  }
-  .tr-lines {
-    position: absolute;
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    top: 0;
-    fill: none;
-    stroke: var(--mark);
-    stroke-width: 1.6;
-    pointer-events: none;
-  }
-  .tr-lines .dash {
-    stroke-dasharray: 5 5;
-  }
-  .tr-lines .tr-lines-end {
-    fill: var(--mark);
-    stroke: none;
+  .tr-hx-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr) minmax(0, 1fr);
+    column-gap: clamp(64px, 9cqw, 136px);
+    align-items: center;
   }
   .tr-hx-col {
-    position: absolute;
-    top: 0;
-    color: var(--muted);
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
   }
-  .tr-hx-col.r {
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
+  .tr-hx-ul {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  .tr-hx-col.h {
-    left: 484px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
+  .tr-hx-col.h .tr-hx-ul {
+    gap: 16px;
   }
+
+  /* a card: a button (its words are its name); focus lifts and rings it */
   .tr-hx-card {
+    position: relative;
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
     border-radius: var(--radius-lg);
     background: var(--surface);
     color: var(--foreground);
-    font-size: 13px;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
     box-shadow:
       0 0 0 1px var(--border),
+      var(--ld-lift-edge),
       0 1px 2px color-mix(in oklch, var(--ink) 6%, transparent),
       0 8px 16px -8px color-mix(in oklch, var(--ink) 14%, transparent),
-      0 36px 64px -28px color-mix(in oklch, var(--ink) 34%, transparent);
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
+    transition:
+      transform var(--motion-snap) var(--ease-burst),
+      opacity var(--motion-quick) ease-out,
+      box-shadow var(--motion-quick) ease-out;
   }
-  .tr-hx-canvas .tr-hx-card {
-    position: absolute;
+  .tr-hx-card:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
   }
-  .tr-hx-p {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0 14px;
+  .tr-hx-t {
+    font: 600 16px/1.25 var(--font-sans);
   }
-  .tr-hx-canvas .tr-hx-p {
-    left: 0; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    width: 214px;
-    height: 84px;
-  }
-  .tr-hx-hub {
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 16px;
-    box-shadow:
-      0 0 0 2px var(--mark),
-      0 24px 48px -20px color-mix(in oklch, var(--ink) 30%, transparent);
-  }
-  .tr-hx-canvas .tr-hx-hub {
-    left: 254px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    top: 150px;
-    width: 190px;
-    height: 250px;
-  }
-  .tr-hx-big {
-    font: italic 900 26px/1.05 var(--font-display);
-    text-transform: uppercase;
-  }
-  [lang="ar"] .tr-hx-big {
-    font-style: normal;
-    text-transform: none;
-  }
-  .tr-hx-hub .ld-chip {
-    height: 24px;
-    font-size: 12px;
+  .tr-hx-b {
+    font: 400 14px/1.4 var(--font-sans);
+    color: var(--muted);
   }
   .tr-hx-r {
-    display: flex;
     flex-direction: column;
-    justify-content: flex-start;
+    align-items: flex-start;
     gap: 10px;
-    padding: 14px;
-  }
-  .tr-hx-canvas .tr-hx-r {
-    left: 484px; /* rtl-physical: illustrated scene is positioned in its own pixel space */
-    width: 242px;
+    padding: 16px;
   }
   .tr-hx-r.dash {
     background: color-mix(in oklch, var(--surface) 60%, transparent);
     box-shadow: none;
-    outline: 1px dashed color-mix(in oklch, var(--foreground) 35%, transparent);
+    outline: 1px dashed color-mix(in oklch, var(--foreground) 40%, transparent);
     outline-offset: -1px;
   }
-  .tr-hx-list {
-    display: none;
-    flex-direction: column;
-    gap: 10px;
+  .tr-hx-card[data-on] {
+    z-index: 2;
+    transform: translateY(-2px) scale(1.035);
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
   }
-  .tr-hx-list .tr-hx-p {
-    min-height: 72px;
+  .tr-hx-r.dash[data-on] {
+    outline: 2px solid var(--mark);
+    outline-offset: -1px;
+  }
+  /* the pointer's ring, also without the script (the script adds the lift and the line) */
+  .tr-hx-card:hover {
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 28px 56px -28px color-mix(in oklch, var(--ink) 30%, transparent);
+  }
+  .tr-hx-r.dash:hover {
+    box-shadow: none;
+    outline: 2px solid var(--mark);
+  }
+  .tr-hx-scene[data-active] .tr-hx-card:not([data-on]) {
+    opacity: 0.5;
+  }
+
+  /* the hub: where the data is, with the hosting country's flag */
+  .tr-hx-hub {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 24px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow:
+      0 0 0 2px var(--mark),
+      0 28px 56px -24px color-mix(in oklch, var(--ink) 34%, transparent);
+  }
+  .tr-hx-hub .tr-hx-b {
+    font-size: 15px;
+  }
+  .tr-hx-big {
+    font: italic 900 clamp(30px, 3.1cqw, 40px) / 0.95 var(--font-display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  [lang="ar"] .tr-hx-big {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    line-height: 1.2;
+    text-transform: none;
+  }
+  .tr-hx-halo {
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 2px var(--mark);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* the lines (SVG, map-drawing.tsx SceneLines): from the hub to each card, an end dot on each */
+  .tr-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .tr-ln {
+    fill: none;
+    stroke: color-mix(in oklch, var(--mark) 70%, transparent);
+    stroke-width: 1.6;
+    transition: opacity var(--motion-quick) ease-out;
+  }
+  .tr-ln.dash {
+    stroke: color-mix(in oklch, var(--foreground) 45%, transparent);
+    stroke-dasharray: 5 5;
+  }
+  .tr-ln-hi {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    opacity: 0;
+    transition: opacity var(--motion-snap) ease-out;
+  }
+  .tr-ln-end {
+    fill: var(--mark);
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: opacity var(--motion-quick) ease-out;
+  }
+  .tr-ln-g[data-on] .tr-ln-hi {
+    opacity: 1;
+  }
+  .tr-hx-scene[data-active] .tr-ln-g:not([data-on]) :is(.tr-ln, .tr-comet, .tr-ln-end) {
+    opacity: 0.3;
+  }
+  .tr-hx-spine {
+    display: none;
+  }
+
+  /* below 900 px of scene: one column in reading order, a spine down the start side */
+  @container (max-width: 899px) {
+    .tr-hx-grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 14px;
+      padding-inline-start: 26px;
+    }
+    .tr-hx-grid::before {
+      content: "";
+      position: absolute;
+      inset-block: 8px;
+      inset-inline-start: 8px;
+      width: 2px;
+      background: color-mix(in oklch, var(--mark) 45%, transparent);
+    }
+    .tr-lines {
+      display: none;
+    }
+    .tr-hx-spine {
+      position: absolute;
+      display: block;
+      inset-block: 8px;
+      inset-inline-start: 5px;
+      width: 8px;
+      pointer-events: none;
+    }
+    .tr-hx-hub {
+      padding: 20px;
+    }
+    /* on a phone, focus rings a card: no lift, nothing steps back */
+    .tr-hx-card[data-on] {
+      transform: none;
+    }
+    .tr-hx-scene[data-active] .tr-hx-card:not([data-on]) {
+      opacity: 1;
+    }
   }
   @media (max-width: 767px) {
     .tr-hx {
       padding-block: 48px 56px;
     }
-    .tr-hx-scene {
-      aspect-ratio: auto;
-      max-width: none;
-      container-type: normal;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tr-hx-card,
+    .tr-ln,
+    .tr-ln-hi,
+    .tr-ln-end {
+      transition: none;
     }
-    .tr-hx-scene > .tr-hx-canvas {
+  }
+
+  /* ── the scene's motion (ACA-2317; the residency map's grammar, ACA-2278) ─────────────────────
+     scene-motion.tsx sets `data-in="wait"` once mounted with motion allowed and `"play"` at the
+     first entry (kit/in-view.ts): the hub's ring widens and fades once, each line draws outward through its
+     mask (`mp-draw`, readers then helpers, `--i` a quick step apart) and its end dot pops
+     (`mp-pop`); once, never again. `data-run` (in view, tab visible, no pointer or focus on the
+     scene): only then do the comets flow from the hub outward (`tm-flow`; the AI line's comet in
+     ink and slower, on its dashes) and the phone's spine dot runs down. Paused, a comet holds its
+     place. Only transform, opacity and stroke-dashoffset move. Without the script, on the server
+     and under reduced motion there is no `data-in`: the drawn frame, no comet, no spine dot. */
+  .tr-ln-rv {
+    fill: none;
+    stroke: #fff; /* a mask: white reveals; not a painted colour */
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 100 100;
+  }
+  .tr-comet {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-dasharray: 5 95;
+    stroke-dashoffset: 100;
+    opacity: 0;
+    animation: tm-flow calc(var(--motion-sweep) * 7) linear infinite paused;
+    animation-delay: calc(var(--i, 0) * -370ms);
+  }
+  .tr-comet.ai {
+    stroke: var(--foreground);
+    stroke-width: 4;
+    stroke-dasharray: 3 97;
+    animation-duration: calc(var(--motion-sweep) * 12);
+  }
+  .tr-hx-spine svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .tr-hx-spine path {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 0 100;
+    stroke-dashoffset: 100;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+    animation: tm-flow calc(var(--motion-sweep) * 9) linear infinite paused;
+  }
+  .tr-hx-scene[data-in="wait"] .tr-ln-rv {
+    stroke-dashoffset: 100;
+  }
+  .tr-hx-scene[data-in="wait"] .tr-ln-end {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* the hub's ring: lit while waiting, it widens and fades once at the entry (a transition,
+       no keyframe of its own) */
+    .tr-hx-scene[data-in="wait"] .tr-hx-halo {
+      opacity: 1;
+    }
+    .tr-hx-scene[data-in="play"] .tr-hx-halo {
+      opacity: 0;
+      transform: scale(1.06);
+      transition:
+        opacity calc(var(--motion-sweep) * 3) var(--ease-sweep) var(--motion-snap),
+        transform calc(var(--motion-sweep) * 3) var(--ease-sweep) var(--motion-snap);
+    }
+    .tr-hx-scene[data-in="play"] .tr-ln-rv {
+      animation: mp-draw calc(var(--motion-sweep) * 2) var(--ease-sweep) backwards;
+      animation-delay: calc(var(--motion-sweep) + var(--i, 0) * var(--motion-quick));
+    }
+    .tr-hx-scene[data-in="play"] .tr-ln-end {
+      animation: mp-pop var(--motion-sweep) var(--ease-burst) backwards;
+      animation-delay: calc(var(--motion-sweep) * 2.6 + var(--i, 0) * var(--motion-quick));
+    }
+    /* the comets and the spine dot come once the lines are drawn */
+    .tr-hx-scene[data-in="play"] :is(.tr-comet, .tr-hx-spine path) {
+      opacity: 1;
+      transition: opacity var(--motion-sweep) ease-out calc(var(--motion-sweep) * 5);
+    }
+    .tr-hx-scene[data-in="play"][data-active] .tr-ln-g:not([data-on]) .tr-comet {
+      opacity: 0.3;
+      transition-delay: 0ms;
+    }
+    .tr-hx-scene[data-run] :is(.tr-comet, .tr-hx-spine path) {
+      animation-play-state: running;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tr-hx-scene * {
+      animation: none !important;
+    }
+    .tr-comet,
+    .tr-hx-spine path {
       display: none;
     }
-    .tr-hx-list {
-      display: flex;
+  }
+
+  /* ── /trust: "What we do, every day" as a ledger (ACA-2317) ─────────────────────────────────────
+     sections.tsx TrustPractices: the head on the start side (sticky under the header from 1000 px),
+     the practices in two columns of hairline rows; each picto tile carries the lime lean (the
+     slash motif, decorative). The rows rise once with the kit's Stagger (motion.css). */
+  .tr-pr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .tr-pr-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  @media (min-width: 1000px) {
+    .tr-pr {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+      gap: 64px;
     }
+    .tr-pr-head {
+      position: sticky;
+      top: calc(var(--ld-header-h) + 32px);
+      align-self: start;
+    }
+  }
+  .tr-pr-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 640px) {
+    .tr-pr-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .tr-pr-list > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 6px 16px;
+    padding-block: 22px;
+    border-block-start: 1px solid var(--separator);
+  }
+  .tr-pr-tile {
+    position: relative;
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+  }
+  .tr-pr-tile svg {
+    position: relative;
+    z-index: 1;
+    width: 24px;
+    height: 24px;
+  }
+  .tr-pr-tile::after {
+    content: "";
+    position: absolute;
+    inset-block: -4px;
+    inset-inline-end: -6px;
+    width: 10px;
+    background: var(--volt);
+    transform: skewX(var(--lean));
+    opacity: 0.9;
+  }
+  .tr-pr-t {
+    font: 600 18px/1.3 var(--font-sans);
+    text-wrap: balance;
+  }
+  .tr-pr-b {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--muted);
   }
 
   /* ── the point popover (PAGE-TYPES 23): the card of a place, with what happens there, the
@@ -1630,5 +1896,215 @@
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  /* ── map motion (ACA-2278; boards LandTrustMap, LandDataResidency) ──────────────────────────────
+     The map (its wrapper; never the clipped box itself, an observer would not see it) is
+     `data-motion="rise"`: the kit's runtime sets `data-in` once it is in view (the entrance plays
+     once; what is in the first window enters settled); `data-run` comes from the in-view rule
+     (`useDemoInView`, see "the loops" below). Order and delays: `map-motion.ts` (`--ed` is each
+     part's delay; `--mp-draw` is its `ARC_MS`). Land wipes in, "Your academy" pops, the arcs draw
+     from it one after another, each place pops as its line arrives and its label rises. Then,
+     while running only: the AI arcs march, a comet runs along each arc, the live region pulses. Only
+     transform, opacity, clip-path and stroke-dashoffset move; boxes are reserved, so no layout
+     shift. The hidden start states exist only under `data-motion-ready` (never under reduced
+     motion, never without the script); reduced motion and no script show the settled map. */
+  [data-motion~="rise"] {
+    --mp-draw: 900ms;
+  }
+  .mp-reveal {
+    fill: none;
+    stroke: #fff; /* a mask: white reveals; not a painted colour */
+    stroke-width: 36;
+    stroke-dasharray: 100 100;
+  }
+  .dr-map .mp-reveal {
+    stroke-width: 12;
+  }
+  .dr-comet {
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 3 97;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+  }
+  .dr-halo,
+  .dr-halo2,
+  .dr-home,
+  .dr-pin,
+  .dr-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .mp-pop {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  /* these two are centred on their point by a transform: pop around that point, not their middle */
+  .tm-home.mp-pop,
+  .tm-pill.mp-pop {
+    transform-origin: 0 0;
+  }
+
+  /* hidden start states (until the runtime marks the map in view) */
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-pop {
+    opacity: 0;
+    scale: 0.6;
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-rise {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-reveal {
+    stroke-dashoffset: 100;
+  }
+  :root[data-motion-ready] [data-motion~="rise"]:not([data-in]) .mp-wipe {
+    clip-path: inset(
+      -60px 100% -60px -60px
+    ); /* rtl-physical: geography, the land wipes west to east */
+  }
+
+  /* the entrance: from the first paint until the script is ready (what is in the first window
+     plays from the page load, as a hero's entrances do), and then the same rules under `data-in`,
+     so a map that was below the fold plays once when it comes into view and a running entrance
+     carries on instead of restarting (never under reduced motion: the block is not there) */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-pop,
+    [data-motion~="rise"][data-in] .mp-pop {
+      animation: mp-pop var(--motion-sweep) var(--ease-burst) backwards;
+      animation-delay: var(--ed, 0ms);
+    }
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-rise,
+    [data-motion~="rise"][data-in] .mp-rise {
+      animation: mp-rise calc(var(--motion-sweep) * 1.2) var(--ease-burst) backwards;
+      animation-delay: var(--ed, 0ms);
+    }
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-reveal,
+    [data-motion~="rise"][data-in] .mp-reveal {
+      animation: mp-draw var(--mp-draw) var(--ease-sweep) backwards;
+      animation-delay: var(--ed, 0ms);
+    }
+    :root:not([data-motion-ready]) [data-motion~="rise"] .mp-wipe,
+    [data-motion~="rise"][data-in] .mp-wipe {
+      animation: mp-wipe calc(var(--motion-sweep) * 1.4) var(--ease-sweep) backwards;
+    }
+  }
+  @keyframes mp-pop {
+    from {
+      opacity: 0;
+      scale: 0.6;
+    }
+  }
+  @keyframes mp-rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @keyframes mp-draw {
+    from {
+      stroke-dashoffset: 100;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes mp-wipe {
+    from {
+      clip-path: inset(-60px 100% -60px -60px);
+    }
+    to {
+      clip-path: inset(-60px -60px -60px -60px);
+    }
+  }
+  @keyframes mp-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes dr-march {
+    to {
+      stroke-dashoffset: -6;
+    }
+  }
+  /* the live region's halo breathes once in a while */
+  @keyframes mp-halo {
+    0%,
+    100% {
+      scale: 1;
+      opacity: 1;
+    }
+    45% {
+      scale: 1.35;
+      opacity: 0.2;
+    }
+  }
+
+  /* the loops, the residency maps (ACA-2278 on the in-view rule of ACA-2385, kit/in-view.ts):
+     hero-map.tsx and residency-map.tsx are `.mp-loop` and set `data-run` while the map is in view,
+     the tab is visible and no pointer or focus is on it. The loops are set once the entrance has
+     started (`data-in`) and stand paused; `data-run` lets them run, so a pause holds their place.
+     A generated live shot that draws the same map (a `data-motion~="live"` frame) keeps `data-live`. */
+  @media (prefers-reduced-motion: no-preference) {
+    .mp-loop[data-in] .tm-arc.ai {
+      animation: tm-march 1.4s linear infinite paused;
+    }
+    .mp-loop[data-in] .tm-comet {
+      opacity: 1;
+      animation:
+        tm-flow 3s linear infinite paused,
+        mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards paused;
+    }
+    .mp-loop[data-in] .tm-comet.ai {
+      animation-duration: 5s, 400ms;
+    }
+    .mp-loop[data-in] .dr-comet {
+      opacity: 1;
+      animation:
+        tm-flow 3.6s linear infinite paused,
+        mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards paused;
+    }
+    .mp-loop[data-in] .tm-ring {
+      animation: tm-pulse 2.8s var(--ease-burst) infinite paused;
+    }
+    .mp-loop[data-in] .dr-halo {
+      animation: mp-halo 3.4s var(--ease-burst) infinite paused;
+    }
+    .mp-loop[data-run] :is(.tm-arc.ai, .tm-comet, .dr-comet, .tm-ring, .dr-halo) {
+      animation-play-state: running;
+    }
+  }
+  [data-motion~="live"][data-live] .tm-arc.ai {
+    animation: tm-march 1.4s linear infinite;
+  }
+  [data-motion~="live"][data-live] .tm-comet {
+    opacity: 1;
+    animation:
+      tm-flow 3s linear infinite,
+      mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
+  }
+  [data-motion~="live"][data-live] .tm-comet.ai {
+    animation:
+      tm-flow 5s linear infinite,
+      mp-fade 400ms var(--ease-burst) calc(var(--ed, 0ms) + var(--mp-draw)) backwards;
+  }
+  [data-motion~="live"][data-live] .tm-ring {
+    animation: tm-pulse 2.8s var(--ease-burst) infinite;
+  }
+  /* the arc to a hovered or open point marches (the board's hover state) */
+  @media (prefers-reduced-motion: no-preference) {
+    .dr-arcg[data-on] .dr-arc {
+      animation: dr-march 1.4s linear infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dr-comet,
+    .dr-halo {
+      animation: none !important;
+    }
+    .dr-comet {
+      display: none;
+    }
   }
 }

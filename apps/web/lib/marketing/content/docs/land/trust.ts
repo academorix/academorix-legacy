@@ -153,7 +153,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) when that environment is ready, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
+      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -231,14 +231,14 @@ const TRUST: PageDoc = {
             kind: "future",
             name: "United Arab Emirates",
             short: "UAE",
-            chip: "Planned",
+            chip: "{{opens:uae}}",
             happens:
-              "Nothing is stored here yet. Our planned home for academy data, when that environment is ready.",
+              "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.",
             providerRegion: "Amazon Web Services, me-central-1",
             where:
-              "Planned: Amazon Web Services in the UAE (region me-central-1). We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
+              "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
             points: [],
-            listWhere: "Planned: Amazon Web Services, me-central-1",
+            listWhere: "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
             listPoints: [
               "At least 14 days' written notice before any move",
               "Copies in the old region, backups included, deleted within 90 days of a move",
@@ -309,8 +309,8 @@ const TRUST: PageDoc = {
             kind: "future",
             name: "Saudi Arabia",
             short: "Saudi Arabia",
-            chip: "Coming",
-            happens: "Nothing is stored here yet. It opens after its sign-off.",
+            chip: "{{opens:ksa}}",
+            happens: "Nothing is stored here yet. It opens {{opensOn:ksa}}, after its sign-off.",
             providerRegion: "A region of its own",
             where:
               "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
@@ -326,8 +326,8 @@ const TRUST: PageDoc = {
             kind: "future",
             name: "European Union",
             short: "EU region",
-            chip: "Coming",
-            happens: "Nothing is stored here yet. It opens after its sign-off.",
+            chip: "{{opens:eu}}",
+            happens: "Nothing is stored here yet. It opens {{opensOn:eu}}, after its sign-off.",
             where:
               "A region of its own: an academy there keeps its records, files and backups in that region.",
             points: [],
@@ -456,7 +456,7 @@ const TRUST: PageDoc = {
               purpose:
                 "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out",
               data: "No academy data until the move",
-              location: "UAE · me-central-1 (planned)",
+              location: "UAE · me-central-1 · {{opens:uae}}",
               country: "AE",
               provider: "Amazon Web Services",
             },
@@ -593,7 +593,7 @@ const TRUST: PageDoc = {
                 "Academorix AI, only when an academy turns it on and only if Academorix switches to it from the Claude API",
               data: "Same rules. Not used to train models",
               location: "Sweden, EU",
-              country: "EU",
+              country: "SE",
               provider: "Amazon Bedrock",
             },
           ],
@@ -804,18 +804,10 @@ const SECURITY: PageDoc = {
         "Files kept in a private store, opened by short-lived signed links, never public addresses",
         "Uploads scanned before anyone can open them",
         "Bank details masked everywhere; a full value leaves only in an audited export",
+        "Backups in the same hosting region as the records, with point-in-time recovery",
       ],
-      flip: true,
-      shot: {
-        frame: "browser",
-        theme: "light",
-        src: "/shots/trust/security-data-settings.webp",
-        width: 1600,
-        height: 753,
-        alt: "Backups in the console's data settings: automatic backups of databases and files in the hosting region, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
-        caption: "sit in the same hosting region as the records, with point-in-time recovery.",
-      },
-      captionLead: "Backups",
+      // No screen until "security-data-settings" is grabbed again with Doha, Qatar as the region
+      // (the current grab reads "in the UAE"; ACA-2318).
     },
     {
       _type: "trustRow",
@@ -1083,7 +1075,7 @@ const DATA_RESIDENCY: PageDoc = {
   seo: {
     title: "Data residency: where your children's data lives",
     description:
-      "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE. What leaves the hosting region, and why.",
+      "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves the hosting region, and why.",
   },
   sections: [
     {
@@ -1093,14 +1085,14 @@ const DATA_RESIDENCY: PageDoc = {
       audience: "For procurement and data protection officers",
       title: "Where is your children's data? In Doha, Qatar, for now.",
       titleMark: "In Doha, Qatar",
-      body: "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.",
+      body: "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.",
       ctas: [
         { label: "Request our DPA", href: "/trust#dpa", variant: "primary" },
         { label: "Read the security page", href: "/security", variant: "secondary" },
       ],
       map: {
         label:
-          "A map of where data lives: Doha, Qatar is live, Saudi Arabia is coming, and the Assistant processes in the United States or the EU only when an academy turns it on",
+          "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on",
         pins: [
           {
             key: "qa",
@@ -1120,8 +1112,8 @@ const DATA_RESIDENCY: PageDoc = {
           {
             key: "ksa",
             name: "Saudi Arabia",
-            chip: "Coming",
-            body: "Its own cell. Target: December 2026.",
+            chip: "{{opens:ksa}}",
+            body: "Its own cell.",
             happens:
               "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
           },
@@ -1162,12 +1154,12 @@ const DATA_RESIDENCY: PageDoc = {
         lift: {
           label: "Hosting region",
           title: "Doha, Qatar",
-          body: "Google Cloud today; AWS in the UAE is the planned move",
+          body: "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}",
         },
         legend: [
           { key: "qa", name: "Qatar", chip: "Live", flag: "QA" },
-          { key: "uae-aws", name: "United Arab Emirates", chip: "Planned", flag: "AE" },
-          { key: "ksa", name: "Saudi Arabia", chip: "Coming" },
+          { key: "uae-aws", name: "United Arab Emirates", chip: "{{opens:uae}}", flag: "AE" },
+          { key: "ksa", name: "Saudi Arabia", chip: "{{opens:ksa}}" },
           { name: "US and EU", flag: "US", body: "The Assistant only, when on" },
         ],
       },
@@ -1204,26 +1196,8 @@ const DATA_RESIDENCY: PageDoc = {
         "One exception, switched off by one toggle",
         "Region fixed per academy at sign-up",
       ],
-      flip: true,
-      shot: {
-        frame: "browser",
-        theme: "light",
-        src: "/shots/trust/residency-data-where.webp",
-        width: 1600,
-        height: 1284,
-        alt: "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in the hosting region; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.",
-        caption:
-          "Every academy sees where each kind of its data is kept, checked every day. Sample data.",
-      },
-      captionLead: "In your settings.",
-      aside: {
-        frame: "browser",
-        theme: "light",
-        src: "/shots/trust/residency-data-region.webp",
-        width: 1260,
-        height: 912,
-        alt: "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.",
-      },
+      // No screens until "residency-data-where" and "residency-data-region" are grabbed again with
+      // Doha, Qatar as the region (the current grabs read "United Arab Emirates"; ACA-2318).
     },
     {
       _type: "regionCells",
@@ -1248,10 +1222,10 @@ const DATA_RESIDENCY: PageDoc = {
         {
           key: "uae-aws",
           name: "United Arab Emirates",
-          chip: "Planned",
-          status: "coming",
+          chip: "{{opens:uae}}",
+          status: "dated",
           flag: "AE",
-          body: "Amazon Web Services, me-central-1: our planned home for academy data, when that environment is ready.",
+          body: "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.",
           points: [
             "At least 14 days' written notice before any move",
             "Copies in the old region, backups included, deleted within 90 days of a move",
@@ -1260,10 +1234,11 @@ const DATA_RESIDENCY: PageDoc = {
         {
           key: "ksa",
           name: "Saudi Arabia",
-          chip: "Coming",
+          chip: "{{opens:ksa}}",
+          status: "dated",
           body: "A cell of its own, so an academy there keeps its records, files and backups in the Kingdom.",
           points: [
-            "Target: December 2026",
+            "Opens {{opensOn:ksa}}",
             "Opens when its storage, outside services and privacy assessment are signed off",
             "ZATCA e-invoices follow with it",
           ],
@@ -1271,11 +1246,15 @@ const DATA_RESIDENCY: PageDoc = {
         {
           key: "eu",
           name: "European Union",
-          chip: "Coming",
-          status: "coming",
+          chip: "{{opens:eu}}",
+          status: "dated",
           flag: "EU",
           body: "A cell of its own for academies that need to be kept in the EU.",
-          points: ["Same design as the Doha cell", "Academies can ask to be told when it opens"],
+          points: [
+            "Opens {{opensOn:eu}}",
+            "Same design as the Doha cell",
+            "Academies can ask to be told when it opens",
+          ],
         },
       ],
     },

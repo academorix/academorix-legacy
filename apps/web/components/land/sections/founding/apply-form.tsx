@@ -35,7 +35,6 @@ import {
   TextField,
 } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import { QA } from "country-flag-icons/react/3x2";
 import { useRef, useState, type FormEvent } from "react";
 
 import { localizeFieldErrors } from "@/lib/forms/submit";
@@ -48,6 +47,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Marked, More } from "../../kit/base";
+import { CountryFlag } from "../../kit/country-flag";
 import { Honeypot } from "../../util/honeypot";
 import { SmartLink } from "../../util/smart-link";
 import { WHY_NOW_MAX } from "./limits";
@@ -539,9 +539,7 @@ export function FoundingApplyForm({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4">
-        <span className="mt-0.5 block h-3 w-[18px] shrink-0 overflow-hidden rounded-[2px] shadow-[inset_0_0_0_1px_var(--border)]">
-          <QA aria-label={hostingFlag} className="block size-full" role="img" />
-        </span>
+        <CountryFlag className="mt-0.5" code="QA" label={hostingFlag} size="xs" />
         <span>
           {fillNodes(form.privacyNote, {
             link: (

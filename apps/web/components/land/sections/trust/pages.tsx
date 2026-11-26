@@ -41,7 +41,7 @@ import { RelatedFor } from "../../util/related-products";
 import type { SectionProps } from "../types";
 import { CertificateSeal } from "../verification/seal";
 import { InverseStage } from "../../kit/inverse-stage";
-import { Flag, isFlagCode } from "./flag";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { ProviderName } from "./provider-name";
 
 const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "" };
@@ -315,10 +315,31 @@ function RowShot({ shot, lead, wide }: { shot: ProductShot; lead?: string; wide?
   );
 }
 
-/** `trustRow` — words beside a screen, and an optional small screen under the words. */
+/**
+ * `trustRow` — words beside a screen, and an optional small screen under the words. A row with no
+ * screen sets its checks (and link) beside the words.
+ */
 export function TrustRow({ section, site }: SectionProps<TrustRowSection>) {
   const id = section.anchor ?? section._key;
   const words = site.settings.land.status;
+  if (!section.shot)
+    return (
+      <Sec id={id} tone={section.tone}>
+        <div className="tr-row">
+          <Words
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+          <div className="flex min-w-0 flex-col items-start gap-5">
+            {section.checks?.length ? <Checks items={section.checks} /> : null}
+            {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
+          </div>
+        </div>
+      </Sec>
+    );
   return (
     <Sec id={id} tone={section.tone}>
       <div className={cn("tr-row", section.flip && "flip")}>

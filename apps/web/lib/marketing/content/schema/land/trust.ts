@@ -320,7 +320,8 @@ export interface TrustRowSection extends SectionBase {
   link?: LinkRef;
   /** The shot on the start side. */
   flip?: boolean;
-  shot: ProductShot;
+  /** The screen; a row without one sets its checks beside the words instead. */
+  shot?: ProductShot;
   /** The caption's bold first words ("Backups"); the rest is `shot.caption`. */
   captionLead?: string;
   aside?: ProductShot;
@@ -405,10 +406,13 @@ export interface RegionCellsSection extends SectionBase {
   cells: {
     key: string;
     name: string;
-    /** The chip's word ("Live", "Coming"). */
+    /**
+     * The chip's word: "Live", or for a region not live yet its opening date as a rollout token
+     * (`{{opens:uae}}`, ACA-2318), never a typed "Coming" or "Planned".
+     */
     chip: string;
-    /** For a cell the registry does not list. */
-    status?: "live" | "coming";
+    /** For a cell the registry does not list: live, or dated (opens on the rollout's date). */
+    status?: "live" | "dated";
     /** ISO code of the flag (`AE`, `SA`, `EU`); a registry region gives its own. */
     flag?: string;
     body: string;

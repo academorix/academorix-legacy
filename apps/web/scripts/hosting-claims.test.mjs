@@ -151,7 +151,7 @@ const I18N = join(WEB, "public/i18n");
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
   const found = [];
-  for (const f of readdirSync(I18N).filter((f) => f.endsWith(".json"))) {
+  for (const f of readdirSync(I18N).filter((n) => n.endsWith(".json"))) {
     const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
     for (const [en, tr] of Object.entries(strings))
       if (UAE_WORDS.test(tr) && !/UAE|United Arab Emirates|Emirate/.test(en))
@@ -167,7 +167,11 @@ const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8
 /** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
 const STATED = {
   "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
-  "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
+  // the planned move reads "planned" or carries its opening date (`{{opens:uae}}`, ACA-2318)
+  "Amazon Web Services": [
+    /planned hosting in its UAE region \(me-central-1\)/,
+    /UAE .*(planned|\{\{opens:uae\}\})/,
+  ],
   PostHog: [/Hosted in the EU/, /European Union/],
   Sentry: [/Hosted in the EU/, /European Union/],
   Anthropic: [/Processed in the United States/, /United States/],
@@ -230,7 +234,7 @@ const annexNames = (provider) =>
 /** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
 const STATED_AS = {
   "Google Cloud": /Doha, Qatar/,
-  "Amazon Web Services": /UAE.*planned/,
+  "Amazon Web Services": /UAE.*(planned|\{\{opens:uae\}\})/,
   PostHog: /European Union|^EU$/,
   Sentry: /European Union|^EU$/,
   Anthropic: /United States/,
@@ -317,9 +321,60 @@ test("the residency line, the founding benefit and the demo privacy line draw th
     "components/land/sections/demo/form.tsx",
   ]) {
     const src = readFileSync(join(WEB, file), "utf8");
-    assert.match(src, /<QA\b/, file);
-    assert.doesNotMatch(src, /<AE\b/, file);
+    // the site's one flag set (kit/country-flag.tsx, ACA-2321)
+    assert.match(src, /<CountryFlag\b[^>]*code="QA"/, file);
+    assert.doesNotMatch(src, /<AE\b|code="AE"/, file);
   }
   assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Qatar");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);
+});
+
+/**
+ * The product screens on the trust and Enterprise pages say it nowhere either (ACA-2318 review): a
+ * live shot's own words ("Stored … UAE", "Your region United Arab Emirates", "files, in the UAE")
+ * contradict the Doha heading beside them. A screen that still reads the UAE is left off the page
+ * until it is grabbed again with Doha, Qatar as the region.
+ */
+const { LIVE_SHOTS } = await import("../lib/marketing/live-shots/index.ts");
+const SHOT_CLAIM =
+  /\b(Stored|kept|Your region|Hosting region|Records|Backups)\b.{0,200}?\b(UAE|United Arab Emirates)\b|\bin the (UAE|United Arab Emirates)\b/i;
+const shotText = (html) =>
+  html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z]+;/g, " ")
+    .replace(/\s+/g, " ");
+const shotClaim = (html) => shotText(html).match(SHOT_CLAIM)?.[0] ?? null;
+const TRUST_PAGES = ["trust", "security", "data-residency", "enterprise"];
+
+test("the trust and Enterprise pages show no product screen that stores data in the UAE", async () => {
+  const found = [];
+  let scanned = 0;
+  for (const slug of TRUST_PAGES) {
+    const doc = pageDoc(slug);
+    assert.ok(doc, slug);
+    const keys = new Set(
+      [...JSON.stringify(doc).matchAll(/\/shots\/([a-z0-9-]+)\/([a-z0-9-]+)\.webp/g)].map(
+        ([, area, name]) => `${area}/${name}`,
+      ),
+    );
+    for (const key of keys) {
+      if (!LIVE_SHOTS[key]) continue;
+      scanned++;
+      const c = shotClaim((await LIVE_SHOTS[key]()).default.html);
+      if (c) found.push(`${slug}: ${key}: "${c.slice(0, 80)}"`);
+    }
+  }
+  assert.ok(scanned > 10, `scanned ${scanned} live shots`);
+  assert.deepEqual(found, []);
+});
+
+test("the screen guard catches the grabs' UAE wording", () => {
+  for (const html of [
+    "<th>Stored</th><th>Processed</th><td>Records</td><td><i></i>UAE</td>",
+    "<span>Your region</span> <b>United Arab Emirates</b>",
+    "<p>Automatic backups</p><p>Databases and files, in the UAE</p>",
+    "<li>Records, files and video <i></i>UAE</li>",
+  ])
+    assert.ok(shotClaim(html), html);
+  assert.equal(shotClaim("<p>Records</p><p>Doha, Qatar</p>"), null);
 });

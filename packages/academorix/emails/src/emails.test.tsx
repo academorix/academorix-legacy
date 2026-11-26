@@ -427,6 +427,29 @@ describe("templates", () => {
     }
   });
 
+  it("academy-welcome (ACA-2135): a founding academy is told its free months and their end, never the 15-day trial", async () => {
+    const base = preview("academy-welcome");
+    const founding = {
+      en: { on: "20 November 2027", says: /founding academy: free until 20 November 2027/ },
+      ar: { on: "٢٠ نوفمبر ٢٠٢٧", says: /أكاديمية مؤسِّسة: مجاناً حتى ٢٠ نوفمبر ٢٠٢٧/ },
+      ru: { on: "20 ноября 2027 г.", says: /академия-основатель: бесплатно до 20 ноября 2027 г\./ },
+    } as const;
+    // The three locales with their own welcome copy (the others read the English copy).
+    for (const locale of ["en", "ar", "ru"] as const) {
+      const f = await renderEmail("academy-welcome", {
+        ...base,
+        locale,
+        foundingEndsOn: founding[locale].on,
+      });
+      const flat = (v: string) => v.replace(/\s+/g, " ");
+      expect(flat(f.text)).toMatch(founding[locale].says);
+      expect(flat(f.text)).not.toMatch(/15-day|15-дневный|١٥ يوماً/);
+      const standard = await renderEmail("academy-welcome", { ...base, locale });
+      expect(flat(standard.text)).toMatch(/15-day|15-дневный|١٥ يوماً/);
+      expect(flat(standard.text)).not.toMatch(/founding|مؤسِّسة|основатель/);
+    }
+  });
+
   it("the event notice renders every kind in every language, with no blanks and no child", async () => {
     const base = preview("event-notice");
     expect(Object.keys(base).sort()).toEqual(

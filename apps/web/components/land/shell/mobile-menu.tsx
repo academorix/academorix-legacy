@@ -224,7 +224,9 @@ export function MobileMenu({
               >
                 {action.label}
               </Cta>
-              {signedIn ? null : (
+              {/* ACA-2135: with sign-up by invitation only, the trial reads "Book a demo" too
+                  (lib/website/signup-gate.ts): one button is enough then. */}
+              {signedIn || nav.ctas.startTrial.href === action.href ? null : (
                 <Cta
                   block
                   href={nav.ctas.startTrial.href}

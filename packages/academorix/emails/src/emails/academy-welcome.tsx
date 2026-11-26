@@ -18,6 +18,11 @@ export interface AcademyWelcomeEmailProps {
   importUrl: string;
   /** Invite the coaches and front desk. */
   inviteStaffUrl: string;
+  /**
+   * ACA-2135: a founding academy's free months end on this day (pre-formatted). Set, the intro
+   * says the academy is a founding academy free until then; absent, the standard 15-day trial.
+   */
+  foundingEndsOn?: string | null;
   locale?: EmailLocale;
 }
 
@@ -30,6 +35,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Hi ${n},` : "Hi,"),
     intro:
       "Your academy is created and your 15-day trial has started. Families see nothing until you mark it live, so take your time. Three steps to start:",
+    introFounding: (date: string) =>
+      `Your academy is created as a founding academy: free until ${date}, no card needed. Families see nothing until you mark it live, so take your time. Three steps to start:`,
     steps: {
       setup: "Finish setup and go live",
       import: "Import your athletes and families",
@@ -46,6 +53,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `مرحباً ${n}،` : "مرحباً،"),
     intro:
       "تم إنشاء أكاديميتك وبدأت فترتك التجريبية (١٥ يوماً). لن تظهر الأكاديمية للعائلات حتى تُفعّلها، فخذ وقتك. ثلاث خطوات للبدء:",
+    introFounding: (date: string) =>
+      `تم إنشاء أكاديميتك كأكاديمية مؤسِّسة: مجاناً حتى ${date}، دون حاجة إلى بطاقة. لن تظهر الأكاديمية للعائلات حتى تُفعّلها، فخذ وقتك. ثلاث خطوات للبدء:`,
     steps: {
       setup: "أكمل الإعداد وابدأ التشغيل",
       import: "استورد اللاعبين والعائلات",
@@ -62,6 +71,8 @@ const copy = bilingual({
     greeting: (n: string) => (n ? `Привет, ${n}!` : "Здравствуйте!"),
     intro:
       "Ваша академия создана, 15-дневный пробный период начался. Семьи ничего не увидят, пока вы не запустите академию, так что не торопитесь. Три шага для начала:",
+    introFounding: (date: string) =>
+      `Ваша академия создана как академия-основатель: бесплатно до ${date}, без карты. Семьи ничего не увидят, пока вы не запустите академию, так что не торопитесь. Три шага для начала:`,
     steps: {
       setup: "Завершите настройку и запустите академию",
       import: "Импортируйте спортсменов и семьи",
@@ -280,7 +291,7 @@ export default function AcademyWelcomeEmail(p: AcademyWelcomeEmailProps) {
     >
       <Title>{t.title(p)}</Title>
       <Paragraph>{t.greeting(p.founderFirstName)}</Paragraph>
-      <Paragraph>{t.intro}</Paragraph>
+      <Paragraph>{p.foundingEndsOn ? t.introFounding(p.foundingEndsOn) : t.intro}</Paragraph>
       <Paragraph>
         {numerals[0]}. <InlineLink href={p.setupUrl}>{t.steps.setup}</InlineLink>
       </Paragraph>

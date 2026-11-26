@@ -630,7 +630,9 @@ export interface NotificationPayloads {
         | "went_live"
         // ACA-2165: a person at Academorix decided a requirement (approved / asked for changes).
         | "requirement_approved"
-        | "requirement_changes";
+        | "requirement_changes"
+        // ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge.
+        | "founding_first_charge";
       /** The requirement key (`trade_licence` …) for the two requirement actions; never the reviewer's reason. */
       requirement?: string;
       plan?: string;

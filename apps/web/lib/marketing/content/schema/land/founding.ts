@@ -4,13 +4,15 @@
  * `apps/studio/schemaTypes/sections/land/founding.ts` and drawn by
  * `apps/web/components/land/sections/founding/`.
  *
- * Numbers are never typed: the offer's price, list price, months, places and closing date come
- * from the price book and the offer in `@academorix/domain` (`FOUNDING_OFFERS.founding_2026`).
- * Words carry `{tokens}` the components fill: `{price}` (founding price a month), `{list}` (Pro's
- * list price a month), `{saving}`, `{plan}`, `{months}`, `{places}`, `{date}` (closing date),
+ * Numbers are never typed: the offer's free months, places and notice come from the founding offer's
+ * Ops settings (the website catalogue; `FOUNDING_OFFER_DEFAULTS` in `@academorix/domain` when it does
+ * not answer), the list price and the plan's limits from the price book. The offer is free for its
+ * months, then the plan's list price; there is no founding price, saving or closing date (ACA-2135).
+ * Words carry `{tokens}` the components fill: `{plan}`, `{list}` (the plan's list price a month),
+ * `{months}` (free months), `{places}`, `{noticeDays}` (notice before the first charge),
  * `{trialDays}`, `{left}` (places left: only where the server returns a number, never guessed),
- * `{athletes}`, `{branches}`, `{staff}`, `{credits}`, `{storage}`, `{sar}`, `{usd}`, `{freeMonths}`
- * (months free on yearly billing) and, in the form's hint, `{max}`.
+ * `{athletes}`, `{branches}`, `{staff}`, `{credits}`, `{storage}`, `{freeMonths}` (months free on
+ * yearly billing) and, in the form's hint, `{max}`.
  */
 import type { Cta, LinkRef, SectionBase } from "../core";
 import type { IconKey } from "../icons";
@@ -33,7 +35,7 @@ export interface FoundingTerm {
 export interface FoundingBarCopy {
   /** The chip, e.g. "Founding". */
   chip: string;
-  /** "Founding academies: Pro at {price} a month for {months} months, by invitation." */
+  /** "Founding academies: {months} months free on {plan}, by invitation." */
   text: string;
   /** "{left} places left." Shown only when the server returns a number. */
   placesLeft: string;
@@ -47,9 +49,9 @@ export interface FoundingBarCopy {
 /** The words of the callout above the Pro card on `/pricing` (`founding/pricing-callout.tsx`). */
 export interface FoundingCalloutCopy {
   chip: string;
-  /** "{price} a month for {months} months". */
+  /** "{months} months free on {plan}". */
   title: string;
-  /** "By invitation, {plan} only." */
+  /** "By invitation, then the list price with {noticeDays} days' notice." */
   body: string;
   /** "{left} places left." Shown only when the server returns a number. */
   placesLeft: string;
@@ -57,9 +59,9 @@ export interface FoundingCalloutCopy {
 }
 
 /**
- * `foundingHero` — the offer: the page title, its points and the offer card (price, terms, the
- * apply action), pictures of academies like the visitor's, and the closed states that replace it
- * once the places are taken or the closing date has passed.
+ * `foundingHero` — the offer: the page title, its points and the offer card (the free months as
+ * the large figure, terms, the apply action), pictures of academies like the visitor's, and the
+ * closed state that replaces it once every place is taken (there is no closing date).
  */
 export interface FoundingHeroSection extends SectionBase {
   _type: "foundingHero";
@@ -70,12 +72,12 @@ export interface FoundingHeroSection extends SectionBase {
   points: string[];
   links?: LinkRef[];
   card: {
-    /** "Founding price". */
+    /** "Founding offer". */
     badge: string;
-    /** "a month, before VAT". */
-    perMonth: string;
-    /** "List price {list}". */
-    listPrice: string;
+    /** Beside the large figure (the free months): "months free on {plan}". */
+    free: string;
+    /** Under it: "Then {list} a month, no VAT charged". */
+    after: string;
     terms: FoundingTerm[];
     /** "{left} of {places} places left". Shown only when the server returns a number. */
     placesLeft: string;
@@ -88,8 +90,8 @@ export interface FoundingHeroSection extends SectionBase {
   /** Accessible name of the pictures strip. */
   photosLabel?: string;
   /**
-   * Set by an editor once all places are held (granted offers plus open invitations). The site
-   * cannot count them itself; while unset the offer is open until the closing date.
+   * Set by an editor once all places are held (granted offers plus open invitations). A places
+   * count of 0 from the server closes the offer too; while neither, the offer is open.
    */
   placesTaken?: boolean;
   closed: {
@@ -103,7 +105,6 @@ export interface FoundingHeroSection extends SectionBase {
       invitedBody: string;
       invitedNote: string;
     };
-    ended: { title: string; titleMark?: string; body: string };
     actions: Cta[];
   };
   bar: FoundingBarCopy;
@@ -138,7 +139,7 @@ export interface FoundingTermsSection extends SectionBase {
 /**
  * `foundingApply` — the application: what happens next beside the form. The form posts to the
  * demo form endpoint (`/api/forms/demo`) with the Pro plan and a founding marker; labels the
- * demo form shares come from `siteSettings.forms`. Not drawn once the offer has closed.
+ * demo form shares come from `siteSettings.forms`. Not drawn once every place is taken.
  */
 export interface FoundingApplySection extends SectionBase {
   _type: "foundingApply";

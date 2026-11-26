@@ -4,12 +4,14 @@ import { test } from "node:test";
 import {
   canChangeOffer,
   CLEAR_OFFER,
+  grantableKeys,
   offerChoices,
   offerFormProblem,
   offerNoticeKey,
   offerResultOf,
   offerStatus,
   offerValue,
+  placesLine,
   type OfferStatusInput,
 } from "./founding-offer.ts";
 
@@ -140,4 +142,29 @@ test("the server's answer is read safely and picks the notice", () => {
     offerNoticeKey({ offer: { key: "founding_2026" }, changed: false }),
     "ops.detail.offer.notice.unchanged",
   );
+});
+
+test("ACA-2135: no offer key to grant while every place is taken; unknown places leave them", () => {
+  assert.deepEqual(grantableKeys(["founding_2026"], { full: true }), []);
+  assert.deepEqual(grantableKeys(["founding_2026"], { full: false }), ["founding_2026"]);
+  assert.deepEqual(grantableKeys(["founding_2026"], null), ["founding_2026"]);
+  // An academy holding the offer can still have it removed when the places are full.
+  assert.deepEqual(
+    offerChoices(grantableKeys(["founding_2026"], { full: true }), "founding_2026"),
+    [CLEAR_OFFER],
+  );
+});
+
+test("ACA-2135: the places line says used of total, and full when no place remains", () => {
+  assert.deepEqual(placesLine({ used: 3, total: 10, full: false }), {
+    key: "ops.offer.places",
+    used: 3,
+    total: 10,
+  });
+  assert.deepEqual(placesLine({ used: 10, total: 10, full: true }), {
+    key: "ops.offer.placesFull",
+    used: 10,
+    total: 10,
+  });
+  assert.equal(placesLine(null), null);
 });

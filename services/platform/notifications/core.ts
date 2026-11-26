@@ -990,6 +990,13 @@ export function eventNoticeOf(
           path: "/settings/billing",
           mandatory: true,
         };
+      if (action === "founding_first_charge")
+        return {
+          kind: "founding_first_charge",
+          detail: str(d.trialEndsAt) ? day(d.trialEndsAt, locale, digits) : null,
+          path: "/settings/billing",
+          mandatory: true,
+        };
       if (action === "credit_applied")
         return {
           kind: "credit_applied",

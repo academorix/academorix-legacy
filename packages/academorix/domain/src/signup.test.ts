@@ -145,7 +145,7 @@ describe("academy plan limits", () => {
   it("a trial runs on Pro limits and stops at the athlete allowance", () => {
     expect(planLimitFailure(TRIAL_PLAN, "athletes", 199, 1, "trialing")).toBeNull();
     expect(planLimitFailure(TRIAL_PLAN, "athletes", 200, 1, "trialing")).toMatch(
-      /15-day trial includes 200 athletes\. Choose a plan/,
+      /The free trial includes 200 athletes\. Choose a plan/,
     );
     expect(planLimitFailure(TRIAL_PLAN, "branches", 2, 1, "trialing")).not.toBeNull();
   });

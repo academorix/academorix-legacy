@@ -22241,7 +22241,7 @@
   "ops.invites.noteLabel": "Note",
   "ops.invites.noteLong": "Gardez la note sous 200 caractères.",
   "ops.invites.offer": "Offre fondatrice",
-  "ops.invites.offer.label": "{plan} à {price} par mois, bloqué {months} mois",
+  "ops.invites.offer.label": "{plan} : {months} mois gratuits, puis le prix catalogue",
   "ops.invites.offer.none": "Aucune (tarif public)",
   "ops.invites.offerHint": "L’académie fondée avec cette invitation est facturée à ce prix pour cette formule. Laissez sur Aucune pour le tarif public.",
   "ops.invites.release": "Libérer la place fondatrice",

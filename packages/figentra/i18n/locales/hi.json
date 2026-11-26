@@ -22240,7 +22240,7 @@
   "ops.invites.noteLabel": "नोट",
   "ops.invites.noteLong": "नोट 200 अक्षरों से कम रखें।",
   "ops.invites.offer": "संस्थापक ऑफ़र",
-  "ops.invites.offer.label": "{plan}, {price} प्रति माह, {months} महीने के लिए लॉक",
+  "ops.invites.offer.label": "{plan}: {months} महीने मुफ़्त, फिर सूची मूल्य",
   "ops.invites.offer.none": "कोई नहीं (सूची मूल्य)",
   "ops.invites.offerHint": "इस निमंत्रण से बनी अकादमी से उस प्लान के लिए यही मूल्य लिया जाता है। सूची मूल्य के लिए इसे कोई नहीं पर रहने दें।",
   "ops.invites.release": "संस्थापक स्थान खाली करें",

@@ -184,6 +184,7 @@ call one of the two guards first.
 | Hook | Used by |
 | --- | --- |
 | `POST /dev/expire-trial` (`services/platform/tenancy/plans.ts`): ends the caller's academy trial now (status `read_only`) | `journeys/05-trial-expiry` — expiry → read-only → choose plan → writes work |
+| `POST /dev/tenancy/founding-choice` (`services/platform/tenancy/founding-places.ts`): the next self-serve academy an address founds is founding (`founding: true`) or on the standard 15-day trial (`false`), once, whatever founding places remain; the Ops setting is never written | `journeys/01-signup-trial` (both paths), `journeys/05-trial-expiry` and `console/sign-up` (the 15-day trial) |
 | `POST /dev/support/roster` (`services/platform/support/operator.ts`): puts the caller on the operator roster (no TOTP enrolled) | `api/scenarios/support.spec.ts` — operator step-up gate |
 
 ## Seed gaps (found while writing the suite)

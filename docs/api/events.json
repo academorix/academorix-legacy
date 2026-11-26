@@ -3621,6 +3621,13 @@
    "source": "services/platform/tenancy/jobs.ts"
   },
   {
+   "name": "tenancy-founding-notice-sweep",
+   "service": "tenancy",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/tenancy/jobs.ts"
+  },
+  {
    "name": "tenancy-org-owner-backfill",
    "service": "tenancy",
    "schedule": null,

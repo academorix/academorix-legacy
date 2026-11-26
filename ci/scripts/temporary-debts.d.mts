@@ -14,3 +14,12 @@ export function activeDebt(
   opts?: { today?: string; file?: string },
 ): TemporaryDebt | null;
 export function allDebts(file?: string): Record<string, TemporaryDebt>;
+export interface DebtReportRow {
+  id: string;
+  owner: string;
+  restoreBy: string;
+  daysLeft: number;
+  old: unknown;
+  allow: unknown;
+}
+export function debtReport(opts?: { today?: string; file?: string }): DebtReportRow[];

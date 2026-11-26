@@ -316,6 +316,11 @@ const RequirementsSettings = named(
   "RequirementsPage",
 );
 const AiSettings = named(settings, "AiSettingsPage");
+// K3 (ACA-1202): Settings, one page per module.
+const ModulesSettings = named(
+  () => import("@/components/dashboard/settings/modules/modules-page"),
+  "ModulesSettingsPage",
+);
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
@@ -483,6 +488,7 @@ const Goals = named(development, "GoalsView");
 const Progress = named(development, "ProgressView");
 const AthleteProgress = named(development, "AthleteProgressRoute");
 const Assessments = named(development, "AssessmentsView");
+const CoachNotes = named(development, "CoachNotesView");
 const DevelopmentOverview = named(development, "DevelopmentOverviewView");
 const AthleteAssessments = named(development, "AthleteAssessmentsRoute");
 const Gradings = named(development, "GradingsView");
@@ -886,6 +892,8 @@ export const routes: RouteObject[] = [
               { path: "billing", element: <Navigate replace to="/settings/plan" /> },
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
+              { path: "modules", element: <ModulesSettings /> },
+              { path: "modules/:module", element: <ModulesSettings /> },
               { path: "branding", element: <BrandingSettings /> },
               // One Branding area (backlog E14): console and app, email, website.
               { path: "branding/email", element: <EmailBranding /> },
@@ -1070,6 +1078,7 @@ export const routes: RouteObject[] = [
             element: page("nav.item.assessments", <Assessments />),
             children: [{ path: ":athleteId", element: <AthleteAssessments /> }],
           },
+          { path: "development/notes", element: page("nav.item.coach-notes", <CoachNotes />) },
           {
             path: "development/drills",
             element: (

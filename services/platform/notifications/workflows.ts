@@ -61,10 +61,18 @@ type FallbackHops = (
 ) => Promise<SendOutcome>;
 
 let hops: FallbackHops | null = null;
+let afterHop: ((em: EntityManager) => () => Promise<void>) | null = null;
 
-/** core.ts hands its hop runner (`fallbackAfterAsyncFailure`) over at load (no import cycle). */
-export function registerFallbackHops(run: FallbackHops) {
+/**
+ * core.ts hands its hop runner (`fallbackAfterAsyncFailure`) over at load (no import cycle), with
+ * the taker of the work a hop hands on until its transaction is over (`takeAfterSend`, ACA-2272).
+ */
+export function registerFallbackHops(
+  run: FallbackHops,
+  takeAfter?: (em: EntityManager) => () => Promise<void>,
+) {
   hops = run;
+  afterHop = takeAfter ?? null;
 }
 export const NO_RECEIPT = "whatsapp:no delivery receipt within 10 minutes";
 
@@ -119,6 +127,9 @@ const smsThenEmail = createStep<
     if (!hops) throw new Error("the fallback hop runner is not loaded yet"); // retried
     const out = await hops(em, tenantId, dl, note, new Date(), reason);
     await em.flush();
+    // ACA-2272: a notice a hop handed on (an SMS provider paused) is made outside this step, never
+    // awaited inside its transaction; it reports its own failure.
+    if (afterHop) void afterHop(em)();
     return new StepResponse({ channel: dl.channel, status: out.status });
   },
   undefined,

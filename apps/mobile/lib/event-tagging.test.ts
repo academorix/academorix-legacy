@@ -1,13 +1,16 @@
-import { sport } from "@academorix/domain";
+import { sport, zoneOf } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import {
   emptyHistory,
   mapMargin,
+  periodOf,
   pushTag,
   sessionClock,
   stepTag,
   tapToEventPoint,
+  TAG_PERIODS,
+  zoneCentre,
 } from "./event-tagging";
 
 describe("event tagging (ACA-315)", () => {
@@ -44,5 +47,30 @@ describe("event tagging (ACA-315)", () => {
     expect(c.x).toBeCloseTo(0.5, 5);
     expect(c.y).toBeCloseTo(0.5, 5);
     expect(tapToEventPoint(config, width, 0, 0)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe("period and zone picking (ACA-315)", () => {
+  it("offers none and periods 1 to 4, saved as null or the number", () => {
+    expect(TAG_PERIODS).toEqual(["", "1", "2", "3", "4"]);
+    expect(TAG_PERIODS.map(periodOf)).toEqual([null, 1, 2, 3, 4]);
+  });
+
+  it("puts a picked zone's point inside that zone, for every sport with a map", () => {
+    const placed: [string, string | null][] = [];
+    for (const key of ["football", "basketball", "tennis"]) {
+      const config = sport(key).studio.eventMap!;
+      for (const z of config.zones) {
+        const c = zoneCentre(config, z.key);
+        placed.push([z.key, c ? zoneOf(config, c) : z.key]);
+      }
+    }
+    expect(placed.length).toBeGreaterThan(0);
+    for (const [zone, at] of placed) expect(at).toBe(zone);
+  });
+
+  it("returns null for a zone no point of the map is in", () => {
+    const config = sport("football").studio.eventMap!;
+    expect(zoneCentre(config, "no_such_zone")).toBeNull();
   });
 });

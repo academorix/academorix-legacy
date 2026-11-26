@@ -1,13 +1,13 @@
 /**
  * `foundingHero` — the offer at the top of `/founding`: title, points and two links on the
- * reading-start side, the offer card (price, terms, the apply action) on the far side (no slab:
- * canvas v43), then a strip of academies like the visitor's, each with its short caption. Once the places are taken or the closing
- * date has passed the same section says why and Book a demo becomes the lime action.
+ * reading-start side, the offer card (the free months, terms, the apply action) on the far side (no
+ * slab: canvas v43), then a strip of academies like the visitor's, each with its short caption.
+ * Once every place is taken the same section says so and Book a demo becomes the lime action. There
+ * is no closing date (ACA-2135).
  */
 import { Clock, Persons } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 
-import { fillNodes } from "@/lib/marketing/copy";
 import type { FoundingHeroSection } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
@@ -15,16 +15,7 @@ import { Checks, Eyebrow, More, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Photo } from "../../kit/photo";
 import type { SectionProps } from "../types";
-import { OfferGate } from "./gate";
-import {
-  CLOSES_AT,
-  foundingPlacesLeft,
-  offerPriceParts,
-  offerState,
-  offerText,
-  offerValuesNow,
-  type OfferState,
-} from "./offer";
+import { foundingPlacesLeft, offerState, offerText, offerValuesNow } from "./offer";
 
 type Values = Record<string, string>;
 
@@ -38,7 +29,11 @@ function Chip({ icon: I, children }: { icon: typeof Clock; children: string }) {
   );
 }
 
-/** The offer card: plan, founding price, terms, places (only a server count) and the apply action. */
+/**
+ * The offer card: plan, the free months as the large figure (never a price: the offer charges
+ * nothing during its months), what follows them, terms, places (only a server count) and the apply
+ * action.
+ */
 function OfferCard({
   section,
   values,
@@ -51,7 +46,6 @@ function OfferCard({
   id: string;
 }) {
   const { card } = section;
-  const parts = offerPriceParts(values);
   const places = Number(values.places?.replace(/\D/g, "") || 0);
   return (
     <aside aria-labelledby={`${id}-card`} className="fd-offer">
@@ -62,15 +56,10 @@ function OfferCard({
         <Status kind="new">{card.badge}</Status>
       </div>
       <p className="fd-price">
-        <span className="fd-cur">{parts.currency}</span>
-        <b>{parts.amount}</b>
+        <b>{values.months}</b>
         <span className="fd-per">
-          <span>{offerText(card.perMonth, values)}</span>
-          <span>
-            {fillNodes(offerText(card.listPrice, { ...values, list: "{list}" }), {
-              list: <s>{values.list}</s>,
-            })}
-          </span>
+          <span>{offerText(card.free, values)}</span>
+          <span>{offerText(card.after, values)}</span>
         </span>
       </p>
       <dl className="fd-terms">
@@ -149,27 +138,20 @@ function OpenHero({
   );
 }
 
-/** Places taken or the date passed: why the offer is closed, and the demo instead. */
+/** Every place taken: why the offer is closed, and the demo instead. */
 function ClosedHero({
   section,
   values,
-  kind,
   id,
 }: {
   section: FoundingHeroSection;
   values: Values;
-  kind: Exclude<OfferState, "open">;
   id: string;
 }) {
   const { closed } = section;
-  const words = kind === "full" ? closed.full : closed.ended;
+  const words = closed.full;
   return (
-    <div
-      className={cn(
-        "ld-wrap grid items-center gap-(--ld-col-gap)",
-        kind === "full" && "min-[1000px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]",
-      )}
-    >
+    <div className="ld-wrap grid items-center gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
       <div className="flex min-w-0 flex-col items-start gap-6">
         <div className="flex flex-wrap items-center gap-3">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
@@ -198,13 +180,11 @@ function ClosedHero({
           )}
         </Actions>
       </div>
-      {kind === "full" ? (
-        <div className="dark ld-band flex flex-col gap-3 rounded-(--radius-lg) p-8 max-md:p-6">
-          <p className="ld-h3">{closed.full.invitedTitle}</p>
-          <p className="ld-small">{offerText(closed.full.invitedBody, values)}</p>
-          <p className="ld-small text-muted">{offerText(closed.full.invitedNote, values)}</p>
-        </div>
-      ) : null}
+      <div className="dark ld-band flex flex-col gap-3 rounded-(--radius-lg) p-8 max-md:p-6">
+        <p className="ld-h3">{closed.full.invitedTitle}</p>
+        <p className="ld-small">{offerText(closed.full.invitedBody, values)}</p>
+        <p className="ld-small text-muted">{offerText(closed.full.invitedNote, values)}</p>
+      </div>
     </div>
   );
 }
@@ -214,20 +194,13 @@ export async function FoundingHero({ section, site }: SectionProps<FoundingHeroS
   const values = await offerValuesNow(site.locale);
   const left = await foundingPlacesLeft();
   const state = offerState(section.placesTaken, left);
-  const ended = <ClosedHero id={id} kind="ended" section={section} values={values} />;
   return (
     <>
       <section aria-labelledby={`${id}-heading`} className="ld-hero fd-hero" id={id}>
         {state === "open" ? (
-          <OfferGate
-            closesAt={CLOSES_AT}
-            ended={ended}
-            open={<OpenHero id={id} left={left} section={section} values={values} />}
-          />
-        ) : state === "full" ? (
-          <ClosedHero id={id} kind="full" section={section} values={values} />
+          <OpenHero id={id} left={left} section={section} values={values} />
         ) : (
-          ended
+          <ClosedHero id={id} section={section} values={values} />
         )}
       </section>
       {section.photos?.length ? (

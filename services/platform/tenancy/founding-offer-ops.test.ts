@@ -1,5 +1,5 @@
 import { withTenant } from "@academorix/db";
-import { FOUNDING_OFFERS } from "@academorix/domain";
+import { ACADEMY_PLANS, errorCodeOf, FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -10,24 +10,32 @@ import { offersHeld, recordGrant, withOfferLock, overrideOfferClock } from "./fo
 import { OFFER_LOCKED_BY_CHECKOUT_MESSAGE } from "./founding-offer-ops";
 import { getOrm } from "./orm";
 
+import { overrideFoundingTerms } from "./founding-terms";
+
 /*
- * The grant rules (cap, deadline) are judged on the offer clock, fixed inside the offer window here
- * (L13 re-review): these tests run the same before and after 31 December 2026, never skip.
+ * The offer clock is fixed here, and the terms pinned to the settings' defaults (ACA-2135) so a
+ * concurrent settings test never changes them.
  */
 const IN_OFFER_WINDOW = new Date("2026-11-20T09:00:00Z");
-beforeAll(() => overrideOfferClock(() => IN_OFFER_WINDOW));
-afterAll(() => overrideOfferClock(null));
+beforeAll(() => {
+  overrideOfferClock(() => IN_OFFER_WINDOW);
+  overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS);
+});
+afterAll(() => {
+  overrideOfferClock(null);
+  overrideFoundingTerms(null);
+});
 
 /*
  * The operator's side of the founding offer (L13 review, finding 5 and item 7): the offer status
  * the ops console shows, and setting or clearing the offer on an academy founded before it had
- * one. Refused once the academy subscribed; the cap and deadline hold; clearing frees a place;
- * setting the same key again keeps the grant time (the 12-month lock does not restart).
+ * one. Refused once the academy subscribed; the places hold (no closing date, ACA-2135); clearing
+ * frees a place; setting the same key again keeps the grant time (the 12 free months do not restart).
  * Needs the Encore runtime (`encore test`).
  */
 
 const KEY = "founding_2026";
-const OFFER = FOUNDING_OFFERS[KEY];
+const OFFER = FOUNDING_OFFER_DEFAULTS;
 
 async function freeAllOfferPlaces(): Promise<void> {
   await db.exec`UPDATE founding_offer_grants SET cleared_at = now() WHERE cleared_at IS NULL`;
@@ -90,7 +98,7 @@ describe("the offer status for the ops console", () => {
 });
 
 describe("set / clear the founding offer (item 7)", () => {
-  it("sets the offer: plan record, grant row, status with the market's price", async () => {
+  it("sets the offer: plan record, grant row, status free until the first charge", async () => {
     const A = await academy("set");
     const r = await set(A.tenantId, KEY);
     expect(r).toMatchObject({ before: null, after: KEY, changed: true });
@@ -99,7 +107,8 @@ describe("set / clear the founding offer (item 7)", () => {
       applies: true,
       notApplicable: null,
       lockedUntil: expect.any(String),
-      monthly: { amountMinor: 24_900, currency: "AED" },
+      monthly: { amountMinor: 0, currency: "AED" },
+      firstChargeAt: r.offer!.lockedUntil,
       firstCheckoutDone: false,
     });
     expect((await tenancy.academyPlan({ authData: A.owner })).offer).toMatchObject({
@@ -153,7 +162,7 @@ describe("set / clear the founding offer (item 7)", () => {
     expect(await held()).toBe(0);
   });
 
-  it("the cap holds: refused with the rule in words when full; a cleared place can be used", async () => {
+  it("the places hold: refused with a code and the rule in words when full; a cleared place can be used", async () => {
     // Fill the other places with grants held by other academies.
     const others: string[] = [];
     await withOfferLock(KEY, async (tx) => {
@@ -166,7 +175,12 @@ describe("set / clear the founding offer (item 7)", () => {
     const A = await academy("capset");
     const refused = await set(A.tenantId, KEY).catch((e: unknown) => e);
     expect(refused).toMatchObject({ code: "failed_precondition" });
-    expect(String((refused as Error).message)).toContain(`All ${OFFER.maxGrants} places`);
+    expect(errorCodeOf((refused as { details?: unknown }).details)).toBe(
+      "tenancy_founding_offer_places_full",
+    );
+    expect(String((refused as Error).message)).toContain(
+      `All ${OFFER.maxGrants} founding academy places are taken`,
+    );
     expect((await grantedAt(A.tenantId))?.offer).toBeNull();
     // One holder is cleared: the place is free again.
     await db.exec`
@@ -188,7 +202,13 @@ describe("set / clear the founding offer (item 7)", () => {
       },
       { authData: A.owner },
     );
-    expect(billing.calls("price")[0]).toMatchObject({ amountMinor: 24_900 });
+    // The free offer: the list price, with the trial to the first charge (no charge before it).
+    expect(billing.calls("price")[0]).toMatchObject({
+      amountMinor: ACADEMY_PLANS.pro.monthlyPriceMinor,
+    });
+    expect(billing.calls("checkout")[0]!.trialEnd!.getTime()).toBeGreaterThan(
+      Date.now() + 360 * 86_400_000,
+    );
     expect((await tenancy.opsFoundingOfferStatus({ id: A.tenantId })).offer).toMatchObject({
       key: KEY,
       firstCheckoutDone: true,
@@ -201,11 +221,11 @@ describe("set / clear the founding offer (item 7)", () => {
     expect((await grantedAt(A.tenantId))?.offer).toBe(KEY);
   });
 
-  it("a Saudi academy's status shows its SAR founding price", async () => {
+  it("a Saudi academy's status shows the offer free, in SAR", async () => {
     const S = await academy("ssa", "SA");
     const r = await set(S.tenantId, KEY);
     expect(r.offer).toMatchObject({
-      monthly: { amountMinor: 24_900, currency: "SAR" },
+      monthly: { amountMinor: 0, currency: "SAR" },
       applies: true,
       notApplicable: null,
     });

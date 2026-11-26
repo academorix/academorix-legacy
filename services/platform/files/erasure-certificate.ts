@@ -28,8 +28,14 @@ const CONSOLE_TTL_S = 5 * 60;
 /** The emailed link: seven days, the longest a presigned URL lives. */
 const EMAIL_TTL_S = 7 * 24 * 60 * 60;
 
+/**
+ * The folder under the academy's `<tenant uuid>/` prefix that holds its certificate. Files' tenant
+ * erasure sweeps that prefix and leaves this folder alone (erasure.ts), like the table.
+ */
+export const CERTIFICATE_DIR = "erasure-certificate/";
+
 const objectKey = (tenantId: string, fileId: string) =>
-  `${fromPublicId("tenant", tenantId)}/erasure-certificate/${fromPublicId("file", fileId)}.pdf`;
+  `${fromPublicId("tenant", tenantId)}/${CERTIFICATE_DIR}${fromPublicId("file", fileId)}.pdf`;
 
 interface CertificateRow {
   id: string;

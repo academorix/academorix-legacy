@@ -815,7 +815,7 @@
   .ao-dx-bar2 {
     position: relative;
     block-size: 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--surface-tertiary);
   }
   .ao-dx-bar2 i {
@@ -1971,7 +1971,7 @@
   .ao-ad-volt {
     position: relative;
     padding: 64px var(--ld-gutter);
-    scroll-margin-top: var(--ld-header-h);
+    scroll-margin-top: var(--ld-stack-h);
   }
   .ao-ad-cgrid {
     display: grid;

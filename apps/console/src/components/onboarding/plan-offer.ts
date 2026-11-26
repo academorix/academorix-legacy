@@ -16,6 +16,12 @@ export interface PlanOfferInput {
   yearly?: { amountMinor: number; currency: string } | null;
   lockMonths: number;
   lockedUntil?: string | null;
+  /** ACA-2135: nothing is charged during the offer's months (absent on older answers: false). */
+  free?: boolean;
+  /** When the first charge at list price falls (ISO), or null. */
+  firstChargeAt?: string | null;
+  /** Days of notice before that charge. */
+  noticeDays?: number;
   applies: boolean;
 }
 
@@ -32,6 +38,12 @@ export interface OfferView {
   lockMonths: number;
   /** When the server says the price ends (ISO), or null. */
   lockedUntil: string | null;
+  /** ACA-2135: true when the offer's months are free (the amount is 0). */
+  free: boolean;
+  /** When the first charge at list price falls (ISO), or null. */
+  firstChargeAt: string | null;
+  /** Days of notice before the first charge, or null when the server sent none. */
+  noticeDays: number | null;
   athletes: number;
   branches: number;
 }
@@ -70,6 +82,12 @@ export function planStepView(
         : null,
     lockMonths: Math.max(0, Math.trunc(offer.lockMonths)),
     lockedUntil: monthly.lockedUntil,
+    free: offer.free === true && monthly.amountMinor === 0,
+    firstChargeAt: typeof offer.firstChargeAt === "string" ? offer.firstChargeAt : null,
+    noticeDays:
+      typeof offer.noticeDays === "number" && Number.isInteger(offer.noticeDays)
+        ? offer.noticeDays
+        : null,
     athletes: plan.limits.athletes ?? 0,
     branches: plan.limits.branches ?? 0,
   };

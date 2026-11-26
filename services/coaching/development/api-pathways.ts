@@ -51,6 +51,7 @@ import type {
   PathwayViewWire,
   PromotionCandidateWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 const canManage = (a: Caller) => mayHave(a, "development.pathways.manage");
 
@@ -210,16 +211,20 @@ export const pathways = api(
     }),
 );
 
-export const pathwayBoard = api(
-  { expose: true, auth: true, method: "GET", path: "/development/pathways/:id/board" },
-  async ({ id }: { id: string }): Promise<PathwayBoardWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireReader(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => board(em, a, await pathwayOr404(em, id)));
-    }),
-);
+/** Input checks of `pathwayBoard`: the generated wrapper runs them after the permission check. */
+export function preparePathwayBoard(a: ActionContext["a"], _req: { id: string }) {
+  requireReader(a);
+}
+
+/** The body of `pathwayBoard`: the generated wrapper does the session, the permission, the transaction. */
+export async function pathwayBoardHandler(
+  { a, em }: ActionContext,
+  req: { id: string },
+  _prepared: ReturnType<typeof preparePathwayBoard>,
+): Promise<PathwayBoardWire> {
+  const { id } = req;
+  return board(em, a, await pathwayOr404(em, id));
+}
 
 interface SavePathwayRequest {
   idempotencyKey: Header<"Idempotency-Key">;

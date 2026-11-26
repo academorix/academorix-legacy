@@ -470,6 +470,58 @@ export const staffAssignmentsFixture: Res<tenancy.ServiceClient, "staffAssignmen
   },
 };
 
+/** `GET /tenancy/staff-transfers/inbox` (tenancy.staffTransferInbox) */
+export const staffTransferInboxFixture: Res<tenancy.ServiceClient, "staffTransferInbox"> = {
+  requested: [
+    {
+      staffName: "staffName",
+      canDecide: false,
+      canCancel: false,
+      id: "id",
+      staffId: "staffId",
+      fromAssignmentId: "fromAssignmentId",
+      fromBranchScopeId: "fromBranchScopeId",
+      fromBranchName: "fromBranchName",
+      toBranchScopeId: "toBranchScopeId",
+      toBranchName: "toBranchName",
+      role: "head_coach",
+      effectiveOn: "effectiveOn",
+      reason: "reason",
+      status: "requested",
+      requestedBy: "requestedBy",
+      requestedAt: "requestedAt",
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      completedAt: null,
+    },
+  ],
+  approved: [
+    {
+      staffName: "staffName",
+      canDecide: false,
+      canCancel: false,
+      id: "id",
+      staffId: "staffId",
+      fromAssignmentId: "fromAssignmentId",
+      fromBranchScopeId: "fromBranchScopeId",
+      fromBranchName: "fromBranchName",
+      toBranchScopeId: "toBranchScopeId",
+      toBranchName: "toBranchName",
+      role: "head_coach",
+      effectiveOn: "effectiveOn",
+      reason: "reason",
+      status: "requested",
+      requestedBy: "requestedBy",
+      requestedAt: "requestedAt",
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      completedAt: null,
+    },
+  ],
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const tenancyFixtures = {
   "identity.switchTenant": { method: "POST", path: "/identity/switch-tenant", response: switchTenantFixture },
@@ -484,4 +536,5 @@ export const tenancyFixtures = {
   "tenancy.saveScopeNode": { method: "POST", path: "/tenancy/scopes", response: saveScopeNodeFixture },
   "tenancy.setScopeLevels": { method: "POST", path: "/tenancy/scope-levels", response: setScopeLevelsFixture },
   "tenancy.staffAssignments": { method: "GET", path: "/tenancy/staff/:staffId/assignments", response: staffAssignmentsFixture },
+  "tenancy.staffTransferInbox": { method: "GET", path: "/tenancy/staff-transfers/inbox", response: staffTransferInboxFixture },
 } as const;

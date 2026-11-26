@@ -6,7 +6,7 @@
   "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
-    "build": "vite build && node ../../ci/scripts/console-no-fixtures.mjs && node ../../ci/scripts/console-bundle-budget.mjs",
+    "build": "vite build && node ../../ci/scripts/console-no-fixtures.mjs && node scripts/no-dev-tools-in-prod.mjs && node ../../ci/scripts/console-bundle-budget.mjs",
     "build:prod": "VITE_APP_ENV=production pnpm build",
     "build:staging": "VITE_APP_ENV=staging pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
@@ -43,6 +43,7 @@
     "@academorix/logic": "workspace:^",
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
+    "@academorix/ui": "workspace:^",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
     "@dnd-kit/utilities": "catalog:",

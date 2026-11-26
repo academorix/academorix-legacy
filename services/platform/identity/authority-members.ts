@@ -219,6 +219,8 @@ export const changeAuthorityMember = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. adminCaller() authorises above; the not-found is the member row's
+          // existence.
           const losesAdmin = req.admin === false || req.status === "suspended";
           const row = await inTx(async (tx) => {
             if (losesAdmin && (await wouldLeaveNoAdmin(tx, uuid, req.userId)))

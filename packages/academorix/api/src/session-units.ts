@@ -152,6 +152,8 @@ export interface PackPurchase {
   invoiceId: string | null;
   amountMinor: number;
   currency: string;
+  /** What the promotion code took off, in minor units (0 without a code; spec 058 E.35). */
+  promotionMinor: number;
 }
 
 /** An extra session the caller pays for (the authorization sheet reads it). */
@@ -263,8 +265,13 @@ export interface SessionUnitsApi {
   // family
   /** `GET /commerce/packs` — session packs on sale today, priced from the price book. */
   packCatalogue(): Promise<PackCatalogue>;
-  /** Order one pack for one of the caller's children; pay its invoice in the split sheet. */
-  buyPack(input: Idempotent & { packId: string; athleteId: string }): Promise<PackPurchase>;
+  /**
+   * Order one pack for one of the caller's children; pay its invoice in the split sheet. A
+   * `promoCode` that targets session packs is applied; any other code refuses with the reason.
+   */
+  buyPack(
+    input: Idempotent & { packId: string; athleteId: string; promoCode?: string | null },
+  ): Promise<PackPurchase>;
   /** The extra sessions the caller pays for (open ones and the last 90 days). */
   myExtras(): Promise<readonly FamilyExtra[]>;
   /** A payer's own authorizations for a child (staff: every payer's). */

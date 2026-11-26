@@ -1,12 +1,22 @@
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 
-import { Notice, type NoticeProps } from "@/components/ui/notice";
+import { FeedbackAlert, type FeedbackStatus } from "@/components/ui/feedback-alert";
+import type { NoticeTone } from "@/components/ui/notice-model";
+
+/** The callout's tones onto the feedback family's statuses: info is the neutral status. */
+const STATUS: Readonly<Record<NoticeTone, FeedbackStatus>> = {
+  info: "neutral",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+};
 
 /**
  * A tinted banner with an icon + heading (colour never the only signal); tappable when `onPress`.
- * A thin delegate to the shared `Notice` (components/ui/notice.tsx): the props and the defaults here
- * are the ones its importers always had (role only when passed, no live region).
+ * A thin delegate to the family's `FeedbackAlert` (components/ui/feedback-alert.tsx, ui.md 5g.8): the
+ * props here are the ones its importers always had; only danger (or a caller's `role="alert"`, a live
+ * safety banner) interrupts a screen reader.
  */
 export function Callout({
   tone,
@@ -18,7 +28,7 @@ export function Callout({
   role,
   testID,
 }: {
-  tone: NoticeProps["tone"];
+  tone: NoticeTone;
   title: string;
   children?: ReactNode;
   icon?: LucideIcon;
@@ -30,16 +40,16 @@ export function Callout({
   testID?: string;
 }) {
   return (
-    <Notice
-      tone={tone}
+    <FeedbackAlert
+      status={STATUS[tone]}
       title={title}
       icon={icon}
       onPress={onPress}
       accessibilityHint={accessibilityHint}
-      role={role ?? "none"}
+      role={role}
       testID={testID ?? (onPress ? `safety.callout.${tone}` : undefined)}
     >
       {children}
-    </Notice>
+    </FeedbackAlert>
   );
 }

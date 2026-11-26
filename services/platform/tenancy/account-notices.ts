@@ -13,10 +13,12 @@ import { accountNotice, type AccountNoticeV1 } from "./events";
  *
  *   billing   holders of `settings.billing.manage`
  *   owners    holders of `settings.ownership.transfer` (the owners)
+ *   admins    holders of `settings.tenant.edit` (owners and admins: who can act on a requirement)
  */
 const PERMISSION = {
   billing: "settings.billing.manage",
   owners: "settings.ownership.transfer",
+  admins: "settings.tenant.edit",
 } as const;
 
 export type AccountNoticeInput = Omit<

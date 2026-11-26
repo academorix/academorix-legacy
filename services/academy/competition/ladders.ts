@@ -46,6 +46,7 @@ import type {
   LadderRowWire,
   LadderRulesWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Ladders (2.34): a standing order of players, challenges inside the ladder's window rules
@@ -372,7 +373,7 @@ export const ladder = api(
 
 // --- the ladder itself -------------------------------------------------------------------------------
 
-interface CreateLadderRequest {
+export interface CreateLadderRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   name: string;
   sportKey: string;
@@ -381,94 +382,82 @@ interface CreateLadderRequest {
   athleteIds: string[];
 }
 
-/** Creates a ladder with its starting order. Managers only; head-to-head sports only. */
-export const createLadder = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/ladders" },
-  async (req: CreateLadderRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "createLadder",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            requireManager(ctx);
-            const name = req.name.trim();
-            if (name.length < 2 || name.length > 80)
-              throw coded.invalidArgument(
-                "competition_give_ladder_name_2_80_characters",
-                "Give the ladder a name (2–80 characters)",
-              );
-            ladderScoring(req.sportKey);
-            const rules = rulesFromWire(req.rules);
-            const ids = [...new Set(req.athleteIds)];
-            if (ids.length !== req.athleteIds.length)
-              throw coded.invalidArgument(
-                "competition_player_appears_twice_in_order",
-                "A player appears twice in the order",
-              );
-            if (ids.length > MAX_PLAYERS)
-              throw coded.invalidArgument(
-                "competition_ladder_holds_up_to_players",
-                `A ladder holds up to ${MAX_PLAYERS} players`,
-              );
-            const known = ids.length
-              ? await em.find(CompAthleteRow, { id: { $in: ids as never[] } })
-              : [];
-            if (known.length !== ids.length)
-              throw coded.notFound("competition_athlete_not_found", "athlete not found");
-            const now = new Date();
-            const l = em.create(LadderRow, {
-              id: newPublicId("ladder"),
-              tenantId: a.tenantID as never,
-              name,
-              sportKey: req.sportKey,
-              status: "active",
-              rules,
-              createdBy: a.userID as never,
-              createdAt: now,
-              version: 1,
-            });
-            ids.forEach((athleteId, i) =>
-              em.create(LadderPlayerRow, {
-                id: newPublicId("ladderPlayer"),
-                tenantId: a.tenantID as never,
-                ladderId: l.id,
-                athleteId: athleteId as never,
-                position: i + 1,
-                active: true,
-                joinedAt: now,
-                leftAt: null,
-              }),
-            );
-            await em.flush();
-            return ladderDetail(ctx, (await ladderBundles(em, [l]))[0]!);
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "ladder.saved",
-            scopePath: rootOf(a),
-            target: { type: "ladder", id: out.ladder.id, label: out.ladder.name },
-            changes: [
-              { field: "players", after: out.players.length, class: "internal" },
-              { field: "challengeRange", after: out.ladder.rules.challengeRange, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await changed(a, out.ladder.id, "create");
-          return out;
-        },
-      );
+/** The body of `createLadder`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function createLadderHandler({ a, em }: ActionContext, req: CreateLadderRequest) {
+  const ctx = await ladderContext(em, a);
+  requireManager(ctx);
+  const name = req.name.trim();
+  if (name.length < 2 || name.length > 80)
+    throw coded.invalidArgument(
+      "competition_give_ladder_name_2_80_characters",
+      "Give the ladder a name (2–80 characters)",
+    );
+  ladderScoring(req.sportKey);
+  const rules = rulesFromWire(req.rules);
+  const ids = [...new Set(req.athleteIds)];
+  if (ids.length !== req.athleteIds.length)
+    throw coded.invalidArgument(
+      "competition_player_appears_twice_in_order",
+      "A player appears twice in the order",
+    );
+  if (ids.length > MAX_PLAYERS)
+    throw coded.invalidArgument(
+      "competition_ladder_holds_up_to_players",
+      `A ladder holds up to ${MAX_PLAYERS} players`,
+    );
+  const known = ids.length ? await em.find(CompAthleteRow, { id: { $in: ids as never[] } }) : [];
+  if (known.length !== ids.length)
+    throw coded.notFound("competition_athlete_not_found", "athlete not found");
+  const now = new Date();
+  const l = em.create(LadderRow, {
+    id: newPublicId("ladder"),
+    tenantId: a.tenantID as never,
+    name,
+    sportKey: req.sportKey,
+    status: "active",
+    rules,
+    createdBy: a.userID as never,
+    createdAt: now,
+    version: 1,
+  });
+  ids.forEach((athleteId, i) =>
+    em.create(LadderPlayerRow, {
+      id: newPublicId("ladderPlayer"),
+      tenantId: a.tenantID as never,
+      ladderId: l.id,
+      athleteId: athleteId as never,
+      position: i + 1,
+      active: true,
+      joinedAt: now,
+      leftAt: null,
     }),
-);
+  );
+  await em.flush();
+  const out = ladderDetail(ctx, (await ladderBundles(em, [l]))[0]!);
 
-interface UpdateLadderRequest {
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: { type: "ladder", id: out.ladder.id, label: out.ladder.name },
+      changes: [
+        { field: "players", after: out.players.length, class: "internal" },
+        { field: "challengeRange", after: out.ladder.rules.challengeRange, class: "public" },
+      ],
+    },
+  };
+}
+
+/** What `createLadder` does after the transaction and the audit line: its answer is the response. */
+export async function finishCreateLadder(
+  out: Awaited<ReturnType<typeof createLadderHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<LadderDetailWire> {
+  await changed(a, out.ladder.id, "create");
+  return out;
+}
+
+export interface UpdateLadderRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
   version: number;
@@ -476,77 +465,67 @@ interface UpdateLadderRequest {
   rules?: LadderRulesWire;
 }
 
-/** Renames a ladder or changes its challenge window. Open challenges keep their play-by time. */
-export const updateLadder = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/ladders/:id" },
-  async (req: UpdateLadderRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "updateLadder",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            requireManager(ctx);
-            const b = await visibleLadder(ctx, req.id, true);
-            if (b.l.version !== req.version)
-              throw coded.aborted(
-                "competition_someone_else_changed_this_ladder_reload_and",
-                "Someone else changed this ladder — reload and try again",
-              );
-            if (b.l.status !== "active")
-              throw coded.failedPrecondition(
-                "competition_this_ladder_is_archived",
-                "This ladder is archived",
-              );
-            const before = b.l.rules;
-            if (req.name !== undefined) {
-              const name = req.name.trim();
-              if (name.length < 2 || name.length > 80)
-                throw coded.invalidArgument(
-                  "competition_give_ladder_name_2_80_characters",
-                  "Give the ladder a name (2–80 characters)",
-                );
-              b.l.name = name;
-            }
-            if (req.rules) b.l.rules = rulesFromWire(req.rules);
-            b.l.version += 1;
-            await em.flush();
-            return { detail: ladderDetail(ctx, b), before };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "ladder.saved",
-            scopePath: rootOf(a),
-            target: { type: "ladder", id: out.detail.ladder.id, label: out.detail.ladder.name },
-            changes: [
-              {
-                field: "challengeRange",
-                before: out.before.challengeRange,
-                after: out.detail.ladder.rules.challengeRange,
-                class: "public",
-              },
-              {
-                field: "responseDays",
-                before: out.before.responseDays,
-                after: out.detail.ladder.rules.responseDays,
-                class: "public",
-              },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await changed(a, out.detail.ladder.id, "update");
-          return out.detail;
-        },
+/** The body of `updateLadder`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function updateLadderHandler({ a, em }: ActionContext, req: UpdateLadderRequest) {
+  const ctx = await ladderContext(em, a);
+  requireManager(ctx);
+  const b = await visibleLadder(ctx, req.id, true);
+  if (b.l.version !== req.version)
+    throw coded.aborted(
+      "competition_someone_else_changed_this_ladder_reload_and",
+      "Someone else changed this ladder — reload and try again",
+    );
+  if (b.l.status !== "active")
+    throw coded.failedPrecondition(
+      "competition_this_ladder_is_archived",
+      "This ladder is archived",
+    );
+  const before = b.l.rules;
+  if (req.name !== undefined) {
+    const name = req.name.trim();
+    if (name.length < 2 || name.length > 80)
+      throw coded.invalidArgument(
+        "competition_give_ladder_name_2_80_characters",
+        "Give the ladder a name (2–80 characters)",
       );
-    }),
-);
+    b.l.name = name;
+  }
+  if (req.rules) b.l.rules = rulesFromWire(req.rules);
+  b.l.version += 1;
+  await em.flush();
+  const out = { detail: ladderDetail(ctx, b), before };
+
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: { type: "ladder", id: out.detail.ladder.id, label: out.detail.ladder.name },
+      changes: [
+        {
+          field: "challengeRange",
+          before: out.before.challengeRange,
+          after: out.detail.ladder.rules.challengeRange,
+          class: "public",
+        },
+        {
+          field: "responseDays",
+          before: out.before.responseDays,
+          after: out.detail.ladder.rules.responseDays,
+          class: "public",
+        },
+      ],
+    },
+  };
+}
+
+/** What `updateLadder` does after the transaction and the audit line: its answer is the response. */
+export async function finishUpdateLadder(
+  out: Awaited<ReturnType<typeof updateLadderHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<LadderDetailWire> {
+  await changed(a, out.detail.ladder.id, "update");
+  return out.detail;
+}
 
 /** Archives a ladder: open challenges are withdrawn, the order is kept for the record. */
 export const archiveLadder = api(
@@ -605,95 +584,87 @@ export const archiveLadder = api(
 
 // --- players -----------------------------------------------------------------------------------------
 
-interface AddLadderPlayerRequest {
+export interface AddLadderPlayerRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
   athleteId: string;
 }
 
-/** A new player joins at the bottom; a player who left before rejoins at the bottom too. */
-export const addLadderPlayer = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/ladders/:id/players" },
-  async (req: AddLadderPlayerRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "addLadderPlayer",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            requireManager(ctx);
-            const b = await visibleLadder(ctx, req.id, true);
-            if (b.l.status !== "active")
-              throw coded.failedPrecondition(
-                "competition_this_ladder_is_archived",
-                "This ladder is archived",
-              );
-            if (b.players.length >= MAX_PLAYERS)
-              throw coded.failedPrecondition(
-                "competition_ladder_holds_up_to_players",
-                `A ladder holds up to ${MAX_PLAYERS} players`,
-              );
-            const athlete = await em.findOne(CompAthleteRow, { id: req.athleteId as never });
-            if (!athlete)
-              throw coded.notFound("competition_athlete_not_found", "athlete not found");
-            const existing = b.everyone.find((p) => p.athleteId === athlete.id);
-            if (existing?.active)
-              throw coded.failedPrecondition(
-                "competition_this_player_is_already_on_ladder",
-                "This player is already on the ladder",
-              );
-            const now = new Date();
-            const position = b.players.length + 1;
-            let row: LadderPlayerRec;
-            if (existing) {
-              existing.active = true;
-              existing.position = position;
-              existing.joinedAt = now;
-              existing.leftAt = null;
-              row = existing;
-            } else {
-              row = em.create(LadderPlayerRow, {
-                id: newPublicId("ladderPlayer"),
-                tenantId: a.tenantID as never,
-                ladderId: b.l.id,
-                athleteId: athlete.id,
-                position,
-                active: true,
-                joinedAt: now,
-                leftAt: null,
-              });
-              b.everyone.push(row);
-            }
-            b.players.push(row);
-            b.names.set(athlete.id, `${athlete.firstName} ${athlete.lastName}`);
-            b.l.version += 1;
-            await em.flush();
-            return { detail: ladderDetail(ctx, b), playerId: row.id as string, position };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "ladder.player_added",
-            scopePath: rootOf(a),
-            target: { type: "ladder", id: out.detail.ladder.id, label: out.detail.ladder.name },
-            changes: [
-              { field: "playerId", after: out.playerId, class: "internal" },
-              { field: "position", after: out.position, class: "internal" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await changed(a, out.detail.ladder.id, "update");
-          return out.detail;
-        },
-      );
-    }),
-);
+/** The body of `addLadderPlayer`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function addLadderPlayerHandler(
+  { a, em }: ActionContext,
+  req: AddLadderPlayerRequest,
+) {
+  const ctx = await ladderContext(em, a);
+  requireManager(ctx);
+  const b = await visibleLadder(ctx, req.id, true);
+  if (b.l.status !== "active")
+    throw coded.failedPrecondition(
+      "competition_this_ladder_is_archived",
+      "This ladder is archived",
+    );
+  if (b.players.length >= MAX_PLAYERS)
+    throw coded.failedPrecondition(
+      "competition_ladder_holds_up_to_players",
+      `A ladder holds up to ${MAX_PLAYERS} players`,
+    );
+  const athlete = await em.findOne(CompAthleteRow, { id: req.athleteId as never });
+  if (!athlete) throw coded.notFound("competition_athlete_not_found", "athlete not found");
+  const existing = b.everyone.find((p) => p.athleteId === athlete.id);
+  if (existing?.active)
+    throw coded.failedPrecondition(
+      "competition_this_player_is_already_on_ladder",
+      "This player is already on the ladder",
+    );
+  const now = new Date();
+  const position = b.players.length + 1;
+  let row: LadderPlayerRec;
+  if (existing) {
+    existing.active = true;
+    existing.position = position;
+    existing.joinedAt = now;
+    existing.leftAt = null;
+    row = existing;
+  } else {
+    row = em.create(LadderPlayerRow, {
+      id: newPublicId("ladderPlayer"),
+      tenantId: a.tenantID as never,
+      ladderId: b.l.id,
+      athleteId: athlete.id,
+      position,
+      active: true,
+      joinedAt: now,
+      leftAt: null,
+    });
+    b.everyone.push(row);
+  }
+  b.players.push(row);
+  b.names.set(athlete.id, `${athlete.firstName} ${athlete.lastName}`);
+  b.l.version += 1;
+  await em.flush();
+  const out = { detail: ladderDetail(ctx, b), playerId: row.id as string, position };
+
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: { type: "ladder", id: out.detail.ladder.id, label: out.detail.ladder.name },
+      changes: [
+        { field: "playerId", after: out.playerId, class: "internal" },
+        { field: "position", after: out.position, class: "internal" },
+      ],
+    },
+  };
+}
+
+/** What `addLadderPlayer` does after the transaction and the audit line: its answer is the response. */
+export async function finishAddLadderPlayer(
+  out: Awaited<ReturnType<typeof addLadderPlayerHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<LadderDetailWire> {
+  await changed(a, out.detail.ladder.id, "update");
+  return out.detail;
+}
 
 interface RemoveLadderPlayerRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -768,7 +739,7 @@ export const removeLadderPlayer = api(
     }),
 );
 
-interface ReorderLadderRequest {
+export interface ReorderLadderRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
   version: number;
@@ -777,176 +748,161 @@ interface ReorderLadderRequest {
   reason: string;
 }
 
-/**
- * A manager re-seeds the ladder by hand (a new season, a correction). Refused while a challenge
- * is open — its places would no longer mean anything — and always audited with the reason.
- */
-export const reorderLadder = api(
-  { expose: true, auth: true, method: "PUT", path: "/competition/ladders/:id/order" },
-  async (req: ReorderLadderRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "reorderLadder",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const reason = req.reason.trim();
-          if (reason.length < 3 || reason.length > 200)
-            throw coded.invalidArgument(
-              "competition_say_why_order_is_changed_3_200",
-              "Say why the order is changed (3–200 characters)",
-            );
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            requireManager(ctx);
-            const b = await visibleLadder(ctx, req.id, true);
-            if (b.l.version !== req.version)
-              throw coded.aborted(
-                "competition_someone_else_changed_this_ladder_reload_and",
-                "Someone else changed this ladder — reload and try again",
-              );
-            if (b.l.status !== "active")
-              throw coded.failedPrecondition(
-                "competition_this_ladder_is_archived",
-                "This ladder is archived",
-              );
-            if (b.challenges.some((c) => c.status === "open"))
-              throw coded.failedPrecondition(
-                "competition_finish_or_withdraw_open_challenges_before_changing",
-                "Finish or withdraw the open challenges before changing the order",
-              );
-            const current = new Set(b.players.map((p) => p.id as string));
-            const next = [...new Set(req.playerIds)];
-            if (next.length !== current.size || next.some((id) => !current.has(id)))
-              throw coded.invalidArgument(
-                "competition_new_order_must_list_every_player_once",
-                "The new order must list every player once",
-              );
-            renumber(b, next);
-            b.l.version += 1;
-            await em.flush();
-            return ladderDetail(ctx, b);
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "ladder.reordered",
-            scopePath: rootOf(a),
-            target: { type: "ladder", id: out.ladder.id, label: out.ladder.name },
-            changes: [{ field: "players", after: out.players.length, class: "internal" }],
-            reason,
-            idempotencyKey: req.idempotencyKey,
-          });
-          await changed(a, out.ladder.id, "update");
-          return out;
-        },
-      );
-    }),
-);
+/** The steps of `reorderLadder` that run inside the replay and before the transaction. */
+export async function beforeReorderLadder(_a: ActionContext["a"], req: ReorderLadderRequest) {
+  const reason = req.reason.trim();
+  if (reason.length < 3 || reason.length > 200)
+    throw coded.invalidArgument(
+      "competition_say_why_order_is_changed_3_200",
+      "Say why the order is changed (3–200 characters)",
+    );
+  return { reason };
+}
+
+/** The body of `reorderLadder`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function reorderLadderHandler(
+  { a, em }: ActionContext,
+  req: ReorderLadderRequest,
+  { reason }: Awaited<ReturnType<typeof beforeReorderLadder>>,
+) {
+  const ctx = await ladderContext(em, a);
+  requireManager(ctx);
+  const b = await visibleLadder(ctx, req.id, true);
+  if (b.l.version !== req.version)
+    throw coded.aborted(
+      "competition_someone_else_changed_this_ladder_reload_and",
+      "Someone else changed this ladder — reload and try again",
+    );
+  if (b.l.status !== "active")
+    throw coded.failedPrecondition(
+      "competition_this_ladder_is_archived",
+      "This ladder is archived",
+    );
+  if (b.challenges.some((c) => c.status === "open"))
+    throw coded.failedPrecondition(
+      "competition_finish_or_withdraw_open_challenges_before_changing",
+      "Finish or withdraw the open challenges before changing the order",
+    );
+  const current = new Set(b.players.map((p) => p.id as string));
+  const next = [...new Set(req.playerIds)];
+  if (next.length !== current.size || next.some((id) => !current.has(id)))
+    throw coded.invalidArgument(
+      "competition_new_order_must_list_every_player_once",
+      "The new order must list every player once",
+    );
+  renumber(b, next);
+  b.l.version += 1;
+  await em.flush();
+  const out = ladderDetail(ctx, b);
+
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: { type: "ladder", id: out.ladder.id, label: out.ladder.name },
+      changes: [{ field: "players", after: out.players.length, class: "internal" }],
+      reason,
+    },
+  };
+}
+
+/** What `reorderLadder` does after the transaction and the audit line: its answer is the response. */
+export async function finishReorderLadder(
+  out: Awaited<ReturnType<typeof reorderLadderHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<LadderDetailWire> {
+  await changed(a, out.ladder.id, "update");
+  return out;
+}
 
 // --- challenges --------------------------------------------------------------------------------------
 
-interface ChallengeRequest {
+export interface ChallengeRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   id: string;
   challengerId: string;
   defenderId: string;
 }
 
-/**
- * A challenge inside the ladder's window: a player a few places above, no rematch too soon,
- * one open challenge at a time (the ladder's rules). A manager may challenge for anyone; a
- * player or their guardian only for themselves.
- */
-export const challengeLadderPlayer = api(
-  { expose: true, auth: true, method: "POST", path: "/competition/ladders/:id/challenges" },
-  async (req: ChallengeRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "challengeLadderPlayer",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            const b = await visibleLadder(ctx, req.id, true);
-            if (b.l.status !== "active")
-              throw coded.failedPrecondition(
-                "competition_this_ladder_is_archived",
-                "This ladder is archived",
-              );
-            const challenger = b.players.find((p) => p.id === req.challengerId);
-            const defender = b.players.find((p) => p.id === req.defenderId);
-            if (!challenger || !defender)
-              throw coded.notFound("competition_player_not_found", "player not found");
-            if (!ctx.manager && !ctx.mine.has(challenger.athleteId))
-              throw coded.permissionDenied(
-                "competition_you_can_only_challenge_for_yourself_or",
-                "You can only challenge for yourself or your child",
-              );
-            const now = Date.now();
-            const why = challengeBlocker({
-              rules: b.l.rules,
-              challenger: { id: challenger.id, position: challenger.position },
-              defender: { id: defender.id, position: defender.position },
-              open: openOf(b),
-              decided: decidedOf(b),
-              now,
-            });
-            if (why) throw coded.failedPrecondition("competition_ladders_failed_precondition", why);
-            const c = em.create(LadderChallengeRow, {
-              id: newPublicId("ladderChallenge"),
-              tenantId: a.tenantID as never,
-              ladderId: b.l.id,
-              challengerId: challenger.id,
-              defenderId: defender.id,
-              challengerPosition: challenger.position,
-              defenderPosition: defender.position,
-              status: "open",
-              playBy: new Date(ladderPlayBy(b.l.rules, now)),
-              result: null,
-              winner: null,
-              createdBy: a.userID as never,
-              createdAt: new Date(now),
-              decidedBy: null,
-              decidedAt: null,
-              version: 1,
-            });
-            b.challenges.unshift(c);
-            await em.flush();
-            return { detail: ladderDetail(ctx, b), challengeId: c.id as string };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "ladder_challenge.created",
-            scopePath: rootOf(a),
-            target: {
-              type: "ladder_challenge",
-              id: out.challengeId,
-              label: out.detail.ladder.name,
-              parent: { type: "ladder", id: out.detail.ladder.id },
-            },
-            changes: [
-              { field: "challengerId", after: req.challengerId, class: "internal" },
-              { field: "defenderId", after: req.defenderId, class: "internal" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await changed(a, out.detail.ladder.id, "update");
-          return out.detail;
-        },
-      );
-    }),
-);
+/** The body of `challengeLadderPlayer`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function challengeLadderPlayerHandler(
+  { a, em }: ActionContext,
+  req: ChallengeRequest,
+) {
+  const ctx = await ladderContext(em, a);
+  const b = await visibleLadder(ctx, req.id, true);
+  if (b.l.status !== "active")
+    throw coded.failedPrecondition(
+      "competition_this_ladder_is_archived",
+      "This ladder is archived",
+    );
+  const challenger = b.players.find((p) => p.id === req.challengerId);
+  const defender = b.players.find((p) => p.id === req.defenderId);
+  if (!challenger || !defender)
+    throw coded.notFound("competition_player_not_found", "player not found");
+  if (!ctx.manager && !ctx.mine.has(challenger.athleteId))
+    throw coded.permissionDenied(
+      "competition_you_can_only_challenge_for_yourself_or",
+      "You can only challenge for yourself or your child",
+    );
+  const now = Date.now();
+  const why = challengeBlocker({
+    rules: b.l.rules,
+    challenger: { id: challenger.id, position: challenger.position },
+    defender: { id: defender.id, position: defender.position },
+    open: openOf(b),
+    decided: decidedOf(b),
+    now,
+  });
+  if (why) throw coded.failedPrecondition("competition_ladders_failed_precondition", why);
+  const c = em.create(LadderChallengeRow, {
+    id: newPublicId("ladderChallenge"),
+    tenantId: a.tenantID as never,
+    ladderId: b.l.id,
+    challengerId: challenger.id,
+    defenderId: defender.id,
+    challengerPosition: challenger.position,
+    defenderPosition: defender.position,
+    status: "open",
+    playBy: new Date(ladderPlayBy(b.l.rules, now)),
+    result: null,
+    winner: null,
+    createdBy: a.userID as never,
+    createdAt: new Date(now),
+    decidedBy: null,
+    decidedAt: null,
+    version: 1,
+  });
+  b.challenges.unshift(c);
+  await em.flush();
+  const out = { detail: ladderDetail(ctx, b), challengeId: c.id as string };
+
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: {
+        type: "ladder_challenge",
+        id: out.challengeId,
+        label: out.detail.ladder.name,
+        parent: { type: "ladder", id: out.detail.ladder.id },
+      },
+      changes: [
+        { field: "challengerId", after: req.challengerId, class: "internal" },
+        { field: "defenderId", after: req.defenderId, class: "internal" },
+      ],
+    },
+  };
+}
+
+/** What `challengeLadderPlayer` does after the transaction and the audit line: its answer is the response. */
+export async function finishChallengeLadderPlayer(
+  out: Awaited<ReturnType<typeof challengeLadderPlayerHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<LadderDetailWire> {
+  await changed(a, out.detail.ladder.id, "update");
+  return out.detail;
+}
 
 async function openChallenge(
   ctx: LadderCtx,
@@ -1013,7 +969,7 @@ const decidedAudit = (
     idempotencyKey,
   });
 
-interface LadderResultRequest {
+export interface LadderResultRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   challengeId: string;
   version: number;
@@ -1021,79 +977,59 @@ interface LadderResultRequest {
   result: FixtureResultWire;
 }
 
-/**
- * The match result, validated by the sport's scoring strategy (sets for a sets sport, a score
- * otherwise) — a ladder match needs a winner, so a level result is refused. A challenger's win
- * moves the order; a defender's win keeps it.
- */
-export const enterLadderResult = api(
-  {
-    expose: true,
-    auth: true,
-    method: "POST",
-    path: "/competition/ladder-challenges/:challengeId/result",
-  },
-  async (req: LadderResultRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "enterLadderResult",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            if (!ctx.scorer)
-              throw coded.permissionDenied(
-                "competition_only_coaches_or_academy_staff_can_enter",
-                "Only coaches or academy staff can enter results",
-              );
-            const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
-            if (c.status !== "open")
-              throw coded.failedPrecondition(
-                "competition_this_challenge_is_already_closed",
-                "This challenge is already closed",
-              );
-            const scoring = ladderScoring(b.l.sportKey);
-            const cfg = sport(b.l.sportKey).competition;
-            const result = resultFromWire(req.result);
-            if (result.kind !== (scoring.result === "sets" ? "sets" : "score"))
-              throw coded.invalidArgument(
-                "competition_ladders_invalid_input",
-                scoring.result === "sets" ? "Enter the sets" : "Enter the score",
-              );
-            const why = scoring.validateResult(cfg, "cup", result);
-            if (why) throw coded.invalidArgument("competition_ladders_invalid_input", why);
-            const outcome = scoring.outcome(result);
-            if (outcome !== "home" && outcome !== "away")
-              throw coded.invalidArgument(
-                "competition_ladder_match_needs_winner",
-                "A ladder match needs a winner",
-              );
-            c.result = result;
-            decide(a, b, c, outcome === "home" ? "challenger" : "defender", "played");
-            await em.flush();
-            return {
-              detail: ladderDetail(ctx, b),
-              challengeId: c.id as string,
-              status: c.status,
-              winner: c.winner ?? null,
-            };
-          });
-          await decidedAudit(a, out, req.idempotencyKey);
-          await changed(a, out.detail.ladder.id, "update");
-          return out.detail;
-        },
-      );
-    }),
-);
+/** The body of `enterLadderResult`: the generated wrapper does the session, the permission, the replay, the transaction. */
+export async function enterLadderResultHandler({ a, em }: ActionContext, req: LadderResultRequest) {
+  const ctx = await ladderContext(em, a);
+  if (!ctx.scorer)
+    throw coded.permissionDenied(
+      "competition_only_coaches_or_academy_staff_can_enter",
+      "Only coaches or academy staff can enter results",
+    );
+  const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
+  if (c.status !== "open")
+    throw coded.failedPrecondition(
+      "competition_this_challenge_is_already_closed",
+      "This challenge is already closed",
+    );
+  const scoring = ladderScoring(b.l.sportKey);
+  const cfg = sport(b.l.sportKey).competition;
+  const result = resultFromWire(req.result);
+  if (result.kind !== (scoring.result === "sets" ? "sets" : "score"))
+    throw coded.invalidArgument(
+      "competition_ladders_invalid_input",
+      scoring.result === "sets" ? "Enter the sets" : "Enter the score",
+    );
+  const why = scoring.validateResult(cfg, "cup", result);
+  if (why) throw coded.invalidArgument("competition_ladders_invalid_input", why);
+  const outcome = scoring.outcome(result);
+  if (outcome !== "home" && outcome !== "away")
+    throw coded.invalidArgument(
+      "competition_ladder_match_needs_winner",
+      "A ladder match needs a winner",
+    );
+  c.result = result;
+  decide(a, b, c, outcome === "home" ? "challenger" : "defender", "played");
+  await em.flush();
+  return {
+    detail: ladderDetail(ctx, b),
+    challengeId: c.id as string,
+    status: c.status,
+    winner: c.winner ?? null,
+  };
+}
 
-interface LadderForfeitRequest {
+/** What `enterLadderResult` does after the transaction: its answer is the response. */
+export async function finishEnterLadderResult(
+  out: Awaited<ReturnType<typeof enterLadderResultHandler>>,
+  a: ActionContext["a"],
+  req: LadderResultRequest,
+): Promise<LadderDetailWire> {
+  await decidedAudit(a, out, req.idempotencyKey);
+  await changed(a, out.detail.ladder.id, "update");
+  return out.detail;
+}
+
+export interface LadderForfeitRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   challengeId: string;
   version: number;
@@ -1101,137 +1037,114 @@ interface LadderForfeitRequest {
   by: string;
 }
 
-/**
- * A walkover. The defender forfeits once the play-by time has passed (the challenger takes the
- * place); before that, or for a challenger who gives up, a manager decides.
- */
-export const forfeitLadderChallenge = api(
-  {
-    expose: true,
-    auth: true,
-    method: "PUT",
-    path: "/competition/ladder-challenges/:challengeId/forfeit",
-  },
-  async (req: LadderForfeitRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "forfeitLadderChallenge",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          if (req.by !== "challenger" && req.by !== "defender")
-            throw coded.invalidArgument(
-              "competition_by_is_challenger_defender",
-              "by is challenger | defender",
-            );
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            if (!ctx.scorer)
-              throw coded.permissionDenied(
-                "competition_only_coaches_or_academy_staff_can_record",
-                "Only coaches or academy staff can record a forfeit",
-              );
-            const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
-            if (c.status !== "open")
-              throw coded.failedPrecondition(
-                "competition_this_challenge_is_already_closed",
-                "This challenge is already closed",
-              );
-            const overdue = challengeOverdue(
-              { status: "open", playBy: c.playBy.getTime() },
-              Date.now(),
-            );
-            if (!ctx.manager && !(overdue && req.by === "defender"))
-              throw coded.permissionDenied(
-                "competition_before_play_by_date_only_competition_manager",
-                "Before the play-by date only a competition manager can record a forfeit",
-              );
-            decide(a, b, c, req.by === "defender" ? "challenger" : "defender", "forfeited");
-            await em.flush();
-            return {
-              detail: ladderDetail(ctx, b),
-              challengeId: c.id as string,
-              status: c.status,
-              winner: c.winner ?? null,
-            };
-          });
-          await decidedAudit(a, out, req.idempotencyKey);
-          await changed(a, out.detail.ladder.id, "update");
-          return out.detail;
-        },
-      );
-    }),
-);
+/** The steps of `forfeitLadderChallenge` that run inside the replay and before the transaction. */
+export async function beforeForfeitLadderChallenge(
+  _a: ActionContext["a"],
+  req: LadderForfeitRequest,
+) {
+  if (req.by !== "challenger" && req.by !== "defender")
+    throw coded.invalidArgument(
+      "competition_by_is_challenger_defender",
+      "by is challenger | defender",
+    );
+}
 
-interface LadderWithdrawRequest {
+/** The body of `forfeitLadderChallenge`: the generated wrapper does the session, the permission, the replay, the transaction. */
+export async function forfeitLadderChallengeHandler(
+  { a, em }: ActionContext,
+  req: LadderForfeitRequest,
+  _early: Awaited<ReturnType<typeof beforeForfeitLadderChallenge>>,
+) {
+  const ctx = await ladderContext(em, a);
+  if (!ctx.scorer)
+    throw coded.permissionDenied(
+      "competition_only_coaches_or_academy_staff_can_record",
+      "Only coaches or academy staff can record a forfeit",
+    );
+  const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
+  if (c.status !== "open")
+    throw coded.failedPrecondition(
+      "competition_this_challenge_is_already_closed",
+      "This challenge is already closed",
+    );
+  const overdue = challengeOverdue({ status: "open", playBy: c.playBy.getTime() }, Date.now());
+  if (!ctx.manager && !(overdue && req.by === "defender"))
+    throw coded.permissionDenied(
+      "competition_before_play_by_date_only_competition_manager",
+      "Before the play-by date only a competition manager can record a forfeit",
+    );
+  decide(a, b, c, req.by === "defender" ? "challenger" : "defender", "forfeited");
+  await em.flush();
+  return {
+    detail: ladderDetail(ctx, b),
+    challengeId: c.id as string,
+    status: c.status,
+    winner: c.winner ?? null,
+  };
+}
+
+/** What `forfeitLadderChallenge` does after the transaction: its answer is the response. */
+export async function finishForfeitLadderChallenge(
+  out: Awaited<ReturnType<typeof forfeitLadderChallengeHandler>>,
+  a: ActionContext["a"],
+  req: LadderForfeitRequest,
+): Promise<LadderDetailWire> {
+  await decidedAudit(a, out, req.idempotencyKey);
+  await changed(a, out.detail.ladder.id, "update");
+  return out.detail;
+}
+
+export interface LadderWithdrawRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   challengeId: string;
   version: number;
 }
 
-/** The challenger (or their guardian, or a manager) takes an open challenge back; no places move. */
-export const withdrawLadderChallenge = api(
-  {
-    expose: true,
-    auth: true,
-    method: "PUT",
-    path: "/competition/ladder-challenges/:challengeId/withdraw",
-  },
-  async (req: LadderWithdrawRequest): Promise<LadderDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "withdrawLadderChallenge",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const out = await withTenant(orm, a, async (em) => {
-            const ctx = await ladderContext(em, a);
-            const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
-            const challenger = b.everyone.find((p) => p.id === c.challengerId);
-            if (!ctx.manager && !(challenger && ctx.mine.has(challenger.athleteId)))
-              throw coded.permissionDenied(
-                "competition_only_challenger_or_competition_manager_can_withdraw",
-                "Only the challenger or a competition manager can withdraw a challenge",
-              );
-            if (c.status !== "open")
-              throw coded.failedPrecondition(
-                "competition_this_challenge_is_already_closed",
-                "This challenge is already closed",
-              );
-            c.status = "withdrawn";
-            c.decidedAt = new Date();
-            c.decidedBy = a.userID as never;
-            c.version += 1;
-            await em.flush();
-            return { detail: ladderDetail(ctx, b), challengeId: c.id as string };
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "ladder_challenge.withdrawn",
-            scopePath: rootOf(a),
-            target: {
-              type: "ladder_challenge",
-              id: out.challengeId,
-              label: out.detail.ladder.name,
-              parent: { type: "ladder", id: out.detail.ladder.id },
-            },
-            changes: [{ field: "status", before: "open", after: "withdrawn", class: "internal" }],
-            idempotencyKey: req.idempotencyKey,
-          });
-          await changed(a, out.detail.ladder.id, "update");
-          return out.detail;
-        },
-      );
-    }),
-);
+/** The body of `withdrawLadderChallenge`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function withdrawLadderChallengeHandler(
+  { a, em }: ActionContext,
+  req: LadderWithdrawRequest,
+) {
+  const ctx = await ladderContext(em, a);
+  const { b, c } = await openChallenge(ctx, req.challengeId, req.version);
+  const challenger = b.everyone.find((p) => p.id === c.challengerId);
+  if (!ctx.manager && !(challenger && ctx.mine.has(challenger.athleteId)))
+    throw coded.permissionDenied(
+      "competition_only_challenger_or_competition_manager_can_withdraw",
+      "Only the challenger or a competition manager can withdraw a challenge",
+    );
+  if (c.status !== "open")
+    throw coded.failedPrecondition(
+      "competition_this_challenge_is_already_closed",
+      "This challenge is already closed",
+    );
+  c.status = "withdrawn";
+  c.decidedAt = new Date();
+  c.decidedBy = a.userID as never;
+  c.version += 1;
+  await em.flush();
+  const out = { detail: ladderDetail(ctx, b), challengeId: c.id as string };
+
+  return {
+    out,
+    audit: {
+      scopePath: rootOf(a),
+      target: {
+        type: "ladder_challenge",
+        id: out.challengeId,
+        label: out.detail.ladder.name,
+        parent: { type: "ladder", id: out.detail.ladder.id },
+      },
+      changes: [{ field: "status", before: "open", after: "withdrawn", class: "internal" }],
+    },
+  };
+}
+
+/** What `withdrawLadderChallenge` does after the transaction and the audit line: its answer is the response. */
+export async function finishWithdrawLadderChallenge(
+  out: Awaited<ReturnType<typeof withdrawLadderChallengeHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<LadderDetailWire> {
+  await changed(a, out.detail.ladder.id, "update");
+  return out.detail;
+}

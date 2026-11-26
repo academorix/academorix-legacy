@@ -1,0 +1,5 @@
+{
+  "description": "No answer: the request is aborted by AbortSignal.timeout (a DOMException named TimeoutError).",
+  "source": "hand-written from the fetch / AbortSignal.timeout behaviour of Node; NOT a recording",
+  "fault": "timeout"
+}

@@ -28,6 +28,7 @@ export {
   useRequestStaffTransferMutation as useRequestStaffTransfer,
   useSaveScopeNodeMutation as useSaveScopeNode,
   useStaffAssignments,
+  useStaffTransferInbox,
   useTenancy,
 } from "../generated/hooks/tenancy";
 

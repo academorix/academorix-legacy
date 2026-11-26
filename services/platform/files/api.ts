@@ -15,7 +15,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
-import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
+import { brandAssetUrl, publishBrandAsset, SITE_SHARE_IMAGE_PURPOSE } from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
 import { isDerivable, isVariant } from "./derive";
 import { idempotencyStore } from "./cache";
@@ -108,6 +108,16 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
+  // tenancy (ACA-2165): a document an academy sends Academorix for review on its Requirements page
+  // (trade licence, owner / coach identity, a signatory's authority letter). Private, scanned. Tenancy
+  // attaches it to the requirement item; the uploader and, once attached, the academy's owners / admins
+  // read it, and tenancy signs the reviewer's links as the academy (`ownedFileUrl`, the file's owner and
+  // purpose must match). Never public, never a variant, deleted with the item.
+  "requirement_document",
+  // marketing (ACA-712, SEO audit A5): the website's share image (link previews). Marketing
+  // attaches it to the academy (`attachSiteShareImage`, `site.content.edit`); only its EXIF-free
+  // 1024 px copy then goes to the public bucket (`brand-assets.ts`). Images only.
+  SITE_SHARE_IMAGE_PURPOSE,
 ] as const;
 
 /**
@@ -368,6 +378,12 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
+      // A share image is a picture a link preview shows: never a PDF (ACA-712).
+      if (req.purpose === SITE_SHARE_IMAGE_PURPOSE && !req.mime.startsWith("image/"))
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "The share image must be a picture (JPEG, PNG, WebP or HEIC)",
+        );
       // No scanner in this environment (ACA-2192): refuse before any row, link or object exists;
       // an upload stored here would sit in `scanning` forever and never be served.
       if (!scanAvailable())
@@ -582,12 +598,19 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     (f.purpose === "entity_document" &&
       f.ownerId !== null &&
       can(a, "settings.tenant.view", null)) ||
+    // A requirement document (ACA-2165: licence, identity, authority letter), once tenancy attached
+    // it to the requirement item: the academy's owners / admins who see its Requirements page.
+    (f.purpose === "requirement_document" &&
+      f.ownerId !== null &&
+      can(a, "settings.tenant.view", null)) ||
     // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
     // across the academy — rosters, the family app's coach card, the front desk — so any
     // member of the tenant may read it (`withTenant` above already bounds the tenant).
     (f.purpose === "profile_photo" && f.ownerId !== null) ||
     // The academy logo, once the saved theme attached it, brands every member's shell.
     (f.purpose === "brand_logo" && f.ownerId !== null) ||
+    // The website's share image, once marketing attached it to the academy: it is public anyway.
+    (f.purpose === SITE_SHARE_IMAGE_PURPOSE && f.ownerId !== null) ||
     // A stylised avatar's render / model (row 12.25), once development attached it to the
     // athlete: development only hands the id to members who can see that athlete.
     ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
@@ -704,6 +727,8 @@ export const fileStatus = api(
 const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
+  // An identity or licence document belongs to one requirement item for good (ACA-2165).
+  "requirement_document",
 ]);
 
 /**

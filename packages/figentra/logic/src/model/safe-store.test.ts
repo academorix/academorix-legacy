@@ -26,9 +26,9 @@ const isNumberList = (v: unknown): v is number[] =>
 describe("createSafeStore", () => {
   it("stores and reads JSON under a prefix", () => {
     const backend = memoryBackend();
-    const store = createSafeStore(backend, { prefix: "academorix.console." });
+    const store = createSafeStore(backend, { prefix: "app.console." });
     expect(store.set("columns", ["a", "b"])).toBe(true);
-    expect(backend.getItem("academorix.console.columns")).toBe('["a","b"]');
+    expect(backend.getItem("app.console.columns")).toBe('["a","b"]');
     expect(store.get("columns", { fallback: [] as string[] })).toEqual(["a", "b"]);
   });
 

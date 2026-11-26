@@ -68,15 +68,25 @@ export function caseTimelineRows(notes: readonly CaseNote[]): CaseTimelineRow[] 
   }));
 }
 
-export type ConsentWord = "granted" | "withdrawn" | "notGiven";
+export type ConsentWord = "granted" | "askAgain" | "withdrawn" | "notGiven";
 
 /**
  * Consent is opt-in: no decision is "not given". A decision that is no longer granted but has a
- * date was withdrawn.
+ * date was withdrawn. A yes given to an older wording (`askAgain`, ACA-2125) is not in force: the
+ * feature is paused until the person answers again, so staff see "Ask again", never "Granted".
  */
-export function consentWord(s: { granted: boolean; at: string | null }): ConsentWord {
-  if (s.granted) return "granted";
+export function consentWord(s: {
+  granted: boolean;
+  at: string | null;
+  askAgain?: boolean;
+}): ConsentWord {
+  if (s.granted) return s.askAgain ? "askAgain" : "granted";
   return s.at ? "withdrawn" : "notGiven";
+}
+
+/** The consent is in force: a yes to the current wording (an ask-again yes is not). */
+export function consentInForce(s: { granted: boolean; askAgain?: boolean }): boolean {
+  return s.granted && !s.askAgain;
 }
 
 /** The purposes an athlete's consents can be withdrawn for: only those currently granted. */

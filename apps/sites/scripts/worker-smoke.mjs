@@ -324,7 +324,7 @@ const problems = await runWorkerSmoke({
           'data-site="v2"',
           "Train like an eagle",
           "Mini Eagles",
-          "/v2/site.css?v=4",
+          "/v2/site.css?v=5",
           ">Football</li>",
         )(res) ??
         (res.body.includes("curling") ? "a raw sport key on the page" : null) ??
@@ -338,7 +338,7 @@ const problems = await runWorkerSmoke({
         page(200, "<html", 'dir="rtl"', "تدرّب كالنسر", "النسور الصغار", ">كرة القدم</li>")(res) ??
         onlyOurScripts(res),
     },
-    { path: "/v2/site.css?v=4", expect: answers(200, 'html[data-site="v2"]') },
+    { path: "/v2/site.css?v=5", expect: answers(200, 'html[data-site="v2"]') },
     // A missing page keeps the academy's own v2 frame (approved 2026-11-12): still a 404, with no
     // JSON-LD and no live data asked for.
     {

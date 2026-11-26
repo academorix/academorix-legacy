@@ -19,7 +19,7 @@ import { fill } from "@/lib/marketing/copy";
 import { pressValues } from "@/lib/marketing/press-kit";
 
 import { Wordmark } from "../../brand/wordmark";
-import { Bars, Eyebrow, More, Status, Title } from "../../kit/base";
+import { Bars, Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Wipe } from "../../kit/motion";
 import { Photo } from "../../kit/photo";

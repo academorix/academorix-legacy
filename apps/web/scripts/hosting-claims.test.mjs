@@ -12,7 +12,8 @@
  *
  * Allowed, each by its words with a reason (`ALLOW`), and nothing else: the UAE's VAT and TRN (tax)
  * and UAE PASS (sign-in). No path is exempt: a screenshot's alt text is held like any other string.
- * Generated live shots (`lib/marketing/live-shots/generated`) are not scanned.
+ * Every live product screen is held too, as the site draws it (with `kit/live-shot-hosting.ts`, the
+ * screens retaken with the corrected console's words, ACA-2137).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -299,8 +300,11 @@ const files = (dir) =>
 
 test("the landing's components, share pictures and product bar claim it nowhere", () => {
   const found = [];
+  // the retaken screens' correction table holds the grabs' old words on purpose: what it draws is
+  // held by the live-screen tests below
+  const RETAKEN = join(WEB, "components/land/kit/live-shot-hosting.ts");
   for (const file of [
-    ...files(join(WEB, "components/land")),
+    ...files(join(WEB, "components/land")).filter((f) => f !== RETAKEN),
     join(WEB, "lib/marketing/og/words.ts"),
     join(WEB, "lib/marketing/product-bar.ts"),
   ])
@@ -330,42 +334,64 @@ test("the residency line, the founding benefit and the demo privacy line draw th
 });
 
 /**
- * The product screens on the trust and Enterprise pages say it nowhere either (ACA-2318 review): a
- * live shot's own words ("Stored … UAE", "Your region United Arab Emirates", "files, in the UAE")
- * contradict the Doha heading beside them. A screen that still reads the UAE is left off the page
- * until it is grabbed again with Doha, Qatar as the region.
+ * The product screens say it nowhere either (ACA-2318, ACA-2137): a live shot's own words ("Stored …
+ * UAE", "Your region United Arab Emirates", "files, in the UAE", "Outside the UAE") would contradict
+ * the Doha heading beside them. Every screen is scanned as the site draws it: the grab, with the
+ * corrected console's words of `kit/live-shot-hosting.ts` over it. A screen's academy address in the
+ * UAE (a branch, an invoice) and UAE PASS are not hosting and are not matched.
  */
 const { LIVE_SHOTS } = await import("../lib/marketing/live-shots/index.ts");
+const { HOSTING_SWAPS, hostedHere } = await import("../components/land/kit/live-shot-hosting.ts");
 const SHOT_CLAIM =
-  /\b(Stored|kept|Your region|Hosting region|Records|Backups)\b.{0,200}?\b(UAE|United Arab Emirates)\b|\bin the (UAE|United Arab Emirates)\b/i;
+  /\b(Stored|kept|Your region|Hosting region|Records|Backups)\b.{0,200}?\b(UAE|United Arab Emirates)\b|\bin the (UAE|United Arab Emirates)\b|\boutside the (UAE|United Arab Emirates)\b|Outside-UAE|UAE · stored/i;
 const shotText = (html) =>
   html
     .replace(/<[^>]+>/g, " ")
     .replace(/&[a-z]+;/g, " ")
     .replace(/\s+/g, " ");
 const shotClaim = (html) => shotText(html).match(SHOT_CLAIM)?.[0] ?? null;
+const drawn = async (key) => hostedHere(key, (await LIVE_SHOTS[key]()).default.html);
 const TRUST_PAGES = ["trust", "security", "data-residency", "enterprise"];
 
-test("the trust and Enterprise pages show no product screen that stores data in the UAE", async () => {
+test("no live product screen on any page stores data in the UAE", async () => {
   const found = [];
-  let scanned = 0;
-  for (const slug of TRUST_PAGES) {
-    const doc = pageDoc(slug);
-    assert.ok(doc, slug);
-    const keys = new Set(
-      [...JSON.stringify(doc).matchAll(/\/shots\/([a-z0-9-]+)\/([a-z0-9-]+)\.webp/g)].map(
-        ([, area, name]) => `${area}/${name}`,
-      ),
-    );
-    for (const key of keys) {
-      if (!LIVE_SHOTS[key]) continue;
-      scanned++;
-      const c = shotClaim((await LIVE_SHOTS[key]()).default.html);
-      if (c) found.push(`${slug}: ${key}: "${c.slice(0, 80)}"`);
-    }
+  const keys = Object.keys(LIVE_SHOTS);
+  assert.ok(keys.length > 300, `scanned ${keys.length} live shots`);
+  for (const key of keys) {
+    const c = shotClaim(await drawn(key));
+    if (c) found.push(`${key}: "${c.slice(0, 80)}"`);
   }
-  assert.ok(scanned > 10, `scanned ${scanned} live shots`);
   assert.deepEqual(found, []);
+});
+
+test("the trust and Enterprise pages show their retaken data screens again", () => {
+  const keys = new Set(
+    TRUST_PAGES.flatMap((slug) => {
+      const doc = pageDoc(slug);
+      assert.ok(doc, slug);
+      return [...JSON.stringify(doc).matchAll(/\/shots\/([a-z0-9-]+)\/([a-z0-9-]+)\.webp/g)].map(
+        ([, area, name]) => `${area}/${name}`,
+      );
+    }),
+  );
+  for (const key of [
+    "trust/security-data-settings",
+    "trust/residency-data-where",
+    "trust/residency-data-region",
+    "orgs/level-residency",
+  ])
+    assert.ok(keys.has(key), key);
+});
+
+test("every retaken screen's correction still matches its grab", async () => {
+  for (const [key, swaps] of Object.entries(HOSTING_SWAPS)) {
+    assert.ok(LIVE_SHOTS[key], `${key}: no such live shot`);
+    const html = (await LIVE_SHOTS[key]()).default.html;
+    // a grab that no longer holds these words was retaken: remove its entry
+    for (const [from] of swaps) assert.ok(html.includes(from), `${key}: "${from.slice(0, 60)}"`);
+    assert.ok(shotClaim(html), `${key}: the grab claims nothing; remove its entry`);
+    assert.equal(shotClaim(hostedHere(key, html)), null, key);
+  }
 });
 
 test("the screen guard catches the grabs' UAE wording", () => {
@@ -374,7 +400,11 @@ test("the screen guard catches the grabs' UAE wording", () => {
     "<span>Your region</span> <b>United Arab Emirates</b>",
     "<p>Automatic backups</p><p>Databases and files, in the UAE</p>",
     "<li>Records, files and video <i></i>UAE</li>",
+    '<span class="st">Outside the UAE</span>',
+    '<span class="db-lab">UAE · stored</span>',
   ])
     assert.ok(shotClaim(html), html);
   assert.equal(shotClaim("<p>Records</p><p>Doha, Qatar</p>"), null);
+  assert.equal(shotClaim("<td>Al Wasl Road, Dubai</td><td>United Arab Emirates</td>"), null);
+  assert.equal(shotClaim("<b>Google</b><b>UAE PASS</b>"), null);
 });

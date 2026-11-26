@@ -96,7 +96,7 @@ export async function FoundingApply({ section, site, doc }: SectionProps<Foundin
             plan={OFFER.plan}
             sports={sports}
             success={success}
-            hostingFlag={hostingFlagLabel(site.settings.land, site.locale)}
+            hostingFlag={hostingFlagLabel(site.settings.land)}
           />
         </Section>
       }

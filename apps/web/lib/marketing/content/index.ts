@@ -42,6 +42,7 @@ import { sanityDisabled } from "@/lib/sanity/env";
 import { sanityFetch } from "@/lib/sanity/fetch";
 import { orSnapshot } from "@/lib/sanity/snapshot";
 import { toDoc, toLibraryDoc, toNavigation, toSiteSettings } from "@/lib/sanity/normalize";
+import { withHostingFlag } from "@/lib/marketing/hosting-flag";
 import {
   DOC_BY_SLUG_QUERY,
   DOCS_BY_TYPE_QUERY,
@@ -393,6 +394,10 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
     !own && isAssetLocale(locale) ? await draft(toSiteSettings(res), locale) : toSiteSettings(res);
   // Redesign default 1: the redesign's chrome copy, until the dataset's document has it.
   if (!settings.land) settings.land = (await draft(LOCAL_SITE_SETTINGS, locale)).land;
+  // Redesign default 1c: the hosting flag's name (ACA-2108), until the dataset's `land` has it: the
+  // snapshot's "Flag of Qatar" in this language, from the i18n catalogue (ACA-2137).
+  if (!settings.land.hostingFlag?.trim())
+    settings.land = withHostingFlag(settings.land, (await draft(LOCAL_SITE_SETTINGS, locale)).land);
   // Redesign default 1b: the language control's words (ACA-2285), until the dataset's document has them.
   if (!settings.preferences.languageSearch) {
     const local = (await draft(LOCAL_SITE_SETTINGS, locale)).preferences;

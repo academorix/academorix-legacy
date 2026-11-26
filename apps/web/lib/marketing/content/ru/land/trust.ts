@@ -286,8 +286,10 @@ export const STRINGS: Record<string, string> = {
     "Загруженные файлы проверяются, прежде чем кто-либо сможет их открыть",
   "Bank details masked everywhere; a full value leaves only in an audited export":
     "Банковские реквизиты везде скрыты; полное значение уходит только в выгрузке с записью в журнал",
-  "Backups in the same hosting region as the records, with point-in-time recovery":
-    "Резервные копии в том же регионе размещения, что и записи, с восстановлением на любой момент",
+  "Backups in the console's data settings: automatic backups of databases and files in Doha, Qatar, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.":
+    "Резервные копии в настройках данных консоли: автоматические копии баз данных и файлов в Дохе, Катар, восстановление на любой момент включено, репетиция восстановления запланирована, шифрование при передаче и при хранении.",
+  "sit in the same hosting region as the records, with point-in-time recovery.":
+    "находятся в том же регионе размещения, что и записи, с восстановлением на любой момент.",
   "Access control and roles": "Контроль доступа и роли",
   "Each person sees what their job needs": "Каждый видит то, что нужно для его работы",
   "Roles say what a person can do, and a team or branch says where. Medical notes and safeguarding cases sit behind their own restricted permissions that no role inherits by default.":
@@ -455,6 +457,13 @@ export const STRINGS: Record<string, string> = {
     "Размещены в Дохе (Катар): записи, файлы, видео, резервные копии и журналы",
   "One exception, switched off by one toggle":
     "Одно исключение, которое выключается одним переключателем",
+  "Where each kind of data is kept, checked today: athlete, family and staff records, attendance, schedule and money, documents, photos and files, video and video analysis, and backups and activity logs are stored and processed in Qatar; Assistant questions are processed in the United States or European Union as the one exception, with a switch to turn the Assistant off.":
+    "Где хранится каждый вид данных, проверено сегодня: записи спортсменов, семей и сотрудников, посещаемость, расписание и деньги, документы, фото и файлы, видео и видеоанализ, резервные копии и журналы активности хранятся и обрабатываются в Катаре; вопросы Ассистента обрабатываются в США или ЕС как единственное исключение, с переключателем, который отключает Ассистента.",
+  "Every academy sees where each kind of its data is kept, checked every day. Sample data.":
+    "Каждая академия видит, где хранится каждый вид её данных; это проверяется каждый день. Демонстрационные данные.",
+  "In your settings.": "В ваших настройках.",
+  "Data hosted on Google Cloud in Doha, Qatar, for all 3 branches, set at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.":
+    "Данные размещены в Google Cloud в Дохе, Катар, для всех 3 филиалов; место задано владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
   "Regional cells": "Региональные ячейки",
   "One region per academy, a cell of its own": "Один регион на академию, у каждого своя ячейка",
   "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":

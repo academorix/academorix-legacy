@@ -32,7 +32,7 @@ export const INVITE_ROLE: SidekickRole = "vision";
 
 /**
  * The picture beside each trust line, in the copy's order: drafts you approve, never medical or
- * safeguarding records, where the AI answers come from (a globe: the United States, never a claim
- * that data stays in the UAE, ACA-2253).
+ * safeguarding records, where the AI answers come from (a globe: the United States, never a UAE
+ * storage claim, ACA-2253).
  */
 export const TRUST_ICONS: readonly [Icon, Icon, Icon] = [FileCheck, ShieldCheck, Globe];

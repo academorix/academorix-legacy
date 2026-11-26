@@ -371,6 +371,21 @@ export interface ConnectPayout {
   createdAt: string;
   /** Why the payout failed (Stripe's `failure_code`, as a fixed union); null otherwise. */
   failureCode?: PayoutFailureCode | null;
+  /**
+   * The bank's own reference for the payout (Stripe's `trace_id`, M5, R1-35), only where the
+   * bank returned one (`trace_id.status` "supported"); null while pending or where the bank
+   * gives none. Not every bank returns one (UAE banks were not checked).
+   */
+  bankReference?: string | null;
+}
+
+/** Stripe's `trace_id` as a short printable reference, or null where the bank gave none. */
+export function payoutBankReference(
+  t: { status?: string | null; value?: string | null } | null | undefined,
+): string | null {
+  if (!t || t.status !== "supported" || typeof t.value !== "string") return null;
+  const v = t.value.trim();
+  return /^[\x21-\x7e]{1,64}$/.test(v) ? v : null;
 }
 
 export interface ConnectBalanceLine {
@@ -859,6 +874,7 @@ export function stripeProvider(key: string): PaymentProvider {
           arrival_date: number;
           created: number;
           failure_code?: string | null;
+          trace_id?: { status?: string | null; value?: string | null } | null;
         }[];
       }>(`payouts?limit=${Math.min(100, Math.max(1, limit))}`, accountRef);
       return r.data.map((x) => ({
@@ -869,6 +885,7 @@ export function stripeProvider(key: string): PaymentProvider {
         arrivalDate: new Date(x.arrival_date * 1000).toISOString().slice(0, 10),
         createdAt: new Date(x.created * 1000).toISOString(),
         failureCode: payoutFailureCode(x.failure_code),
+        bankReference: payoutBankReference(x.trace_id),
       }));
     },
     async retrieveBalance(accountRef) {

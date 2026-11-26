@@ -28989,5 +28989,8 @@
   "mobile.walletTicket.state.used": "مستخدمة",
   "mobile.walletTicket.state.valid": "صالحة",
   "mobile.walletTicket.unavailable.body": "لم تُفعّل أكاديميتك التذاكر. حجزك ما زال محفوظًا.",
-  "mobile.walletTicket.unavailable.title": "التذاكر غير متاحة بعد"
+  "mobile.walletTicket.unavailable.title": "التذاكر غير متاحة بعد",
+  "console.money.r135.drawer.bankReference": "مرجع البنك",
+  "console.money.r135.drawer.bankReferenceNone": "لم يقدّمه بنكك بعد",
+  "console.money.r135.payouts.col.bankReference": "مرجع البنك"
 }

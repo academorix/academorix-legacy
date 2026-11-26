@@ -766,6 +766,11 @@ export interface ConnectPayoutWire {
    * read failed (`status.payoutRead` tells which).
    */
   bank: { last4: string; bankName: string | null } | null;
+  /**
+   * The bank's own reference for this payout (Stripe's trace id; M5, R1-35), only where the bank
+   * returned one; null while it is pending or where the bank gives none.
+   */
+  bankReference: string | null;
 }
 
 /** `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe). */
@@ -806,6 +811,7 @@ export const connectPayouts = api(
           createdAt: p.createdAt,
           failureCode: p.failureCode ?? null,
           bank: payoutBankFor(details, p.currency),
+          bankReference: p.bankReference ?? null,
         })),
         status: withPayout(statusWire(row), details, details ? "read" : "failed"),
       };

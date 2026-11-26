@@ -17,7 +17,13 @@ import {
 } from "./api-connect";
 import { post } from "./ledger";
 import { getOrm } from "./orm";
-import { fakeStripeState, payoutDetailsOf, payoutFailureCode, type ConnectPayout } from "./stripe";
+import {
+  fakeStripeState,
+  payoutBankReference,
+  payoutDetailsOf,
+  payoutFailureCode,
+  type ConnectPayout,
+} from "./stripe";
 import { makeWorld, type World } from "./test-world";
 
 /*
@@ -362,13 +368,18 @@ describe("GET /commerce/admin/connect/balance and the payout reads (fake Stripe)
       {
         ...po("po_m1_failed", 1_200, "failed", "2026-11-12"),
         failureCode: "invalid_account_number",
+        bankReference: "FED12345",
       },
     ]);
     const s = await commerce.connectStatus({ authData: A.finance });
     expect(s.payoutBank).toEqual({ last4: "3456", bankName: "Emirates NBD" });
     expect(s.payoutSchedule).toMatchObject({ interval: "daily", delayDays: 3 });
     const p = await commerce.connectPayouts({ authData: A.finance });
-    expect(p.payouts[0]).toMatchObject({ status: "failed", failureCode: "invalid_account_number" });
+    expect(p.payouts[0]).toMatchObject({
+      status: "failed",
+      failureCode: "invalid_account_number",
+      bankReference: "FED12345",
+    });
     expect(p.status.payoutBank).toEqual({ last4: "3456", bankName: "Emirates NBD" });
     // The other academy never sees it.
     expect((await commerce.connectStatus({ authData: B.finance })).payoutBank).toBeNull();
@@ -380,5 +391,17 @@ describe("GET /commerce/admin/connect/balance and the payout reads (fake Stripe)
     const p = await commerce.connectPayouts({ authData: A.finance });
     expect(p.payouts).toHaveLength(1);
     expect(p.status.payoutBank).toBeNull();
+  });
+});
+
+describe("payoutBankReference (M5, R1-35)", () => {
+  it("keeps the bank's reference only where the bank returned one", () => {
+    expect(payoutBankReference({ status: "supported", value: " FED12345 " })).toBe("FED12345");
+    expect(payoutBankReference({ status: "pending", value: null })).toBeNull();
+    expect(payoutBankReference({ status: "unsupported", value: "x" })).toBeNull();
+    expect(payoutBankReference({ status: "supported", value: "" })).toBeNull();
+    expect(payoutBankReference({ status: "supported", value: "a b" })).toBeNull();
+    expect(payoutBankReference({ status: "supported", value: "x".repeat(65) })).toBeNull();
+    expect(payoutBankReference(null)).toBeNull();
   });
 });

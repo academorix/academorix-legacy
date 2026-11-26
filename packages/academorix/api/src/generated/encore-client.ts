@@ -27051,6 +27051,11 @@ export namespace commerce {
          * Why a failed payout failed: Stripe's code as a fixed union; null when it did not fail.
          */
         failureCode: PayoutFailureCode | null
+        /**
+         * The bank's own reference for this payout (Stripe's trace id; M5, R1-35), only where the bank
+         * returned one; null while it is pending or where the bank gives none.
+         */
+        bankReference: string | null
     }
 
     export interface ConnectStatusWire {

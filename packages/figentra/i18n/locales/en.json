@@ -28989,5 +28989,8 @@
   "mobile.walletTicket.state.used": "Used",
   "mobile.walletTicket.state.valid": "Valid",
   "mobile.walletTicket.unavailable.body": "Your academy has not turned on tickets. Your booking is still saved.",
-  "mobile.walletTicket.unavailable.title": "Tickets are not available yet"
+  "mobile.walletTicket.unavailable.title": "Tickets are not available yet",
+  "console.money.r135.drawer.bankReference": "Bank reference",
+  "console.money.r135.drawer.bankReferenceNone": "Not given by your bank yet",
+  "console.money.r135.payouts.col.bankReference": "Bank reference"
 }

@@ -28989,5 +28989,8 @@
   "mobile.walletTicket.state.used": "Использован",
   "mobile.walletTicket.state.valid": "Действителен",
   "mobile.walletTicket.unavailable.body": "Ваша академия ещё не включила билеты. Бронирование сохранено.",
-  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны"
+  "mobile.walletTicket.unavailable.title": "Билеты пока недоступны",
+  "console.money.r135.drawer.bankReference": "Референс банка",
+  "console.money.r135.drawer.bankReferenceNone": "Банк пока не передал его",
+  "console.money.r135.payouts.col.bankReference": "Референс банка"
 }

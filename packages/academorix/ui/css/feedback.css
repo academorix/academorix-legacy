@@ -92,24 +92,33 @@
   .toast--accent {
     --fb-fill: var(--overlay);
   }
-  .alert__indicator,
-  .toast__indicator {
+  /* Academorix AI on a HeroUI part (`data-feedback="ai"` on an Alert or a toast): after the neutral
+     variant above, and one class stronger, so the AI edge and ink win over it. */
+  .alert[data-feedback="ai"],
+  .toast[data-feedback="ai"] {
+    --fb-edge: var(--ai-edge, var(--separator));
+    --fb-icon: var(--ai-ink, var(--muted));
+  }
+  /* The parts are scoped to their root (two classes) so they win over HeroUI's per-variant colours
+     (`.alert--success .alert__title`) and the theming layer's older toast tint, whatever the order. */
+  .alert .alert__indicator,
+  .toast .toast__indicator {
     color: var(--fb-icon);
   }
   /* Title 14 px / 600 in the status's own tone; body 14 px (13 px in a toast) in the normal text colour,
      never the status colour, so long text stays easy to read. */
-  .alert__title,
-  .toast__title {
+  .alert .alert__title,
+  .toast .toast__title {
     color: var(--fb-title);
     font-size: 0.875rem;
     font-weight: 600;
   }
-  .alert__description,
-  .toast__description {
+  .alert .alert__description,
+  .toast .toast__description {
     color: var(--foreground);
     font-size: 0.875rem;
   }
-  .toast__description {
+  .toast .toast__description {
     font-size: 0.8125rem;
   }
   /* The web toast: 460 px, the screen width minus 32 px on a phone; no bar on any side. */

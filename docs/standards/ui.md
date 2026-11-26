@@ -292,6 +292,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | iPhone frames show the iOS 26 chrome: floating liquid glass tab bar, collapsing large title, system glass sheets; plain under reduced transparency; Android uses Material 3 bars, no glass | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Every product picture on the landing, captured or hand-built, answers a press (segments and tabs switch, switches flip, rows open their detail, other pressables show the example note); local state only; resets after 20 s idle; a picture that cannot answer is drawn without controls | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
 | SHOULD | Images sized for their slot, WebP, lazy below the fold | [5g.13](#5g13-performance-that-the-person-feels) |
@@ -1561,6 +1562,14 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
+  site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
+  detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;
+  resets after 20 s idle. A picture that cannot answer is drawn without controls. Captured screens get this from the
+  frame layer (`components/land/kit/live-frame-client.ts`); a hand-built picture uses the kit's pieces
+  (`components/land/kit/example-press.tsx`: `ExamplePress`, `useExampleNote`, `ExampleNote`, `useIdleReset`) and React
+  Aria or HeroUI controls, never a clickable `div`, with every state of 5e. It holds while the pointer or the focus is on
+  it and starts nothing on mount (5g.11); its labels and the note come in every copy language.
 - Motion inside a frame (auto-scrolling screen, a tap sequence) is allowed, stops on hover or focus, and
   is still under reduced motion.
 - Sizes: a phone frame shows at 260 to 360 px wide on desktop pages; a browser frame fills its column; on
@@ -2705,6 +2714,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | Every product picture on the landing answers a press, captured or hand-built; local state only, reset after 20 s idle; a picture that cannot answer is drawn without controls (5e Frames, ACA-2302) |
 | 26 Nov 2026 | One link rule (owner, 23 Nov): public links through the short-link engine, secret or personal links as untracked expiring codes, files as signed URLs, no outside shortener, `check-links` in CI (5g.16, ACA-2146) |
 | 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
 | 26 Nov 2026 | The ledge is the Primary's alone; switchers, pickers and segments take the field look and the selected look (5g.4, ACA-2350) |

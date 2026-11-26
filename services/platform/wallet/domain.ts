@@ -36,10 +36,16 @@ export const labelsFor = (locale: Locale) => LABELS[locale];
 
 /**
  * What the pass face names: the child's FIRST NAME ONLY (owner decision, 18 Nov: "pass first name only";
- * the app's words say so too). Never the family name, never a date of birth, never a photo.
+ * the app's words say so too). Never the family name, never a date of birth, never a photo. A record with
+ * no first name (blank or whitespace) falls back to the neutral "Member" label in the pass's locale, so the
+ * face never shows an empty primary field and never reaches for another name field (ACA-1877).
  */
-export function passMemberName(athlete: { firstName: string }): string {
-  return athlete.firstName.trim();
+export function passMemberName(
+  athlete: { firstName?: string | null },
+  locale: Locale = "en",
+): string {
+  const first = (athlete.firstName ?? "").trim();
+  return first || labelsFor(locale).member;
 }
 
 export interface PassFace {

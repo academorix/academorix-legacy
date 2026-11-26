@@ -52,6 +52,8 @@
     "console.guides.anchor.assistant",
     "mobile.ai.ui.step",
     "console.ai.mark",
+    "ops.health.ai.provider.anthropic",
+    "ops.health.ai.provider.bedrock",
     "mobile.sport.terms.basketball.mvp",
     "mobile.sport.terms.generic.mvp",
     "mobile.sport.terms.volleyball.mvp",

@@ -35794,6 +35794,12 @@ export namespace identity {
                 nameEn: string | null
                 nameAr: string | null
             } | null
+
+            /**
+             * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
+             * before it and the dashboard's first-visit story on its first day (ACA-2229).
+             */
+            createdAt: string | null
         }
         memberships: {
             tenant: {

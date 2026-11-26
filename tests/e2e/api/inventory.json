@@ -132829,6 +132829,10 @@
          "nameAr"
         ],
         "nullable": true
+       },
+       "createdAt": {
+        "type": "string",
+        "nullable": true
        }
       },
       "required": [
@@ -132842,7 +132846,8 @@
        "avatarUrl",
        "locale",
        "emailVerified",
-       "verifiedIdentity"
+       "verifiedIdentity",
+       "createdAt"
       ]
      },
      "memberships": {
@@ -132960,7 +132965,7 @@
     ],
     "name": "MeWire"
    },
-   "source": "services/platform/identity/me.ts:97"
+   "source": "services/platform/identity/me.ts:102"
   },
   {
    "service": "identity",

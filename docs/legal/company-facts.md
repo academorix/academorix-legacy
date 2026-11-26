@@ -34,8 +34,12 @@ seed's `--check`) fails on any other form of the name.
 When the new licence is issued: set `licenceNumber`, `authority` and `address` in `COMPANY_FACTS`, add the
 Arabic legal name here, and the surfaces that print the registration line show it.
 
-Legal text v1.0 (`docs/legal/v1.0`) still names the former company until legal v1.0.1 (ACA-2138); that
-text and the modules generated from it are the only allowlisted exception of the guard.
+Legal text v1.0 (`docs/legal/v1.0`: Terms, Privacy and the DPA, English and Arabic) names
+"Figentra Technologies LLC" and no licence detail since 25 Nov 2026 (ACA-2113; `CHANGES.md` section 11,
+checked for ACA-2230). The pilot agreement (`docs/legal/pilot-agreement.md`, v1.7) does the same in its
+header, parties clause and signature block. What still waits for legal v1.0.1 (ACA-2138) is the governing
+law and courts, a legal choice for counsel: that text, the pilot agreement and the modules generated from
+the legal text are the guard's emirate-only exception, never an exception for a form of the name.
 
 Not recorded here on purpose: bank account (IBAN) — add it from the company bank letter when invoices need it;
 company phone — add when a business line exists. Licence and registration documents stay in the company's

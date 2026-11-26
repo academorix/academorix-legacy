@@ -366,9 +366,9 @@ export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT];
 
 /**
  * What a document's card on the /legal hub says (and `/llms.txt`, which reads the cards). The v1.0
- * summaries name the former company until legal v1.0.1 (ACA-2113, ACA-2138), so the hub never
- * reuses them: its cards describe the document and name no company. A draft's own summary names
- * none and is its card.
+ * summaries name the operating company (Figentra Technologies LLC since ACA-2113, 25 Nov 2026); the
+ * hub's cards describe the document and name no company, so a later change of entity never reaches
+ * them. A draft's own summary names none and is its card.
  */
 const CARD_SUMMARY: Partial<Record<string, string>> = {
   terms: "The agreement between Academorix and the academies that use it.",

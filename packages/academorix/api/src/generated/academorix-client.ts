@@ -164,7 +164,7 @@ export interface ContractMethod {
 export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteContentApi", "WorkflowsApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
-export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const satisfies readonly ContractMethodName[];
+export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
 
 /**
  * Every contract method, by name. Checked against the interface both ways: a method missing
@@ -545,6 +545,7 @@ export const CONTRACT_METHODS = {
   deskVerifyPickup: { part: "FrontDeskApi", service: "frontdesk", endpoint: "POST /front-desk/pickup", encore: ["frontdesk.deskVerifyPickup"], idempotent: true, resource: null, sensitive: false },
   developmentOverview: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/overview", encore: ["development.developmentOverview"], idempotent: false, resource: null, sensitive: false },
   developmentStats: { part: "AnalyticsApi", service: "development", endpoint: "GET /development/goals-overview", encore: ["development.teamGoals"], idempotent: false, resource: "goals", sensitive: false },
+  devSeedSignIn: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
   discardEmergencyBroadcast: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/emergency-broadcasts/:id/discard", encore: ["safety.discardEmergencyBroadcast"], idempotent: true, resource: null, sensitive: false },
   discardFormDraft: { part: "FormsApi", service: "forms", endpoint: "DELETE /forms/:key/draft", encore: ["forms.discardDraft"], idempotent: true, resource: "forms", sensitive: false },
   discardMatchReport: { part: "MatchApi", service: "assistant", endpoint: "POST /assistant/match-reports/:id/discard", encore: ["assistant.discardMatchReport"], idempotent: true, resource: null, sensitive: false },

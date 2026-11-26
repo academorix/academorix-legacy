@@ -106,7 +106,8 @@ message, `unavailable` when the provider fails.
 
 - Two providers (owner decision 2026-11-12, `docs/AI.md` §11): the Claude API (`AnthropicApiKey`,
   `@ai-sdk/anthropic`, no AI Gateway) and Amazon Bedrock with Z.ai GLM-5 only in eu-north-1 only
-  (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock`, the Converse API). Values live in
+  (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock/mantle`: the OpenAI-compatible Chat
+  Completions API on the `bedrock-mantle.eu-north-1.api.aws` endpoint). Values live in
   Infisical (`/services/backend`) and reach Encore through the owner's sync script; an empty value
   means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
 - Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
@@ -116,9 +117,17 @@ message, `unavailable` when the provider fails.
   refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
   caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
 - Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
-  path the real Bedrock SDK over `lib/ai/bedrock-converse-fake.ts` (`fakeAi().scriptBedrock`).
-- A provider failure is logged with its HTTP status and error message (never the prompt) and the
-  caller gets `unavailable`.
+  path the real Bedrock Mantle SDK over `lib/ai/bedrock-mantle-fake.ts` (`fakeAi().scriptBedrock`).
+  `request-shape.test.ts` pins the exact request each provider receives.
+- Bedrock transport (26 Nov 2026): Mantle, not the Converse API on `bedrock-runtime`. On our AWS
+  account Converse answers GLM-5 with 400 "Operation not allowed" (its on-demand Converse quota for
+  GLM-5 is 0 and not adjustable), while Mantle serves the same model in the same Region. Same
+  model, same Region (eu-north-1), same key: a sub-processor endpoint note, not a residency change.
+  Mantle authorises inference with the IAM action `bedrock-mantle:CreateInference`; the identity
+  behind `BedrockApiKey` needs it.
+- A provider failure is logged with its HTTP status, error type, kind and our fixed `reason` code
+  (`providerFailureReason`; never the provider's text, never the prompt) and the caller gets
+  `unavailable`, or `ai_model_unavailable` for a lasting account state.
 - Owners / admins manage the switch, provider and monthly limit in the console at Settings → AI.
 - Tests run a deterministic fake engine (test environment only) and need no secret.
 

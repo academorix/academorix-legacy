@@ -14,8 +14,11 @@ import { classifyProviderFailure, providerFailureReason } from "./provider-statu
  *   Claude API  POST /v1/messages: model, max_tokens, system text blocks, one user message;
  *               `inference_geo` (Claude 4.6+), `fallbacks: "default"` with the
  *               `server-side-fallback-2026-07-01` beta (the only date that accepts "default").
- *   Bedrock     POST /model/zai.glm-5/converse in eu-north-1: system, messages,
- *               inferenceConfig.maxTokens; bearer auth; no Anthropic-only field.
+ *   Bedrock     POST https://bedrock-mantle.eu-north-1.api.aws/v1/chat/completions (the Mantle
+ *               endpoint's OpenAI-compatible Chat Completions API): model zai.glm-5, max_tokens,
+ *               a system and a user message; `Authorization: Bearer <Bedrock API key>`; no
+ *               Anthropic-only field. The same body the operator's hand check answered "OK" to
+ *               from our AWS account, where Converse answers "Operation not allowed".
  */
 
 const KEY = "sentinel-ai-request-shape-5e1f-never-printed";
@@ -53,11 +56,29 @@ const anthropicOk = () =>
 
 const bedrockOk = () =>
   Response.json({
-    output: { message: { role: "assistant", content: [{ text: "ok" }] } },
-    stopReason: "end_turn",
-    usage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
-    metrics: { latencyMs: 1 },
+    id: "chatcmpl-test",
+    object: "chat.completion",
+    created: 0,
+    model: "zai.glm-5",
+    choices: [{ index: 0, message: { role: "assistant", content: "ok" }, finish_reason: "stop" }],
+    usage: { prompt_tokens: 7, completion_tokens: 1, total_tokens: 8 },
   });
+
+const chunk = (choices: unknown[], usage?: unknown) =>
+  JSON.stringify({
+    id: "c",
+    object: "chat.completion.chunk",
+    created: 0,
+    model: "zai.glm-5",
+    choices,
+    ...(usage ? { usage } : {}),
+  });
+
+const MANTLE_URL = "https://bedrock-mantle.eu-north-1.api.aws/v1/chat/completions";
+const MANTLE_MESSAGES = (system: string, prompt: string) => [
+  { role: "system", content: system },
+  { role: "user", content: prompt },
+];
 
 const SYSTEM = "You are Academorix AI.\nWrite in English.";
 const PROMPT = 'Task: Write the guardian a short weekly summary.\n\nFacts (JSON): {"children":[]}';
@@ -98,19 +119,80 @@ describe("the request a one-shot generate sends (pinned)", () => {
     expect(s.headers["anthropic-beta"]).toBeUndefined();
   });
 
-  it("Bedrock: exactly the Converse fields for GLM-5 in eu-north-1, bearer auth", async () => {
+  it("Bedrock: exactly the Mantle Chat Completions fields for GLM-5 in eu-north-1, bearer auth", async () => {
     const r = recorder(bedrockOk);
     const e = providerEngine("bedrock", KEY, "zai.glm-5", "us", r.fetchImpl);
-    expect((await e.generate(req)).text).toBe("ok");
+    const out = await e.generate(req);
+    expect(out.text).toBe("ok");
+    expect(out.usage).toEqual({ inputTokens: 7, outputTokens: 1 });
     expect(r.seen).toHaveLength(1);
     const s = r.seen[0]!;
-    expect(s.url).toBe("https://bedrock-runtime.eu-north-1.amazonaws.com/model/zai.glm-5/converse");
+    expect(s.url).toBe(MANTLE_URL);
     expect(s.body).toEqual({
-      system: [{ text: SYSTEM }],
-      messages: [{ role: "user", content: [{ text: PROMPT }] }],
-      inferenceConfig: { maxTokens: 600 },
+      model: "zai.glm-5",
+      max_tokens: 600,
+      messages: MANTLE_MESSAGES(SYSTEM, PROMPT),
     });
     expect(s.headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(s.headers["content-type"]).toBe("application/json");
+    // Bearer only: no SigV4 headers, no Anthropic header.
+    expect(Object.keys(s.headers).filter((h) => /^x-amz-|^anthropic-|^x-api-key$/.test(h))).toEqual(
+      [],
+    );
+  });
+
+  it("Bedrock streaming: the same body with stream on and usage asked for", async () => {
+    const r = recorder(
+      () =>
+        new Response(
+          [
+            chunk([{ index: 0, delta: { role: "assistant", content: "o" }, finish_reason: null }]),
+            chunk([{ index: 0, delta: { content: "k" }, finish_reason: "stop" }]),
+            chunk([], { prompt_tokens: 7, completion_tokens: 1, total_tokens: 8 }),
+            "[DONE]",
+          ]
+            .map((d) => `data: ${d}\n\n`)
+            .join(""),
+          { status: 200, headers: { "content-type": "text/event-stream" } },
+        ),
+    );
+    const out = providerEngine("bedrock", KEY, "zai.glm-5", "us", r.fetchImpl).stream(req);
+    let text = "";
+    for await (const d of out.deltas) text += d;
+    await out.done;
+    expect(text).toBe("ok");
+    expect(await out.usage).toEqual({ inputTokens: 7, outputTokens: 1 });
+    const s = r.seen[0]!;
+    expect(s.url).toBe(MANTLE_URL);
+    expect(s.body).toEqual({
+      model: "zai.glm-5",
+      max_tokens: 600,
+      messages: MANTLE_MESSAGES(SYSTEM, PROMPT),
+      stream: true,
+      stream_options: { include_usage: true },
+    });
+  });
+
+  it("Bedrock: a content_filter finish is the model declining, never an empty answer", async () => {
+    const r = recorder(() =>
+      Response.json({
+        id: "c",
+        object: "chat.completion",
+        created: 0,
+        model: "zai.glm-5",
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: "" },
+            finish_reason: "content_filter",
+          },
+        ],
+        usage: { prompt_tokens: 7, completion_tokens: 0, total_tokens: 7 },
+      }),
+    );
+    await expect(
+      providerEngine("bedrock", KEY, "zai.glm-5", "us", r.fetchImpl).generate(req),
+    ).rejects.toThrow("the model declined this request");
   });
 });
 
@@ -162,7 +244,19 @@ describe("a provider 400 is logged with our reason code, never the provider's te
     expect(classifyProviderFailure(f)).toBe("no_credit");
   });
 
-  it("Bedrock: the exception name comes from x-amzn-errortype; the message maps to a code", async () => {
+  it("Bedrock Mantle: an OpenAI-style error body is read the same way", async () => {
+    const f = await fail(
+      "bedrock",
+      400,
+      { error: { message: "Operation not allowed", type: "invalid_request_error", code: null } },
+      { "x-amzn-errortype": "ValidationException" },
+    );
+    expect(f).toMatchObject({ status: 400, type: "invalid_request_error" });
+    expect(providerFailureReason(f)).toBe("operation_not_allowed");
+    expect(classifyProviderFailure(f)).toBe("model_unavailable");
+  });
+
+  it("Bedrock: a Bedrock-style body; the exception name comes from x-amzn-errortype", async () => {
     const f = await fail(
       "bedrock",
       400,

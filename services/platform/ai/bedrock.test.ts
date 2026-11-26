@@ -15,8 +15,8 @@ import { NOT_WITH_PROVIDER } from "./provider-features";
 
 /*
  * Amazon Bedrock (Z.ai GLM-5 in eu-north-1) as the second provider, through the real endpoints
- * and the REAL `@ai-sdk/amazon-bedrock` model over a Converse-shaped fake (fakeAi().scriptBedrock,
- * lib/ai/bedrock-converse-fake.ts): what reaches Bedrock is recorded exactly as Bedrock would read
+ * and the REAL `@ai-sdk/amazon-bedrock/mantle` model over a Mantle-shaped fake (fakeAi().scriptBedrock,
+ * lib/ai/bedrock-mantle-fake.ts): what reaches Bedrock is recorded exactly as Mantle would read
  * it. Covers the provider switch, the GLM-5 / eu-north-1 lock, tool calling and streaming through
  * ai.step, the capability matrix (web search, vision and caching are the Claude API's), the Region
  * on each ai_usage row, redaction before either provider and the kill switch on both.
@@ -198,7 +198,7 @@ afterAll(async () => {
   await globalFlag("ai.webSearch.allowedDomains", null);
 });
 
-describe("Bedrock: a one-shot call runs GLM-5 in eu-north-1 through the Converse API", () => {
+describe("Bedrock: a one-shot call runs GLM-5 in eu-north-1 through the Mantle chat API", () => {
   it("sends the redacted request with the bearer key and records the Region on the row", async () => {
     llm.scriptBedrock([{ text: "Start with rondos." }]);
     const r = await gen(B.coach, "Warm-up ideas? Reply to sara.h@example.ae or +971 50 123 4567");
@@ -219,10 +219,11 @@ describe("Bedrock: a one-shot call runs GLM-5 in eu-north-1 through the Converse
     expect(body).not.toContain("sara.h@example.ae");
     expect(body).not.toContain("123 4567");
     expect(body).toContain("[email]");
-    expect(sent[0]!.body.system?.[0]?.text).toBe("You help coaches.");
+    expect(sent[0]!.body.messages?.[0]).toEqual({ role: "system", content: "You help coaches." });
     expect(r.redactions).toBeGreaterThanOrEqual(2);
     // No Anthropic-only options reach Bedrock.
     expect(body).not.toMatch(/inferenceGeo|inference_geo|fallbacks|cache_control|cachePoint/);
+    expect(Object.keys(sent[0]!.body).sort()).toEqual(["max_tokens", "messages", "model"]);
     const row = await lastRow(B.tenantId);
     expect(row).toMatchObject({ provider: "bedrock", model: "zai.glm-5", region: "eu-north-1" });
   });
@@ -237,7 +238,7 @@ describe("Bedrock: a one-shot call runs GLM-5 in eu-north-1 through the Converse
     expect(llm.bedrockCalls()).toHaveLength(0);
   });
 
-  it("maps a GLM-5 Converse toolUse back to the product's tool call", async () => {
+  it("maps a GLM-5 Mantle tool_calls entry back to the product's tool call", async () => {
     llm.scriptBedrock([{ toolCalls: [{ name: "propose_plan", input: { minutes: 15 } }] }]);
     const r = await gen(B.coach, "Draft a plan", {
       tools: [
@@ -252,12 +253,12 @@ describe("Bedrock: a one-shot call runs GLM-5 in eu-north-1 through the Converse
       ],
     });
     expect(r.toolCalls).toEqual([{ name: "propose_plan", input: '{"minutes":15}' }]);
-    const tools = llm.bedrockCalls()[0]!.body.toolConfig?.tools ?? [];
-    expect(tools.map((t) => t.toolSpec?.name)).toEqual(["propose_plan"]);
+    const tools = llm.bedrockCalls()[0]!.body.tools ?? [];
+    expect(tools.map((t) => t.function?.name)).toEqual(["propose_plan"]);
   });
 
   it("a Bedrock refusal (content filtered) is the stable refusal, never an empty answer", async () => {
-    llm.scriptBedrock([{ text: "", stopReason: "guardrail_intervened" }]);
+    llm.scriptBedrock([{ text: "", stopReason: "content_filter" }]);
     await expect(gen(B.coach)).rejects.toMatchObject({ code: "failed_precondition" });
   });
 });
@@ -281,9 +282,9 @@ describe("Bedrock: tool calling and streaming through the same agent step (ai.st
     expect(s1.done[0]).toMatchObject({ model: "zai.glm-5" });
     const first = llm.bedrockCalls()[0]!;
     expect(first).toMatchObject({ stream: true, region: "eu-north-1", modelId: "zai.glm-5" });
-    expect(first.body.toolConfig?.tools?.[0]?.toolSpec?.name).toBe("children");
-    // The engine's output cap reaches Bedrock as the Converse maxTokens.
-    expect(first.body.inferenceConfig?.maxTokens).toBe(300);
+    expect(first.body.tools?.[0]?.function?.name).toBe("children");
+    // The engine's output cap reaches Mantle as the Chat Completions max_tokens.
+    expect(first.body.max_tokens).toBe(300);
 
     const s2 = await step(B.coach, {
       prompt: [
@@ -321,9 +322,10 @@ describe("Bedrock: tool calling and streaming through the same agent step (ai.st
     expect(s2.error).toBeNull();
     expect(s2.text).toBe("Maya trains on Tuesdays.");
     expect(s2.finish).toBe("stop");
-    // The tool result reached Bedrock as a Converse toolResult, redacted like everything else.
-    const second = JSON.stringify(llm.bedrockCalls()[1]!.body);
-    expect(second).toContain("toolResult");
+    // The tool result reached Mantle as a `tool` message, redacted like everything else.
+    const secondBody = llm.bedrockCalls()[1]!.body;
+    expect(secondBody.messages?.some((m) => m.role === "tool")).toBe(true);
+    const second = JSON.stringify(secondBody);
     expect(second).not.toContain("maya.k@example.ae");
     const rows2 = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
       em.find(AiUsageRow, { turnId }, { orderBy: { step: "asc" } }),

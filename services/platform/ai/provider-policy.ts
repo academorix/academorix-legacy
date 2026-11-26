@@ -1,7 +1,7 @@
 /*
  * Which provider a call actually runs on: decided here, in one pure function, so it is tested
  * without a database, a flag service or a provider. Owner decision 2026-11-11: Academorix AI
- * launches on the Claude API (Anthropic). Amazon Bedrock (Converse API, Z.ai GLM-5 by default) is
+ * launches on the Claude API (Anthropic). Amazon Bedrock (Mantle Chat Completions, Z.ai GLM-5) is
  * a second provider behind the operator-only flag `ai.provider.bedrock` (off): while off, Bedrock
  * is hidden and refused everywhere, whatever any other flag or academy says.
  *

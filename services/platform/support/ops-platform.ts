@@ -203,7 +203,7 @@ export const inviteOperator = api(
     guard(async () => {
       const a = await operatorWith("roster", { stepUp: true });
       // The invite is the first half of passwordless Ops sign-in (platform flag
-      // identity.operatorSignIn, OFF everywhere; ACA-777): refused while it is off.
+      // identity.operatorSignIn, ON by default, a kill switch; ACA-777, ACA-1976): refused while it is off.
       if (!(await operatorSignInOn()))
         throw coded.failedPrecondition(
           "support_operator_invite_is_off",

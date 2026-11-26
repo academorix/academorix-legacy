@@ -292,8 +292,8 @@ const FLAG_CACHE_MS = 5_000;
 let flagCache: { on: boolean; at: number } | null = null;
 
 /**
- * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, OFF
- * everywhere; ACA-777), read per call. Inviting an operator by email (an account with no password)
+ * Whether passwordless Ops sign-in is switched on (platform flag `identity.operatorSignIn`, ON
+ * everywhere with a platform kill switch; ACA-777, ACA-1976), read per call. Inviting an operator by email (an account with no password)
  * is the first half of it, so `inviteOperator` is refused while it is off. Fails closed: an
  * unreadable flag store, or the config answering its defaults, means off and is never remembered.
  * The 7-day enrolment window is NOT gated: identity's enrolment guard stays on whatever the flag

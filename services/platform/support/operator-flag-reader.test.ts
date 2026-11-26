@@ -4,7 +4,7 @@ import { config } from "~encore/clients";
 import { operatorSignInGate } from "./internal";
 
 /*
- * Support's copy of the operator sign-in flag reader (`identity.operatorSignIn`, OFF everywhere). The config endpoint
+ * Support's copy of the operator sign-in flag reader (`identity.operatorSignIn`, ON everywhere, a kill switch). The config endpoint
  * answers its catalogue default with `source: "defaults"` when its store is unreadable (it does not throw): that is
  * not a reading. The reader treats it as off and never remembers it, so a store answer that follows is taken at once.
  */

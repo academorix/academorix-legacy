@@ -84,9 +84,9 @@ import { sendAuthEmail } from "./mailer";
  *   by Better Auth against the stored public key and a fresh challenge; the session hook records
  *   "passkey"). Either way the operator goes straight to Ops, with no sign-out round trip.
  *
- *   The flag (ACA-777): all of this is unfinished and sits behind the platform flag
- *   `identity.operatorSignIn`, OFF everywhere, read per request (a Better Auth plugin is built once
- *   at boot). Only a reading from the flag store counts as on; an unreadable store reads "unknown"
+ *   The flag (ACA-777): all of this sits behind the platform flag `identity.operatorSignIn`, ON in
+ *   every environment from day 1 (owner rule 20 Nov, ACA-1976) with a platform kill switch, read per
+ *   request (a Better Auth plugin is built once at boot). Only a reading from the flag store counts as on; an unreadable store reads "unknown"
  *   and is never remembered. Off (or unknown): the three routes answer not_found and make no row and
  *   no email, Ops keeps its password sign-in and reset (no OPS_IS_PASSWORDLESS), and support refuses
  *   `inviteOperator`. The enrolment, factor-bound and account guards below only REFUSE, so they stay

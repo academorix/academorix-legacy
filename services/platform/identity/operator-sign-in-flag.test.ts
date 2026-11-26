@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, identity, support } from "~encore/clients";
 
 import { idem, testSlug } from "../../lib/testing";
@@ -19,10 +19,11 @@ import {
 } from "./operator-sign-in";
 
 /*
- * Passwordless sign-in to Ops is unfinished and ships DARK: platform flag `identity.operatorSignIn`, OFF in every
- * environment, read per request. Nothing here switches it on: these tests run on the real default, so they prove
- * what a deployed environment does today (operator-sign-in.test.ts proves the feature itself, flag replaced
- * in-process). Audit: handover/reports/operator-signin-audit-2026-11-17.md. (ACA-777)
+ * Passwordless sign-in to Ops is ON from day 1 (owner rule, 20 Nov; ACA-1976): platform flag `identity.operatorSignIn`,
+ * on in every environment, read per request, with a kill switch a Platform Operator can turn off. The first test runs
+ * on the real default and proves it is ON; the tests under "kill switch" replace the reading in this process (never
+ * the store) to prove what Ops does while the switch is OFF (operator-sign-in.test.ts proves the feature itself).
+ * Audit: handover/reports/operator-signin-audit-2026-11-17.md. (ACA-777)
  */
 
 const sha = (v: string) => createHash("sha256").update(v).digest("base64url");
@@ -56,23 +57,34 @@ async function account(label: string, name: string, password: string | null) {
   return { email, userId: u.userId, uuid: fromPublicId("user", u.userId) };
 }
 
-describe("passwordless Ops sign-in is OFF by default (platform flag identity.operatorSignIn)", () => {
+describe("passwordless Ops sign-in is ON by default (platform flag identity.operatorSignIn)", () => {
+  it("the flag is a platform-wide capability, on by default, and the store's answer is the reading", async () => {
+    resetOperatorSignInFlagCache();
+    const answer = await config.platformCapabilityFlag({ key: "identity.operatorSignIn" });
+    expect(answer).toEqual({ on: true, source: "store" });
+    expect(await readOperatorSignInFlag()).toBe(true);
+    expect(await operatorSignInEnabled()).toBe(true);
+  });
+});
+
+describe("passwordless Ops sign-in with the kill switch OFF (platform flag identity.operatorSignIn)", () => {
   let op: Awaited<ReturnType<typeof account>>;
   let member: Awaited<ReturnType<typeof account>>;
   let withPassword: Awaited<ReturnType<typeof account>>;
   const password = "Correct-horse-battery-1";
 
+  const gate = operatorSignInGate.read;
   beforeAll(async () => {
+    // The kill switch turned off: replaced in this process only, never in the store.
+    operatorSignInGate.read = async () => false;
     op = await account("flagop", "Olga Operator", null);
     member = await account("flagmem", "Mona Member", null);
     withPassword = await account("flagpw", "Paul Password", password);
     await support.ensurePreviewOperator({ userId: op.userId });
   });
 
-  it("the flag is a platform-wide capability, off by default", async () => {
-    expect((await config.platformCapabilityFlag({ key: "identity.operatorSignIn" })).on).toBe(
-      false,
-    );
+  afterAll(() => {
+    operatorSignInGate.read = gate;
   });
 
   // (a) the three routes -----------------------------------------------------------------------
@@ -91,7 +103,7 @@ describe("passwordless Ops sign-in is OFF by default (platform flag identity.ope
     expect(answers.map((r) => r.status)).toEqual([404, 404, 404]);
   });
 
-  it("a request for a roster member makes no row and sends no email while the flag is off", async () => {
+  it("a request for a roster member makes no row and sends no email while the switch is off", async () => {
     const b = browser();
     expect(
       await issueOperatorSignIn({ email: op.email, challenge: b.challenge, opsOrigin: "x" }),
@@ -147,7 +159,7 @@ describe("passwordless Ops sign-in is OFF by default (platform flag identity.ope
 
   // (c) Ops password sign-in is unchanged ----------------------------------------------------------
 
-  it("(c) password sign-in and reset on the Ops origin work while the flag is off", async () => {
+  it("(c) password sign-in and reset on the Ops origin work while the switch is off", async () => {
     expect(opsOrigin()).not.toBe("");
     const fromOps = new Headers({ origin: opsOrigin() });
     const signIn = await call("signInEmail", { email: withPassword.email, password }, fromOps);

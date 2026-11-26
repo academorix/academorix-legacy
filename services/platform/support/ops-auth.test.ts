@@ -50,9 +50,9 @@ describe("ops auth hardening (support)", () => {
   let never: AuthData;
 
   beforeAll(async () => {
-    // The invite is part of passwordless Ops sign-in (platform flag identity.operatorSignIn, OFF by
-    // default; the test below and identity's operator-sign-in-flag.test.ts prove the off state): on
-    // in this process (ACA-777).
+    // The invite is part of passwordless Ops sign-in (platform flag identity.operatorSignIn, ON by
+    // default with a kill switch, ACA-1976; the tests below and identity's operator-sign-in-flag.test.ts
+    // prove the default and the off state): on in this process whatever the store says (ACA-777).
     operatorSignInGate.read = async () => true;
     W = await supportWorld("opsa");
     stale = { ...W.operator, secondFactorAt: new Date(Date.now() - 11 * 60_000).toISOString() };
@@ -486,13 +486,15 @@ describe("ops auth hardening (support)", () => {
 
   // --- passwordless Ops: invite, reset, the invited state ------------------------------------
 
-  it("with the flag off (the default) inviting by email is refused; adding and resetting still open the window", async () => {
-    // The real default, not the in-process switch the other tests use.
+  it("the flag is on by default (ACA-1976): the real store reading lets the invite through", async () => {
+    const a = await config.platformCapabilityFlag({ key: "identity.operatorSignIn" });
+    expect(a).toEqual({ on: true, source: "store" });
+  });
+
+  it("with the kill switch off inviting by email is refused; adding and resetting still open the window", async () => {
+    // The kill switch turned off in this process only, never in the store.
     const before = operatorSignInGate.read;
-    operatorSignInGate.read = async () => {
-      const a = await config.platformCapabilityFlag({ key: "identity.operatorSignIn" });
-      return a.source === "store" && a.on;
-    };
+    operatorSignInGate.read = async () => false;
     try {
       expect(
         await outcome(

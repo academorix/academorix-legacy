@@ -302,10 +302,9 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   },
   "identity.operatorSignIn": {
     owner: "platform",
-    expires: "2027-03-31",
+    permanent: true,
     reason:
-      "off until the oversight lane has finished passwordless Ops sign-in and a check has reviewed it",
-    removal: "handover/reports/operator-signin-audit-2026-11-17.md",
+      "operator kill switch for passwordless Ops sign-in, on from day 1 (owner rule 20 Nov: all features on)",
   },
   "collaboration.liveBoards": {
     owner: "coaching",

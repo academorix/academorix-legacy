@@ -1125,6 +1125,43 @@
     font-size: 15px;
     font-weight: 700;
   }
+  .vf-table-wrap {
+    margin-block-start: 36px;
+  }
+  .vf-table {
+    --vf-ring: var(--background);
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .vf-table caption {
+    padding-block-end: 10px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: start;
+  }
+  .vf-table :is(th, td) {
+    padding: 12px 14px;
+    border-block-end: 1px solid var(--separator);
+    text-align: start;
+    vertical-align: top;
+  }
+  .vf-table thead th {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [lang="ar"] .vf-table thead th {
+    letter-spacing: 0;
+  }
+  .vf-table tbody th {
+    font-weight: 700;
+    white-space: nowrap;
+  }
 
   @media (max-width: 899px) {
     .vf-panel {
@@ -1142,6 +1179,47 @@
     .vf-tabs .tabs__tab {
       padding-inline: 10px;
       font-size: 14px;
+    }
+    /* the table as stacked cards: each row a card, each cell with its column's name */
+    .vf-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .vf-table,
+    .vf-table :is(caption, tbody, tr, th, td) {
+      display: block;
+    }
+    .vf-table tbody {
+      display: grid;
+      gap: 12px;
+    }
+    .vf-table tr {
+      --vf-ring: var(--surface-secondary);
+      padding: 14px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-secondary);
+    }
+    .vf-table :is(th, td) {
+      padding: 6px 0;
+      border: 0;
+    }
+    .vf-table tbody th {
+      white-space: normal;
+    }
+    .vf-table td::before {
+      content: attr(data-label);
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    [lang="ar"] .vf-table td::before {
+      letter-spacing: 0;
     }
   }
 }

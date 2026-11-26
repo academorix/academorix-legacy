@@ -2,7 +2,8 @@
  * `verifyPlaces` — "Where each mark shows" (design section 6): tabs over three drawn screens (the
  * academy's own site in a `BrowserFrame` with its address, the family app in a `PhoneFrame`, the
  * staff view in a bare `BrowserFrame`), each a picture with one line in words (`role="img"`) and
- * the side notes beside it carrying the words.
+ * the side notes beside it carrying the words; then the table of every mark, the same facts for
+ * reading and for screen readers (stacked as cards under 600 px).
  *
  * The screens are samples: the academy is labelled as an example, people are board sample names
  * drawn as initials (never a photo), a family is a drawn avatar and a child never carries a mark.
@@ -209,12 +210,46 @@ function Pane({ tab }: { tab: VerifyPlace }) {
 }
 
 export function VerifyPlaces({ section }: SectionProps<VerifyPlacesSection>) {
+  const { table } = section;
+  const [first, ...rest] = table.columns;
   return (
     <Section className="vf-sec" section={section}>
       <PlacesTabs
         label={section.tabsLabel}
         panes={section.tabs.map((t) => ({ key: t.frame, label: t.label, node: <Pane tab={t} /> }))}
       />
+      <div className="vf-table-wrap">
+        <table className="vf-table">
+          <caption>{table.caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{first}</th>
+              {rest.map((c) => (
+                <th key={c} scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((r) => {
+              const [name, ...cells] = r.cells;
+              return (
+                <tr key={r.kind}>
+                  <th scope="row">
+                    <MarkName kind={r.kind} name={name ?? ""} />
+                  </th>
+                  {cells.map((c, i) => (
+                    <td key={`${r.kind}-${i}`} data-label={rest[i]}>
+                      {c}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </Section>
   );
 }

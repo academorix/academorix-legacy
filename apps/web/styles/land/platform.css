@@ -2100,3 +2100,107 @@
     transform: translate(40px, 20px);
   }
 }
+
+/* ══ ACA-2306 · 05 the duo, 06 the stack, the proof strip and the module index ═════════════════════ */
+@layer components {
+  /* ── 05 · the family app beside the academy site ───────────────────────────────────────────────── */
+  .pf-duo {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 280px) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 96px);
+    align-items: center;
+  }
+  .pf-duo-phone {
+    inline-size: 100%;
+    max-inline-size: 280px;
+    margin-inline: auto;
+  }
+  .pf-duo-screen {
+    display: grid;
+    aspect-ratio: 300 / 620;
+  }
+  .pf-duo-site {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+  .pf-duo-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0;
+    padding-block: 14px 0;
+    border-block-start: 1px solid var(--separator);
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  .pf-duo-text {
+    flex: 1 1 24ch;
+    min-width: 0;
+  }
+  .pf-duo-count {
+    color: var(--muted);
+    font: 500 13px/1 var(--font-mono, var(--font-sans));
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [lang="ar"] :is(.pf-duo-lead, .pf-duo-count) {
+    font-family: var(--font-arabic);
+  }
+  /* the enquiry's dot: a track across the gap between the site and the phone (decorative) */
+  .pf-duo-run {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: min(280px, 32%);
+    inline-size: clamp(32px, 6vw, 96px);
+    block-size: 12px;
+    margin-block-start: -6px;
+    pointer-events: none;
+  }
+  .pf-duo-run > i {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 100%;
+    inline-size: 12px;
+    block-size: 12px;
+    border-radius: 50%;
+    background: var(--mark);
+    box-shadow: 0 0 0 4px color-mix(in oklch, var(--mark) 25%, transparent);
+    opacity: 0;
+  }
+
+  @media (max-width: 899px) {
+    .pf-duo {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-duo-run {
+      display: none;
+    }
+  }
+}
+
+/* one-time motion of 05: the enquiry's dot crosses once, under `[data-run]` only */
+@media (prefers-reduced-motion: no-preference) {
+  .pf-duo[data-run] .pf-duo-run > i {
+    animation: pf-enquiry 1400ms var(--ease-burst) 300ms both;
+  }
+}
+@keyframes pf-enquiry {
+  0% {
+    inset-inline-start: 100%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    inset-inline-start: 0;
+    opacity: 0;
+  }
+}

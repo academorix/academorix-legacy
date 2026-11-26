@@ -14,6 +14,7 @@ import type { SectionProps } from "../types";
 import { PlatformBento } from "./bento";
 import { PlatformCoaching } from "./coaching";
 import { PlatformDay } from "./day";
+import { PlatformDuo } from "./duo";
 import { PlatformHero } from "./hero";
 import { PlatformIntroHero } from "./intro";
 import { PlatformNumbers } from "./numbers";
@@ -33,4 +34,5 @@ export const SECTIONS: Record<string, ComponentType<SectionProps<never>>> = {
   platformBento: PlatformBento as ComponentType<SectionProps<never>>,
   platformStory: PlatformStory as ComponentType<SectionProps<never>>,
   platformCoaching: PlatformCoaching as ComponentType<SectionProps<never>>,
+  platformDuo: PlatformDuo as ComponentType<SectionProps<never>>,
 };

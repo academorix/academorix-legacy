@@ -25977,6 +25977,7 @@
   "error.code.tenancy_missing_permission_structure_edit": "У вас нет прав на изменение структуры академии.",
   "error.code.finance_missing_permission_expenses_view": "У вас нет прав на просмотр расходов.",
   "error.code.finance_missing_permission_reports_finance": "У вас нет прав на просмотр финансовых отчётов.",
+  "error.code.finance_claim_for_yourself_only": "Вы можете подать заявку только за себя.",
   "error.code.marketing_missing_permission_marketing_view": "У вас нет прав на просмотр маркетинга.",
   "error.code.marketing_missing_permission_marketing_manage": "У вас нет прав на управление маркетингом.",
   "error.code.messaging_missing_permission_messages_broadcast": "У вас нет прав на массовые рассылки.",

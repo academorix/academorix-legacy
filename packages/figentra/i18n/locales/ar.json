@@ -25977,6 +25977,7 @@
   "error.code.tenancy_missing_permission_structure_edit": "ليست لديك صلاحية تعديل هيكل الأكاديمية.",
   "error.code.finance_missing_permission_expenses_view": "ليست لديك صلاحية عرض المصروفات.",
   "error.code.finance_missing_permission_reports_finance": "ليست لديك صلاحية عرض التقارير المالية.",
+  "error.code.finance_claim_for_yourself_only": "يمكنك تقديم طلب استرداد لنفسك فقط.",
   "error.code.marketing_missing_permission_marketing_view": "ليست لديك صلاحية عرض التسويق.",
   "error.code.marketing_missing_permission_marketing_manage": "ليست لديك صلاحية إدارة التسويق.",
   "error.code.messaging_missing_permission_messages_broadcast": "ليست لديك صلاحية إرسال الرسائل الجماعية.",

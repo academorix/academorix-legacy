@@ -8,6 +8,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../../lib/testing";
 import { runExportJob } from "../../platform/files/export-testing";
+import { ExpenseRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -447,9 +448,10 @@ describe("contract views", () => {
       },
       { authData: W.owner },
     );
+    const otherUser = newPublicId("user");
     const other = await tenancy.saveStaff(
       {
-        userId: newPublicId("user"),
+        userId: otherUser,
         name: "Someone Else",
         title: "Coach",
         email: "someone.else@example.test",
@@ -465,6 +467,13 @@ describe("contract views", () => {
     // A request that names the caller's own record works, and the payee stays the caller.
     const own = await claimFor(mine.staffId);
     expect(own.payee).toMatchObject({ kind: "staff", staffId: mine.staffId });
+    expect(await payeeUserOf(own.id)).toBe(W.frontDesk.userID!);
+    // A client-sent user id is ignored on this path: the payee user is the caller.
+    const spoofed = await submit(W.frontDesk, {
+      description: "Desk printer paper",
+      payee: { kind: "staff", staffId: mine.staffId, userId: newPublicId("user") },
+    });
+    expect(await payeeUserOf(spoofed.id)).toBe(W.frontDesk.userID!);
     // A person with a second staff record may file for either of their own records (not only the first match).
     const second = await tenancy.saveStaff(
       {
@@ -485,8 +494,29 @@ describe("contract views", () => {
       payee: { kind: "staff", staffId: other.staffId },
     });
     expect(byManager.payee).toMatchObject({ kind: "staff", staffId: other.staffId });
+    // The directory decides the payee user for a manager too, never a client-sent user id.
+    const byManagerSpoofed = await submit(W.finance, {
+      description: "Coach kit, claimed by finance",
+      payee: { kind: "staff", staffId: other.staffId, userId: W.finance.userID! },
+    });
+    expect(await payeeUserOf(byManagerSpoofed.id)).toBe(otherUser);
+    // An unknown staff id is refused while the directory has entries, even with a user id sent.
+    await expect(
+      submit(W.finance, {
+        description: "Coach kit, claimed by finance",
+        payee: { kind: "staff", staffId: newPublicId("staff"), userId: W.finance.userID! },
+      }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });
+
+/** The payee user stored on an expense (the self-approve and self-pay checks read it). */
+async function payeeUserOf(expenseId: string): Promise<string | null> {
+  const row = await withTenant(await getOrm(), W.owner, (em) =>
+    em.findOneOrFail(ExpenseRow, { id: expenseId as never }),
+  );
+  return (row.payeeUserId as string | null) ?? null;
+}
 
 describe("recurring expenses", () => {
   it("raises every due occurrence once, as submitted expenses carrying the template id", async () => {

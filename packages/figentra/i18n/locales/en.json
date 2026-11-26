@@ -25977,6 +25977,7 @@
   "error.code.tenancy_missing_permission_structure_edit": "You don't have permission to change the academy's structure.",
   "error.code.finance_missing_permission_expenses_view": "You don't have permission to view expenses.",
   "error.code.finance_missing_permission_reports_finance": "You don't have permission to view finance reports.",
+  "error.code.finance_claim_for_yourself_only": "You can only file a claim for yourself.",
   "error.code.marketing_missing_permission_marketing_view": "You don't have permission to view marketing.",
   "error.code.marketing_missing_permission_marketing_manage": "You don't have permission to manage marketing.",
   "error.code.messaging_missing_permission_messages_broadcast": "You don't have permission to send broadcasts.",

@@ -586,7 +586,9 @@ export const submitExpense = api(
             "You can only file a claim for yourself",
           );
       }
-      if (req.payee.kind === "staff" && !staff && req.payee.userId === undefined && d.staff.length)
+      // A staff id the directory doesn't know is refused whenever the directory has entries; a
+      // client-sent user id never stands in for it (it feeds the self-approve and self-pay checks).
+      if (req.payee.kind === "staff" && !staff && d.staff.length)
         throw coded.invalidArgument("finance_unknown_staff_member", "Unknown staff member");
       const id = await writeOp(
         a,

@@ -1507,6 +1507,14 @@ export type ResidencyHeroMap = {
   }>;
 };
 
+export type Seal = {
+  label: string;
+  award: string;
+  name: string;
+  line: string;
+  check: string;
+};
+
 export type Flow = {
   requestLabel: string;
   request: string;
@@ -1586,6 +1594,72 @@ export type Flow = {
 export type Rules = {
   title: string;
   items: Array<string>;
+};
+
+export type VerifyHeroExample = {
+  label: string;
+  name: string;
+  place: string;
+  mark: string;
+  date: string;
+  sample: string;
+};
+
+export type VerifyMarksLabels = {
+  checked: string;
+  seenBy: string;
+  renewed: string;
+  off: string;
+};
+
+export type Fit = {
+  label: string;
+  inputs: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    name: string;
+    text: string;
+    _type: "verifyFitLine";
+    _key: string;
+  }>;
+  output: Output;
+};
+
+export type VerifyChecksDemo = {
+  label: string;
+  bar: string;
+  steps: string;
+  done: string;
+  rows: Array<{
+    label: string;
+    status: string;
+    _type: "verifyChecksRow";
+    _key: string;
+  }>;
+  mark: string;
+  markNote: string;
+  sample: string;
+  replay: string;
+};
+
+export type VerifyPlacesTable = {
+  caption: string;
+  columns: Array<string>;
+  rows: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    cells: Array<string>;
+    _type: "verifyPlaceRow";
+    _key: string;
+  }>;
+};
+
+export type Lapsed = {
+  label: string;
+  name: string;
+  role: string;
+  family: string;
+  chip: string;
+  staff: string;
+  caption: string;
 };
 
 export type Follow = {
@@ -3826,7 +3900,7 @@ export type Doc = {
   signedBy: string;
   fingerprintLabel: string;
   fingerprint: string;
-  seal: Seal;
+  seal: DocSeal;
 };
 
 export type AoSignRecordForm = {
@@ -5091,6 +5165,18 @@ export type MapLift = {
   body: string;
 };
 
+export type Output = {
+  kind: "academy" | "coach" | "identity" | "guardian";
+  name: string;
+  text: string;
+};
+
+export type Release = {
+  label: string;
+  chip: string;
+  note: string;
+};
+
 export type Subject = {
   x?: number;
   y?: number;
@@ -5925,7 +6011,7 @@ export type ShotPhone = {
   height: number;
 };
 
-export type Seal = {
+export type DocSeal = {
   title: string;
   when: string;
   locked: string;
@@ -10264,6 +10350,191 @@ export type AiJourneyHero = {
   follow?: Follow;
 };
 
+export type VerifyMeaning = {
+  _type: "verifyMeaning";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    label: string;
+    title: string;
+    meaning: string;
+    checkedLabel: string;
+    checked: Array<string>;
+    by: string;
+    who: string;
+    benefit: string;
+    caption: string;
+    _type: "verifyPopover";
+    _key: string;
+  }>;
+  lapsed: Lapsed;
+};
+
+export type VerifyPlaces = {
+  _type: "verifyPlaces";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  tabsLabel: string;
+  tabs: Array<{
+    frame: "site" | "app" | "staff";
+    label: string;
+    alt: string;
+    notes: Array<{
+      kind: "academy" | "coach" | "identity" | "guardian";
+      name: string;
+      body: string;
+      _type: "verifyPlaceNote";
+      _key: string;
+    }>;
+    sample: string;
+    url?: string;
+    academy?: string;
+    chip?: string;
+    nav?: Array<string>;
+    popTitle?: string;
+    popBody?: string;
+    popLink?: string;
+    coaches?: Array<{
+      name: string;
+      role: string;
+      chip?: string;
+      _type: "verifyPlaceCoach";
+      _key: string;
+    }>;
+    place?: string;
+    sessions?: Array<{
+      title: string;
+      line: string;
+      coach: string;
+      _type: "verifyPlaceSession";
+      _key: string;
+    }>;
+    step?: string;
+    bar?: string;
+    name?: string;
+    sub?: string;
+    facts?: Array<{
+      label: string;
+      value: string;
+      _type: "verifyPlaceFact";
+      _key: string;
+    }>;
+    release?: Release;
+    _type: "verifyPlace";
+    _key: string;
+  }>;
+  table: VerifyPlacesTable;
+};
+
+export type VerifyPromises = {
+  _type: "verifyPromises";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    kind: "document" | "rights" | "off";
+    title: string;
+    body: string;
+    _type: "verifyPromise";
+    _key: string;
+  }>;
+};
+
+export type VerifyLifecycle = {
+  _type: "verifyLifecycle";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  steps: Array<{
+    kind: "waiting" | "on" | "off";
+    title: string;
+    body: string;
+    chip: string;
+    _type: "verifyLifeStep";
+    _key: string;
+  }>;
+  loop?: string;
+};
+
+export type VerifyChecks = {
+  _type: "verifyChecks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    kind: "business" | "owner" | "licence" | "safeguarding" | "staff";
+    title: string;
+    body: string;
+    neverShown?: string;
+    _type: "verifyCheck";
+    _key: string;
+  }>;
+  demo: VerifyChecksDemo;
+};
+
+export type VerifyMarks = {
+  _type: "verifyMarks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  labels: VerifyMarksLabels;
+  items: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    name: string;
+    for: string;
+    job: string;
+    checked: Array<string>;
+    seenBy: string;
+    renewed: string;
+    off: string;
+    _type: "verifyMarkCard";
+    _key: string;
+  }>;
+  fit?: Fit;
+};
+
+export type VerifyHero = {
+  _type: "verifyHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  primary?: CtaLink;
+  secondary?: CtaLink;
+  marksLabel: string;
+  marks: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    name: string;
+    _type: "verifyHeroMark";
+    _key: string;
+  }>;
+  example: VerifyHeroExample;
+};
+
 export type RegionCells = {
   _type: "regionCells";
   eyebrow?: string;
@@ -10541,6 +10812,7 @@ export type TrustClosing = {
   primary: CtaLink;
   secondary?: CtaLink;
   fine?: string;
+  seal?: Seal;
 };
 
 export type TrustQa = {
@@ -10558,6 +10830,7 @@ export type TrustQa = {
     _key: string;
   }>;
   layout?: "row" | "split";
+  variant?: "accordion";
 };
 
 export type TrustChecks = {
@@ -18325,6 +18598,27 @@ export type Legal = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -19234,6 +19528,27 @@ export type Resource = {
     | ({
         _key: string;
       } & RegionCells)
+    | ({
+        _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
     | ({
         _key: string;
       } & AiJourneyHero)
@@ -20180,6 +20495,27 @@ export type Solution = {
     | ({
         _key: string;
       } & RegionCells)
+    | ({
+        _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
     | ({
         _key: string;
       } & AiJourneyHero)
@@ -21131,6 +21467,27 @@ export type Sport = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -22041,6 +22398,27 @@ export type Page = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -22624,8 +23002,15 @@ export type AllSanitySchemaTypes =
   | SecurityHeroLift
   | MapCard
   | ResidencyHeroMap
+  | Seal
   | Flow
   | Rules
+  | VerifyHeroExample
+  | VerifyMarksLabels
+  | Fit
+  | VerifyChecksDemo
+  | VerifyPlacesTable
+  | Lapsed
   | Follow
   | StatusWords
   | Check
@@ -22889,6 +23274,8 @@ export type AllSanitySchemaTypes =
   | Errors
   | Hub
   | MapLift
+  | Output
+  | Release
   | Subject
   | WlPlaceRowCard
   | WlPlaceRowLift
@@ -22949,7 +23336,7 @@ export type AllSanitySchemaTypes =
   | AoVideoStepCard
   | AoVideoColumnShot
   | ShotPhone
-  | Seal
+  | DocSeal
   | Invoice
   | InvoiceTotal
   | Signin
@@ -23094,6 +23481,13 @@ export type AllSanitySchemaTypes =
   | AiOutputs
   | AiJourney
   | AiJourneyHero
+  | VerifyMeaning
+  | VerifyPlaces
+  | VerifyPromises
+  | VerifyLifecycle
+  | VerifyChecks
+  | VerifyMarks
+  | VerifyHero
   | RegionCells
   | TrustProviders
   | TrustRoadmap
@@ -24210,6 +24604,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & TrustWalls)
           | ({
               _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
+          | ({
+              _key: string;
             } & WlApps)
           | ({
               _key: string;
@@ -25117,6 +25532,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -26027,6 +26463,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -26972,6 +27429,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -27920,6 +28398,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -28843,6 +29342,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & TrustWalls)
           | ({
               _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
+          | ({
+              _key: string;
             } & WlApps)
           | ({
               _key: string;
@@ -29750,6 +30270,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -30660,6 +31201,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -31605,6 +32167,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -32553,6 +33136,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)

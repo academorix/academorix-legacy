@@ -39,6 +39,8 @@
 @import "./land/sports.css";
 @import "./land/safety.css";
 @import "./land/trust.css";
+/* How academies are verified: the verification mark and the page (components/land/sections/verification). */
+@import "./land/verification.css";
 @import "./land/ai.css";
 @import "./land/white-label.css";
 @import "./land/company.css";

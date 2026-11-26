@@ -1509,7 +1509,10 @@ parts, footers, marketing pages, widgets or boards.
   `useFocusRing`), which sets `data-hovered`, `data-pressed`, `data-focus-visible`, `data-selected`,
   `data-disabled`; styles key off those attributes. Mobile: HeroUI Native or the app's `Pressable` wrapper
   with its pressed style and haptic. A clickable `div`, `span` or `li`, or an `onClick` on a non-control,
-  is a BLOCK.
+  is a BLOCK. On the phone `apps/mobile/scripts/check-pressed-state.mjs` (in `lint`) fails on a new bare
+  `Pressable` with no pressed state: use `PressableScale`, an `active:` class or a style function, or say
+  why with a `// pressed-ok: <why>` comment; older sites sit in `pressed-state-baseline.json`, which may
+  only shrink.
 - **The states and what they look like** (tokens only, both themes, inside an academy's look):
 
 | State | When | Looks like |
@@ -2408,7 +2411,13 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 - **Toasts.** **MUST** Through `notify` only (success, info, warning, danger, `apiError`); success and info stay
   4 s, warning 6 s, danger until dismissed (D11); one sentence and at most one action; for the result of what the
   person just did, never for something to read later (5e notice table). Read by screen readers through a polite
-  live region without moving focus.
+  live region without moving focus. On the phone the same times hold through `useToast` (`apps/mobile/lib/toast.ts`):
+  it fills in each toast's duration from its variant and action (`lib/toast-rules.ts`: danger `'persistent'`, a
+  toast with an action 8 s) unless the caller passes its own, and announces it to the screen reader.
+  The times are settings, not constants: the numbers above are the defaults; Ops sets the platform defaults
+  (`ui.feedback.toastMs.success` / `.info` / `.warning` / `.withAction`, bounded 2–10 s, 2–10 s, 3–15 s and 4–20 s)
+  and a member may turn on "Keep messages on screen longer" (`accessibility.keepMessagesLonger`, Appearance), which
+  doubles every time and never shortens one. A missing or out-of-bounds value is its default (`feedbackSettingsFrom`).
 - **Notices.** Places and levels: 5e "Where a notice may appear"; component: `Notice` (section 3).
 - **Progress.** **MUST** Progress and meters are the slanted speed bar (`ProgressBar` / `Meter` styled by the
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");

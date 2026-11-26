@@ -34,6 +34,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   dashboards: { section: "appearance" },
   tables: { section: "appearance" },
   notices: { section: "appearance" },
+  // "Keep messages on screen longer" (accessibility.keepMessagesLonger): a switch row, ui.md 5g.8
+  accessibility: { section: "appearance" },
   dismissed: { section: "appearance" },
   // language and region
   language: { section: "language" },

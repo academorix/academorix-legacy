@@ -815,6 +815,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_payment_already_refunded",
   "commerce_payment_settled_order",
   "commerce_payout_needs_user",
+  "commerce_payout_not_found",
   "commerce_refund_destination_exceeds_paid",
   // N6-7: refund the way it was paid
   "commerce_refund_amount_must_be_positive_minor_units",

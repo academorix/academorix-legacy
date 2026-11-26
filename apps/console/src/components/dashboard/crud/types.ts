@@ -176,6 +176,12 @@ export interface RowAction<T> extends ActionExtras {
   confirm?: (row: T) => ConfirmSpec;
   /** Hide the action for rows where this returns false (e.g. a refund on an unpaid invoice). Absent = always shown. */
   isAvailable?: (row: T) => boolean;
+  /**
+   * Also offer it on the bulk bar (12.35b): the list runs it over the selected rows one at a time,
+   * skips rows `isAvailable` leaves out and shows one summary toast. Only for an action that writes
+   * directly (not one that opens a sheet for one row). `label` replaces the row wording on the bar.
+   */
+  bulk?: boolean | { label?: string };
 }
 
 /** How a bulk action was pressed: from a button (can confirm in place) or a menu item, and what to do once it ran. */

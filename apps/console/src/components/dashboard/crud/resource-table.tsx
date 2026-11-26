@@ -40,6 +40,8 @@ import { OverlaySheet, ResourceDrawer, usePublishListOrder } from "../drawer";
 import { ErrorNote } from "../ui";
 import { PageAction } from "../layout/shell-layout";
 import { BulkActionBar } from "./bulk-action-bar";
+import { liftRowActions } from "./bulk-from-rows";
+import { bulkConfirm, runBulk } from "./run-bulk";
 import { FilterBar } from "./filter-bar";
 import { ShortcutButton } from "./shortcut-button";
 import { claimUrl, readUrlState, releaseUrl, writeUrlState } from "./url-state";
@@ -619,7 +621,11 @@ export function ResourceTable<T extends object>({
         t,
         selectedRows,
       )
-    : declaredBulkActions;
+    : liftRowActions(declaredRowActions, selectedRows, declaredBulkActions, {
+        run: (sel, write, applies) => runBulk(t, sel, write, { applies }),
+        confirm: (action, count, tone) => bulkConfirm(t, action, count, tone),
+        noneApply: t("console.bulk.result.none"),
+      });
   const visible = columns.filter((c) => !hidden.has(c.id));
   const hasRowMenu = rowActions.length > 0;
 

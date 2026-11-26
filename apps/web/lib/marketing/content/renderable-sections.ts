@@ -125,6 +125,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "growWorks",
   "helpChatBand",
   "hero",
+  "homeAiSidekick",
   "homeApps",
   "homeCapabilities",
   "homeCta",

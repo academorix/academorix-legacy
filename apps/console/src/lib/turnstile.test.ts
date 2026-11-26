@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { turnstileRefusalCode, turnstileLanguage, turnstileMode } from "./turnstile";
 
-/* ACA-2170: the widget is rendered and its script loaded only when the server asks. */
+/* ACA-2430: the widget is rendered and its script loaded only when the server asks. */
 
 describe("turnstileMode", () => {
   it("is off until the server says it asks (and while that answer is loading)", () => {

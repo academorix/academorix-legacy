@@ -13,7 +13,7 @@ import {
 } from "@/lib/turnstile";
 
 /*
- * The Cloudflare Turnstile check (ACA-2170), rendered where the server asks for it: the sign-up
+ * The Cloudflare Turnstile check (ACA-2430), rendered where the server asks for it: the sign-up
  * account step and the sign-in link. Managed mode with `interaction-only`: the widget shows itself
  * only when Cloudflare needs the person to act, so most people see nothing but a short "loading"
  * line. States: loading (HeroUI Spinner), ready, failed to load (Notice + "Try again"), and a build

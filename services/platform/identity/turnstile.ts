@@ -13,7 +13,7 @@ import { CLIENT_IP_HEADER } from "./auth-rate-limit";
 import { turnstileSecret } from "./secrets";
 
 /*
- * Cloudflare Turnstile in front of open sign-up (ACA-2170, owner decision 2026-11-26).
+ * Cloudflare Turnstile in front of sign-up and the web sign-in link (ACA-2430, owner decision 2026-11-26).
  *
  * Where: `POST /signup/account` (always asked while enforcement is on: the native apps never call
  * it) and `POST /auth/sign-in/magic-link` (asked of web requests only, see below).

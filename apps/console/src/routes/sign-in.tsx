@@ -118,7 +118,7 @@ function WebSignInPage() {
   // Sign-up closed: a social sign-in for an unknown account ends in "you need an invitation".
   const availability = useSignupAvailability().data;
   const signupClosed = availability?.open === false;
-  // Cloudflare Turnstile on the sign-in link (ACA-2170): rendered only when the server asks.
+  // Cloudflare Turnstile on the sign-in link (ACA-2430): rendered only when the server asks.
   const captcha = turnstileMode(availability?.captcha);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);

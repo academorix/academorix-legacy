@@ -138,7 +138,7 @@ export interface RegisterAccountResponse {
   claim: string;
   /**
    * When this call created a password credential: an httpOnly cookie holding a random nonce, so
-   * that only a verification click from THIS browser keeps the password (ACA-2170,
+   * that only a verification click from THIS browser keeps the password (ACA-2430,
    * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
    * the header is always present, because the generated client of a non-browser caller refuses a
    * response without it. The browser stores it; the client never reads it.
@@ -219,7 +219,7 @@ async function credentialState(
 }
 
 export interface SignupAvailabilityResponse {
-  /** false: sign-up is closed (invite-only). True in every environment since ACA-2170. */
+  /** false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes). */
   open: boolean;
   /**
    * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
@@ -238,7 +238,7 @@ export const signupAvailability = api(
 );
 
 /**
- * Login-CSRF on `POST /signup/account` (ACA-2170): a page on another site could post a form to it
+ * Login-CSRF on `POST /signup/account` (ACA-2430): a page on another site could post a form to it
  * with the victim's address and the attacker's password, and the response's nonce cookie would
  * land in the VICTIM's browser, making the attacker's password the "own" one. So the request must
  * be JSON (an HTML form can send only urlencoded, multipart or text/plain; JSON from another site
@@ -307,12 +307,12 @@ export const registerAccount = api(
         );
       const callbackURL = checkCallback(req.callbackURL);
       await limitSignup(signupIp(), email);
-      // Closed (invite-only; every environment is open since ACA-2170): the same refusal for every
+      // Closed (invite-only: staging and production): the same refusal for every
       // address (known or not), so it leaks nothing. Invited people already have an account
       // (created by the invite) and sign in with a link, open or closed.
       if (!signupAllowed())
         throw coded.failedPrecondition("identity_signup_closed_message", SIGNUP_CLOSED_MESSAGE);
-      // Cloudflare Turnstile (ACA-2170): asked of every caller while enforcement is on (the native
+      // Cloudflare Turnstile (ACA-2430): asked of every caller while enforcement is on (the native
       // apps never call this endpoint), before anything is looked up or created.
       const policy = await turnstilePolicy();
       await checkTurnstile({
@@ -347,7 +347,7 @@ export const registerAccount = api(
       if (existing) {
         // An address that is still unverified and signs up AGAIN, asking for a link or for a
         // password other than the one on file, shows that two different people want it. Whoever
-        // made the first credential is unknown (ACA-2170: possibly an attacker, with this very
+        // made the first credential is unknown (ACA-2430: possibly an attacker, with this very
         // address as the target), so it is dropped before the link goes out: the account is
         // verified with no password, and the owner sets one with "forgot password" or signs in
         // by link. The same password again (a double submit) keeps it. Verified accounts are

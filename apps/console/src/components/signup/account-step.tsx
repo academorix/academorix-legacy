@@ -47,7 +47,7 @@ export function AccountStep({
   const register = useRegisterAccount();
   const session = useConsoleSession();
   const track = useTrack();
-  // Cloudflare Turnstile (ACA-2170): rendered only when the server asks for it.
+  // Cloudflare Turnstile (ACA-2430): rendered only when the server asks for it.
   const captcha = turnstileMode(useSignupAvailability().data?.captcha);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);

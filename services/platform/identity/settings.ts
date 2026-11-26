@@ -897,7 +897,7 @@ export default defineSettings("identity", {
     ui: { customPage: "dashboards" },
     surfaces: ["console"],
   },
-  // ACA-2170 (owner decision 2026-11-26): Cloudflare Turnstile in front of open sign-up. Platform
+  // ACA-2430 (owner decision 2026-11-26): Cloudflare Turnstile in front of sign-up and the web sign-in link. Platform
   // scope: every environment has its own Settings database, so dev, staging and production are
   // switched on one by one. Off until the owner has placed `TurnstileSecretKey` and the console's
   // `VITE_TURNSTILE_SITE_KEY`; identity/turnstile.ts reads it (60 s in-process).

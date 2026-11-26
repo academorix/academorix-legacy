@@ -36087,7 +36087,7 @@ export namespace identity {
 
         /**
          * When this call created a password credential: an httpOnly cookie holding a random nonce, so
-         * that only a verification click from THIS browser keeps the password (ACA-2170,
+         * that only a verification click from THIS browser keeps the password (ACA-2430,
          * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
          * the header is always present, because the generated client of a non-browser caller refuses a
          * response without it. The browser stores it; the client never reads it.
@@ -36214,7 +36214,7 @@ export namespace identity {
 
     export interface SignupAvailabilityResponse {
         /**
-         * false: sign-up is invite-only (staging, production).
+         * false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes).
          */
         open: boolean
 

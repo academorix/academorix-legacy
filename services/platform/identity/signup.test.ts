@@ -53,7 +53,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       email: address,
       method: "password",
       claim: expect.stringMatching(CLAIM),
-      // The nonce cookie only the signing-up browser holds (ACA-2170): httpOnly, never readable.
+      // The nonce cookie only the signing-up browser holds (ACA-2430): httpOnly, never readable.
       setCookie: expect.stringMatching(/^academorix-signup-nonce-[a-z0-9-]+=[\w-]{43}; .*HttpOnly/),
     });
     expect(await verified(address)).toBe(false);

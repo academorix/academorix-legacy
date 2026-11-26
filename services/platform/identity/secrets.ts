@@ -38,7 +38,7 @@ const twilioVerifyServiceSid = secret("TwilioVerifyServiceSid");
  */
 const demoAccountPasswordSecret = secret("DemoAccountPassword");
 /**
- * Cloudflare Turnstile secret key (the widget's server half, ACA-2170). Set per environment by a
+ * Cloudflare Turnstile secret key (the widget's server half, ACA-2430). Set per environment by a
  * human before `security.turnstile.enforce` is switched on there; with enforcement on and no value
  * the web sign-up is refused (fail closed). Never in a file, log or response.
  */

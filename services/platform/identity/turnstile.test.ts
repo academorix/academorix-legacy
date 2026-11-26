@@ -20,7 +20,7 @@ import {
 } from "./turnstile";
 
 /*
- * Cloudflare Turnstile in front of open sign-up (ACA-2170). The verifier is mocked: nothing here
+ * Cloudflare Turnstile in front of sign-up and the web sign-in link (ACA-2430). The verifier is mocked: nothing here
  * reaches Cloudflare, and no secret is read (`encore test` ignores every secret; the test passes a
  * throwaway value, never a real key).
  */

@@ -8,7 +8,7 @@ import { TURNSTILE_DEFAULTS, takeNewAccountSlot, turnstileForTest } from "./turn
 import { signupNonceCookieName } from "./unproven-access";
 
 /*
- * Sign-up answers the same for every address (ACA-2170): the body shape, the status and the
+ * Sign-up answers the same for every address (ACA-2430): the body shape, the status and the
  * `Set-Cookie` (one name, one set of attributes, a 43-character value), whether the address is
  * new, already verified, unverified with another password, or unverified with the same one; and a
  * ceiling refusal never depends on the address. Also: the login-CSRF guard on the endpoint.

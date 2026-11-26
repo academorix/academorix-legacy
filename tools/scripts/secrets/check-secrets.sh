@@ -46,7 +46,7 @@ check_format() {
     TwilioApiKeySid) [[ "$v" =~ ^SK[0-9a-f]{32}$ ]] || echo "must be SK + 32 hex" ;;
     TwilioVerifyServiceSid) [[ "$v" =~ ^VA[0-9a-f]{32}$ ]] || echo "must be VA + 32 hex" ;;
     TwilioApiKeySecret) (( len >= 32 )) || echo "too short ($len chars)" ;;
-    # Cloudflare Turnstile secret key (the widget's server half, ACA-2170): "0x" then a long token.
+    # Cloudflare Turnstile secret key (the widget's server half, ACA-2430): "0x" then a long token.
     TurnstileSecretKey) [[ "$v" =~ ^0x[A-Za-z0-9_-]{20,}$ ]] || echo "Turnstile secret keys start 0x and are 20+ characters (Cloudflare dashboard, Turnstile, the widget)" ;;
     SanityOpsToken) { [[ "$v" =~ [[:space:]] ]] || (( len < 20 )); } && echo "a Sanity token is one string of 20+ characters, no spaces (Editor role, project 8h1qe8ww)" ;;
     ResendApiKey) [[ "$v" =~ ^re_ ]] || echo "must start re_" ;;

@@ -225,7 +225,7 @@ function useAutoContinue(
 
 /**
  * What the cross-device check found (nothing while still waiting). A password is kept only when
- * the link is opened in the browser that signed up (ACA-2170), so "needs_password" offers the same
+ * the link is opened in the browser that signed up (ACA-2430), so "needs_password" offers the same
  * way on as a magic-link sign-up: a sign-in link by email (or a password reset from sign-in).
  */
 function AutoContinueNotice({ state, email }: { state: AutoState; email: string }) {
@@ -234,7 +234,7 @@ function AutoContinueNotice({ state, email }: { state: AutoState; email: string 
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [failedText, setFailedText] = useState<string | null>(null);
-  // Cloudflare Turnstile on the sign-in link (ACA-2170): rendered only when the server asks.
+  // Cloudflare Turnstile on the sign-in link (ACA-2430): rendered only when the server asks.
   const captcha = turnstileMode(useSignupAvailability().data?.captcha);
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileReset, setTurnstileReset] = useState(0);

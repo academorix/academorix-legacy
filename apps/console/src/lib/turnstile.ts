@@ -1,5 +1,5 @@
 /*
- * Cloudflare Turnstile in the console (ACA-2170). The server decides whether it is needed
+ * Cloudflare Turnstile in the console (ACA-2430). The server decides whether it is needed
  * (`GET /signup/availability` → `captcha`, the `security.turnstile.enforce` setting); this file
  * only loads the widget script, and only when it is. The site key is public and comes from the
  * build (`VITE_TURNSTILE_SITE_KEY`, set per environment by a human; nothing is committed).

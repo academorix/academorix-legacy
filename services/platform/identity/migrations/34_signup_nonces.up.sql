@@ -1,4 +1,4 @@
--- identity: the browser that made a password sign-up proves it with a cookie nonce (ACA-2170).
+-- identity: the browser that made a password sign-up proves it with a cookie nonce (ACA-2430).
 --
 -- Migration 33 purges the credential and sessions of an address that becomes verified by any
 -- route other than "its own verification link". "Its own" used to mean any click on a

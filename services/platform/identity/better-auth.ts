@@ -374,8 +374,8 @@ function create(
       user: {
         create: {
           before: async (user) => {
-            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only; no
-            // environment sets that since ACA-2170) no new account from any route (email sign-up,
+            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only: staging
+            // and production) no new account from any route (email sign-up,
             // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
             if (!signupAllowed())
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
@@ -460,7 +460,7 @@ function create(
     // Explicit linking from a signed-in session (Settings → Security, ADR 0011 §5) may carry a
     // different email: a UAE PASS profile often has a personal one. Sign-in never uses this.
     // `requireLocalEmailVerified` is Better Auth's default, pinned: a provider never links to (and
-    // so never verifies) an account whose address was not proven (ACA-2170, unproven-access.ts).
+    // so never verifies) an account whose address was not proven (ACA-2430, unproven-access.ts).
     account: {
       accountLinking: { allowDifferentEmails: true, requireLocalEmailVerified: true },
     },
@@ -507,7 +507,7 @@ function create(
       }),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
-      // ACA-2170: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
+      // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
       turnstilePlugin({ hostAllowed: isTrustedHostname }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
       ownVerificationPlugin(),
@@ -540,11 +540,11 @@ function create(
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
-          // Only while sign-up is closed (invite-only; every environment is open since ACA-2170):
+          // Only while sign-up is closed (invite-only: staging and production):
           // an unknown address gets no link (and no account); the caller still sees the neutral
           // "sent" answer, so nothing says whether the address has an account.
           if (!signupAllowed() && !(await accountExists(email))) return;
-          // ACA-2170: a request with no Origin is the native app (no Turnstile token): while
+          // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
           // enforcement is on, a link to an address with no VERIFIED account counts against the
           // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
           // same "sent", so nothing says whether the address is known). A verified account is

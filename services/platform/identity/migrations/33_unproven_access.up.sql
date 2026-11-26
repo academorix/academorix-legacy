@@ -1,5 +1,5 @@
 -- identity: an address that becomes verified by any path other than its own verification link
--- loses every credential and session that existed before the proof (ACA-2170).
+-- loses every credential and session that existed before the proof (ACA-2430).
 --
 -- Why: sign-up is open, so anyone can register someone else's address with a password of their
 -- own (unverified, so it cannot sign in). If the real owner later proves the address another way

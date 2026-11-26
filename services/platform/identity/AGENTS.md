@@ -39,8 +39,8 @@
   `authority_members` / `authority_invitations` are global by design; every read filters on the
   caller's own user id or on the authority of the caller's principal.
 
-- **No takeover of an address by a pre-registered credential** (ACA-2170: sign-up is open in every
-  environment). Anyone can register someone else's address with a password of their own; it can't
+- **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
+  sandbox environments today). Anyone can register someone else's address with a password of their own; it can't
   sign in (`requireEmailVerification`), but it must never come alive when the real owner proves the
   address another way. Rule: an address that becomes verified by anything other than its own
   verification link keeps no credential and no session from before the proof. Held in three places
@@ -53,7 +53,7 @@
   in `createUser`, a second sign-up for it in `registerAccount`). Any new route that verifies an address
   needs a test in `unproven-access.test.ts`; never `UPDATE "user" SET "emailVerified"` without it.
 
-- **The sign-up nonce cookie has limits, and they are intended** (ACA-2170, `unproven-access.ts`): a
+- **The sign-up nonce cookie has limits, and they are intended** (ACA-2430, `unproven-access.ts`): a
   password survives verification only when the click comes from the browser that signed up. Everything
   else purges, and the person (still signed in by the link) sets a password with a sign-in link or
   "Forgot password?". Where that bites: (1) **dev and preview**, where the console (workers.dev) calls

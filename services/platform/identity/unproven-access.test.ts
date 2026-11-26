@@ -20,7 +20,7 @@ import {
 } from "./unproven-access";
 
 /*
- * Pre-account takeover (ACA-2170). Sign-up is open in every environment, so an attacker can
+ * Pre-account takeover (ACA-2430). Sign-up is open in every environment, so an attacker can
  * register a victim's address with a password of their own. It cannot sign in (the address is
  * unverified) — but when the real owner later proves the address by ANOTHER route, that password
  * must not come alive. Each route below is attacked, and each attack must fail; a legitimate

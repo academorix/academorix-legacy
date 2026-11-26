@@ -41,8 +41,9 @@
  *                     primary is lime unless it says otherwise, the second is the outline button;
  *                     "tertiary" is the quiet one).
  *
- * Phone words on the body types: `phoneTitle`, `phoneLede` (and `phoneBody` on a split) replace the
- * words below 768 px where the phone board shortens them; a figure's `phoneHide` leaves it out there.
+ * Phone words on the body types (`phoneTitle`, `phoneLede`, `phoneBody` on a split) and a figure's
+ * `phoneHide` are kept for the studio but not drawn: a phone shows every word and figure desktop
+ * shows (ACA-2291, the owner: "some information is missing from the mobile design").
  *
  * Display fields on the body types: `look` (`standard` or
  * `bold`, see `ModuleLook`; use the look the page's board draws, the same on every body section).
@@ -170,11 +171,11 @@ export interface ModuleFigure {
    * picture is already about phone width.
    */
   phoneShot?: ProductShot;
-  /** Left out at phone width (the phone board shows fewer figures). */
+  /** Not read: every figure shows on phones too (ACA-2291). */
   phoneHide?: boolean;
 }
 
-/** Shorter words the phone board uses in place of the title and the lede (below 768 px). */
+/** Shorter words a phone board drew for the title and the lede; not drawn (ACA-2291). */
 export interface ModulePhoneWords {
   phoneTitle?: string;
   phoneLede?: string;
@@ -247,7 +248,7 @@ export interface ModuleSplitSection extends SectionBase, ModulePhoneWords {
   quote?: string;
   quoteStyle?: "pain" | "quote";
   body?: string;
-  /** The shorter body the phone board uses. */
+  /** The shorter body a phone board drew; not drawn (ACA-2291). */
   phoneBody?: string;
   points?: { icon?: IconKey; title: string; body: string }[];
   checks?: string[];

@@ -38,9 +38,8 @@
  *   (`@academorix/domain`: `ACADEMY_PLANS`, `METERS`, `ADD_ONS`, `TRIAL_DAYS`) through
  *   `formatPrice` (two decimals); never typed. "Pro and up" is `PRO_AND_UP`.
  * - Siblings: previous / next / brief words come from pages.json (`siblings`, `brief`).
- * - Phone words: where the phone board (…PhoneP1..Pn) shortens a title, lede or body, put its words
- *   in `phoneTitle` / `phoneLede` / `phoneBody`; a figure the phone board leaves out gets
- *   `phoneHide: true`.
+ * - Phone words: phones show every word and figure desktop shows (ACA-2291), so a phone board's
+ *   shorter `phoneTitle` / `phoneLede` / `phoneBody` and `phoneHide` are not drawn; add no new ones.
  * - Look: a board drawn with 52 px titles and a head in halves (`me-` / `ms-` classes: Enrolment,
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.

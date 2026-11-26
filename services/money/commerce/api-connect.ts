@@ -4,7 +4,9 @@ import {
   CONNECT_COUNTRY_UNAVAILABLE_KEY,
   isConnectCountry,
   isSignupCountry,
+  localDateIn,
   payFeeBpsFor,
+  timezoneForCountry,
 } from "@academorix/domain";
 import { fromPublicId, withGlobal } from "@academorix/db";
 import { randomBytes } from "node:crypto";
@@ -910,16 +912,57 @@ export function monthBoundsUtc(now: Date): { start: Date; end: Date } {
   return { start, end };
 }
 
+/** The instant a calendar day starts (00:00) in `timeZone` (DST-safe: the offset is read at that instant). */
+function startOfDayIn(year: number, month0: number, timeZone: string): Date {
+  const guess = Date.UTC(year, month0, 1);
+  const offsetAt = (at: number): number => {
+    const p = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(at));
+    const n = (t: string) => Number(p.find((x) => x.type === t)!.value);
+    return Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second")) - at;
+  };
+  const first = guess - offsetAt(guess);
+  return new Date(guess - offsetAt(first));
+}
+
+/**
+ * The statement month containing `now` in the ACADEMY's time zone: `[start, end)` are the instants of local
+ * midnight on the 1st and on the 1st of the next month, and `startDay` / `endDay` the local dates for the
+ * statement's labels. A payment at 01:00 on the 1st (local) belongs to the new month, not the previous one.
+ */
+export function monthBoundsIn(
+  now: Date,
+  timeZone: string,
+): { start: Date; end: Date; startDay: string; endDay: string } {
+  const [y, m] = localDateIn(now, timeZone).split("-").map(Number) as [number, number];
+  const next = m === 12 ? { y: y + 1, m0: 0 } : { y, m0: m };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    start: startOfDayIn(y, m - 1, timeZone),
+    end: startOfDayIn(next.y, next.m0, timeZone),
+    startDay: `${y}-${pad(m)}-01`,
+    endDay: `${next.y}-${pad(next.m0 + 1)}-01`,
+  };
+}
+
 /** Per-currency period statements from the ledger sums (minor units; integers only). */
 export function statementsFrom(
   rows: readonly StatementRow[],
   heldByCurrency: ReadonlyMap<string, number>,
-  bounds: { start: Date; end: Date },
+  bounds: { start: Date; end: Date; startDay?: string; endDay?: string },
 ): Map<string, PeriodStatement> {
   const out = new Map<string, PeriodStatement>();
   const blank = (currency: string): PeriodStatement => ({
-    periodStart: DAY(bounds.start),
-    periodEnd: DAY(bounds.end),
+    periodStart: bounds.startDay ?? DAY(bounds.start),
+    periodEnd: bounds.endDay ?? DAY(bounds.end),
     openingMinor: 0,
     collectedMinor: 0,
     feesMinor: 0,
@@ -995,7 +1038,8 @@ export const connectBalance = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const bounds = monthBoundsUtc(new Date());
+      // The statement month is the academy's own (its business country's time zone), not UTC.
+      const bounds = monthBoundsIn(new Date(), timezoneForCountry(await defaultCountry(a)));
       const { rows, period, held } = await read(a, async (em) => ({
         rows: await em.execute<{ currency: string; kind: string; account: string; s: string }[]>(
           `SELECT e.currency, t.kind, e.account, SUM(e.amount_minor)::text AS s

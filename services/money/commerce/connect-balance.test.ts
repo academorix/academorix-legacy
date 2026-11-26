@@ -8,6 +8,7 @@ import { idem } from "../../lib/testing";
 import { guardDecision } from "../../lib/support-access";
 import { fakeStripe } from "./fake-stripe";
 import {
+  monthBoundsIn,
   monthBoundsUtc,
   nextPayoutOf,
   statementsFrom,
@@ -403,5 +404,40 @@ describe("payoutBankReference (M5, R1-35)", () => {
     expect(payoutBankReference({ status: "supported", value: "a b" })).toBeNull();
     expect(payoutBankReference({ status: "supported", value: "x".repeat(65) })).toBeNull();
     expect(payoutBankReference(null)).toBeNull();
+  });
+});
+
+describe("the statement month is the academy's own (CN-13)", () => {
+  it("cuts the month at local midnight, not at UTC midnight", () => {
+    // Dubai is UTC+4: 01:00 on 1 December local is 21:00 UTC on 30 November.
+    const payment = new Date("2026-11-30T21:00:00Z");
+    const dec = monthBoundsIn(new Date("2026-12-01T00:30:00Z"), "Asia/Dubai");
+    expect(dec.startDay).toBe("2026-12-01");
+    expect(dec.endDay).toBe("2027-01-01");
+    expect(dec.start.toISOString()).toBe("2026-11-30T20:00:00.000Z");
+    expect(dec.end.toISOString()).toBe("2026-12-31T20:00:00.000Z");
+    // The payment at 01:00 local on the 1st is inside December...
+    expect(payment >= dec.start && payment < dec.end).toBe(true);
+    // ...and outside the UTC November it used to be counted in.
+    const utcNov = monthBoundsUtc(payment);
+    expect(utcNov.start.toISOString()).toBe("2026-11-01T00:00:00.000Z");
+    // 23:30 UTC on 30 November is already December 1st, 03:30 in Dubai.
+    expect(monthBoundsIn(new Date("2026-11-30T23:30:00Z"), "Asia/Dubai").startDay).toBe(
+      "2026-12-01",
+    );
+  });
+
+  it("handles a zone behind UTC and a daylight-saving change", () => {
+    // New York in winter is UTC-5: local midnight on 1 December is 05:00 UTC.
+    const dec = monthBoundsIn(new Date("2026-12-01T03:00:00Z"), "America/New_York");
+    expect(dec.startDay).toBe("2026-11-01");
+    expect(dec.start.toISOString()).toBe("2026-11-01T04:00:00.000Z");
+    // Local midnight on 1 November is still daylight time (UTC-4); 1 December is standard (UTC-5).
+    expect(dec.end.toISOString()).toBe("2026-12-01T05:00:00.000Z");
+  });
+
+  it("rolls the year over", () => {
+    const b = monthBoundsIn(new Date("2026-12-15T12:00:00Z"), "Asia/Dubai");
+    expect(b.endDay).toBe("2027-01-01");
   });
 });

@@ -18,7 +18,7 @@
  *   pages). The documents themselves (`../../library`) are unchanged.
  * - `/resources/<hub>` (the seven `resource` documents of `docs/resources.ts`) stay in the content
  *   model with their closing band. Those not served as a page carry `noIndex`. The changelog has
- *   its own index (seven entries): the board's top (subscribe, RSS, the latest release) over the
+ *   its own index (every release since development began): the board's top (subscribe, RSS, the latest release) over the
  *   filtered timeline.
  * - `/legal` (`page.legal`) is unchanged.
  *
@@ -718,14 +718,16 @@ const KIT: LibraryKitSection = {
     filters: "Show releases",
     rss: { label: "RSS feed", href: "/resources/changelog/rss" },
   },
+  // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "start-free-and-share", area: "Console", art: "team-pennant" },
     { slug: "mobile-app-store-builds", area: "The app", shot: CL_PICKUP },
     { slug: "console-pickers-families-responsive", area: "Console", shot: REL_FAMILY },
     { slug: "website-in-english-and-arabic", area: "Website", art: "language" },
     { slug: "modules-connected-demo-academy", area: "Schedule", shot: REL_CLASH },
-    { slug: "services-for-every-module", area: "Platform", art: "structure" },
+    { slug: "academy-data-kept-separate", area: "Accounts and roles", art: "security" },
     { slug: "product-modules", area: "Product", shot: CL_FEES },
-    { slug: "foundations", area: "Accounts and roles", shot: REL_PHOTOS },
+    { slug: "foundations", area: "Accounts and roles", art: "access-log" },
   ],
 };
 

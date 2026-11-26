@@ -1,0 +1,9 @@
+/**
+ * Changelog entries (`changelogEntry`), the What's new timeline and its RSS feed: every release
+ * since development began, newest first, one file per month (`./change.ts` has the rules).
+ * Written from the repository history at product level, in English, Arabic and Russian.
+ */
+import { RELEASES_2026_09 } from "./2026-09";
+import { newestFirst } from "./change";
+
+export const CHANGELOG = [...RELEASES_2026_09].sort((a, b) => newestFirst(a.en, b.en));

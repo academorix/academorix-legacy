@@ -1648,15 +1648,20 @@ sport and resource pages; the add-on navigation on add-on pages). Owner round 2,
 
 - **MUST** One recipe per tone, picked by the section under the stack: a section declares
   `data-tone="light"`, `"dark"` or `"media"` (a photo or video behind); without it, its `.dark` /
-  `.light` scope or the page theme decides. The controller watches a 1 px line at the stack's foot and
-  sets `<html data-stack-tone>`; the header and sub-nav take that tone's text tokens (`.dark` /
-  `.light`), so text stays AA over any section. Exactly one background per bar per tone; no bar reads
-  its own tone.
+  `.light` scope or the page theme decides. The controller watches the band the glass bars cover (the
+  header's top, or the pinned sub-nav's when the header is hidden, to 1 px below the visible bars) and
+  sets `<html data-stack-tone>`; where two tones share the band the darker wins, so the light glass never
+  sits over a Night section while it arrives or leaves. The header and sub-nav take that tone's text
+  tokens (`.dark` / `.light`), so text stays AA over any section. Exactly one background per bar per
+  tone; no bar reads its own tone; no colour transition between tones (a fade passes through grey).
 - **MUST** The recipe: `backdrop-filter: blur() saturate() brightness()` (light 20 px / 1.6 / 1.04,
-  dark 24 px / 1.3 / 0.8, media 28 px / 1.2 / 0.55), a tint of the tone's ground mixed in oklab
-  (light 72 % Paper, dark 82 % Night, media 78 % Night: the darker tones are dense enough that a white
-  shot behind still leaves Chalk text above 4.5:1), a 1 px inner highlight (inset shadow) and a
-  hairline edge from `--separator`, and a faint noise layer (3 % opacity) so the blur never bands.
+  dark 24 px / 1.5 / 0.6, media 28 px / 1.4 / 0.5), a tint of the tone's ground mixed in oklab
+  (light 72 % Paper; dark 94 % and media 95 % `--night`, by name: over a Night section the bar is
+  Night, one surface with it, with no grey cast from the Paper gutters around an inset panel or a white
+  shot behind, and Chalk text far above 4.5:1), a 1 px inner highlight (inset shadow), a hairline edge
+  (light: `--separator`; dark and media: a dark one, Chalk 6 % in Night, never a light line), and on
+  the light recipe only a faint noise layer (3 % opacity) so the blur never bands (grey grain on Night
+  lifts it). Owner, 26 Nov, ACA-2449: "still muddy between them".
 - **MUST** Solid fallbacks: no `backdrop-filter` support, `prefers-reduced-transparency: reduce` →
   the tone's ground, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
 - **MAY** A refraction (`backdrop-filter: url(#…)` with `feDisplacementMap`) is not used: it is Chromium

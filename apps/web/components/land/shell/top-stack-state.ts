@@ -69,6 +69,17 @@ export function stackLine(): number {
 }
 
 /**
+ * Where the glass bars begin (px from the top of the window): the header's top while the stack
+ * shows (the banner above it is solid ink, not glass), the top of the window while it is hidden (the
+ * pinned sub-nav has slid up there). Read from the stack's state, like `stackLine`.
+ */
+export function glassTop(): number {
+  if (document.documentElement.dataset.head === "hide") return 0;
+  const header = document.querySelector<HTMLElement>(".ld-stack .ld-header");
+  return Math.max(0, stackVar("--ld-stack-h") - (header?.offsetHeight ?? 0));
+}
+
+/**
  * The scroll position past which the header may hide: the hero (the page's first section) has gone
  * under the stack. Never less than `HEAD_TOP_FLOOR`, never more than one window (a pinned journey).
  */
@@ -80,6 +91,9 @@ export function hideAfterFor(stackH: number): number {
 }
 
 const MARKED = '[data-tone="light"], [data-tone="dark"], [data-tone="media"]';
+
+/** How dark a tone's glass is: where two tones share the band under the bars, the darker wins. */
+const DEPTH: Record<StackTone, number> = { light: 0, dark: 1, media: 2 };
 
 /**
  * The tone of a section: its own (or nearest) `data-tone`, else its `.dark` / `.light` scope (a
@@ -93,4 +107,23 @@ export function toneOf(el: Element): StackTone {
   }
   if (scope) return scope.matches(".dark, [data-theme='dark']") ? "dark" : "light";
   return "light";
+}
+
+/**
+ * The tone of the glass over everything on the band the bars cover (`under`): each innermost element
+ * there gives its tone (`toneOf`), and the darkest wins. A section arriving under the bars or leaving
+ * them turns the bars dark while any of it is under them, and light only once all of it has gone:
+ * the dark recipe is near-opaque Night, clean over Paper, while the light glass over a Night section
+ * reads as grey (owner, 26 Nov, ACA-2449: "still muddy between them"). Null with nothing on the band.
+ */
+export function toneUnder(under: Iterable<Element>): StackTone | null {
+  const all = [...under];
+  let tone: StackTone | null = null;
+  for (const el of all) {
+    // an element holding another one on the band is a ground under a panel: the panel decides
+    if (all.some((other) => other !== el && el.contains(other))) continue;
+    const t = toneOf(el);
+    if (tone === null || DEPTH[t] > DEPTH[tone]) tone = t;
+  }
+  return tone;
 }

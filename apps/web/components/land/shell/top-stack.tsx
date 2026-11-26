@@ -9,10 +9,11 @@ import {
   STACK_EVENT,
   TONE_EVENT,
   decideHead,
+  glassTop,
   hideAfterFor,
   stackLine,
   stackVar,
-  toneOf,
+  toneUnder,
   type Head,
   type HeadState,
   type StackTone,
@@ -145,7 +146,7 @@ function useHeadroom(ref: RefObject<HTMLDivElement | null>, pathname: string) {
 }
 
 /** What may lie under the stack: the page's sections and bands, marked stages, the footer, and
- * `#main` itself (the page ground between two panels). The deepest one on the line decides. */
+ * `#main` itself (the page ground between two panels). The innermost ones on the band decide. */
 const TONE_TARGETS = [
   "#main",
   "#main > *:not(.lk-pbar, .lk-pbar-sentinel)",
@@ -158,10 +159,13 @@ const TONE_TARGETS = [
 ].join(", ");
 
 /**
- * `<html data-stack-tone>`: the tone of the section on a 1 px line just under the visible bars. An
- * IntersectionObserver watches that line; it is rebuilt when the bars move (the header hides or
- * shows, the stack's height changes), the window resizes or the route changes. Between two panels
- * the page ground (`#main`) decides; with nothing on the line the tone stays. A theme change re-reads.
+ * `<html data-stack-tone>`: the tone of what lies under the glass bars, on the band from the top of
+ * the glass (the header, or the pinned sub-nav when the header is hidden) to 1 px below the visible
+ * bars; where two tones share it the darker wins (`toneUnder`), so the light glass never sits over a
+ * Night section. An IntersectionObserver watches that band; it is rebuilt when the bars move (the
+ * header hides or shows, the stack's height changes), the window resizes or the route changes.
+ * Between two panels the page ground (`#main`) decides; with nothing on the band the tone stays. A
+ * theme change re-reads.
  */
 function useToneWatch(pathname: string) {
   const rebuild = useRef<(() => void) | null>(null);
@@ -171,11 +175,8 @@ function useToneWatch(pathname: string) {
     let io: IntersectionObserver | null = null;
     let frame = 0;
     const pick = () => {
-      let deepest: Element | null = null;
-      for (const el of under) if (!deepest || deepest.contains(el)) deepest = el;
-      if (!deepest) return;
-      const tone = toneOf(deepest);
-      if (html.dataset.stackTone === tone) return;
+      const tone = toneUnder(under);
+      if (!tone || html.dataset.stackTone === tone) return;
       html.dataset.stackTone = tone;
       announce(TONE_EVENT);
     };
@@ -184,6 +185,7 @@ function useToneWatch(pathname: string) {
       io?.disconnect();
       under.clear();
       const line = Math.max(0, Math.round(stackLine()));
+      const top = Math.min(line, Math.round(glassTop()));
       const below = Math.max(0, window.innerHeight - line - 1);
       io = new IntersectionObserver(
         (entries) => {
@@ -193,7 +195,7 @@ function useToneWatch(pathname: string) {
           }
           pick();
         },
-        { rootMargin: `-${line}px 0px -${below}px 0px` },
+        { rootMargin: `-${top}px 0px -${below}px 0px` },
       );
       for (const el of document.querySelectorAll(TONE_TARGETS)) io.observe(el);
     };

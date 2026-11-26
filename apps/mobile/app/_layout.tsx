@@ -45,7 +45,7 @@ import { BiometricLock } from "@/lib/biometrics";
 import { NotificationTaps, PrivacyCover, useSettlePendingLink } from "@/lib/deep-link-runtime";
 import { MessageDeliveryAcks } from "@/lib/message-delivery";
 import { api } from "@/lib/api";
-import { withErrorReporting } from "@/lib/error-reporting";
+import { reportError, withErrorReporting } from "@/lib/error-reporting";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { MotionConfig } from "@/lib/motion";
 import { CommunitySoundSync } from "@/components/community/sound-sync";
@@ -132,6 +132,12 @@ function RootStack() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+
+  // The app still starts without its fonts (system type), so a failed load is never visible:
+  // report it (vc38 shipped Android with no brand font and nothing in the logs).
+  useEffect(() => {
+    if (fontError) reportError(fontError, { area: "fonts" });
+  }, [fontError]);
 
   useEffect(() => {
     if (ready && status === "signedIn" && hidden)

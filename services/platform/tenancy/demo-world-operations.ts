@@ -506,6 +506,10 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
   // real titles, each squad's own space), every register taken by the team's head coach with a
   // realistic present / late / absent / excused mix, so attendance rates, streaks and charts
   // have data. All submitted except the U12 Girls' latest: a draft the coach still has to finish.
+  // ACA-2157: the ~92 registers (three calls each) went one after the other and reached the
+  // block's 120 s cap on a slower runner. Each register is its own session, idempotency key and
+  // mark mix, so they now go DEMO_RPC_LIMIT wide (2 on a serving instance, 8 in the CI seed job),
+  // like the seed's other fan-outs; the data written is the same.
   let registers = 0;
   await block("past sessions", async () => {
     const world = ctx.world;
@@ -519,8 +523,7 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
       const id = r ? (resourceIds.get(r.key) ?? spaces.find((x) => x.name === r.name)?.id) : null;
       return id ? [id] : [];
     };
-    let sessions = 0;
-    for (const wt of world.teams) {
+    const withHistory = world.teams.flatMap((wt) => {
       const past = world.events.filter(
         (e) =>
           e.teamId === wt.id &&
@@ -528,7 +531,10 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
           Date.parse(e.startsAt) >= from &&
           Date.parse(e.endsAt) < until,
       );
-      if (!past.length) continue;
+      return past.length ? [{ wt, past }] : [];
+    });
+    // One writer call per team (each its own transaction); the results keep the teams' order.
+    const created = await mapLimit(withHistory, DEMO_RPC_LIMIT, async ({ wt, past }) => {
       const t = team(wt.name);
       const coach = headCoach(t);
       const { eventIds } = await scheduling.seedDemoPastSessions({
@@ -545,39 +551,45 @@ export const seedOperations: DemoAreaSeed = async (ctx) => {
           notes: e.notes,
         })),
       });
-      sessions += eventIds.length;
-      for (const [i, eventId] of eventIds.entries()) {
-        const sheet = await attendance.attendance({ eventId }, coach.as);
-        if (sheet.version > 0) continue;
-        const { roster } = await scheduling.sessionInfo({ eventId }, owner);
-        if (!roster.length) continue;
-        const draft = wt.id === "tea_u12g" && i === eventIds.length - 1;
-        await attendance.saveAttendance(
-          {
-            idempotencyKey: ctx.key("ops-register", eventId),
-            eventId,
-            version: 0,
-            submit: !draft,
-            marks: roster.map((r) => {
-              const x = mark(r.athleteId, i);
-              if (x < 0.8) return { athleteId: r.athleteId, status: "present", note: null };
-              if (x < 0.89)
-                return {
-                  athleteId: r.athleteId,
-                  status: "late",
-                  minutesLate: 5 + Math.round(x * 10),
-                  note: "Traffic",
-                };
-              if (x < 0.95) return { athleteId: r.athleteId, status: "absent", note: null };
-              return { athleteId: r.athleteId, status: "excused", note: "School trip" };
-            }),
-          },
-          // Back-dated history: past `attendance.closeAfterHours` only a manager may write a register.
-          owner,
-        );
-        registers++;
-      }
-    }
+      // `i` is the session's index within its team: it picks the mark mix, as before.
+      return eventIds.map((eventId, i) => ({
+        eventId,
+        i,
+        coach,
+        draft: wt.id === "tea_u12g" && i === eventIds.length - 1,
+      }));
+    });
+    const sessions = created.reduce((n, rows) => n + rows.length, 0);
+    await mapLimit(created.flat(), DEMO_RPC_LIMIT, async ({ eventId, i, coach, draft }) => {
+      const sheet = await attendance.attendance({ eventId }, coach.as);
+      if (sheet.version > 0) return;
+      const { roster } = await scheduling.sessionInfo({ eventId }, owner);
+      if (!roster.length) return;
+      await attendance.saveAttendance(
+        {
+          idempotencyKey: ctx.key("ops-register", eventId),
+          eventId,
+          version: 0,
+          submit: !draft,
+          marks: roster.map((r) => {
+            const x = mark(r.athleteId, i);
+            if (x < 0.8) return { athleteId: r.athleteId, status: "present", note: null };
+            if (x < 0.89)
+              return {
+                athleteId: r.athleteId,
+                status: "late",
+                minutesLate: 5 + Math.round(x * 10),
+                note: "Traffic",
+              };
+            if (x < 0.95) return { athleteId: r.athleteId, status: "absent", note: null };
+            return { athleteId: r.athleteId, status: "excused", note: "School trip" };
+          }),
+        },
+        // Back-dated history: past `attendance.closeAfterHours` only a manager may write a register.
+        owner,
+      );
+      registers++;
+    });
     return `${sessions} past sessions, ${registers} registers`;
   });
 

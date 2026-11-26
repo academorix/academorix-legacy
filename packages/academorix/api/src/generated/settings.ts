@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1ijlwgr";
+export const SETTINGS_REGISTRY_FINGERPRINT = "17n45r";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -253,6 +253,7 @@ export type SettingKey =
   | "platform.release.policy"
   | "platform.status"
   | "platform.status.message"
+  | "platform.trademarks"
   | "policies.starterTemplates"
   | "pricing.residents.discounts"
   | "pricing.residents.enabled"
@@ -566,6 +567,7 @@ export interface SettingValues {
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
   "platform.status.message": string;
+  "platform.trademarks": unknown;
   "policies.starterTemplates": boolean;
   "pricing.residents.discounts": unknown;
   "pricing.residents.enabled": boolean;
@@ -9975,6 +9977,45 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "platform.trademarks": {
+    "key": "platform.trademarks",
+    "module": "tenancy",
+    "type": "json",
+    "default": {
+      "records": []
+    },
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.platform.trademarks",
+    "description": "setting.platform.trademarks.description",
+    "keywords": [
+      "trademark",
+      "trade mark",
+      "brand",
+      "registered",
+      "certificate",
+      "symbol"
+    ],
+    "page": "platform",
+    "group": "brand",
+    "order": 1,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "policies.starterTemplates": {
     "key": "policies.starterTemplates",
     "module": "tenancy",
@@ -13225,6 +13266,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "brand",
+        "keys": [
+          "platform.trademarks"
+        ]
+      },
+      {
         "id": "domains",
         "keys": [
           "domains.connect.providers"
@@ -14047,6 +14094,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.platform.release.policy",
   "setting.platform.status",
   "setting.platform.status.message",
+  "setting.platform.trademarks",
+  "setting.platform.trademarks.description",
   "setting.policies.starterTemplates",
   "setting.policies.starterTemplates.description",
   "setting.pricing.residents.discounts",

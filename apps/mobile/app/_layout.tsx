@@ -67,6 +67,8 @@ import { ThemeRuntime } from "@/lib/theme-runtime";
 import { BODY_MAX_FONT_SCALE } from "@/components/ui/typography";
 import { APP_FONTS } from "@/lib/typography";
 import { MutationQueueProvider } from "@/lib/queue-runtime";
+import { expoNetworkSource } from "@/lib/network-source";
+import { connectOnlineManager } from "@/lib/network-wiring";
 import { sheetScreens } from "@/lib/sheet-routes";
 import { GuideHost } from "@/components/guides/guide-host";
 
@@ -668,6 +670,10 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
 export default withErrorReporting(RootLayout);
 
 function RootLayout() {
+  // FA-14: React Query's onlineManager follows the phone's real connection, so the app's offline
+  // gates (`useIsOnline`) and the mutation queue's replay-on-reconnect fire. Connected once.
+  useEffect(() => connectOnlineManager(expoNetworkSource), []);
+
   return (
     <KeyboardRoot>
       <AppI18n>

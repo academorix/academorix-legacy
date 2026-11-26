@@ -28964,6 +28964,8 @@
   "mobile.walletTicket.back.cancelledBody": "У отменённого билета нет кода.",
   "mobile.walletTicket.back.cancelledTitle": "Этот билет отменён",
   "mobile.walletTicket.back.codeLabel": "Код билета",
+  "mobile.walletTicket.back.how": "Покажите этот код команде {academy}. Одно сканирование пропускает всех по билету.",
+  "mobile.walletTicket.back.howTitle": "У входа",
   "mobile.walletTicket.back.noCode": "Код ещё не готов. Потяните вниз, чтобы обновить.",
   "mobile.walletTicket.back.qrA11y": "Код билета: {title}. {admits}",
   "mobile.walletTicket.back.typeCode": "Или назовите этот код у входа",

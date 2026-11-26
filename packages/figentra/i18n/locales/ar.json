@@ -28964,6 +28964,8 @@
   "mobile.walletTicket.back.cancelledBody": "لا تعرض التذكرة الملغاة أي رمز.",
   "mobile.walletTicket.back.cancelledTitle": "أُلغيت هذه التذكرة",
   "mobile.walletTicket.back.codeLabel": "رمز التذكرة",
+  "mobile.walletTicket.back.how": "اعرض هذا الرمز على فريق {academy}. مسح واحد يُدخل جميع من في التذكرة.",
+  "mobile.walletTicket.back.howTitle": "عند الباب",
   "mobile.walletTicket.back.noCode": "الرمز غير جاهز بعد. اسحب للأسفل للتحديث.",
   "mobile.walletTicket.back.qrA11y": "رمز التذكرة لـ {title}. {admits}",
   "mobile.walletTicket.back.typeCode": "أو أعطِ هذا الرمز عند الباب",

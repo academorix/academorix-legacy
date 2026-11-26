@@ -39852,7 +39852,7 @@ export namespace settings {
         expectedVersion?: number
 
         /**
-         * Why — required (10–500 characters) for an operator write: the platform scope, or an
+         * Why — required (`ops.reason.*` length) for an operator write: the platform scope, or an
          * operator-only key. Kept with the history and the operator trail; ignored otherwise.
          */
         reason?: string
@@ -39871,7 +39871,7 @@ export namespace settings {
         key: string
         expectedVersion?: number
         /**
-         * As for PUT: required for an operator write (10–500 characters), kept in the history.
+         * As for PUT: required for an operator write (`ops.reason.*` length), kept in the history.
          */
         reason?: string
     }
@@ -42470,7 +42470,7 @@ export namespace support {
 
         /**
          * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
-         * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+         * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
          * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
          * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
          * Identity deletes the factors and ends the target's sessions and tells them by email; the
@@ -42549,7 +42549,7 @@ export namespace support {
         /**
          * Set the platform banner (state `operational` + a message: an in-app banner for every academy
          * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
-         * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+         * `ops.reason.*` length; config keeps the history (before, after, who, why, when) and the change is
          * in the operator trail.
          */
         public async setAnnouncement(params: {
@@ -42671,7 +42671,7 @@ export namespace support {
         /**
          * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
          * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
-         * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+         * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
          * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
          * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
          * the same key is set again (a no-op, not audited). The client sends a key only, never a price.

@@ -7,6 +7,7 @@ import type { ActingFor } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
 import { coded, guard } from "../../lib/errors";
+import { OPERATOR_REASON_MAX_BOUNDS } from "../../lib/operator-authority";
 import { recordAudit } from "./audit-publish";
 import {
   AccountGrantRow,
@@ -450,13 +451,21 @@ export interface RecordOperatorActionRequest {
   after?: unknown;
 }
 
+const TRAIL_BODY_MAX = OPERATOR_REASON_MAX_BOUNDS.max + 600;
+
 export const recordOperatorAction = api(
   { expose: false, auth: true, method: "POST", path: "/internal/support/trail/record" },
   async (req: RecordOperatorActionRequest): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = caller();
       requireOperatorFlag(a);
-      if (!/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) || !req.body.trim() || req.body.length > 2000)
+      // Room for the longest operator reason the platform allows (`ops.reason.maxLength`, up to
+      // 2000) plus the caller's key / selector prefix (settings: "<key> @ <selector> — <reason>").
+      if (
+        !/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) ||
+        !req.body.trim() ||
+        req.body.length > TRAIL_BODY_MAX
+      )
         throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
       await logOperatorAction(
         a,

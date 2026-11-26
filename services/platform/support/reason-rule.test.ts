@@ -74,4 +74,19 @@ describe("support's operator reason follows ops.reason.* (ACA-1107)", () => {
     expect(await outcome(retry("x".repeat(600)))).toMatch(/^not_found/);
     expect(await outcome(retry("x".repeat(1001)))).toBe(SHORT);
   });
+
+  it("a 600-character reason goes through support to config (the announcement): config applies the rule support sent", async () => {
+    // State operational with no message: no banner, the platform's normal state.
+    const r = await support.setAnnouncement(
+      {
+        idempotencyKey: idem(),
+        state: "operational",
+        message: null,
+        until: null,
+        reason: "y".repeat(600),
+      },
+      { authData: op },
+    );
+    expect(r.state).toBe("operational");
+  });
 });

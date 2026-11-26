@@ -46,9 +46,9 @@ import {
  *   POST /internal/config/status            operational | maintenance (+ message, until)
  *   POST /internal/config/history           flag override history, or release / status history
  *
- * Who may make which change (roster capability), the fresh second factor and the 10–500
- * character reason of a flag are decided where the operator's request arrives: support's exposed
- * endpoints (support/authority.ts). Nothing here is reachable from outside the backend. The
+ * Who may make which change (roster capability), the fresh second factor and the reason of a
+ * flag (its length is the platform rule `ops.reason.*`, read by support) are decided where the
+ * operator's request arrives: support's exposed endpoints (support/authority.ts). Nothing here is reachable from outside the backend. The
  * release policy and the platform status check their reason here too, because the history row
  * they append is the only record of it.
  *

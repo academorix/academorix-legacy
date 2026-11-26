@@ -431,7 +431,7 @@ export const changeTenantPlan = api(
 /**
  * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
  * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
- * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
+ * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
  * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
  * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
  * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
@@ -769,9 +769,9 @@ type FlagWritten = { key: string; value: boolean | number | string | null };
 
 /**
  * One flag override (global, one academy, or one user). `platform_config` + a fresh second
- * factor (the callers' `operatorWith`), a reason of 10–500 characters; config validates the key,
- * the layer and the value's shape, keeps `override_history` and audits an academy override in
- * the academy's log; the operator trail keeps the operator's side with before / after.
+ * factor (the callers' `operatorWith`), a reason of the `ops.reason.*` length; config validates
+ * the key, the layer and the value's shape, keeps `override_history` and audits an academy
+ * override in the academy's log; the operator trail keeps the operator's side with before / after.
  */
 async function writeFlag(
   a: AuthData,
@@ -883,7 +883,7 @@ export const operatorAnnouncement = api(
 /**
  * Set the platform banner (state `operational` + a message: an in-app banner for every academy
  * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
- * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+ * `ops.reason.*` length; config keeps the history (before, after, who, why, when) and the change is
  * in the operator trail.
  */
 export const setAnnouncement = api(

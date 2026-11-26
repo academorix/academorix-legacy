@@ -264,7 +264,7 @@ export const removeOperatorRoster = api(
 
 /**
  * Recovery for an operator who lost their second factor (backlog D9). An operator holding `roster`
- * clears another roster member's two-step and passkeys, with a reason (10-500 characters). Never
+ * clears another roster member's two-step and passkeys, with a reason (`ops.reason.*` length). Never
  * for someone off the roster (`not_found`, so a non-operator's account cannot be probed), never
  * for oneself (`failed_precondition`: use the account's own security page or ask a colleague).
  * Identity deletes the factors and ends the target's sessions and tells them by email; the

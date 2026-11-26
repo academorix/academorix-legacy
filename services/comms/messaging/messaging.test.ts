@@ -24,6 +24,10 @@ describe("threads under the safeguarding rules", () => {
     expect(teen).toMatchObject({ kind: "athlete", minor: true });
     expect(c.contacts.some((x) => x.name === "Sara Parent")).toBe(true);
     expect(c.contacts.some((x) => x.detail.startsWith("Girl"))).toBe(false); // not the U12 families
+    const preview = await messaging.previewThread(
+      { userIds: [w.teen.userID] },
+      { authData: w.headCoach },
+    );
     const t = await messaging.startThread(
       {
         idempotencyKey: idem(),
@@ -33,6 +37,11 @@ describe("threads under the safeguarding rules", () => {
       },
       { authData: w.headCoach },
     );
+    // MB-4: the preview says about each person what the thread will say (role line, copy flag).
+    for (const m of t.members) {
+      const p = preview.members.find((x) => x.userId === m.userId);
+      expect(p).toMatchObject({ kind: m.kind, copied: m.copied, detail: m.detail });
+    }
     expect(t.involvesMinor).toBe(true);
     expect(t.members.some((m) => m.copied && m.name === "Teen Parent")).toBe(true);
     expect(t.notice).toMatch(/copied/);
@@ -67,6 +76,17 @@ describe("threads under the safeguarding rules", () => {
     );
     threadId = t.id;
     expect(t.athletes.map((x) => x.name)).toEqual(["Adam Haddad"]);
+    // MB-4c: a family viewer's role lines are "Guardian" or empty, never a child's name; staff see
+    // the full role line.
+    const asFamily = await messaging.messageThread({ threadId }, { authData: w.guardian });
+    for (const m of asFamily.members) expect(["Guardian", ""]).toContain(m.detail);
+    const asStaff = await messaging.messageThread({ threadId }, { authData: w.headCoach });
+    expect(asStaff.members.some((m) => m.detail.endsWith("'s guardian"))).toBe(true);
+    const preview = await messaging.previewThread(
+      { userIds: [w.headCoach.userID] },
+      { authData: w.guardian },
+    );
+    for (const m of preview.members) expect(["Guardian", ""]).toContain(m.detail);
   });
 
   it("staff message colleagues in a thread about no child; families still see only their staff", async () => {

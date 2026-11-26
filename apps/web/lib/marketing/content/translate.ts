@@ -16,6 +16,7 @@
  */
 
 import { PRICE_TOKEN } from "../prices/tokens";
+import { ROLLOUT_TOKEN } from "../regions/rollout";
 
 export interface Dictionary {
   /** English text → translation. Map a brand name or code to itself to mark it as final. */
@@ -201,11 +202,12 @@ export function isTechnical(key: string | undefined, value: string): boolean {
 }
 
 /**
- * Whether an untranslated string counts as missing (prose, not a code or identifier). A price token
- * is no prose: a string that is only tokens ("{{price:plan.pro.month}}") needs no translation.
+ * Whether an untranslated string counts as missing (prose, not a code or identifier). A price or
+ * rollout token is no prose: a string that is only tokens ("{{price:plan.pro.month}}",
+ * "{{opens:uae}}") needs no translation, its words come in the visitor's language when it is filled.
  */
 function isProse(text: string): boolean {
-  const words = text.replace(PRICE_TOKEN, "");
+  const words = text.replace(PRICE_TOKEN, "").replace(ROLLOUT_TOKEN, "");
   return HAS_LETTERS.test(words) && !IDENTIFIER.test(words);
 }
 

@@ -40,6 +40,12 @@
 @import "./land/safety.css";
 @import "./land/trust.css";
 @import "./land/ai.css";
+/* The Academorix AI sidekick on the home page (ACA-2386): its shell and its four role demos. */
+@import "./land/ai-sidekick-shell.css";
+@import "./land/ai-sidekick-owner.css";
+@import "./land/ai-sidekick-coach.css";
+@import "./land/ai-sidekick-family.css";
+@import "./land/ai-sidekick-vision.css";
 @import "./land/white-label.css";
 @import "./land/company.css";
 @import "./land/demo.css";

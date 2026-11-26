@@ -1,9 +1,13 @@
 import type {
+  SiteAvailability,
+  SiteCadence,
   SiteContactSection,
   SiteDocument,
   SiteEventItem,
+  SiteLiveItem,
   SiteLocale,
   SiteText,
+  SiteWeeklySlot,
 } from "@academorix/domain";
 
 /*
@@ -14,6 +18,8 @@ import type {
  *                   first contact section has a street address (with a map link, `hasMap`)
  *   other pages     BreadcrumbList from the home page to the page
  *   events section  one SportsEvent per upcoming session, camp or trial
+ *   programmes      one Course per chosen programme: ages, weekly sessions, fee (SEO-T16)
+ *   trials          one SportsEvent per chosen trial still to come, times with the zone's offset
  *
  * No WebSite / SearchAction: an academy site has no search endpoint (add it with one).
  */
@@ -243,6 +249,271 @@ export function eventsLd(o: {
               },
             }
           : {}),
+      },
+    ];
+  });
+}
+
+// --- live sections (SEO-T16): programmes as Course, trials as SportsEvent ----------------------
+//
+// Built from the public live payload (`GET /sites/data`): the academy's own words for names and
+// places, the owning services' numbers, times, prices and enums for the rest. Never a person,
+// never a count of children. A node only when complete (review F13).
+
+/** A link the academy typed, as an absolute URL: a site path, an https URL, else `otherwise`. */
+export function linkUrl(
+  href: string | null | undefined,
+  abs: (path: string) => string,
+  otherwise: string,
+): string {
+  if (href?.startsWith("/") && !href.startsWith("//")) return abs(href);
+  return https(href) ? href : otherwise;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The zone's offset from UTC in minutes at an instant; null for a zone the runtime doesn't know. */
+function offsetMinutes(ms: number, timeZone: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(ms));
+    const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const local = Date.UTC(
+      n("year"),
+      n("month") - 1,
+      n("day"),
+      n("hour"),
+      n("minute"),
+      n("second"),
+    );
+    return Math.round((local - Math.floor(ms / 1000) * 1000) / 60_000);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A venue wall-clock time (`YYYY-MM-DDTHH:mm` in `timeZone`) as an ISO 8601 date-time with the
+ * zone's offset ("2026-11-20T17:00:00+04:00") and its instant; null when either is unreadable.
+ * Search engines read a time without an offset as UTC, so the offset is always written.
+ */
+export function zonedDateTime(
+  wall: string | null | undefined,
+  timeZone: string,
+): { iso: string; at: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(wall ?? "");
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number) as [number, number, number, number, number];
+  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
+  const first = offsetMinutes(asUtc, timeZone);
+  if (first === null) return null;
+  // Once more at the corrected instant, so a time just after a DST change gets the new offset.
+  const offset = offsetMinutes(asUtc - first * 60_000, timeZone) ?? first;
+  const sign = offset < 0 ? "-" : "+";
+  const abs = Math.abs(offset);
+  return {
+    iso: `${wall}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`,
+    at: asUtc - offset * 60_000,
+  };
+}
+
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+const minutesOf = (hhmm: string): number | null => {
+  const m = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/** "PT1H30M" between two `HH:mm` times of one day; null when unreadable or not after. */
+function duration(start: string, end: string): string | null {
+  const a = minutesOf(start);
+  const b = minutesOf(end);
+  if (a === null || b === null || b <= a) return null;
+  const h = Math.floor((b - a) / 60);
+  const m = (b - a) % 60;
+  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}`;
+}
+
+/**
+ * One CourseInstance per distinct session time (start and end), the weekdays it runs on as a
+ * weekly Schedule in the academy's zone. Onsite: an academy trains in person.
+ */
+function courseInstances(slots: readonly SiteWeeklySlot[], timeZone: string) {
+  const groups = new Map<string, { start: string; end: string; days: Set<number> }>();
+  for (const s of slots) {
+    if (!Number.isInteger(s.weekday) || s.weekday < 0 || s.weekday > 6) continue;
+    const length = duration(s.start, s.end);
+    if (!length) continue;
+    const key = `${s.start}-${s.end}`;
+    const g = groups.get(key) ?? { start: s.start, end: s.end, days: new Set<number>() };
+    g.days.add(s.weekday);
+    groups.set(key, g);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((g) => ({
+      "@type": "CourseInstance",
+      courseMode: "Onsite",
+      courseSchedule: {
+        "@type": "Schedule",
+        repeatFrequency: "P1W",
+        byDay: [...g.days].sort((a, b) => a - b).map((d) => `${CONTEXT}/${DAYS[d]}`),
+        startTime: g.start,
+        endTime: g.end,
+        duration: duration(g.start, g.end),
+        scheduleTimezone: timeZone,
+      },
+    }));
+}
+
+const AVAILABILITY: Record<SiteAvailability, string> = {
+  open: "InStock",
+  few: "LimitedAvailability",
+  full: "SoldOut",
+};
+
+/** The fee's period as a billing duration; a term has no fixed length, so none. */
+const BILLING: Record<SiteCadence, string | null> = { monthly: "P1M", termly: null, annual: "P1Y" };
+
+/**
+ * A Course per programme the academy chose to show, with a description (none without: thin): the
+ * academy as provider, the ages it is for, its weekly sessions from the real schedule, and its fee
+ * as an Offer when the academy shows fees (with how full it is, only for groups the API already
+ * judged large enough to say so).
+ */
+export function programmesLd(o: {
+  items: readonly SiteLiveItem[];
+  timeZone: string;
+  provider: { name: string; origin: string; url: string };
+  /** The page listing the programmes, in the visited language. */
+  pageUrl: string;
+  /** Where "Register" goes, as the academy typed it (a site path or https), or none. */
+  register: string | null | undefined;
+  abs: (path: string) => string;
+  locale: SiteLocale;
+  fallback: SiteLocale;
+}) {
+  const url = linkUrl(o.register, o.abs, o.pageUrl);
+  return o.items.flatMap((i) => {
+    const name = text(i.label, o.locale, o.fallback);
+    const description = text(i.description ?? undefined, o.locale, o.fallback);
+    if (!name || !description) return [];
+    const min = typeof i.minAge === "number" && i.minAge >= 0 ? i.minAge : null;
+    const max = typeof i.maxAge === "number" && i.maxAge >= 0 ? i.maxAge : null;
+    const instances = courseInstances(i.slots ?? [], o.timeZone);
+    const fee =
+      i.fee && Number.isInteger(i.fee.amountMinor) && i.fee.amountMinor >= 0 && i.fee.currency
+        ? i.fee
+        : null;
+    const price = fee ? ldPrice(fee.amountMinor, fee.currency) : null;
+    const billing = fee?.cadence ? BILLING[fee.cadence] : null;
+    return [
+      {
+        "@context": CONTEXT,
+        "@type": "Course",
+        name,
+        description,
+        url: o.pageUrl,
+        provider: {
+          "@type": "SportsOrganization",
+          "@id": organizationId(o.provider.origin),
+          name: o.provider.name,
+          url: o.provider.url,
+        },
+        ...(min !== null || max !== null
+          ? {
+              audience: {
+                "@type": "PeopleAudience",
+                ...(min !== null ? { suggestedMinAge: min } : {}),
+                ...(max !== null ? { suggestedMaxAge: max } : {}),
+              },
+            }
+          : {}),
+        ...(instances.length ? { hasCourseInstance: instances } : {}),
+        ...(fee && price
+          ? {
+              offers: {
+                "@type": "Offer",
+                category: fee.amountMinor === 0 ? "Free" : "Paid",
+                url,
+                price,
+                priceCurrency: fee.currency,
+                ...(i.availability
+                  ? { availability: `${CONTEXT}/${AVAILABILITY[i.availability]}` }
+                  : {}),
+                ...(billing
+                  ? {
+                      priceSpecification: {
+                        "@type": "UnitPriceSpecification",
+                        price,
+                        priceCurrency: fee.currency,
+                        billingDuration: billing,
+                      },
+                    }
+                  : {}),
+              },
+            }
+          : {}),
+      },
+    ];
+  });
+}
+
+/**
+ * A SportsEvent per trial the academy chose to show that is still to come: its public name, the
+ * real start and end from the schedule (with the zone's offset), where in the academy's words,
+ * the academy as organizer, and the booking link while it can be booked. No price: a trial's fee
+ * isn't in the public payload, so no Offer is claimed.
+ */
+export function trialsLd(o: {
+  items: readonly SiteLiveItem[];
+  timeZone: string;
+  organizer: { name: string; origin: string; url: string };
+  /** The page listing the trials, in the visited language. */
+  pageUrl: string;
+  /** Where "Book a place" goes, as the academy typed it (a site path or https), or none. */
+  booking: string | null | undefined;
+  abs: (path: string) => string;
+  locale: SiteLocale;
+  fallback: SiteLocale;
+  now: Date;
+}) {
+  return o.items.flatMap((i) => {
+    const name = text(i.label, o.locale, o.fallback);
+    const place = text(i.place ?? undefined, o.locale, o.fallback);
+    const start = zonedDateTime(i.startsAt, o.timeZone);
+    const end = zonedDateTime(i.endsAt, o.timeZone);
+    // Incomplete, past, or ending before it starts: no node, rather than one search engines reject.
+    if (!name || !place || !start || !end || end.at <= start.at) return [];
+    if (end.at <= o.now.getTime()) return [];
+    const description = text(i.description ?? undefined, o.locale, o.fallback);
+    const url = i.bookable ? linkUrl(o.booking, o.abs, o.pageUrl) : o.pageUrl;
+    return [
+      {
+        "@context": CONTEXT,
+        "@type": "SportsEvent",
+        name,
+        ...(description ? { description } : {}),
+        startDate: start.iso,
+        endDate: end.iso,
+        eventStatus: `${CONTEXT}/EventScheduled`,
+        eventAttendanceMode: `${CONTEXT}/OfflineEventAttendanceMode`,
+        location: { "@type": "Place", name: place, address: place },
+        organizer: {
+          "@type": "SportsOrganization",
+          "@id": organizationId(o.organizer.origin),
+          name: o.organizer.name,
+          url: o.organizer.url,
+        },
+        url,
       },
     ];
   });

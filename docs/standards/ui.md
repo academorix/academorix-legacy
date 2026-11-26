@@ -1719,6 +1719,13 @@ Nothing else is translucent or blurred: no card, no drawer, no page header, no m
 in the shared shell parts. Under reduced transparency, more contrast, or no `backdrop-filter` support, all
 three are solid. Text over data must stay readable at AA.
 
+A landing demo's chips, labels and play bar over a drawn or filmed frame (a canvas, a video) are not glass
+either: a scrim dense enough to read (`--aisv-scrim`, Ink at 84 %), never `backdrop-filter`. A blur over a
+frame that redraws re-blurs on every frame, and the header's glass passing over it does the same; with the
+Vision demo playing, the dark Sidekick band dropped 57 % of frames while scrolling in Chromium at 2x
+(ACA-2449, 26 Nov). A drawn "video" also draws its still layers (ground, markings, vignette) once per size
+and plays at 30 frames a second, the rate of match footage.
+
 ### The landing's top stack and its adaptive glass
 
 The landing's "sticky top bar" (place 1 above) is a stack of up to three bars, always in this order:

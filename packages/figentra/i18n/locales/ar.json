@@ -27845,5 +27845,6 @@
   "error.code.identity_turnstile_failed": "تعذّر تأكيد الفحص. أعد تحميل الصفحة وحاول مجدداً.",
   "error.code.identity_turnstile_unavailable": "الفحص الذي يحمي التسجيل غير متاح حالياً. حاول مجدداً بعد بضع دقائق.",
   "error.code.identity_signup_must_be_json": "أرسل طلب التسجيل من صفحة التسجيل في Academorix.",
-  "error.code.identity_signup_origin_refused": "لم يأتِ طلب التسجيل هذا من صفحة تابعة لـ Academorix. افتح صفحة التسجيل وحاول مجدداً."
+  "error.code.identity_signup_origin_refused": "لم يأتِ طلب التسجيل هذا من صفحة تابعة لـ Academorix. افتح صفحة التسجيل وحاول مجدداً.",
+  "console.home.needs.action.pay": "ادفع"
 }

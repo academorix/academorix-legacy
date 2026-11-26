@@ -27845,5 +27845,6 @@
   "error.code.identity_turnstile_failed": "We couldn't confirm that check. Reload the page and try again.",
   "error.code.identity_turnstile_unavailable": "The check that protects sign-up is unavailable right now. Try again in a few minutes.",
   "error.code.identity_signup_must_be_json": "Send the sign-up from the Academorix sign-up page.",
-  "error.code.identity_signup_origin_refused": "This sign-up didn't come from an Academorix page. Open the sign-up page and try again."
+  "error.code.identity_signup_origin_refused": "This sign-up didn't come from an Academorix page. Open the sign-up page and try again.",
+  "console.home.needs.action.pay": "Pay"
 }

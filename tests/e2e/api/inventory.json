@@ -23489,7 +23489,7 @@
      "status"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1173"
+   "source": "services/money/commerce/api-billing.ts:1187"
   },
   {
    "service": "commerce",
@@ -23853,6 +23853,12 @@
      "walkIn": {
       "type": "boolean"
      },
+     "canDecide": {
+      "type": "boolean"
+     },
+     "billingPaused": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -24059,6 +24065,8 @@
      "voidReason",
      "remindedAt",
      "walkIn",
+     "canDecide",
+     "billingPaused",
      "id",
      "number",
      "membershipId",
@@ -24082,7 +24090,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1298"
+   "source": "services/money/commerce/api-billing.ts:1312"
   },
   {
    "service": "commerce",
@@ -24141,6 +24149,12 @@
      "walkIn": {
       "type": "boolean"
      },
+     "canDecide": {
+      "type": "boolean"
+     },
+     "billingPaused": {
+      "type": "boolean"
+     },
      "id": {
       "type": "string"
      },
@@ -24347,6 +24361,8 @@
      "voidReason",
      "remindedAt",
      "walkIn",
+     "canDecide",
+     "billingPaused",
      "id",
      "number",
      "membershipId",
@@ -24370,7 +24386,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:991"
+   "source": "services/money/commerce/api-billing.ts:1005"
   },
   {
    "service": "commerce",
@@ -24443,7 +24459,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1217"
+   "source": "services/money/commerce/api-billing.ts:1231"
   },
   {
    "service": "commerce",
@@ -24527,7 +24543,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1122"
+   "source": "services/money/commerce/api-billing.ts:1136"
   },
   {
    "service": "commerce",
@@ -24596,6 +24612,12 @@
          "nullable": true
         },
         "walkIn": {
+         "type": "boolean"
+        },
+        "canDecide": {
+         "type": "boolean"
+        },
+        "billingPaused": {
          "type": "boolean"
         },
         "id": {
@@ -24804,6 +24826,8 @@
         "voidReason",
         "remindedAt",
         "walkIn",
+        "canDecide",
+        "billingPaused",
         "id",
         "number",
         "membershipId",
@@ -24833,7 +24857,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:947"
+   "source": "services/money/commerce/api-billing.ts:955"
   },
   {
    "service": "commerce",
@@ -24945,6 +24969,12 @@
       "nullable": true
      },
      "walkIn": {
+      "type": "boolean"
+     },
+     "canDecide": {
+      "type": "boolean"
+     },
+     "billingPaused": {
       "type": "boolean"
      },
      "id": {
@@ -25153,6 +25183,8 @@
      "voidReason",
      "remindedAt",
      "walkIn",
+     "canDecide",
+     "billingPaused",
      "id",
      "number",
      "membershipId",
@@ -25176,7 +25208,7 @@
     ],
     "name": "AdminInvoiceRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1033"
+   "source": "services/money/commerce/api-billing.ts:1047"
   },
   {
    "service": "commerce",
@@ -26169,7 +26201,7 @@
     ],
     "name": "MembershipBoardRowWire"
    },
-   "source": "services/money/commerce/api-billing.ts:306"
+   "source": "services/money/commerce/api-billing.ts:307"
   },
   {
    "service": "commerce",
@@ -26564,7 +26596,7 @@
     ],
     "name": "MembershipsBoardWire"
    },
-   "source": "services/money/commerce/api-billing.ts:259"
+   "source": "services/money/commerce/api-billing.ts:260"
   },
   {
    "service": "commerce",
@@ -32114,7 +32146,7 @@
      "payers"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:1434"
+   "source": "services/money/commerce/api-billing.ts:1448"
   },
   {
    "service": "commerce",
@@ -39779,7 +39811,7 @@
     ],
     "name": "CardSetupWire"
    },
-   "source": "services/money/commerce/api-billing.ts:1365"
+   "source": "services/money/commerce/api-billing.ts:1379"
   },
   {
    "service": "commerce",
@@ -40885,7 +40917,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:706"
+   "source": "services/money/commerce/api-billing.ts:707"
   },
   {
    "service": "commerce",
@@ -41911,7 +41943,7 @@
     ],
     "name": "InvoiceWire"
    },
-   "source": "services/money/commerce/api-billing.ts:643"
+   "source": "services/money/commerce/api-billing.ts:644"
   },
   {
    "service": "commerce",
@@ -42176,7 +42208,7 @@
      "invoices"
     ]
    },
-   "source": "services/money/commerce/api-billing.ts:613"
+   "source": "services/money/commerce/api-billing.ts:614"
   },
   {
    "service": "commerce",
@@ -42672,7 +42704,7 @@
     ],
     "name": "FamilyBillingWire"
    },
-   "source": "services/money/commerce/api-billing.ts:571"
+   "source": "services/money/commerce/api-billing.ts:572"
   },
   {
    "service": "commerce",
@@ -42735,7 +42767,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:742"
+   "source": "services/money/commerce/api-billing.ts:743"
   },
   {
    "service": "commerce",
@@ -42906,7 +42938,7 @@
     ],
     "name": "InvoiceFileWire"
    },
-   "source": "services/money/commerce/api-billing.ts:673"
+   "source": "services/money/commerce/api-billing.ts:674"
   },
   {
    "service": "commerce",
@@ -43603,7 +43635,7 @@
     ],
     "name": "MembershipContractWire"
    },
-   "source": "services/money/commerce/api-billing.ts:472"
+   "source": "services/money/commerce/api-billing.ts:473"
   },
   {
    "service": "commerce",

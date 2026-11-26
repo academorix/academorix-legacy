@@ -42,6 +42,7 @@ import {
 } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { assertMayRaiseInvoice } from "./raise-while-paused";
+import { billingPausedFor, canDecideInvoice } from "./invoice-flags";
 import { regionalPlanPrice } from "./region-price";
 import { upgradeNow } from "./upgrade";
 import { letterheadLogo, letterheadOf } from "./pdf/invoice-document";
@@ -907,10 +908,12 @@ async function adminRows(
 }
 
 async function enrich(
+  a: Caller,
   rows: readonly Invoice[],
   wires: readonly InvoiceWire[],
   labels: Map<string, string>,
 ): Promise<AdminInvoiceRowWire[]> {
+  const paused = billingPausedFor(a);
   const names = await loadNames(
     rows.map((i) => i.athleteId),
     rows.map((i) => i.payerUserId),
@@ -926,6 +929,9 @@ async function enrich(
     remindedAt: inv.remindedAt ? inv.remindedAt.toISOString() : null,
     // `labels` holds the academy's walk-in payer and only that (payerLabels).
     walkIn: labels.has(inv.payerUserId),
+    // The server's answers (CN-21, ACA-673): never worked out from a role on the client.
+    canDecide: canDecideInvoice(a, inv.scopePath),
+    billingPaused: paused,
   }));
 }
 
@@ -936,13 +942,15 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
     const rows = await em.find(InvoiceRow, { id: { $in: [...ids] as never[] } });
     return { rows, ...(await adminRows(em, rows, vat)) };
   });
-  return enrich(got.rows, got.wires, got.labels);
+  return enrich(a, got.rows, got.wires, got.labels);
 }
 
 /**
  * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
  * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
- * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
+ * walk-in payment (spec 054 B4), never the academy's walk-in payer's (other customers' sales).
+ * Rows stay limited to the caller's granted scopes. Each row carries `walkIn`, `canDecide` and
+ * `billingPaused` (CN-21).
  */
 export const adminInvoices = api(
   {
@@ -971,13 +979,19 @@ export const adminInvoices = api(
           orderBy: { issuedOn: "desc", number: "desc" },
           limit: 200,
         });
-        // The desk sees only invoices under scopes where it may take a payment.
+        // The desk sees only invoices under scopes where it may take a payment, and never the
+        // academy's walk-in payer's (CN-21, ACA-673): every walk-in sale shares that one synthetic
+        // payer, so "its" invoices are other customers' sales. A walk-in sale is settled at the
+        // desk when it is made, and the desk reads one by its own id (`adminInvoice`).
+        const walkIn = finance ? null : await walkInPayerOf(em);
         const rows = finance
           ? found
-          : found.filter((r) => holds(a, "payments.record_desk", r.scopePath));
+          : found.filter(
+              (r) => r.payerUserId !== walkIn && holds(a, "payments.record_desk", r.scopePath),
+            );
         return { rows, ...(await adminRows(em, rows, vat)) };
       });
-      return { invoices: await enrich(got.rows, got.wires, got.labels) };
+      return { invoices: await enrich(a, got.rows, got.wires, got.labels) };
     }),
 );
 

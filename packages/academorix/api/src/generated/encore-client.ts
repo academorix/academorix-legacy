@@ -26667,6 +26667,20 @@ export namespace commerce {
          */
         walkIn: boolean
 
+        /**
+         * The caller may decide on this invoice: void it, credit its balance or remind its payer
+         * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
+         * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
+         */
+        canDecide: boolean
+
+        /**
+         * New billing is paused at this academy now (read-only or suspended): no reminder, void or
+         * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
+         * Payments are still taken (CN-21, ACA-673).
+         */
+        billingPaused: boolean
+
         id: string
         number: string
         membershipId: string | null
@@ -29073,7 +29087,9 @@ export namespace commerce {
         /**
          * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
          * `finance.manage`; the desk (`payments.record_desk`) may list one payer's invoices to take a
-         * walk-in payment (spec 054 B4). Rows stay limited to the caller's granted scopes.
+         * walk-in payment (spec 054 B4), never the academy's walk-in payer's (other customers' sales).
+         * Rows stay limited to the caller's granted scopes. Each row carries `walkIn`, `canDecide` and
+         * `billingPaused` (CN-21).
          */
         public async adminInvoices(params: {
     status?: string

@@ -636,6 +636,18 @@ export interface AdminInvoiceRowWire extends InvoiceWire {
    * console shows it as a walk-in sale, never as a customer's invoice (backlog CN-21a).
    */
   walkIn: boolean;
+  /**
+   * The caller may decide on this invoice: void it, credit its balance or remind its payer
+   * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
+   * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
+   */
+  canDecide: boolean;
+  /**
+   * New billing is paused at this academy now (read-only or suspended): no reminder, void or
+   * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
+   * Payments are still taken (CN-21, ACA-673).
+   */
+  billingPaused: boolean;
 }
 
 /** The commerce half of the family home (`GET /family` = people's half + this). */

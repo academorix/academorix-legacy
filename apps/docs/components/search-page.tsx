@@ -15,7 +15,13 @@ import { GuideFrame } from "./guide-frame";
  * (`<helpCentreUrl>/<lang>/search`, services/platform/support/help.ts). The same static index as
  * the dialog; `?q=` fills the box.
  */
-export function SearchPage({ lang, copy }: { lang: Lang; copy: HelpCopy }) {
+/** The words the search page needs: plain strings only, so a Server Component can pass them (no functions). */
+export type SearchPageCopy = Pick<
+  HelpCopy,
+  "searchPlaceholder" | "searchEmpty" | "searchNoResults"
+>;
+
+export function SearchPage({ lang, copy }: { lang: Lang; copy: SearchPageCopy }) {
   const { search, onSearchChange, data, isLoading, error } = useStaticSearch({
     from: "/api/search",
     locale: lang,

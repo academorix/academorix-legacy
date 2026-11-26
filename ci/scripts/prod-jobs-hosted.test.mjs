@@ -299,6 +299,78 @@ test("refused: the ci.yml verify exception covers its turbo-cache token only, an
   assert.deepEqual(SELF_HOSTED_OIDC, [{ file: "ci.yml", job: "verify", audience: "turbo-cache" }]);
 });
 
+test("refused (ACA-2148 review): every external reusable workflow call, even a plain one", () => {
+  const v = assertRefused({
+    "external-plain.yml": job([
+      "uses: acme/shared/.github/workflows/lint.yml@v1",
+      "with:",
+      "  x: 1",
+    ]),
+    "external-pinned.yml": job([
+      "uses: academorix/shared/.github/workflows/deploy.yml@0123456789abcdef0123456789abcdef01234567",
+    ]),
+  });
+  assert.ok(
+    v.every((x) => /calls the external reusable workflow/.test(x)),
+    v.join("\n"),
+  );
+});
+
+test("refused (ACA-2148 review): verify's token exception does not cover a second, looser request", () => {
+  const head = `on: push\npermissions:\n  contents: read\njobs:\n  verify:\n    ${BOX}\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n`;
+  const turbo = [
+    "      - run: |",
+    '          if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then',
+    '            curl -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=turbo-cache"',
+    "          fi",
+  ].join("\n");
+  for (const extra of [
+    // The default audience: no audience parameter at all.
+    '      - run: |\n          curl -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL"',
+    // A variable audience.
+    '      - run: curl "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD"',
+    // turbo-cache followed by a second audience in the same URL.
+    '      - run: curl "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=turbo-cache&audience=sts.amazonaws.com"',
+    // A prefix of the allowed audience.
+    '      - run: curl "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=turbo-cache.evil"',
+    // The bearer token used a second time, outside the excused request.
+    '      - run: echo "bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" > /tmp/t',
+    // The toolkit call.
+    "      - uses: actions/github-script@v7\n        with:\n          script: core.getIDToken()",
+  ]) {
+    const v = run({ "ci.yml": `${head}${turbo}\n${extra}\n` });
+    assert.equal(v.length, 1, `${extra}: ${v.join("\n")}`);
+    assert.match(v[0], /^ci\.yml job verify: /);
+  }
+  // A no-audience request alone, without the turbo-cache one, is no excuse either.
+  const v = run({
+    "ci.yml": `${head}      - run: curl "$ACTIONS_ID_TOKEN_REQUEST_URL"\n`,
+  });
+  assert.equal(v.length, 1, v.join("\n"));
+});
+
+test("refused (ACA-2148 review): a credential in a nested-folder local action", () => {
+  const actions = {
+    "cloud/login": composite([
+      "- uses: aws-actions/configure-aws-credentials@v4",
+      "  with:",
+      "    role-to-assume: x",
+    ]),
+    "group/wrap": composite(["- uses: ./.github/actions/cloud/login"]),
+  };
+  const v = assertRefused(
+    {
+      "nested-direct.yml": job([BOX, "steps:", "  - uses: ./.github/actions/cloud/login"]),
+      "nested-via.yml": job([BOX, "steps:", "  - uses: ./.github/actions/group/wrap/"]),
+    },
+    actions,
+  );
+  assert.ok(
+    v.some((x) => /via \.\/\.github\/actions\/group\/wrap/.test(x)),
+    v.join("\n"),
+  );
+});
+
 test("accepted: hosted literals, hosted matrices, and the same-condition production branch", () => {
   const good = {
     "a.yml": job(["environment: production", "runs-on: ubuntu-latest"]),
@@ -373,14 +445,9 @@ test("accepted (ACA-2148): the new rules leave ordinary box jobs and hosted cred
       "environment: ${{ 'prod' == inputs.env && 'production' || 'staging' }}",
       "runs-on: ${{ inputs.env == 'prod' && 'ubuntu-latest' || vars.CI_RUNNER }}",
     ]),
-    "external-plain.yml": job([
-      "uses: acme/shared/.github/workflows/lint.yml@v1",
-      "with:",
-      "  x: 1",
-    ]),
     "caller-hosted.yml": job(["uses: ./.github/workflows/called-hosted.yml", "secrets: inherit"]),
     "called-hosted.yml": `on: workflow_call\npermissions:\n  contents: read\njobs:\n  k:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo \${{ secrets.ENCORE_CLIENT_SECRET }}\n`,
-    "ci.yml": `on: push\npermissions:\n  contents: read\njobs:\n  verify:\n    ${BOX}\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n      - run: curl "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=turbo-cache"\n`,
+    "ci.yml": `on: push\npermissions:\n  contents: read\njobs:\n  verify:\n    ${BOX}\n    permissions:\n      contents: read\n      id-token: write\n    steps:\n      - run: |\n          if [ -n "\${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then\n            curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \\\n              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=turbo-cache" | jq -r '.value // empty'\n          fi\n`,
   };
   assert.deepEqual(run(good, actions), []);
 });

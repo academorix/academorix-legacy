@@ -28,8 +28,9 @@
  *     followed through nested local actions);
  *   - or it is a job of a local reusable workflow whose caller hands it one (secrets, inherit or
  *     id-token: write).
- * A job that calls an EXTERNAL reusable workflow (owner/repo/.github/workflows/x.yml@ref) is refused
- * when it hands that workflow a credential or is production-only: its runners can't be checked here.
+ * A job that calls an EXTERNAL reusable workflow (owner/repo/.github/workflows/x.yml@ref) is always
+ * refused: its jobs can't be read here, and one can set `environment: production` (and so get this
+ * repository's production environment secrets without being handed any) on a box runner.
  *
  * Its `runs-on` must then be GitHub-hosted on every path:
  *   - a literal hosted label;
@@ -42,9 +43,14 @@
  * (vars.CI_RUNNER, vars.CI_TEST_RUNNER, vars.APPROVAL_RUNNER, vars.RUN_JOBS_RUNNER) on such a path fails.
  *
  * One exception, by name (SELF_HOSTED_OIDC): ci.yml `verify` keeps `id-token: write` on the box runner
- * because a push trades that token, audience `turbo-cache` only, for a Turbo cache write token. It
- * holds nothing else; any other credential in it, or a token for another audience, still fails. Every
- * cloud role trusts only its own workflow file (job_workflow_ref; ACA-2148 pins academorix-infra-plan).
+ * because a push trades that token, audience `turbo-cache` only, for a Turbo cache write token. Only
+ * the exact request `$ACTIONS_ID_TOKEN_REQUEST_URL&audience=turbo-cache` (with its bearer header and
+ * the `${ACTIONS_ID_TOKEN_REQUEST_URL:-}` presence probe) is excused. Any other token request (no
+ * audience, a variable one, another one, getIDToken) or any other credential in it still fails.
+ * The AWS roles trust only their own workflow file (job_workflow_ref; ACA-2148 pins
+ * academorix-infra-plan). The GCP tf-plan account does NOT yet: infra/gcp-bootstrap.sh binds it to
+ * attribute.repository (any workflow, any ref), so verify's token could also reach that read-only
+ * account until ACA-2440 pins the WIF pool to job_workflow_ref (an owner-run bootstrap step).
  *
  * Usage: node ci/scripts/prod-jobs-hosted.mjs   (exit 1 and one line per violation)
  */
@@ -73,7 +79,19 @@ export const DEPLOY_CREDENTIAL = new RegExp(
 /** OIDC logins and vault reads: a token minted for this job (ACA-2148). */
 export const OIDC_CREDENTIAL =
   /\.github\/actions\/vault-secrets\b|infisical\/secrets-action\b|hashicorp\/vault-action\b|azure\/login\b|ACTIONS_ID_TOKEN_REQUEST_(URL|TOKEN)\b|getIDToken\s*\(/i;
-const OIDC_RAW = /ACTIONS_ID_TOKEN_REQUEST_(URL|TOKEN)\b/gi;
+const OIDC_URL = /ACTIONS_ID_TOKEN_REQUEST_URL\b/i;
+/** The `${ACTIONS_ID_TOKEN_REQUEST_URL:-}` presence probe (it requests nothing). */
+const OIDC_PROBE = /\$\{ACTIONS_ID_TOKEN_REQUEST_URL:-\}/g;
+/** The request's bearer header; excused only as often as an excused request appears. */
+const OIDC_BEARER = /bearer \$\{?ACTIONS_ID_TOKEN_REQUEST_TOKEN\}?(?!\w)/gi;
+/** The one exact token request for `audience` (nothing may follow it in the URL). */
+const oidcRequest = (audience) => {
+  const aud = audience.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(
+    String.raw`\$\{?ACTIONS_ID_TOKEN_REQUEST_URL\}?&audience=${aud}(?![\w.:%&$/-])`,
+    "g",
+  );
+};
 const APPROVAL_WORKFLOW = "approve-production.yml";
 
 /**
@@ -229,19 +247,26 @@ function idTokenWrite(p) {
   return p != null && typeof p === "object" && String(p["id-token"]).trim() === "write";
 }
 
-/** The local composite actions (by folder name) and the credential each one holds, or null. */
+/**
+ * The local composite actions (by path under .github/actions, nested folders too) and the
+ * credential each one holds, or null.
+ */
 export function loadActions(actionsDir) {
   const raw = {};
-  if (existsSync(actionsDir))
-    for (const name of readdirSync(actionsDir)) {
-      for (const f of ["action.yml", "action.yaml"]) {
-        const p = join(actionsDir, name, f);
-        if (!existsSync(p)) continue;
+  const walk = (rel) => {
+    const dir = rel ? join(actionsDir, rel) : actionsDir;
+    for (const f of ["action.yml", "action.yaml"]) {
+      const p = join(dir, f);
+      if (rel && existsSync(p)) {
         // Only what the action RUNS: its description may name a credential it doesn't hold.
-        raw[name] = parse(readFileSync(p, "utf8"))?.runs ?? {};
+        raw[rel] = parse(readFileSync(p, "utf8"))?.runs ?? {};
         break;
       }
     }
+    for (const e of readdirSync(dir, { withFileTypes: true }))
+      if (e.isDirectory() && e.name !== "node_modules") walk(rel ? `${rel}/${e.name}` : e.name);
+  };
+  if (existsSync(actionsDir)) walk("");
   const memo = {};
   const resolve = (name, seen) => {
     if (name in memo) return memo[name];
@@ -263,24 +288,30 @@ export function loadActions(actionsDir) {
   return Object.fromEntries(Object.keys(raw).map((n) => [n, resolve(n, new Set())]));
 }
 
-/** The local actions (`./.github/actions/<name>`) a job or composite uses, by folder name. */
+/** The local actions (`./.github/actions/<path>`) a job or composite uses, by path. */
 function localActions(node) {
-  return [...JSON.stringify(node).matchAll(/"uses":"\.\/\.github\/actions\/([^/"@]+)\/?"/g)].map(
+  return [...JSON.stringify(node).matchAll(/"uses":"\.\/\.github\/actions\/([^"@]+?)\/?"/g)].map(
     (m) => m[1],
   );
 }
 
 /**
  * The credential a job holds (see the header), or null. `oidcAudience` excuses this job's own
- * `id-token: write` and raw token requests, when every token it requests is for that audience only.
+ * `id-token: write` and its exact token requests for that audience, when it makes no other request.
  */
 export function heldCredential(wf, job, actions = {}, oidcAudience = null) {
   let text = namedSecrets(JSON.stringify({ env: wf.env ?? null, job }));
   let excuseToken = false;
   if (oidcAudience) {
-    const audiences = [...text.matchAll(/audience=([A-Za-z0-9._:-]+)/g)].map((m) => m[1]);
-    excuseToken = audiences.length > 0 && audiences.every((a) => a === oidcAudience);
-    if (excuseToken) text = text.replace(OIDC_RAW, "");
+    const requests = text.match(oidcRequest(oidcAudience))?.length ?? 0;
+    const rest = text.replace(oidcRequest(oidcAudience), "").replace(OIDC_PROBE, "");
+    const bearers = rest.match(OIDC_BEARER)?.length ?? 0;
+    const left = rest.replace(OIDC_BEARER, "");
+    // Any request left (no audience, `$AUD`, another audience) keeps the whole job unexcused.
+    if (requests > 0 && bearers <= requests && !OIDC_URL.test(left)) {
+      excuseToken = true;
+      text = left;
+    }
   }
   const named = DEPLOY_CREDENTIAL.exec(text)?.[0] ?? OIDC_CREDENTIAL.exec(text)?.[0];
   if (named) return named;
@@ -307,7 +338,7 @@ export function check(dir, actionsDir = join(dir, "..", "actions")) {
   const jobs = (wf) =>
     Object.entries(wf.jobs ?? {}).filter(([, job]) => job && typeof job === "object");
 
-  // Reusable workflow calls: what a caller hands a local workflow's jobs; external calls refused.
+  // Reusable workflow calls: what a caller hands a local workflow's jobs; every external call refused.
   const handed = {};
   for (const [file, wf] of workflows)
     for (const [id, job] of jobs(wf)) {
@@ -318,10 +349,9 @@ export function check(dir, actionsDir = join(dir, "..", "actions")) {
         if (held) handed[local[1]] ??= `${held} handed over by ${file} job ${id}`;
         continue;
       }
-      if (held || productionOnlyIf(job.if))
-        out.push(
-          `${file} job ${id}: calls the external reusable workflow ${job.uses}, whose runners can't be checked here (${held ?? "production only"})`,
-        );
+      out.push(
+        `${file} job ${id}: calls the external reusable workflow ${job.uses}, whose runners and environment can't be checked here${held ? ` (holds ${held})` : ""}`,
+      );
     }
 
   for (const [file, wf] of workflows)

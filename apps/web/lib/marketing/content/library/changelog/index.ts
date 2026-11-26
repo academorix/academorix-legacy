@@ -5,8 +5,9 @@
  */
 import { RELEASES_2026_09 } from "./2026-09";
 import { RELEASES_2026_10_A } from "./2026-10-a";
+import { RELEASES_2026_10_B } from "./2026-10-b";
 import { newestFirst } from "./change";
 
-export const CHANGELOG = [...RELEASES_2026_10_A, ...RELEASES_2026_09].sort((a, b) =>
-  newestFirst(a.en, b.en),
+export const CHANGELOG = [...RELEASES_2026_10_B, ...RELEASES_2026_10_A, ...RELEASES_2026_09].sort(
+  (a, b) => newestFirst(a.en, b.en),
 );

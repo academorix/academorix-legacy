@@ -720,6 +720,11 @@ const KIT: LibraryKitSection = {
   },
   // One row per release (`../../library/changelog`): its area pill, and its screen or illustration.
   releases: [
+    { slug: "console-dashboards-webhooks-hosts", area: "Console", art: "plan" },
+    { slug: "front-desk-scanning-passes", area: "Front desk", art: "primer-kiosk" },
+    { slug: "sign-in-uae-pass", area: "Accounts and roles", art: "primer-biometric" },
+    { slug: "coach-studio-live-messages", area: "Messages", art: "notifications" },
+    { slug: "payroll-pos-family-invites", area: "Finance", art: "staff" },
     { slug: "pay-delivery-safer-sign-in", area: "Academorix Pay", art: "payment" },
     { slug: "console-tables-drawers-help", area: "Console", art: "sample-data" },
     { slug: "clear-errors-retry", area: "Console", art: "error" },

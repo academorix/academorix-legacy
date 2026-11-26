@@ -6,8 +6,10 @@
  * articles. Never an empty block. Server component.
  *
  * A tile is one card link, except a tile whose sample has controls of its own (the kanban's column
- * tabs on a phone): that one is a card with its title and an arrow link at its foot, so no control
- * sits inside a link.
+ * tabs on a phone, a moment that answers a press): that one is a card with its title and an arrow
+ * link at its foot, so no control sits inside a link. A moment with rows, stages, toggles or a button
+ * is such a card and answers a press (ui.md "Frames", ACA-2302: its rows open their detail, local
+ * state only, back as drawn after 20 s untouched, ./moment-live-client).
  *
  * Motion (5g.11): one main move, the invoice gliding to Paid once on view (the kanban's own island;
  * none on a phone or under reduced motion); the chart's bars rise once. Nothing loops.
@@ -24,8 +26,17 @@ import { Roll, motion } from "../../kit/motion";
 import { SmartLink } from "../../util/smart-link";
 import { ShotScreen } from "../home/shot-parts";
 import type { SectionProps } from "../types";
+import { MomentRegion } from "./moment-live-client";
 import { SplitHead } from "./overview";
 import { Chip, Moment, Pill, Tile, formatAmount } from "./parts";
+
+/** The moments that have something to press: drawn working in a card that is not a link. */
+const LIVE_MOMENTS = new Set<string>(["rows", "flow", "toggles", "site"]);
+
+/** Whether the tile's sample answers a press (so the tile is a card with a link at its foot). */
+function isLive(tile: PlatformBentoTile): boolean {
+  return tile.visual?.kind === "moment" && LIVE_MOMENTS.has(tile.visual.moment.kind);
+}
 
 /** What the tile draws under its words. */
 function Visual({
@@ -43,6 +54,12 @@ function Visual({
     case "board":
       return <Kanban board={v.board} className="pf-bt-board" uid={uid} variant="tray" />;
     case "moment":
+      if (isLive(tile))
+        return (
+          <MomentRegion className="pf-bt-moment">
+            <Moment live locale={locale} moment={v.moment} />
+          </MomentRegion>
+        );
       return (
         <span className="pf-bt-moment">
           <Moment locale={locale} moment={v.moment} />
@@ -94,7 +111,7 @@ function BentoTile({
   uid: string;
   locale: Locale;
 }) {
-  const boxed = tile.visual?.kind === "board";
+  const boxed = tile.visual?.kind === "board" || isLive(tile);
   const shop = tile.visual?.kind === "shop";
   const words = (
     <>

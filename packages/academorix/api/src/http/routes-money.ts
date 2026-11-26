@@ -477,6 +477,23 @@ export const MONEY_ROUTES: HttpRoutes = {
       return wire(c.enc.commerce.adminOrder(i.orderId));
     },
   },
+  deskSavedCards: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/orders/:id/saved-cards",
+    impl: (c) => (orderId) => wire(c.enc.commerce.deskSavedCards(orderId)),
+  },
+  chargeDeskCardOnFile: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/:id/card-on-file",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.chargeDeskCardOnFile(i.orderId, {
+          idempotencyKey: i.idempotencyKey,
+          paymentMethodId: i.paymentMethodId,
+          payerConsented: i.payerConsented,
+        }),
+      ),
+  },
   createInvoicePaymentLink: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices/:id/payment-link",

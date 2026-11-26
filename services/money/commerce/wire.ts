@@ -269,6 +269,38 @@ export interface SavedPaymentMethodWire {
   addedAt: string;
 }
 
+/**
+ * One of the payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry only,
+ * never the provider ref. `blocked` says why it can't be charged now (null: it can).
+ */
+export interface DeskSavedCardWire {
+  id: string;
+  brand: string;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+  blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null;
+}
+
+/** The saved cards of an order's payer and what a card-on-file charge would take. */
+export interface DeskSavedCardsWire {
+  orderId: string;
+  amountDue: Money;
+  cards: DeskSavedCardWire[];
+  /** Why no card can be charged for this order at all (card payments off, amount refused); null: fine. */
+  blocker: string | null;
+}
+
+/** A card-on-file charge started at the desk: the invoice settles when the provider confirms. */
+export interface DeskCardChargeWire {
+  amount: Money;
+  /** The provider's answer: `succeeded` or `processing` (settles on the webhook). */
+  status: string;
+  brand: string;
+  last4: string | null;
+}
+
 export interface PaymentResultWire {
   invoice: InvoiceWire;
   fromWallet: Money;

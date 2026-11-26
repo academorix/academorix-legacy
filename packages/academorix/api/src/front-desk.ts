@@ -404,8 +404,18 @@ export interface FrontDeskApi {
     input: Idempotent & { kind: "cash_in" | "cash_out"; amountMinor: number; note: string },
   ): Promise<TillSession>;
   /** Settles an order's amount due on the caller's open till; returns the receipt. */
+  /**
+   * `card_on_file` (ACA-2442) charges the payer's saved card (`paymentMethodId`) with their
+   * consent (`payerConsented`); the receipt names the card (brand + last 4) as a card line.
+   */
   takeTillPayment(
-    input: Idempotent & { orderId: string; method: TillPaymentMethod; reference: string },
+    input: Idempotent & {
+      orderId: string;
+      method: TillPaymentMethod;
+      reference: string;
+      paymentMethodId?: string | null;
+      payerConsented?: boolean;
+    },
   ): Promise<TillMovement>;
   closeTill(
     input: Idempotent & { countedMinor: number; reason?: string | null },

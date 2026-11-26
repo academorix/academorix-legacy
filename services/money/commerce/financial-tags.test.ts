@@ -40,6 +40,7 @@ const MONEY_ENDPOINTS: Record<string, string[]> = {
   ],
   "pricing/policies.ts": ["/commerce/admin/pricing/policies"],
   "api-family.ts": ["/commerce/pay"],
+  "desk-card.ts": ["/commerce/admin/orders/:id/card-on-file"],
 };
 
 describe("money endpoints are tagged financial", () => {
@@ -75,6 +76,10 @@ const KEEPS_RECEIVING: Record<string, string[]> = {
     "/commerce/admin/refunds/:id/paid-out",
   ],
   "pay-links.ts": ["/commerce/invoices/:id/pay-link"],
+  "desk-card.ts": [
+    "/commerce/admin/orders/:id/saved-cards",
+    "/commerce/admin/orders/:id/card-on-file",
+  ],
 };
 
 describe("receiving money is never paused (read-only / suspended)", () => {

@@ -321,6 +321,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "GET /support/operator/releases",
     impl: (c) => () => wire(c.enc.support.operatorReleases()),
   },
+  operatorLiveReleases: {
+    service: "support",
+    endpoint: "GET /support/operator/releases/live",
+    impl: (c) => () => wire(c.enc.support.operatorLiveReleases()),
+  },
   setOperatorRelease: {
     service: "support",
     endpoint: "PUT /support/operator/releases/:platform",

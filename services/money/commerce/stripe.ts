@@ -133,6 +133,25 @@ export interface PaymentProvider {
   /** Card display details of a saved PaymentMethod (brand, last 4, expiry — never the number). */
   retrievePaymentMethod(ref: string, accountRef: string | null): Promise<CardDetails>;
   /**
+   * Account erasure: detaches a saved card (`pm_…`) from its Customer on the account it was saved
+   * on (null: platform). `gone` when the provider has no such card or it is attached to no
+   * Customer any more: that is done too. Any other provider trouble throws.
+   */
+  detachPaymentMethod(p: {
+    paymentMethodRef: string;
+    accountRef: string | null;
+    idempotencyKey: string;
+  }): Promise<{ outcome: "detached" | "gone" }>;
+  /**
+   * Account erasure: deletes a payer's Customer (`cus_…`) on the account it lives on (null:
+   * platform). The provider keeps its own charge history. `gone` when there is no such Customer
+   * (already deleted): that is done too. Any other provider trouble throws.
+   */
+  deleteCustomer(p: {
+    customerRef: string;
+    accountRef: string | null;
+  }): Promise<{ outcome: "deleted" | "gone" }>;
+  /**
    * Stripe's own processing fee on a succeeded direct charge, from its balance transaction
    * (`fee_details` other than the application fee); null when Stripe has none to show yet.
    * `currency` is the settlement currency; `exchangeRate` is Stripe's charge → settlement rate
@@ -443,6 +462,8 @@ export const fakeStripeState = {
   payoutDetails: new Map<string, PayoutDetails>(),
   /** Evidence fields each dispute was submitted with (dispute ref → fields). */
   disputes: new Map<string, Record<string, string>>(),
+  /** Cards and Customers the provider no longer has (detached / deleted, or seeded as gone). */
+  gone: new Set<string>(),
 };
 
 /** Test double: no network, deterministic ids, intents wait for a (signed) webhook to settle. */
@@ -471,6 +492,16 @@ export const fakeProvider: PaymentProvider = {
   },
   async retrievePaymentMethod() {
     return { brand: "visa", last4: "4242", expMonth: 12, expYear: 2034 };
+  },
+  async detachPaymentMethod(p) {
+    if (fakeStripeState.gone.has(p.paymentMethodRef)) return { outcome: "gone" };
+    fakeStripeState.gone.add(p.paymentMethodRef);
+    return { outcome: "detached" };
+  },
+  async deleteCustomer(p) {
+    if (fakeStripeState.gone.has(p.customerRef)) return { outcome: "gone" };
+    fakeStripeState.gone.add(p.customerRef);
+    return { outcome: "deleted" };
   },
   async processingFee(p) {
     // A stand-in for Stripe's card rate (2.9 % + 1.00, integer half-up) so wallet tests reconcile.
@@ -679,6 +710,32 @@ export function stripeProvider(key: string): PaymentProvider {
         });
       throw err;
     }
+    checkLivemode(json);
+    return json;
+  }
+  /**
+   * A call whose "no such object" is an answer (account erasure): null on a 404 or
+   * `resource_missing`, the object otherwise; any other failure throws (never a card failure).
+   */
+  async function orGone<T>(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    stripeAccount: string | null,
+    idempotencyKey?: string,
+  ): Promise<T | null> {
+    const r = await fetch(`https://api.stripe.com/v1/${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${key}`,
+        ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}),
+        ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+        ...(stripeAccount ? { "stripe-account": stripeAccount } : {}),
+      },
+      ...(method === "POST" ? { body: "" } : {}),
+    });
+    const json = (await r.json()) as T & { error?: { code?: string } };
+    if (r.status === 404 || json.error?.code === "resource_missing") return null;
+    if (!r.ok) throw APIError.unavailable(`payment provider unavailable: ${r.status}`);
     checkLivemode(json);
     return json;
   }
@@ -947,6 +1004,32 @@ export function stripeProvider(key: string): PaymentProvider {
         expMonth: pm.card?.exp_month ?? null,
         expYear: pm.card?.exp_year ?? null,
       };
+    },
+    async detachPaymentMethod(p) {
+      const path = `payment_methods/${encodeURIComponent(p.paymentMethodRef)}`;
+      // Stripe refuses to detach a card that is attached to nobody: read first, so a card already
+      // detached (or gone with its deleted Customer) counts as done.
+      const pm = await orGone<{ customer?: string | { id: string } | null }>(
+        "GET",
+        path,
+        p.accountRef,
+      );
+      if (!pm?.customer) return { outcome: "gone" };
+      const out = await orGone<{ id: string }>(
+        "POST",
+        `${path}/detach`,
+        p.accountRef,
+        p.idempotencyKey,
+      );
+      return { outcome: out ? "detached" : "gone" };
+    },
+    async deleteCustomer(p) {
+      const out = await orGone<{ id: string; deleted?: boolean }>(
+        "DELETE",
+        `customers/${encodeURIComponent(p.customerRef)}`,
+        p.accountRef,
+      );
+      return { outcome: out ? "deleted" : "gone" };
     },
   };
 }

@@ -442,6 +442,8 @@ export const actOnNotification = api(
         },
         () =>
           read(a, async (em) => {
+            // idem-sweep: checked. The read is the caller's own inbox (recipient = caller), which
+            // never changes hands; the not-found is the notification's existence there.
             fromPublicId("notification", req.id);
             const n = await em.findOne(NotificationRow, {
               id: req.id as never,
@@ -1530,6 +1532,7 @@ export const retryDelivery = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the delivery's own existence.
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
           if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
           if (d0.status !== "failed")

@@ -215,9 +215,10 @@ ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
    Idempotency (`lib/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` in new
    code and wherever the stored body is sensitive (a replay answers from the store without running
    the callback, so a check inside it is skipped; with per-caller keys the replay is only the
-   caller's own earlier answer, so the ~180 older callbacks that still authorise inside are a
-   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs` lists them, heuristically, and the
-   list must only shrink); the key is per caller (`actor` is required, so two members reusing one key never share an
+   caller's own earlier answer, so the older callbacks that still authorise inside are a
+   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs [path]` lists them, heuristically,
+   and the list must only shrink; `services/platform` is clear (ACA-830), and a callback whose
+   not-found is only the row's own existence says `idem-sweep: checked`); the key is per caller (`actor` is required, so two members reusing one key never share an
    answer); never store a signed or expiring link in the result — return a stable outcome and sign
    the link after the helper returns, and only while the file is still `pending`
    (`tenancy/staff-photos.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the

@@ -54,6 +54,9 @@ export type AuditTargetType =
   | "custom_domain"
   | "verification_case"
   | "verification_evidence"
+  // Self-service requirements (ACA-2165, services/platform/tenancy)
+  | "agreement"
+  | "requirement"
   // OCR / document processing (services/platform/ocr)
   | "ocr_job"
   // wallet passes (services/platform/wallet)
@@ -247,6 +250,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   custom_domain: "Custom domain",
   verification_case: "Identity check",
   verification_evidence: "Identity check evidence",
+  agreement: "Agreement",
+  requirement: "Requirement",
   ocr_job: "Document scan",
   wallet_pass: "Wallet pass",
   ai_call: "AI draft",
@@ -1169,6 +1174,30 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "plan.checkout_started": a("Subscription checkout started", "settings", "settings", "create"),
   // setup mode (feedback #37 / #49): the owner pressed Go live
   "academy.went_live": a("Academy went live", "settings", "settings", "transition"),
+  // Self-service requirements (ACA-2165): ids, keys, versions and status words only; never a
+  // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
+  // contractual record, kept like the financial ones.
+  "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  "requirement.submitted": a(
+    "Requirement submitted for review",
+    "settings",
+    "requirement",
+    "update",
+  ),
+  "requirement.decided": a("Requirement reviewed", "settings", "requirement", "transition"),
+  "requirement.document_viewed": a(
+    "Requirement document opened",
+    "settings",
+    "requirement",
+    "view",
+  ),
+  "requirement.review_viewed": a("Requirement review opened", "settings", "requirement", "view"),
+  "requirement_member.erased": a(
+    "Member's requirement details erased",
+    "settings",
+    "user",
+    "delete",
+  ),
   // AI top-up pack paid (row 20.32): pack, credits and amount only
   "ai_credits.purchased": a("AI credits purchased", "settings", "settings", "create"),
   // Video Analytics allowance (owner decision 2026-11-12): a pack paid; a job's videos reserved,

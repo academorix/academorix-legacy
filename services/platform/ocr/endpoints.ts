@@ -198,6 +198,8 @@ export const submitJob = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The file is the caller's own upload (uploadedBy never changes);
+          // the not-found hides anyone else's.
           const { files: found } = await files.fileInfo({ fileIds: [req.fileId] });
           const f = found[0];
           // Only the caller's own upload; anyone else's reads as missing.

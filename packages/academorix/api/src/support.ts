@@ -574,6 +574,40 @@ export interface OperatorRelease {
   updateUrl: string | null;
 }
 
+/** Where a "Live now" block on Ops → Releases reads from (ACA-2433). */
+export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas";
+
+/**
+ * One live line (ACA-2433), in the provider's words: the App Store's version on sale or in review,
+ * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+ */
+export interface OperatorLiveReleaseEntry {
+  kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel";
+  /** The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store. */
+  name: string | null;
+  /** Marketing version / version name / Worker tag / EAS runtime version. */
+  version: string | null;
+  /** Build number / version codes / Worker version id / EAS update group (short). */
+  build: string | null;
+  /** The provider's own state word (WAITING_FOR_REVIEW, completed, the EAS branch …). */
+  status: string | null;
+  /** Provider free text cut to one line, or a Play staged-rollout share. */
+  detail: string | null;
+  platforms: readonly string[];
+  at: string | null;
+}
+
+/** One source of the "Live now" blocks; `not_connected` = its credential isn't set (ACA-2433). */
+export interface OperatorLiveReleaseSourceStatus {
+  source: OperatorLiveReleaseSource;
+  platform: "ios" | "android" | "web" | null;
+  state: "ok" | "not_connected" | "unavailable";
+  /** The dotted version on sale (iOS, Android production), for "Set minimum to the live version". */
+  liveVersion: string | null;
+  entries: readonly OperatorLiveReleaseEntry[];
+  checkedAt: string;
+}
+
 /** One Encore cron (ACA-505 Technical ops); `schedule` is `every 5m` or a UTC cron expression. */
 export interface OperatorCron {
   name: string;
@@ -932,6 +966,8 @@ export interface SupportApi {
   }): Promise<SupportTicketMessage>;
   operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
   operatorReleases(): Promise<{ releases: readonly OperatorRelease[]; canEdit: boolean }>;
+  /** What is live in the stores, on the Workers and on EAS Update (ACA-2433); read-only. */
+  operatorLiveReleases(): Promise<{ sources: readonly OperatorLiveReleaseSourceStatus[] }>;
   /** Roster `releases`; a reason (10–500) is required and lands in the operator trail. */
   setOperatorRelease(
     input: OperatorRelease & { idempotencyKey: string; reason: string },

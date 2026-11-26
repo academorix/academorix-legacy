@@ -7,7 +7,7 @@ import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from 
 import { endpointSpecs } from "../query-keys";
 
 /*
- * ops-console: hooks for 13 registry endpoint(s). Tenant and scope are never parameters
+ * ops-console: hooks for 14 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -18,6 +18,10 @@ const E = endpointSpecs.opsConsole;
 /** `GET /support/operator/jobs` (support.operatorJobs). */
 export const useOperatorJobs = () =>
   useEndpointQuery(E.operatorJobs, {}, (api) => api.operatorJobs());
+
+/** `GET /support/operator/releases/live` (support.operatorLiveReleases). */
+export const useOperatorLiveReleases = () =>
+  useEndpointQuery(E.operatorLiveReleases, {}, (api) => api.operatorLiveReleases(), { staleTime: 60000 });
 
 /** `GET /support/operator/releases` (support.operatorReleases). */
 export const useOperatorReleases = () =>

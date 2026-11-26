@@ -365,6 +365,13 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
   verificationParty: "vpt",
+  // --- self-service requirements (ACA-2165; services/platform/tenancy) ---
+  /** Requirements: one in-app acceptance of the Terms, DPA, privacy notice or founding agreement (append-only). */
+  agreementAcceptance: "agc",
+  /** Requirements: one item a person at Academorix reviews (licence, identity, authority letter, sender name). */
+  requirementItem: "rqi",
+  /** Requirements: one submission or decision on an item (append-only). */
+  requirementReview: "rqw",
   // --- wallet passes (row 2.21) ---
   /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
   walletPass: "wps",

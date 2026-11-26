@@ -268,6 +268,8 @@ export const removeOnboardingSample = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found says there is no sample load to
+          // remove.
           const orm = await getOrm();
           const current = await latest(a);
           const removable =

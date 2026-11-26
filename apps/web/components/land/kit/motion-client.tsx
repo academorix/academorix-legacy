@@ -36,8 +36,13 @@
  */
 import { useEffect } from "react";
 
+import { copyLocale } from "@/lib/i18n/locale";
+import type { FrameWords } from "@/lib/marketing/live-frame-words";
+
+import { useSiteCopyOptional } from "../../site/site-copy";
 import { rectInFirstView, settleWhile, startEnter } from "./enter-client";
 import { IN_VIEW_STEPS, meetsInView } from "./in-view";
+import { startLiveFrames } from "./live-frame-client";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -53,18 +58,32 @@ const ENTRANCES = new Set([
 
 let users = 0;
 let stop: (() => void) | null = null;
+let stopFrames: (() => void) | null = null;
 
 export function MotionRuntime() {
+  // the words the working frames speak (`siteSettings.land.frames`; English until the group exists)
+  const copy = useSiteCopyOptional();
+  const land = copy?.settings.land as { frames?: Partial<FrameWords> } | undefined;
+  const frameWords = land?.frames;
+  const frameLocale = copyLocale(copy?.locale);
   useEffect(() => {
     users += 1;
-    if (users === 1) stop = start();
+    if (users === 1) {
+      stop = start();
+      // frames answer under reduced motion too: only their fades and self-playing stay off
+      stopFrames = startLiveFrames(frameWords, frameLocale);
+    }
     return () => {
       users -= 1;
-      if (users === 0 && stop) {
-        stop();
+      if (users === 0) {
+        stop?.();
         stop = null;
+        stopFrames?.();
+        stopFrames = null;
       }
     };
+    // started once per page with the words of the first render
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
 }

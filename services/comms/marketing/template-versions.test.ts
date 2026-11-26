@@ -1,8 +1,11 @@
+import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { MarketingContent } from "@academorix/domain";
 import { marketing } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
+import { TemplateVersionRow } from "./entities";
+import { getOrm } from "./orm";
 
 describe("template versions", () => {
   let world: TestWorld;
@@ -229,6 +232,38 @@ describe("template versions", () => {
     expect(preview.html).toContain("Sample");
     expect(preview.text).toContain("Sample");
     expect(preview.html).toContain("Unsubscribe");
+  });
+
+  it("the ORM holds every version of one template as its own row (the entity key is template and version)", async () => {
+    const created = await marketing.createMarketingTemplate(
+      {
+        name: "Two versions",
+        channels: ["email"],
+        content: { default: { en: { subject: "V1", body: "Version 1" } } },
+        idempotencyKey: idem(),
+      },
+      { authData: world.owner },
+    );
+    await marketing.updateMarketingTemplate(
+      {
+        templateId: created.id,
+        content: { default: { en: { subject: "V2", body: "Version 2" } } },
+        idempotencyKey: idem(),
+      },
+      { authData: world.owner },
+    );
+    // Both rows of the template load in one read and stay two entities; with the key on the template alone the
+    // identity map would have folded them into one.
+    // (The table has no tenant column, row security isolates it through the template, so the ORM's tenant filter is off.)
+    const rows = await withTenant(await getOrm(), world.owner, (em) =>
+      em.find(
+        TemplateVersionRow,
+        { templateId: created.id as never },
+        { filters: { tenant: false } },
+      ),
+    );
+    expect(rows.map((r) => r.version).sort()).toEqual([1, 2]);
+    expect(new Set(rows.map((r) => r.content.default?.en?.subject)).size).toBe(2);
   });
 
   it("isolates versions by tenant", async () => {

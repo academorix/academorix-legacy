@@ -35,8 +35,10 @@
     at all (`academy_read_only`): cancelling is a bulk administrative act on the schedule, outside
     the safety list, even though a cancel gives units and money back. Remember: an internal call to
     another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
-  - The hand-off (`emergency-handoff.ts`) goes to notifications in recipient order, chunks of 500,
-    each keyed per broadcast and recipient. The request (send, Send again) hands off the FIRST
+  - The hand-off (`emergency-handoff.ts`) goes to notifications in recipient order, each keyed per
+    broadcast and recipient: the request's own chunk is 50 (`INTENTS_FIRST_CHUNK`, so the coach
+    is not kept waiting), the job's chunks are 500 (`INTENTS_PER_HANDOFF`), so `handed_off` of a
+    new alert reads 50, 550, 1,050 and so on. The request (send, Send again) hands off ONE
     chunk itself and runs the "cancel sessions" step with the caller's authority when THAT call
     made the alert live (once; the stored `cancel_sessions` decides); the rest is the
     `emergency-handoff` job (topic, keyed per broadcast, retried until done, resumes from

@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1741,
-  "sourceLines": 357282,
-  "testFiles": 979,
-  "testLines": 203981,
-  "endpoints": 2104
+  "sourceFiles": 1742,
+  "sourceLines": 357464,
+  "testFiles": 980,
+  "testLines": 204255,
+  "endpoints": 2105
  },
  "casts": {
   "services": {
@@ -188,17 +188,17 @@
   "can": 400,
   "coded": 3609,
   "defineEndpoint": 0,
-  "fromPublicId": 1480,
+  "fromPublicId": 1481,
   "guard": 1793,
   "idempotent": 540,
   "recordAudit": 496,
-  "recordSystemAudit": 60,
+  "recordSystemAudit": 61,
   "requirePermission": 305,
   "tenantCaller": 948,
   "withTenant": 1527
  },
  "handlers": {
-  "endpoints": 2104,
+  "endpoints": 2105,
   "unmeasured": 0,
   "median": 32,
   "p90": 90,
@@ -283,15 +283,15 @@
   },
   "erasure.test.ts": {
    "files": 42,
-   "lines": 4009,
-   "sharedLines": 1714,
+   "lines": 4045,
+   "sharedLines": 1722,
    "sharedShare": 55
   },
   "erasure.ts": {
    "files": 42,
-   "lines": 2255,
+   "lines": 2252,
    "sharedLines": 463,
-   "sharedShare": 36
+   "sharedShare": 37
   },
   "isolation.test.ts": {
    "files": 42,
@@ -301,8 +301,8 @@
   },
   "migrations.test.ts": {
    "files": 43,
-   "lines": 2519,
-   "sharedLines": 613,
+   "lines": 2540,
+   "sharedLines": 614,
    "sharedShare": 30
   },
   "orm.ts": {
@@ -697,8 +697,8 @@
    }
   },
   "files": {
-   "sourceLines": 5063,
-   "testLines": 4595,
+   "sourceLines": 5245,
+   "testLines": 4869,
    "casts": {
     "asAny": 0,
     "asNever": 57,
@@ -709,18 +709,18 @@
     "can": 11,
     "coded": 55,
     "defineEndpoint": 0,
-    "fromPublicId": 45,
+    "fromPublicId": 46,
     "guard": 26,
     "idempotent": 1,
     "recordAudit": 2,
-    "recordSystemAudit": 2,
+    "recordSystemAudit": 3,
     "requirePermission": 0,
     "tenantCaller": 19,
     "withTenant": 42
    },
    "handlers": {
-    "endpoints": 37,
-    "median": 22,
+    "endpoints": 38,
+    "median": 21,
     "p90": 76,
     "max": 146
    }

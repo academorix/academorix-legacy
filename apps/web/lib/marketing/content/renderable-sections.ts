@@ -89,6 +89,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "dataResidency",
   "dayTimeline",
   "demoBooking",
+  "demoCall",
   "disclosure",
   "downloadFiles",
   "downloadHub",

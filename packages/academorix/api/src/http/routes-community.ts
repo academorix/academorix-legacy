@@ -111,6 +111,7 @@ export const COMMUNITY_ROUTES: HttpRoutes = {
             : {}),
           ...(i.sharedPostId ? { sharedPostId: i.sharedPostId } : {}),
           ...(i.commentsOff !== undefined ? { commentsOff: i.commentsOff } : {}),
+          ...(i.stickers?.length ? { stickers: i.stickers.map((s) => ({ ...s })) } : {}),
         }),
       ),
   },

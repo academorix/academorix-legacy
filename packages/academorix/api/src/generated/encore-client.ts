@@ -19919,6 +19919,11 @@ export namespace community {
          */
         expiresAt: string | null
 
+        /**
+         * Stories only: coded stickers over the photo or clip; [] for a post.
+         */
+        stickers: StickerJson[]
+
         seen: boolean
         /**
          * Stories, the author only: how many members saw it (never who).
@@ -19975,6 +19980,51 @@ export namespace community {
         createdAt: string | null
     }
 
+    /**
+     * What a client sends for one sticker.
+     */
+    export interface StickerInput {
+        kind: string
+        emoji?: string | null
+        label?: string | null
+        ours?: number | null
+        theirs?: number | null
+        x: number
+        y: number
+        rotation?: number | null
+        scale?: number | null
+    }
+
+    /**
+     * One sticker as stored (`posts.stickers`) and as sent. Unused fields are null.
+     */
+    export interface StickerJson {
+        kind: StoryStickerKind
+        emoji: string | null
+        label: string | null
+        ours: number | null
+        theirs: number | null
+        /**
+         * 0..1 from the start edge.
+         */
+        x: number
+
+        /**
+         * 0..1 from the top.
+         */
+        y: number
+
+        /**
+         * Degrees, -45..45.
+         */
+        rotation: number
+
+        /**
+         * 0.5..2.
+         */
+        scale: number
+    }
+
     export interface StoryGroupWire {
         audience: AudienceWire
         /**
@@ -19984,6 +20034,8 @@ export namespace community {
 
         unseen: number
     }
+
+    export type StoryStickerKind = "emoji" | "label" | "score"
 
     export interface TaggableWire {
         athleteId: string
@@ -20361,6 +20413,10 @@ export namespace community {
     sharedPostId?: string
 
     commentsOff?: boolean
+    /**
+     * Stories only: up to five coded stickers (an emoji, a label word or a score).
+     */
+    stickers?: StickerInput[]
 }): Promise<PostWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -20377,6 +20433,7 @@ export namespace community {
                 noAthletesConfirmed: params.noAthletesConfirmed,
                 scopePath:           params.scopePath,
                 sharedPostId:        params.sharedPostId,
+                stickers:            params.stickers,
                 taggedAthleteIds:    params.taggedAthleteIds,
             }
 

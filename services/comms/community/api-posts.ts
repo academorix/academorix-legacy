@@ -71,6 +71,7 @@ import {
 import { VIDEO_OFF, videoProvider } from "./video/registry";
 import { externalPublishingAvailable, gatedCaller } from "./gate";
 import { reviewOf, underReview } from "./review";
+import { parseStoryStickers, type StickerInput } from "./stickers";
 
 /*
  * Posts, status posts, shares, stories, the feed and the story rail. Tenant, user and reach come
@@ -458,6 +459,8 @@ export const createPost = api(
     /** Share this post (inside the academy, never to a wider audience than the original). */
     sharedPostId?: string;
     commentsOff?: boolean;
+    /** Stories only: up to five coded stickers (an emoji, a label word or a score). */
+    stickers?: StickerInput[];
   }): Promise<PostWire> =>
     guard(async () => {
       const a = await gatedCaller();
@@ -509,6 +512,9 @@ export const createPost = api(
               isShare: !!original,
             });
             if (why) throw APIError.invalidArgument(why);
+            const parsedStickers = parseStoryStickers(kind, req.stickers);
+            if ("error" in parsedStickers) throw APIError.invalidArgument(parsedStickers.error);
+            const stickers = original ? [] : parsedStickers.stickers;
 
             // A share carries the original's tagged athletes, so the consent gate runs again.
             const tagged = original
@@ -567,6 +573,7 @@ export const createPost = api(
               authorMinor: c.actor.minor,
               body,
               media,
+              stickers,
               audienceKind: audience.kind,
               scopePath: audience.scopePath,
               audienceLabel: audience.label,
@@ -610,6 +617,7 @@ export const createPost = api(
                 { field: "state", after: p.state, class: "internal" },
                 { field: "holdReason", after: p.holdReason, class: "internal" },
                 { field: "media", after: media.length, class: "internal" },
+                { field: "stickers", after: stickers.length, class: "internal" },
                 { field: "taggedAthletes", after: tagged.length, class: "internal" },
                 { field: "share", after: !!original, class: "internal" },
                 { field: "filterHits", after: verdict.hits, class: "internal" },

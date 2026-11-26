@@ -75,6 +75,69 @@ export interface CommunitySharedPost {
   createdAt: Iso | null;
 }
 
+/** The emoji a story sticker may show (ACA-699). Sport-agnostic on purpose. */
+export const COMMUNITY_STICKER_EMOJI = [
+  "🔥",
+  "👏",
+  "💪",
+  "🏆",
+  "⭐",
+  "🎉",
+  "❤️",
+  "🙌",
+  "😀",
+  "🥇",
+  "📣",
+  "✅",
+] as const;
+
+/** The coded label words a story sticker may show; the client words each in the member's language. */
+export const COMMUNITY_STICKER_LABELS = [
+  "match_day",
+  "training_day",
+  "well_done",
+  "new_skill",
+  "team_spirit",
+  "personal_best",
+  "see_you_there",
+  "thank_you",
+] as const;
+
+export type CommunityStickerLabel = (typeof COMMUNITY_STICKER_LABELS)[number];
+
+/** At most this many stickers on one story. */
+export const COMMUNITY_STICKER_MAX = 5;
+/** The highest number a score sticker shows on either side. */
+export const COMMUNITY_SCORE_MAX = 999;
+
+/**
+ * One sticker over a story's photo or clip (ACA-699). Every sticker is coded, never free text: an
+ * emoji from `COMMUNITY_STICKER_EMOJI`, a label word from `COMMUNITY_STICKER_LABELS`, or a score
+ * (two whole numbers, ours and theirs; the opponent is never named). The place is a share of the
+ * stage (0..1 from the start edge and from the top), so it lands alike on every screen.
+ */
+export interface CommunityStorySticker {
+  kind: "emoji" | "label" | "score";
+  emoji: string | null;
+  label: CommunityStickerLabel | null;
+  ours: number | null;
+  theirs: number | null;
+  /** 0..1 from the start edge (mirrored in a right-to-left language). */
+  x: number;
+  /** 0..1 from the top. */
+  y: number;
+  /** Degrees, -45..45. */
+  rotation: number;
+  /** 0.5..2. */
+  scale: number;
+}
+
+/** A sticker as a client sends it; the server clamps the place, rotation and scale. */
+export type CommunityStickerDraft = Pick<CommunityStorySticker, "kind" | "x" | "y"> &
+  Partial<
+    Pick<CommunityStorySticker, "emoji" | "label" | "ours" | "theirs" | "rotation" | "scale">
+  >;
+
 export interface CommunityPostView {
   id: Id<"communityPost">;
   kind: CommunityPostKind;
@@ -97,6 +160,8 @@ export interface CommunityPostView {
   editedAt: Iso | null;
   /** Stories only. */
   expiresAt: Iso | null;
+  /** Stories only: coded stickers over the photo or clip; empty for a post (ACA-699). */
+  stickers?: readonly CommunityStorySticker[];
   seen: boolean;
   /** Stories, the author only: how many members saw it (never who). */
   viewCount: number | null;
@@ -354,6 +419,8 @@ export interface CommunityApi {
       /** Share this post inside the academy, never to a wider audience than the original. */
       sharedPostId?: Id<"communityPost">;
       commentsOff?: boolean;
+      /** Stories only: up to `COMMUNITY_STICKER_MAX` coded stickers (ACA-699). */
+      stickers?: readonly CommunityStickerDraft[];
     },
   ): Promise<CommunityPostView>;
   updatePost(

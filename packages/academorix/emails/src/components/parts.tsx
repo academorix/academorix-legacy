@@ -96,7 +96,15 @@ export function Cta({ href, children }: { href: string; children: ReactNode }) {
           textDecoration: "none",
         }}
       >
-        {children}
+        {/* The label carries its own colour and hook (ACA-2432): a client that styles the text
+            inside a link (its link colour, a data detector) still writes the brand's dark label
+            on the fill, and the dark scheme restyles it with the fill. */}
+        <span
+          className={DARK_HOOK.cta}
+          style={{ color: brand.accentForeground, backgroundColor: brand.accent }}
+        >
+          {children}
+        </span>
       </Button>
     </Section>
   );

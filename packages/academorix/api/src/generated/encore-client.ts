@@ -37712,6 +37712,12 @@ export namespace notifications {
          * Deliveries of this kind in the last 30 days.
          */
         sent30d: number
+
+        /**
+         * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+         * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+         */
+        copy: TemplateCopyState
     }
 
     export interface NotificationWire {
@@ -37874,6 +37880,8 @@ export namespace notifications {
         testNumber: string
         idempotencyKey: string
     }
+
+    export type TemplateCopyState = "standard" | "draft" | "published"
 
     export interface TemplateCopyWire {
         key: string

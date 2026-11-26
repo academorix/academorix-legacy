@@ -97,6 +97,7 @@ import type {
   GoalTargetWire,
   TeamGoalsOverviewWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Goals endpoints. Every handler: tenantCaller → the permission check (`goals.*`, own-teams /
@@ -141,211 +142,194 @@ async function audit(a: Caller, step: GoalOutbox, idempotencyKey?: string) {
 
 // --- reads ----------------------------------------------------------------------------------------
 
-export const athleteGoals = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/goals" },
-  async ({ athleteId }: { athleteId: string }): Promise<AthleteGoalsWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        const ctx = await athleteContext(em, v, athleteId);
-        const rows = await em.find(GoalRow, { athleteId: ctx.athlete.id as never });
-        const f = await loadGoalFacts(em, rows);
-        const views = rows.map((g) => goalView(f, v, g));
-        const current = views
-          .filter((g) => g.status === "active" || g.status === "proposed")
-          .sort((x, y) =>
-            x.status === y.status
-              ? x.dueDate.localeCompare(y.dueDate)
-              : x.status === "active"
-                ? -1
-                : 1,
-          );
-        const past = views
-          .filter((g) => PAST_GOAL_STATUSES.includes(g.status as GoalStatus))
-          .sort((x, y) => (y.achievedAt ?? y.dueDate).localeCompare(x.achievedAt ?? x.dueDate));
-        const entry = entryFor(v, ctx);
-        return {
-          athleteId: ctx.athlete.id,
-          athleteName: nameOf(ctx.athlete),
-          age: ctx.age,
-          numbersHidden:
-            !staffSeesGoals(v, ctx.athlete.id, ctx.ens) &&
-            cardNumbersHidden({ hideNumbersUnderAge: f.settings.hideNumbersUnderAge }, ctx.age),
-          limit: f.settings.goalLimit,
-          activeCount: views.filter((g) => g.status === "active").length,
-          current,
-          past,
-          can: { propose: !ctx.manage && entry !== null, create: ctx.manage },
-        };
-      });
-    }),
-);
+/** The body of `athleteGoals`: the generated wrapper does the session, the permission, the transaction. */
+export async function athleteGoalsHandler(
+  { a, em }: ActionContext,
+  req: { athleteId: string },
+): Promise<AthleteGoalsWire> {
+  const { athleteId } = req;
 
-export const goal = api(
-  { expose: true, auth: true, method: "GET", path: "/development/goals/:goalId" },
-  async ({ goalId }: { goalId: string }): Promise<GoalDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        return goalDetail(em, v, await visibleGoal(em, v, goalId));
-      });
-    }),
-);
+  const v = await loadViewer(em, a);
+  const ctx = await athleteContext(em, v, athleteId);
+  const rows = await em.find(GoalRow, { athleteId: ctx.athlete.id as never });
+  const f = await loadGoalFacts(em, rows);
+  const views = rows.map((g) => goalView(f, v, g));
+  const current = views
+    .filter((g) => g.status === "active" || g.status === "proposed")
+    .sort((x, y) =>
+      x.status === y.status ? x.dueDate.localeCompare(y.dueDate) : x.status === "active" ? -1 : 1,
+    );
+  const past = views
+    .filter((g) => PAST_GOAL_STATUSES.includes(g.status as GoalStatus))
+    .sort((x, y) => (y.achievedAt ?? y.dueDate).localeCompare(x.achievedAt ?? x.dueDate));
+  const entry = entryFor(v, ctx);
+  return {
+    athleteId: ctx.athlete.id,
+    athleteName: nameOf(ctx.athlete),
+    age: ctx.age,
+    numbersHidden:
+      !staffSeesGoals(v, ctx.athlete.id, ctx.ens) &&
+      cardNumbersHidden({ hideNumbersUnderAge: f.settings.hideNumbersUnderAge }, ctx.age),
+    limit: f.settings.goalLimit,
+    activeCount: views.filter((g) => g.status === "active").length,
+    current,
+    past,
+    can: { propose: !ctx.manage && entry !== null, create: ctx.manage },
+  };
+}
 
-export const goalOptions = api(
-  {
-    expose: true,
-    auth: true,
-    method: "GET",
-    path: "/development/athletes/:athleteId/goal-options",
-  },
-  async ({ athleteId }: { athleteId: string }): Promise<GoalOptionsWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        const ctx = await athleteContext(em, v, athleteId);
-        const entry = entryFor(v, ctx);
-        if (!entry)
-          throw coded.permissionDenied(
-            "development_you_cannot_set_goals_for_this",
-            "You can't set goals for this athlete",
-          );
-        const en = ctx.ens[0] ?? null;
-        const team = en ? ctx.teams.get(en.teamId) : undefined;
-        const sportKey = en?.sportKey ?? "generic";
-        const hidden =
-          !staffSeesGoals(v, ctx.athlete.id, ctx.ens) &&
-          ((await devSettings(em)).hideNumbersUnderAge ?? 999) > ctx.age;
-        const card = en ? await em.findOne(CardRow, { enrollmentId: en.id as never }) : null;
-        const tests = new Set<string>(
-          batteryFor(sport(sportKey).performance, team?.ageGroup ?? ""),
-        );
-        const results = await em.find(
-          TestResultRow,
-          { athleteId: ctx.athlete.id as never },
-          { orderBy: { recordedAt: "asc" } },
-        );
-        // Wearable metrics are offered once the athlete has a reading (a connected wearable).
-        const readings = await em.find(
-          MetricReadingRow,
-          { athleteId: ctx.athlete.id as never },
-          { orderBy: { measuredAt: "asc" } },
-        );
-        for (const r of readings) tests.add(r.metricKey);
-        const latest = (key: string) =>
-          key.startsWith("wearable.")
-            ? (readings.filter((r) => r.metricKey === key).at(-1)?.value ?? null)
-            : (results.filter((r) => r.testKey === key).at(-1)?.value ?? null);
-        return {
-          athleteId: ctx.athlete.id,
-          sport: sportKey,
-          teamId: en?.teamId ?? null,
-          numbersHidden: hidden,
-          defaultDueDate: defaultGoalDueDate(team?.seasonEndsOn ?? null, today()),
-          attributes: skillAttributes(sportKey).map((d) => {
-            const val = card?.values[d.key];
-            return {
-              key: d.key,
-              label: d.label,
-              max: d.max ?? null,
-              current: hidden || typeof val !== "number" ? null : val,
-            };
-          }),
-          metrics: GOAL_METRICS.filter((m) => tests.has(m.key)).map((m) => ({
-            key: m.key,
-            label: m.label,
-            unit: m.unit,
-            direction: m.direction,
-            latest: hidden ? null : latest(m.key),
-          })),
-          commitments: ["attendance", "checkins"],
-          startsAs: entry.status,
-        };
-      });
-    }),
-);
+/** The body of `goal`: the generated wrapper does the session, the permission, the transaction. */
+export async function goalHandler(
+  { a, em }: ActionContext,
+  req: { goalId: string },
+): Promise<GoalDetailWire> {
+  const { goalId } = req;
 
-/** Staff: counts, proposals to review, behind and due soon (one team, or every team they cover). */
-export const teamGoals = api(
-  { expose: true, auth: true, method: "GET", path: "/development/goals-overview" },
-  async (req: { teamId?: Query<"teamId"> }): Promise<TeamGoalsOverviewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!isStaffView(a) || !mayHave(a, "goals.view"))
-        throw coded.permissionDenied(
-          "development_team_goals_are_for_coaches_and_academy",
-          "Team goals are for coaches and academy staff",
-        );
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        let athleteIds: string[] | null = null;
-        let team = null;
-        if (req.teamId) {
-          const t = (await teamsById(em, [req.teamId])).get(req.teamId);
-          if (!t || !canReadTeam(a, t))
-            throw coded.notFound("development_team_not_found", "team not found");
-          team = teamRef(t);
-          athleteIds = (
-            await em.find(
-              DevEnrollmentRow,
-              { teamId: t.id as never, endedOn: null },
-              { filters: { scope: false } },
-            )
-          ).map((e) => e.athleteId as string);
-        }
-        const rows = await em.find(
-          GoalRow,
-          athleteIds ? { athleteId: { $in: athleteIds as never[] } } : {},
-          { limit: 2000 },
-        );
-        const f = await loadGoalFacts(em, rows);
-        const visible = rows.filter((g) => staffSeesGoals(v, g.athleteId, f.enrollments));
-        const counts = Object.fromEntries(
-          GOAL_STATUSES.map((s) => [s, 0]),
-        ) as unknown as GoalStatusCountsWire;
-        for (const g of visible) counts[g.status as GoalStatus]++;
-        const views = visible.map((g) => goalView(f, v, g));
-        const active = views.filter((x) => x.status === "active");
-        const behind = active.filter(
-          (x) => x.progress.pace === "behind" || x.progress.pace === "overdue",
-        );
-        const dueSoon = active
-          .filter((x) => x.progress.pace === "due_soon")
-          .sort((x, y) => x.dueDate.localeCompare(y.dueDate));
-        const cutoff = new Date(Date.now() - 30 * 86_400_000).toISOString();
-        return {
-          team,
-          counts,
-          behind: behind.length,
-          dueSoon: dueSoon.length,
-          proposals: views
-            .filter((x) => x.status === "proposed")
-            .sort((x, y) => x.createdAt.localeCompare(y.createdAt)),
-          behindGoals: behind,
-          dueSoonGoals: dueSoon,
-          // Row 2.20: counts by settled date, last 30 days vs the 30 before (no goal detail).
-          settled: goalsSettled(
-            visible.map((g) => ({
-              status: g.status,
-              achievedAt: g.achievedAt?.toISOString() ?? null,
-              missedAt: g.missedAt?.toISOString() ?? null,
-            })),
-            new Date(),
-          ),
-          recentlyAchieved: views
-            .filter((x) => x.status === "achieved" && (x.achievedAt ?? "") >= cutoff)
-            .sort((x, y) => (y.achievedAt ?? "").localeCompare(x.achievedAt ?? "")),
-        };
-      });
+  const v = await loadViewer(em, a);
+  return goalDetail(em, v, await visibleGoal(em, v, goalId));
+}
+
+/** The body of `goalOptions`: the generated wrapper does the session, the permission, the transaction. */
+export async function goalOptionsHandler(
+  { a, em }: ActionContext,
+  req: { athleteId: string },
+): Promise<GoalOptionsWire> {
+  const { athleteId } = req;
+
+  const v = await loadViewer(em, a);
+  const ctx = await athleteContext(em, v, athleteId);
+  const entry = entryFor(v, ctx);
+  if (!entry)
+    throw coded.permissionDenied(
+      "development_you_cannot_set_goals_for_this",
+      "You can't set goals for this athlete",
+    );
+  const en = ctx.ens[0] ?? null;
+  const team = en ? ctx.teams.get(en.teamId) : undefined;
+  const sportKey = en?.sportKey ?? "generic";
+  const hidden =
+    !staffSeesGoals(v, ctx.athlete.id, ctx.ens) &&
+    ((await devSettings(em)).hideNumbersUnderAge ?? 999) > ctx.age;
+  const card = en ? await em.findOne(CardRow, { enrollmentId: en.id as never }) : null;
+  const tests = new Set<string>(batteryFor(sport(sportKey).performance, team?.ageGroup ?? ""));
+  const results = await em.find(
+    TestResultRow,
+    { athleteId: ctx.athlete.id as never },
+    { orderBy: { recordedAt: "asc" } },
+  );
+  // Wearable metrics are offered once the athlete has a reading (a connected wearable).
+  const readings = await em.find(
+    MetricReadingRow,
+    { athleteId: ctx.athlete.id as never },
+    { orderBy: { measuredAt: "asc" } },
+  );
+  for (const r of readings) tests.add(r.metricKey);
+  const latest = (key: string) =>
+    key.startsWith("wearable.")
+      ? (readings.filter((r) => r.metricKey === key).at(-1)?.value ?? null)
+      : (results.filter((r) => r.testKey === key).at(-1)?.value ?? null);
+  return {
+    athleteId: ctx.athlete.id,
+    sport: sportKey,
+    teamId: en?.teamId ?? null,
+    numbersHidden: hidden,
+    defaultDueDate: defaultGoalDueDate(team?.seasonEndsOn ?? null, today()),
+    attributes: skillAttributes(sportKey).map((d) => {
+      const val = card?.values[d.key];
+      return {
+        key: d.key,
+        label: d.label,
+        max: d.max ?? null,
+        current: hidden || typeof val !== "number" ? null : val,
+      };
     }),
-);
+    metrics: GOAL_METRICS.filter((m) => tests.has(m.key)).map((m) => ({
+      key: m.key,
+      label: m.label,
+      unit: m.unit,
+      direction: m.direction,
+      latest: hidden ? null : latest(m.key),
+    })),
+    commitments: ["attendance", "checkins"],
+    startsAs: entry.status,
+  };
+}
+
+/** Input checks of `teamGoals`: the generated wrapper runs them after the permission check. */
+export function prepareTeamGoals(a: ActionContext["a"], _req: { teamId?: Query<"teamId"> }) {
+  if (!isStaffView(a) || !mayHave(a, "goals.view"))
+    throw coded.permissionDenied(
+      "development_team_goals_are_for_coaches_and_academy",
+      "Team goals are for coaches and academy staff",
+    );
+}
+
+/** The body of `teamGoals`: the generated wrapper does the session, the permission, the transaction. */
+export async function teamGoalsHandler(
+  { a, em }: ActionContext,
+  req: { teamId?: Query<"teamId"> },
+  _prepared: ReturnType<typeof prepareTeamGoals>,
+): Promise<TeamGoalsOverviewWire> {
+  const v = await loadViewer(em, a);
+  let athleteIds: string[] | null = null;
+  let team = null;
+  if (req.teamId) {
+    const t = (await teamsById(em, [req.teamId])).get(req.teamId);
+    if (!t || !canReadTeam(a, t))
+      throw coded.notFound("development_team_not_found", "team not found");
+    team = teamRef(t);
+    athleteIds = (
+      await em.find(
+        DevEnrollmentRow,
+        { teamId: t.id as never, endedOn: null },
+        { filters: { scope: false } },
+      )
+    ).map((e) => e.athleteId as string);
+  }
+  const rows = await em.find(
+    GoalRow,
+    athleteIds ? { athleteId: { $in: athleteIds as never[] } } : {},
+    { limit: 2000 },
+  );
+  const f = await loadGoalFacts(em, rows);
+  const visible = rows.filter((g) => staffSeesGoals(v, g.athleteId, f.enrollments));
+  const counts = Object.fromEntries(
+    GOAL_STATUSES.map((s) => [s, 0]),
+  ) as unknown as GoalStatusCountsWire;
+  for (const g of visible) counts[g.status as GoalStatus]++;
+  const views = visible.map((g) => goalView(f, v, g));
+  const active = views.filter((x) => x.status === "active");
+  const behind = active.filter(
+    (x) => x.progress.pace === "behind" || x.progress.pace === "overdue",
+  );
+  const dueSoon = active
+    .filter((x) => x.progress.pace === "due_soon")
+    .sort((x, y) => x.dueDate.localeCompare(y.dueDate));
+  const cutoff = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  return {
+    team,
+    counts,
+    behind: behind.length,
+    dueSoon: dueSoon.length,
+    proposals: views
+      .filter((x) => x.status === "proposed")
+      .sort((x, y) => x.createdAt.localeCompare(y.createdAt)),
+    behindGoals: behind,
+    dueSoonGoals: dueSoon,
+    // Row 2.20: counts by settled date, last 30 days vs the 30 before (no goal detail).
+    settled: goalsSettled(
+      visible.map((g) => ({
+        status: g.status,
+        achievedAt: g.achievedAt?.toISOString() ?? null,
+        missedAt: g.missedAt?.toISOString() ?? null,
+      })),
+      new Date(),
+    ),
+    recentlyAchieved: views
+      .filter((x) => x.status === "achieved" && (x.achievedAt ?? "") >= cutoff)
+      .sort((x, y) => (y.achievedAt ?? "").localeCompare(x.achievedAt ?? "")),
+  };
+}
 
 // --- writes ----------------------------------------------------------------------------------------
 
@@ -944,23 +928,25 @@ export const dropGoal = api(
 
 // --- settings -------------------------------------------------------------------------------------
 
-export const goalSettings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/settings/goals" },
-  async (): Promise<GoalSettingsViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!isStaffView(a) || !mayHave(a, "goals.view"))
-        throw coded.permissionDenied(
-          "development_goal_settings_are_for_academy_staff",
-          "Goal settings are for academy staff",
-        );
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => ({
-        goalLimit: (await devSettings(em)).goalLimit,
-        canManage: mayHave(a, "goals.settings"),
-      }));
-    }),
-);
+/** Input checks of `goalSettings`: the generated wrapper runs them after the permission check. */
+export function prepareGoalSettings(a: ActionContext["a"]) {
+  if (!isStaffView(a) || !mayHave(a, "goals.view"))
+    throw coded.permissionDenied(
+      "development_goal_settings_are_for_academy_staff",
+      "Goal settings are for academy staff",
+    );
+}
+
+/** The body of `goalSettings`: the generated wrapper does the session, the permission, the transaction. */
+export async function goalSettingsHandler(
+  { a, em }: ActionContext,
+  _prepared: ReturnType<typeof prepareGoalSettings>,
+): Promise<GoalSettingsViewWire> {
+  return {
+    goalLimit: (await devSettings(em)).goalLimit,
+    canManage: mayHave(a, "goals.settings"),
+  };
+}
 
 interface SaveGoalSettingsRequest {
   idempotencyKey: Header<"Idempotency-Key">;

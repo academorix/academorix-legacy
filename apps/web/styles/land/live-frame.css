@@ -355,17 +355,22 @@
 }
 
 /* ── hand-built pictures (kit/example-press.tsx): a control of the example that answers with the note.
-   It keeps the picture's own look (the reset has no specificity, so the picture's rules win) and gets
-   every state (ui.md 5e): a tint on hover devices, a deeper one pressed, the focus ring. ── */
-:where(.ld-ex-press) {
-  appearance: none;
-  margin: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
-  -webkit-tap-highlight-color: transparent;
+   It keeps the picture's own look and gets every state (ui.md 5e): a tint on hover devices, a deeper
+   one pressed, the focus ring. The reset sits in `@layer base`: this file is unlayered, and an
+   unlayered rule beats every layered one whatever its specificity, so outside a layer the reset would
+   strip the look of every picture whose rules are in `@layer components` (a filled button would lose
+   its fill). In the base layer the picture's own rules win, as intended. ── */
+@layer base {
+  :where(.ld-ex-press) {
+    appearance: none;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 .ld-ex-press {
   cursor: var(--cursor-interactive, pointer);
@@ -399,14 +404,17 @@
     color var(--motion-quick, 140ms) ease,
     box-shadow var(--motion-quick, 140ms) ease;
 }
-:where(.ld-ex-row) {
-  appearance: none;
-  margin: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: inherit;
+/* in the base layer for the same reason as the press reset above: the row's own look wins */
+@layer base {
+  :where(.ld-ex-row) {
+    appearance: none;
+    margin: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+  }
 }
 @media (hover: hover) {
   .ld-ex-opt[data-hovered]:not([data-selected]),

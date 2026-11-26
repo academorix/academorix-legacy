@@ -118,7 +118,7 @@ describe("migration 10 backfill (ACA-2190)", () => {
             );
         await em.execute("SELECT set_config('app.bypass_rls', '', true)");
         await em.execute("SELECT set_config('app.tenant_id', '', true)");
-        for (const statement of block("10_emergency_sweeper.up.sql")) await em.execute(statement);
+        for (const statement of block("12_emergency_sweeper.up.sql")) await em.execute(statement);
         await em.execute("SELECT set_config('app.bypass_rls', 'on', true)");
         rows = await em.execute(
           `SELECT broadcast_id::text AS broadcast, user_id::text AS "user", notified_at IS NOT NULL AS notified

@@ -6160,6 +6160,7 @@
   "console.finance.invoices.detail.total": "الإجمالي",
   "console.finance.invoices.filter.allStatuses": "كل الحالات",
   "console.finance.invoices.filter.clearPayer": "عرض كل الدافعين",
+  "console.finance.invoices.pickPayer": "افتح عائلة من صفحة العائلات أو من مكتب الاستقبال لعرض فواتيرها وتسجيل دفعة.",
   "console.finance.invoices.filter.open": "مفتوحة (مستحقة أو متأخرة)",
   "console.finance.invoices.filter.payer": "الدافع: {name}",
   "console.finance.invoices.filter.status": "الحالة",

@@ -98,18 +98,17 @@ test("the access map matches the reviewed persona table", () => {
   assert.equal(actual, expected, `the access map changed:\n${actual}`);
 });
 
-test("front desk sees no Payments or Invoicing settings, and no finance pages", () => {
+test("front desk sees no Payments or Invoicing settings; of finance only the invoice list (to take a payment)", () => {
   const fd = PERSONAS.findIndex(([, r]) => r === "front_desk");
   const open = (path) => rows.find((r) => r.path === path)?.open[fd];
   for (const p of [
     "/settings/payments",
     "/settings/invoicing",
     "/settings/languages",
-    "/finance/invoices",
     "/finance/payments",
   ])
     assert.equal(open(p), false, p);
-  for (const p of ["/front-desk", "/people/athletes", "/settings/general"])
+  for (const p of ["/front-desk", "/people/athletes", "/settings/general", "/finance/invoices"])
     assert.equal(open(p), true, p);
 });
 
@@ -181,7 +180,7 @@ test("the owner opens every row; the admin all but plan and billing", () => {
 | nav      | ladders                      | /competition/ladders                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | competition-history          | /competition/history                   | ✓     | ✓     | ·          | ·     | ·       | ·       |
 | nav      | finance-overview             | /finance/overview                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
-| nav      | invoices                     | /finance/invoices                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
+| nav      | invoices                     | /finance/invoices                      | ✓     | ✓     | ✓          | ·     | ·       | ✓       |
 | nav      | payments                     | /finance/payments                      | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | memberships                  | /finance/memberships                   | ✓     | ✓     | ·          | ·     | ·       | ✓       |
 | nav      | plans                        | /finance/memberships/plans             | ✓     | ✓     | ·          | ·     | ·       | ✓       |

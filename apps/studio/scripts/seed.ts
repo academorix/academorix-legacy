@@ -239,6 +239,10 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "navigation-en",
     "siteSettings-en",
   ],
+  // ACA-971 (2026-11-26): the child safety standards, a draft for counsel review (notice,
+  // noindex), its card on the legal index and its footer link. The page itself is served from the
+  // snapshot until this is imported (`docs/land` lists it); diff page-legal and navigation-en first.
+  "change-child-safety.ndjson": ["legal-child-safety", "page-legal", "navigation-en"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

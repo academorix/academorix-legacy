@@ -56,6 +56,8 @@ export interface UseFileUpload {
       idempotencyKey?: string;
       /** Academy logo slots with `branding.svgLogo` on: let an SVG through to the service. */
       allowSvg?: boolean;
+      /** A recorded voice note's length in whole seconds (message uploads only). */
+      durationSeconds?: number;
     },
   ): Promise<FileRef>;
   /** One status read (clean / scanning / infected). */

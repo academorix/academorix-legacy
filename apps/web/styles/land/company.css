@@ -101,7 +101,7 @@
     align-items: center;
     min-height: 24px;
     padding: 2px 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--surface-secondary);
     font-size: 12px;
     font-weight: 500;
@@ -1517,7 +1517,7 @@
   }
   .co-day {
     padding: 6px 7px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--surface-secondary);
     color: var(--muted);
     font: 500 12px / 1 var(--font-mono, var(--font-sans));
@@ -1761,7 +1761,7 @@
   }
   .co-ab-warn {
     padding: 1px 6px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--warning-soft);
     color: var(--warning-soft-foreground);
     font-size: 12.5px;
@@ -1872,7 +1872,7 @@
     }
     .co-ab-rail {
       position: sticky;
-      top: calc(var(--ld-header-h) + 24px);
+      top: calc(var(--ld-stack-h) + 24px);
       display: block;
       align-self: start;
     }
@@ -1925,7 +1925,7 @@
     gap: 24px;
     padding-block: clamp(36px, 4.5vw, 64px);
     border-top: 1px solid var(--separator);
-    scroll-margin-top: calc(var(--ld-header-h) + 16px);
+    scroll-margin-top: calc(var(--ld-stack-h) + 16px);
   }
   .co-ab-chapter:first-child {
     padding-top: 0;

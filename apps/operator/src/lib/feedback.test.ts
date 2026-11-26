@@ -2,7 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { FEEDBACK_MAX_VISIBLE, FEEDBACK_PLACEMENT, feedbackTimeout } from "./feedback.ts";
+import {
+  configureFeedback,
+  DEFAULT_FEEDBACK_SETTINGS,
+  FEEDBACK_MAX_VISIBLE,
+  FEEDBACK_PLACEMENT,
+  feedbackSettingsFrom,
+  feedbackTimeout,
+} from "./feedback.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -36,4 +43,47 @@ test("no screen raises a HeroUI toast directly", () => {
   ];
   for (const f of files)
     assert.doesNotMatch(read(f), /\btoast\.(success|danger|info|warning)\(/, f);
+});
+
+// ui.md "Feedback": the toast times are settings (Ops' platform defaults and the person's switch).
+test("the settings are read and clamped: a bad row falls back to the default", () => {
+  const s = feedbackSettingsFrom([
+    { key: "ui.feedback.toastMs.success", value: 6000 },
+    { key: "ui.feedback.toastMs.info", value: 500 },
+    { key: "ui.feedback.toastMs.warning", value: 99999 },
+    { key: "ui.feedback.toastMs.withAction", value: 4500.5 },
+    { key: "accessibility.keepMessagesLonger", value: "true" },
+  ]);
+  assert.deepEqual(s.ms, { success: 6000, info: 4000, warning: 6000, withAction: 8000 });
+  assert.equal(s.scale, 1);
+  assert.deepEqual(feedbackSettingsFrom(undefined), DEFAULT_FEEDBACK_SETTINGS);
+  assert.equal(
+    feedbackSettingsFrom([{ key: "accessibility.keepMessagesLonger", value: true }]).scale,
+    2,
+  );
+});
+
+test("the live settings change the times; danger still stays", () => {
+  configureFeedback(
+    feedbackSettingsFrom([
+      { key: "ui.feedback.toastMs.success", value: 5000 },
+      { key: "accessibility.keepMessagesLonger", value: true },
+    ]),
+  );
+  try {
+    assert.equal(feedbackTimeout("success"), 10000);
+    assert.equal(feedbackTimeout("warning"), 12000);
+    assert.equal(feedbackTimeout("danger"), 0);
+  } finally {
+    configureFeedback(DEFAULT_FEEDBACK_SETTINGS);
+  }
+  assert.equal(feedbackTimeout("success"), 4000);
+});
+
+test("the signed-in Ops shell mounts the bridge that hands notify its live settings", () => {
+  assert.match(read("../app.tsx"), /<FeedbackSettingsBridge \/>/);
+  const bridge = read("../components/feedback-settings.tsx");
+  assert.match(bridge, /useEffectiveSettings\("user"\)/);
+  assert.doesNotMatch(bridge, /useEffectiveSettings\("platform"\)/);
+  assert.match(bridge, /configureFeedback\(settings\)/);
 });

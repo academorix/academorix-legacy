@@ -15,6 +15,7 @@ import { AppShell } from "./components/app-shell";
 import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
+import { FeedbackSettingsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
@@ -341,6 +342,7 @@ function OperatorGate({
             onExpiry={reread}
           />
         ) : null}
+        <FeedbackSettingsBridge />
         <Outlet />
       </AppShell>
     </ReasonRuleProvider>

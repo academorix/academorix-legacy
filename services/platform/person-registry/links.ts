@@ -93,7 +93,10 @@ export function prepareLinkId(req: { id: string }): string {
  * handler, so the decider is checked here. Only the home academy's family decides; anyone else
  * reads not_found (no existence leak).
  */
-export async function authoriseDecideLink(a: AuthData, req: { id: string }): Promise<string> {
+export async function authoriseDecideLink(
+  a: AuthData & { tenantID: string },
+  req: { id: string },
+): Promise<string> {
   const id = prepareLinkId(req);
   const held = await withGlobal(await getOrm(), (em) => loadLink(em, id));
   if (!held || !(await mayDecide(a, held)))
@@ -107,7 +110,7 @@ export async function authoriseDecideLink(a: AuthData, req: { id: string }): Pro
  * the caller ends it as.
  */
 export async function authoriseEndLink(
-  a: AuthData,
+  a: AuthData & { tenantID: string },
   req: { id: string },
 ): Promise<"family" | "requester"> {
   const id = prepareLinkId(req);

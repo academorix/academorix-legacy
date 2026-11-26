@@ -269,3 +269,694 @@
     }
   }
 }
+
+/* ══ About: the story (ACA-2336) ═══════════════════════════════════════════════════════════════════
+   The About page told as a story: the hero's chapter index, the prologue (patchwork → one place),
+   the six chapters (pain → what we built → proof) with their rail, and the facts grid. Only About
+   uses these `co-ab-*` classes. Tokens only; logical properties; motion from the runtime tokens,
+   once, keyed on `data-co-arm` / `data-co-play` (components/land/sections/company/about-play.tsx),
+   so reduced motion, no JavaScript and the first view all show the settled state. */
+@layer components {
+  /* ── the hero's card: the speed bars over its corner, the chapters as numbered links ───────── */
+  .co-ab-hero-bars {
+    position: absolute;
+    inset-inline-end: 24px;
+    top: -28px;
+    width: 110px;
+  }
+  .co-ab-index {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 640px) {
+    .co-ab-index {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .co-ab-index .co-ab-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+    color: var(--foreground);
+    font: 600 15px / 1.2 var(--font-sans);
+    text-decoration: none;
+    transition: background-color var(--motion-quick) var(--ease-burst);
+  }
+  .co-ab-index .co-ab-link:hover {
+    background: var(--accent-soft);
+  }
+  .co-ab-index .co-ab-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .co-ab-index b,
+  .co-ab-rail b {
+    font: italic 700 15px / 1 var(--font-display);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .co-ab-index svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    color: var(--muted);
+  }
+
+  /* ── the prologue: the patchwork beside one place ───────────────────────────────────────────── */
+  .co-ab-problem {
+    display: grid;
+    gap: 24px;
+    align-items: stretch;
+  }
+  .co-ab-problem > * {
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .co-ab-problem {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+  }
+  .co-ab-label {
+    margin: 0;
+    color: var(--muted);
+    font: 600 13px / 1.3 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [lang="ar"] .co-ab-label {
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 14px;
+  }
+  .co-ab-board {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 340px;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--background);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .co-ab-frags {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-ab-frag {
+    display: grid;
+    gap: 4px;
+    max-width: 92%;
+    min-width: 0;
+    justify-self: start;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+    font-size: 14px;
+    line-height: 1.35;
+    rotate: var(--r, 0deg);
+  }
+  .co-ab-frag:nth-child(even) {
+    justify-self: end;
+  }
+  .co-ab-frag:nth-child(5n + 1) {
+    --r: -2deg;
+  }
+  .co-ab-frag:nth-child(5n + 2) {
+    --r: 1.5deg;
+  }
+  .co-ab-frag:nth-child(5n + 3) {
+    --r: -1deg;
+  }
+  .co-ab-frag:nth-child(5n + 4) {
+    --r: 2deg;
+  }
+  .co-ab-frag:nth-child(5n) {
+    --r: -1.5deg;
+  }
+  .co-ab-src {
+    color: var(--muted);
+    font: 500 12px / 1.2 var(--font-mono, var(--font-sans));
+  }
+  .co-ab-line {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+  .co-ab-warn {
+    padding: 1px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+    font-size: 12.5px;
+  }
+  .co-ab-arrow {
+    display: grid;
+    place-items: center;
+  }
+  .co-ab-arrow .ld-bars {
+    width: 92px;
+  }
+  /* the bars point down on a phone (the cards are stacked) and to the reading end in Arabic */
+  @media (max-width: 899px) {
+    .co-ab-arrow .ld-bars {
+      width: 70px;
+      rotate: 90deg;
+    }
+  }
+  [dir="rtl"] .co-ab-arrow .ld-bars {
+    scale: -1 1;
+  }
+  .co-ab-one {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .co-ab-one-t {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-weight: 600;
+  }
+  .co-ab-logo {
+    display: inline-grid;
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 3px;
+    height: 16px;
+  }
+  .co-ab-logo i {
+    width: 5px;
+    height: 16px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  .co-ab-logo i:nth-child(2) {
+    height: 12px;
+  }
+  .co-ab-logo i:nth-child(3) {
+    height: 8px;
+  }
+  [dir="rtl"] .co-ab-logo i {
+    transform: skewX(12deg);
+  }
+  .co-ab-rows {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-ab-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-secondary);
+  }
+  .co-ab-row-t {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .co-ab-row-d {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .ld-st.co-ab-quiet {
+    background: var(--surface);
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  /* ── the chapters: the rail beside them from 1100 px ───────────────────────────────────────── */
+  .co-ab-chapters {
+    display: grid;
+    gap: 32px;
+  }
+  .co-ab-chapters > * {
+    min-width: 0;
+  }
+  .co-ab-rail {
+    display: none;
+  }
+  @media (min-width: 1100px) {
+    .co-ab-chapters {
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 56px;
+    }
+    .co-ab-rail {
+      position: sticky;
+      top: calc(var(--ld-header-h) + 24px);
+      display: block;
+      align-self: start;
+    }
+  }
+  .co-ab-rail ol {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-inline-start: 1px solid var(--border);
+  }
+  .co-ab-rail .co-ab-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 9px 14px;
+    color: var(--muted);
+    font-size: 15px;
+    text-decoration: none;
+  }
+  .co-ab-rail .co-ab-link:hover {
+    color: var(--foreground);
+  }
+  .co-ab-rail .co-ab-link:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+  /* the current chapter: weight, colour and the leaning marker (never colour alone) */
+  .co-ab-rail .co-ab-link[aria-current] {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .co-ab-rail .co-ab-link[aria-current]::before {
+    content: "";
+    position: absolute;
+    inset-block: 9px;
+    inset-inline-start: -4px;
+    width: 7px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  [dir="rtl"] .co-ab-rail .co-ab-link[aria-current]::before {
+    transform: skewX(12deg);
+  }
+  .co-ab-chapter {
+    display: grid;
+    gap: 24px;
+    padding-block: clamp(36px, 4.5vw, 64px);
+    border-top: 1px solid var(--separator);
+    scroll-margin-top: calc(var(--ld-header-h) + 16px);
+  }
+  .co-ab-chapter:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .co-ab-chapter:last-child {
+    padding-bottom: 0;
+  }
+  .co-ab-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+  }
+  .co-ab-num {
+    font: italic 800 44px / 0.8 var(--font-display);
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--foreground);
+  }
+  .co-ab-ic {
+    display: inline-grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-lg);
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .co-ab-ic svg {
+    width: 20px;
+    height: 20px;
+  }
+  .co-ab-body {
+    display: grid;
+    gap: clamp(24px, 3vw, 44px);
+  }
+  .co-ab-body > * {
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .co-ab-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  .co-ab-words {
+    display: grid;
+    gap: 22px;
+  }
+  .co-ab-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 10px 0 8px;
+    border-radius: 9999px;
+    font: 600 12.5px / 1 var(--font-sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  [lang="ar"] .co-ab-tag,
+  [lang="ru"] .co-ab-tag {
+    letter-spacing: 0;
+  }
+  [lang="ar"] .co-ab-tag {
+    font-family: var(--font-arabic);
+    font-size: 13.5px;
+    text-transform: none;
+  }
+  .co-ab-tag svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .co-ab-tag.pain {
+    background: var(--warning-soft);
+    color: var(--warning-soft-foreground);
+  }
+  .co-ab-tag.built {
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+  }
+  .co-ab-pain {
+    max-width: 20ch;
+    text-wrap: balance;
+  }
+  [lang="ar"] .co-ab-pain {
+    max-width: 24ch;
+  }
+  .co-ab-proof {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 0;
+  }
+  .co-ab-stage {
+    display: grid;
+    place-items: center;
+    min-height: 340px;
+    padding: clamp(18px, 3vw, 36px);
+  }
+  /* the chapters sit on the muted band, so their stage is the page ground */
+  .alt .co-ab-stage {
+    background: var(--background);
+  }
+
+  /* ── the proofs: sample screens on the stage ─────────────────────────────────────────────── */
+  .co-ab-play {
+    display: grid;
+    place-items: center;
+    width: 100%;
+  }
+  .co-ab-screen {
+    width: min(100%, 380px);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--foreground);
+    box-shadow: var(--overlay-shadow);
+  }
+  .co-ab-screen-bar {
+    display: block;
+    overflow: hidden;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--separator);
+    color: var(--muted);
+    font: 500 12px / 1 var(--font-mono, var(--font-sans));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .co-ab-screen-in {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+  }
+  .co-ab-screen-t {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+  }
+  .co-ab-money {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    unicode-bidi: isolate;
+  }
+  .co-ab-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: var(--radius);
+    background: var(--volt);
+    color: var(--volt-900);
+    font: 600 14px / 1 var(--font-sans);
+  }
+  .co-ab-inv {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  /* the invoice's states share one place; at rest only the last one shows */
+  .co-ab-states {
+    display: inline-grid;
+    justify-items: end;
+  }
+  .co-ab-states > * {
+    grid-area: 1 / 1;
+  }
+  .co-ab-state:not(.last) {
+    visibility: hidden;
+  }
+  .co-ab-phone {
+    width: min(100%, 280px);
+  }
+  /* under the status bar and the island (13.4cqw of the phone), above the home bar */
+  .co-ab-phone-in {
+    display: grid;
+    gap: 10px;
+    padding: 15cqw 12px 8cqw;
+  }
+  .co-ab-phone-in > * {
+    min-width: 0;
+  }
+  .co-ab-notice {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-secondary);
+    font-size: 13px;
+  }
+  .co-ab-notice span {
+    color: var(--muted);
+  }
+  .co-ab-code {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 14px 10px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    text-align: center;
+  }
+  .co-ab-card {
+    display: grid;
+    place-items: center;
+  }
+  .co-ab-flow {
+    display: grid;
+    gap: 8px;
+    width: min(100%, 380px);
+  }
+  .co-ab-steps {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-ab-step {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
+  }
+  .co-ab-step-n {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius);
+    background: var(--surface-secondary);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .co-ab-lock {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0;
+    padding: 4px 4px 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .co-ab-lock svg {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+
+  /* ── where Academorix stands today: cards with the title in display type ───────────────────── */
+  .co-ab-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .co-ab-fact-v {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: italic 800 clamp(28px, 2.6vw, 40px) / 1 var(--font-display);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  [lang="ar"] .co-ab-fact-v {
+    font-family: var(--font-arabic-display);
+    font-style: normal;
+    font-weight: 700;
+    text-transform: none;
+    line-height: 1.25;
+  }
+}
+
+/* the prologue's one moment: the fragments settle from a steeper tilt, then the rows rise */
+@keyframes co-ab-settle {
+  from {
+    opacity: 0;
+    rotate: calc(var(--r, 0deg) * 3);
+    translate: 0 14px;
+  }
+}
+@keyframes co-ab-rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-co-arm]:not([data-co-play]) :is(.co-ab-frag, .co-ab-one .co-ab-row) {
+    opacity: 0;
+  }
+  [data-co-play] .co-ab-frag {
+    animation: co-ab-settle var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  [data-co-play] .co-ab-one .co-ab-row {
+    animation: co-ab-rise var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(400ms + var(--i, 0) * 80ms);
+  }
+}
+
+/* six pickup-code cells inside the phone's screen: smaller than the kit's small size, same shape.
+   Outside the layer, because the kit's OTP rules (motion.css) are unlayered. */
+.co-ab-code .ld-otp .ld-otp-cells {
+  gap: 5px;
+}
+.co-ab-code .ld-otp .ld-otp-c {
+  inline-size: 28px;
+  block-size: 38px;
+  font-size: 17px;
+}
+
+/* the proofs' moments: rows and steps rise one after another; the invoice goes through its states
+   once and rests on the last (Paid) */
+@keyframes co-ab-state {
+  0%,
+  100% {
+    visibility: visible;
+    opacity: 0;
+  }
+  8%,
+  92% {
+    visibility: visible;
+    opacity: 1;
+  }
+}
+@keyframes co-ab-state-last {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-co-arm]:not([data-co-play]) :is(.co-ab-screen .co-ab-row, .co-ab-step, .co-ab-state) {
+    opacity: 0;
+  }
+  [data-co-play] .co-ab-screen .co-ab-row {
+    animation: co-ab-rise var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+  [data-co-play] .co-ab-step {
+    animation: co-ab-rise var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(var(--i, 0) * 160ms);
+  }
+  [data-co-play] .co-ab-state:not(.last) {
+    animation: co-ab-state 800ms linear backwards;
+  }
+  [data-co-play] .co-ab-state:nth-child(1):not(.last) {
+    animation-delay: 300ms;
+  }
+  [data-co-play] .co-ab-state:nth-child(2):not(.last) {
+    animation-delay: 1100ms;
+  }
+  [data-co-play] .co-ab-state.last {
+    animation: co-ab-state-last var(--motion-sweep) var(--ease-burst) backwards;
+    animation-delay: calc(300ms + (var(--n, 1) - 1) * 800ms);
+  }
+}

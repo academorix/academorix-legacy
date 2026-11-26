@@ -20,8 +20,18 @@ import { Bars, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
 import { CompanyPicto, Details, Flag, MailLink } from "./parts";
 
-/** The four jobs drawn on the story's tile: the squad, the schedule, safety, payments. */
-const STORY_ICONS: readonly IconKey[] = ["persons", "calendar", "shield", "card"];
+/**
+ * The six seats of the About story drawn on the story's tile (ACA-2336), in chapter order:
+ * families, coaches, owners, the front desk and finance, athletes, safeguarding leads.
+ */
+const STORY_ICONS: readonly IconKey[] = [
+  "persons",
+  "checklist",
+  "branches",
+  "card",
+  "medal",
+  "shield",
+];
 
 export function AboutStory({ section }: SectionProps<AboutStorySection>) {
   const id = section.anchor ?? section._key;
@@ -35,7 +45,7 @@ export function AboutStory({ section }: SectionProps<AboutStorySection>) {
     >
       <div className="ld-ftext justify-center">
         {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-        <Title id={`${id}-heading`} mark={section.titleMark}>
+        <Title id={`${id}-heading`} mark={section.titleMark} size="h1">
           {section.title}
         </Title>
         {section.paragraphs.map((p) => (

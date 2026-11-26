@@ -1,13 +1,15 @@
 /**
  * `companyFacts` — short facts about the company. `strip`: the About page's ruled strip ("Where
  * we are") under the section head; `columns`: the contact page's three columns, each with an icon
- * on its tile. A flag is always beside the country's name.
+ * on its tile; `grid`: About's cards with the title in display type. A flag is always beside the
+ * country's name.
  */
 import { cn } from "@heroui/styles";
 
 import type { CompanyFactsSection } from "@/lib/marketing/content";
 
 import { More, Section } from "../../kit/base";
+import { Roll } from "../../kit/motion";
 import type { SectionProps } from "../types";
 import { CompanyIcon, CompanyPicto, Flags } from "./parts";
 
@@ -15,6 +17,30 @@ export function CompanyFacts({ section }: SectionProps<CompanyFactsSection>) {
   const columns = section.layout === "columns";
   // Item titles sit under the section title when there is one, else directly under the h1.
   const H = section.title ? "h3" : "h2";
+  if (section.layout === "grid") {
+    // About "Where Academorix stands today" (ACA-2336): cards, the title in display type; a number
+    // in it (the sport count, interpolated in the content) rolls once into place.
+    return (
+      <Section headSize="h1" section={section} tone={section.tone}>
+        <ul className="co-ab-facts">
+          {section.items.map((f) => (
+            <li key={f.title} className="ld-feat">
+              <H className="co-ab-fact-v">
+                <Flags codes={f.flags} />
+                {/\d/.test(f.title) ? <Roll value={f.title} /> : f.title}
+              </H>
+              <p className="ld-small">{f.body}</p>
+              {f.link ? (
+                <More className="mt-auto" href={f.link.href}>
+                  {f.link.label}
+                </More>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Section>
+    );
+  }
   if (columns) {
     return (
       <Section section={section} tight>

@@ -3,6 +3,21 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+
+/** The title of the About facts' sport count: "10 видов спорта" (the registry's count, Russian plural). */
+function ruSports(n: number): string {
+  const d10 = n % 10;
+  const d100 = n % 100;
+  const noun =
+    d10 === 1 && d100 !== 11
+      ? "вид"
+      : d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)
+        ? "вида"
+        : "видов";
+  return `${n} ${noun} спорта`;
+}
+
 export const STRINGS: Record<string, string> = {
   "Hosted in Doha, Qatar": "Размещены в Дохе (Катар)",
   "Our mission, and the Academorix team by role": "Наша миссия и команда Academorix по ролям",
@@ -269,9 +284,193 @@ export const STRINGS: Record<string, string> = {
     "Подождите минуту и повторите. Ваш текст сохранён.",
   "Try again in {time}": "Повторить через {time}",
   "Sending your message": "Отправляем сообщение",
+  // About as a story (ACA-2336). DRAFT for a native read; the parents' wording waits for the owner.
+  "As parents, we felt it first": "Как родители, мы почувствовали это первыми",
+  "Before Academorix was software, it was something every academy family knows: the message you missed, the pickup you weren't sure about, the payment you couldn't trace. We built the place we wanted as parents, and then for everyone who runs the session.":
+    "До того как Academorix стал программой, он был тем, что знакомо каждой семье в спортивной академии: пропущенное сообщение, неясность, кто заберёт ребёнка, платёж, который не удаётся найти. Мы построили то место, которого нам не хватало как родителям, а затем и для всех, кто проводит занятия.",
+  "Read the story": "Читать историю",
+  "Our mission, in six chapters": "Наша миссия в шести главах",
+  "Front desk and finance": "Ресепшен и финансы",
+  "The problem": "Проблема",
+  "One academy, five tools and a group chat": "Одна академия, пять инструментов и групповой чат",
+  "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't: a missed pickup, a lost medical note, a term of unpaid invoices.":
+    "Академии работают на лоскутном одеяле из таблиц, групповых чатов и платёжных ссылок. Это работает, пока не ломается: ребёнка не забрали вовремя, медицинская справка потерялась, счета за целый семестр не оплачены.",
+  "Before: five places to look": "До: пять мест, где искать",
+  "Group chat": "Групповой чат",
+  "Is training still on today?": "Тренировка сегодня в силе?",
+  "Spreadsheet · Term fees": "Таблица · Оплата за семестр",
+  "Row 48: paid?": "Строка 48: оплачено?",
+  "Who is collecting the U10s?": "Кто забирает U10?",
+  "Payment link": "Платёжная ссылка",
+  "Did it go through?": "Платёж прошёл?",
+  "No receipt": "Нет чека",
+  "Paper form": "Бумажная анкета",
+  "Medical note, filed somewhere": "Медицинская справка, где-то в папке",
+  "With Academorix: one place": "С Academorix: одно место",
+  "Today · Thursday": "Сегодня · четверг",
+  "U12 Volleyball, 5:30 pm": "Волейбол U12, 17:30",
+  "Hall A": "Зал A",
+  Confirmed: "Состоится",
+  "Approved people only": "Только одобренные люди",
+  "Term fees": "Оплата за семестр",
+  "Card payment": "Оплата картой",
+  "Coach on duty only": "Только дежурный тренер",
+  Protected: "Под защитой",
+  "Sample academy and data.": "Пример академии и данных.",
+  "Why we started": "Почему мы начали",
+  "The worry was never the sport": "Дело никогда не было в спорте",
+  "It was everything around it. We knew that side as parents. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.":
+    "А во всём, что вокруг него. Мы знали эту сторону как родители. А за каждым встревоженным родителем стоят тренер, ресепшен и владелец, которые держат другой конец той же проблемы.",
+  "It was everything around it. And behind every worried parent there is a coach, a desk and an owner holding the other end of the same problem.":
+    "А во всём, что вокруг него. А за каждым встревоженным родителем стоят тренер, ресепшен и владелец, которые держат другой конец той же проблемы.",
+  "So we wrote down the pain of each person at the academy, one seat at a time, and built for it. The six chapters below are that list: the pain, what we built, and where you can see it in the product today.":
+    "Поэтому мы записали, что болит у каждого в академии, роль за ролью, и построили решение для каждого. Шесть глав ниже и есть этот список: проблема, что мы построили и где это видно в продукте уже сегодня.",
+  "As parents, we felt this ourselves.": "Как родители, мы прожили это сами.",
+  "Six seats, six pains": "Шесть ролей, шесть проблем",
+  "Each person at the academy carries a different load": "У каждого в академии своя ноша",
+  "The pain of each seat, what we built for it, and where it shows in the product.":
+    "Что болит у каждой роли, что мы для неё построили и где это видно в продукте.",
+  "What we built": "Что мы построили",
+  "Families and guardians": "Семьи и опекуны",
+  "Where is the session, who is collecting, and did the payment go through?":
+    "Где занятие, кто забирает ребёнка и прошёл ли платёж?",
+  "The answers live in a group chat, a payment link and a paper form, and a parent at work can't check any of them quickly.":
+    "Ответы разбросаны по групповому чату, платёжной ссылке и бумажной анкете, и родитель на работе не может быстро проверить ни одно из них.",
+  "One free account for all your children: the week, one-tap replies and payments":
+    "Один бесплатный аккаунт для всех ваших детей: неделя, ответы одним касанием и платежи",
+  "A one-time pickup code for whoever collects, checked at the gate":
+    "Одноразовый код для того, кто забирает ребёнка, с проверкой на входе",
+  "A log of every staff member who opened your child's data":
+    "Журнал всех сотрудников, открывавших данные вашего ребёнка",
+  "The family app on a phone: a notification that Zayd was collected by an approved person, and a one-time pickup code, 731 594, that works once and expires in 3 hours 12 minutes. Sample data.":
+    "Семейное приложение на телефоне: уведомление о том, что Зайда забрал одобренный человек, и одноразовый код 731 594, который работает один раз и истекает через 3 часа 12 минут. Пример данных.",
+  "The family app, with a one-time pickup code. Sample academy and people.":
+    "Семейное приложение с одноразовым кодом. Пример академии и людей.",
+  "Collected by an approved person": "Забрал одобренный человек",
+  "Zayd · Orange belts · 6:05 pm": "Зайд · Оранжевые пояса · 18:05",
+  "Pickup code for today": "Код на сегодня",
+  "Pickup code 7 3 1 5 9 4": "Код выдачи 7 3 1 5 9 4",
+  "Works once": "Действует один раз",
+  "Expires in 3 h 12 min": "Истекает через 3 ч 12 мин",
+  "The register is on paper, the plan is in your head, and the questions arrive during the warm-up":
+    "Журнал на бумаге, план в голове, а вопросы приходят во время разминки",
+  "Coaching time leaks into admin: chasing replies, copying lists, answering the same message twice.":
+    "Тренерское время утекает в администрирование: ждать ответов, переписывать списки, отвечать на одно и то же сообщение дважды.",
+  "A register that works offline and sends once the phone is back online":
+    "Журнал, который работает без сети и отправляется, когда телефон снова онлайн",
+  "Session plans drawn once in Coach Studio": "Планы занятий, нарисованные один раз в Coach Studio",
+  "A player card shaped by each sport": "Карточка игрока, устроенная под каждый вид спорта",
+  "The U12 Volleyball register at 5:30 pm in hall A: Layla and Lina present, Hana late, 12 of 14 marked, saved on the phone and waiting to send. Sample data.":
+    "Журнал волейбола U12 в 17:30 в зале A: Лейла и Лина присутствуют, Хана опаздывает, отмечено 12 из 14, сохранено на телефоне и ждёт отправки. Пример данных.",
+  "A coach's register, working offline. Sample academy and people.":
+    "Журнал тренера, работающий без сети. Пример академии и людей.",
+  "U12 Volleyball · Hall A": "Волейбол U12 · Зал A",
+  "5:30 pm": "17:30",
+  Present: "Присутствует",
+  Late: "Опаздывает",
+  "12 of 14 marked": "Отмечено 12 из 14",
+  "Saved on the phone": "Сохранено на телефоне",
+  "You find out on Friday what went wrong on Monday":
+    "В пятницу узнаёшь, что пошло не так в понедельник",
+  "An empty slot, a register nobody took, a term of unpaid fees: by the time the spreadsheet shows it, the week has gone.":
+    "Пустое окно в расписании, журнал, который никто не отметил, неоплаченный семестр: пока это видно в таблице, неделя уже прошла.",
+  "One screen, live from the registers, the front desk and the family app":
+    "Один экран, в реальном времени из журналов, с ресепшена и из семейного приложения",
+  "Every sport and every venue run the same way":
+    "Все виды спорта и все площадки работают одинаково",
+  "Branches, and an organization above them, when you grow":
+    "Филиалы и организация над ними, когда вы растёте",
+  "The console's schedule for Thursday 7 January: Squad swim at 4:30 pm in lane 3 and Orange belts at 5:00 pm in the dojo, registers taken; U12 Volleyball at 5:30 pm in hall A still open. Sample data.":
+    "Расписание в панели управления на четверг, 7 января: плавание группы в 16:30 на дорожке 3 и оранжевые пояса в 17:00 в додзё, журналы отмечены; волейбол U12 в 17:30 в зале A ещё открыт. Пример данных.",
+  "The console's day, live from the registers. Sample academy.":
+    "День в панели управления, в реальном времени из журналов. Пример академии.",
+  "console.academorix.com": "console.academorix.com",
+  "Thursday 7 January": "Четверг, 7 января",
+  "3 registers": "3 журнала",
+  "4:30 pm · Lane 3": "16:30 · Дорожка 3",
+  Taken: "Отмечен",
+  "5:00 pm · Dojo": "17:00 · Додзё",
+  "U12 Volleyball": "Волейбол U12",
+  "5:30 pm · Hall A": "17:30 · Зал A",
+  "Still open": "Ещё открыт",
+  "Month end means chasing fees one message at a time":
+    "Конец месяца — это сбор оплат по одному сообщению",
+  "Payments arrive by link, by transfer and in cash, and payroll lives in yet another spreadsheet.":
+    "Платежи приходят по ссылке, переводом и наличными, а зарплаты живут в ещё одной таблице.",
+  "Family invoices in AED, SAR or USD, following each academy's own VAT status":
+    "Счета для семей в AED, SAR или USD с учётом статуса НДС каждой академии",
+  "Payroll, with bank and WPS files, from the same records":
+    "Зарплаты с банковскими файлами и файлами WPS из тех же записей",
+  "For the front desk": "Для ресепшена",
+  "Closing time on Thursday: AED 3,375.00 overdue across 11 invoices, with a button to send polite reminders. Below, one invoice of AED 450.00 goes from due, to reminded, to paid. Sample data.":
+    "Конец рабочего дня в четверг: AED 3,375.00 просрочено по 11 счетам, и кнопка, чтобы отправить вежливые напоминания. Ниже один счёт на AED 450.00 проходит путь от «к оплате» через «напомнили» до «оплачен». Пример данных.",
+  "Overdue fees with one reminder button. Sample academy and amounts.":
+    "Просроченные оплаты и одна кнопка напоминания. Пример академии и сумм.",
+  "Closing time, Thursday": "Конец дня, четверг",
+  "{amount} overdue across 11 invoices": "{amount} просрочено по 11 счетам",
+  "Send polite reminders": "Отправить вежливые напоминания",
+  "Invoice 0142 · Term 2": "Счёт 0142 · Семестр 2",
+  Due: "К оплате",
+  Reminded: "Напомнили",
+  "You train all term, and nobody can show you what changed":
+    "Тренируешься весь семестр, и никто не может показать, что изменилось",
+  "Progress lives in a coach's memory, so a good term feels the same as a great one.":
+    "Прогресс хранится в памяти тренера, поэтому хороший семестр ощущается так же, как отличный.",
+  "A player card laid out for each sport, with assessments and goals":
+    "Карточка игрока, построенная под каждый вид спорта, с оценками и целями",
+  "Coach notes, shared when the coach chooses":
+    "Заметки тренера, которыми он делится, когда сам решит",
+  "Free to use, in English, Arabic or Russian": "Бесплатно, на английском, арабском или русском",
+  "Noura's basketball player card, laid out by the sport, with her ratings on the front and her personal bests on the back. Sample data.":
+    "Баскетбольная карточка Нуры, построенная по правилам вида спорта: оценки на лицевой стороне и личные рекорды на обороте. Пример данных.",
+  "A player card, shaped by the sport. Sample athlete.":
+    "Карточка игрока, устроенная под вид спорта. Пример спортсменки.",
+  "A concern arrives as a word in the corridor, and nobody is sure who has seen it":
+    "Тревожный сигнал приходит словом в коридоре, и никто не знает, кто его видел",
+  "In a chat or an inbox, it can be forwarded, lost or read by the wrong person.":
+    "В чате или почте его могут переслать, потерять или прочитать не те люди.",
+  "Staff, guardians and older athletes raise a concern in two taps":
+    "Сотрудники, опекуны и старшие спортсмены сообщают о проблеме в два касания",
+  "It goes straight to the Designated Safeguarding Lead and the people they add":
+    "Сообщение идёт прямо к ответственному за защиту детей и к тем, кого он добавит",
+  "Every read is logged, and notifications never carry a child's name or detail":
+    "Каждый просмотр записывается, а в уведомлениях никогда нет имени ребёнка или подробностей",
+  "Safety and safeguarding": "Безопасность и защита детей",
+  "How a concern travels: raised in two taps, sent only to the safeguarding lead rota, and the notification says a new concern needs attention with no name or detail. The person who raised it can't read it back, and every read is logged.":
+    "Путь сообщения: оно создаётся в два касания, уходит только дежурным ответственным за защиту детей, а уведомление говорит лишь, что новое сообщение требует внимания, без имени и подробностей. Автор не может прочитать его снова, и каждый просмотр записывается.",
+  "How a concern reaches the right person. No real case shown.":
+    "Как сообщение доходит до нужного человека. Реальные случаи не показаны.",
+  "Concern raised": "Сообщение создано",
+  "Two taps, from the app": "Два касания в приложении",
+  "Sent to the safeguarding lead rota": "Отправлено дежурным ответственным за защиту детей",
+  "And the people they add, nobody else": "И тем, кого они добавят, больше никому",
+  "“A new concern needs your attention”": "«Новое сообщение требует вашего внимания»",
+  "No child's name, no detail": "Без имени ребёнка и подробностей",
+  "The person who raised it can't read it back · every read is logged":
+    "Автор не может прочитать его снова · каждый просмотр записывается",
+  "What we have built so far": "Что мы уже построили",
+  "Where Academorix stands today": "Где Academorix сегодня",
+  "Building with our first academies in the Gulf.":
+    "Создаём вместе с первыми академиями в регионе Залива.",
+  // The sport count is the registry's (../../sport-counts.ts), so the title follows it.
+  [`${REGISTRY_SPORT_COUNT} sports`]: ruSports(REGISTRY_SPORT_COUNT),
+  "Coded in the sport registry, each with its own words. Any other sport runs on the universal profile.":
+    "Заложены в реестр видов спорта, у каждого своя терминология. Любой другой спорт работает на универсальном профиле.",
+  "English · العربية · Русский": "English · العربية · Русский",
+  "Web, desktop, phone": "Веб, компьютер, телефон",
+  QA: "QA",
+  "Four promises shape every screen": "Четыре обещания определяют каждый экран",
+  Licence: "Лицензия",
+  "RAKEZ licence 47034892": "Лицензия RAKEZ № 47034892",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
 export const MARKS: Record<string, string> = {
   "Building with our first academies in the Gulf": "Заливе",
+  "As parents, we felt it first": "родители",
+  "One academy, five tools and a group chat": "групповой чат",
+  "The worry was never the sport": "спорте",
+  "Each person at the academy carries a different load": "своя ноша",
+  "Where Academorix stands today": "сегодня",
+  "Four promises shape every screen": "каждый экран",
 };

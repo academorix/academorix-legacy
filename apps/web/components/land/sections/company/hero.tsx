@@ -18,7 +18,7 @@ import type { Locale } from "@/lib/i18n/locale";
 import type { CompanyHeroAction, CompanyHeroSection } from "@/lib/marketing/content";
 
 import { Wordmark } from "../../brand/wordmark";
-import { Eyebrow, More, Status, Title } from "../../kit/base";
+import { Bars, Eyebrow, More, Status, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { Photo } from "../../kit/photo";
 import type { SectionProps } from "../types";
@@ -60,6 +60,44 @@ function HeroAction({ action }: { action: CompanyHeroAction }) {
   );
 }
 
+/**
+ * The About story's mission card (ACA-2336): the line and the page's chapters as numbered anchor
+ * links (a `nav` named by `label`), with the two tags.
+ */
+function MissionIndex({
+  mission,
+  index,
+}: {
+  mission: NonNullable<CompanyHeroSection["mission"]>;
+  index: NonNullable<NonNullable<CompanyHeroSection["mission"]>["index"]>;
+}) {
+  return (
+    <nav aria-label={mission.label} className="co-hx-card co-hx-pad relative flex flex-col gap-5">
+      <Bars className="co-ab-hero-bars max-[639px]:hidden" />
+      <Eyebrow>{mission.eyebrow}</Eyebrow>
+      <b className="co-hx-quote">{mission.quote}</b>
+      <ol className="co-ab-index">
+        {index.map((c, n) => (
+          <li key={c.href}>
+            <a className="co-ab-link" href={c.href}>
+              <b aria-hidden="true">{String(n + 1).padStart(2, "0")}</b>
+              <span className="min-w-0 flex-1">{c.label}</span>
+              {c.icon ? <CompanyIcon name={c.icon} /> : null}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <span className="flex flex-wrap gap-2">
+        {mission.tags.map((t) => (
+          <span key={t} className="co-hx-tag">
+            {t}
+          </span>
+        ))}
+      </span>
+    </nav>
+  );
+}
+
 function MissionCard({
   mission,
   locale,
@@ -67,12 +105,13 @@ function MissionCard({
   mission: NonNullable<CompanyHeroSection["mission"]>;
   locale: Locale;
 }) {
+  if (mission.index?.length) return <MissionIndex index={mission.index} mission={mission} />;
   return (
     <div aria-label={mission.label} className="co-hx-card co-hx-pad flex flex-col gap-5" role="img">
       <Eyebrow>{mission.eyebrow}</Eyebrow>
       <b className="co-hx-quote">{mission.quote}</b>
       <ul className="co-hx-faces">
-        {mission.people.map((p) => (
+        {(mission.people ?? []).map((p) => (
           <li key={p.role} className="flex min-w-0 flex-col items-start gap-2">
             {p.photo ? (
               <Photo

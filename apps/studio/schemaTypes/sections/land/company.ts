@@ -17,6 +17,7 @@ import {
 } from "../../helpers";
 import { COMPANY_ICON_KEYS } from "../../../../web/lib/marketing/content/schema/land/company";
 import { ICONS, SHIP_STATUSES } from "../../lists";
+import { playerCardFields, playerCardLabelFields } from "./home";
 
 const FLAGS = ["AE", "SA", "QA"];
 
@@ -66,11 +67,30 @@ export const companyHero = defineSection(
                 "Library id of a real official portrait, only once the person agreed. Never a sample academy's person.",
             }),
           ],
-          { max: 6, preview: { select: { title: "role", subtitle: "photo" } } },
+          {
+            max: 6,
+            description: "Not drawn when the chapter index is set.",
+            preview: { select: { title: "role", subtitle: "photo" } },
+          },
+        ),
+        objList(
+          "index",
+          "companyHeroIndexItem",
+          [
+            str("label", { required: true }),
+            str("href", { required: true, description: 'An anchor on the page ("#families").' }),
+            companyIcon(),
+          ],
+          {
+            max: 8,
+            description:
+              "The page's chapters as numbered links, drawn instead of the team (About story).",
+            preview: { select: { title: "label", subtitle: "href" } },
+          },
         ),
         strList("tags"),
       ],
-      { description: "About: the mission and the team by role." },
+      { description: "About: the mission, and the chapter index or the team by role." },
     ),
     obj(
       "values",
@@ -160,27 +180,161 @@ export const companyHero = defineSection(
   { requireTitle: true },
 );
 
-export const companyFacts = defineSection("companyFacts", "Company facts (strip or columns)", [
-  str("layout", {
-    list: ["strip", "columns"],
-    radio: true,
-    description:
-      "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon (the contact page).",
-  }),
+export const companyFacts = defineSection(
+  "companyFacts",
+  "Company facts (strip, columns or grid)",
+  [
+    str("layout", {
+      list: ["strip", "columns", "grid"],
+      radio: true,
+      description:
+        "Strip: the About page's ruled strip under the heading. Columns: three columns, each with an icon (the contact page). Grid: cards with the title in display type (a number in it rolls once).",
+    }),
+    objList(
+      "items",
+      "companyFact",
+      [
+        str("title", { required: true }),
+        text("body", { required: true, rows: 2 }),
+        strList("flags", {
+          list: FLAGS,
+          description: "Flags drawn beside the words; the country is always named too.",
+        }),
+        companyIcon(),
+        typed("link", "linkRef"),
+      ],
+      { required: true, max: 6, preview: { select: { title: "title", subtitle: "body" } } },
+    ),
+  ],
+);
+
+/* ------------------------------------------------------------------ the About story (ACA-2336) */
+
+const STATUS_KINDS = ["ok", "new", "warn", "neutral"];
+
+/** A sample screen's status chip: an icon and a word, never colour alone. */
+const statusField = (name: string, o: { required?: boolean } = {}) =>
+  obj(
+    name,
+    [
+      str("kind", { required: true, list: STATUS_KINDS }),
+      str("label", { required: true }),
+      str("icon", { list: ICONS, description: "Default by kind: check, clock, bell, lock." }),
+    ],
+    { required: o.required },
+  );
+
+const rowFields = () => [str("title", { required: true }), str("detail"), statusField("status")];
+
+export const aboutProblem = defineSection("aboutProblem", "About: the problem (prologue)", [
+  obj(
+    "before",
+    [
+      str("label", { required: true }),
+      objList(
+        "fragments",
+        "aboutFragment",
+        [
+          str("source", { required: true, description: 'Where the line lives ("Group chat").' }),
+          str("line", { required: true }),
+          str("warning", { description: 'A short warning chip ("No receipt").' }),
+        ],
+        { required: true, max: 6, preview: { select: { title: "line", subtitle: "source" } } },
+      ),
+    ],
+    { required: true, title: "Before: the patchwork" },
+  ),
+  obj(
+    "after",
+    [
+      str("label", { required: true }),
+      str("title", { required: true }),
+      objList("rows", "aboutRow", rowFields(), {
+        required: true,
+        max: 5,
+        preview: { select: { title: "title", subtitle: "detail" } },
+      }),
+    ],
+    { required: true, title: "After: one place" },
+  ),
+  str("caption", { required: true, description: '"Sample academy and data."' }),
+]);
+
+export const aboutChapters = defineSection("aboutChapters", "About: the chapters", [
+  str("railLabel", { required: true, description: 'The chapter rail\'s name ("Chapters").' }),
+  str("painLabel", { required: true }),
+  str("builtLabel", { required: true }),
   objList(
     "items",
-    "companyFact",
+    "aboutChapter",
     [
-      str("title", { required: true }),
-      text("body", { required: true, rows: 2 }),
-      strList("flags", {
-        list: FLAGS,
-        description: "Flags drawn beside the words; the country is always named too.",
-      }),
+      str("anchor", { required: true, description: 'The chapter\'s anchor ("families").' }),
       companyIcon(),
+      str("segment", { required: true }),
+      text("pain", { required: true, rows: 2, description: "The chapter's heading." }),
+      text("painBody", { required: true, rows: 2 }),
+      strList("built", {
+        required: true,
+        max: 4,
+        description: "Only claims the site already makes on the role, safety and home pages.",
+      }),
       typed("link", "linkRef"),
+      obj(
+        "proof",
+        [
+          str("kind", {
+            required: true,
+            list: ["pickup", "register", "schedule", "invoices", "playerCard", "concern"],
+          }),
+          text("alt", { required: true, rows: 3, description: "The whole screen in words." }),
+          str("caption", { required: true, description: "Says it is a sample." }),
+          str("bar"),
+          str("title"),
+          str("meta"),
+          objList("rows", "aboutProofRow", rowFields(), {
+            max: 5,
+            preview: { select: { title: "title", subtitle: "detail" } },
+          }),
+          str("note"),
+          obj("notice", [str("title", { required: true }), str("detail", { required: true })]),
+          obj("code", [
+            str("title", { required: true }),
+            str("value", { required: true, description: "One character per cell." }),
+            str("label", { required: true, description: "The code read out." }),
+            statusField("status", { required: true }),
+            str("expires", { required: true }),
+          ]),
+          obj(
+            "money",
+            [
+              str("currency", { required: true }),
+              num("overdue", { required: true, integer: true }),
+              num("item", { required: true, integer: true }),
+            ],
+            { description: "Integer minor units: {amount} in line and invoice." },
+          ),
+          str("line"),
+          str("action"),
+          str("invoice"),
+          objList(
+            "states",
+            "aboutProofState",
+            [
+              str("kind", { required: true, list: STATUS_KINDS }),
+              str("label", { required: true }),
+              str("icon", { list: ICONS }),
+            ],
+            { max: 4, description: "Played once, in order; rests on the last." },
+          ),
+          obj("card", playerCardFields(), {
+            description: "The player card (its labels come from the sport registry).",
+          }),
+          obj("cardLabels", playerCardLabelFields()),
+        ],
+        { required: true },
+      ),
     ],
-    { required: true, max: 4, preview: { select: { title: "title", subtitle: "body" } } },
+    { required: true, max: 8, preview: { select: { title: "segment", subtitle: "pain" } } },
   ),
 ]);
 
@@ -422,6 +576,8 @@ export const pressFacts = defineSection("pressFacts", "Press kit: facts and boil
 ]);
 
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
+  aboutProblem,
+  aboutChapters,
   companyHero,
   companyFacts,
   aboutTeam,

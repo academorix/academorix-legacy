@@ -426,8 +426,8 @@
    }
   },
   "audit": {
-   "sourceLines": 1000,
-   "testLines": 745,
+   "sourceLines": 1233,
+   "testLines": 1704,
    "casts": {
     "asAny": 0,
     "asNever": 3,
@@ -435,8 +435,8 @@
    },
    "ceremony": {
     "apiError": 0,
-    "can": 4,
-    "coded": 10,
+    "can": 5,
+    "coded": 11,
     "defineEndpoint": 0,
     "fromPublicId": 4,
     "guard": 6,
@@ -450,8 +450,8 @@
    "handlers": {
     "endpoints": 10,
     "median": 10,
-    "p90": 50,
-    "max": 86
+    "p90": 57,
+    "max": 98
    }
   },
   "calendar-sync": {
@@ -1180,7 +1180,7 @@
    }
   },
   "safety": {
-   "sourceLines": 9671,
+   "sourceLines": 9667,
    "testLines": 6013,
    "casts": {
     "asAny": 0,
@@ -1195,7 +1195,7 @@
     "fromPublicId": 55,
     "guard": 68,
     "idempotent": 3,
-    "recordAudit": 23,
+    "recordAudit": 24,
     "recordSystemAudit": 3,
     "requirePermission": 10,
     "tenantCaller": 64,

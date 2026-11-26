@@ -1154,15 +1154,16 @@ export const raiseConcern = api(
           severity: c.severity,
           recipientUserIds: rota.map((r) => r.userId),
         };
-        // No child name and no summary text on the chain: the audit log is wider than the rota.
+        // Neither the child nor the summary on the chain: the audit log is wider than the rota
+        // (ACA-2200, threat model F-02). The audit service also hides every case event from
+        // anyone without `safeguarding.cases.read`, and withholds the reporter from those who have it.
         await recordAudit(a, a.tenantID, {
           action: "safeguarding_case.raised",
           scopePath: x.scopePath,
-          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: x.id },
+          target: { type: "safeguarding_case", id: c.id, label: c.reference },
           changes: [
             { field: "category", after: c.category, class: "special" },
             { field: "severity", after: c.severity, class: "special" },
-            { field: "summary", after: c.summary, class: "special" },
           ],
           idempotencyKey: req.idempotencyKey,
         });
@@ -1266,12 +1267,7 @@ export const raiseCommunityConcern = api(
         await recordSystemAudit(a.tenantID, COMMUNITY_RAISER, {
           action: "safeguarding_case.raised",
           scopePath: x?.scopePath ?? "",
-          target: {
-            type: "safeguarding_case",
-            id: c.id,
-            label: c.reference,
-            ...(x ? { athleteId: x.id } : {}),
-          },
+          target: { type: "safeguarding_case", id: c.id, label: c.reference },
           changes: [
             { field: "category", after: c.category, class: "special" },
             { field: "severity", after: c.severity, class: "special" },

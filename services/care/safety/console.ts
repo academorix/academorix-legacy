@@ -252,6 +252,7 @@ export const safeguardingCase = api(
             `Case ${c.reference}`,
             null,
             a,
+            { id: c.id as string, reference: c.reference },
           );
         return caseReporter(em, a, c, await detail(em, c));
       });
@@ -277,12 +278,7 @@ async function caseReporter(
   await recordAudit(a, a.tenantID, {
     action: "record.viewed",
     scopePath: x?.scopePath ?? "",
-    target: {
-      type: "safeguarding_case",
-      id: c.id,
-      label: c.reference,
-      ...(c.athleteId ? { athleteId: c.athleteId } : {}),
-    },
+    target: { type: "safeguarding_case", id: c.id, label: c.reference },
     reason: "Safeguarding lead: who made the community report (CD-26)",
   });
   return { ...d, reportedByName: users[0]?.name ?? null };
@@ -323,6 +319,7 @@ export const caseEvidenceUrl = api(
             `Case ${c.reference} evidence`,
             null,
             a,
+            { id: c.id as string, reference: c.reference },
           );
       });
       return files.ownedFileUrl({ fileId, ownerId: caseId, purpose: "safeguarding_evidence" });
@@ -424,20 +421,11 @@ export const updateSafeguardingCase = api(
           scopePath: c.athleteId
             ? ((await em.findOne(AthleteRow, { id: c.athleteId as never }))?.scopePath ?? "")
             : "",
-          target: {
-            type: "safeguarding_case",
-            id: c.id,
-            label: c.reference,
-            ...(c.athleteId ? { athleteId: c.athleteId } : {}),
-          },
+          // No child, no assignee and no lead's note on the chain (ACA-2200): the chain is wider than
+          // the rota. Who the case is about, who holds it and what was written stay in the case.
+          target: { type: "safeguarding_case", id: c.id, label: c.reference },
           changes: [
             { field: "status", before: before.status, after: c.status, class: "special" },
-            {
-              field: "assignedTo",
-              before: before.assignedTo,
-              after: c.assignedTo ?? null,
-              class: "special",
-            },
             {
               field: "readers",
               before: before.readers,
@@ -448,7 +436,6 @@ export const updateSafeguardingCase = api(
               ? [{ field: "evidence", after: c.evidenceFileIds.length, class: "special" as const }]
               : []),
           ],
-          reason: note || null,
           idempotencyKey: req.idempotencyKey,
         });
         await em.flush();

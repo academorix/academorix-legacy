@@ -13,21 +13,21 @@ Access: an account on the support operator roster (spec 046) that signed in with
 a passkey. Anyone else sees "not on the roster" / "second factor required" with what to do next; the
 server refuses regardless.
 
-## Sign-in (`src/screens/sign-in.tsx`, `forgot-password.tsx`, `reset-password.tsx`, `access.tsx`)
+## Sign-in (`src/screens/sign-in.tsx`, `src/lib/passwordless.ts`, `access.tsx`)
 
-Email first, then:
+Ops is passwordless: the server refuses a password, a reset and a magic link from this origin
+(`OPS_IS_PASSWORDLESS`, identity `operator-sign-in.ts`). Email first, then:
 
-1. **Password.** `identity.signInPassword`. A wrong password and an unknown account read the same.
-2. **Second factor, inside the flow.** An account with two-step verification answers
-   `two_factor_required`: the six-digit authenticator code (one-time-code autofill, submits on the sixth
-   digit), or "use a backup code instead".
-3. **Passkey**, at any step: "Use a passkey" (with the email once typed, otherwise discoverable), and the
+1. **Emailed code.** "Send me a code" makes a random verifier (kept in this tab's session storage for ten
+   minutes) and calls `identity.requestOperatorSignIn({ email, challenge })` with its SHA-256 (base64url).
+   The answer is the same for every address. The six-digit code is typed here and sent with the verifier
+   to `identity.operatorSignInWithCode`; a wrong, expired, voided (five wrong tries) or other-browser code
+   each has its own line. "Send a new code" waits out the server's resend cooldown. The session this makes
+   has no second factor yet: the access screen asks for one.
+2. **Passkey**, at any step: "Use a passkey" (with the email once typed, otherwise discoverable), and the
    browser's passkey autofill on the email field. A passkey sign-in is itself the second factor.
-4. **Forgot password?** `/forgot-password` (public) → `POST /identity/password/forgot` (the console's
-   endpoint; an operator account is a normal identity account) → the same "check your inbox" answer for
-   every address. The emailed link is chosen by the server (`resetPageURL`, the sign-in host's
-   `/reset-password`); `/reset-password` on this host also works for a `?token=` link that lands here and
-   drops the token from the address bar. After a reset the operator signs in again with the second factor.
+3. **Second factor, inside the flow.** A sign-in that answers `two_factor_required` gets the six-digit
+   authenticator code, or "use a backup code instead".
 5. **Signed in but not allowed.** `GET /support/session` decides: not on the roster → "not on the operator
    roster" (sign out, or ask a roster admin); on the roster without a second factor → the operator sets one
    up **on this screen** (an operator usually belongs to no academy, so the console's `/me/security` is out

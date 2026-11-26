@@ -82,7 +82,12 @@ export interface BetterAuthClientLike {
       idToken?: { token: string; nonce?: string; accessToken?: string };
       additionalParams?: Record<string, string>;
     }): Result<Loose>;
-    magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
+    magicLink(input: {
+      email: string;
+      callbackURL: string;
+      /** Cloudflare Turnstile token (web only; the native apps send none). */
+      turnstileToken?: string;
+    }): Result<Loose>;
   };
   magicLink: { verify(input: { query: { token: string } }): Result<Loose> };
   phoneNumber: {
@@ -98,8 +103,8 @@ export interface BetterAuthClientLike {
     verifyOtp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     verifyBackupCode(input: { code: string; trustDevice?: boolean }): Result<Loose>;
     enable(input: { password?: string }): Result<{ totpURI: string; backupCodes: string[] }>;
-    disable(input: { password: string }): Result<Loose>;
-    generateBackupCodes(input: { password: string }): Result<{ backupCodes: string[] }>;
+    disable(input: { password?: string }): Result<Loose>;
+    generateBackupCodes(input: { password?: string }): Result<{ backupCodes: string[] }>;
   };
   passkey: {
     addPasskey(input?: { name?: string }): Result<Loose>;
@@ -133,6 +138,11 @@ function mapError(e: {
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
   else if (stableCodeIn(e.details) === "step_up_required") c = "second_factor_required";
+  // Identity's factor-bound guard (operator-sign-in.ts, ACA-2432): this session must prove a
+  // factor (sign in again with the authenticator or a passkey) before changing one.
+  else if (code === "SECOND_FACTOR_REQUIRED") c = "second_factor_required";
+  // Better Auth's freshness rule (and ours for a passwordless two-step): sign in again first.
+  else if (code === "SESSION_NOT_FRESH") c = "unauthenticated";
   else if (
     code.includes("INVALID_EMAIL_OR_PASSWORD") ||
     code.includes("INVALID_PASSWORD") ||
@@ -297,8 +307,14 @@ export function fromBetterAuthClient(
         ),
       ),
 
-    async requestMagicLink({ email, callbackURL }) {
-      await unwrap(ba.signIn.magicLink({ email: normalizeEmail(email), callbackURL }));
+    async requestMagicLink({ email, callbackURL, turnstileToken }) {
+      await unwrap(
+        ba.signIn.magicLink({
+          email: normalizeEmail(email),
+          callbackURL,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
+      );
     },
 
     verifyMagicLink: async ({ token }) =>
@@ -499,12 +515,12 @@ export function fromBetterAuthClient(
     },
 
     async regenerateBackupCodes({ password }) {
-      const r = await unwrap(ba.twoFactor.generateBackupCodes({ password }));
+      const r = await unwrap(ba.twoFactor.generateBackupCodes(password ? { password } : {}));
       return r?.backupCodes ?? [];
     },
 
     async disableTwoFactor({ password }) {
-      await unwrap(ba.twoFactor.disable({ password }));
+      await unwrap(ba.twoFactor.disable(password ? { password } : {}));
     },
 
     async passwordPolicy(input) {

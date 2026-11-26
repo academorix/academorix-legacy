@@ -45,7 +45,12 @@ export interface IdentityClient {
     authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
-  requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
+  requestMagicLink(input: {
+    email: string;
+    callbackURL: string;
+    /** Cloudflare Turnstile token (action `magic-link`): the web sends one when the server asks; the native apps send none. */
+    turnstileToken?: string;
+  }): Promise<void>;
   /** Completes a magic link opened on this device. */
   verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
   /** Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for unknown numbers. */
@@ -163,9 +168,13 @@ export interface IdentityClient {
    * authenticator (spec 044, 6.2). Until then two-step verification is not on.
    */
   confirmTwoFactor(input: { code: string }): Promise<void>;
-  /** Ten new backup codes; the old ones stop working. The password re-proves identity. */
-  regenerateBackupCodes(input: { password: string }): Promise<readonly string[]>;
-  disableTwoFactor(input: { password: string }): Promise<void>;
+  /**
+   * Ten new backup codes; the old ones stop working. The password re-proves identity; an account
+   * with no password omits it (identity then wants a session that proved a factor).
+   */
+  regenerateBackupCodes(input: { password?: string }): Promise<readonly string[]>;
+  /** Turns two-step off. As above: the password, or none for an account that has none. */
+  disableTwoFactor(input: { password?: string }): Promise<void>;
 
   /**
    * The password rule a new password must meet (spec 044, 5.2): the Platform Minimum, or — with

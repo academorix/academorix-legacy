@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "19gseio";
+export const SETTINGS_REGISTRY_FINGERPRINT = "157v6rz";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -294,7 +294,10 @@ export type SettingKey =
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
+  | "security.signup.newAccountsPerHour"
   | "security.staff.requireVerifiedIdentity"
+  | "security.turnstile.enforce"
+  | "security.turnstile.nativeMagicLinksPerHour"
   | "skills.clips.retentionDays"
   | "skills.leaderboard.showNames"
   | "staff.officialPhoto.missing"
@@ -614,7 +617,10 @@ export interface SettingValues {
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
+  "security.signup.newAccountsPerHour": number;
   "security.staff.requireVerifiedIdentity": boolean;
+  "security.turnstile.enforce": boolean;
+  "security.turnstile.nativeMagicLinksPerHour": number;
   "skills.clips.retentionDays": number;
   "skills.leaderboard.showNames": boolean;
   "staff.officialPhoto.missing": "warn" | "block";
@@ -11554,6 +11560,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.signup.newAccountsPerHour": {
+    "key": "security.signup.newAccountsPerHour",
+    "module": "identity",
+    "type": "integer",
+    "default": 300,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.signup.newAccountsPerHour",
+    "description": "setting.security.signup.newAccountsPerHour.description",
+    "keywords": [
+      "sign-up",
+      "ceiling",
+      "unverified",
+      "accounts"
+    ],
+    "page": "security",
+    "group": "signup",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 10,
+    "max": 100000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "security.staff.requireVerifiedIdentity": {
     "key": "security.staff.requireVerifiedIdentity",
     "module": "identity",
@@ -11589,6 +11630,78 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": "true",
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "security.turnstile.enforce": {
+    "key": "security.turnstile.enforce",
+    "module": "identity",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.turnstile.enforce",
+    "description": "setting.security.turnstile.enforce.description",
+    "keywords": [
+      "turnstile",
+      "captcha",
+      "bot",
+      "sign-up",
+      "magic link"
+    ],
+    "page": "security",
+    "group": "signup",
+    "order": 1,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "security.turnstile.nativeMagicLinksPerHour": {
+    "key": "security.turnstile.nativeMagicLinksPerHour",
+    "module": "identity",
+    "type": "integer",
+    "default": 1000,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.turnstile.nativeMagicLinksPerHour",
+    "description": "setting.security.turnstile.nativeMagicLinksPerHour.description",
+    "keywords": [
+      "turnstile",
+      "native",
+      "app",
+      "magic link",
+      "ceiling"
+    ],
+    "page": "security",
+    "group": "signup",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 10,
+    "max": 1000000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
   },
   "skills.clips.retentionDays": {
     "key": "skills.clips.retentionDays",
@@ -13690,6 +13803,14 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "signup",
+        "keys": [
+          "security.turnstile.enforce",
+          "security.signup.newAccountsPerHour",
+          "security.turnstile.nativeMagicLinksPerHour"
+        ]
+      },
+      {
         "id": "staffIdentity",
         "keys": [
           "security.staff.requireVerifiedIdentity"
@@ -14397,8 +14518,14 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.password.minLength.description",
   "setting.security.session.maxAgeHours",
   "setting.security.session.maxAgeHours.description",
+  "setting.security.signup.newAccountsPerHour",
+  "setting.security.signup.newAccountsPerHour.description",
   "setting.security.staff.requireVerifiedIdentity",
   "setting.security.staff.requireVerifiedIdentity.description",
+  "setting.security.turnstile.enforce",
+  "setting.security.turnstile.enforce.description",
+  "setting.security.turnstile.nativeMagicLinksPerHour",
+  "setting.security.turnstile.nativeMagicLinksPerHour.description",
   "setting.skills.clips.retentionDays",
   "setting.skills.clips.retentionDays.description",
   "setting.skills.leaderboard.showNames",

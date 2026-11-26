@@ -1,7 +1,7 @@
-import { createHash, createHmac, randomBytes } from "node:crypto";
+import { createHash, createHmac, generateKeyPairSync, randomBytes } from "node:crypto";
 
 import { fromPublicId } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, support } from "~encore/clients";
 
 import { consume } from "../../lib/rate-limit";
@@ -15,8 +15,13 @@ import { forgetSupportCaches } from "./impersonation";
 import { devOutboxEntry } from "./mailer";
 import { forgetOperatorSession } from "./operator-session";
 import {
+  ACCOUNT_CHANGE_PATHS,
   ENROL_START_PATHS,
   enrolmentDecision,
+  FACTOR_BOUND_PATHS,
+  factorBoundDecision,
+  freshEnough,
+  operatorSignInPlugin,
   enrolmentDecisionFor,
   issueOperatorSignIn,
   OPERATOR_CODE_MAX_ATTEMPTS,
@@ -96,6 +101,78 @@ function totpNow(base32: string, at = Date.now()): string {
   const offset = mac[mac.length - 1]! & 0xf;
   const value = mac.readUInt32BE(offset) & 0x7fffffff;
   return String(value % 1_000_000).padStart(6, "0");
+}
+
+/** Just enough CBOR for a WebAuthn attestation object: ints, byte and text strings, maps. */
+type Cbor = number | string | Uint8Array | Map<Cbor, Cbor>;
+function cbor(v: Cbor): Buffer {
+  const head = (major: number, n: number) =>
+    n < 24
+      ? Buffer.from([(major << 5) | n])
+      : n < 256
+        ? Buffer.from([(major << 5) | 24, n])
+        : Buffer.from([(major << 5) | 25, n >> 8, n & 0xff]);
+  if (typeof v === "number") return v >= 0 ? head(0, v) : head(1, -1 - v);
+  if (typeof v === "string") {
+    const b = Buffer.from(v, "utf8");
+    return Buffer.concat([head(3, b.length), b]);
+  }
+  if (v instanceof Uint8Array) return Buffer.concat([head(2, v.length), Buffer.from(v)]);
+  return Buffer.concat([head(5, v.size), ...[...v].flatMap(([k, x]) => [cbor(k), cbor(x)])]);
+}
+
+/**
+ * A registration response from a software authenticator ("none" attestation, a fresh P-256 key,
+ * user present + verified): what a browser hands back after `navigator.credentials.create`.
+ */
+function softwareAttestation(challenge: string, rpId: string, origin: string) {
+  const { publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const jwk = publicKey.export({ format: "jwk" }) as { x: string; y: string };
+  const cose = cbor(
+    new Map<Cbor, Cbor>([
+      [1, 2],
+      [3, -7],
+      [-1, 1],
+      [-2, Buffer.from(jwk.x, "base64url")],
+      [-3, Buffer.from(jwk.y, "base64url")],
+    ]),
+  );
+  const credentialId = randomBytes(16);
+  const counter = Buffer.alloc(4);
+  const idLength = Buffer.alloc(2);
+  idLength.writeUInt16BE(credentialId.length);
+  const authData = Buffer.concat([
+    createHash("sha256").update(rpId).digest(),
+    Buffer.from([0x45]), // UP | UV | AT
+    counter,
+    Buffer.alloc(16), // AAGUID
+    idLength,
+    credentialId,
+    cose,
+  ]);
+  const attestationObject = cbor(
+    new Map<Cbor, Cbor>([
+      ["fmt", "none"],
+      ["attStmt", new Map()],
+      ["authData", authData],
+    ]),
+  );
+  const clientDataJSON = Buffer.from(
+    JSON.stringify({ type: "webauthn.create", challenge, origin, crossOrigin: false }),
+  );
+  const id = credentialId.toString("base64url");
+  return {
+    id,
+    rawId: id,
+    type: "public-key",
+    authenticatorAttachment: "platform",
+    clientExtensionResults: {},
+    response: {
+      clientDataJSON: clientDataJSON.toString("base64url"),
+      attestationObject: attestationObject.toString("base64url"),
+      transports: ["internal"],
+    },
+  };
 }
 
 describe("passwordless Ops sign-in", () => {
@@ -383,6 +460,334 @@ describe("passwordless Ops sign-in", () => {
     expect(enrolmentDecision({ ...base, hasFactor: true, sessionFactor: "passkey" })).toBe("allow");
   });
 
+  // --- ACA-2432: factor-bound routes and the upgrade after enrolment ----------------------------
+
+  it("factorBoundDecision: for the accounts it covers, an existing factor needs a session that proved one", () => {
+    const covered = { covered: true, hasFactor: true, sessionFactor: null };
+    expect(factorBoundDecision({ ...covered, hasFactor: false })).toBe("allow");
+    expect(factorBoundDecision(covered)).toBe("factor_required");
+    expect(factorBoundDecision({ ...covered, sessionFactor: "totp" })).toBe("allow");
+    // A member with a password: Better Auth's own password check, unchanged.
+    expect(factorBoundDecision({ ...covered, covered: false })).toBe("allow");
+    // Turning two-step on with no password: Better Auth's freshness rule, on the session's age.
+    const now = Date.parse("2026-11-26T12:00:00Z");
+    expect(freshEnough(new Date(now - 60_000), 86_400, now)).toBe(true);
+    expect(freshEnough(new Date(now - 86_400_000), 86_400, now)).toBe(false);
+    expect(freshEnough(new Date(now - 9 * 86_400_000), 0, now)).toBe(true);
+    expect(FACTOR_BOUND_PATHS).toEqual(
+      expect.arrayContaining([
+        "/two-factor/get-totp-uri",
+        "/two-factor/generate-backup-codes",
+        "/two-factor/view-backup-codes",
+        "/two-factor/disable",
+        "/passkey/generate-register-options",
+        "/passkey/verify-registration",
+        "/passkey/delete-passkey",
+      ]),
+    );
+    // No after-hook of ours writes a session's second factor any more.
+    const plugin = operatorSignInPlugin({
+      opsOrigin: () => OPS,
+      counter: signupAttempts,
+      limits: false,
+      clientIp: () => "unknown",
+    }) as { hooks: { after?: unknown[] } };
+    expect(plugin.hooks.after ?? []).toEqual([]);
+  });
+
+  describe("an account with no password and a factor (ACA-2432)", () => {
+    const factorOf = async (token: string) =>
+      (
+        await db.queryRow<{ f: string | null }>`
+        SELECT "secondFactor" AS f FROM session WHERE token = ${token}`
+      )?.f ?? null;
+    /** A plain session (an emailed code or link makes one like it): no second factor. */
+    const plainSession = async (uuid: string) => {
+      const s = await getAuth().$context.then((c) => c.internalAdapter.createSession(uuid));
+      return { token: s!.token, headers: new Headers({ authorization: `Bearer ${s!.token}` }) };
+    };
+
+    /** First-time passwordless enrolment, end to end: the session that turned it on counts it. */
+    async function enrolled(label: string, operator = false) {
+      const who = await account(label, "Pat Passwordless");
+      // An operator invited to the roster (seven days to enrol), like one added by email.
+      if (operator) await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
+      const first = await plainSession(who.uuid);
+      const enable = await call("enableTwoFactor", {}, first.headers);
+      expect(enable.status).toBe(200);
+      const { totpURI } = (await enable.json()) as { totpURI: string };
+      const secret = new URL(totpURI).searchParams.get("secret")!;
+      const verify = await call("verifyTOTP", { code: totpNow(secret) }, first.headers);
+      expect(verify.status).toBe(200);
+      // Turning it on replaced the session; the new one carries the factor (session hook).
+      const proved = tokenOf(verify)!;
+      expect(proved).not.toBe(first.token);
+      expect(await factorOf(proved)).toBe("totp");
+      const row = await db.queryRow<{ on: boolean }>`
+        SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+      expect(row?.on).toBe(true);
+      return { ...who, secret, proved };
+    }
+
+    it("first-time passwordless enrolment works end to end and counts for that session", async () => {
+      for (const [label, operator] of [
+        ["pwless1", false],
+        ["pwless1op", true],
+      ] as const) {
+        const who = await enrolled(label, operator);
+        expect(await factorOf(who.proved)).toBe("totp");
+      }
+    });
+
+    for (const operator of [false, true])
+      it(`a session that proved no factor is refused every factor-bound route (${operator ? "operator" : "member"})`, async () => {
+        const who = await enrolled(operator ? "pwless2op" : "pwless2", operator);
+        const plain = await plainSession(who.uuid);
+        for (const [route, body] of [
+          ["getTOTPURI", {}],
+          ["generateBackupCodes", {}],
+          ["disableTwoFactor", {}],
+          ["enableTwoFactor", {}],
+        ] as const) {
+          const r = await call(route, body, plain.headers);
+          expect(r.status, route).toBe(403);
+          // An operator's re-key and secret read meet the enrolment guard first; both refuse.
+          const code = await errorCode(r);
+          expect(
+            (route === "enableTwoFactor" || route === "getTOTPURI") && operator
+              ? code === "OPERATOR_ENROLMENT_NOT_INVITED" || code === "SECOND_FACTOR_REQUIRED"
+              : code === "SECOND_FACTOR_REQUIRED",
+            `${route}: ${code}`,
+          ).toBe(true);
+        }
+        // `view-backup-codes` has no HTTP route in Better Auth 1.7 (server-only); it is listed anyway.
+        expect(FACTOR_BOUND_PATHS).toContain("/two-factor/view-backup-codes");
+        // Nothing changed: two-step is still on, and the session that proved it may read the secret.
+        const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+        expect((await call("getTOTPURI", {}, proved)).status).toBe(200);
+      });
+
+    it("an emailed-code session plus a code for an authenticator already on stays without a factor", async () => {
+      const who = await enrolled("pwless3op", true);
+      // The operator's own way in: the emailed code, from the tab that asked.
+      const b = browser();
+      const r = (await issue(who.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithCode", {
+        email: who.email,
+        code: r.code,
+        verifier: b.verifier,
+      });
+      const emailOnly = tokenOf(signedIn)!;
+      expect(await factorOf(emailOnly)).toBeNull();
+      const headers = new Headers({ authorization: `Bearer ${emailOnly}` });
+      const verify = await call("verifyTOTP", { code: totpNow(who.secret) }, headers);
+      expect(verify.status).toBeLessThan(500);
+      expect(await factorOf(emailOnly)).toBeNull();
+      // And it made no other session that counts for this request.
+      const fresh = tokenOf(verify);
+      const freshFactor = fresh && fresh !== emailOnly ? await factorOf(fresh) : null;
+      expect(freshFactor).toBeNull();
+      // That is what step-up is for (a destructive-action check), not this route.
+      forgetSupportCaches();
+      await forgetOperatorSession();
+      expect(
+        operatorFactorSatisfied(await resolveAuth({ authorization: `Bearer ${emailOnly}` })),
+      ).toBe(false);
+    });
+
+    /** A browser adding a passkey with this session (a software authenticator stands in). */
+    async function addPasskey(headers: Headers): Promise<{ id: string; userId: string }> {
+      const options = await getAuth().api.generatePasskeyRegistrationOptions({
+        headers,
+        returnHeaders: true,
+      });
+      const challengeCookie = options.headers
+        .getSetCookie()
+        .map((c) => c.split(";")[0]!)
+        .find((c) => c.includes("passkey"))!;
+      const { challenge, rp } = options.response as { challenge: string; rp: { id: string } };
+      return (await getAuth().api.verifyPasskeyRegistration({
+        headers: new Headers({
+          authorization: headers.get("authorization")!,
+          cookie: challengeCookie,
+          origin: OPS,
+        }),
+        body: { response: softwareAttestation(challenge, rp.id, OPS) },
+      })) as { id: string; userId: string };
+    }
+    const passkeysOf = async (uuid: string) =>
+      (
+        await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM passkey WHERE "userId" = ${uuid}`
+      )?.n ?? 0;
+
+    it("a passkey registration leaves the session without a second factor", async () => {
+      const invited = await account("pkreg", "Ines Passkey");
+      await support.devAddOperator({ userId: invited.userId, capabilities: ["support"] });
+      const s = await plainSession(invited.uuid);
+      const registered = await addPasskey(s.headers);
+      expect(registered.userId).toBe(invited.uuid);
+      expect(await passkeysOf(invited.uuid)).toBe(1);
+      expect(await factorOf(s.token)).toBeNull();
+    });
+
+    it("an operator's emailed-code session can neither add nor remove a passkey once a factor exists", async () => {
+      const who = await enrolled("pkop", true);
+      const b = browser();
+      const r = (await issue(who.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithCode", {
+        email: who.email,
+        code: r.code,
+        verifier: b.verifier,
+      });
+      const emailOnly = new Headers({ authorization: `Bearer ${tokenOf(signedIn)!}` });
+      const options = await call("generatePasskeyRegistrationOptions", undefined, emailOnly);
+      expect(options.status).toBe(403);
+      const remove = await call("deletePasskey", { id: "any" }, emailOnly);
+      expect(remove.status).toBe(403);
+      expect(await errorCode(remove)).toBe("SECOND_FACTOR_REQUIRED");
+      expect(await passkeysOf(who.uuid)).toBe(0);
+    });
+
+    it("(ACA-2438) an operator's emailed-code session cannot rename a passkey; the session that proved a factor can", async () => {
+      expect(FACTOR_BOUND_PATHS).toContain("/passkey/update-passkey");
+      const who = await enrolled("pkrename", true);
+      const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+      const added = await addPasskey(proved);
+      const nameOf = async () =>
+        (
+          await db.queryRow<{ name: string | null }>`
+          SELECT name FROM passkey WHERE id = ${added.id}`
+        )?.name ?? null;
+      const before = await nameOf();
+      const b = browser();
+      const r = (await issue(who.email, b.challenge))!;
+      const signedIn = await call("operatorSignInWithCode", {
+        email: who.email,
+        code: r.code,
+        verifier: b.verifier,
+      });
+      const emailOnly = new Headers({ authorization: `Bearer ${tokenOf(signedIn)!}` });
+      const refused = await call("updatePasskey", { id: added.id, name: "Mallory" }, emailOnly);
+      expect(refused.status).toBe(403);
+      expect(await errorCode(refused)).toBe("SECOND_FACTOR_REQUIRED");
+      expect(await nameOf()).toBe(before);
+      // The session that proved the authenticator renames it.
+      const renamed = await call("updatePasskey", { id: added.id, name: "Work laptop" }, proved);
+      expect(renamed.status).toBe(200);
+      expect(await nameOf()).toBe("Work laptop");
+    });
+
+    it("a passwordless member's first passkey is added freely; another, or a removal, needs a session that proved a factor", async () => {
+      // No factor yet: the first passkey, from a plain session.
+      const first = await account("pkfirst", "Fay First");
+      expect((await addPasskey((await plainSession(first.uuid)).headers)).userId).toBe(first.uuid);
+      expect(await passkeysOf(first.uuid)).toBe(1);
+
+      // An authenticator is on: a plain (emailed-link) session may not add or remove a passkey.
+      const who = await enrolled("pkmember");
+      const plain = await plainSession(who.uuid);
+      const options = await call("generatePasskeyRegistrationOptions", undefined, plain.headers);
+      expect(options.status).toBe(403);
+      expect(await errorCode(options)).toBe("SECOND_FACTOR_REQUIRED");
+      const remove = await call("deletePasskey", { id: "any" }, plain.headers);
+      expect(remove.status).toBe(403);
+      expect(await errorCode(remove)).toBe("SECOND_FACTOR_REQUIRED");
+
+      // The session that proved the authenticator (what the console's settings use after a sign-in
+      // with password + code, or with a passkey) adds one and removes it.
+      const proved = new Headers({ authorization: `Bearer ${who.proved}` });
+      const added = await addPasskey(proved);
+      expect(added.userId).toBe(who.uuid);
+      expect(await passkeysOf(who.uuid)).toBe(1);
+      expect((await call("deletePasskey", { id: added.id }, proved)).status).toBe(200);
+      expect(await passkeysOf(who.uuid)).toBe(0);
+    });
+
+    it("an operator whose window lapsed with a set-up never confirmed can neither read its secret nor finish it", async () => {
+      // Invited, started the authenticator, stopped before the first code.
+      const who = await account("pklapse", "Lou Lapsed");
+      await support.devAddOperator({ userId: who.userId, capabilities: ["support"] });
+      const started = await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers);
+      expect(started.status).toBe(200);
+      const secret = new URL(
+        ((await started.json()) as { totpURI: string }).totpURI,
+      ).searchParams.get("secret")!;
+      const pending = await db.queryRow<{ verified: boolean | null; on: boolean | null }>`
+        SELECT t.verified, u."twoFactorEnabled" AS on
+        FROM "twoFactor" t JOIN "user" u ON u.id = t."userId" WHERE t."userId" = ${who.uuid}`;
+      // Not confirmed (Better Auth leaves it unset until the first code).
+      expect(pending?.verified).not.toBe(true);
+      expect(pending?.on).not.toBe(true);
+      expect(pending).not.toBeNull();
+      // Eight days on, the seven-day window has lapsed; an inbox-only session asks for the secret.
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 8 * 24 * 60 * 60_000 });
+      try {
+        const inbox = await plainSession(who.uuid);
+        const r = await call("getTOTPURI", {}, inbox.headers);
+        expect(r.status).toBe(403);
+        expect(await errorCode(r)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+        // Even holding the secret (from somewhere else), the first code no longer turns it on.
+        const verify = await call("verifyTOTP", { code: totpNow(secret) }, inbox.headers);
+        expect(verify.status).toBe(403);
+        expect(await errorCode(verify)).toBe("OPERATOR_ENROLMENT_NOT_INVITED");
+        expect(await factorOf(inbox.token)).toBeNull();
+        expect(tokenOf(verify)).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+      const after = await db.queryRow<{ on: boolean | null }>`
+        SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${who.uuid}`;
+      expect(after?.on).not.toBe(true);
+      expect(ENROL_START_PATHS).toContain("/two-factor/get-totp-uri");
+    });
+
+    it("with no password, turning two-step on needs a fresh session", async () => {
+      const who = await account("pwstale", "Sam Stale");
+      const stale = await plainSession(who.uuid);
+      await db.exec`
+        UPDATE session SET "createdAt" = now() - interval '2 days' WHERE token = ${stale.token}`;
+      const r = await call("enableTwoFactor", {}, stale.headers);
+      expect(r.status).toBe(403);
+      expect(await errorCode(r)).toBe("SESSION_NOT_FRESH");
+      expect(
+        (await call("enableTwoFactor", {}, (await plainSession(who.uuid)).headers)).status,
+      ).toBe(200);
+    });
+
+    it("a member with a password keeps Better Auth's password check, even on a session that proved no factor", async () => {
+      // Signed in with the password, turned two-step on, then a trusted-device session (no factor).
+      const email = `${testSlug("pwmem")}@example.test`;
+      const password = "Correct-horse-battery-2";
+      const created = await identity.createUser({
+        email,
+        name: "Wren Password",
+        password,
+        givenName: "Wren",
+        familyName: "Password",
+      });
+      const uuid = fromPublicId("user", created.userId);
+      const first = await plainSession(uuid);
+      const enable = await call("enableTwoFactor", { password }, first.headers);
+      expect(enable.status).toBe(200);
+      const totpURI = ((await enable.json()) as { totpURI: string }).totpURI;
+      const secret = new URL(totpURI).searchParams.get("secret")!;
+      expect((await call("verifyTOTP", { code: totpNow(secret) }, first.headers)).status).toBe(200);
+      const trusted = await plainSession(uuid);
+      expect(await factorOf(trusted.token)).toBeNull();
+      // Without the password Better Auth refuses (its own check), never our factor guard.
+      const bare = await call("generateBackupCodes", {}, trusted.headers);
+      expect(bare.status).toBeGreaterThanOrEqual(400);
+      expect(await errorCode(bare)).not.toBe("SECOND_FACTOR_REQUIRED");
+      // With it: new backup codes, then two-step off.
+      expect((await call("generateBackupCodes", { password }, trusted.headers)).status).toBe(200);
+      expect((await call("disableTwoFactor", { password }, trusted.headers)).status).toBe(200);
+      const off = await db.queryRow<{ on: boolean | null }>`
+        SELECT "twoFactorEnabled" AS on FROM "user" WHERE id = ${uuid}`;
+      expect(off?.on).not.toBe(true);
+    });
+  });
+
   describe("a Bearer header names a session: the guard may read it, the stamp may not (verdict O1)", () => {
     const cookiesOf = (r: Response) =>
       r.headers
@@ -553,6 +958,192 @@ describe("passwordless Ops sign-in", () => {
         const answered = await call("enableTwoFactor", {}, new Headers({ authorization: header }));
         expect(answered.status, form).not.toBe(200);
       }
+    });
+
+    /**
+     * A member's own session as a signed session cookie, under the cookie name the sign-in set (`like`: its prefix
+     * depends on the environment).
+     */
+    async function memberCookie(like: string, uuid: string = member.uuid) {
+      const ctx = await getAuth().$context;
+      const session = (await ctx.internalAdapter.createSession(uuid))!;
+      const name = like
+        .split("; ")
+        .find((x) => /session_token=/.test(x))!
+        .split("=")[0]!;
+      const signature = createHmac("sha256", ctx.secret).update(session.token).digest("base64");
+      return {
+        token: session.token,
+        cookie: `${name}=${encodeURIComponent(`${session.token}.${signature}`)}`,
+      };
+    }
+
+    it("(ACA-2438) a member's cookie cannot vouch for an operator's email-only Bearer session on a factor route", async () => {
+      const target = await operatorWithAuthenticator("op2438mix");
+      const s = await operatorSession(target);
+      // The cookie is a member's own session (allowed on its own); the Bearer is the operator's email-only session,
+      // which the bearer plugin puts in place of the cookie before `/two-factor/disable` re-reads its session.
+      const mine = await memberCookie(s.cookie);
+      for (const route of [
+        "disableTwoFactor",
+        "getTOTPURI",
+        "generateBackupCodes",
+        "enableTwoFactor",
+      ] as const) {
+        const refused = await call(
+          route,
+          {},
+          new Headers({ cookie: mine.cookie, authorization: `Bearer ${s.token}` }),
+        );
+        expect(refused.status, route).toBe(403);
+        // Starting an enrolment meets the enrolment guard first; both guards refuse.
+        const code = await errorCode(refused);
+        expect(
+          route === "enableTwoFactor" || route === "getTOTPURI"
+            ? code === "OPERATOR_ENROLMENT_NOT_INVITED" || code === "SECOND_FACTOR_REQUIRED"
+            : code === "SECOND_FACTOR_REQUIRED",
+          `${route}: ${code}`,
+        ).toBe(true);
+      }
+      // Two-step is still on, with the same secret and backup codes.
+      const row = await db.queryRow<{ on: boolean; secret: string; codes: string }>`
+        SELECT u."twoFactorEnabled" AS on, t.secret, t."backupCodes" AS codes
+        FROM "user" u JOIN "twoFactor" t ON t."userId" = u.id WHERE u.id = ${target.uuid}`;
+      expect(row).toEqual({ on: true, secret: "sentinel-secret", codes: "sentinel-codes" });
+    });
+
+    it("(ACA-2438) the reverse: an operator's email-only cookie with a member's Bearer is refused too", async () => {
+      const target = await operatorWithAuthenticator("op2438rev");
+      const s = await operatorSession(target);
+      const mine = await memberCookie(s.cookie);
+      // The cookie is the operator's email-only session; the Bearer is a member's own (allowed on its own). Either
+      // session may be the one a route acts on, so the request is judged on both and refused.
+      for (const route of ["disableTwoFactor", "generateBackupCodes"] as const) {
+        const refused = await call(
+          route,
+          {},
+          new Headers({ cookie: s.cookie, authorization: `Bearer ${mine.token}` }),
+        );
+        expect(refused.status, route).toBe(403);
+        expect(await errorCode(refused), route).toBe("SECOND_FACTOR_REQUIRED");
+      }
+      const row = await db.queryRow<{ on: boolean; secret: string; codes: string }>`
+        SELECT u."twoFactorEnabled" AS on, t.secret, t."backupCodes" AS codes
+        FROM "user" u JOIN "twoFactor" t ON t."userId" = u.id WHERE u.id = ${target.uuid}`;
+      expect(row).toEqual({ on: true, secret: "sentinel-secret", codes: "sentinel-codes" });
+      // A single valid session still works: the member's own Bearer alone is not refused by our guard.
+      const alone = await call(
+        "disableTwoFactor",
+        {},
+        new Headers({ authorization: `Bearer ${mine.token}` }),
+      );
+      expect(alone.status).not.toBe(403);
+    });
+
+    it("(ACA-2438) an email-only operator session cannot change the account, by cookie, Bearer or both", async () => {
+      expect([...ACCOUNT_CHANGE_PATHS].sort()).toEqual(
+        [
+          "/revoke-session",
+          "/revoke-sessions",
+          "/revoke-other-sessions",
+          "/change-email",
+          "/update-user",
+          "/link-social",
+          "/unlink-account",
+          "/delete-user",
+          "/phone-number/verify",
+        ].sort(),
+      );
+      const target = await operatorWithAuthenticator("op2438acct");
+      const s = await operatorSession(target);
+      const other = await operatorSession(target); // the real operator's other session
+      const mine = await memberCookie(s.cookie);
+      const userRow = async () =>
+        db.queryRow<{ email: string; name: string }>`
+          SELECT email, name FROM "user" WHERE id = ${target.uuid}`;
+      const before = await userRow();
+      const routes = [
+        ["revokeSession", { token: other.token }],
+        ["revokeSessions", {}],
+        ["revokeOtherSessions", {}],
+        ["changeEmail", { newEmail: `${testSlug("op2438new")}@example.test` }],
+        ["updateUser", { name: "Mallory" }],
+        ["linkSocialAccount", { provider: "google" }],
+        ["unlinkAccount", { providerId: "credential" }],
+        ["deleteUser", {}],
+        [
+          "verifyPhoneNumber",
+          { phoneNumber: "+971500000000", code: "000000", updatePhoneNumber: true },
+        ],
+      ] as const;
+      for (const [form, headers] of [
+        ["cookie", () => new Headers({ cookie: s.cookie })],
+        ["bearer", () => new Headers({ authorization: `Bearer ${s.token}` })],
+        ["mixed", () => new Headers({ cookie: mine.cookie, authorization: `Bearer ${s.token}` })],
+      ] as const) {
+        // The phone plugin is on only where an SMS provider is set.
+        for (const [name, body] of routes.filter(([n]) => n in api())) {
+          const refused = await call(name, body, headers());
+          expect(refused.status, `${form} ${name}`).toBe(403);
+          expect(await errorCode(refused), `${form} ${name}`).toBe("SECOND_FACTOR_REQUIRED");
+        }
+      }
+      // Nothing moved: the account is as it was and both of the operator's sessions still live.
+      expect(await userRow()).toEqual(before);
+      for (const token of [other.token, s.token]) {
+        const alive = await db.queryRow<{ n: number }>`
+          SELECT count(*)::int AS n FROM session WHERE token = ${token} AND "expiresAt" > now()`;
+        expect(alive?.n, token === s.token ? "this session" : "the other session").toBe(1);
+      }
+    });
+
+    it("(ACA-2438) a session that proved a factor changes the operator's account; a member changes their own", async () => {
+      const target = await operatorWithAuthenticator("op2438ok");
+      const s = await operatorSession(target);
+      await db.exec`UPDATE session SET "secondFactor" = 'totp', "secondFactorAt" = now() WHERE token = ${s.token}`;
+      const r = await call(
+        "updateUser",
+        { name: "Ora Renamed" },
+        new Headers({ cookie: s.cookie }),
+      );
+      expect(r.status).toBe(200);
+      const row = await db.queryRow<{ name: string }>`
+        SELECT name FROM "user" WHERE id = ${target.uuid}`;
+      expect(row?.name).toBe("Ora Renamed");
+
+      // A member (not an operator, no factor) changes their own profile as before, by cookie or Bearer.
+      const m = await account("mem2438", "Mia Member");
+      const mine = await memberCookie(s.cookie, m.uuid);
+      for (const [form, headers, name] of [
+        ["cookie", new Headers({ cookie: mine.cookie }), "Mia Cookie"],
+        ["bearer", new Headers({ authorization: `Bearer ${mine.token}` }), "Mia Bearer"],
+      ] as const) {
+        const own = await call("updateUser", { name }, headers);
+        expect(own.status, form).toBe(200);
+        const now = await db.queryRow<{ name: string }>`
+          SELECT name FROM "user" WHERE id = ${m.uuid}`;
+        expect(now?.name, form).toBe(name);
+      }
+    });
+
+    it("(ACA-2438) an email-only operator session cannot ask for the account's deletion", async () => {
+      const target = await operatorWithAuthenticator("op2438del");
+      const s = await operatorSession(target);
+      const authData = await resolveAuth({ authorization: `Bearer ${s.token}` });
+      expect(authData.secondFactor ?? null).toBeNull();
+      await expect(
+        identity.requestDeletion({ idempotencyKey: idem() }, { authData }),
+      ).rejects.toMatchObject({
+        code: "permission_denied",
+        message: expect.stringMatching(/confirm it's you/),
+      });
+      // Nothing is marked for deletion and no session was dropped.
+      const marked = await db.queryRow<{ at: Date | null }>`
+        SELECT "deletion_requested_at" AS at FROM "user" WHERE id = ${target.uuid}`;
+      expect(marked?.at ?? null).toBeNull();
+      const alive = await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM session WHERE token = ${s.token}`;
+      expect(alive?.n).toBe(1);
     });
 
     it("bearerSessionToken: a bare token, a token with its signature in base64 or base64url, never a wrong, missing or extra one", async () => {

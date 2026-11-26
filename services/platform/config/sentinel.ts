@@ -84,6 +84,7 @@ export const DECLARED_SECRET_NAMES: readonly string[] = [
   "StripeTestSecretKey",
   "StripeTestWebhookSecret",
   "StripeWebhookSecret",
+  "TurnstileSecretKey",
   "TwentyApiKey",
   "TwentyBaseUrl",
   "TwilioAccountSid",

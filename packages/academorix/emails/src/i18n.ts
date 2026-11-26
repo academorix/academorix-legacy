@@ -35,7 +35,11 @@ export const frameCopy = bilingual({
     platformLine: "Academorix — the operating system for sports academies.",
     privacy: "Privacy",
     privacyUrl: "https://academorix.com/legal/privacy",
-    buttonFallback: "If the button doesn't work, use this link instead:",
+    // The header name beside the app icon in Academorix's own mail.
+    name: "Academorix",
+    // One small line under the button, then the link's host and path (never the button's words).
+    buttonFallback: "Button not working? Open",
+    linkWord: "the link",
   },
   ar: {
     settingsReason: "تصلك هذه الرسالة بسبب إعدادات الإشعارات لديك.",
@@ -46,7 +50,9 @@ export const frameCopy = bilingual({
     platformLine: "Academorix — نظام تشغيل الأكاديميات الرياضية.",
     privacy: "الخصوصية",
     privacyUrl: "https://academorix.com/ar/legal/privacy",
-    buttonFallback: "إن لم يعمل الزر، استخدم هذا الرابط بدلًا منه:",
+    name: "أكاديموريكس",
+    buttonFallback: "الزر لا يعمل؟ افتح",
+    linkWord: "الرابط",
   },
   ru: {
     settingsReason: "Вы получили это письмо согласно настройкам уведомлений.",
@@ -56,6 +62,8 @@ export const frameCopy = bilingual({
     platformLine: "Academorix — операционная система для спортивных академий.",
     privacy: "Конфиденциальность",
     privacyUrl: "https://academorix.com/legal/privacy",
-    buttonFallback: "Если кнопка не работает, воспользуйтесь этой ссылкой:",
+    name: "Academorix",
+    buttonFallback: "Кнопка не работает? Откройте",
+    linkWord: "ссылку",
   },
 });

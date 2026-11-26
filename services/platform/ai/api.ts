@@ -34,6 +34,7 @@ import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
   classifyProviderFailure,
+  providerFailureReason,
   statusAfter,
   type ModelStatus,
 } from "./provider-status";
@@ -858,6 +859,9 @@ export const logFailure = (
     kind,
     status: f.status,
     type: f.type,
+    // Our fixed code for why (provider-status.ts), so a 400 says credit / limit / model /
+    // malformed request without the provider's text ever reaching the log.
+    reason: providerFailureReason(f),
   });
   // The model declined (stop_reason "refusal"): one stable code the apps show as "can't help".
   if (e instanceof ModelRefusedError) return coded.failedPrecondition("ai_refused", AI_REFUSED);

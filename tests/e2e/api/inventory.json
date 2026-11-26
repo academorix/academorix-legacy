@@ -2704,7 +2704,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:876"
+   "source": "services/platform/ai/api.ts:880"
   },
   {
    "service": "ai",
@@ -3114,7 +3114,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1484"
+   "source": "services/platform/ai/api.ts:1488"
   },
   {
    "service": "ai",
@@ -3359,7 +3359,7 @@
     ],
     "name": "AiProviderCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1436"
+   "source": "services/platform/ai/api.ts:1440"
   },
   {
    "service": "ai",
@@ -3557,7 +3557,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1211"
+   "source": "services/platform/ai/api.ts:1215"
   },
   {
    "service": "ai",
@@ -3804,7 +3804,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1233"
+   "source": "services/platform/ai/api.ts:1237"
   },
   {
    "service": "ai",
@@ -3984,7 +3984,7 @@
      "frames"
     ]
    },
-   "source": "services/platform/ai/step.ts:334"
+   "source": "services/platform/ai/step.ts:349"
   },
   {
    "service": "ai",
@@ -4003,7 +4003,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/step.ts:280"
+   "source": "services/platform/ai/step.ts:295"
   },
   {
    "service": "ai",
@@ -4022,7 +4022,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:1008"
+   "source": "services/platform/ai/api.ts:1012"
   },
   {
    "service": "ai",
@@ -4060,7 +4060,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:940"
+   "source": "services/platform/ai/api.ts:944"
   },
   {
    "service": "ai",
@@ -4145,7 +4145,7 @@
      "message"
     ]
    },
-   "source": "services/platform/ai/api.ts:913"
+   "source": "services/platform/ai/api.ts:917"
   },
   {
    "service": "ai",
@@ -4536,7 +4536,7 @@
     ],
     "name": "ProviderFeaturesResult"
    },
-   "source": "services/platform/ai/api.ts:970"
+   "source": "services/platform/ai/api.ts:974"
   },
   {
    "service": "ai",
@@ -128537,7 +128537,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/identity/api.ts:39"
+   "source": "services/platform/identity/api.ts:40"
   },
   {
    "service": "identity",
@@ -130591,7 +130591,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:354"
+   "source": "services/platform/identity/signup.ts:502"
   },
   {
    "service": "identity",
@@ -131613,7 +131613,7 @@
     ],
     "name": "LookupResult"
    },
-   "source": "services/platform/identity/api.ts:109"
+   "source": "services/platform/identity/api.ts:110"
   },
   {
    "service": "identity",
@@ -133780,7 +133780,7 @@
     ],
     "name": "TenancySnapshotWire"
    },
-   "source": "services/platform/identity/api.ts:145"
+   "source": "services/platform/identity/api.ts:146"
   },
   {
    "service": "identity",
@@ -133825,7 +133825,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:385"
+   "source": "services/platform/identity/signup.ts:533"
   },
   {
    "service": "identity",
@@ -135138,7 +135138,7 @@
    "response": {
     "type": "void"
    },
-   "source": "services/platform/identity/api.ts:291"
+   "source": "services/platform/identity/api.ts:292"
   },
   {
    "service": "identity",
@@ -135219,7 +135219,7 @@
      "active"
     ]
    },
-   "source": "services/platform/identity/api.ts:244"
+   "source": "services/platform/identity/api.ts:245"
   },
   {
    "service": "identity",
@@ -135309,7 +135309,7 @@
      "memberships"
     ]
    },
-   "source": "services/platform/identity/api.ts:207"
+   "source": "services/platform/identity/api.ts:208"
   },
   {
    "service": "identity",
@@ -135907,7 +135907,7 @@
      "personId"
     ]
    },
-   "source": "services/platform/identity/api.ts:331"
+   "source": "services/platform/identity/api.ts:332"
   },
   {
    "service": "identity",
@@ -137623,6 +137623,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "turnstileToken",
+     "wireName": "turnstileToken",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -137646,17 +137655,23 @@
      },
      "claim": {
       "type": "string"
+     },
+     "setCookie": {
+      "type": "string",
+      "in": "header",
+      "wireName": "Set-Cookie"
      }
     },
     "required": [
      "status",
      "email",
      "method",
-     "claim"
+     "claim",
+     "setCookie"
     ],
     "name": "RegisterAccountResponse"
    },
-   "source": "services/platform/identity/signup.ts:193"
+   "source": "services/platform/identity/signup.ts:289"
   },
   {
    "service": "identity",
@@ -137678,14 +137693,18 @@
     "properties": {
      "open": {
       "type": "boolean"
+     },
+     "captcha": {
+      "type": "boolean"
      }
     },
     "required": [
-     "open"
+     "open",
+     "captcha"
     ],
     "name": "SignupAvailabilityResponse"
    },
-   "source": "services/platform/identity/signup.ts:187"
+   "source": "services/platform/identity/signup.ts:231"
   },
   {
    "service": "identity",
@@ -137735,7 +137754,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:325"
+   "source": "services/platform/identity/signup.ts:473"
   },
   {
    "service": "identity",
@@ -137775,7 +137794,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:308"
+   "source": "services/platform/identity/signup.ts:456"
   },
   {
    "service": "live",
@@ -268484,7 +268503,7 @@
      "sources"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:419"
+   "source": "services/platform/support/ops-platform.ts:425"
   },
   {
    "service": "support",
@@ -269835,7 +269854,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:244"
+   "source": "services/platform/support/ops-platform.ts:250"
   },
   {
    "service": "support",
@@ -269901,7 +269920,7 @@
      "sessionsEnded"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:270"
+   "source": "services/platform/support/ops-platform.ts:276"
   },
   {
    "service": "support",
@@ -272903,7 +272922,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:324"
+   "source": "services/platform/support/ops-platform.ts:330"
   },
   {
    "service": "support",

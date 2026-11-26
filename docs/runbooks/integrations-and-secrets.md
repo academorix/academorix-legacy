@@ -60,6 +60,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
 | `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
+| `TurnstileSecretKey` | Cloudflare Turnstile secret key (ACA-2430): the server half of the sign-up and sign-in-link check. Cloudflare dashboard -> Turnstile -> the widget (managed mode; hostnames per environment) gives a site key (public: console build var `VITE_TURNSTILE_SITE_KEY`) and this secret. Put it in Infisical first, then sync with `sync-to-encore.sh`; a placeholder is enough to deploy. The check is off until the platform setting `security.turnstile.enforce` is turned on per environment | with the setting on and no secret, web sign-up and the web sign-in link are refused (fail closed); the mobile apps are not asked. Rotate: new secret in Cloudflare, Infisical, sync |
 
 **Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
 (identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  Platform,
   RefreshControl,
   ScrollView,
   View,
@@ -14,14 +15,33 @@ import {
 import { useIsOnline } from "@/lib/connectivity";
 import { useT } from "@/lib/i18n";
 import { groupedCellClass } from "@/lib/list";
+import { screenSafeEdges } from "@/lib/screen-insets";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
-import { FlashList } from "./styled";
+import { FlashList, SafeAreaView } from "./styled";
 import { firstPending, queryView } from "./query-view";
 
 /**
+ * The top safe area for a screen body (`lib/screen-insets`). iOS renders the body as is (its
+ * automatic content inset already clears the status bar). Android wraps it in the native
+ * `SafeAreaView`, which pads only by the part of the status bar the body really sits under: a
+ * header-less home tab is pushed below the clock; a body under a native header, in a form sheet
+ * or under the impersonation banner gets no padding.
+ */
+function TopSafeArea({ children }: { children: ReactNode }) {
+  const edges = screenSafeEdges(Platform.OS);
+  if (edges.length === 0) return children;
+  return (
+    <SafeAreaView edges={edges} className="flex-1 bg-background">
+      {children}
+    </SafeAreaView>
+  );
+}
+
+/**
  * Scrolling screen body that sits under a transparent native header and supports pull-to-refresh.
+ * On Android a header-less screen (the home tabs) gets the status-bar inset (`TopSafeArea`).
  * It only scrolls when the content is taller than the screen: no rubber-band on a short page,
  * except with `onRefresh`, where the pull is the refresh gesture (`verticalScrollProps`).
  */
@@ -37,26 +57,28 @@ export function Screen({
 }) {
   const [refreshing, setRefreshing] = useState(false);
   return (
-    <ScrollView
-      {...verticalScrollProps({ refreshable: !!onRefresh })}
-      contentInsetAdjustmentBehavior="automatic"
-      className="flex-1 bg-background"
-      contentContainerClassName={`gap-6 px-4 pb-16 pt-2 ${contentClassName}`}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void onRefresh().finally(() => setRefreshing(false));
-            }}
-          />
-        ) : undefined
-      }
-      {...rest}
-    >
-      {children}
-    </ScrollView>
+    <TopSafeArea>
+      <ScrollView
+        {...verticalScrollProps({ refreshable: !!onRefresh })}
+        contentInsetAdjustmentBehavior="automatic"
+        className="flex-1 bg-background"
+        contentContainerClassName={`gap-6 px-4 pb-16 pt-2 ${contentClassName}`}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void onRefresh().finally(() => setRefreshing(false));
+              }}
+            />
+          ) : undefined
+        }
+        {...rest}
+      >
+        {children}
+      </ScrollView>
+    </TopSafeArea>
   );
 }
 
@@ -126,48 +148,50 @@ export function ListScreen<T>({
   const [refreshing, setRefreshing] = useState(false);
   const count = data?.length ?? 0;
   return (
-    <FlashList
-      testID={testID}
-      data={data}
-      keyExtractor={keyExtractor}
-      renderItem={({ item, index }) =>
-        grouped ? (
-          <View className={groupedCellClass(index, count)}>{renderItem(item, index)}</View>
-        ) : (
-          renderItem(item, index)
-        )
-      }
-      onEndReached={onEndReached}
-      onEndReachedThreshold={0.5}
-      ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
-      ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
-      ListFooterComponent={
-        footer || loadingMore ? (
-          <View className="gap-6 pt-6">
-            {footer}
-            {loadingMore ? (
-              <ActivityIndicator accessibilityLabel={t("mobile.list.loadingMore")} />
-            ) : null}
-          </View>
-        ) : null
-      }
-      ListEmptyComponent={<>{data === undefined ? pending : empty}</>}
-      {...verticalScrollProps({ refreshable: !!onRefresh })}
-      contentInsetAdjustmentBehavior="automatic"
-      className="flex-1 bg-background"
-      contentContainerClassName={`px-4 pb-16 pt-2 ${contentClassName}`}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => {
-              setRefreshing(true);
-              void onRefresh().finally(() => setRefreshing(false));
-            }}
-          />
-        ) : undefined
-      }
-    />
+    <TopSafeArea>
+      <FlashList
+        testID={testID}
+        data={data}
+        keyExtractor={keyExtractor}
+        renderItem={({ item, index }) =>
+          grouped ? (
+            <View className={groupedCellClass(index, count)}>{renderItem(item, index)}</View>
+          ) : (
+            renderItem(item, index)
+          )
+        }
+        onEndReached={onEndReached}
+        onEndReachedThreshold={0.5}
+        ItemSeparatorComponent={grouped ? undefined : wideGap ? ListGapWide : ListGap}
+        ListHeaderComponent={header ? <View className="gap-6 pb-3">{header}</View> : null}
+        ListFooterComponent={
+          footer || loadingMore ? (
+            <View className="gap-6 pt-6">
+              {footer}
+              {loadingMore ? (
+                <ActivityIndicator accessibilityLabel={t("mobile.list.loadingMore")} />
+              ) : null}
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={<>{data === undefined ? pending : empty}</>}
+        {...verticalScrollProps({ refreshable: !!onRefresh })}
+        contentInsetAdjustmentBehavior="automatic"
+        className="flex-1 bg-background"
+        contentContainerClassName={`px-4 pb-16 pt-2 ${contentClassName}`}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                void onRefresh().finally(() => setRefreshing(false));
+              }}
+            />
+          ) : undefined
+        }
+      />
+    </TopSafeArea>
   );
 }
 

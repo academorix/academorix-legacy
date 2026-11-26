@@ -194,7 +194,11 @@ export function ChatTurn({
 
       {!running ? (
         <View className="flex-row flex-wrap items-center gap-1">
-          {last && !turn.promptRefused && (turn.status !== "done" || turn.agent) ? (
+          {last &&
+          !turn.promptRefused &&
+          // No retry after a budget stop: the same question would spend a credit and stop again.
+          !(turn.status === "failed" && turn.failure === "budget") &&
+          (turn.status !== "done" || turn.agent) ? (
             <Button
               size="sm"
               variant="ghost"

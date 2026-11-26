@@ -33,6 +33,7 @@ import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-s
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 import { isNetworkFailure } from "@/lib/network-error";
 import { markUaePassSession } from "@/lib/uae-pass-session";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
@@ -41,6 +42,7 @@ import {
   currentCustomDomainHint,
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
+import { TurnstileField } from "@/components/signup/turnstile-field";
 
 // Desktop app only: its screen and its words load with it.
 const DesktopBrowserSignIn = lazy(() => import("@/components/auth/desktop-browser-sign-in"));
@@ -114,7 +116,12 @@ function WebSignInPage() {
   const track = useTrack();
   const academy = useAuthAcademy();
   // Sign-up closed: a social sign-in for an unknown account ends in "you need an invitation".
-  const signupClosed = useSignupAvailability().data?.open === false;
+  const availability = useSignupAvailability().data;
+  const signupClosed = availability?.open === false;
+  // Cloudflare Turnstile on the sign-in link (ACA-2430): rendered only when the server asks.
+  const captcha = turnstileMode(availability?.captcha);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   // The quick methods above the email field (Google, Apple, passkey first) change how people sign
   // in, so they ship behind `earlyAccess` (off in every environment); off = the layout as before.
   const quick = useFlag("earlyAccess");
@@ -375,9 +382,13 @@ function WebSignInPage() {
   async function sendCode(target: Chosen<Workspace>) {
     setError(null);
     setAppOnly(null);
+    // Cloudflare Turnstile on the sign-in link (ACA-2170): the same gate as before ACA-2199.
+    if (captcha === "unconfigured") return setError(t("console.turnstile.unconfigured"));
+    if (captcha === "on" && !turnstileToken) return setError(t("console.turnstile.required"));
     setBusy("code");
     try {
       await identity.requestMagicLink({
+        ...(captcha === "on" && turnstileToken ? { turnstileToken } : {}),
         email: target.email,
         // Back to this page with the same destination (spec 044, 1.5).
         callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
@@ -388,9 +399,17 @@ function WebSignInPage() {
       setStep({ kind: "code", sentAt: Date.now(), ...target });
     } catch (e) {
       step$("method", "magic_link", "failure");
-      setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.magicLink"));
+      // The check was refused: the server's own sentence (the provider code names it), not "try again".
+      const refused = isIdentityError(e) ? turnstileRefusalCode(e.detail) : null;
+      setError(
+        refused
+          ? t.dynamic(`error.code.${refused}`, t("auth.signIn.error.magicLink"))
+          : t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.magicLink"),
+      );
     } finally {
       setBusy(null);
+      // A token is single use: ask the widget for a new one (a no-op while it is off).
+      if (captcha === "on") setTurnstileReset((n) => n + 1);
     }
   }
 
@@ -532,6 +551,16 @@ function WebSignInPage() {
     );
   }
 
+  // The Turnstile check for the sign-in link (ACA-2170): beside "Email me a link" and the resend.
+  const linkTurnstile = methods.includes("magic_link") ? (
+    <TurnstileField
+      action="magic-link"
+      mode={captcha}
+      resetKey={turnstileReset}
+      onToken={setTurnstileToken}
+    />
+  ) : null;
+
   if (step.kind === "code") {
     const chosen: Chosen<Workspace> = {
       email: step.email,
@@ -544,6 +573,7 @@ function WebSignInPage() {
         email={step.email}
         error={error}
         sentAt={step.sentAt}
+        turnstile={linkTurnstile}
         onResend={() => {
           if (busy !== "code") void sendCode(chosen);
         }}
@@ -566,6 +596,7 @@ function WebSignInPage() {
         error={error}
         password={password}
         plan={methodPlan({ methods, providers, quick })}
+        turnstile={linkTurnstile}
         onBack={() =>
           backTo(
             step.workspaces.length > 1

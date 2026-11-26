@@ -1,11 +1,12 @@
 import { useMySecurity } from "@academorix/api/react";
 import { CircleInfo, Lock, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
+import { useState } from "react";
 
 import { AuthFrame } from "@/components/auth-frame";
 import { ConfirmFactor } from "@/components/confirm-factor";
 import { TwoStepSetup } from "@/components/two-step-setup";
-import { gatePlan } from "@/lib/confirm";
+import { gatePlanFor } from "@/lib/confirm";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -30,7 +31,9 @@ export function AccessScreen({
   const locked = access === "locked";
   const factor = access === "factor_required" || locked;
   const security = useMySecurity(factor);
-  const plan = security.data ? gatePlan(security.data) : null;
+  // Once a set-up starts here it stays on screen while the server's answer moves under it.
+  const [enrolling, setEnrolling] = useState(false);
+  const plan = security.data ? gatePlanFor(security.data, enrolling) : null;
   const confirming = plan?.kind === "confirm";
   return (
     <AuthFrame wide>
@@ -96,7 +99,7 @@ export function AccessScreen({
             <>
               {/* A new operator cannot skip this: the server refuses every action until a second
                   step exists. Signing out is the only other way out of the screen. */}
-              <TwoStepSetup onSignOut={onSignOut} />
+              <TwoStepSetup hasPassword={security.data?.hasPassword} onEnrolling={setEnrolling} />
               <div className="border-t border-separator pt-4">
                 <Button size="sm" variant="ghost" onPress={onSignOut}>
                   {t("ops.signOut")}

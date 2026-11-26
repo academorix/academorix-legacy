@@ -83,7 +83,7 @@ import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-m
 import { useI18n, useT } from "@/lib/i18n";
 
 import { formatNumber } from "../datetime";
-import { OverlaySheet } from "../drawer";
+import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { AnswerBlocks } from "./answer-blocks";
 import { AnswerText } from "./answer-text";
@@ -894,51 +894,55 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
       );
   }
 
+  // The docked panel is not inside a drawer, but its settings gear opens a stacked drawer
+  // (useStackedOverlay): give it the same layer context a drawer would, as the panel's own host.
   if (docked)
     return (
-      <div
-        ref={panelRef}
-        className="flex h-full min-h-0 flex-col"
-        data-assistant-root=""
-        data-testid="assistant-docked"
-      >
-        <div className="flex shrink-0 flex-col gap-1.5 border-b border-separator px-4 py-2">
-          <div className="flex items-center gap-1.5">
-            <Chip size="sm" variant="soft">
-              {t("console.assistant.aiLabel")}
-            </Chip>
-            <span className="flex-1" />
-            {choosing ? null : conversationControls}
+      <StackedOverlayProvider depth={1} onAnyOpenChange={() => {}}>
+        <div
+          ref={panelRef}
+          className="flex h-full min-h-0 flex-col"
+          data-assistant-root=""
+          data-testid="assistant-docked"
+        >
+          <div className="flex shrink-0 flex-col gap-1.5 border-b border-separator px-4 py-2">
+            <div className="flex items-center gap-1.5">
+              <Chip size="sm" variant="soft">
+                {t("console.assistant.aiLabel")}
+              </Chip>
+              <span className="flex-1" />
+              {choosing ? null : conversationControls}
+            </div>
+            <LookingAt
+              label={here}
+              kind={pageContext.kind}
+              stopped={stopped}
+              onRestore={() => setStopped(false)}
+              onStop={() => setStopped(true)}
+            />
+            <p className="type-small m-0 text-muted" data-testid="assistant-cannot-see">
+              {t("console.assistant.cannotSee")}
+            </p>
+            {choosing ? null : threadRow}
           </div>
-          <LookingAt
-            label={here}
-            kind={pageContext.kind}
-            stopped={stopped}
-            onRestore={() => setStopped(false)}
-            onStop={() => setStopped(true)}
-          />
-          <p className="type-small m-0 text-muted" data-testid="assistant-cannot-see">
-            {t("console.assistant.cannotSee")}
-          </p>
-          {choosing ? null : threadRow}
+          {choosing ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">{gateView}</div>
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{conversation}</div>
+          )}
+          {choosing ? null : (
+            <div className="flex shrink-0 flex-col items-stretch gap-2 border-t border-separator px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {footerContent}
+              <Link
+                className="type-small w-fit text-accent underline-offset-2 hover:underline"
+                to="/settings/ai"
+              >
+                {t("console.assistant.settings.open")}
+              </Link>
+            </div>
+          )}
         </div>
-        {choosing ? (
-          <div className="min-h-0 flex-1 overflow-y-auto">{gateView}</div>
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{conversation}</div>
-        )}
-        {choosing ? null : (
-          <div className="flex shrink-0 flex-col items-stretch gap-2 border-t border-separator px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {footerContent}
-            <Link
-              className="type-small w-fit text-accent underline-offset-2 hover:underline"
-              to="/settings/ai"
-            >
-              {t("console.assistant.settings.open")}
-            </Link>
-          </div>
-        )}
-      </div>
+      </StackedOverlayProvider>
     );
 
   return (
@@ -1196,6 +1200,7 @@ function Reply({
               : t("console.assistant.error.askAdmin")
             : null}
         </ChatMessage.Content>
+        {/* No retry for "budget": the same question would spend a credit and stop again. */}
         {f === "generic" || f === "rate" ? rerun : null}
       </>
     );

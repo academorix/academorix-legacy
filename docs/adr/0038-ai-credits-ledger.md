@@ -72,8 +72,9 @@ until credits are added; credits shown under every reply.
    allowance → top-ups.
 7. **Check before, settle after.** At the start of each turn the engine checks, under a lock on
    (tenant, period), that the academy and the member each have at least 1 credit left. The turn then
-   runs inside its existing budget (≤ 6 steps, ≤ `ai.agent.turnTokenCap` tokens), which bounds how far
-   one turn can overshoot. The real cost is written per step. An overshoot stays in the ledger,
+   runs inside its existing budget (≤ 6 steps, ≤ `ai.agent.turnTokenCap` tokens; budget tokens count
+   cache reads, and on a provider with no prompt cache the re-sent previous input, at a tenth; and real
+   input + output tokens stay under 3 × the cap), which bounds how far one turn can overshoot. The real cost is written per step. An overshoot stays in the ledger,
    remaining shows 0, and nothing is carried into the next month.
 8. **Plan first, then top-ups.** A step is paid from the plan allowance while any is left, then from
    top-up credits (`consumeAiTopUp` takes a count instead of one). The row records `source` (`plan` /

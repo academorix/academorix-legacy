@@ -36068,6 +36068,11 @@ export namespace identity {
         lastName: string
         locale: string
         callbackURL: string
+        /**
+         * The Cloudflare Turnstile token (action `signup`). Required while `security.turnstile.enforce`
+         * is on, ignored while it is off; never stored or logged.
+         */
+        turnstileToken?: string
     }
 
     export interface RegisterAccountResponse {
@@ -36079,6 +36084,15 @@ export namespace identity {
          * sessionStorage) — never in a URL, a log or analytics.
          */
         claim: string
+
+        /**
+         * When this call created a password credential: an httpOnly cookie holding a random nonce, so
+         * that only a verification click from THIS browser keeps the password (ACA-2430,
+         * identity/unproven-access.ts). Otherwise a harmless already-expired cookie (`NO_NONCE_COOKIE`):
+         * the header is always present, because the generated client of a non-browser caller refuses a
+         * response without it. The browser stores it; the client never reads it.
+         */
+        setCookie: string
     }
 
     export interface ResendRequest {
@@ -36200,9 +36214,15 @@ export namespace identity {
 
     export interface SignupAvailabilityResponse {
         /**
-         * false: sign-up is invite-only (staging, production).
+         * false: sign-up is closed (invite-only). True only where `signupOpen` is set (the sandboxes).
          */
         open: boolean
+
+        /**
+         * true while Turnstile is enforced: the sign-up and the sign-in link screens render the widget
+         * (site key `VITE_TURNSTILE_SITE_KEY`) and send its token as `turnstileToken`.
+         */
+        captcha: boolean
     }
 
     export interface SignupOutboxRequest {
@@ -36972,7 +36992,13 @@ export namespace identity {
         public async registerAccount(params: RegisterAccountRequest): Promise<RegisterAccountResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
-            return await resp.json() as RegisterAccountResponse
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as RegisterAccountResponse
+            if (!BROWSER) {
+                rtn.setCookie = mustBeSet("Header `set-cookie`", resp.headers.getSetCookie()[0])
+            }
+            return rtn
         }
 
         /**

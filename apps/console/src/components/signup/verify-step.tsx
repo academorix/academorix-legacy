@@ -1,6 +1,11 @@
 import { useTrack } from "@academorix/analytics/react";
 import { isApiError } from "@academorix/api";
-import { useResendVerification, useSignupOutbox, useSignupStatus } from "@academorix/api/react";
+import {
+  useResendVerification,
+  useSignupAvailability,
+  useSignupOutbox,
+  useSignupStatus,
+} from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
 import { CircleCheck, Envelope } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
@@ -11,8 +16,10 @@ import { STRICT } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { isNetworkFailure } from "@/lib/network-error";
+import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
+import { TurnstileField } from "./turnstile-field";
 
 /*
  * Sign-up step 2 — "check your inbox". Resend (rate-limited server-side), and:
@@ -216,12 +223,21 @@ function useAutoContinue(
   return { state };
 }
 
-/** What the cross-device check found (nothing while still waiting). */
+/**
+ * What the cross-device check found (nothing while still waiting). A password is kept only when
+ * the link is opened in the browser that signed up (ACA-2430), so "needs_password" offers the same
+ * way on as a magic-link sign-up: a sign-in link by email (or a password reset from sign-in).
+ */
 function AutoContinueNotice({ state, email }: { state: AutoState; email: string }) {
   const { t } = useI18n();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [failedText, setFailedText] = useState<string | null>(null);
+  // Cloudflare Turnstile on the sign-in link (ACA-2430): rendered only when the server asks.
+  const captcha = turnstileMode(useSignupAvailability().data?.captcha);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
   if (state === "waiting") return null;
   if (state === "signing_in")
     return (
@@ -230,47 +246,61 @@ function AutoContinueNotice({ state, email }: { state: AutoState; email: string 
         {t("console.signup.verify.autoContinuing")}
       </p>
     );
-  if (state === "needs_password")
-    return (
-      <p
-        aria-live="polite"
-        className="type-small flex items-start gap-2 text-success"
-        role="status"
-      >
-        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {t("console.signup.verify.autoSignInFailed")}
-      </p>
-    );
+  const requestLink = () => {
+    if (captcha === "unconfigured") return setFailedText(t("console.turnstile.unconfigured"));
+    if (captcha === "on" && !turnstileToken) return setFailedText(t("console.turnstile.required"));
+    setBusy(true);
+    setFailed(false);
+    setFailedText(null);
+    identity
+      .requestMagicLink({
+        email,
+        callbackURL: signupCallbackURL(),
+        ...(captcha === "on" && turnstileToken ? { turnstileToken } : {}),
+      })
+      .then(() => setSent(true))
+      .catch((e: unknown) => {
+        setFailed(true);
+        const refused = isIdentityError(e) ? turnstileRefusalCode(e.detail) : null;
+        if (refused)
+          setFailedText(t.dynamic(`error.code.${refused}`, t("console.signup.error.generic")));
+      })
+      .finally(() => {
+        setBusy(false);
+        // A token is single use.
+        if (captcha === "on") setTurnstileReset((n) => n + 1);
+      });
+  };
   return (
-    <div aria-live="polite" className="space-y-3" role="status">
-      <p className="type-small flex items-start gap-2 text-success">
-        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-        {t("console.signup.verify.magicElsewhere")}
-      </p>
-      {sent ? (
-        <p className="type-small text-success">{t("console.signup.verify.signInLinkSent")}</p>
-      ) : (
-        <Button
-          isPending={busy}
-          size="sm"
-          variant="secondary"
-          onPress={() => {
-            setBusy(true);
-            setFailed(false);
-            identity
-              .requestMagicLink({ email, callbackURL: signupCallbackURL() })
-              .then(() => setSent(true))
-              .catch(() => setFailed(true))
-              .finally(() => setBusy(false));
-          }}
-        >
-          <Envelope aria-hidden className="size-4" />
-          {t("console.signup.verify.emailSignInLink")}
-        </Button>
+    <div className="space-y-3">
+      <div aria-live="polite" className="space-y-3" role="status">
+        <p className="type-small flex items-start gap-2 text-success">
+          <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {state === "needs_password"
+            ? t("console.signup.verify.autoSignInFailed")
+            : t("console.signup.verify.magicElsewhere")}
+        </p>
+        {sent ? (
+          <p className="type-small text-success">{t("console.signup.verify.signInLinkSent")}</p>
+        ) : null}
+      </div>
+      {sent ? null : (
+        <>
+          <TurnstileField
+            action="magic-link"
+            mode={captcha}
+            resetKey={turnstileReset}
+            onToken={setTurnstileToken}
+          />
+          <Button isPending={busy} size="sm" variant="secondary" onPress={requestLink}>
+            <Envelope aria-hidden className="size-4" />
+            {t("console.signup.verify.emailSignInLink")}
+          </Button>
+        </>
       )}
-      {failed ? (
+      {failed || failedText ? (
         <p className="type-small text-danger" role="alert">
-          {t("console.signup.error.generic")}
+          {failedText ?? t("console.signup.error.generic")}
         </p>
       ) : null}
     </div>

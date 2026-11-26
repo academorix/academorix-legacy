@@ -1264,7 +1264,8 @@
     width: 726px;
     height: 510px;
     transform-origin: 0 0;
-    scale: min(1, tan(atan2(100cqw, 726px)));
+    /* min(1, box width / 726), measured (kit/fit-scale.tsx, styles/land/fit.css) */
+    scale: var(--shot-scale, 1);
   }
   .tr-hx-scene {
     aspect-ratio: 726 / 510;

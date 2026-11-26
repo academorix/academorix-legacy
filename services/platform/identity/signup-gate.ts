@@ -36,3 +36,10 @@ export async function accountExists(email: string): Promise<boolean> {
     SELECT id FROM "user" WHERE email = ${normalizeEmail(email)}`;
   return !!row;
 }
+
+/** Does a VERIFIED account exist for this address? (Never exposed to a caller.) */
+export async function verifiedAccountExists(email: string): Promise<boolean> {
+  const row = await db.queryRow<{ id: string }>`
+    SELECT id FROM "user" WHERE email = ${normalizeEmail(email)} AND "emailVerified"`;
+  return !!row;
+}

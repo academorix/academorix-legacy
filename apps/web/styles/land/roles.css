@@ -35,7 +35,8 @@
     inset-block-start: 0;
     inset-inline-start: 0;
     transform-origin: 0 0;
-    transform: scale(tan(atan2(100cqw, var(--ro-art-w, 600px))));
+    /* box width / board width, measured (kit/fit-scale.tsx, styles/land/fit.css) */
+    transform: scale(var(--shot-scale, 1));
   }
   [dir="rtl"] .ro-art-in {
     transform-origin: 100% 0;

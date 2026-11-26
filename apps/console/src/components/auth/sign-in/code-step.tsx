@@ -1,6 +1,6 @@
 import { Envelope } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ExternalLink } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -30,6 +30,7 @@ export function LinkSentStep({
   appOnly,
   onResend,
   onUsePassword,
+  turnstile,
 }: {
   email: string;
   sentAt: number;
@@ -37,6 +38,8 @@ export function LinkSentStep({
   appOnly: string | null;
   onResend: () => void;
   onUsePassword: () => void;
+  /** The Turnstile check a new link needs (ACA-2170), when the server asks for one. */
+  turnstile?: ReactNode;
 }) {
   const t = useT();
   const [now, setNow] = useState(() => Date.now());
@@ -87,6 +90,7 @@ export function LinkSentStep({
           </ExternalLink>
         ))}
       </div>
+      {turnstile}
       <Button
         fullWidth
         isDisabled={left > 0 || resending}

@@ -1,5 +1,6 @@
 import { color, dark } from "../tokens";
 import { ACADEMORIX_BRAND, type EmailBrand } from "./brand";
+import { FRAME_CSS } from "./frame";
 
 /*
  * Light and dark, in every client (docs/EMAILS.md "Light and dark"). The inline styles are the
@@ -12,27 +13,23 @@ import { ACADEMORIX_BRAND, type EmailBrand } from "./brand";
  *   - text sits on a plain `background-color`, never on an opaque gradient, so a client that
  *     rewrites colours rewrites the text and its ground together;
  *   - an image cannot be rewritten, so its ground is locked instead (`lockedGround`: a
- *     same-colour gradient, which those clients leave alone): the academy logo's tile and the
- *     Academorix wordmark's band;
+ *     same-colour gradient, which most of those clients leave alone): the academy logo's tile.
+ *     Academorix's mark is the app icon, an opaque image that needs no ground;
+ *   - no dark block in the light scheme: a recolouring client turns it light (the night band
+ *     became a light-grey slab in Zoho, 26 Nov), so the grounds are the surface, the page and
+ *     the quiet boxes, and only the button is dark;
  *   - every text-on-brand pair is chosen by contrast and still reads after the lightness flip
  *     that `forcedDark` models (`brand.ts`).
  *
  * Every element that sets a colour inline carries one of these hooks; a test fails otherwise.
  */
 export const DARK_HOOK = {
-  /** The page ground (body). */
+  /** The page ground (body): the surface on a phone, the paper around the card on a desktop. */
   page: "ax-page",
-  /** The academy band: a plain brand ground under the academy name. */
-  header: "ax-header",
-  /** The Academorix band: a locked night ground under the wordmark image. Never restyled. */
-  headerLocked: "ax-header-locked",
-  headerText: "ax-header-text",
-  /** The slanted bars on the band: translucent texture, no text. Never restyled. */
+  /** The slanted bars in the header: texture in the sender's colour, no text. Never restyled. */
   bars: "ax-bars",
-  /** The sheet that holds the band, the card and the footer. */
+  /** The one surface: header, message and footer (edge to edge on a phone, a card on a desktop). */
   sheet: "ax-sheet",
-  /** The card the message sits on, overlapping the band's lower edge. */
-  card: "ax-card",
   text: "ax-text",
   muted: "ax-muted",
   /** A hairline (table rows, dividers, boxes). */
@@ -96,13 +93,10 @@ function darkRules(b: EmailBrand): Rule[] {
   return [
     [h.page, `color: ${color.chalk}`, `background-color: ${color.night}`],
     [h.sheet, null, `background-color: ${dark.surface}; border-color: ${dark.border}`],
-    [h.card, null, `background-color: ${dark.surfaceSecondary}; border-color: ${dark.border}`],
     [h.text, `color: ${color.chalk}`, null],
     [h.muted, `color: ${dark.muted}`, null],
     [h.rule, null, `border-color: ${dark.border}`],
     [h.note, null, `background-color: ${dark.surfaceTertiary}`],
-    [h.header, null, `background-color: ${d.band}`],
-    [h.headerText, `color: ${d.bandForeground}`, null],
     [h.soft, `color: ${d.softForeground}`, `background-color: ${d.soft}`],
     [
       h.cta,
@@ -126,7 +120,8 @@ const important = (declarations: string) =>
     .join("; ");
 
 /**
- * The `<style>` body for `<Head>`, in the sender's colours (an academy's band, button and links;
+ * The `<style>` body for `<Head>`: the desktop card (`frame.ts`), then the dark scheme in the
+ * sender's colours (an academy's button and links;
  * else Academorix's). Brand values are plain hex (`brandOf` drops anything else), so nothing here
  * can close the sheet. Kept well under the size at which Gmail drops a style block.
  */
@@ -143,8 +138,11 @@ export function darkModeCss(b: EmailBrand = ACADEMORIX_BRAND): string {
   ]);
   return [
     ":root { color-scheme: light dark; supported-color-schemes: light dark; }",
-    // The light page ground for the body itself (its inline style is not ours to hook).
-    `body { background-color: ${color.paper}; }`,
+    // The light page ground for the body itself (its inline style is not ours to hook): the
+    // surface, so a phone shows one surface edge to edge; the desktop card puts paper around it.
+    `body { background-color: ${color.surface}; }`,
+    // Before the dark scheme, so the dark grounds and hairline win over the desktop card's.
+    FRAME_CSS,
     `@media (prefers-color-scheme: dark) {\n${media.join("\n")}\n}`,
     ...outlook,
   ].join("\n");
@@ -166,11 +164,11 @@ export const lockedGround = (hex: string) =>
 const LEAN = 12;
 
 /**
- * One slanted bar of the band's texture, as CSS: a translucent stripe drawn by a gradient in a
+ * One slanted bar of the header's texture, as CSS: a stripe drawn by a gradient in a
  * box just wide enough for its lean, so no image is fetched and nothing breaks when images are
  * blocked. It leans forward in the reading direction (mirrored for right-to-left). Clients
- * without gradients (Outlook for Windows) show the plain band. It carries no text, and being
- * translucent it lets the band's own colour through, whatever a client turns that into.
+ * without gradients (Outlook for Windows) show none. It carries no text, and the surface shows
+ * round it, whatever a client turns that into.
  */
 export function barStyle(width: number, height: number, tint: string, rtl: boolean) {
   const run = height * Math.tan((LEAN * Math.PI) / 180);

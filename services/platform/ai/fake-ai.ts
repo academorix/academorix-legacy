@@ -1,10 +1,10 @@
 import { fakeRecorder } from "@academorix/backend-kit/fake-recorder";
 
-import type { ConverseScript, ConverseSeen } from "../../lib/ai/bedrock-converse-fake";
+import type { MantleScript, MantleSeen } from "../../lib/ai/bedrock-mantle-fake";
 import {
   ModelRefusedError,
   fakeEngine,
-  overrideBedrockConverse,
+  overrideBedrockMantle,
   fakeFinish,
   fakeStepStream,
   overrideEngine,
@@ -147,7 +147,7 @@ export function fakeAi() {
     },
   });
   const stepCalls: StepCallOptions[] = [];
-  const bedrockCalls: ConverseSeen[] = [];
+  const bedrockCalls: MantleSeen[] = [];
   return {
     ...rec.api,
     /** The next call is declined by the model (stop_reason "refusal"). */
@@ -181,26 +181,26 @@ export function fakeAi() {
     stepCalls: (): readonly StepCallOptions[] => stepCalls,
     /**
      * Script Amazon Bedrock: while set, every Bedrock call (one-shot, stream and ai.step) runs the
-     * REAL Bedrock SDK over a Converse-shaped fake (lib/ai/bedrock-converse-fake.ts) that answers
-     * the next entry (past the script: the echo). Each request is recorded as Bedrock would have
-     * read it (Region, model id, bearer auth present, Converse body), after redaction.
+     * REAL Bedrock Mantle SDK over a Mantle-shaped fake (lib/ai/bedrock-mantle-fake.ts) that
+     * answers the next entry (past the script: the echo). Each request is recorded as Mantle would
+     * have read it (Region, model id, bearer auth present, Chat Completions body), after redaction.
      */
-    scriptBedrock: (script: readonly ConverseScript[] = []) => {
+    scriptBedrock: (script: readonly MantleScript[] = []) => {
       let n = 0;
       bedrockCalls.length = 0;
-      overrideBedrockConverse((seen) => {
+      overrideBedrockMantle((seen) => {
         bedrockCalls.push(seen);
         const s = script[n];
         n++;
         return s ?? { text: `[bedrock test model] done` };
       });
     },
-    /** Every Converse request so far (since the last `scriptBedrock`). */
-    bedrockCalls: (): readonly ConverseSeen[] => bedrockCalls,
+    /** Every Mantle request so far (since the last `scriptBedrock`). */
+    bedrockCalls: (): readonly MantleSeen[] => bedrockCalls,
     restore: () => {
       overrideEngine(null);
       overrideStepModel(null);
-      overrideBedrockConverse(null);
+      overrideBedrockMantle(null);
       bedrockCalls.length = 0; // a new test starts with no recorded Bedrock calls
     },
   };

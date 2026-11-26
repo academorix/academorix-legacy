@@ -1,8 +1,10 @@
 /*
  * Amazon Bedrock, locked (owner decision 2026-11-12): Academorix runs exactly ONE Bedrock model,
- * Z.ai GLM-5 (`zai.glm-5`), in exactly ONE Region, eu-north-1 (Stockholm), through the Converse
- * API on `bedrock-runtime`. GLM-5 is In-Region only (no geo or global inference profile), so every
- * Bedrock request is processed in Stockholm. Source: the AWS model card,
+ * Z.ai GLM-5 (`zai.glm-5`), in exactly ONE Region, eu-north-1 (Stockholm), through the Chat
+ * Completions API on the `bedrock-mantle` endpoint (since 26 Nov 2026; the Converse API on
+ * `bedrock-runtime` answers "Operation not allowed" for our account, engine.ts). GLM-5 is In-Region
+ * only on both endpoints (no geo or global inference profile), so every Bedrock request is
+ * processed in Stockholm. Source: the AWS model card,
  * https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html (read 2026-11-12).
  *
  * The operator flags `ai.bedrock.model`, `ai.bedrock.smallModel` and `ai.bedrock.region` stay

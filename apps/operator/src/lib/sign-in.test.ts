@@ -8,7 +8,7 @@ import {
   cleanCode,
   codeComplete,
   otherFactor,
-  resetLinkExpired,
+  nextStep,
   validEmail,
   CODE_INPUT_PATTERN,
 } from "./sign-in.ts";
@@ -67,13 +67,31 @@ test("errors map to a problem line; unknown ones keep the server's words", () =>
   assert.equal(classify("nope").detail, null);
 });
 
-test("a spent or expired reset link is recognised", () => {
-  assert.equal(resetLinkExpired({ name: "IdentityError", code: "link_expired" }), true);
-  assert.equal(
-    resetLinkExpired({ code: "invalid_argument", message: "Token is invalid or has expired" }),
-    true,
-  );
-  assert.equal(resetLinkExpired({ code: "resource_exhausted" }), false);
+test("the step machine: email → emailed code, no password step anywhere", () => {
+  assert.equal(nextStep("email", { type: "code_requested" }), "emailCode");
+  // "Send a new code" stays on the code step.
+  assert.equal(nextStep("emailCode", { type: "code_requested" }), "emailCode");
+  assert.equal(nextStep("emailCode", { type: "restart" }), "email");
+  assert.equal(nextStep("email", { type: "restart" }), "email");
+  // A sign-in that asks for a second factor goes to the authenticator steps, from any step.
+  assert.equal(nextStep("email", { type: "second_factor", step: "code" }), "code");
+  assert.equal(nextStep("emailCode", { type: "second_factor", step: "backup" }), "backup");
+  assert.equal(nextStep("code", { type: "switch_factor" }), "backup");
+  assert.equal(nextStep("backup", { type: "switch_factor" }), "code");
+  assert.equal(nextStep("backup", { type: "restart" }), "email");
+  // An event that does not apply keeps the step.
+  assert.equal(nextStep("emailCode", { type: "switch_factor" }), "emailCode");
+  assert.equal(nextStep("code", { type: "code_requested" }), "code");
+  const all = ["email", "emailCode", "code", "backup"] as const;
+  const events = [
+    { type: "code_requested" },
+    { type: "restart" },
+    { type: "switch_factor" },
+    { type: "second_factor", step: "code" },
+    { type: "second_factor", step: "backup" },
+  ] as const;
+  for (const s of all)
+    for (const e of events) assert.ok((all as readonly string[]).includes(nextStep(s, e)));
 });
 
 test("access follows the server's answer: roster first, then the second factor", () => {

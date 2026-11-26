@@ -12,8 +12,9 @@ import { BEDROCK_MODEL } from "./bedrock-policy";
  *   AnthropicApiKey   an Anthropic API key (console.anthropic.com › API keys): the Claude API
  *                     through the plain Vercel AI SDK (`@ai-sdk/anthropic`), no AI Gateway
  *   BedrockApiKey     an Amazon Bedrock long-term API key (Bedrock console in eu-north-1 ›
- *                     API keys), sent as the bearer token: Z.ai GLM-5 through the Converse API
- *                     (`@ai-sdk/amazon-bedrock`), in eu-north-1 only (bedrock-policy.ts)
+ *                     API keys), sent as the bearer token: Z.ai GLM-5 through the Chat
+ *                     Completions API on the `bedrock-mantle` endpoint
+ *                     (`@ai-sdk/amazon-bedrock/mantle`), in eu-north-1 only (bedrock-policy.ts)
  *
  * An empty or unset secret means that provider is "not configured": calls answer
  * failed_precondition with the secret's name, and Settings → AI shows which one to set. Tests

@@ -227,6 +227,12 @@ export const inviteOperator = api(
             givenName,
             familyName: rest.join(" ") || givenName,
           });
+          // Already an operator: an invite never rewrites their capabilities (ACA-2432).
+          if (await rosterOf(u.userId))
+            throw coded.alreadyExists(
+              "support_operator_already_on_roster",
+              "This person is already an operator. Use Change to edit their capabilities.",
+            );
           const r = await rosterAdd(a.userID, {
             userId: u.userId,
             capabilities: req.capabilities,

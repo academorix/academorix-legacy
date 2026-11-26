@@ -300,6 +300,9 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Web: one lazy chunk per route behind a skeleton; links out with `noopener` and the new-tab mark | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Desktop app: app feel under `html[data-desktop]`, no white flash, title-bar classes, links out in the system browser | [Desktop shell feel](#desktop-shell-feel) |
 | MUST | Desktop first-run welcome: one pattern, under five seconds, skippable, permissions asked only with a reason | [§4](#4-visual-rules) |
+| MUST | Email: one surface edge to edge below 600 px, one centred card from 600 px, never a card on a band; phone layout is the inline default | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Email: compact header (mark and name in one row, at most 56 px) on the same surface; no dark block in the light scheme | [5g.12](#5g12-theming-and-platforms) |
+| MUST | Email: the button fallback is one small line with the host and path as the link text, never the button's words again | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Mobile: native stack headers, `NativeTabs`, `formSheet`, pull to refresh | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Haptics through `@/lib/haptics`, always with a visible change | [5g.12](#5g12-theming-and-platforms) |
 | MUST | Safe areas on every edge; platform menus drawn by the platform | [5g.12](#5g12-theming-and-platforms) |
@@ -363,7 +366,7 @@ holds the detail; the section wins if a line here reads differently.
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
-| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast |
+| Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ## 3. Choosing a component (stop at the first that fits)
 
@@ -2241,6 +2244,27 @@ The floor is WCAG 2.2 AA on every surface (brand "Accessibility").
 
 **Desktop app.** Section 4 "First-run welcome" and "Desktop shell feel".
 
+**Email** (owner, 26 Nov: "too much wrapping and containers on the mobile"; the frame is
+`packages/academorix/emails/src/components/layout.tsx`, the detail is `docs/EMAILS.md` "The design").
+
+- **MUST** One surface, one frame. Below 600 px the message is one surface edge to edge: no page gutter, no
+  card on a band, no inset box around the message, body padding 20 px. From 600 px it is one centred card, at
+  most 600 px wide, with a hairline and 16 px corners on the page ground. Never a card inside a band inside a card.
+- **MUST** The phone layout is the default (inline styles); the desktop card is added by a `min-width` media
+  query, so a client that ignores media queries (some Gmail apps, Outlook for Windows) still gets the phone
+  layout on a phone and a plain 600 px column on a desktop.
+- **MUST** A compact header on the same surface: the sender's mark (the academy crest on its tile, or the
+  Academorix app icon) and name in one row, at most 56 px tall, the brand's slanted bars at the end edge. No
+  coloured header band and no empty band above the message.
+- **MUST** No dark block in the light scheme. A client that recolours mail itself (Gmail apps, Zoho, Outlook)
+  turns a dark ground light (the night band showed as a light-grey slab in Zoho, 26 Nov). Grounds are the
+  surface, the page and the quiet boxes; the sender's colour is carried by the button, the bars, links and
+  chips. An image that needs its own ground is an opaque raster (the app icon) or sits on a locked tile.
+- **MUST** The heading is 24 px on phones and 28 px from 600 px.
+- **MUST** The button fallback is one short line in small type under the button: "Button not working? Open"
+  and the link, whose text is the address's host and leading path ("ops.academorix.com/sign-in/link"). Never
+  the button's words a second time, never a token, a query or a fragment.
+
 **Mobile native feel** (AGENTS.md rules 6 and 7, spec 054).
 
 - **MUST** Native stack headers with large titles, `NativeTabs`, `formSheet` for flows, pull to refresh through
@@ -2384,6 +2408,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 26 Nov 2026 | Email frame: one surface on phones, one card on desktop, compact header with no band, no dark block in the light scheme, short button fallback (5g.12) |
 | 22 Nov 2026 | Link-preview cards: absolute `og:image` per host, 1200 x 630 PNG with size and alt, one per language, smoke-checked (5g.15) |
 | 14 Nov 2026 | Stacked items never touch: 4 px between items, 6 px panel padding, selected never looks like hovered (5e) |
 | 14 Nov 2026 | Where a menu opens: one placement per kind, mega menus dock to the header, bottom sheets on phones (5e) |

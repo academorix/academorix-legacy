@@ -23,7 +23,12 @@ import {
   type PhoneSendUserLimits,
 } from "./auth-rate-limit";
 import { phoneSendUserAttempts, signupAttempts } from "./cache";
-import { SIGNUP_CLOSED_MESSAGE, accountExists, signupAllowed } from "./signup-gate";
+import {
+  SIGNUP_CLOSED_MESSAGE,
+  accountExists,
+  signupAllowed,
+  verifiedAccountExists,
+} from "./signup-gate";
 import { db } from "./db";
 import { activatePendingMemberships } from "./membership-store";
 import { pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
@@ -54,6 +59,13 @@ import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
+import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
+import {
+  claimOwnVerification,
+  clearOwnVerification,
+  markOwnVerification,
+  ownVerificationPlugin,
+} from "./unproven-access";
 
 /*
  * Better Auth — authentication only. Tenancy, IAM and audit are ours: the organization plugin
@@ -163,6 +175,16 @@ export function isTrustedUrlFor(
     const suffix = o.slice(star + 4); // ".academorix.app"
     return u.protocol === `${scheme}:` && u.hostname.endsWith(suffix) && !u.port;
   });
+}
+
+/**
+ * Is `hostname` one of our own hosts (a Turnstile verdict names the host the widget ran on)? The
+ * same rule as a callback URL: a trusted origin, never an academy website or a denied host. A local
+ * run also takes bare `localhost`.
+ */
+export function isTrustedHostname(hostname: string): boolean {
+  if (isLocal() && (hostname === "localhost" || hostname === "127.0.0.1")) return true;
+  return isTrustedCallbackURL(`https://${hostname}`);
 }
 
 /** The password-reset page on the sign-in host (ADR 0014 §1: `auth.` in production). */
@@ -315,6 +337,20 @@ function create(
       // Security alert: the reset link was used. The mailer swallows delivery failures, so the
       // reset itself never fails on email.
       onPasswordReset: async ({ user }) => {
+        // A completed reset proves the mailbox (the link was mailed there), so it verifies an
+        // unverified address with its own mark: the password just chosen survives the
+        // unproven-access trigger. Without this an invitee who reset before their first sign-in
+        // link lost that password when the link verified the address (review B, ACA-2430).
+        // Every earlier session is already revoked (`revokeSessionsOnPasswordReset`).
+        if (!user.emailVerified) {
+          await markOwnVerification(user.id);
+          await db.exec`
+            UPDATE "user" SET "emailVerified" = true, "updatedAt" = now()
+             WHERE id = ${user.id} AND "emailVerified" = false`;
+          // Plain SQL skips the user.update.after hook: release memberships waiting on the
+          // verification now, not at the hourly reconcile.
+          await activatePendingMemberships(toPublicId("user", user.id));
+        }
         const at = new Date();
         await sendAuthEmail({
           to: user.email,
@@ -332,6 +368,17 @@ function create(
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       expiresIn: 24 * 60 * 60,
+      // Only a click from the browser that made the credential (its nonce cookie) keeps the
+      // password chosen at sign-up; any other click on a verification link, from another device or
+      // for a link a stranger's sign-up or an operator's resend caused to be mailed, verifies
+      // WITHOUT the password: the database purges it (identity/unproven-access.ts, migrations
+      // 33 + 34). The mark is cleared when the verification ends (here, and by the plugin below).
+      beforeEmailVerification: async (user, request) => {
+        await claimOwnVerification(user.id, request);
+      },
+      afterEmailVerification: async (user) => {
+        await clearOwnVerification(user.id);
+      },
       sendVerificationEmail: async ({ user, url }) => {
         const firstName = user.name.trim().split(/\s+/)[0] || null;
         await sendAuthEmail({ to: user.email, kind: "verify_email", url, firstName });
@@ -342,14 +389,17 @@ function create(
       user: {
         create: {
           before: async (user) => {
-            // Invite-only (identity/signup-gate.ts): no new account from any route (email
-            // sign-up, magic link, social, UAE PASS) while sign-up is closed.
+            // The sign-up gate (identity/signup-gate.ts): while sign-up is closed (invite-only: staging
+            // and production) no new account from any route (email sign-up,
+            // magic link, social, UAE PASS). Open, anyone may; an invite works either way.
             if (!signupAllowed())
               throw new AuthAPIError("FORBIDDEN", { message: SIGNUP_CLOSED_MESSAGE });
             return { data: { ...user, locale: pendingLocaleOf(user.email) } };
           },
         },
         // The address was proven (verification link, magic link): release the invites held back.
+        // The credential and sessions from before an OTHER-route proof are purged by the
+        // database (migration 33's trigger), not here: this hook never sees the old value.
         update: {
           after: async (user) => {
             if (user?.emailVerified) await activatePendingMemberships(toPublicId("user", user.id));
@@ -424,7 +474,11 @@ function create(
     socialProviders: socialProviders(),
     // Explicit linking from a signed-in session (Settings → Security, ADR 0011 §5) may carry a
     // different email: a UAE PASS profile often has a personal one. Sign-in never uses this.
-    account: { accountLinking: { allowDifferentEmails: true } },
+    // `requireLocalEmailVerified` is Better Auth's default, pinned: a provider never links to (and
+    // so never verifies) an account whose address was not proven (ACA-2430, unproven-access.ts).
+    account: {
+      accountLinking: { allowDifferentEmails: true, requireLocalEmailVerified: true },
+    },
     // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
     // default memory store is per instance and would key every caller into one bucket.
     rateLimit: {
@@ -459,7 +513,8 @@ function create(
       bearer(),
       // Row 4.39: the mobile app's one-time "Open in console" token → a console cookie session.
       consoleHandoffPlugin(),
-      // Passwordless Ops: email link + code, the enrolment guard and the enrolment upgrade.
+      // Passwordless Ops: email link + code, the enrolment guard (operators), and the factor-bound
+      // guard (operators and passwordless accounts). It writes no session's second factor.
       operatorSignInPlugin({
         opsOrigin,
         counter: signupAttempts,
@@ -468,6 +523,10 @@ function create(
       }),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
+      // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
+      turnstilePlugin({ hostAllowed: isTrustedHostname }),
+      // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
+      ownVerificationPlugin(),
       jwt({
         jwt: {
           definePayload: ({ user, session }) => ({
@@ -489,17 +548,29 @@ function create(
       passkey({ rpName: "Academorix", rpID: envConfig().passkeyRpId }),
       // allowPasswordless: an account with no password (an operator signs in to Ops with a
       // passkey or an email link) can still turn two-step verification on; an account that has
-      // a password is still asked for it. For an operator, operator-sign-in.ts decides first.
+      // a password is still asked for it. For an operator and any account with no password,
+      // operator-sign-in.ts decides first (an existing factor needs a session that proved one).
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
         expiresIn: 15 * 60,
-        sendMagicLink: async ({ email, url, token }) => {
+        sendMagicLink: async ({ email, url, token }, ctx) => {
           // Delivered by notifications (Resend); never logged — the link is a credential. A
           // magic link for a new address also creates the account, already verified.
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
-          // Invite-only: an unknown address gets no link (and no account); the caller still sees
-          // the neutral "sent" answer, so nothing says whether the address has an account.
+          // Only while sign-up is closed (invite-only: staging and production):
+          // an unknown address gets no link (and no account); the caller still sees the neutral
+          // "sent" answer, so nothing says whether the address has an account.
           if (!signupAllowed() && !(await accountExists(email))) return;
+          // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
+          // enforcement is on, a link to an address with no VERIFIED account counts against the
+          // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
+          // same "sent", so nothing says whether the address is known). A verified account is
+          // never counted or shut out. The per-address and per-network limits ran before this.
+          if (ctx?.request && !ctx.headers?.get("origin")) {
+            const policy = await turnstilePolicy({ whenUnknown: "default" });
+            if (policy.enforce && !(await verifiedAccountExists(email)))
+              if (!(await takeNativeMagicLinkSlot(policy))) return;
+          }
           await sendAuthEmail({
             to: email,
             kind: "magic_link",

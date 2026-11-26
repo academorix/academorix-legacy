@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "19gseio";
+export const SETTINGS_REGISTRY_FINGERPRINT = "7g3lg";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -230,6 +230,8 @@ export type SettingKey =
   | "notifications.weeklyDigest.assessEveryDays"
   | "notifications.weeklyDigest.at"
   | "notifications.weeklyDigest.day"
+  | "ops.reason.maxLength"
+  | "ops.reason.minLength"
   | "pages.billing"
   | "pages.calendar"
   | "pages.documents"
@@ -550,6 +552,8 @@ export interface SettingValues {
   "notifications.weeklyDigest.assessEveryDays": number;
   "notifications.weeklyDigest.at": string;
   "notifications.weeklyDigest.day": "off" | "sat" | "sun" | "mon" | "tue" | "wed" | "thu" | "fri";
+  "ops.reason.maxLength": number;
+  "ops.reason.minLength": number;
   "pages.billing": unknown;
   "pages.calendar": unknown;
   "pages.documents": unknown;
@@ -9126,6 +9130,76 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "ops.reason.maxLength": {
+    "key": "ops.reason.maxLength",
+    "module": "config",
+    "type": "integer",
+    "default": 500,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ops.reason.maxLength",
+    "description": "setting.ops.reason.maxLength.description",
+    "keywords": [
+      "reason",
+      "operator",
+      "trail",
+      "audit"
+    ],
+    "page": "platform",
+    "group": "operators",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "ops.reason.minLength": {
+    "key": "ops.reason.minLength",
+    "module": "config",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.ops.reason.minLength",
+    "description": "setting.ops.reason.minLength.description",
+    "keywords": [
+      "reason",
+      "operator",
+      "trail",
+      "audit"
+    ],
+    "page": "platform",
+    "group": "operators",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "pages.billing": {
     "key": "pages.billing",
     "module": "tenancy",
@@ -13504,6 +13578,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "operators",
+        "keys": [
+          "ops.reason.minLength",
+          "ops.reason.maxLength"
+        ]
+      },
+      {
         "id": "policies",
         "keys": [
           "policies.starterTemplates"
@@ -14136,6 +14217,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.weeklyDigest.at.description",
   "setting.notifications.weeklyDigest.day",
   "setting.notifications.weeklyDigest.day.description",
+  "setting.ops.reason.maxLength",
+  "setting.ops.reason.maxLength.description",
+  "setting.ops.reason.minLength",
+  "setting.ops.reason.minLength.description",
   "setting.option.aiLanguage.auto",
   "setting.option.aiLength.detailed",
   "setting.option.aiLength.short",

@@ -16,7 +16,11 @@ import { config, support } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { requirePermission } from "../../lib/authz";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { requireOperatorStepUp, validOperatorReason } from "../../lib/operator-authority";
+import {
+  reasonRule,
+  requireOperatorStepUp,
+  validOperatorReason,
+} from "../../lib/operator-authority";
 import { publishChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { buildChain, parseSelector, type Chain } from "./chain";
@@ -485,7 +489,18 @@ export async function writeValue(a: AuthData, input: WriteInput): Promise<Effect
   await authorise(a, def, chain);
   const operatorWrite = isOperatorWrite(def, sel.scope);
   // After the authority checks, so only an operator who may make the change is asked for one.
-  const reason = operatorWrite ? validOperatorReason(input.reason) : undefined;
+  // The rule is the platform settings `ops.reason.minLength` / `.maxLength` (the platform layer is
+  // always the first layer of the chain); out of bounds or unset = 10 / 500.
+  const platformValues = chain.layers.find((l) => l.scope === "platform")?.values ?? {};
+  const reason = operatorWrite
+    ? validOperatorReason(
+        input.reason,
+        reasonRule(
+          platformValues["ops.reason.minLength"]?.value,
+          platformValues["ops.reason.maxLength"]?.value,
+        ),
+      )
+    : undefined;
   input = { ...input, reason };
   await requireModuleOn(a, def.key, sel.scope);
   if (!input.reset && def.planGate && !chain.planHas(def.planGate))

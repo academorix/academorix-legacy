@@ -17,7 +17,11 @@ import { community, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { validOperatorReason } from "../../lib/operator-authority";
+import {
+  OPERATOR_REASON_MAX_BOUNDS,
+  OPERATOR_REASON_MIN,
+  validOperatorReason,
+} from "../../lib/operator-authority";
 import { OPERATOR_FACTOR_REQUIRED, operatorFactorSatisfied } from "../../lib/support-access";
 import { publishOverrideChanged, recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -317,7 +321,13 @@ export const setReleasePolicy = api(
   ): Promise<{ policy: ReleasePolicy; before: ReleasePolicy | null }> =>
     guard(async () => {
       const a = operator();
-      const reason = validOperatorReason(req.reason);
+      // These internal endpoints are reached through the Settings Service, which has already
+      // applied the live platform rule (`ops.reason.*`); here only the widest rule that rule can
+      // ever be is applied, so a raised or extended rule is never refused a second time.
+      const reason = validOperatorReason(req.reason, {
+        min: OPERATOR_REASON_MIN,
+        max: OPERATOR_REASON_MAX_BOUNDS.max,
+      });
       if (!isPlatform(req.platform))
         throw coded.invalidArgument("config_unknown_platform", "unknown platform");
       if (!isVersion(req.minimumVersion) || !isVersion(req.forceUpdateBelow))
@@ -371,7 +381,13 @@ export const setPlatformStatus = api(
   ): Promise<{ status: PlatformStatus; before: PlatformStatus | null }> =>
     guard(async () => {
       const a = operator();
-      const reason = validOperatorReason(req.reason);
+      // These internal endpoints are reached through the Settings Service, which has already
+      // applied the live platform rule (`ops.reason.*`); here only the widest rule that rule can
+      // ever be is applied, so a raised or extended rule is never refused a second time.
+      const reason = validOperatorReason(req.reason, {
+        min: OPERATOR_REASON_MIN,
+        max: OPERATOR_REASON_MAX_BOUNDS.max,
+      });
       if (req.state !== "operational" && req.state !== "maintenance")
         throw coded.invalidArgument(
           "config_state_must_be_operational_or_maintenance",

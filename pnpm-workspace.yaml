@@ -2,6 +2,10 @@ packages:
   - "apps/*"
   - "packages/figentra/*"
   - "packages/academorix/*"
+  # Product packages (product boundaries, ACA-1197): empty until a product's code moves in.
+  - "packages/oversight/*"
+  - "packages/vision/*"
+  - "packages/venue/*"
   - "services"
   - "tests/*"
   - "infra/*"

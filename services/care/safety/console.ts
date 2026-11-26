@@ -876,7 +876,8 @@ export const consentReport = api(
         const totals = {} as ConsentReportWire["totals"];
         for (const k of CONSENT_CENTER_KINDS)
           totals[k] = {
-            granted: rows.filter((r) => r.current[k].granted).length,
+            // In force only: a yes to an older wording is "ask again", not granted (ACA-2158).
+            granted: rows.filter((r) => r.current[k].granted && !r.current[k].askAgain).length,
             total: rows.length,
           };
         return { rows, totals };

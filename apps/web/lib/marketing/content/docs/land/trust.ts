@@ -278,16 +278,18 @@ const TRUST: PageDoc = {
             short: "Sweden",
             role: "AI processing",
             chip: "Processed, not used to train models",
-            where: "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model",
+            where:
+              "AI processing: Amazon Bedrock in the EU (Sweden), only if Academorix switches to it from the Claude API",
             happens:
               "Processed only, not kept: the question is answered and the records stay in the hosting region.",
-            providerRegion: "Amazon Bedrock, Stockholm",
+            providerRegion: "Amazon Bedrock, EU (Sweden)",
             points: [
               "Processed, not used to train models",
               "Not used to train models by the provider",
               "Same rules as the US: contact details removed, never medical or safeguarding records",
             ],
-            listWhere: "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model",
+            listWhere:
+              "AI processing: Amazon Bedrock in the EU (Sweden), if Academorix switches to it from the Claude API",
           },
           {
             key: "eu-subs",
@@ -1128,11 +1130,11 @@ const DATA_RESIDENCY: PageDoc = {
           },
           {
             key: "se-ai",
-            name: "EU, Stockholm",
+            name: "EU, Sweden",
             flag: "EU",
             body: "The Assistant only, when it is on.",
             providerRegion:
-              "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model.",
+              "AI processing: Amazon Bedrock in the EU (Sweden), only if Academorix switches to it from the Claude API.",
             facts: [
               "Processed, not used to train models",
               "Not used to train models by the provider",
@@ -1296,7 +1298,7 @@ const DATA_RESIDENCY: PageDoc = {
           title: "The Assistant, when an academy turns it on",
           body: "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.",
           providers: ["Anthropic", "Amazon Bedrock"],
-          where: "United States or EU (Stockholm)",
+          where: "United States, or the EU (Sweden)",
           whereNote: "Not used to train models",
         },
         {
@@ -1317,7 +1319,7 @@ const DATA_RESIDENCY: PageDoc = {
           title: "Error reports",
           body: "What went wrong, with no personal data attached.",
           providers: ["Sentry"],
-          where: "Not stated in our DPA",
+          where: "European Union",
           whereNote: "No personal data",
         },
         {

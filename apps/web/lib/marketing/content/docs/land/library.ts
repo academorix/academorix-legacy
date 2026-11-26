@@ -907,7 +907,7 @@ const LEGAL_HUB: PageDoc = {
           href: `/legal/${l.slug}`,
           icon: "file" as const,
           // v1.0 (terms, privacy, DPA) is approved: only a document still in review says Draft.
-          ...(l.translationFinal ? {} : { badge: "Draft" }),
+          ...(l.translationFinal?.length ? {} : { badge: "Draft" }),
         })),
         {
           title: "Trust center",

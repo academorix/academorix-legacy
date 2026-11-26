@@ -97,12 +97,12 @@ export const STRINGS: Record<string, string> = {
     "Контактные данные удаляются; медицинские записи и записи о защите детей не отправляются никогда",
   "Sweden, EU": "Швеция, ЕС",
   Sweden: "Швеция",
-  "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model":
-    "Обработка ИИ: Amazon Bedrock в Стокгольме, для модели Z.ai GLM-5",
+  "AI processing: Amazon Bedrock in the EU (Sweden), only if Academorix switches to it from the Claude API":
+    "Обработка ИИ: Amazon Bedrock в ЕС (Швеция), только если Academorix перейдёт на него с Claude API",
   "Same rules as the US: contact details removed, never medical or safeguarding records":
     "Те же правила, что и в США: контактные данные удаляются, медицинские записи и записи о защите детей не отправляются никогда",
-  "AI processing: Amazon Bedrock in Stockholm, for the Z.ai GLM-5 model":
-    "Обработка ИИ: Amazon Bedrock в Стокгольме, для модели Z.ai GLM-5",
+  "AI processing: Amazon Bedrock in the EU (Sweden), if Academorix switches to it from the Claude API":
+    "Обработка ИИ: Amazon Bedrock в ЕС (Швеция), если Academorix перейдёт на него с Claude API",
   "PostHog: product analytics, with consent. Opaque ids and usage events, never children's personal data":
     "PostHog: аналитика продукта, с согласия. Обезличенные идентификаторы и события использования, личных данных детей никогда",
   "PostHog: product analytics with consent, opaque ids only":
@@ -439,7 +439,7 @@ export const STRINGS: Record<string, string> = {
   "Google Cloud me-central1. Records, files, video and backups.":
     "Google Cloud me-central1. Записи, файлы, видео и резервные копии.",
   "Its own cell. Target: December 2026.": "Своя отдельная ячейка. Целевой срок: декабрь 2026.",
-  "EU, Stockholm": "ЕС, Стокгольм",
+  "EU, Sweden": "ЕС, Швеция",
   "The Assistant only, when it is on.": "Только для Ассистента, когда он включён.",
   "The Assistant only, when it is on. Not used to train models.":
     "Только для Ассистента, когда он включён. Не используется для обучения моделей.",
@@ -486,7 +486,7 @@ export const STRINGS: Record<string, string> = {
     "Всё остальное остаётся в ячейке. Это сервисы, которым для работы нужен фрагмент данных, и то, что получает каждый из них.",
   "A question with contact details and ID numbers removed. Never medical or safeguarding records, and a child's data only with the family's AI consent. The answer comes back and nothing is stored there.":
     "Вопрос, из которого удалены контактные данные и номера документов. Никогда не медицинские записи и не записи о защите детей, а данные ребёнка только с согласия семьи на ИИ. Ответ возвращается, и там ничего не сохраняется.",
-  "United States or EU (Stockholm)": "США или ЕС (Стокгольм)",
+  "United States, or the EU (Sweden)": "США или ЕС (Швеция)",
   "Payments are made through Stripe, to the academy's own account.":
     "Платежи проходят через Stripe, на собственный счёт академии.",
   "Payment details, never stored by us": "Платёжные данные, которые мы никогда не храним",
@@ -580,7 +580,7 @@ export const STRINGS: Record<string, string> = {
   "Processed only, not kept: the question is answered and the records stay in the hosting region.":
     "Только обработка, без хранения: на вопрос дан ответ, а записи остаются в регионе размещения.",
   "Anthropic, through its API, United States": "Anthropic, через её API, США",
-  "Amazon Bedrock, Stockholm": "Amazon Bedrock, Стокгольм",
+  "Amazon Bedrock, EU (Sweden)": "Amazon Bedrock, ЕС (Швеция)",
   "Processed only for this one job: product analytics, with consent and opaque ids.":
     "Обработка только для одной задачи: аналитика продукта, с согласия и по обезличенным идентификаторам.",
   "PostHog, European Union": "PostHog, Европейский союз",
@@ -588,8 +588,8 @@ export const STRINGS: Record<string, string> = {
     "Здесь пока ничего не хранится. Регион откроется после утверждения.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs.":
     "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы действий.",
-  "AI processing: Amazon Bedrock in Stockholm, used for the Z.ai GLM-5 model.":
-    "Обработка ИИ: Amazon Bedrock в Стокгольме, для модели Z.ai GLM-5.",
+  "AI processing: Amazon Bedrock in the EU (Sweden), only if Academorix switches to it from the Claude API.":
+    "Обработка ИИ: Amazon Bedrock в ЕС (Швеция), только если Academorix перейдёт на него с Claude API.",
   "AI processing: Anthropic, through its API.": "Обработка ИИ: Anthropic, через её API.",
   "Error reports": "Отчёты об ошибках",
   "What went wrong, with no personal data attached.": "Что пошло не так, без персональных данных.",

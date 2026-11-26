@@ -17830,9 +17830,12 @@ export namespace video_analysis {
         outcome: string
 
         /**
-         * valid: the footage may be used; missing: blurred, no clips or stats.
+         * Where the trialist's video consent stands (ACA-2158): valid, the footage may be used;
+         * ask_again, a yes to an older consent text (blurred, nothing deleted); refused, a no or a
+         * withdrawal (blurred, clips and stats deleted); missing, never asked (blurred). Only valid
+         * gets a track, clips or stats.
          */
-        consent: "valid" | "missing"
+        consent: "valid" | "ask_again" | "refused" | "missing"
 
         trackId: string | null
         bibNumber: number | null

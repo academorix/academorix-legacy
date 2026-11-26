@@ -192,8 +192,21 @@ function Figure({ text = "" }: { text?: string }) {
   return /\d/.test(text) ? <Roll value={text} /> : text;
 }
 
-/** The drawn moment of a hero tile. */
-export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Locale }) {
+/**
+ * The drawn moment of a hero tile. `still` draws it without anything that looks pressable (ui.md
+ * "Frames": a picture that cannot answer is drawn without controls), for a moment inside a link
+ * tile: the site's button is a plain accent bar and a toggle is its state mark (a tick when on, an
+ * empty ring when off), never a switch.
+ */
+export function Moment({
+  moment,
+  locale,
+  still,
+}: {
+  moment: PlatformMoment;
+  locale: Locale;
+  still?: boolean;
+}) {
   switch (moment.kind) {
     case "rows":
       return (
@@ -329,7 +342,11 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
           <i />
           <b />
           <b />
-          <span className="pf-site-btn">{moment.button}</span>
+          {still ? (
+            <em className="pf-site-bar" />
+          ) : (
+            <span className="pf-site-btn">{moment.button}</span>
+          )}
         </span>
       );
     case "kpis":
@@ -365,11 +382,17 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
       );
     case "toggles":
       return (
-        <span className="pf-tog">
+        <span className={cn("pf-tog", still && "still")}>
           {moment.toggles.map((t) => (
             <span key={t._key ?? t.label}>
               {t.label}
-              <i aria-hidden="true" className={cn(t.on && "on")} />
+              {still ? (
+                <i aria-hidden="true" className={cn("pf-tog-mark", t.on && "on")}>
+                  {t.on ? <Check /> : null}
+                </i>
+              ) : (
+                <i aria-hidden="true" className={cn(t.on && "on")} />
+              )}
             </span>
           ))}
         </span>

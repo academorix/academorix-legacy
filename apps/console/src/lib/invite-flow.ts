@@ -1,3 +1,5 @@
+import type { BootstrapConfig, Cached } from "@academorix/api";
+
 /*
  * A staff invite being opened (ACA-2144). The emailed link `/i/<code>` (or an older email's
  * `/invite/accept?token=…`) is read ONCE, at boot, by `captureInviteLink` (lib/invite-capture.ts,
@@ -11,6 +13,11 @@
  * While the invitee signs in or creates an account, this tab keeps a FLAG (no secret) in
  * sessionStorage, so every way back lands on the invite page instead of academy sign-up or
  * "use the app". The verification link opened in a new tab carries `?invite=1`, the same flag.
+ *
+ * The brand (ACA-2145 under ACA-2144's rule): the exchange answers the academy's PUBLIC slug, and
+ * the auth pages brand by it as a workspace hint (lib/auth-branding.ts). The slug is kept in this
+ * tab's sessionStorage beside the flag, so a reload on sign-in or sign-up keeps the academy's
+ * brand. A slug is public (it is the academy's own address); the invite itself never is stored.
  */
 
 /** Where the invite is shown, with nothing after the path. */
@@ -20,6 +27,9 @@ export const INVITE_PATH = "/invite/accept";
 export type HeldInvite = { code: string } | { token: string };
 
 const KEY = "academorix.console.invite";
+/** The inviting academy's public slug, for this tab's invite journey only. */
+const SLUG_KEY = "academorix.console.invite.academy";
+const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 /** `/i/K7QM-4XPA`: the code's shape only (the server checks it). */
 const CODE_LINK = /^\/i\/([0-9A-Za-z-]{4,16})\/?$/;
 /** An older email's token (`<tenant id>.<random>`); anything else is ignored. */
@@ -73,9 +83,24 @@ export function dropHeldInvite(): void {
 }
 
 /** The invite's academy (public slug), once known: brands sign-in and the invite page. */
-export const inviteAcademySlug = (): string | null => academySlug;
+export function inviteAcademySlug(): string | null {
+  if (academySlug) return academySlug;
+  if (!pendingInvite()) return null;
+  try {
+    const v = sessionStorage.getItem(SLUG_KEY);
+    return v && SLUG.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
 export function setInviteAcademySlug(slug: string | null): void {
-  academySlug = slug && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(slug) ? slug : null;
+  academySlug = slug && SLUG.test(slug) ? slug : null;
+  try {
+    if (academySlug) sessionStorage.setItem(SLUG_KEY, academySlug);
+    else sessionStorage.removeItem(SLUG_KEY);
+  } catch {
+    // storage unavailable: memory still brands this page
+  }
 }
 
 /** No page reached from here learns the address (the Worker sends the same header). */
@@ -127,8 +152,24 @@ export function forgetInvite(): void {
   academySlug = null;
   try {
     sessionStorage.removeItem(KEY);
+    sessionStorage.removeItem(SLUG_KEY);
     localStorage.removeItem(KEY);
   } catch {
     // nothing to clear
   }
+}
+
+/**
+ * ACA-2145: the stored Bootstrap Config answered some other request's hint (a sign-in page with
+ * none, another invite), so its academy is never this invite's. Seeding the invite's query with
+ * it named no academy ("You're invited to an academy") and painted Academorix colours for a
+ * minute. Under an invite hint the cache seeds everything but the academy, already stale, so the
+ * query asks the server at once; and an invite's academy is never stored for the next page.
+ */
+export function bootstrapSeed(
+  cached: Cached<BootstrapConfig> | null,
+  invite: boolean,
+): Cached<BootstrapConfig> | null {
+  if (!cached || !invite) return cached;
+  return { payload: { ...cached.payload, academy: null }, storedAt: 0 };
 }

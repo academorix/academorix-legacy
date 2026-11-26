@@ -29,7 +29,7 @@ import { Button, Card, Chip, Input, Label, Spinner, TextField } from "@heroui/re
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { BackupCodes } from "@/components/auth/backup-codes";
 import {
@@ -48,7 +48,7 @@ import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboar
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
 import { PasswordField } from "@/components/password-field";
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -175,6 +175,20 @@ function Section({
 /** The passkeys card, which two-step points to when the account has no password. */
 const PASSKEYS_CARD = "security-passkeys";
 
+/**
+ * ACA-2437: sign out, then sign in again with a factor and come back to Security. The cards also
+ * render in onboarding, outside the console's session and router (ACA-2143), so no hook here
+ * requires either; the page reloads into sign-in.
+ */
+function useSignInAgain() {
+  const session = useOptionalConsoleSession();
+  return () => {
+    void (session ? session.signOut() : identity.signOut()).finally(() => {
+      window.location.assign(`/sign-in?next=${encodeURIComponent("/me/security")}`);
+    });
+  };
+}
+
 // Desktop app only: its words load with it.
 const DesktopPasskeyNote = lazy(() => import("@/components/auth/desktop-passkey-note"));
 
@@ -203,14 +217,11 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   // ACA-2437: an account that has a second factor changes its passkeys only from a session that
   // proved one. The server refuses otherwise; "Confirm it's you" proves it, then the change runs again.
   const security = useMySecurity().data;
-  const session = useConsoleSession();
-  const navigate = useNavigate();
   const [stepUp, setStepUp] = useState<{ reason: string; retry: () => Promise<void> } | null>(null);
+  const signOutToSecurity = useSignInAgain();
   const signInAgain = () => {
     setStepUp(null);
-    void session.signOut().finally(() => {
-      void navigate(`/sign-in?next=${encodeURIComponent("/me/security")}`, { replace: true });
-    });
+    signOutToSecurity();
   };
 
   async function register(passkeyName: string): Promise<void> {
@@ -396,6 +407,14 @@ export function TwoFactorCard() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // ACA-2437: turning the authenticator on or off and new backup codes need a session that proved
+  // a factor once the account has one. The server refuses otherwise; prove it, then run it again.
+  const [stepUp, setStepUp] = useState<{ reason: string; retry: () => Promise<void> } | null>(null);
+  const signOutToSecurity = useSignInAgain();
+  const signInAgain = () => {
+    setStepUp(null);
+    signOutToSecurity();
+  };
 
   useEffect(() => {
     if (flow.kind !== "scan" || flow.qr) return;
@@ -418,14 +437,18 @@ export function TwoFactorCard() {
   async function withPassword(e: FormEvent) {
     e.preventDefault();
     if (flow.kind !== "password") return;
+    await run(flow.action, password);
+  }
+
+  async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      if (flow.action === "enable") {
+      if (action === "enable") {
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
-      } else if (flow.action === "disable") {
+      } else if (action === "disable") {
         await identity.disableTwoFactor({ password });
         notify.success(t("auth.security.twoFactorOff"));
         reset();
@@ -437,6 +460,19 @@ export function TwoFactorCard() {
       }
       setPassword("");
     } catch (err) {
+      if (needsFactor(err)) {
+        const verb =
+          action === "enable"
+            ? t("auth.security.turnOn")
+            : action === "disable"
+              ? t("auth.security.turnOff")
+              : t("auth.security.regenerate");
+        setStepUp({
+          reason: `${t("auth.security.twoFactor")} · ${verb}`,
+          retry: () => run(action, password),
+        });
+        return;
+      }
       setError(
         isIdentityError(err, "invalid_credentials")
           ? t("auth.security.wrongPassword")
@@ -649,6 +685,20 @@ export function TwoFactorCard() {
       ) : flow.kind === "codes" ? (
         <BackupCodes codes={flow.codes} onDone={reset} />
       ) : null}
+      <ConfirmItsYou
+        isOpen={stepUp !== null}
+        reason={stepUp?.reason ?? ""}
+        withCode={mine?.totp ?? true}
+        onConfirmed={async () => {
+          const retry = stepUp?.retry;
+          setStepUp(null);
+          await retry?.();
+        }}
+        onOpenChange={(open) => {
+          if (!open) setStepUp(null);
+        }}
+        onSignInAgain={signInAgain}
+      />
     </Section>
   );
 }

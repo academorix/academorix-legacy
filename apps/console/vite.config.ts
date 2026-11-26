@@ -284,12 +284,12 @@ export default defineConfig(({ mode }) => {
   const tailwindVariants = sharedTailwindVariants();
   return {
     plugins: [
-      // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
-      { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },
       consoleCatalogs(),
       encoreClientBinds(),
       ariaLocales(),
       maplibreWorker(),
+      // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
+      { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },
       react(),
       // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),

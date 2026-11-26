@@ -41,6 +41,7 @@ import {
   workspaceFromHost,
 } from "@/lib/workspace-host";
 import { landingUrl } from "@/lib/landing";
+import { bootstrapSeed, pendingInvite } from "@/lib/invite-flow";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
@@ -106,7 +107,11 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   );
   const [cached] = useState(cachedBootstrap);
   const [mountedAt] = useState(() => Date.now());
-  const q = useBootstrapConfig(input, cached);
+  // A tab in the middle of an invite (ACA-2145): a stored config answered another page, so its
+  // academy never seeds this one.
+  const invited = pendingInvite();
+  const [seed] = useState(() => bootstrapSeed(cached, invited));
+  const q = useBootstrapConfig(input, seed);
   useConfigForeground(subscribeVisibility);
 
   const live = q.isFetchedAfterMount && q.status === "success";
@@ -137,8 +142,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   const tracked = useRef<string | null>(null);
   useEffect(() => {
     if (!q.data || !live) return;
-    storeBootstrap(q.data);
-  }, [q.data, live]);
+    storeBootstrap(invited ? { ...q.data, academy: null } : q.data);
+  }, [q.data, live, invited]);
   useEffect(() => {
     const outcome = live ? "network" : failed ? source.source : null;
     if (!outcome || tracked.current === outcome) return;

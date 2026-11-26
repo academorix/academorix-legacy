@@ -515,5 +515,10 @@ export function useConsoleSession(): ConsoleSession {
   return s;
 }
 
+/** The session, or null outside the provider (cards that onboarding also renders, ACA-2143). */
+export function useOptionalConsoleSession(): ConsoleSession | null {
+  return useContext(SessionContext);
+}
+
 /** Only same-app dashboard paths are accepted as a post-sign-in destination (safe-next.ts). */
 export { safeNext } from "./safe-next";

@@ -11,26 +11,11 @@ import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
 
 import type { AboutChaptersSection } from "@/lib/marketing/content";
 
-import { Cap, Checks, More, Section } from "../../kit/base";
-import { Stage } from "../../kit/frames";
+import { Checks, More, Section } from "../../kit/base";
 import type { SectionProps } from "../types";
+import { AboutProofView } from "./about-proof";
 import { ChapterRail } from "./chapter-rail";
 import { CompanyIcon } from "./parts";
-
-type Chapter = AboutChaptersSection["items"][number];
-
-function ProofSlot({ chapter }: { chapter: Chapter }) {
-  return (
-    <figure className="co-ab-proof">
-      <Stage className="co-ab-stage">
-        <span className="ld-small text-muted" role="img" aria-label={chapter.proof.alt}>
-          {chapter.proof.caption}
-        </span>
-      </Stage>
-      <Cap>{chapter.proof.caption}</Cap>
-    </figure>
-  );
-}
 
 export function AboutChapters({ section }: SectionProps<AboutChaptersSection>) {
   return (
@@ -80,7 +65,7 @@ export function AboutChapters({ section }: SectionProps<AboutChaptersSection>) {
                     {c.link ? <More href={c.link.href}>{c.link.label}</More> : null}
                   </div>
                 </div>
-                <ProofSlot chapter={c} />
+                <AboutProofView proof={c.proof} />
               </div>
             </article>
           ))}

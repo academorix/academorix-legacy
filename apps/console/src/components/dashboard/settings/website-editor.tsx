@@ -38,6 +38,7 @@ import { InlineDisclosure } from "@/components/platform/disclosure-section";
 import { LifecycleChip, notify } from "@/components/platform";
 import { PageState } from "@/components/platform/page-states";
 import { WebsiteEditorNotice } from "@/components/website/old-page-notice";
+import { ShareImageField } from "@/components/website/share-image-field";
 import { useI18n } from "@/lib/i18n";
 
 import {
@@ -359,13 +360,7 @@ function SeoFields({
         value={seo.description}
         onChange={(description) => onChange({ ...seo, description })}
       />
-      <PlainInput
-        help={t("console.settings.website.ogImageHelp")}
-        inputMode="url"
-        label={t("console.settings.website.ogImage")}
-        value={seo.ogImage ?? ""}
-        onChange={(v) => onChange({ ...seo, ogImage: v.trim() || null })}
-      />
+      <ShareImageField value={seo.ogImage} onChange={(ogImage) => onChange({ ...seo, ogImage })} />
       <Switch isSelected={!!seo.noIndex} onChange={(noIndex) => onChange({ ...seo, noIndex })}>
         <Switch.Content>
           <Switch.Control>

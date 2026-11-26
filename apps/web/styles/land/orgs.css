@@ -1304,7 +1304,7 @@
     }
     .en-level-head {
       position: sticky;
-      top: calc(var(--ld-header-h) + 56px + 24px);
+      top: calc(var(--ld-stack-h) + 56px + 24px);
     }
     .en-level .en-cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));

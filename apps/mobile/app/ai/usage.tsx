@@ -11,6 +11,7 @@ import { useCSSVariable } from "uniwind";
 
 import { AiPoster } from "@/components/ai/ai-poster";
 import { ReadFailed } from "@/components/ai/read-failed";
+import { Empty } from "@/components/ui/empty";
 import { CountUp } from "@/components/ui/count-up";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { Rise } from "@/components/ui/rise";
@@ -179,7 +180,7 @@ function Academy() {
             </View>
           ))
         ) : (
-          <Text className="font-body text-sm text-muted">{t("mobile.ai.usage.noMembers")}</Text>
+          <Empty compact pictogram="report" title={t("mobile.ai.usage.noMembers")} />
         )}
         <Text className="pt-1 font-body text-xs text-muted">
           {t("mobile.ai.usage.limitsInConsole")}

@@ -19,6 +19,8 @@ export interface AvatarWire {
   expression: string | null;
   background: string | null;
   extras: string[];
+  /** A ready-made character id (`AVATAR_CHARACTERS`); present only when one was picked. */
+  character?: string;
 }
 
 export interface AthleteWire {

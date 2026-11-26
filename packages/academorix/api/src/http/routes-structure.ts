@@ -437,6 +437,11 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  staffTransferInbox: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff-transfers/inbox",
+    impl: (c) => () => wire(c.enc.tenancy.staffTransferInbox()),
+  },
   staffPhotoLinks: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff/photos/links",

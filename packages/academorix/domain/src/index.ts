@@ -66,6 +66,7 @@ export * from "./academy-plans";
 export * from "./error-codes";
 export * from "./price-books";
 export * from "./data-regions";
+export * from "./retention";
 export * from "./founding-offers";
 export * from "./cities";
 export * from "./ai-top-ups";

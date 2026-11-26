@@ -188,7 +188,6 @@ export const listTickets = api(
         // Owners / admins see the academy's tickets; everyone else only their own.
         if (!seesAcademyGrants(a)) where.userId = a.userID;
         if (req.status) where.status = req.status;
-        if (req.academy) where.tenantId = req.academy;
         if (before) where.updatedAt = { $lt: before };
         return em.find(SupportTicketRow, where, {
           orderBy: { updatedAt: "desc" },

@@ -403,8 +403,6 @@
   .vf-checks .ld-picto svg {
     inline-size: 22px;
     block-size: 22px;
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
   .vf-check-t {
     font-size: 17px;
@@ -425,9 +423,6 @@
     flex: none;
     inline-size: 14px;
     block-size: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
   }
   .vf-console-wrap {
     display: flex;
@@ -507,9 +502,6 @@
   .vf-tick svg {
     inline-size: 13px;
     block-size: 13px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 3.2;
   }
   .vf-st {
     padding: 5px 8px;
@@ -588,6 +580,146 @@
     .vf-hero-stage {
       aspect-ratio: auto;
       padding-block: 28px;
+    }
+  }
+}
+
+@layer components {
+  /* ── 4 · life of a mark: five nodes on one track ─────────────────────────────────────────── */
+  .vf-life-wrap {
+    position: relative;
+  }
+  .vf-life {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .vf-life::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 27px;
+    inset-inline: 28px;
+    block-size: 2px;
+    background: var(--border);
+  }
+  .vf-life > li {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+  .vf-node {
+    --vf-ring: var(--surface);
+    position: relative;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    inline-size: 56px;
+    block-size: 56px;
+    border-radius: 50%;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 2px var(--border);
+  }
+  /* no mark yet: a dashed outline of the shield; removed: the same outline, solid and empty
+     (never filled grey, never red: ui.md "Mark lifecycle") */
+  .vf-none {
+    inline-size: 26px;
+    block-size: 26px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-dasharray: 4 3;
+  }
+  .vf-node.is-off .vf-none {
+    stroke-dasharray: none;
+  }
+  .vf-lt {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .vf-ld {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .vf-when {
+    justify-self: start;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-foreground);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  /* the runner: drawn only while it runs (and resting at the end after); never under reduced
+     motion, never on phones */
+  .vf-runner {
+    display: none;
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 19px;
+    inset-inline-start: 22px;
+    inline-size: 10px;
+    block-size: 18px;
+    background: var(--mark);
+    transform: skewX(var(--lean));
+  }
+  @keyframes vf-run {
+    from {
+      inset-inline-start: 22px;
+    }
+    to {
+      inset-inline-start: calc(100% - 32px);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (min-width: 1081px) {
+    .vf-life-wrap.is-run .vf-runner {
+      display: block;
+      animation: vf-run calc(var(--motion-sweep) * 6) var(--ease-sweep) 1 both;
+    }
+  }
+  .vf-loop {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-block-start: 20px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .vf-loop svg {
+    flex: none;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--mark);
+  }
+
+  @media (max-width: 1080px) {
+    .vf-life {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 28px;
+    }
+    .vf-life::before {
+      display: none;
+    }
+  }
+  @media (max-width: 600px) {
+    /* phones: the life runs down the page, the node in the start column */
+    .vf-life {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 20px;
+    }
+    .vf-life > li {
+      grid-template-columns: 56px minmax(0, 1fr);
+      column-gap: 14px;
+      row-gap: 6px;
+    }
+    .vf-life > li > .vf-node {
+      grid-row: span 3;
     }
   }
 }

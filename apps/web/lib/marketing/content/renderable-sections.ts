@@ -284,6 +284,7 @@ export const RENDERABLE_SECTION_TYPE_LIST = [
   "trustWalls",
   "verifyChecks",
   "verifyHero",
+  "verifyLifecycle",
   "verifyMarks",
   "wlApps",
   "wlHero",

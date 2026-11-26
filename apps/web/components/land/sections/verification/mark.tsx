@@ -62,6 +62,19 @@ export function VerifyMark({
   );
 }
 
+/**
+ * The shield's outline with no mark in it (ui.md "Mark lifecycle"): dashed while nothing is checked
+ * yet, a plain empty outline once removed (`.is-off` on the parent), never filled grey, never red.
+ * The same slanted shape as the mark, drawn as a stroke so the dashes stay whole.
+ */
+export function VerifyMarkOutline() {
+  return (
+    <svg aria-hidden="true" className="vf-none" viewBox="0 0 26 26">
+      <polygon points="6,1.5 24.5,1.5 22,14.4 11,24.5 3.2,14.4" />
+    </svg>
+  );
+}
+
 /** A mark with its name beside it (a mark is never shown alone). */
 export function MarkName({
   kind,

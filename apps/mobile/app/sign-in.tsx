@@ -12,6 +12,7 @@ import { AccessibilityInfo, Pressable, Text, View } from "react-native";
 
 import { Illustration } from "@/components/brand/illustration";
 import { AuthFrame, useAuthLayout } from "@/components/auth/auth-frame";
+import { CreateAcademy } from "@/components/auth/create-academy";
 import { SocialButtons } from "@/components/auth/social-buttons";
 import { TipLine } from "@/components/auth/tip-line";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
@@ -233,6 +234,7 @@ export default function SignIn() {
           </Button>
           <OrRule />
           <SocialButtons disabled={!!pending} onToken={social} onError={(e) => fail(e, "social")} />
+          <CreateAcademy layout="signIn" testID="signIn.createAcademy" />
         </View>
       ) : step === "methods" ? (
         <View className="gap-3" testID="signIn.methods">

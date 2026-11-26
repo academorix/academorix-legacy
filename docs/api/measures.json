@@ -4,7 +4,7 @@
  "totals": {
   "services": 45,
   "sourceFiles": 1601,
-  "sourceLines": 335011,
+  "sourceLines": 335053,
   "testFiles": 921,
   "testLines": 187115,
   "endpoints": 2020
@@ -176,7 +176,7 @@
  "ceremony": {
   "apiError": 359,
   "can": 372,
-  "coded": 3376,
+  "coded": 3378,
   "defineEndpoint": 0,
   "fromPublicId": 1436,
   "guard": 1712,
@@ -242,7 +242,7 @@
    {
     "key": "safety.verifyPickup",
     "lines": 222,
-    "source": "services/care/safety/coach.ts:667"
+    "source": "services/care/safety/coach.ts:671"
    }
   ]
  },
@@ -1180,7 +1180,7 @@
    }
   },
   "safety": {
-   "sourceLines": 10285,
+   "sourceLines": 10327,
    "testLines": 6861,
    "casts": {
     "asAny": 0,
@@ -1190,7 +1190,7 @@
    "ceremony": {
     "apiError": 2,
     "can": 11,
-    "coded": 105,
+    "coded": 107,
     "defineEndpoint": 0,
     "fromPublicId": 60,
     "guard": 71,

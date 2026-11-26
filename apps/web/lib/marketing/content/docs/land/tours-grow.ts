@@ -595,7 +595,7 @@ const MARKETING: PageDoc = {
           shot: shot(
             "marketing-next-1",
             1563,
-            747,
+            825,
             "From a post to a trial: visits from social, trials booked and registrations, with visits for Instagram, Facebook and TikTok",
           ),
         },

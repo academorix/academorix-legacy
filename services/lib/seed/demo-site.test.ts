@@ -156,8 +156,8 @@ describe("the Elite demo website document", () => {
 
   it("throws on a sport, city or branch it has no words for, never falling back to English", () => {
     const sportless = buildDemoWorld(new Date("2026-11-25T10:00:00Z"));
-    sportless.tenant.sports = [...sportless.tenant.sports, { sportKey: "rugby", enabled: true }];
-    expect(() => eliteSiteDocument(sportless, TERMS)).toThrow(/sport rugby/);
+    sportless.tenant.sports = [...sportless.tenant.sports, { sportKey: "padel", enabled: true }];
+    expect(() => eliteSiteDocument(sportless, TERMS)).toThrow(/sport padel/);
     const branchless = buildDemoWorld(new Date("2026-11-25T10:00:00Z"));
     branchless.branches = [{ ...branchless.branches[0]!, scopeId: "scp_new" as never }];
     expect(() => eliteSiteDocument(branchless, TERMS)).toThrow(/branch scp_new/);

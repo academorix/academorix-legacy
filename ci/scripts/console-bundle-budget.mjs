@@ -102,7 +102,26 @@ function measure() {
     if (initialNames.has(name)) m.initialGzip += gz;
     if (name.endsWith(".js") && gz > m.largest.gzip) m.largest = { name, gzip: gz };
   }
+  m.routeSections = routeSectionProblems(assets, files, initialNames);
   return m;
+}
+
+/**
+ * ACA-2021: the route sections hold on the real build, not only on synthetic graphs. A
+ * `route-<section>` chunk never loads first, and never statically imports another section's chunk
+ * (a dynamic `import()` is fine: that is a route opening).
+ */
+export function routeSectionProblems(assets, files, initialNames) {
+  const section = (f) => f.replace(/-[\w-]{8}\.js$/, "");
+  const problems = [];
+  for (const f of initialNames)
+    if (f.startsWith("route-")) problems.push(`${f} is in the first load`);
+  for (const f of files.filter((n) => /^route-.*\.js$/.test(n))) {
+    const code = readFileSync(join(assets, f), "utf8");
+    for (const [, dep] of code.matchAll(/(?:from|import)\s*"\.\/(route-[^"]+\.js)"/g))
+      if (section(dep) !== section(f)) problems.push(`${f} imports ${dep}`);
+  }
+  return problems;
 }
 
 function main() {
@@ -147,6 +166,7 @@ function main() {
 
   const failures = [];
   if (m.initialNames.size === 0) failures.push("found no entry assets in dist/index.html");
+  for (const p of m.routeSections) failures.push(`route sections: ${p}`);
   if (m.initialGzip > BUDGET.initialGzip)
     failures.push(`initial load gzip ${kib(m.initialGzip)} > ${kib(BUDGET.initialGzip)}`);
   if (m.totalGzip > BUDGET.totalGzip)
@@ -159,7 +179,7 @@ function main() {
     console.error(`Over budget:\n  - ${failures.join("\n  - ")}`);
     return 1;
   }
-  console.log("Within budget.");
+  console.log("Within budget; route sections hold (none loads first, none imports another).");
   return 0;
 }
 

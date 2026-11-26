@@ -593,8 +593,11 @@ export interface NotificationPayloads {
     new_sign_in: { device: string; at: Iso };
     password_changed: { at: Iso };
     access_changed: { summary: string };
-    /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
-    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
+    /**
+     * The academy's trial (`trialDays` long, 15 by default) reached day 10 or 14 (to
+     * `settings.billing.manage` holders).
+     */
+    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso; trialDays: number };
     /**
      * The Academorix subscription stayed unpaid: the academy turned read-only for staff, or was
      * suspended (row 2.71, D-10; to `settings.billing.manage` holders). Paying restores it.
@@ -602,8 +605,16 @@ export interface NotificationPayloads {
     subscription_unpaid: { stage: "read_only" | "suspended"; unpaidSince: Iso };
     /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
     provider_paused: { channel: string; provider: string };
-    /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
-    file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
+    /**
+     * An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62).
+     * `reason: "no_scanner"`: it waited where no scanner is configured and was refused (ACA-2222).
+     */
+    file_quarantined: {
+      fileId: string;
+      purpose: string;
+      verdict: "infected" | "unscannable";
+      reason?: "no_scanner";
+    };
     /** An Academorix operator replied to the member's support request (row 2.50); no body. */
     support_ticket_replied: { ticketId: string };
     /** The 15-day trial ended without a plan: the academy is read-only until one is chosen. */

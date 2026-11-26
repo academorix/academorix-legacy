@@ -26,7 +26,8 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Brand, then this file, then spec 051, then component docs; look a component up before using it | [§1](#1-sources-of-truth-in-order) |
 | MUST | One component stack per surface (HeroUI / Pro on web, HeroUI Native / Native Pro on mobile, emails and PDFs from their packages) | [§2](#2-one-stack-per-surface) |
-| MUST | Choose a component in order: platform primitive, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
+| MUST | Console base components (buttons, links, text fields, checkboxes, switches, radios; drawers next) come from `@stackra/ui`, themed by `stackra-bridge.css`, never Stackra's own theme; HeroUI Pro where Stackra has no equivalent | [§2](#base-components-stackraui-console-owner-25-nov-2026-adr-0071) |
+| MUST | Choose a component in order: platform primitive, (console) a `@stackra/ui` base component, HeroUI Pro, HeroUI, a composition, then a new primitive used by two screens | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | Fixed choices: `ResourceTable`, `SummaryTable`, `CreateFlow` and route drawers, `SuccessState`, `notify`, `Notice`, status chips, `DashboardStudio`, `EmptyState` / `ErrorState`, `KpiGroup`, `ShortcutKbd`, `ContextMenu`, colour and date pickers, dropzone, `ChoiceCards`, `MultiChoiceCards`, `DisclosureSection` | [§3](#3-choosing-a-component-stop-at-the-first-that-fits) |
 | MUST | A pattern not in this file is added here first, then built | [top](#ui-standard--one-look-across-every-surface), [§7](#7-how-it-is-enforced) |
 
@@ -360,13 +361,15 @@ holds the detail; the section wins if a line here reads differently.
 5. **Mobile** — `docs/specs/054-mobile-staff-mode/design.md`, AGENTS.md rules 6–7.
 6. **Component docs** — the `heroui-pro` and `heroui-native-pro` MCP servers (`get_component_docs`)
    and the skills `heroui-react`, `heroui-react-pro`, `heroui-native`, `heroui-native-pro`,
-   `heroui-pro-design-taste`. Look the component up before using it; never guess its API.
+   `heroui-pro-design-taste`. Look the component up before using it; never guess its API. For a console base
+   component, `@stackra/ui`'s README and type definitions (`@stackra/ui/react`), and
+   `tools/codemods/stackra-ui/MAPPING.md` for how it differs from the HeroUI one.
 
 ## 2. One stack per surface
 
 | Surface | Components | Styling | Never |
 | --- | --- | --- | --- |
-| Console + desktop (`apps/console`, `apps/operator`) | `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour |
+| Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
@@ -386,13 +389,37 @@ holds the detail; the section wins if a line here reads differently.
   (`apps/docs/lib/guides.ts`) with defaults per section; "Popular" is an editor's list (the help centre keeps no
   analytics), "New" leaves the list 60 days after its date.
 
+### Base components: `@stackra/ui` (console; owner, 25 Nov 2026; ADR 0071)
+
+The console takes its base components from `@stackra/ui` (`@stackra/ui/react`, the Stackra Design System on
+HeroUI v3), so one component API serves Academorix and Stackra's other apps and HeroUI / HeroUI Pro calls shrink.
+
+- **Which components.** Button (every variant), Link, TextField / Input / TextArea, Checkbox and CheckboxGroup,
+  Switch, RadioGroup and Radio, and any other base component whose mapping is exact; later the drawers
+  (`components/dashboard/drawer/*`, stage 2). The table of what maps to what, with every prop rename, is
+  `tools/codemods/stackra-ui/MAPPING.md`, generated from both packages' type definitions; the codemod in the same
+  folder applies it. A component with no exact mapping stays on HeroUI and is listed in the run report.
+- **HeroUI Pro stays** where Stackra has no equivalent: charts, data grid, kanban, timeline, prompt input, stepper,
+  KPI, sheet (until stage 2), drop zone, empty state. HeroUI (`@heroui/react`) stays for everything not yet mapped.
+- **The look is ours.** Stackra's components read HeroUI's variables, which the Academorix theme sets, and a few
+  Stackra tokens, which `apps/console/src/stackra-bridge.css` gives Academorix values (corners by role, shadows,
+  scrim, motion, the drawer widths of 5g.5). Stackra's own theme file is never loaded. `pnpm stackra-ui:test` fails
+  when a Stackra token the components read has no value. Stackra-only variants (`core`, `glass`) and the glass
+  materials are not used (see "Glass, in three places only").
+- **Same rules as before.** Every rule in this file holds for a Stackra component exactly as for the HeroUI one it
+  replaces: accessible names (an icon-only button is `IconButton` with its `label`), states, RTL, light and dark.
+- **Versions.** `@stackra/ui` and `@stackra/tokens` are pinned exactly in the `stackra` catalog, with `@heroui/react`
+  and `@heroui/styles` at the version Stackra is built on (3.2.8); the three move together.
+- **The mobile app is out of scope** (HeroUI Native stays).
+
 ## 3. Choosing a component (stop at the first that fits)
 
 1. A platform primitive already in the app (`components/platform`, `components/dashboard/{crud,drawer,layout,flows}`; mobile `components/`).
-2. A HeroUI Pro component (date/colour pickers, dropzone, stepper, KPI, charts, empty state, sheet, command).
-3. A HeroUI component.
-4. A composition of the above.
-5. Only then a new primitive — in `components/platform/`, used by ≥ 2 screens, named in the PR body.
+2. In the console, a base component from `@stackra/ui` (see "Base components" in §2).
+3. A HeroUI Pro component (date/colour pickers, dropzone, stepper, KPI, charts, empty state, sheet, command).
+4. A HeroUI component.
+5. A composition of the above.
+6. Only then a new primitive — in `components/platform/`, used by ≥ 2 screens, named in the PR body.
 
 Fixed choices: lists → `ResourceTable` (mobile: a list that grows with the academy — roster, register,
 schedule, messages, notifications, orders — is a virtualised `ListScreen` from `components/ui/screen`,

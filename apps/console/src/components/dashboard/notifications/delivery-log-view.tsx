@@ -33,6 +33,7 @@ import { DeliveryStatusChip, useCategoryOffered, useNotificationLabels } from ".
  * failed / bounced) with its attempts, filterable server-side; failed rows can be retried
  * (bounced ones can't — the address or device is bad). The KPI group is the academy-wide count
  * per status (server totals, not just this page); a tile filters the table to its status.
+ * Filtered to one announcement (?announcementId=…), the table and the totals are its sends only.
  */
 /** Problem statuses colour their tile (with the word beside it, never colour alone). */
 const STATUS_TONE: Partial<Record<DeliveryStatus, "danger" | "warning">> = {
@@ -44,9 +45,10 @@ export function DeliveryLogView() {
   const t = useT();
   const labels = useNotificationLabels();
   const offered = useCategoryOffered();
-  // A link (the announcements list's "sends failed") opens the log already filtered:
-  // ?status=failed&category=announcements. Only known values count.
-  const [params] = useSearchParams();
+  // A link opens the log already filtered: the announcements list's "N couldn't be sent" sends
+  // ?announcementId=<id> (ACA-2134), others ?status=failed&category=announcements. Only known
+  // values count; the server checks the announcement id.
+  const [params, setParams] = useSearchParams();
   const fromLink = (key: string, allowed: readonly string[]) => {
     const v = params.get(key);
     return v && allowed.includes(v) ? v : ALL;
@@ -56,12 +58,29 @@ export function DeliveryLogView() {
   const [category, setCategory] = useState<string>(() =>
     fromLink("category", NOTIFICATION_CATEGORIES),
   );
+  const [announcementId, setAnnouncementId] = useState<string>(
+    () => params.get("announcementId")?.trim() || ALL,
+  );
+  // Removing the announcement chip shows every send again, and the URL follows.
+  const changeAnnouncement = (value: string) => {
+    setAnnouncementId(value);
+    if (value === ALL && params.has("announcementId")) {
+      const next = new URLSearchParams(params);
+      next.delete("announcementId");
+      setParams(next, { replace: true });
+    }
+  };
   const q = useAdminDeliveryLog({
     limit: 100,
+    ...(announcementId !== ALL ? { announcementId } : {}),
     ...(status !== ALL ? { status: status as DeliveryStatus } : {}),
     ...(channel !== ALL ? { channel: channel as NotificationChannel } : {}),
     ...(category !== ALL ? { category: category as NotificationCategory } : {}),
   });
+  // The chip names the announcement by its title (every row of it carries one).
+  const announcementTitle =
+    q.data?.items.find((r) => r.category === "announcements")?.title ||
+    t("console.ops.notifications.log.thisAnnouncement");
   const retry = useRetryDelivery();
   const canRetry = useCan({ resource: "deliveries", action: "retry" });
 
@@ -90,7 +109,13 @@ export function DeliveryLogView() {
         title={t("console.ops.notifications.deliveryLog")}
       />
       {totals ? (
-        <KpiStrip label={t("console.ops.notifications.log.kpiLabel")}>
+        <KpiStrip
+          label={
+            announcementId !== ALL
+              ? t("console.ops.notifications.log.kpiLabelAnnouncement")
+              : t("console.ops.notifications.log.kpiLabel")
+          }
+        >
           {DELIVERY_STATUSES.map((s) => (
             <MetricKpi
               key={s}
@@ -143,6 +168,19 @@ export function DeliveryLogView() {
             value: category,
             onChange: setCategory,
           },
+          // Only while the log is filtered to one announcement (the server filters; ACA-2134).
+          ...(announcementId !== ALL
+            ? [
+                {
+                  id: "announcement",
+                  label: t("console.ops.notifications.log.announcement"),
+                  allLabel: t("console.ops.notifications.log.anyAnnouncement"),
+                  options: [{ id: announcementId, label: announcementTitle }],
+                  value: announcementId,
+                  onChange: changeAnnouncement,
+                },
+              ]
+            : []),
         ]}
         getRowId={(r) => r.id}
         initialSort={{ column: "createdAt", direction: "descending" }}

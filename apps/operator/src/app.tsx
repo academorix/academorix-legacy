@@ -29,6 +29,7 @@ import { AccessScreen } from "./screens/access";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
@@ -85,6 +86,7 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
 };

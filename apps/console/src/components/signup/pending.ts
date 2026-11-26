@@ -48,7 +48,7 @@ export function writePending(p: PendingSignup | null) {
 
 /** Where the emailed link lands (a console URL; the backend checks it is a trusted origin). */
 export const signupCallbackURL = () => {
-  // A staff invitee's link carries the invite, so it works on another device too.
-  const invite = pendingInvite();
-  return `${window.location.origin}/sign-up?verified=1${invite ? `&invite=${encodeURIComponent(invite)}` : ""}`;
+  // A staff invitee's link carries a flag only (ACA-2144): the invite stays in this browser's
+  // httpOnly cookie, never in a link.
+  return `${window.location.origin}/sign-up?verified=1${pendingInvite() ? "&invite=1" : ""}`;
 };

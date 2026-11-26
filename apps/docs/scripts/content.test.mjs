@@ -4,6 +4,8 @@
 //   - every internal link lands on an article (and a named heading, when it has an anchor)
 //   - every in-app help id (services/platform/support/help-articles.ts) lands on an article
 //   - TRANSLATIONS.md lists every article with its real Arabic / Russian state
+//   - every <Screenshot id> / <Video still> names a shot in lib/shots.catalogue.json, and every
+//     capture the manifest lists has its file in public/shots (en and ar, light and dark)
 //   - the assistant's help corpus is current with these articles (single source, see README)
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -194,52 +196,53 @@ test("help home has a section heading and the language button names itself with 
   assert.match(page, /\{home && <h2 className="sr-only">\{copy\.browseTitle\}<\/h2>\}/);
   const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
   assert.match(select, /`\$\{current\}: \$\{choose\}`/, "label = visible name first");
+  const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
+  assert.match(
+    prefs,
+    /aria-label=\{languageButtonLabel\(current, COPY\[lang\]\.chooseLanguage\)\}/,
+  );
   const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
-  assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot copy=\{copy\} \/> \}\}/);
+  assert.match(layout, /languageSelect: false/, "the spec's language list, not Fumadocs' select");
 });
 
-// ACA-2350: the language and theme switchers are the help centre's own controls in the sidebar foot,
-// in the site's field look at one control height, with ONE selected look (ACA-2286) and no ledge.
-test("help switchers share the field look, one selected look, and sit in the sidebar foot", () => {
-  const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
-  assert.match(style, /bg-\(--field-background\) shadow-\[inset_0_0_0_1px_var\(--field-border\)\]/);
-  assert.match(
-    style,
-    /LANGUAGE_BUTTON = `help-row [^`]*h-11 [^`]*md:h-10/,
-    "44 px touch, 40 px from md",
-  );
-  assert.match(
-    style,
-    /THEME_GROUP = `[^`]*grid w-full grid-cols-3/,
-    "three equal parts, no empty side",
-  );
-  assert.doesNotMatch(style, /key-edge|ledge-/, "a switcher never takes the ledge (ui.md 5g.4)");
-  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
-  assert.match(
-    css,
-    /\.help-row:is\(\[aria-checked="true"\], \[aria-current="true"\], \[aria-selected="true"\]\)/,
-  );
-  assert.match(css, /--help-row-selected: var\(--row-selected,/);
-  const theme = readFileSync(join(app, "components", "theme-switch.tsx"), "utf8");
-  assert.match(theme, /role="radiogroup"/);
-  assert.match(theme, /aria-checked=\{on\}/);
-  assert.match(theme, /\{copy\[id\]\}/, "each choice shows its word, not only an icon");
-  const select = readFileSync(join(app, "components", "language-select.tsx"), "utf8");
-  assert.match(select, /aria-current=\{on \? "true" : undefined\}/);
-  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
-  assert.match(layout, /themeSwitch=\{\{ enabled: false \}\}/);
-  assert.match(layout, /i18n=\{false\}/);
+// ACA-2350: the sidebar switchers are quiet field controls of one height (40 px, 44 px on touch), and
+// the theme switch is our own labelled radio group in the sidebar foot, not Fumadocs' icon row.
+test("theme switch is a labelled radiogroup with words in en/ar/ru and no Fumadocs wrapper", () => {
+  const sw = readFileSync(join(app, "components", "theme-switch.tsx"), "utf8");
+  assert.match(sw, /role="radiogroup"/);
+  assert.match(sw, /aria-label=\{copy\.label\}/);
+  assert.match(sw, /role="radio"/);
+  assert.match(sw, /aria-checked=\{on\}/);
+  assert.match(sw, /\{copy\[id\]\}/, "a visible word on every choice");
+  assert.match(sw, /from "@gravity-ui\/icons"/, "the site's icons, not lucide");
+  assert.doesNotMatch(sw, /fumadocs-ui/, "not Fumadocs' ThemeSwitch");
   const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
-  assert.equal(
-    (
-      copy.match(
-        /^\s+theme: \{ label: "[^"]+", light: "[^"]+", dark: "[^"]+", system: "[^"]+" \},$/gm,
-      ) ?? []
-    ).length,
-    3,
+  const words = [
+    ...copy.matchAll(
+      /^\s+theme: \{ label: "([^"]+)", light: "([^"]+)", dark: "([^"]+)", system: "([^"]+)" \},$/gm,
+    ),
+  ];
+  assert.equal(words.length, 3, "theme words in en, ar and ru");
+  assert.equal(new Set(words.map((m) => m[2])).size, 3, "each language has its own words");
+  const layout = readFileSync(join(app, "app", "[lang]", "layout.tsx"), "utf8");
+  assert.match(layout, /themeSwitch: false/, "Fumadocs' bordered row stays empty and hidden");
+  assert.match(layout, /sidebar=\{\{ footer: <SidebarFoot lang=\{lang\} \/> \}\}/);
+  const prefs = readFileSync(join(app, "components", "preferences.tsx"), "utf8");
+  assert.match(prefs, /<LanguageSwitch lang=\{lang\} \/>\n\s+<HelpThemeSwitch lang=\{lang\} \/>/);
+  const style = readFileSync(join(app, "components", "switcher-style.ts"), "utf8");
+  assert.match(style, /CONTROL_HEIGHT = "h-11 md:h-10"/, "44 px touch, 40 px from md");
+  assert.match(style, /SEGMENT_GROUP = `\$\{CONTROL_HEIGHT\}/);
+  assert.match(style, /LANGUAGE_BUTTON = \[\n\s+CONTROL_HEIGHT,/);
+  assert.match(
+    style,
+    /shadow-\[inset_0_0_0_1px_var\(--help-segment-edge\)\]/,
+    "chosen has its edge",
   );
-  const ui = readFileSync(join(root, "docs", "standards", "ui.md"), "utf8");
-  assert.match(ui, /\*\*The ledge\*\*[\s\S]{0,200}belongs to the Primary/);
+  assert.match(style, /SEGMENT_ON =\s+"[^"]*font-semibold/, "chosen is bold, not colour alone");
+  assert.match(prefs, /LANGUAGE_BUTTON/, "the language trigger is the same quiet field");
+  const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
+  assert.doesNotMatch(css, /\[data-theme-toggle\]/, "no unlayered rule outranks the utilities");
+  assert.match(css, /--help-segment-edge: var\(--segment-edge, oklch\(/);
 });
 
 // ACA-2351 (first piece): every home section card carries a guide frame; one is a video placeholder.
@@ -255,12 +258,13 @@ test("help home cards each carry a guide frame, with one video placeholder", () 
     /\.help-frame \{[^}]*aspect-ratio: 16 \/ 9/,
   );
   assert.doesNotMatch(frame, /<text/, "no words drawn in the picture");
-  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame: /);
+  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /GuideFrame,/);
 });
 
-// ACA-2351: the visual list (lib/guides.ts) names real guides and real brand illustrations, and
-// every page type carries a frame: home lists, section pages, article leads and steps, search.
-test("the guide visual list names real guides and drawings, and every page type shows frames", () => {
+// ACA-2351: the visual list (lib/guides.ts) names real guides and real brand illustrations; the home's
+// Popular and New lists and the search results carry its frames. (The help centre's own section pages,
+// article parts and screenshots are the ones above; the guide frame does not replace them.)
+test("the guide visual list names real guides and drawings, and the lists and search show frames", () => {
   const guides = readFileSync(join(app, "lib", "guides.ts"), "utf8");
   const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
   assert.ok(listed.length > 20, "the list names guides");
@@ -276,18 +280,15 @@ test("the guide visual list names real guides and drawings, and every page type 
   for (const s of sections)
     assert.match(guides, new RegExp(`"?${s}"?: \\{ picture`), `${s} has a picture`);
   const page = readFileSync(join(app, "app", "[lang]", "[[...slug]]", "page.tsx"), "utf8");
-  assert.match(page, /SectionPage/);
-  assert.match(page, /size="lead"/);
+  assert.match(page, /<HomeLists copy=\{copy\} lang=\{lang\} \/>/);
   assert.match(
     readFileSync(join(app, "components", "help-home.tsx"), "utf8"),
     /POPULAR[\s\S]*newGuides/,
   );
-  assert.match(readFileSync(join(app, "components", "mdx.tsx"), "utf8"), /size="step"/);
   for (const f of ["search-dialog.tsx", "search-page.tsx"])
     assert.match(readFileSync(join(app, "components", f), "utf8"), /size="thumb"/, f);
   const copy = readFileSync(join(app, "lib", "copy.ts"), "utf8");
   assert.equal((copy.match(/popular: "/g) ?? []).length, 3, "Popular in en, ar and ru");
-  assert.equal((copy.match(/videoSoon: "/g) ?? []).length, 3, "video label in en, ar and ru");
 });
 
 test("the guide frame's play icon and browser bar never mirror in right to left", () => {
@@ -298,4 +299,29 @@ test("the guide frame's play icon and browser bar never mirror in right to left"
   assert.match(frame, /className="help-frame-bar" dir="ltr"/, "the frame bar stays left to right");
   const css = readFileSync(join(app, "styles", "globals.css"), "utf8");
   assert.match(css, /\.help-frame-bar \{[^}]*direction: ltr;/, "the frame bar CSS keeps ltr");
+});
+
+test("screenshots and stills name catalogue shots, and the manifest matches the files", () => {
+  const catalogue = JSON.parse(readFileSync(join(app, "lib", "shots.catalogue.json"), "utf8"));
+  const manifest = JSON.parse(readFileSync(join(app, "lib", "shots.generated.json"), "utf8"));
+  for (const file of all.filter((f) => f.endsWith(".mdx"))) {
+    const src = readFileSync(join(content, file), "utf8");
+    for (const [, id] of src.matchAll(/<Screenshot[^>]*\bid="([^"]+)"/g)) {
+      assert.ok(
+        catalogue[id],
+        `${file}: <Screenshot id="${id}"> is not in lib/shots.catalogue.json`,
+      );
+    }
+    for (const [, id] of src.matchAll(/<Video[^>]*\bstill="([^"]+)"/g)) {
+      assert.ok(catalogue[id], `${file}: <Video still="${id}"> is not in lib/shots.catalogue.json`);
+    }
+  }
+  for (const key of Object.keys(manifest)) {
+    const [lang, mode, id] = key.split("/");
+    assert.ok(catalogue[id], `shots.generated.json lists ${key}, which is not in the catalogue`);
+    assert.ok(
+      existsSync(join(app, "public", "shots", lang, mode, `${id}.png`)),
+      `shots.generated.json lists ${key}, but its file is missing`,
+    );
+  }
 });

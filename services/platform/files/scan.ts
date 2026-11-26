@@ -596,6 +596,12 @@ export async function refuseStuckScans(
   const more = rows.length > STUCK_BATCH;
   const files: StuckScan[] = [];
   let refused = 0;
+  // ACA-2222: one notice per affected record. A file attached to a record (`ownerId`) shares its
+  // record's notice; a file without one is its own record.
+  const records = new Map<
+    string,
+    { tenantId: string; fileId: string; purpose: string; uploaders: Set<string> }
+  >();
   for (const r of rows.slice(0, STUCK_BATCH)) {
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
@@ -628,8 +634,53 @@ export async function refuseStuckScans(
     });
     await dequeueScan(r.object_key);
     refused++;
+    const recordKey = `${tenantId}:${f.ownerId ? `${f.purpose}:${f.ownerId}` : `file:${fileId}`}`;
+    const rec = records.get(recordKey);
+    if (rec) rec.uploaders.add(f.uploadedBy);
+    else
+      records.set(recordKey, {
+        tenantId,
+        fileId,
+        purpose: f.purpose,
+        uploaders: new Set([f.uploadedBy]),
+      });
   }
+  await notifyRefusedRecords([...records.values()]);
   return { files, refused, more, scannerConfigured };
+}
+
+/**
+ * Tell the uploader and the record's owners (the academy's `audit.view` holders, as for a
+ * quarantined upload) once per affected record (ACA-2222). Ids only: the notice carries no file
+ * name and no child name. A failed publish is logged; the files stay refused either way.
+ */
+async function notifyRefusedRecords(
+  records: { tenantId: string; fileId: string; purpose: string; uploaders: Set<string> }[],
+): Promise<void> {
+  const viewers = new Map<string, string[]>();
+  for (const rec of records) {
+    if (!viewers.has(rec.tenantId)) viewers.set(rec.tenantId, await auditViewers(rec.tenantId));
+    const [uploadedBy] = rec.uploaders;
+    try {
+      await fileQuarantined.publish({
+        version: 1,
+        dedupeKey: `file-refused-no-scanner:${rec.fileId}`,
+        tenantId: rec.tenantId,
+        fileId: rec.fileId,
+        purpose: rec.purpose,
+        verdict: "unscannable",
+        reason: "no_scanner",
+        uploadedBy: uploadedBy!,
+        recipientUserIds: [...new Set([...rec.uploaders, ...viewers.get(rec.tenantId)!])],
+        occurredAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      error("files: refused-file notice not sent", {
+        fileId: rec.fileId,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  }
 }
 
 /**
@@ -645,6 +696,16 @@ export const refuseStuckScanFiles = api(
     tenantId?: string;
   }): Promise<{ files: StuckScan[]; refused: number; more: boolean; scannerConfigured: boolean }> =>
     refuseStuckScans({ dryRun: req.dryRun, tenantId: req.tenantId }),
+);
+
+/**
+ * Whether this environment accepts uploads at all (`scanAvailable`, ACA-2222). The demo-world
+ * seed asks before its file steps and skips them, with a logged count, where it answers false
+ * (staging-gcp until its scanner is deployed), so staging can be reseeded. Internal only.
+ */
+export const uploadsAvailable = api(
+  { expose: false, method: "GET", path: "/internal/files/uploads-available" },
+  async (): Promise<{ available: boolean }> => ({ available: scanAvailable() }),
 );
 
 export const _scanSweep = new CronJob("files-scan-sweep", {

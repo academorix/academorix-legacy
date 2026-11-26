@@ -103,13 +103,15 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    versions) and 60 seeded status chips from the landing map (43 pages: 40 Live, `/oversight` Beta by invitation, `/product/shop`
    and `/status` Coming; 17 topics, all Coming). Nothing is made live by it.
 2. `2_seed_providers_and_promotion.up.sql`: 31 provider site rows from the owner's rules (this included Intercom,
-   deleted again by migration 6) and the draft `founding_announcement` bar (no start date, so it cannot go live by accident).
+   whose seeded row migration 6 deletes) and the draft `founding_announcement` bar (no start date, so it cannot go live by accident).
 3. `3_managed_sms_subprocessors.up.sql`: Unifonic and Twilio are subprocessors (managed accounts).
 4. `4_content.up.sql`: redirects, counting table, page schedules; seeds the 12 redirects of `next.config.mjs`.
 5. `5_owner_answers_2026_11_16.up.sql`: Stripe and Cloudflare subprocessors, Resend ours, `resend_byo`, the `/founding`
    exclusion of the bar, 16 add-on page chips Live and nine page and topic chips flipped to Live.
-6. `6_drop_intercom.up.sql`: deletes the `intercom` provider row (Intercom is not an integration, provider or
-   subprocessor); `website_changes` history is left as it is.
+6. `6_drop_intercom.up.sql`: deletes the `intercom` provider row the system seeded (`changed_by IS NULL`;
+   Intercom is not an integration, provider or subprocessor). A row an operator edited is kept as they left it
+   and never read (every read goes through `PROVIDERS`); safe where the row is absent; `website_changes`
+   history is left as it is (ACA-1092).
 7. `7_sport_ai_topics_live.up.sql`: the ten `/sports/<sport>#ai-and-analysis` topic chips become Live where
    `changed_by IS NULL` and the status is still Coming.
 
@@ -124,7 +126,7 @@ accounting, support desks, sign-in, automation, AI, infrastructure.
 - Coming: WhatsApp, Resend with your own account (`resend_byo`), QuickBooks, Xero, Odoo, Zoho, Zendesk, Freshdesk,
   Tawk.to, Meta, TikTok, Snapchat, Buffer, YouTube. Each is `soon` in the integrations catalogue (`INTEGRATIONS`) or declared
   Coming next to the code that would prove it.
-- Intercom: not in the catalogue, no row (migration 6), never named on the site.
+- Intercom: not in the catalogue, no seeded row (migration 6), never named on the site.
 - Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Chatwoot, Twenty and
   GlitchTip never (self-hosted). The seeds add Anthropic, Amazon Bedrock, Expo, Resend, AWS, Stripe and Cloudflare. Where
   Stripe, Cloudflare and Resend process is not known yet and stays empty.

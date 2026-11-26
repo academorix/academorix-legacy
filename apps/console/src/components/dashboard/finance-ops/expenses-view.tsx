@@ -73,6 +73,7 @@ import { expenseStatusLabel, ExpenseStatusPill, percentBps, useFinanceCan } from
 import { fieldHelp } from "../help/registry";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { academyToday } from "../datetime";
+import { ownStaffPayee } from "./expense-payee-model";
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
  * approve / reject / pay), Recurring (templates that raise an expense each period), and
@@ -1216,10 +1217,10 @@ const expenseFlow = (t: Translate, payee: string | null = null) =>
     description: t("console.finance.expenses.flow.description"),
     submitLabel: t("console.finance.expenses.flow.submit"),
     review: true,
-    initialValues: () => ({
+    initialValues: (s) => ({
       branchScopeId: null,
       categoryId: null,
-      payee: payee && payeeFrom(payee) ? payee : null,
+      payee: payee && payeeFrom(payee) ? payee : ownStaffPayee(s),
       description: "",
       incurredOn: today(),
       totalMinor: null,

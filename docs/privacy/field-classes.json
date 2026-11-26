@@ -12,7 +12,7 @@
   "services": 40,
   "servicesWithClasses": 4,
   "entities": 351,
-  "fields": 4038,
+  "fields": 4040,
   "classed": 304,
   "missing": 0,
   "unknown": 0,
@@ -634,7 +634,7 @@
   "insights/reports": {
    "file": null,
    "entities": 15,
-   "fields": 130
+   "fields": 132
   },
   "money/commerce": {
    "file": null,

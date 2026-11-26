@@ -113,6 +113,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_give_reason",
   "commerce_give_receipt_terminal_reference_2_64",
   "commerce_give_transfer_reference_or_receipt_number",
+  "commerce_give_valid_time_window",
   "commerce_grace_days_0_60",
   "commerce_held_session_no_longer_chargeable",
   "commerce_holduntil_must_be_within_next_48",

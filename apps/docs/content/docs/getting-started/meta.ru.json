@@ -3,6 +3,7 @@
   "pages": [
     "owners",
     "staff",
+    "admin",
     "front-desk",
     "finance",
     "medical",

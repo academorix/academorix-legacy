@@ -56,10 +56,7 @@ export const cashRecorded = api(
       const since = Date.parse(req.since);
       const until = req.until === null ? null : Date.parse(req.until);
       if (Number.isNaN(since) || (until !== null && Number.isNaN(until)))
-        throw coded.invalidArgument(
-          "commerce_give_a_valid_time_window",
-          "Give a valid time window",
-        );
+        throw coded.invalidArgument("commerce_give_valid_time_window", "Give a valid time window");
       const rows = await read(a, (em) =>
         em.execute<
           {

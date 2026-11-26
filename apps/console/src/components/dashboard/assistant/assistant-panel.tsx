@@ -903,7 +903,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   // (useStackedOverlay): give it the same layer context a drawer would, as the panel's own host.
   if (docked)
     return (
-      <StackedOverlayProvider depth={1} onAnyOpenChange={() => {}}>
+      <StackedOverlayProvider addressed={false} depth={1} onAnyOpenChange={() => {}}>
         <div
           ref={panelRef}
           className="flex h-full min-h-0 flex-col"

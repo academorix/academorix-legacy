@@ -64,25 +64,6 @@ function useAnimate() {
 }
 
 /*
- * Chart colours of the approved boards (brand.css: --mark, --series-2, --series-3). The
- * theme's own series tokens fall back to the chart ramp until they are defined, so a neutral
- * accent can never turn a series black. Series 1 is the brand's readable mark.
- */
-const SERIES_1 = "var(--mark)";
-const SERIES_2 = "var(--series-2, var(--chart-2))";
-const SERIES_3 = "var(--series-3, var(--chart-3))";
-
-/** Charts draw in place (no grow-in) for people who ask for reduced motion (ui.md 5g.11). */
-function useAnimate() {
-  const [animate] = useState(
-    () =>
-      typeof window === "undefined" ||
-      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
-  );
-  return animate;
-}
-
-/*
  * /attendance/analytics (M5): attendance rate, trend, lateness, no-shows and RSVP vs
  * actual — by team, coach, athlete, branch or sport — plus the explainable drop-out risk
  * list. Every figure comes from confirmed registers; a row drills down to the athlete

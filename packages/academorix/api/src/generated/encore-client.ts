@@ -12992,6 +12992,10 @@ export namespace safety {
     kind: string
     granted: boolean
     note?: string | null
+    /**
+     * The wording version the person had on screen; an app that does not send it is given the current one.
+     */
+    shownTextVersion?: string | null
 }): Promise<ConsentCenterWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -13000,9 +13004,10 @@ export namespace safety {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                granted: params.granted,
-                kind:    params.kind,
-                note:    params.note,
+                granted:          params.granted,
+                kind:             params.kind,
+                note:             params.note,
+                shownTextVersion: params.shownTextVersion,
             }
 
             // Now make the actual call to the API
@@ -29776,6 +29781,8 @@ export namespace commerce {
 
         /**
          * `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger.
+         * Tagged `read-only-exempt` so the guard lets the call in; `assertMayRaiseInvoice` refuses what the
+         * guard refused before unless the academy turned on `commerce.invoices.raiseWhilePaused` (ACA-1100).
          */
         public async issueOneOffInvoice(params: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> {
             // Convert our params into the objects we need for the request
@@ -34997,6 +35004,12 @@ export namespace identity {
         cookie?: string
         scopePath?: string
         tenantHint?: string
+        /**
+         * The Ops Worker's signed "this request passed Cloudflare Access" claim (identity/ops-claim.ts). Operator authority
+         * needs a valid one for the session's own user; any other caller's value fails the signature.
+         */
+        opsClaim?: string
+
         /**
          * Read only to refuse an academy-website origin (ADR-0021 §4); never trusted for anything.
          */
@@ -43271,12 +43284,34 @@ export namespace tenancy {
         idempotencyKey?: string
     }
 
+    /**
+     * The answer: a queued run, or, for `testers`, the counts (no run, no address).
+     */
+    export interface OpsSeedAnswer {
+        mode: DemoRunMode | "testers"
+        testers?: TestersResult
+        runId: string
+        status: DemoRunStatus
+        statusPath: string
+    }
+
     export interface OpsSeedDemoRequest {
         /**
          * `seed` (default): the demo world — never in production. `review`: create or refresh the App
          * Store review academy only — the one mode production accepts.
          */
         mode?: string
+
+        /**
+         * With mode `testers` (ACA-2016, demo-testers.ts): role -> email of real people to invite to the
+         * demo academy (admin, front_desk, coach). Never logged, stored or returned.
+         */
+        testers?: { [key: string]: string }
+
+        /**
+         * With mode `testers`: revoke the pending invites for these addresses instead of sending.
+         */
+        remove?: boolean
 
         seedKey?: string
         idempotencyKey?: string
@@ -44162,6 +44197,23 @@ export namespace tenancy {
         mvp: string
         squad: string
         position: string
+    }
+
+    export interface TestersResult {
+        /**
+         * Invites sent.
+         */
+        invited: number
+
+        /**
+         * Listed people who already hold an open invite or a seat (nothing sent).
+         */
+        skipped: number
+
+        /**
+         * Pending invites revoked (`remove`).
+         */
+        removed: number
     }
 
     export interface ThemeDraftWire {
@@ -46279,7 +46331,7 @@ export namespace tenancy {
             return await resp.json() as SeedResult
         }
 
-        public async seedDemo(params: OpsSeedDemoRequest): Promise<DemoRunQueued> {
+        public async seedDemo(params: OpsSeedDemoRequest): Promise<OpsSeedAnswer> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -46288,12 +46340,14 @@ export namespace tenancy {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                mode: params.mode,
+                mode:    params.mode,
+                remove:  params.remove,
+                testers: params.testers,
             }
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/ops/seed-demo`, JSON.stringify(body), {headers})
-            return await resp.json() as DemoRunQueued
+            return await resp.json() as OpsSeedAnswer
         }
 
         public async seedDemoRun(runId: string, params: RunStatusRequest): Promise<DemoSeedRunRecord> {
@@ -54875,11 +54929,12 @@ class BaseClient {
             const data: CallParameters = {};
 
             data.headers = makeRecord<string, string>({
-                authorization:   authData.authorization,
-                cookie:          authData.cookie,
-                origin:          authData.origin,
-                "x-scope-path":  authData.scopePath,
-                "x-tenant-hint": authData.tenantHint,
+                authorization:            authData.authorization,
+                cookie:                   authData.cookie,
+                origin:                   authData.origin,
+                "x-academorix-ops-claim": authData.opsClaim,
+                "x-scope-path":           authData.scopePath,
+                "x-tenant-hint":          authData.tenantHint,
             });
 
             return data;

@@ -171,3 +171,36 @@ describe("V2: a lost worker is resumed from its checkpoint", () => {
     expect(await count(f.sfx)).toBe(40);
   }, 180_000);
 });
+
+describe("an import's idempotency key is the same job, for good", () => {
+  it("two replays at the same time answer one job, and a replay after it finished answers it too", async () => {
+    const f = file(30);
+    const key = idem();
+    const call = () =>
+      people.importAthletes(
+        { idempotencyKey: key, csv: f.csv, dryRun: false },
+        { authData: W.frontDesk },
+      );
+    // Three calls with one key at once: one job is opened, the others get its id.
+    const runs = await Promise.all([call(), call(), call()]);
+    const ids = new Set(runs.map((r) => r.jobId));
+    expect(ids.size).toBe(1);
+    expect(runs.every((r) => r.queued)).toBe(true);
+    const jobId = runs[0]!.jobId!;
+
+    await people.runPeopleJob({ jobId }, { authData: W.frontDesk });
+    expect(await settled(jobId)).toMatchObject({ status: "done", done: 30 });
+    expect(await count(f.sfx)).toBe(30);
+
+    // After it finished (the file is now all duplicates) the same key still answers the job.
+    const replay = await call();
+    expect(replay.jobId).toBe(jobId);
+    expect(await count(f.sfx)).toBe(30);
+    // The key belongs to the caller: another member's call with it opens a job of their own.
+    const other = await people.importAthletes(
+      { idempotencyKey: key, csv: file(30).csv, dryRun: false },
+      { authData: W.owner },
+    );
+    expect(other.jobId).not.toBe(jobId);
+  }, 180_000);
+});

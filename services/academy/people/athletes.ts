@@ -35,6 +35,7 @@ import {
   contentKey,
   failOnRunProblems,
   JobFailure,
+  jobOfIdempotencyKey,
   queueJob,
   rowRun,
   runInline,
@@ -1255,6 +1256,24 @@ export const importAthletes = api(
               jobId: null,
               queued: false,
             };
+          // A replay of a queued import answers its first job, found by the key in notifications
+          // (durable; the response cache above is best effort and may have lost the answer).
+          const first = await jobOfIdempotencyKey({
+            jobs,
+            actor: a,
+            kind: "import",
+            idempotencyKey: req.idempotencyKey,
+          });
+          if (first)
+            return {
+              report: wire,
+              dryRun: false,
+              created: [],
+              failed: [],
+              incomplete: [],
+              jobId: first,
+              queued: true,
+            };
           if (report.fileErrors.length)
             throw coded.failedPrecondition("people_failed_precondition", report.fileErrors[0]!);
           // All or nothing against the plan: refuse the file before its first row is created.
@@ -1281,6 +1300,7 @@ export const importAthletes = api(
               link: IMPORT_LINK,
               service: "people",
               ...keys,
+              idempotencyKey: req.idempotencyKey,
               op: "importAthletes",
               input: { csv: req.csv, ...opts },
               publish: (m) => peopleJobRequested.publish(m),

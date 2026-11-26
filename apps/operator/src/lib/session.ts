@@ -22,3 +22,33 @@ export function endSessionCache(cache: SessionCache): void {
   cache.setQueryData(SESSION_KEY, null);
   cache.removeQueries({ predicate: (q) => !isSessionKey(q.queryKey) });
 }
+
+const field = (e: unknown, key: string): unknown =>
+  e !== null && typeof e === "object" ? (e as Record<string, unknown>)[key] : undefined;
+
+/** The server answered that there is no session to end: it is already over. */
+const alreadyEnded = (e: unknown): boolean =>
+  field(e, "code") === "unauthenticated" || field(e, "status") === 401;
+
+/**
+ * Every way out of Ops (the menu, the gate, the lock screen, the operator maximum age) ends the
+ * same way (ACA-2432): the server ends the session, then the page forgets it (the session entry
+ * becomes "signed out", everything read as that operator is dropped) and goes to the sign-in
+ * address. A session the server says is already gone ends the same way. Any other failure (offline,
+ * a server error) changes nothing here: the session may still be live on the server, so the page
+ * does not pretend it is signed out ("failed"; the caller says so).
+ */
+export async function endSession(deps: {
+  signOut: () => Promise<void>;
+  cache: SessionCache;
+  toSignIn: () => void;
+}): Promise<"ended" | { failed: unknown }> {
+  try {
+    await deps.signOut();
+  } catch (e) {
+    if (!alreadyEnded(e)) return { failed: e };
+  }
+  endSessionCache(deps.cache);
+  deps.toSignIn();
+  return "ended";
+}

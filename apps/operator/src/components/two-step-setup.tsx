@@ -1,29 +1,42 @@
 import { passkeyErrorName } from "@academorix/identity";
 import { Copy, FileArrowDown, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Checkbox, InputOTP, Label, REGEXP_ONLY_DIGITS } from "@heroui/react";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
+import { ConfirmFactor } from "@/components/confirm-factor";
+import { FactorTile } from "@/components/factor-tile";
 import { PasswordField } from "@/components/password-field";
 import { identity } from "@/lib/backend";
 import {
   backupCodesText,
   enrolProblem,
+  enrolStart,
   groupSecret,
   parseTotpUri,
   passkeysSupported,
+  tileState,
   type EnrolStep,
   type TotpSetup,
 } from "@/lib/enrol";
 import { useT } from "@/lib/i18n";
 import { encodeQr, qrPath } from "@/lib/qr";
+import { createSubmitGuard } from "@/lib/submit-guard";
 
 /*
- * Set up a second factor without leaving Ops, for an operator who is on the roster but signed in
- * without one (typically an account with no academy, which cannot reach the console's security
- * page). It calls the identity client's own enrolment methods over this origin's `/api/auth/*`
- * proxy and the operator's own session; they need no academy. The server only counts a second
- * factor used at sign-in, so the last step signs the operator out to sign in with it.
+ * Set up a second factor without leaving Ops, for an operator who is on the roster but has none
+ * (typically an account with no academy, which cannot reach the console's security page). It calls
+ * the identity client's own enrolment methods over this origin's `/api/auth/*` proxy and the
+ * operator's own session; they need no academy.
+ *
+ * The session is upgraded IN PLACE (ACA-2432), never by signing out:
+ *   - an authenticator app: the first code from it turns two-step on and identity stamps this
+ *     session with it (operator-sign-in.ts). That code is the last step, after the backup codes are
+ *     saved, so the gate opens the moment it is accepted;
+ *   - a passkey: registering one proves nothing on its own, so one real assertion with it follows
+ *     (the browser's prompt opens by itself; a button if the browser wants a click).
+ * An account with no password (an operator who signs in with a passkey or the emailed code) is
+ * not asked for one; an account that has a password is.
  *
  * The authenticator secret, its link and the backup codes live in this component's state only:
  * never storage, a URL, a log or a query key, and they are dropped when the person leaves.
@@ -34,18 +47,32 @@ type Method = "totp" | "passkey";
 const field = (e: unknown, key: string): unknown =>
   e !== null && typeof e === "object" ? (e as Record<string, unknown>)[key] : undefined;
 
-export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
+export function TwoStepSetup({
+  hasPassword,
+  onEnrolling,
+}: {
+  /** The server's answer (`GET /identity/me/security`); only `false` skips the password. */
+  hasPassword: boolean | undefined;
+  /** Whether a set-up is under way (the gate keeps showing it while the server's answer moves). */
+  onEnrolling?: (enrolling: boolean) => void;
+}) {
   const t = useT();
-  const navigate = useNavigate();
-  const [step, setStep] = useState<EnrolStep>("choose");
-  const [method, setMethod] = useState<Method>("totp");
+  const qc = useQueryClient();
+  const [step, setStepState] = useState<EnrolStep>("choose");
   const [password, setPassword] = useState("");
   const [setup, setSetup] = useState<TotpSetup | null>(null);
   const [codes, setCodes] = useState<readonly string[]>([]);
   const [code, setCode] = useState("");
   const [saved, setSaved] = useState(false);
+  const [pending, setPending] = useState<Method | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const guard = useRef(createSubmitGuard());
+
+  const setStep = (next: EnrolStep) => {
+    setStepState(next);
+    onEnrolling?.(next !== "choose");
+  };
 
   const canPasskey = passkeysSupported({
     hasWebAuthn: typeof window.PublicKeyCredential !== "undefined",
@@ -87,79 +114,101 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
     setError(null);
   };
 
-  async function enable(e: FormEvent) {
+  /** Start the authenticator: a new secret and backup codes (nothing is on until the first code). */
+  const startTotp = (withPassword: string | null) =>
+    guard.current.run(async () => {
+      setError(null);
+      try {
+        const r = await identity.enrollTwoFactor(withPassword ? { password: withPassword } : {});
+        const parsed = parseTotpUri(r.totpURI);
+        if (!parsed) throw new Error("no setup key");
+        setSetup(parsed);
+        setCodes(r.backupCodes);
+        setPassword("");
+        setStep("scan");
+      } catch (err) {
+        // The account has a password after all (the server is the judge): ask for it.
+        if (!withPassword && enrolProblem(String(field(err, "code") ?? "")) === "password")
+          return setStep("password");
+        setError(problemText(err));
+      }
+    });
+
+  async function chooseTotp() {
+    setError(null);
+    if (enrolStart(hasPassword) === "password") return setStep("password");
+    setPending("totp");
+    try {
+      await startTotp(null);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function enableWithPassword(e: FormEvent) {
     e.preventDefault();
     if (!password) return;
     setBusy(true);
-    setError(null);
     try {
-      const r = await identity.enrollTwoFactor({ password });
-      const parsed = parseTotpUri(r.totpURI);
-      if (!parsed) throw new Error("no setup key");
-      setSetup(parsed);
-      setCodes(r.backupCodes);
-      setPassword("");
-      setStep("scan");
-    } catch (err) {
-      setError(problemText(err));
+      await startTotp(password);
     } finally {
       setBusy(false);
     }
   }
 
-  async function activate(value: string) {
-    if (!/^\d{6}$/.test(value)) return setError(t("auth.twoFactor.empty"));
-    setBusy(true);
-    setError(null);
-    try {
-      await identity.confirmTwoFactor({ code: value });
-      setSetup(null);
-      setCode("");
-      setStep("codes");
-    } catch (err) {
-      setError(problemText(err));
-    } finally {
-      setBusy(false);
-    }
-  }
+  /** The first code: two-step is on and this session counts it (the gate opens). */
+  const activate = (value: string) =>
+    guard.current.run(async () => {
+      if (!/^\d{6}$/.test(value)) return setError(t("auth.twoFactor.empty"));
+      setBusy(true);
+      setError(null);
+      try {
+        await identity.confirmTwoFactor({ code: value });
+        setSetup(null);
+        setCodes([]);
+        setCode("");
+        // The gate re-reads the server and opens. Were this session somehow not counted, the
+        // hold is released below and the gate asks for a code from the app ("Confirm it's you").
+        await qc.invalidateQueries();
+        onEnrolling?.(false);
+      } catch (err) {
+        setCode("");
+        setError(problemText(err));
+      } finally {
+        setBusy(false);
+      }
+    });
 
-  async function addPasskey() {
-    setMethod("passkey");
-    setBusy(true);
-    setError(null);
-    try {
-      await identity.registerPasskey({ name: t("ops.enrol.passkeyName") });
-      setStep("done");
-    } catch (err) {
-      const name = passkeyErrorName(err);
-      const key = `auth.passkey.error.${name}`;
-      const errorCode = field(err, "code");
-      setError(
-        errorCode === "network"
-          ? t("auth.error.network")
-          : // This device already holds one: point to "Use your passkey", not "try again".
-            name === "InvalidStateError"
-            ? t("ops.enrol.passkeyExists")
-            : t.dynamic(key, key),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  const addPasskey = () =>
+    guard.current.run(async () => {
+      setPending("passkey");
+      setError(null);
+      // From here the account may gain a passkey: the gate keeps this set-up on screen.
+      onEnrolling?.(true);
+      try {
+        await identity.registerPasskey({ name: t("ops.enrol.passkeyName") });
+        setStep("passkey");
+      } catch (err) {
+        onEnrolling?.(false);
+        const name = passkeyErrorName(err);
+        const key = `auth.passkey.error.${name}`;
+        const errorCode = field(err, "code");
+        setError(
+          errorCode === "network"
+            ? t("auth.error.network")
+            : // This device already holds one: point to "Use your passkey", not "try again".
+              name === "InvalidStateError"
+              ? t("ops.enrol.passkeyExists")
+              : t.dynamic(key, key),
+        );
+      } finally {
+        setPending(null);
+      }
+    });
 
-  function finish() {
-    setCodes([]);
-    setMethod("totp");
-    setStep("done");
-  }
-
-  function signInAgain() {
-    // After the sign-out and the new sign-in the operator lands on the dashboard.
-    void navigate("/", { replace: true });
-    onSignOut();
-  }
-
-  if (step === "choose")
+  if (step === "choose") {
+    const totpTile = tileState<Method>(pending, "totp");
+    const passkeyTile = tileState<Method>(pending, "passkey");
     return (
       <div className="space-y-3">
         <div className="space-y-1">
@@ -167,34 +216,22 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           <p className="text-sm text-muted">{t("ops.enrol.intro")}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-2">
-          <Button
-            className="h-auto flex-col items-start gap-1 py-3 text-start"
-            variant="secondary"
-            onPress={() => {
-              setMethod("totp");
-              setError(null);
-              setStep("password");
-            }}
-          >
-            <span className="flex items-center gap-2 font-semibold">
-              <Smartphone aria-hidden className="size-4" />
-              {t("ops.enrol.totp")}
-            </span>
-            <span className="text-xs font-normal text-muted">{t("ops.enrol.totpHint")}</span>
-          </Button>
-          <Button
-            className="h-auto flex-col items-start gap-1 py-3 text-start"
-            isDisabled={!canPasskey}
-            isPending={busy}
-            variant="secondary"
+          <FactorTile
+            hint={t("ops.enrol.totpHint")}
+            icon={<Smartphone className="size-4" />}
+            isDisabled={totpTile.isDisabled}
+            isPending={totpTile.isPending}
+            title={t("ops.enrol.totp")}
+            onPress={() => void chooseTotp()}
+          />
+          <FactorTile
+            hint={t(passkeyTile.isPending ? "ops.confirm.passkeyWaiting" : "ops.enrol.passkeyHint")}
+            icon={<Fingerprint className="size-4" />}
+            isDisabled={!canPasskey || passkeyTile.isDisabled}
+            isPending={passkeyTile.isPending}
+            title={t("ops.enrol.passkey")}
             onPress={() => void addPasskey()}
-          >
-            <span className="flex items-center gap-2 font-semibold">
-              <Fingerprint aria-hidden className="size-4" />
-              {t("ops.enrol.passkey")}
-            </span>
-            <span className="text-xs font-normal text-muted">{t("ops.enrol.passkeyHint")}</span>
-          </Button>
+          />
         </div>
         {!canPasskey ? (
           <p className="text-xs text-muted">{t("ops.enrol.passkeyUnavailable")}</p>
@@ -206,10 +243,11 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
         ) : null}
       </div>
     );
+  }
 
   if (step === "password")
     return (
-      <form className="space-y-3" onSubmit={(e) => void enable(e)}>
+      <form className="space-y-3" onSubmit={(e) => void enableWithPassword(e)}>
         <h2 className="text-lg font-semibold">{t("ops.enrol.totp")}</h2>
         <p className="text-sm text-muted">{t("auth.security.confirmPasswordBody")}</p>
         <PasswordField
@@ -229,7 +267,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           <Button isPending={busy} type="submit" variant="primary">
             {t("auth.security.continue")}
           </Button>
-          <Button variant="ghost" onPress={reset}>
+          <Button isDisabled={busy} variant="ghost" onPress={reset}>
             {t("ops.enrol.back")}
           </Button>
         </div>
@@ -238,13 +276,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
 
   if (step === "scan" && setup)
     return (
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void activate(code);
-        }}
-      >
+      <div className="space-y-4">
         <h2 className="text-lg font-semibold">{t("ops.enrol.totp")}</h2>
         <p className="text-sm">{t("auth.security.scan")}</p>
         <div className="flex flex-wrap items-center gap-4">
@@ -256,6 +288,65 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
             </p>
           </div>
         </div>
+        <div className="flex gap-2">
+          <Button variant="primary" onPress={() => setStep("codes")}>
+            {t("ops.enrol.next")}
+          </Button>
+          <Button variant="ghost" onPress={reset}>
+            {t("ops.enrol.back")}
+          </Button>
+        </div>
+      </div>
+    );
+
+  if (step === "codes")
+    return (
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">{t("auth.security.backupTitle")}</h2>
+          <p className="text-sm text-muted">{t("auth.security.backupBody")}</p>
+        </div>
+        <ol
+          className="grid grid-cols-2 gap-2 rounded-surface bg-surface-secondary p-4 font-mono text-sm tracking-wider"
+          dir="ltr"
+        >
+          {codes.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ol>
+        <CodeActions codes={codes} />
+        <Checkbox isSelected={saved} onChange={setSaved}>
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            <span className="text-sm">{t("auth.security.saved")}</span>
+          </Checkbox.Content>
+        </Checkbox>
+        <div className="flex gap-2">
+          <Button isDisabled={!saved} variant="primary" onPress={() => setStep("confirm")}>
+            {t("ops.enrol.next")}
+          </Button>
+          <Button variant="ghost" onPress={() => setStep("scan")}>
+            {t("ops.enrol.back")}
+          </Button>
+        </div>
+      </div>
+    );
+
+  if (step === "confirm")
+    return (
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void activate(code);
+        }}
+      >
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold">{t("ops.enrol.confirmTitle")}</h2>
+          <p className="text-sm text-muted">{t("ops.enrol.confirmBody")}</p>
+        </div>
         <div className="space-y-2">
           <Label htmlFor="ops-enrol-otp">{t("auth.security.enterCode")}</Label>
           <InputOTP
@@ -263,6 +354,7 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
             autoFocus
             id="ops-enrol-otp"
             inputMode="numeric"
+            isDisabled={busy}
             isInvalid={Boolean(error)}
             maxLength={6}
             name="code"
@@ -296,59 +388,21 @@ export function TwoStepSetup({ onSignOut }: { onSignOut: () => void }) {
           <Button isPending={busy} type="submit" variant="primary">
             {t("auth.security.activate")}
           </Button>
-          <Button variant="ghost" onPress={reset}>
+          <Button isDisabled={busy} variant="ghost" onPress={() => setStep("codes")}>
             {t("ops.enrol.back")}
           </Button>
         </div>
       </form>
     );
 
-  if (step === "codes")
-    return (
-      <div className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">{t("auth.security.backupTitle")}</h2>
-          <p className="text-sm text-muted">{t("auth.security.backupBody")}</p>
-        </div>
-        <ol
-          className="grid grid-cols-2 gap-2 rounded-surface bg-surface-secondary p-4 font-mono text-sm tracking-wider"
-          dir="ltr"
-        >
-          {codes.map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ol>
-        <CodeActions codes={codes} />
-        <Checkbox isSelected={saved} onChange={setSaved}>
-          <Checkbox.Content>
-            <Checkbox.Control>
-              <Checkbox.Indicator />
-            </Checkbox.Control>
-            <span className="text-sm">{t("auth.security.saved")}</span>
-          </Checkbox.Content>
-        </Checkbox>
-        <Button isDisabled={!saved} variant="primary" onPress={finish}>
-          {t("auth.security.continue")}
-        </Button>
-      </div>
-    );
-
-  // done
+  // passkey: added; one assertion with it upgrades this session (the prompt opens by itself).
   return (
-    <div className="space-y-3" role="status">
-      <h2 className="text-lg font-semibold">
-        {t(method === "passkey" ? "ops.enrol.donePasskeyTitle" : "ops.enrol.doneTitle")}
-      </h2>
-      <p className="text-sm text-muted">
-        {t(method === "passkey" ? "ops.enrol.donePasskeyBody" : "ops.enrol.doneTotpBody")}
-      </p>
-      {method === "totp" && canPasskey ? (
-        <p className="text-xs text-muted">{t("ops.enrol.passkeyLater")}</p>
-      ) : null}
-      <Button variant="primary" onPress={signInAgain}>
-        {t("ops.enrol.signInAgain")}
-      </Button>
-    </div>
+    <ConfirmFactor
+      body={t("ops.enrol.passkeyAddedBody")}
+      passkey
+      title={t("ops.enrol.donePasskeyTitle")}
+      totp={false}
+    />
   );
 }
 

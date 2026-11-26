@@ -60,6 +60,14 @@ export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
   return { kind: "failed" };
 }
 
+/**
+ * The passkey prompt was closed (or no passkey was picked) on the sign-in: fall back to the
+ * emailed code. With an address already typed the code is asked for at once; without one the
+ * address field takes focus with a line saying so.
+ */
+export const passkeyFallback = (email: string): "send_code" | "ask_email" =>
+  validEmail(email) ? "send_code" : "ask_email";
+
 /** The second-factor step the person can switch to. */
 export const otherFactor = (step: "code" | "backup"): "code" | "backup" =>
   step === "code" ? "backup" : "code";

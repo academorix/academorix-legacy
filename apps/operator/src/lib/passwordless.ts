@@ -65,6 +65,33 @@ export function tokenFromHash(hash: string): string | null {
   return t && /^[A-Za-z0-9_-]{20,128}$/.test(t) ? t : null;
 }
 
+/** Where the emailed link lands (`<ops>/sign-in/link#t=…`, identity operator-sign-in.ts). */
+export const LINK_PATH = "/sign-in/link";
+/** Where the page goes once the link's fragment is read: the plain sign-in address. */
+export const SIGN_IN_PATH = "/sign-in";
+
+export type LinkPlan =
+  /** No usable token in the address: the ordinary sign-in. */
+  | { kind: "none" }
+  /** This tab has no live request (another browser, another tab, or it lapsed): use the code. */
+  | { kind: "other_browser" }
+  /** Finish the sign-in with the token and this tab's verifier. */
+  | { kind: "redeem"; token: string; verifier: string };
+
+/**
+ * The emailed link opened in this tab: what to do with it. The token alone is not enough: the
+ * server also wants the verifier this tab kept when it asked, so a link forwarded or opened in
+ * another browser cannot sign anyone in (the code, typed in the asking tab, still works).
+ */
+export function linkPlan(hash: string, pendingRaw: string | null, now: number): LinkPlan {
+  const token = tokenFromHash(hash);
+  if (!token) return { kind: "none" };
+  const pending = readPending(pendingRaw, now);
+  return pending
+    ? { kind: "redeem", token, verifier: pending.verifier }
+    : { kind: "other_browser" };
+}
+
 /** Seconds left before "Resend email" may be pressed again (0 = now). */
 export function resendLeft(sentAt: number, now: number, cooldownSeconds: number): number {
   return Math.max(0, Math.ceil(cooldownSeconds - (now - sentAt) / 1000));

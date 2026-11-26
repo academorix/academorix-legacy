@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { autoPasskeyFallback, gatePlanFor } from "./confirm.ts";
+import { enrolStart, tileState } from "./enrol.ts";
+import { LINK_PATH, linkPlan } from "./passwordless.ts";
+import { passkeyFallback } from "./sign-in.ts";
+
+/* ACA-2432: Ops sign-in, second-step set-up and the passkey prompt. */
+
+test("an account with no password starts the authenticator at once; any other answer asks for it", () => {
+  assert.equal(enrolStart(false), "direct");
+  assert.equal(enrolStart(true), "password");
+  assert.equal(enrolStart(undefined), "password");
+  assert.equal(enrolStart(null), "password");
+});
+
+test("one busy choice tile: it shows the wait, the others are disabled", () => {
+  type Tile = "totp" | "passkey";
+  assert.deepEqual(tileState<Tile>(null, "totp"), { isPending: false, isDisabled: false });
+  assert.deepEqual(tileState<Tile>("passkey", "passkey"), { isPending: true, isDisabled: false });
+  assert.deepEqual(tileState<Tile>("passkey", "totp"), { isPending: false, isDisabled: true });
+});
+
+test("an enrolment under way keeps the gate on it, even once the account has the new passkey", () => {
+  assert.deepEqual(gatePlanFor({ passkeys: 1, totp: false }, true), { kind: "enrol" });
+  assert.deepEqual(gatePlanFor({ passkeys: 1, totp: false }, false), {
+    kind: "confirm",
+    passkey: true,
+    totp: false,
+  });
+  assert.deepEqual(gatePlanFor({ passkeys: 0, totp: false }, false), { kind: "enrol" });
+});
+
+test("the passkey prompt that opened by itself fails quietly, except offline", () => {
+  const notAllowed = Object.assign(new Error("needs a gesture"), { name: "NotAllowedError" });
+  assert.equal(autoPasskeyFallback(notAllowed), "quiet");
+  assert.equal(autoPasskeyFallback({ code: "cancelled" }), "quiet");
+  assert.equal(autoPasskeyFallback({ code: "network" }), "network");
+  assert.equal(autoPasskeyFallback(new TypeError("Failed to fetch")), "network");
+  assert.equal(autoPasskeyFallback(null), "quiet");
+});
+
+test("a closed passkey prompt on the sign-in falls back to the emailed code", () => {
+  assert.equal(passkeyFallback("op@figentra.com"), "send_code");
+  assert.equal(passkeyFallback(""), "ask_email");
+  assert.equal(passkeyFallback("op@"), "ask_email");
+});
+
+test("the emailed link: redeemed only with this tab's verifier, never without a token", () => {
+  const token = "A".repeat(43);
+  const verifier = "v".repeat(43);
+  const now = Date.parse("2026-11-26T10:00:00Z");
+  const pending = JSON.stringify({ verifier, email: "op@figentra.com", at: now - 60_000 });
+  assert.deepEqual(linkPlan(`#t=${token}`, pending, now), { kind: "redeem", token, verifier });
+  // Another browser (or a lapsed request): no verifier here, so the code is the way in.
+  assert.deepEqual(linkPlan(`#t=${token}`, null, now), { kind: "other_browser" });
+  const stale = JSON.stringify({ verifier, email: "op@figentra.com", at: now - 11 * 60_000 });
+  assert.deepEqual(linkPlan(`#t=${token}`, stale, now), { kind: "other_browser" });
+  assert.deepEqual(linkPlan("", pending, now), { kind: "none" });
+  assert.deepEqual(linkPlan("#t=<script>", pending, now), { kind: "none" });
+  assert.equal(LINK_PATH, "/sign-in/link");
+});

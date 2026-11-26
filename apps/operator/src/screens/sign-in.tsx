@@ -29,11 +29,13 @@ import {
   cleanCode,
   codeComplete,
   nextStep,
+  passkeyFallback,
   validEmail,
   type Classified,
   type Step,
   type StepEvent,
 } from "@/lib/sign-in";
+import { createSubmitGuard } from "@/lib/submit-guard";
 import { TextDivider } from "@/ui";
 
 /*
@@ -62,7 +64,16 @@ interface Sent {
 const randomBytes = (b: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(b);
 const sha256 = (d: Uint8Array<ArrayBuffer>) => crypto.subtle.digest("SHA-256", d);
 
-export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () => void }) {
+export function SignIn({
+  end,
+  notice,
+  onSignedIn,
+}: {
+  end: SessionEnd;
+  /** Why the emailed link did not sign in (`screens/sign-in-link.tsx`); the code still works. */
+  notice?: string;
+  onSignedIn: () => void;
+}) {
   const t = useT();
   const { locale } = useI18n();
   const [step, setStep] = useState<Step>("email");
@@ -74,6 +85,9 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
   const [emailError, setEmailError] = useState(false);
   const [problem, setProblem] = useState<{ text: string; detail: string | null } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
+  // One code submit at a time: the field's last digit and Enter arrive in the same render.
+  const guard = useRef(createSubmitGuard());
 
   const go = (event: StepEvent) => setStep((s) => nextStep(s, event));
 
@@ -133,8 +147,20 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
       // The email field's passkey autofill is opportunistic: a dismissed prompt says nothing.
       if (autoFill) return;
       const c = classify(e);
+      const closed =
+        c.problem === "cancelled" ||
+        isIdentityError(e, "cancelled") ||
+        ["NotAllowedError", "AbortError"].includes(passkeyErrorName(e));
       if (c.problem === "network") show(c, "passkey");
-      else if (c.problem === "cancelled" || isIdentityError(e, "cancelled"))
+      else if (closed && step === "email") {
+        // No passkey used: the emailed code is the other way in (ACA-2432).
+        if (passkeyFallback(email) === "send_code") {
+          await requestCode();
+          return;
+        }
+        setProblem({ text: t("ops.signIn.passkeyFallback"), detail: null });
+        emailInput.current?.focus();
+      } else if (closed)
         setProblem({ text: t("auth.signIn.error.passkeyCancelled"), detail: null });
       else {
         const key = `auth.passkey.error.${passkeyErrorName(e)}`;
@@ -200,9 +226,15 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
     }
   }
 
-  /** Finish with the emailed code, from this tab (the verifier proves it is the tab that asked). */
-  async function verifyEmailCode(value: string) {
-    if (busy) return;
+  /**
+   * Finish with the emailed code, from this tab (the verifier proves it is the tab that asked).
+   * Guarded: the code is single-use, so a second send of it would only ever be refused.
+   */
+  function verifyEmailCode(value: string) {
+    return guard.current.run(() => sendEmailCode(value));
+  }
+
+  async function sendEmailCode(value: string) {
     if (!sent) return go({ type: "restart" });
     if (!codeComplete("code", value))
       return setProblem({ text: t("auth.twoFactor.empty"), detail: null });
@@ -241,7 +273,11 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
   }
 
   /** The authenticator step, for a sign-in that answered "second factor required". */
-  async function verify(value: string) {
+  function verify(value: string) {
+    return guard.current.run(() => sendFactorCode(value));
+  }
+
+  async function sendFactorCode(value: string) {
     const factor = step === "backup" ? "backup_code" : "totp";
     if (!codeComplete(step === "backup" ? "backup" : "code", value))
       return setProblem({ text: t("auth.twoFactor.empty"), detail: null });
@@ -329,6 +365,17 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
           </Alert.Content>
         </Alert>
       ) : null}
+      {notice ? (
+        <Alert status="warning">
+          <Alert.Indicator>
+            <CircleInfo aria-hidden className="size-4" />
+          </Alert.Indicator>
+          <Alert.Content>
+            <Alert.Title>{t("ops.signIn.linkTitle")}</Alert.Title>
+            <Alert.Description>{notice}</Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
       <Card className="p-6">
         <form noValidate className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
           <div className="space-y-1">
@@ -356,7 +403,7 @@ export function SignIn({ end, onSignedIn }: { end: SessionEnd; onSignedIn: () =>
               }}
             >
               <Label>{t("ops.signIn.email")}</Label>
-              <Input autoFocus autoComplete="username webauthn" dir="ltr" />
+              <Input ref={emailInput} autoFocus autoComplete="username webauthn" dir="ltr" />
               <FieldError>{t("auth.signIn.error.email")}</FieldError>
             </TextField>
           ) : null}

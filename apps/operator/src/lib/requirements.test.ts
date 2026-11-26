@@ -3,21 +3,25 @@ import { test } from "node:test";
 
 import type { ReviewQueueItem } from "@academorix/api";
 
-import { requirementReviews } from "./requirements.ts";
+import { requirementBoard, requirementState, requirementView } from "./requirements.ts";
+
+const NOW = Date.parse("2026-11-12T12:00:00.000Z");
+const HOUR = 60 * 60 * 1000;
+const ago = (h: number) => new Date(NOW - h * HOUR).toISOString();
 
 const kase = (over: Partial<ReviewQueueItem>): ReviewQueueItem =>
   ({
     id: "c",
     tenantId: "ten_a",
-    purpose: "staff",
+    purpose: "business_payouts",
     country: "AE",
     status: "needs_review",
     reason: null,
     policyVersion: "1",
     attempts: 1,
     escalated: false,
-    createdAt: "2026-11-10T00:00:00.000Z",
-    updatedAt: "2026-11-10T00:00:00.000Z",
+    createdAt: ago(100),
+    updatedAt: ago(1),
     ...over,
   }) as ReviewQueueItem;
 
@@ -27,64 +31,110 @@ const tenants = [
   { id: "ten_c", name: "Charlie", noSafeguardingLead: false },
 ];
 
-test("the three kinds always come in the same order", () => {
-  const out = requirementReviews({ tenants: [], subscriptions: [], cases: [] });
-  assert.deepEqual(
-    out.map((s) => s.kind),
-    ["identity", "country", "safeguarding"],
-  );
-  assert.ok(out.every((s) => s.rows.length === 0 && s.available));
+test("an empty board: nothing in the queue, the identity read available", () => {
+  const b = requirementBoard({ tenants: [], subscriptions: [], cases: [], now: NOW });
+  assert.deepEqual(b.items, []);
+  assert.deepEqual(b.counts, { queue: 0, waiting: 0, overdue: 0, escalated: 0 });
+  assert.equal(b.identityAvailable, true);
 });
 
-test("identity cases group per academy: counts, escalations, the oldest waiting first", () => {
-  const out = requirementReviews({
+test("one queue, oldest first; rows without a waiting time come last", () => {
+  const b = requirementBoard({
+    tenants,
+    subscriptions: [{ tenantId: "ten_c", reviewFlag: "country_mismatch", reviewNote: "card GB" }],
+    cases: [
+      kase({ id: "1", tenantId: "ten_b", updatedAt: ago(3) }),
+      kase({ id: "2", tenantId: "ten_a", updatedAt: ago(30) }),
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(
+    b.items.map((i) => i.key),
+    ["identity:2", "identity:1", "safeguarding:ten_b", "country:ten_c"],
+  );
+  const country = b.items.find((i) => i.kind === "country")!;
+  assert.equal(country.note, "card GB");
+  assert.equal(country.source, "academorix");
+});
+
+test("on the same wait, safety comes first", () => {
+  const b = requirementBoard({
     tenants,
     subscriptions: [],
     cases: [
-      kase({ id: "1", tenantId: "ten_b", createdAt: "2026-11-12T00:00:00.000Z" }),
-      kase({ id: "2", tenantId: "ten_a", createdAt: "2026-11-11T00:00:00.000Z", escalated: true }),
-      kase({ id: "3", tenantId: "ten_a", createdAt: "2026-11-09T00:00:00.000Z" }),
+      kase({ id: "p", tenantId: "ten_a", purpose: "business_payouts", updatedAt: ago(5) }),
+      kase({ id: "s", tenantId: "ten_a", purpose: "staff_onboarding", updatedAt: ago(5) }),
     ],
+    now: NOW,
   });
-  const rows = out[0]!.rows;
   assert.deepEqual(
-    rows.map((r) => [r.name, r.cases, r.escalated, r.since]),
+    b.items.filter((i) => i.kind === "identity").map((i) => [i.caseId, i.source]),
     [
-      ["Alpha FC", 2, 1, "2026-11-09T00:00:00.000Z"],
-      ["Bravo SC", 1, 0, "2026-11-12T00:00:00.000Z"],
+      ["s", "safety"],
+      ["p", "provider"],
     ],
   );
 });
 
-test("an operator who cannot read the queue sees the other kinds and a marked-out identity section", () => {
-  const out = requirementReviews({
+test("state: past one day is over the target, an escalation wins, unknown time just waits", () => {
+  assert.equal(requirementState(ago(23), false, NOW), "waiting");
+  assert.equal(requirementState(ago(25), false, NOW), "overdue");
+  assert.equal(requirementState(ago(25), true, NOW), "escalated");
+  assert.equal(requirementState(null, false, NOW), "waiting");
+  assert.equal(requirementState("not a date", false, NOW), "waiting");
+});
+
+test("counts and views follow the states", () => {
+  const b = requirementBoard({
+    tenants,
+    subscriptions: [],
+    cases: [
+      kase({ id: "1", updatedAt: ago(2) }),
+      kase({ id: "2", updatedAt: ago(48) }),
+      kase({ id: "3", updatedAt: ago(4), escalated: true }),
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(b.counts, { queue: 4, waiting: 2, overdue: 1, escalated: 1 });
+  assert.deepEqual(
+    requirementView(b.items, "overdue").map((i) => i.caseId),
+    ["2"],
+  );
+  assert.deepEqual(
+    requirementView(b.items, "escalated").map((i) => i.caseId),
+    ["3"],
+  );
+  assert.equal(requirementView(b.items, "all").length, 4);
+});
+
+test("an operator who cannot read the queue still sees the other kinds", () => {
+  const b = requirementBoard({
     tenants,
     subscriptions: [{ tenantId: "ten_c", reviewFlag: "country_mismatch" }],
     cases: null,
+    now: NOW,
   });
-  assert.equal(out[0]!.available, false);
-  assert.deepEqual(out[0]!.rows, []);
+  assert.equal(b.identityAvailable, false);
   assert.deepEqual(
-    out[1]!.rows.map((r) => r.name),
-    ["Charlie"],
+    b.items.map((i) => i.kind),
+    ["safeguarding", "country"],
   );
 });
 
-test("country needs the exact review flag; safeguarding needs a plain yes; an unknown academy shows its id", () => {
-  const out = requirementReviews({
+test("country needs the exact flag, once per academy; an unknown academy shows its id", () => {
+  const b = requirementBoard({
     tenants,
     subscriptions: [
       { tenantId: "ten_a", reviewFlag: "other" },
       { tenantId: "ten_x", reviewFlag: "country_mismatch" },
+      { tenantId: "ten_x", reviewFlag: "country_mismatch" },
+      { tenantId: "ten_y", name: "Yankee", reviewFlag: "country_mismatch" },
     ],
     cases: [],
+    now: NOW,
   });
   assert.deepEqual(
-    out[1]!.rows.map((r) => r.name),
-    ["ten_x"],
-  );
-  assert.deepEqual(
-    out[2]!.rows.map((r) => r.name),
-    ["Bravo SC"],
+    b.items.filter((i) => i.kind === "country").map((i) => i.name),
+    ["ten_x", "Yankee"],
   );
 });

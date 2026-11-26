@@ -1,17 +1,33 @@
 import type { ReviewQueueItem } from "@academorix/api";
 
 /*
- * The Ops requirement reviews board (R1-108e), pure: what each academy still needs a person to
- * look at, gathered from reads the console already has, one section per kind:
- *   identity      verification cases a provider handed to a human (the reviewers' queue);
+ * The Ops requirement reviews board (R1-108e, board OpsRequirements), pure: one queue of what
+ * academies sent that waits for a person, oldest first, gathered from reads the console has:
+ *   identity      a verification case a provider handed to a human (the reviewers' queue);
  *   country       the academy's country disagrees with the one on its billing (review flag);
  *   safeguarding  open safeguarding cases and nobody on the lead rota (a yes or no, never a case).
- * Academy ids, names and counts only. The identity kind is the roster's reviewers' read: for an
- * operator who is not one the section is simply left out (`cases` null), the others still show.
+ * Academy ids, names, codes and times only. The identity kind is the roster's reviewers' read:
+ * for an operator who is not one it is left out (`cases` null) and the other kinds still show.
  */
 
 export const REQUIREMENT_KINDS = ["identity", "country", "safeguarding"] as const;
 export type RequirementKind = (typeof REQUIREMENT_KINDS)[number];
+
+/** Who asked for the requirement: a provider, Academorix itself, or the academy's safety duty. */
+export type RequirementSource = "provider" | "academorix" | "safety";
+
+/** Where a row stands: waiting inside the target, past it, or sent to a senior reviewer. */
+export type RequirementState = "waiting" | "overdue" | "escalated";
+
+/** The views of the queue (the board's tabs). */
+export const REQUIREMENT_VIEWS = ["all", "waiting", "overdue", "escalated"] as const;
+export type RequirementView = (typeof REQUIREMENT_VIEWS)[number];
+
+/** The review target: a requirement waits at most one day for a person. */
+export const REVIEW_TARGET_MS = 24 * 60 * 60 * 1000;
+
+/** Identity purposes that are a safety duty (vetting the people who work with children). */
+const SAFETY_PURPOSES: ReadonlySet<string> = new Set(["staff_onboarding"]);
 
 export interface RequirementTenant {
   id: string;
@@ -21,92 +37,141 @@ export interface RequirementTenant {
 
 export interface RequirementSubscription {
   tenantId: string;
+  name?: string | null;
   reviewFlag?: string | null;
+  reviewNote?: string | null;
 }
 
-export interface RequirementRow {
+export interface RequirementItem {
+  /** Stable row id: `identity:<case>`, `country:<academy>`, `safeguarding:<academy>`. */
+  key: string;
   kind: RequirementKind;
   tenantId: string;
-  /** The academy's name, or its id when the academy list does not hold it. */
+  /** The academy's name, or its id when no read holds it. */
   name: string;
-  /** Identity: open cases and how many were escalated; other kinds: 1 and 0. */
-  cases: number;
-  escalated: number;
-  /** Identity: the oldest open case's time; else null. */
+  source: RequirementSource;
+  /** Identity: the case id and its purpose code; null for the other kinds. */
+  caseId: string | null;
+  purpose: string | null;
+  /** Country: the guard's note for the review dialog; null otherwise. */
+  note: string | null;
+  /** When it started waiting for a person; null when no read records it. */
   since: string | null;
+  state: RequirementState;
 }
 
-export interface RequirementSection {
-  kind: RequirementKind;
-  /** False when this operator cannot read the kind (identity without the reviewer role). */
-  available: boolean;
-  rows: RequirementRow[];
+export interface RequirementCounts {
+  queue: number;
+  waiting: number;
+  overdue: number;
+  escalated: number;
 }
 
-const time = (iso: string) => {
+export interface RequirementBoard {
+  items: RequirementItem[];
+  counts: RequirementCounts;
+  /** False when this operator may not read the identity queue. */
+  identityAvailable: boolean;
+}
+
+const time = (iso: string | null) => {
+  if (iso === null) return Infinity;
   const ms = Date.parse(iso);
   return Number.isFinite(ms) ? ms : Infinity;
 };
 
-export function requirementReviews(input: {
+/** Oldest first; on the same wait, safety first; then by academy name and key (stable). */
+export function compareRequirements(a: RequirementItem, b: RequirementItem): number {
+  const ta = time(a.since);
+  const tb = time(b.since);
+  if (ta !== tb) return ta < tb ? -1 : 1;
+  const sa = a.source === "safety" ? 0 : 1;
+  const sb = b.source === "safety" ? 0 : 1;
+  return sa - sb || a.name.localeCompare(b.name) || a.key.localeCompare(b.key);
+}
+
+export function requirementState(
+  since: string | null,
+  escalated: boolean,
+  now: number,
+): RequirementState {
+  if (escalated) return "escalated";
+  const t = time(since);
+  return t !== Infinity && now - t > REVIEW_TARGET_MS ? "overdue" : "waiting";
+}
+
+export function requirementBoard(input: {
   tenants: readonly RequirementTenant[];
   subscriptions: readonly RequirementSubscription[];
   /** The review queue's cases; null when this operator may not read it. */
   cases: readonly ReviewQueueItem[] | null;
-}): RequirementSection[] {
-  const names = new Map(input.tenants.map((t) => [t.id, t.name]));
+  now: number;
+}): RequirementBoard {
+  const names = new Map<string, string>();
+  for (const s of input.subscriptions) if (s.name) names.set(s.tenantId, s.name);
+  for (const t of input.tenants) names.set(t.id, t.name);
   const nameOf = (id: string) => names.get(id) ?? id;
-  const byName = (a: RequirementRow, b: RequirementRow) => a.name.localeCompare(b.name);
 
-  // Identity: one row per academy, the oldest waiting first.
-  const identity = new Map<string, RequirementRow>();
+  const items: RequirementItem[] = [];
   for (const c of input.cases ?? []) {
-    const row = identity.get(c.tenantId) ?? {
-      kind: "identity" as const,
+    // A case waits for a person from its last change (the move into review).
+    const since = c.updatedAt || c.createdAt;
+    items.push({
+      key: `identity:${c.id}`,
+      kind: "identity",
       tenantId: c.tenantId,
       name: nameOf(c.tenantId),
-      cases: 0,
-      escalated: 0,
-      since: null,
-    };
-    row.cases++;
-    if (c.escalated) row.escalated++;
-    if (row.since === null || time(c.createdAt) < time(row.since)) row.since = c.createdAt;
-    identity.set(c.tenantId, row);
+      source: SAFETY_PURPOSES.has(c.purpose) ? "safety" : "provider",
+      caseId: c.id,
+      purpose: c.purpose,
+      note: null,
+      since,
+      state: requirementState(since, c.escalated, input.now),
+    });
   }
-
-  const one = (kind: RequirementKind, tenantId: string): RequirementRow => ({
-    kind,
-    tenantId,
-    name: nameOf(tenantId),
-    cases: 1,
-    escalated: 0,
-    since: null,
-  });
-
-  return [
-    {
-      kind: "identity",
-      available: input.cases !== null,
-      rows: [...identity.values()].sort(
-        (a, b) => time(a.since ?? "") - time(b.since ?? "") || byName(a, b),
-      ),
-    },
-    {
+  const flagged = new Set<string>();
+  for (const s of input.subscriptions) {
+    if (s.reviewFlag !== "country_mismatch" || flagged.has(s.tenantId)) continue;
+    flagged.add(s.tenantId);
+    items.push({
+      key: `country:${s.tenantId}`,
       kind: "country",
-      available: true,
-      rows: input.subscriptions
-        .filter((s) => s.reviewFlag === "country_mismatch")
-        .map((s) => one("country", s.tenantId))
-        .sort(byName),
-    },
-    {
+      tenantId: s.tenantId,
+      name: nameOf(s.tenantId),
+      source: "academorix",
+      caseId: null,
+      purpose: null,
+      note: s.reviewNote ?? null,
+      since: null,
+      state: "waiting",
+    });
+  }
+  for (const t of input.tenants) {
+    if (t.noSafeguardingLead !== true) continue;
+    items.push({
+      key: `safeguarding:${t.id}`,
       kind: "safeguarding",
-      available: true,
-      rows: input.tenants
-        .filter((t) => t.noSafeguardingLead === true)
-        .map((t) => one("safeguarding", t.id))
-        .sort(byName),
-    },
-  ];
+      tenantId: t.id,
+      name: nameOf(t.id),
+      source: "safety",
+      caseId: null,
+      purpose: null,
+      note: null,
+      since: null,
+      state: "waiting",
+    });
+  }
+  items.sort(compareRequirements);
+
+  const counts: RequirementCounts = { queue: items.length, waiting: 0, overdue: 0, escalated: 0 };
+  for (const i of items) counts[i.state]++;
+  return { items, counts, identityAvailable: input.cases !== null };
+}
+
+/** The rows of one view (tab) of the board, in the board's order. */
+export function requirementView(
+  items: readonly RequirementItem[],
+  view: RequirementView,
+): RequirementItem[] {
+  return view === "all" ? [...items] : items.filter((i) => i.state === view);
 }

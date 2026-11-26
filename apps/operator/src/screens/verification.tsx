@@ -256,7 +256,7 @@ function UsagePanel() {
   );
 }
 
-function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
+export function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { t, format } = useI18n();
   const q = useVerificationReviewCase(id);
   return (

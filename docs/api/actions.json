@@ -7,16 +7,17 @@
   "exposedWrites": 776,
   "exposedWritesByPermissionSource": {
    "check": 93,
+   "declared": 11,
    "dynamic": 3,
    "helper": 157,
    "literal": 211,
-   "none": 312
+   "none": 301
   },
   "exposedWritesWithPermission": 368,
   "exposedWritesWithGuardOnly": 154,
   "exposedWritesWithAudit": 409,
   "exposedWritesIdempotent": 678,
-  "withRisk": 608,
+  "withRisk": 647,
   "withResource": 272,
   "withApp": 19,
   "live": 235,
@@ -19080,7 +19081,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.addLadderPlayer",
@@ -19098,12 +19099,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder.player_added"
@@ -19126,7 +19127,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.archiveCompetition",
@@ -19170,7 +19171,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.archiveLadder",
@@ -19262,7 +19263,7 @@
     "type": "FixtureDetailWire",
     "hash": "4fb3bac3714a"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.challengeLadderPlayer",
@@ -19280,10 +19281,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder_challenge.created"
@@ -19306,7 +19307,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.competition",
@@ -19324,10 +19325,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "competition",
@@ -19390,7 +19391,7 @@
     "type": null,
     "hash": "e3b9fab25157"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.confirmFullTime",
@@ -19408,10 +19409,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "match.full_time_confirmed"
@@ -19434,7 +19435,7 @@
     "type": "MatchLogWire",
     "hash": "dc612b9189c7"
    },
-   "source": "services/academy/competition/match-events.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.createCompetition",
@@ -19452,10 +19453,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "competition.saved"
@@ -19498,12 +19499,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder.saved"
@@ -19526,7 +19527,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.demoCoverage",
@@ -19616,7 +19617,7 @@
     "type": "EnterResultOutcomeWire",
     "hash": "992514e59fbd"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.enterLadderResult",
@@ -19634,10 +19635,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder_challenge.decided"
@@ -19660,7 +19661,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.fixture",
@@ -19702,7 +19703,7 @@
     "type": "FixtureDetailWire",
     "hash": "4fb3bac3714a"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.fixtures",
@@ -19744,7 +19745,7 @@
     "type": null,
     "hash": "9a9c1c7a177a"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.forfeitLadderChallenge",
@@ -19762,10 +19763,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder_challenge.decided"
@@ -19788,7 +19789,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.importPastMatches",
@@ -19976,10 +19977,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -20000,7 +20001,7 @@
     "type": "MatchLogWire",
     "hash": "dc612b9189c7"
    },
-   "source": "services/academy/competition/match-events.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.matchFacts",
@@ -20060,10 +20061,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -20084,7 +20085,7 @@
     "type": "MatchLiveWire",
     "hash": "44c85eb9da46"
    },
-   "source": "services/academy/competition/match-events.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.purgeAll",
@@ -20276,12 +20277,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder.reordered"
@@ -20304,7 +20305,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.rescheduleFixture",
@@ -20322,10 +20323,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "fixture.scheduled"
@@ -20496,12 +20497,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder.saved"
@@ -20524,7 +20525,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "competition.voidMatchEvent",
@@ -20612,7 +20613,7 @@
     "type": "CompetitionDetailWire",
     "hash": "5388e67526f9"
    },
-   "source": "services/academy/competition/api.ts"
+   "source": "services/academy/competition/endpoints.ts"
   },
   {
    "key": "competition.withdrawLadderChallenge",
@@ -20630,10 +20631,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L1",
    "idempotency": "required",
    "audit": [
     "ladder_challenge.withdrawn"
@@ -20656,7 +20657,7 @@
     "type": "LadderDetailWire",
     "hash": "9b4705975e81"
    },
-   "source": "services/academy/competition/ladders.ts"
+   "source": "services/academy/competition/api.ts"
   },
   {
    "key": "config.bootstrap",
@@ -21522,10 +21523,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -21546,7 +21547,7 @@
     "type": null,
     "hash": "53ab3281a264"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.athleteGoals",
@@ -21564,10 +21565,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "goals",
@@ -21588,7 +21589,7 @@
     "type": "AthleteGoalsWire",
     "hash": "2e899922ab32"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.athleteGradings",
@@ -21606,10 +21607,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -21630,7 +21631,7 @@
     "type": null,
     "hash": "4a65ee53125c"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.athleteNotes",
@@ -21648,10 +21649,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "coachNotes",
@@ -21672,7 +21673,7 @@
     "type": "CoachNoteListWire",
     "hash": "395b4bfac4e3"
    },
-   "source": "services/coaching/development/api-notes.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.athletePerformance",
@@ -21690,10 +21691,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -21714,7 +21715,7 @@
     "type": "AthletePerformanceWire",
     "hash": "42a79509dbe4"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.awardSpecialCard",
@@ -21778,10 +21779,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -21802,7 +21803,7 @@
     "type": null,
     "hash": "0760ef46c820"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.awards",
@@ -21950,10 +21951,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -21974,7 +21975,7 @@
     "type": null,
     "hash": "167f90837fbe"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.checkInGoal",
@@ -22086,10 +22087,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "coachNotes",
@@ -22110,7 +22111,7 @@
     "type": "CoachNoteListWire",
     "hash": "395b4bfac4e3"
    },
-   "source": "services/coaching/development/api-notes.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.completeGrading",
@@ -22536,10 +22537,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -22560,7 +22561,7 @@
     "type": "DevelopmentOverviewWire",
     "hash": "10c04ea87171"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.digestCountsInternal",
@@ -22838,10 +22839,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "goals",
@@ -22862,7 +22863,7 @@
     "type": "GoalDetailWire",
     "hash": "421ac7f2f7ab"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.goalOptions",
@@ -22880,10 +22881,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "goals",
@@ -22904,7 +22905,7 @@
     "type": "GoalOptionsWire",
     "hash": "aecaa89a1c4f"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.goalSettings",
@@ -22922,10 +22923,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "goals",
@@ -22946,7 +22947,7 @@
     "type": "GoalSettingsViewWire",
     "hash": "00ce6c9db25f"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.goalsDaily",
@@ -23006,10 +23007,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -23030,7 +23031,7 @@
     "type": "GradingSessionDetailWire",
     "hash": "ed688511e660"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.gradingReadiness",
@@ -23048,10 +23049,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -23072,7 +23073,7 @@
     "type": "GradingReadinessListWire",
     "hash": "63eb545754c3"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.gradings",
@@ -23090,10 +23091,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -23114,7 +23115,7 @@
     "type": null,
     "hash": "cc162bc66575"
    },
-   "source": "services/coaching/development/api-gradings.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.ingestWearableSession",
@@ -23346,12 +23347,12 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [
     "requireReader"
    ],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -23372,7 +23373,7 @@
     "type": "PathwayBoardWire",
     "hash": "209cea067819"
    },
-   "source": "services/coaching/development/api-pathways.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.pathways",
@@ -23476,10 +23477,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -23500,7 +23501,7 @@
     "type": "CardViewWire",
     "hash": "48fc2ee699a8"
    },
-   "source": "services/coaching/development/api-cards.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.playerCardExtras",
@@ -24656,10 +24657,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -24680,7 +24681,7 @@
     "type": null,
     "hash": "8ca4812964f1"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.scoutingOverview",
@@ -24698,10 +24699,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -24722,7 +24723,7 @@
     "type": "ScoutingOverviewWire",
     "hash": "979b55f7688f"
    },
-   "source": "services/coaching/development/api-scouting.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.seedDemoMatchStats",
@@ -25005,10 +25006,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -25029,7 +25030,7 @@
     "type": "AwardShareWire",
     "hash": "b27190a29cee"
    },
-   "source": "services/coaching/development/api-awards.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.skillsTeam",
@@ -25299,10 +25300,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": "goals",
@@ -25323,7 +25324,7 @@
     "type": "TeamGoalsOverviewWire",
     "hash": "9fcd722e7f78"
    },
-   "source": "services/coaching/development/api-goals.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.teamTestBoard",
@@ -25341,10 +25342,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -25365,7 +25366,7 @@
     "type": "TeamTestBoardWire",
     "hash": "f6ff63c5d139"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.termReviewInternal",
@@ -25425,10 +25426,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -25449,7 +25450,7 @@
     "type": "TestBatteryViewWire",
     "hash": "4ff531fdc493"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.testSession",
@@ -25467,10 +25468,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -25491,7 +25492,7 @@
     "type": "TestSessionDetailWire",
     "hash": "015cf771d503"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.testSessions",
@@ -25509,10 +25510,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -25533,7 +25534,7 @@
     "type": null,
     "hash": "16d3079e78c3"
    },
-   "source": "services/coaching/development/api-tests.ts"
+   "source": "services/coaching/development/api.ts"
   },
   {
    "key": "development.updateGrading",

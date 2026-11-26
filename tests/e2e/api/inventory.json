@@ -65634,7 +65634,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:849"
+   "source": "services/academy/competition/endpoints.ts:826"
   },
   {
    "service": "competition",
@@ -66482,7 +66482,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:975"
+   "source": "services/academy/competition/endpoints.ts:952"
   },
   {
    "service": "competition",
@@ -67339,7 +67339,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:880"
+   "source": "services/academy/competition/endpoints.ts:857"
   },
   {
    "service": "competition",
@@ -68168,7 +68168,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:194"
+   "source": "services/academy/competition/api.ts:72"
   },
   {
    "service": "competition",
@@ -68551,7 +68551,7 @@
      "competitions"
     ]
    },
-   "source": "services/academy/competition/api.ts:170"
+   "source": "services/academy/competition/endpoints.ts:171"
   },
   {
    "service": "competition",
@@ -69533,7 +69533,7 @@
     ],
     "name": "CompetitionDetailWire"
    },
-   "source": "services/academy/competition/api.ts:235"
+   "source": "services/academy/competition/api.ts:88"
   },
   {
    "service": "competition",
@@ -69952,7 +69952,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:1030"
+   "source": "services/academy/competition/endpoints.ts:1007"
   },
   {
    "service": "competition",
@@ -70160,7 +70160,7 @@
     ],
     "name": "MatchLogWire"
    },
-   "source": "services/academy/competition/match-events.ts:412"
+   "source": "services/academy/competition/match-events.ts:414"
   },
   {
    "service": "competition",
@@ -70436,7 +70436,7 @@
     ],
     "name": "MatchSyncWire"
    },
-   "source": "services/academy/competition/match-events.ts:258"
+   "source": "services/academy/competition/match-events.ts:257"
   },
   {
    "service": "competition",
@@ -70625,7 +70625,7 @@
     ],
     "name": "MatchLogWire"
    },
-   "source": "services/academy/competition/match-events.ts:393"
+   "source": "services/academy/competition/api.ts:409"
   },
   {
    "service": "competition",
@@ -70832,7 +70832,7 @@
     ],
     "name": "MatchLogWire"
    },
-   "source": "services/academy/competition/match-events.ts:484"
+   "source": "services/academy/competition/api.ts:425"
   },
   {
    "service": "competition",
@@ -71197,7 +71197,7 @@
     ],
     "name": "MatchLiveWire"
    },
-   "source": "services/academy/competition/match-events.ts:622"
+   "source": "services/academy/competition/api.ts:462"
   },
   {
    "service": "competition",
@@ -71818,7 +71818,7 @@
     ],
     "name": "EnterResultOutcomeWire"
    },
-   "source": "services/academy/competition/api.ts:483"
+   "source": "services/academy/competition/endpoints.ts:471"
   },
   {
    "service": "competition",
@@ -72255,7 +72255,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:719"
+   "source": "services/academy/competition/api.ts:120"
   },
   {
    "service": "competition",
@@ -72665,7 +72665,7 @@
     ],
     "name": "FixtureDetailWire"
    },
-   "source": "services/academy/competition/api.ts:455"
+   "source": "services/academy/competition/endpoints.ts:443"
   },
   {
    "service": "competition",
@@ -72964,7 +72964,7 @@
      "fixtures"
     ]
    },
-   "source": "services/academy/competition/api.ts:414"
+   "source": "services/academy/competition/endpoints.ts:402"
   },
   {
    "service": "competition",
@@ -73315,7 +73315,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:1108"
+   "source": "services/academy/competition/api.ts:341"
   },
   {
    "service": "competition",
@@ -73734,7 +73734,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:1029"
+   "source": "services/academy/competition/api.ts:310"
   },
   {
    "service": "competition",
@@ -74076,7 +74076,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:1179"
+   "source": "services/academy/competition/api.ts:374"
   },
   {
    "service": "competition",
@@ -74409,7 +74409,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:552"
+   "source": "services/academy/competition/ladders.ts:531"
   },
   {
    "service": "competition",
@@ -74760,7 +74760,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:865"
+   "source": "services/academy/competition/api.ts:275"
   },
   {
    "service": "competition",
@@ -75123,7 +75123,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:784"
+   "source": "services/academy/competition/api.ts:239"
   },
   {
    "service": "competition",
@@ -75466,7 +75466,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:705"
+   "source": "services/academy/competition/ladders.ts:676"
   },
   {
    "service": "competition",
@@ -75808,7 +75808,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:615"
+   "source": "services/academy/competition/api.ts:207"
   },
   {
    "service": "competition",
@@ -76132,7 +76132,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:360"
+   "source": "services/academy/competition/ladders.ts:361"
   },
   {
    "service": "competition",
@@ -76517,7 +76517,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:480"
+   "source": "services/academy/competition/api.ts:178"
   },
   {
    "service": "competition",
@@ -76642,7 +76642,7 @@
      "ladders"
     ]
    },
-   "source": "services/academy/competition/ladders.ts:335"
+   "source": "services/academy/competition/ladders.ts:336"
   },
   {
    "service": "competition",
@@ -77028,7 +77028,7 @@
     ],
     "name": "LadderDetailWire"
    },
-   "source": "services/academy/competition/ladders.ts:385"
+   "source": "services/academy/competition/api.ts:149"
   },
   {
    "service": "competition",
@@ -77818,7 +77818,7 @@
     ],
     "name": "MatchFactsWire"
    },
-   "source": "services/academy/competition/match-events.ts:712"
+   "source": "services/academy/competition/match-events.ts:704"
   },
   {
    "service": "competition",
@@ -79301,7 +79301,7 @@
      "alreadySeeded"
     ]
    },
-   "source": "services/coaching/development/api-goals.ts:1166"
+   "source": "services/coaching/development/api-goals.ts:1152"
   },
   {
    "service": "development",
@@ -79425,7 +79425,7 @@
      "assessments"
     ]
    },
-   "source": "services/coaching/development/api-cards.ts:292"
+   "source": "services/coaching/development/api.ts:105"
   },
   {
    "service": "development",
@@ -79804,7 +79804,7 @@
      "history"
     ]
    },
-   "source": "services/coaching/development/api-cards.ts:392"
+   "source": "services/coaching/development/api.ts:132"
   },
   {
    "service": "development",
@@ -80287,7 +80287,7 @@
     ],
     "name": "GoalOptionsWire"
    },
-   "source": "services/coaching/development/api-goals.ts:199"
+   "source": "services/coaching/development/api.ts:170"
   },
   {
    "service": "development",
@@ -80864,7 +80864,7 @@
     ],
     "name": "AthleteGoalsWire"
    },
-   "source": "services/coaching/development/api-goals.ts:144"
+   "source": "services/coaching/development/api.ts:150"
   },
   {
    "service": "development",
@@ -80955,7 +80955,7 @@
      "entries"
     ]
    },
-   "source": "services/coaching/development/api-gradings.ts:388"
+   "source": "services/coaching/development/api.ts:244"
   },
   {
    "service": "development",
@@ -81081,7 +81081,7 @@
     ],
     "name": "CoachNoteListWire"
    },
-   "source": "services/coaching/development/api-notes.ts:133"
+   "source": "services/coaching/development/api.ts:258"
   },
   {
    "service": "development",
@@ -81214,7 +81214,7 @@
     ],
     "name": "CoachNoteWire"
    },
-   "source": "services/coaching/development/api-notes.ts:211"
+   "source": "services/coaching/development/api-notes.ts:198"
   },
   {
    "service": "development",
@@ -81542,7 +81542,7 @@
     ],
     "name": "AthletePerformanceWire"
    },
-   "source": "services/coaching/development/api-tests.ts:423"
+   "source": "services/coaching/development/api.ts:357"
   },
   {
    "service": "development",
@@ -81664,7 +81664,7 @@
      "templates"
     ]
    },
-   "source": "services/coaching/development/api-awards.ts:176"
+   "source": "services/coaching/development/api.ts:71"
   },
   {
    "service": "development",
@@ -81913,7 +81913,7 @@
     ],
     "name": "AwardTemplateViewWire"
    },
-   "source": "services/coaching/development/api-awards.ts:215"
+   "source": "services/coaching/development/api-awards.ts:214"
   },
   {
    "service": "development",
@@ -82128,7 +82128,7 @@
     ],
     "name": "AwardViewWire"
    },
-   "source": "services/coaching/development/api-awards.ts:467"
+   "source": "services/coaching/development/api-awards.ts:466"
   },
   {
    "service": "development",
@@ -82224,7 +82224,7 @@
     ],
     "name": "AwardShareWire"
    },
-   "source": "services/coaching/development/api-awards.ts:532"
+   "source": "services/coaching/development/api.ts:83"
   },
   {
    "service": "development",
@@ -82308,7 +82308,7 @@
     ],
     "name": "CertificatesPdfWire"
    },
-   "source": "services/coaching/development/api-awards.ts:640"
+   "source": "services/coaching/development/api-awards.ts:631"
   },
   {
    "service": "development",
@@ -82523,7 +82523,7 @@
      "awards"
     ]
    },
-   "source": "services/coaching/development/api-awards.ts:291"
+   "source": "services/coaching/development/api-awards.ts:290"
   },
   {
    "service": "development",
@@ -82776,7 +82776,7 @@
     ],
     "name": "AwardViewWire"
    },
-   "source": "services/coaching/development/api-awards.ts:335"
+   "source": "services/coaching/development/api-awards.ts:334"
   },
   {
    "service": "development",
@@ -83120,7 +83120,7 @@
     ],
     "name": "SaveAssessmentOutcomeWire"
    },
-   "source": "services/coaching/development/api-cards.ts:120"
+   "source": "services/coaching/development/api-cards.ts:118"
   },
   {
    "service": "development",
@@ -83281,7 +83281,7 @@
     ],
     "name": "CardViewWire"
    },
-   "source": "services/coaching/development/api-cards.ts:88"
+   "source": "services/coaching/development/api.ts:94"
   },
   {
    "service": "development",
@@ -84427,7 +84427,7 @@
     ],
     "name": "TeamGoalsOverviewWire"
    },
-   "source": "services/coaching/development/api-goals.ts:275"
+   "source": "services/coaching/development/api.ts:186"
   },
   {
    "service": "development",
@@ -84905,7 +84905,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:650"
+   "source": "services/coaching/development/api-goals.ts:634"
   },
   {
    "service": "development",
@@ -85351,7 +85351,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:768"
+   "source": "services/coaching/development/api-goals.ts:752"
   },
   {
    "service": "development",
@@ -85788,7 +85788,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:851"
+   "source": "services/coaching/development/api-goals.ts:835"
   },
   {
    "service": "development",
@@ -86248,7 +86248,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:591"
+   "source": "services/coaching/development/api-goals.ts:575"
   },
   {
    "service": "development",
@@ -86694,7 +86694,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:913"
+   "source": "services/coaching/development/api-goals.ts:897"
   },
   {
    "service": "development",
@@ -87150,7 +87150,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:871"
+   "source": "services/coaching/development/api-goals.ts:855"
   },
   {
    "service": "development",
@@ -87578,7 +87578,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:186"
+   "source": "services/coaching/development/api.ts:160"
   },
   {
    "service": "development",
@@ -88119,7 +88119,7 @@
     ],
     "name": "GoalDetailWire"
    },
-   "source": "services/coaching/development/api-goals.ts:365"
+   "source": "services/coaching/development/api-goals.ts:349"
   },
   {
    "service": "development",
@@ -88366,7 +88366,7 @@
     ],
     "name": "GradingSessionDetailWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:942"
+   "source": "services/coaching/development/api-gradings.ts:920"
   },
   {
    "service": "development",
@@ -88624,7 +88624,7 @@
     ],
     "name": "GradingSessionDetailWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:644"
+   "source": "services/coaching/development/api-gradings.ts:622"
   },
   {
    "service": "development",
@@ -88871,7 +88871,7 @@
     ],
     "name": "GradingSessionDetailWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:894"
+   "source": "services/coaching/development/api-gradings.ts:872"
   },
   {
    "service": "development",
@@ -89091,7 +89091,7 @@
     ],
     "name": "GradingSessionDetailWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:311"
+   "source": "services/coaching/development/api.ts:222"
   },
   {
    "service": "development",
@@ -89380,7 +89380,7 @@
     ],
     "name": "GradingSessionDetailWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:531"
+   "source": "services/coaching/development/api-gradings.ts:509"
   },
   {
    "service": "development",
@@ -89516,7 +89516,7 @@
      "sessions"
     ]
    },
-   "source": "services/coaching/development/api-gradings.ts:267"
+   "source": "services/coaching/development/api.ts:209"
   },
   {
    "service": "development",
@@ -89782,7 +89782,7 @@
     ],
     "name": "GradingSessionDetailWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:449"
+   "source": "services/coaching/development/api-gradings.ts:427"
   },
   {
    "service": "development",
@@ -89930,7 +89930,7 @@
     ],
     "name": "NormTableViewWire"
    },
-   "source": "services/coaching/development/api-tests.ts:511"
+   "source": "services/coaching/development/api-tests.ts:493"
   },
   {
    "service": "development",
@@ -90136,7 +90136,7 @@
     ],
     "name": "NormTableViewWire"
    },
-   "source": "services/coaching/development/api-tests.ts:540"
+   "source": "services/coaching/development/api-tests.ts:522"
   },
   {
    "service": "development",
@@ -90241,7 +90241,7 @@
     ],
     "name": "CoachNoteWire"
    },
-   "source": "services/coaching/development/api-notes.ts:275"
+   "source": "services/coaching/development/api-notes.ts:262"
   },
   {
    "service": "development",
@@ -90365,7 +90365,7 @@
     ],
     "name": "CoachNoteListWire"
    },
-   "source": "services/coaching/development/api-notes.ts:174"
+   "source": "services/coaching/development/api.ts:269"
   },
   {
    "service": "development",
@@ -90480,7 +90480,7 @@
     ],
     "name": "DevelopmentOverviewWire"
    },
-   "source": "services/coaching/development/api-cards.ts:318"
+   "source": "services/coaching/development/api.ts:120"
   },
   {
    "service": "development",
@@ -90817,7 +90817,7 @@
     ],
     "name": "PathwayBoardWire"
    },
-   "source": "services/coaching/development/api-pathways.ts:213"
+   "source": "services/coaching/development/api.ts:279"
   },
   {
    "service": "development",
@@ -91199,7 +91199,7 @@
     ],
     "name": "PathwayBoardWire"
    },
-   "source": "services/coaching/development/api-pathways.ts:393"
+   "source": "services/coaching/development/api-pathways.ts:398"
   },
   {
    "service": "development",
@@ -91563,7 +91563,7 @@
     ],
     "name": "PathwayBoardWire"
    },
-   "source": "services/coaching/development/api-pathways.ts:317"
+   "source": "services/coaching/development/api-pathways.ts:322"
   },
   {
    "service": "development",
@@ -91689,7 +91689,7 @@
      "pathways"
     ]
    },
-   "source": "services/coaching/development/api-pathways.ts:197"
+   "source": "services/coaching/development/api-pathways.ts:198"
   },
   {
    "service": "development",
@@ -91946,7 +91946,7 @@
     ],
     "name": "PathwayViewWire"
    },
-   "source": "services/coaching/development/api-pathways.ts:232"
+   "source": "services/coaching/development/api-pathways.ts:237"
   },
   {
    "service": "development",
@@ -92192,7 +92192,7 @@
      "notes"
     ]
    },
-   "source": "services/coaching/development/api-scouting.ts:273"
+   "source": "services/coaching/development/api.ts:300"
   },
   {
    "service": "development",
@@ -92376,7 +92376,7 @@
     ],
     "name": "ScoutingNoteViewWire"
    },
-   "source": "services/coaching/development/api-scouting.ts:305"
+   "source": "services/coaching/development/api-scouting.ts:298"
   },
   {
    "service": "development",
@@ -92531,7 +92531,7 @@
     ],
     "name": "ProspectViewWire"
    },
-   "source": "services/coaching/development/api-scouting.ts:628"
+   "source": "services/coaching/development/api-scouting.ts:621"
   },
   {
    "service": "development",
@@ -92751,7 +92751,7 @@
     ],
     "name": "ProspectViewWire"
    },
-   "source": "services/coaching/development/api-scouting.ts:389"
+   "source": "services/coaching/development/api-scouting.ts:382"
   },
   {
    "service": "development",
@@ -92930,7 +92930,7 @@
     ],
     "name": "WatchListViewWire"
    },
-   "source": "services/coaching/development/api-scouting.ts:554"
+   "source": "services/coaching/development/api-scouting.ts:547"
   },
   {
    "service": "development",
@@ -93092,7 +93092,7 @@
     ],
     "name": "WatchListViewWire"
    },
-   "source": "services/coaching/development/api-scouting.ts:477"
+   "source": "services/coaching/development/api-scouting.ts:470"
   },
   {
    "service": "development",
@@ -93429,7 +93429,7 @@
     ],
     "name": "ScoutingOverviewWire"
    },
-   "source": "services/coaching/development/api-scouting.ts:245"
+   "source": "services/coaching/development/api.ts:290"
   },
   {
    "service": "development",
@@ -93462,7 +93462,7 @@
     ],
     "name": "GoalSettingsViewWire"
    },
-   "source": "services/coaching/development/api-goals.ts:947"
+   "source": "services/coaching/development/api.ts:197"
   },
   {
    "service": "development",
@@ -93514,7 +93514,7 @@
     ],
     "name": "GoalSettingsViewWire"
    },
-   "source": "services/coaching/development/api-goals.ts:971"
+   "source": "services/coaching/development/api-goals.ts:957"
   },
   {
    "service": "development",
@@ -93937,7 +93937,7 @@
     ],
     "name": "PbSuggestionViewWire"
    },
-   "source": "services/coaching/development/api-tests.ts:667"
+   "source": "services/coaching/development/api-tests.ts:649"
   },
   {
    "service": "development",
@@ -94105,7 +94105,7 @@
      "suggestions"
     ]
    },
-   "source": "services/coaching/development/api-tests.ts:616"
+   "source": "services/coaching/development/api-tests.ts:598"
   },
   {
    "service": "development",
@@ -94234,7 +94234,7 @@
     ],
     "name": "TestBatteryViewWire"
    },
-   "source": "services/coaching/development/api-tests.ts:197"
+   "source": "services/coaching/development/api.ts:314"
   },
   {
    "service": "development",
@@ -94360,7 +94360,7 @@
     ],
     "name": "GradingReadinessListWire"
    },
-   "source": "services/coaching/development/api-gradings.ts:325"
+   "source": "services/coaching/development/api.ts:233"
   },
   {
    "service": "development",
@@ -94546,7 +94546,7 @@
     ],
     "name": "TeamTestBoardWire"
    },
-   "source": "services/coaching/development/api-tests.ts:371"
+   "source": "services/coaching/development/api.ts:346"
   },
   {
    "service": "development",
@@ -94921,7 +94921,7 @@
     ],
     "name": "RecordTestResultsOutcomeWire"
    },
-   "source": "services/coaching/development/api-tests.ts:271"
+   "source": "services/coaching/development/api-tests.ts:262"
   },
   {
    "service": "development",
@@ -95179,7 +95179,7 @@
     ],
     "name": "TestSessionDetailWire"
    },
-   "source": "services/coaching/development/api-tests.ts:241"
+   "source": "services/coaching/development/api.ts:335"
   },
   {
    "service": "development",
@@ -95289,7 +95289,7 @@
      "sessions"
     ]
    },
-   "source": "services/coaching/development/api-tests.ts:215"
+   "source": "services/coaching/development/api.ts:325"
   },
   {
    "service": "development",
@@ -95456,7 +95456,7 @@
      "suggestions"
     ]
    },
-   "source": "services/coaching/development/api-tests.ts:794"
+   "source": "services/coaching/development/api-tests.ts:776"
   },
   {
    "service": "development",
@@ -95740,7 +95740,7 @@
      "suggestionId"
     ]
    },
-   "source": "services/coaching/development/api-cards.ts:460"
+   "source": "services/coaching/development/api-cards.ts:434"
   },
   {
    "service": "development",
@@ -95963,7 +95963,7 @@
      "alreadySeeded"
     ]
    },
-   "source": "services/coaching/development/api-goals.ts:1177"
+   "source": "services/coaching/development/api-goals.ts:1163"
   },
   {
    "service": "development",
@@ -96226,7 +96226,7 @@
      "personalBests"
     ]
    },
-   "source": "services/coaching/development/api-cards.ts:521"
+   "source": "services/coaching/development/api-cards.ts:495"
   },
   {
    "service": "development",
@@ -96266,7 +96266,7 @@
      "dueSoon"
     ]
    },
-   "source": "services/coaching/development/api-goals.ts:1138"
+   "source": "services/coaching/development/api-goals.ts:1124"
   },
   {
    "service": "development",
@@ -96316,7 +96316,7 @@
      "dueSoon"
     ]
    },
-   "source": "services/coaching/development/api-goals.ts:1105"
+   "source": "services/coaching/development/api-goals.ts:1091"
   },
   {
    "service": "development",
@@ -96502,7 +96502,7 @@
      "queued"
     ]
    },
-   "source": "services/coaching/development/api-cards.ts:558"
+   "source": "services/coaching/development/api-cards.ts:532"
   },
   {
    "service": "development",
@@ -96530,7 +96530,7 @@
      "published"
     ]
    },
-   "source": "services/coaching/development/api-goals.ts:1130"
+   "source": "services/coaching/development/api-goals.ts:1116"
   },
   {
    "service": "development",

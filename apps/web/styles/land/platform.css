@@ -930,12 +930,14 @@
   .pf-nodes > li {
     position: absolute;
     inset-block-start: var(--y);
+    /* rtl-physical: a point on the picture, centred by translate; mirrored below */
     left: var(--x);
     z-index: 3;
     translate: -50% -50%;
   }
   /* rtl-physical: the nodes mirror around the middle (the lines are symmetric) */
   [dir="rtl"] .pf-nodes > li {
+    /* rtl-physical: the mirrored point */
     left: calc(100% - var(--x));
   }
   .pf-node {
@@ -1431,12 +1433,15 @@
   .pf-bt .pf-more {
     margin-block-start: auto;
   }
+  /* The board spans the tile (ld-feat starts its children) at the height of its cards, no empty column foot. */
   .pf-bt-board {
-    flex: 1;
+    flex: 0 0 auto;
+    align-self: stretch;
     min-width: 0;
     margin-inline: -4px;
   }
   .pf-bt-board.kb.is-tray {
+    --kb-h: 172px;
     padding: 0;
     background: transparent;
   }

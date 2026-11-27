@@ -280,6 +280,7 @@ const FOUNDING: PageDoc = {
         privacy: { label: "privacy notice", href: "/legal/privacy" },
         close: "Close",
         noMatches: "No matches for “{query}”",
+        clearSearch: "Clear search",
       },
       success: {
         chip: "Application received",

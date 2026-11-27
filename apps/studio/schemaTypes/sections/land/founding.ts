@@ -219,6 +219,11 @@ export const foundingApply = defineSection(
           description:
             '"No matches for "{query}"": a searched list with no option for what was typed.',
         }),
+        str("clearSearch", {
+          required: true,
+          description:
+            'Accessible name of the icon-only clear button in the search field of a searched list ("Clear search").',
+        }),
       ],
       {
         required: true,

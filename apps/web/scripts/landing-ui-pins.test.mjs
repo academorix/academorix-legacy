@@ -15,6 +15,8 @@
  *   - the landing's library fields carry no overrides (WEB-B20, C-list 22): no landing rule sets a fill,
  *     edge, ring, ink or field token on a field part, a field part wears layout classes only, and the
  *     field's own tokens read in light and in both dark selectors (text and hint 4.5:1, edges 3:1).
+ *   - the founding picker's icon-only search clear button is named from the dictionary, in en, ar and ru
+ *     (WEB-T23, ACA-1322).
  * No network, no browser. Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
@@ -716,5 +718,34 @@ describe("library fields with no overrides, proven in both themes (WEB-B20, C-li
           at("--focus", 3);
         }
       });
+  });
+});
+
+describe("the founding picker's icon-only search clear button has a localised name (WEB-T23, ACA-1322)", () => {
+  const src = read("components", "land", "sections", "founding", "picker.tsx");
+
+  it("every clear button carries the dictionary's name, none falls back to the library's English one", () => {
+    const all = src.match(/<SearchField\.ClearButton\b[^>]*\/>/g) ?? [];
+    assert.ok(all.length >= 2, "the sheet and the popover each have a clear button");
+    for (const b of all) assert.match(b, /aria-label=\{clearSearchLabel\}/, b);
+  });
+
+  it("the application form passes the founding form's clearSearch word", () => {
+    const form = read("components", "land", "sections", "founding", "apply-form.tsx");
+    assert.match(form, /clearSearchLabel=\{form\.clearSearch\}/);
+  });
+
+  it("the word is in the English content and translated in Arabic and Russian", () => {
+    assert.match(
+      read("lib", "marketing", "content", "docs", "land", "founding.ts"),
+      /clearSearch: "Clear search"/,
+    );
+    for (const lang of ["ar", "ru"]) {
+      const dir = resolve(WEB, "lib", "marketing", "content", lang, "land");
+      const found = readdirSync(dir).some((f) =>
+        /"Clear search":\s*"[^"]+"/.test(readFileSync(resolve(dir, f), "utf8")),
+      );
+      assert.ok(found, `${lang}: "Clear search" has a translation`);
+    }
   });
 });

@@ -10780,6 +10780,49 @@ export namespace structure {
  * for now, behind the `workforce` module flag.
  */
 export namespace workforce {
+    export interface ApplyItemWire {
+        templateSlotId: string
+        seat: number
+        startsAt: string
+        endsAt: string
+        role: string
+        /**
+         * new: made (or would be) · exists: that slot seat already has a shift that day · past: already over
+         */
+        state: "new" | "exists" | "past"
+
+        /**
+         * The shift made or already there; null for a dry run's new shift and for a past one.
+         */
+        shiftId: string | null
+    }
+
+    export interface ApplyTemplateRequest {
+        idempotencyKey: string
+        /**
+         * First academy-local date (YYYY-MM-DD).
+         */
+        fromDate: string
+
+        /**
+         * Last academy-local date, included.
+         */
+        toDate: string
+
+        /**
+         * True: work out the shifts and change nothing.
+         */
+        dryRun: boolean
+    }
+
+    export interface ApplyTemplateWire {
+        dryRun: boolean
+        created: number
+        skippedExisting: number
+        skippedPast: number
+        items: ApplyItemWire[]
+    }
+
     export interface AskSwapRequest {
         idempotencyKey: string
         /**
@@ -10988,6 +11031,18 @@ export namespace workforce {
          * The local date it is due (YYYY-MM-DD): required with no shift; on a shift it is the shift's start date.
          */
         dueOn?: string | null
+    }
+
+    export interface CreateTemplateRequest {
+        idempotencyKey: string
+        /**
+         * The facilities venue (`res_…`).
+         */
+        venueId: string
+
+        name: string
+        note?: string | null
+        slots: SlotInput[]
     }
 
     export interface DecideLeaveRequest {
@@ -11273,6 +11328,14 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface ListTemplatesRequest {
+        venueId?: string
+        /**
+         * Also the archived ones (default: no).
+         */
+        includeArchived?: boolean
+    }
+
     export interface ManualClockRequest {
         idempotencyKey: string
         /**
@@ -11313,6 +11376,18 @@ export namespace workforce {
         createdAt: string
         updatedAt: string
         version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
     }
 
     export interface MyShiftsRequest {
@@ -11320,6 +11395,150 @@ export namespace workforce {
         to?: string
         cursor?: string
         limit?: number
+    }
+
+    export interface OpenShiftsRequest {
+        from: string
+        to: string
+        venueId?: string
+    }
+
+    export interface PlanCheckRequest {
+        /**
+         * First academy-local date (YYYY-MM-DD).
+         */
+        from: string
+
+        /**
+         * Last academy-local date, included.
+         */
+        to: string
+
+        venueId?: string
+    }
+
+    export interface PlanCheckWire {
+        from: string
+        to: string
+        findings: PlanFindingWire[]
+        blocks: number
+        warnings: number
+        /**
+         * False when safety could not be asked: the credential findings are missing, the rest are there.
+         */
+        credentialsChecked: boolean
+
+        minRestHours: number
+        maxWeeklyHours: number
+        /**
+         * Which ruled rule blocks and which warns, as the academy's settings say.
+         */
+        rules: PlanRuleModes
+
+        /**
+         * ready: publish at once; needs_override: a manager's reason; blocked: change the plan first.
+         */
+        publish: PublishReadiness
+
+        /**
+         * The warning kinds a manager's reason would override (closed words, sorted).
+         */
+        overridable: string[]
+    }
+
+    export type PlanFindingKind = "rest_too_short" | "overlap" | "weekly_hours_exceeded" | "credential_missing" | "credential_expired" | "leave_clash" | "unavailable" | "no_first_aider" | "no_safeguarding_lead"
+
+    /**
+     * One thing the plan check found: ids, closed words and numbers only (never a name or free text).
+     */
+    export interface PlanFindingWire {
+        kind: PlanFindingKind
+        severity: PlanSeverity
+        staffId: string | null
+        shiftId: string | null
+        value: number | null
+        limit: number | null
+    }
+
+    /**
+     * The severity of each rule the CTO ruling names, as the academy's settings set them.
+     */
+    export interface PlanRuleModes {
+        /**
+         * A person on a shift whose credential safety won't clear (`workforce.rota.credentialRule`).
+         */
+        credential: RuleMode
+
+        /**
+         * A venue-day with nobody as safeguarding lead (`workforce.rota.safeguardingLeadRule`).
+         */
+        safeguardingLead: RuleMode
+
+        /**
+         * A venue-day with nobody as first aider (`workforce.rota.firstAiderRule`).
+         */
+        firstAider: RuleMode
+
+        /**
+         * Less rest between two shifts than `minRestHours` (`workforce.rota.restRule`).
+         */
+        rest: RuleMode
+    }
+
+    export type PlanSeverity = "block" | "warn"
+
+    /**
+     * Whether a period can be published:
+     * - `blocked`: a BLOCK finding is there, or safety could not be asked while the credential rule
+     * blocks (an unchecked credential is never published past a block); no reason overrides it;
+     * - `needs_override`: only warnings (or an unchecked credential under a warning rule); a manager
+     * publishes with a reason and the override is audited;
+     * - `ready`: nothing found.
+     * `overridable` lists the distinct warning kinds a reason would override (closed words, sorted),
+     * with `credential_unchecked` when that is one of them.
+     */
+    export type PublishReadiness = "ready" | "needs_override" | "blocked"
+
+    export interface PublishRequest {
+        idempotencyKey: string
+        fromDate: string
+        toDate: string
+        venueId?: string
+        /**
+         * The manager's override: publish over the WARN findings of the period (needs `reason`). A BLOCK finding is never overridden.
+         */
+        force?: boolean
+
+        /**
+         * Why, 10 to 500 characters; audited with the kinds it overrode.
+         */
+        reason?: string | null
+    }
+
+    export interface PublishWire {
+        /**
+         * Draft shifts newly published.
+         */
+        published: number
+
+        /**
+         * People told: those holding the newly published shifts.
+         */
+        notifiedStaff: number
+
+        /**
+         * True when the manager's override was used (warnings were in the period).
+         */
+        forced: boolean
+
+        /**
+         * The warning kinds the override covered (closed words, sorted); empty without an override.
+         */
+        overridden: string[]
+
+        blocks: number
+        warnings: number
+        credentialsChecked: boolean
     }
 
     export interface ReadTimesheetRequest {
@@ -11373,6 +11592,11 @@ export namespace workforce {
         note?: string | null
     }
 
+    /**
+     * What a ruled rule does at publish: refuse outright, or ask for a manager's audited override.
+     */
+    export type RuleMode = PlanSeverity
+
     export interface SaveAvailabilityRequest {
         idempotencyKey: string
         /**
@@ -11394,6 +11618,34 @@ export namespace workforce {
 
     export type ShiftStatus = "open" | "assigned" | "cancelled"
 
+    export interface ShiftWire {
+        id: string
+        venueId: string
+        role: string
+        startsAt: string
+        endsAt: string
+        status: ShiftStatus
+        offSite: boolean
+        remoteAllowed: boolean
+        note: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
     /**
      * A shift with who is on it (live assignments only).
      */
@@ -11412,6 +11664,29 @@ export namespace workforce {
         createdAt: string
         updatedAt: string
         version: number
+        /**
+         * When the rota was published to the people on it; null while a draft.
+         */
+        publishedAt: string | null
+
+        publishedBy: string | null
+        /**
+         * The template slot this shift was generated from, and which seat of it; else null.
+         */
+        templateSlotId: string | null
+
+        templateSeat: number | null
+    }
+
+    export interface SlotInput {
+        weekday: number
+        startMinute: number
+        endMinute: number
+        role: string
+        requiredStaff?: number | null
+        requiredCredential?: string | null
+        offSite?: boolean | null
+        remoteAllowed?: boolean | null
     }
 
     export type SwapKind = "swap" | "cover"
@@ -11452,6 +11727,42 @@ export namespace workforce {
         idempotencyKey: string
     }
 
+    export type TemplateCredential = safety.CredentialKind
+
+    export interface TemplateSlotWire {
+        id: string
+        templateId: string
+        /**
+         * 0 (Sunday) to 6, in the academy's zone.
+         */
+        weekday: number
+
+        /**
+         * Local minute of the day the slot starts (0..1439) and ends (1..1440).
+         */
+        startMinute: number
+
+        endMinute: number
+        role: string
+        requiredStaff: number
+        requiredCredential: TemplateCredential | null
+        offSite: boolean
+        remoteAllowed: boolean
+    }
+
+    export interface TemplateWire {
+        id: string
+        name: string
+        venueId: string
+        note: string | null
+        archivedAt: string | null
+        createdBy: string
+        createdAt: string
+        updatedAt: string
+        version: number
+        slots: TemplateSlotWire[]
+    }
+
     export interface UpdateTaskRequest {
         idempotencyKey: string
         /**
@@ -11465,14 +11776,26 @@ export namespace workforce {
         staffId?: string | null
     }
 
+    export interface UpdateTemplateRequest {
+        idempotencyKey: string
+        name?: string
+        note?: string | null
+        /**
+         * When present, REPLACES every slot of the template.
+         */
+        slots?: SlotInput[]
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.acceptSwap = this.acceptSwap.bind(this)
+            this.applyTemplate = this.applyTemplate.bind(this)
             this.approveLeave = this.approveLeave.bind(this)
             this.approveSwap = this.approveSwap.bind(this)
+            this.archiveTemplate = this.archiveTemplate.bind(this)
             this.askSwap = this.askSwap.bind(this)
             this.assignShift = this.assignShift.bind(this)
             this.cancelLeave = this.cancelLeave.bind(this)
@@ -11485,16 +11808,21 @@ export namespace workforce {
             this.confirmAssignment = this.confirmAssignment.bind(this)
             this.createShift = this.createShift.bind(this)
             this.createTask = this.createTask.bind(this)
+            this.createTemplate = this.createTemplate.bind(this)
             this.declineLeave = this.declineLeave.bind(this)
             this.declineSwap = this.declineSwap.bind(this)
             this.getAvailability = this.getAvailability.bind(this)
             this.listClock = this.listClock.bind(this)
             this.listLeave = this.listLeave.bind(this)
             this.listLeaveBalances = this.listLeaveBalances.bind(this)
+            this.listOpenShifts = this.listOpenShifts.bind(this)
             this.listShifts = this.listShifts.bind(this)
             this.listSwaps = this.listSwaps.bind(this)
             this.listTasks = this.listTasks.bind(this)
+            this.listTemplates = this.listTemplates.bind(this)
             this.myShifts = this.myShifts.bind(this)
+            this.planCheck = this.planCheck.bind(this)
+            this.publishRota = this.publishRota.bind(this)
             this.readTimesheet = this.readTimesheet.bind(this)
             this.rejectSwap = this.rejectSwap.bind(this)
             this.reopenTask = this.reopenTask.bind(this)
@@ -11502,6 +11830,7 @@ export namespace workforce {
             this.saveAvailability = this.saveAvailability.bind(this)
             this.setLeaveBalance = this.setLeaveBalance.bind(this)
             this.updateTask = this.updateTask.bind(this)
+            this.updateTemplate = this.updateTemplate.bind(this)
         }
 
         public async acceptSwap(id: string, params: DecideRequest): Promise<SwapWire> {
@@ -11518,6 +11847,24 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/swaps/${encodeURIComponent(id)}/accept`, JSON.stringify(body), {headers})
             return await resp.json() as SwapWire
+        }
+
+        public async applyTemplate(id: string, params: ApplyTemplateRequest): Promise<ApplyTemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dryRun:   params.dryRun,
+                fromDate: params.fromDate,
+                toDate:   params.toDate,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/templates/${encodeURIComponent(id)}/apply`, JSON.stringify(body), {headers})
+            return await resp.json() as ApplyTemplateWire
         }
 
         public async approveLeave(id: string, params: DecideLeaveRequest): Promise<LeaveWire> {
@@ -11551,6 +11898,19 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/workforce/swaps/${encodeURIComponent(id)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as SwapWire
+        }
+
+        public async archiveTemplate(id: string, params: {
+    idempotencyKey: string
+}): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/templates/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as TemplateWire
         }
 
         public async askSwap(params: AskSwapRequest): Promise<SwapWire> {
@@ -11751,6 +12111,25 @@ export namespace workforce {
             return await resp.json() as contracts.WorkforceTaskWire
         }
 
+        public async createTemplate(params: CreateTemplateRequest): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:    params.name,
+                note:    params.note,
+                slots:   params.slots,
+                venueId: params.venueId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/templates`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateWire
+        }
+
         public async declineLeave(id: string, params: DecideLeaveRequest): Promise<LeaveWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -11860,6 +12239,23 @@ export namespace workforce {
 }
         }
 
+        public async listOpenShifts(params: OpenShiftsRequest): Promise<{
+    items: ShiftWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from:    params.from,
+                to:      params.to,
+                venueId: params.venueId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/open-shifts`, undefined, {query})
+            return await resp.json() as {
+    items: ShiftWire[]
+}
+        }
+
         public async listShifts(params: ListShiftsRequest): Promise<{
     items: ShiftWithAssignmentsWire[]
     nextCursor: string | null
@@ -11928,6 +12324,22 @@ export namespace workforce {
 }
         }
 
+        public async listTemplates(params: ListTemplatesRequest): Promise<{
+    items: TemplateWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+                venueId:         params.venueId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/templates`, undefined, {query})
+            return await resp.json() as {
+    items: TemplateWire[]
+}
+        }
+
         public async myShifts(params: MyShiftsRequest): Promise<{
     items: MyShiftWire[]
     nextCursor: string | null
@@ -11946,6 +12358,39 @@ export namespace workforce {
     items: MyShiftWire[]
     nextCursor: string | null
 }
+        }
+
+        public async planCheck(params: PlanCheckRequest): Promise<PlanCheckWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from:    params.from,
+                to:      params.to,
+                venueId: params.venueId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/plan/check`, undefined, {query})
+            return await resp.json() as PlanCheckWire
+        }
+
+        public async publishRota(params: PublishRequest): Promise<PublishWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                force:    params.force,
+                fromDate: params.fromDate,
+                reason:   params.reason,
+                toDate:   params.toDate,
+                venueId:  params.venueId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/workforce/shifts/publish`, JSON.stringify(body), {headers})
+            return await resp.json() as PublishWire
         }
 
         public async readTimesheet(params: ReadTimesheetRequest): Promise<ReadTimesheetResponse> {
@@ -12058,6 +12503,24 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/workforce/tasks/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.WorkforceTaskWire
+        }
+
+        public async updateTemplate(id: string, params: UpdateTemplateRequest): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name:  params.name,
+                note:  params.note,
+                slots: params.slots,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/workforce/templates/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateWire
         }
     }
 }
@@ -13328,6 +13791,8 @@ export namespace safety {
         issuer: string | null
         referenceLast4: string | null
     }
+
+    export type CredentialKind = "background_check" | "licence" | "first_aid" | "safeguarding_training"
 
     export interface CredentialRowWire {
         staffId: string

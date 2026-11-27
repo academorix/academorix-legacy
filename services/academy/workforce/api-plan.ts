@@ -32,7 +32,16 @@ import {
 import { getOrm } from "./orm";
 import { announcePublished } from "./rota-notify";
 import { cleanNote, countDays } from "./rules";
-import { planFindings, weekStartOf, type PlanFinding, type PlanShift } from "./rules-plan";
+import {
+  byFindingOrder,
+  planFindings,
+  publishReadiness,
+  weekStartOf,
+  type PlanFinding,
+  type PlanRuleModes,
+  type PlanShift,
+  type PublishReadiness,
+} from "./rules-plan";
 import {
   APPLY_MAX_DAYS,
   cleanSlots,
@@ -67,8 +76,12 @@ import {
  *
  * A period is academy-local dates, from and to both included, at most 92 days. Findings are ids, closed
  * words and numbers (rules-plan.ts); the credential read is safety's `staffClearance`, never copied.
- * Publish is refused while any BLOCK finding is in the period (or credentials could not be read)
- * unless `force: true` with a reason of 10 to 500 characters; the forced publish is audited with it.
+ * Publish (CTO ruling 26 Nov): a BLOCK finding refuses it and no reason overrides it (by default a
+ * credential safety won't clear and a venue-day with no safeguarding lead; credentials that could
+ * not be read refuse it too while that rule blocks). WARN findings (by default no first aider and
+ * too little rest, 10 h; always an overlap, the weekly hours, leave and availability) need a
+ * manager's override: `force: true` with a reason of 10 to 500 characters, recorded in the audit
+ * with the kinds it overrode. Which rule blocks and which warns are academy settings.
  * The people told are only those holding the shifts newly published (event `workforce-rota-published`).
  *
  * Venue reach (authz.ts): templates and shifts of a venue outside the caller's reach are `not_found`.
@@ -580,6 +593,12 @@ export interface PlanCheckWire {
   credentialsChecked: boolean;
   minRestHours: number;
   maxWeeklyHours: number;
+  /** Which ruled rule blocks and which warns, as the academy's settings say. */
+  rules: PlanRuleModes;
+  /** ready: publish at once; needs_override: a manager's reason; blocked: change the plan first. */
+  publish: PublishReadiness;
+  /** The warning kinds a manager's reason would override (closed words, sorted). */
+  overridable: string[];
 }
 
 const ELIGIBILITY_FINDING: Readonly<Record<string, PlanFinding["kind"]>> = {
@@ -686,7 +705,7 @@ async function computePlan(
         if (kind)
           eligibility.push({
             kind,
-            severity: "block",
+            severity: "warn",
             staffId: p.staffId,
             shiftId: p.id,
             value: null,
@@ -702,6 +721,7 @@ async function computePlan(
       minRestHours: settings.minRestHours,
       maxWeeklyHours: settings.maxWeeklyHours,
       timeZone: tz,
+      modes: settings.rotaRules,
     }).filter((f) => f.shiftId !== null && scoped.has(f.shiftId)),
     ...planned.eligibility,
   ];
@@ -712,18 +732,19 @@ async function computePlan(
       if (cleared.has(p.staffId))
         found.push({
           kind: "credential_missing",
-          severity: "block",
+          severity: settings.rotaRules.credential,
           staffId: p.staffId,
           shiftId: p.id,
           value: null,
           limit: null,
         });
 
-  found.sort(
-    (x, y) =>
-      (x.severity === y.severity ? 0 : x.severity === "block" ? -1 : 1) ||
-      (x.shiftId ?? "").localeCompare(y.shiftId ?? "") ||
-      x.kind.localeCompare(y.kind),
+  found.sort(byFindingOrder);
+  const credentialsChecked = cleared !== null;
+  const { readiness, overridable } = publishReadiness(
+    found,
+    credentialsChecked,
+    settings.rotaRules.credential,
   );
   return {
     from: scope.period.from,
@@ -731,9 +752,12 @@ async function computePlan(
     findings: found,
     blocks: found.filter((f) => f.severity === "block").length,
     warnings: found.filter((f) => f.severity === "warn").length,
-    credentialsChecked: cleared !== null,
+    credentialsChecked,
     minRestHours: settings.minRestHours,
     maxWeeklyHours: settings.maxWeeklyHours,
+    rules: { ...settings.rotaRules },
+    publish: readiness,
+    overridable,
     shiftIds: [...scoped],
   };
 }
@@ -827,9 +851,9 @@ interface PublishRequest {
   fromDate: string;
   toDate: string;
   venueId?: string;
-  /** Publish although BLOCK findings are in the period (needs `reason`). */
+  /** The manager's override: publish over the WARN findings of the period (needs `reason`). A BLOCK finding is never overridden. */
   force?: boolean;
-  /** Why, 10 to 500 characters; audited. */
+  /** Why, 10 to 500 characters; audited with the kinds it overrode. */
   reason?: string | null;
 }
 
@@ -838,7 +862,10 @@ export interface PublishWire {
   published: number;
   /** People told: those holding the newly published shifts. */
   notifiedStaff: number;
+  /** True when the manager's override was used (warnings were in the period). */
   forced: boolean;
+  /** The warning kinds the override covered (closed words, sorted); empty without an override. */
+  overridden: string[];
   blocks: number;
   warnings: number;
   credentialsChecked: boolean;
@@ -874,13 +901,19 @@ export const publishRota = api(
         },
         async () => {
           const plan = await computePlan(a, { period, venueId: req.venueId ?? null, reach });
-          const refused = plan.blocks > 0 || !plan.credentialsChecked;
-          if (refused && !force)
+          // A block is never overridden; warnings need the manager's reason (CTO ruling 26 Nov).
+          if (plan.publish === "blocked")
             throw coded.failedPrecondition(
               "workforce_publish_blocked",
               plan.blocks > 0
-                ? `${plan.blocks} blocking finding${plan.blocks === 1 ? "" : "s"} in that period: fix them or publish with a reason`
-                : "credentials could not be checked: try again or publish with a reason",
+                ? `${plan.blocks} blocking finding${plan.blocks === 1 ? "" : "s"} in that period: change the plan; a reason does not override ${plan.blocks === 1 ? "it" : "them"}`
+                : "credentials could not be checked: try again",
+            );
+          const overridden = plan.publish === "needs_override";
+          if (overridden && !force)
+            throw coded.failedPrecondition(
+              "workforce_publish_needs_override",
+              "warnings in that period: a manager publishes over them with a reason",
             );
           const win = instants(period, timeZone);
           const now = new Date();
@@ -926,10 +959,15 @@ export const publishRota = api(
                 { field: "toDate", after: period.to, class: "internal" },
                 { field: "shifts", after: done.count, class: "internal" },
                 { field: "staff", after: done.staffIds.length, class: "internal" },
-                { field: "blocks", after: plan.blocks, class: "internal" },
-                { field: "forced", after: refused && force, class: "internal" },
+                { field: "warnings", after: plan.warnings, class: "internal" },
+                { field: "overridden", after: overridden, class: "internal" },
+                {
+                  field: "overriddenKinds",
+                  after: overridden ? plan.overridable.join(",") : null,
+                  class: "internal",
+                },
               ],
-              reason: refused && force ? reason : null,
+              reason: overridden ? reason : null,
               idempotencyKey: req.idempotencyKey,
             });
             await announcePublished(
@@ -944,7 +982,8 @@ export const publishRota = api(
           return {
             published: done.count,
             notifiedStaff: done.staffIds.length,
-            forced: refused && force,
+            forced: overridden,
+            overridden: overridden ? plan.overridable : [],
             blocks: plan.blocks,
             warnings: plan.warnings,
             credentialsChecked: plan.credentialsChecked,

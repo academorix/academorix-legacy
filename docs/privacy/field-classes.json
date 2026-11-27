@@ -11,14 +11,14 @@
  "summary": {
   "services": 41,
   "servicesWithClasses": 5,
-  "entities": 361,
-  "fields": 4169,
-  "classed": 433,
+  "entities": 363,
+  "fields": 4195,
+  "classed": 459,
   "missing": 0,
   "unknown": 0,
   "byClass": {
    "public": 6,
-   "internal": 375,
+   "internal": 401,
    "personal": 22,
    "special": 28,
    "secret": 2
@@ -460,10 +460,14 @@
       "id": "internal",
       "note": "internal",
       "offSite": "internal",
+      "publishedAt": "internal",
+      "publishedBy": "internal",
       "remoteAllowed": "internal",
       "role": "internal",
       "startsAt": "internal",
       "status": "internal",
+      "templateSeat": "internal",
+      "templateSlotId": "internal",
       "tenantId": "internal",
       "updatedAt": "internal",
       "venueId": "internal",
@@ -510,6 +514,42 @@
       "tenantId": "internal",
       "title": "internal",
       "updatedAt": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TemplateRow": {
+     "table": "workforce_shift_templates",
+     "fields": {
+      "archivedAt": "internal",
+      "createdAt": "internal",
+      "createdBy": "internal",
+      "id": "internal",
+      "name": "internal",
+      "note": "internal",
+      "tenantId": "internal",
+      "updatedAt": "internal",
+      "venueId": "internal",
+      "version": "internal"
+     },
+     "missing": [],
+     "unknown": []
+    },
+    "TemplateSlotRow": {
+     "table": "workforce_shift_template_slots",
+     "fields": {
+      "createdAt": "internal",
+      "endMinute": "internal",
+      "id": "internal",
+      "offSite": "internal",
+      "remoteAllowed": "internal",
+      "requiredCredential": "internal",
+      "requiredStaff": "internal",
+      "role": "internal",
+      "startMinute": "internal",
+      "templateId": "internal",
+      "tenantId": "internal",
+      "weekday": "internal"
      },
      "missing": [],
      "unknown": []

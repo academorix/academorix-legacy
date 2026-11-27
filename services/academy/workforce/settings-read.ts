@@ -8,6 +8,7 @@ import {
 } from "../../lib/settings-client";
 import { settingsChanged } from "../../platform/settings/events";
 import type { MissingLocation } from "./rules-clock";
+import { RULED_MODES, type PlanRuleModes, type RuleMode } from "./rules-plan";
 
 /*
  * `workforce.*` Effective Values for the caller's academy (spec 049 Req 11): read with the
@@ -41,6 +42,10 @@ export const SETTING_KEYS = {
   branchManagersSeeAll: "workforce.rota.branchManagersSeeAll",
   minRestHours: "workforce.rota.minRestHours",
   maxWeeklyHours: "workforce.rota.maxWeeklyHours",
+  credentialRule: "workforce.rota.credentialRule",
+  safeguardingLeadRule: "workforce.rota.safeguardingLeadRule",
+  firstAiderRule: "workforce.rota.firstAiderRule",
+  restRule: "workforce.rota.restRule",
 } as const;
 
 /** What a phone clock-in with no location reading at all does: flag it, or refuse it. */
@@ -61,10 +66,20 @@ export interface WorkforceSettings {
   missingLocation: MissingLocation;
   /** Managers and viewers reach the whole academy's rota (default true); false: their own venues. */
   branchManagersSeeAll: boolean;
-  /** Hours of rest between one person's shifts the plan check wants (0..24, default 11). */
+  /** Hours of rest between one person's shifts the plan check wants (0..24, default 10). */
   minRestHours: number;
   /** Hours one person may be planned in a local week (1..84, default 48). */
   maxWeeklyHours: number;
+  /** A person on a shift whose credential safety won't clear: block (default) or warn. */
+  credentialRule: RuleMode;
+  /** A venue-day with no safeguarding lead: block (default) or warn. */
+  safeguardingLeadRule: RuleMode;
+  /** A venue-day with no first aider: warn (default) or block. */
+  firstAiderRule: RuleMode;
+  /** Less rest than `minRestHours`: warn (default) or block. */
+  restRule: RuleMode;
+  /** The four rules above as the plan check takes them. */
+  rotaRules: PlanRuleModes;
 }
 
 export const DEFAULT_SETTINGS: WorkforceSettings = {
@@ -75,8 +90,13 @@ export const DEFAULT_SETTINGS: WorkforceSettings = {
   noticeDays: 0,
   missingLocation: "flag",
   branchManagersSeeAll: true,
-  minRestHours: 11,
+  minRestHours: 10,
   maxWeeklyHours: 48,
+  credentialRule: RULED_MODES.credential,
+  safeguardingLeadRule: RULED_MODES.safeguardingLead,
+  firstAiderRule: RULED_MODES.firstAider,
+  restRule: RULED_MODES.rest,
+  rotaRules: { ...RULED_MODES },
 };
 
 const whole = (v: unknown, min: number, max: number, fallback: number): number =>
@@ -102,8 +122,18 @@ export const minRestHoursOf = (v: unknown): number =>
   whole(v, 0, 24, DEFAULT_SETTINGS.minRestHours);
 export const maxWeeklyHoursOf = (v: unknown): number =>
   whole(v, 1, 84, DEFAULT_SETTINGS.maxWeeklyHours);
+/** "block" or "warn"; anything else is the rule's default (the ruling), never a weaker check. */
+const ruleOf = (v: unknown, fallback: RuleMode): RuleMode =>
+  v === "block" || v === "warn" ? v : fallback;
+export const credentialRuleOf = (v: unknown): RuleMode =>
+  ruleOf(v, DEFAULT_SETTINGS.credentialRule);
+export const safeguardingLeadRuleOf = (v: unknown): RuleMode =>
+  ruleOf(v, DEFAULT_SETTINGS.safeguardingLeadRule);
+export const firstAiderRuleOf = (v: unknown): RuleMode =>
+  ruleOf(v, DEFAULT_SETTINGS.firstAiderRule);
+export const restRuleOf = (v: unknown): RuleMode => ruleOf(v, DEFAULT_SETTINGS.restRule);
 
-/** All nine values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
+/** All thirteen values for an academy (`tenantId` = `a.tenantID`), each inside its bounds. */
 export async function workforceSettings(tenantId: string): Promise<WorkforceSettings> {
   const c = await getClient();
   const [
@@ -116,6 +146,10 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     branchManagersSeeAll,
     minRestHours,
     maxWeeklyHours,
+    credentialRule,
+    safeguardingLeadRule,
+    firstAiderRule,
+    restRule,
   ] = await Promise.all([
     c.value(tenantId, SETTING_KEYS.needApproval),
     c.value(tenantId, SETTING_KEYS.graceMinutes),
@@ -126,7 +160,17 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     c.value(tenantId, SETTING_KEYS.branchManagersSeeAll),
     c.value(tenantId, SETTING_KEYS.minRestHours),
     c.value(tenantId, SETTING_KEYS.maxWeeklyHours),
+    c.value(tenantId, SETTING_KEYS.credentialRule),
+    c.value(tenantId, SETTING_KEYS.safeguardingLeadRule),
+    c.value(tenantId, SETTING_KEYS.firstAiderRule),
+    c.value(tenantId, SETTING_KEYS.restRule),
   ]);
+  const rotaRules: PlanRuleModes = {
+    credential: credentialRuleOf(credentialRule),
+    safeguardingLead: safeguardingLeadRuleOf(safeguardingLeadRule),
+    firstAider: firstAiderRuleOf(firstAiderRule),
+    rest: restRuleOf(restRule),
+  };
   return {
     needApproval: needApprovalOf(needApproval),
     graceMinutes: graceMinutesOf(graceMinutes),
@@ -137,5 +181,10 @@ export async function workforceSettings(tenantId: string): Promise<WorkforceSett
     branchManagersSeeAll: branchManagersSeeAllOf(branchManagersSeeAll),
     minRestHours: minRestHoursOf(minRestHours),
     maxWeeklyHours: maxWeeklyHoursOf(maxWeeklyHours),
+    credentialRule: rotaRules.credential,
+    safeguardingLeadRule: rotaRules.safeguardingLead,
+    firstAiderRule: rotaRules.firstAider,
+    restRule: rotaRules.rest,
+    rotaRules,
   };
 }

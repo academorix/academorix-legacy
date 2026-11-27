@@ -32,13 +32,20 @@ endpoints). Server only, behind the `workforce` module flag.
   `workforce_swap.asked | accepted | declined | cancelled | approved | rejected`,
   `workforce_availability.saved`, `workforce_leave.requested | approved | declined | cancelled`,
   `workforce_leave_balance.set`, `workforce_clock.recorded`,
-  `workforce_task.created | updated | completed | reopened | cancelled`, `workforce_member.erased`.
+  `workforce_task.created | updated | completed | reopened | cancelled`,
+  `workforce_template.created | updated | archived | applied`, `workforce_rota.published` (with
+  `overridden`, `overriddenKinds` and the manager's reason when warnings were overridden),
+  `workforce_member.erased`.
   Ids, kinds, states, flags and counts only; never a coordinate, a note's text, a leave reason or a
   task's title.
 - Duty tasks (`api-tasks.ts`, pure rules in `rules-tasks.ts`, shape `WorkforceTaskWire`): whose a task
   is lives in `isTaskFor` (named person, else whoever has a live assignment on its shift); state changes
   in `taskTransition`. A task of someone else is `workforce_task_not_found`. A shift task is narrowed by
   venue reach; a task with no shift is staff-level and is not.
+- Publish gate (CTO ruling 26 Nov, ACA-1340): severities live in `rules-plan.ts` (`RULED_MODES`,
+  `publishReadiness`) and the academy's `workforce.rota.*Rule` settings. A `block` is never
+  overridden by `force`; only warnings are. Do not add a client-side recomputation of the gate: the
+  console reads `planCheck.publish`.
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
   (registered up front; a new one is added there with its first use).
 - Secrets: none.

@@ -3,11 +3,12 @@
 The duty rota and what hangs off it: shifts and who is on them, shift swaps and cover offers,
 staff availability and leave with entitlement balances, and clock-in / clock-out with a place
 check. Server only for now (no console or mobile screens), behind the `workforce` module flag
-(on from day 1, owner rule of 20 Nov 2026: every feature ships enabled; an operator or an academy
-can switch it off, and every endpoint then answers `failed_precondition` `workforce_module_off`). Design: `WORKFORCE-END-TO-END.md` sections 2 to 5 and 10,
-`PRESENCE-AND-PROOF.md` section 3. In scope: the base rota (W1 / W2 minimum), W3 swaps and cover,
-W4 availability and leave, W6 clocking from the phone and by a manager. Not in scope: planning
-rules, station / badge and bound-phone proof (W5: `proof` on a clock event stays empty), payroll.
+(off for the pilot: every endpoint answers `failed_precondition` `workforce_module_off` until an
+operator turns it on for an academy). Design: `WORKFORCE-END-TO-END.md` sections 2 to 5 and 10,
+`PRESENCE-AND-PROOF.md` section 3. In scope: the base rota (W1), W2 planning (templates, the plan
+check, open shifts, publish), W3 swaps and cover, W4 availability and leave, W6 clocking from the
+phone and by a manager. Not in scope: station / badge and bound-phone proof (W5: `proof` on a clock
+event stays empty), payroll.
 
 Service, database and client name: `workforce`. Tenant and caller always come from AuthData.
 
@@ -62,6 +63,14 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `updateTask` (api-tasks)         | PATCH  | `/workforce/tasks/:id`                  | manage             | an open task's title or person |
 | `completeTask` / `reopenTask` (api-tasks) | POST | `/workforce/tasks/:id/done`, `/reopen` | self (its person) or manage | tick / untick; someone else's task is `not_found` |
 | `cancelTask` (api-tasks)         | POST   | `/workforce/tasks/:id/cancel`           | manage             | withdraw an open task; cancelling a shift cancels its open tasks |
+| templates (api-plan)             | POST   | `/workforce/templates`                  | manage             | W2: a named weekly pattern for one venue with its slots (weekday, local minutes, role, head count) |
+|                                  | GET    | `/workforce/templates`                  | view               | `venueId`, `includeArchived` |
+|                                  | PUT    | `/workforce/templates/:id`              | manage             | name / note and / or replace the slots |
+|                                  | POST   | `/workforce/templates/:id/archive`      | manage             | shifts already made stay |
+|                                  | POST   | `/workforce/templates/:id/apply`        | manage             | DRAFT shifts for a period (at most 92 days); `dryRun` previews; a re-apply adds nothing |
+| `planCheck` (api-plan)           | GET    | `/workforce/plan/check`                 | view               | the period's findings, each `block` or `warn`, the rule modes, `publish: ready \| needs_override \| blocked` and the kinds an override would cover |
+| `listOpenShifts` (api-plan)      | GET    | `/workforce/open-shifts`                | view / self        | shifts nobody holds; self sees the published ones it could take |
+| `publishRota` (api-plan)         | POST   | `/workforce/shifts/publish`             | manage             | publishes the period's drafts and tells the people on them; a block refuses it, warnings need `force` + a reason (audited) |
 
 ## Files
 
@@ -74,10 +83,12 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `rules-reach.ts`, `rules-clock.ts` | pure venue reach (`workforce.rota.branchManagersSeeAll`) and the clock rules |
 | `rules-timesheet.ts`, `api-timesheet.ts` | timesheets paired from the clock and the on-duty read; the contract's provider side |
 | `rules-tasks.ts`, `api-tasks.ts`, `migrations/2_workforce_tasks.up.sql` | duty tasks (`workforce_tasks`): title, due date, open / done / cancelled, whose a task is |
+| `rules-plan.ts`, `rules-templates.ts`, `api-plan.ts`, `migrations/3_workforce_plan.up.sql` | W2 planning: templates and their slots (`workforce_shift_templates`, `workforce_shift_template_slots`), the publish marks on shifts, the planning rules and the publish gate |
+| `events.ts`, `rota-notify.ts`        | `workforce-rota-published` (ids and counts only) for a publish and for a change to a published shift |
 | `eligibility.ts`                     | `assertCanWork`: leave, availability and overlap for assigning or approving a swap |
 | `venues.ts`                          | the academy's venues, pins and time zone, read from scheduling's internal `occupancy` |
 | `wire.ts`                            | wire types and entity mappers for every area |
-| `settings-definitions.ts`, `settings-read.ts` | the seven `workforce.*` settings and their bounded reader |
+| `settings-definitions.ts`, `settings-read.ts` | the thirteen `workforce.*` settings and their bounded reader |
 | `erasure.ts`, `member-erasure.ts`    | tenant erasure; account erasure (see AGENTS.md) |
 | `field-classes.ts`                   | the data class of every field |
 
@@ -100,6 +111,18 @@ own `plot.pin` is not read.
 | `workforce.leave.noticeDays`          | 0       | 0 to 60   | whole days of notice a leave request needs |
 | `workforce.clock.missingLocation`     | `flag`  | `flag`, `refuse` | a phone clock-in with no location reading: record it with `weak_location`, or refuse it (`workforce_location_required`); an academy may only pick the stricter `refuse` |
 | `workforce.rota.branchManagersSeeAll` | true    |           | true: managers and viewers reach the whole academy's rota; false: only the venues inside their scope (lockable by Ops) |
+| `workforce.rota.minRestHours`         | 10      | 0 to 24   | the least rest between one person's two shifts; an academy may only raise it |
+| `workforce.rota.maxWeeklyHours`       | 48      | 1 to 84   | the most hours one person is planned in a local week (a warning); an academy may only lower it |
+| `workforce.rota.credentialRule`       | `block` | `block`, `warn` | a person on a shift whose credential safety won't clear |
+| `workforce.rota.safeguardingLeadRule` | `block` | `block`, `warn` | a venue-day with shifts and nobody as `safeguarding_lead` |
+| `workforce.rota.firstAiderRule`       | `warn`  | `block`, `warn` | a venue-day with shifts and nobody as `first_aider` |
+| `workforce.rota.restRule`             | `warn`  | `block`, `warn` | less rest than `minRestHours` |
+
+The four `*Rule` settings are the CTO ruling of 26 Nov (ACA-1340): `block` refuses the publish and no
+reason overrides it; `warn` lets a manager publish with a reason of 10 to 500 characters, recorded on
+the `workforce_rota.published` audit event with the kinds it overrode. An academy may only pick the
+stricter `block`. The other findings (an overlap, the weekly hours, leave, availability) always warn.
+Credentials safety could not be asked about refuse the publish while the credential rule blocks.
 
 Scopes: platform and academy; written with `workforce.manage`. Read with `workforceSettings(tenantId)`.
 

@@ -29532,7 +29532,17 @@
   "console.website.shareImage.added": "Sharing image added. Link previews show it once you publish.",
   "console.sportsSettings.rules.surface.football-11": "Full pitch · 11-a-side",
   "setting.workforce.rota.minRestHours": "Rest between shifts",
-  "setting.workforce.rota.minRestHours.description": "The least rest a person gets between two shifts. A shorter gap stops the rota being published until a manager gives a reason. An academy can raise the platform value, never lower it.",
+  "setting.workforce.rota.minRestHours.description": "The least rest a person gets between two shifts. A shorter gap is handled as the short-rest rule says: a warning a manager publishes over with a reason, or a block. An academy can raise the platform value, never lower it.",
   "setting.workforce.rota.maxWeeklyHours": "Most hours in a week",
-  "setting.workforce.rota.maxWeeklyHours.description": "The most hours one person may be planned in a week (Monday to Sunday). More stops the rota being published until a manager gives a reason. An academy can lower the platform value, never raise it."
+  "setting.workforce.rota.maxWeeklyHours.description": "The most hours one person may be planned in a week (Monday to Sunday). More stops the rota being published until a manager gives a reason. An academy can lower the platform value, never raise it.",
+  "setting.workforce.rota.credentialRule": "Valid credentials when publishing",
+  "setting.workforce.rota.credentialRule.description": "What happens when someone on a shift has a credential the academy's checks won't clear (a lapsed background check, licence or first-aid certificate). Block stops the rota being published until the plan changes; warn lets a manager publish with a reason, which is recorded in the audit log. An academy can pick block over the platform choice, never the reverse.",
+  "setting.workforce.rota.safeguardingLeadRule": "Safeguarding lead when publishing",
+  "setting.workforce.rota.safeguardingLeadRule.description": "What happens when a venue has shifts on a day and nobody on them is in the safeguarding lead role. Block stops the rota being published until someone is; warn lets a manager publish with a reason, which is recorded in the audit log. An academy can pick block over the platform choice, never the reverse.",
+  "setting.workforce.rota.firstAiderRule": "First aider when publishing",
+  "setting.workforce.rota.firstAiderRule.description": "What happens when a venue has shifts on a day and nobody on them is in the first aider role. Warn lets a manager publish with a reason, which is recorded in the audit log; block stops the rota being published until someone is. An academy can pick block over the platform choice, never the reverse.",
+  "setting.workforce.rota.restRule": "Short rest when publishing",
+  "setting.workforce.rota.restRule.description": "What happens when someone gets less rest between two shifts than the rest setting asks. Warn lets a manager publish with a reason, which is recorded in the audit log; block stops the rota being published until the plan changes. An academy can pick block over the platform choice, never the reverse.",
+  "setting.option.workforceRotaRule.block": "Block publishing",
+  "setting.option.workforceRotaRule.warn": "Warn; a manager can publish with a reason"
 }

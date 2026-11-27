@@ -1,9 +1,14 @@
+// Academorix file contract:
+// Purpose: Handles enrollment-changed and scope-changed messages to keep the athlete-to-team placements read model current, ignoring out-of-order redeliveries.
+// Boundary: what placements-read-model.listener declares and nothing the rest of the wearables module owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
-import type { EnrollmentChangedV1 } from "../../academy/people/events";
-import type { ScopeChangedV1 } from "../../platform/tenancy/events";
-import { PlacementRow } from "./entities";
-import { getOrm } from "./orm";
-import { rebaseParams, rebaseSql } from "../../lib/ltree";
+import type { EnrollmentChangedV1 } from "../../../../../../academy/people/events";
+import type { ScopeChangedV1 } from "../../../../../../platform/tenancy/events";
+import { PlacementRow } from "../../../../entities";
+import { getOrm } from "../../../../orm";
+import { rebaseParams, rebaseSql } from "../../../../../../lib/ltree";
 
 /*
  * The placements read model: which teams (scope nodes) an athlete is on, and in which sport.

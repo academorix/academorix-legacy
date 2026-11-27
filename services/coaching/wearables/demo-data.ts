@@ -10,7 +10,7 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
-import { athleteAccess } from "./access";
+import { athleteAccess } from "./src/modules/wearables/access/athlete-access.policy";
 import { ConnectionRow, ConsentRow, SessionRow } from "./entities";
 import { getOrm } from "./orm";
 import { importSession } from "./sessions";

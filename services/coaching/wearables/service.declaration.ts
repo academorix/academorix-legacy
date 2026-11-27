@@ -54,12 +54,28 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       {
         name: "wearable-connection-changed",
         export: "wearableConnectionChanged",
-        file: "./events",
+        file: "./src/modules/wearables/events/wearable-events.event",
       },
-      { name: "wearable-session-imported", export: "wearableSessionImported", file: "./events" },
-      { name: "wearable-cost-incurred", export: "wearableCostIncurred", file: "./events" },
-      { name: "footbar-webhook-received", export: "footbarWebhookReceived", file: "./events" },
-      { name: "epts-job-requested", export: "eptsJobRequested", file: "./events" },
+      {
+        name: "wearable-session-imported",
+        export: "wearableSessionImported",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
+      {
+        name: "wearable-cost-incurred",
+        export: "wearableCostIncurred",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
+      {
+        name: "footbar-webhook-received",
+        export: "footbarWebhookReceived",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
+      {
+        name: "epts-job-requested",
+        export: "eptsJobRequested",
+        file: "./src/modules/wearables/events/wearable-events.event",
+      },
     ],
   },
   generated: {
@@ -68,26 +84,41 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
         name: "wearables-placements",
         export: "_enrollments",
         topic: { file: "../../academy/people/events", export: "enrollmentChanged" },
-        handler: { file: "./readmodel", export: "applyEnrollment" },
+        handler: {
+          file: "./src/modules/wearables/listeners/placements-read-model.listener",
+          export: "applyEnrollment",
+        },
       },
       {
         name: "wearables-rewrite-scope-paths",
         export: "_scopeMoves",
         topic: { file: "../../platform/tenancy/events", export: "scopeChanged" },
-        handler: { file: "./readmodel", export: "rewriteScopePaths" }, // the inline arrow, named
+        handler: {
+          file: "./src/modules/wearables/listeners/placements-read-model.listener",
+          export: "rewriteScopePaths",
+        }, // the inline arrow, named
       },
       {
         name: "wearables-epts-job",
         export: "_eptsJobs",
-        topic: { file: "./events", export: "eptsJobRequested" },
+        topic: {
+          file: "./src/modules/wearables/events/wearable-events.event",
+          export: "eptsJobRequested",
+        },
         handler: { file: "./epts", export: "handleEptsJob" }, // the inline arrow, named
         retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 20 },
       },
       {
         name: "wearables-webhook-worker",
         export: "_webhookWorker",
-        topic: { file: "./events", export: "footbarWebhookReceived" },
-        handler: { file: "./webhook", export: "handleWebhookDelivery" }, // the inline arrow, named
+        topic: {
+          file: "./src/modules/wearables/events/wearable-events.event",
+          export: "footbarWebhookReceived",
+        },
+        handler: {
+          file: "./src/modules/wearables/actions/footbar-webhook.action",
+          export: "handleWebhookDelivery",
+        }, // the inline arrow, named
         retryPolicy: { minBackoff: "30s", maxBackoff: "10m", maxRetries: 5 },
       },
     ],
@@ -235,12 +266,12 @@ nothing. Idempotent: a redelivery deletes zero rows.`,
       { export: "footbarCallback", file: "./connect" },
       { export: "confirmFootbarConnect", file: "./connect" },
       { export: "quoteEpts", file: "./epts" },
-      { export: "footbarWebhook", file: "./webhook" },
+      { export: "footbarWebhook", file: "./src/modules/wearables/actions/footbar-webhook.action" },
       { export: "demoCoverage", file: "./demo-data" },
       { export: "seedDemoFootbarSandbox", file: "./demo-data" },
-      { export: "purgeAll", file: "./demo-purge" },
-      { export: "purgeReviewTenant", file: "./demo-purge" },
-      { export: "purgeSample", file: "./demo-purge" },
+      { export: "purgeAll", file: "./src/modules/wearables/actions/demo-purge.action" },
+      { export: "purgeReviewTenant", file: "./src/modules/wearables/actions/demo-purge.action" },
+      { export: "purgeSample", file: "./src/modules/wearables/actions/demo-purge.action" },
     ],
   },
 });

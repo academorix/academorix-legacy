@@ -7,15 +7,19 @@ import {
   INVALID_GRANT,
   WEBHOOK_DEAUTHORIZED,
   WEBHOOK_SESSION_CREATE,
-} from "../../../packages/academorix/footbar/src/__recorded__/recorded";
-import { authAs, grant, idem } from "../../lib/testing";
-import { setFootbarFetchForTests } from "./config";
-import { handleFootbarCallback } from "./connect";
-import { ConnectionRow, EptsRow, SessionRow } from "./entities";
-import { EptsNotReady, runEptsJob } from "./epts";
-import { advisoryLock, budgetNow, tokenStore } from "./footbar";
-import { getOrm } from "./orm";
-import type { EventSource } from "./sessions";
+} from "../../../../../packages/academorix/footbar/src/__recorded__/recorded";
+import { authAs, grant, idem } from "../../../../lib/testing";
+import { setFootbarFetchForTests } from "../modules/wearables/services/footbar-config.service";
+import { handleFootbarCallback } from "../../connect";
+import { ConnectionRow, EptsRow, SessionRow } from "../../entities";
+import { EptsNotReady, runEptsJob } from "../../epts";
+import {
+  advisoryLock,
+  budgetNow,
+  tokenStore,
+} from "../modules/wearables/services/footbar-client.service";
+import { getOrm } from "../../orm";
+import type { EventSource } from "../../sessions";
 import {
   fakeFootbar,
   scriptedClient,
@@ -23,8 +27,11 @@ import {
   wearablesWorld,
   type FakeFootbar,
   type WearablesWorld,
-} from "./test-world";
-import { acceptFootbarWebhook, processFootbarWebhook } from "./webhook";
+} from "../contracts/testing/test-world";
+import {
+  acceptFootbarWebhook,
+  processFootbarWebhook,
+} from "../modules/wearables/actions/footbar-webhook.action";
 
 /*
  * wearables against the real service with a recorded-fixture Footbar: no network, fake tokens,
@@ -164,8 +171,8 @@ describe("connect (OAuth + PKCE, server-side exchange)", () => {
 
 describe("matching", () => {
   it("matches a Footbar session to the team's scheduled match", async () => {
-    const { importSession } = await import("./sessions");
-    const { SESSION_DETAIL } = await import("./test-world");
+    const { importSession } = await import("../../sessions");
+    const { SESSION_DETAIL } = await import("../contracts/testing/test-world");
     const detail = (await import("@academorix/footbar")).sessionDetailSchema.parse(SESSION_DETAIL);
     const eventId = "evt_" + "0".repeat(26);
     const r = await importSession(

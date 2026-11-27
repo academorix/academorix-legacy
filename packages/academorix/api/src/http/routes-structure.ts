@@ -381,6 +381,24 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.tenancy.removeMyStaffPhoto({ idempotencyKey: i.idempotencyKey })),
   },
+  // ACA-1473 — services/platform/tenancy/staff-photo-reuse.ts
+  photosElsewhere: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff/me/photo/elsewhere",
+    impl: (c) => () => wire(c.enc.tenancy.photosElsewhere()),
+  },
+  reuseMyStaffPhoto: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/staff/me/photo/reuse",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.reuseMyStaffPhoto({
+          idempotencyKey: i.idempotencyKey,
+          fromAcademyId: i.fromAcademyId,
+          consent: i.consent,
+        }),
+      ),
+  },
   staffPhotoQueue: {
     service: "tenancy",
     endpoint: "GET /tenancy/staff/photos",

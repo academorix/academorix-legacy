@@ -1474,6 +1474,22 @@
     "invalidates": ["staffPhoto"],
     "idempotent": true
   },
+  "tenancy.photosElsewhere": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff/me/photo/elsewhere",
+    "resource": "staffPhoto"
+  },
+  "tenancy.reuseMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/me/photo/reuse",
+    "resource": "staffPhoto",
+    "invalidates": ["staffPhoto"],
+    "idempotent": true
+  },
   "tenancy.requestStaffTransfer": {
     "expose": true,
     "auth": true,

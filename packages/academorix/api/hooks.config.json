@@ -913,6 +913,21 @@
         "tenancy.removeMyStaffPhoto": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.photosElsewhere": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useStaffPhotosElsewhere",
+              "call": "photosElsewhere",
+              "key": ["staffPhoto", "elsewhere"],
+              "gate": true
+            }
+          ]
+        },
+        "tenancy.reuseMyStaffPhoto": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
         }
       }
     },

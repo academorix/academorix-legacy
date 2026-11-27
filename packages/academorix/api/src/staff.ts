@@ -234,6 +234,24 @@ export interface StaffTransferInbox {
   approved: readonly StaffTransferInboxItem[];
 }
 
+/** One of the caller's own approved photos in another academy (ACA-1473). */
+export interface StaffPhotoElsewhere {
+  academyId: Id<"tenant">;
+  academyName: string;
+  approvedAt: string;
+  /** 256 px, signed for 5 minutes, for the caller alone; null while it can't be signed. */
+  url: string | null;
+  expiresAt: string | null;
+}
+
+/** `GET /tenancy/staff/me/photo/elsewhere` (ACA-1473). */
+export interface StaffPhotosElsewhere {
+  /** This academy's name, for the consent sentence. */
+  academyName: string;
+  consentVersion: string;
+  photos: readonly StaffPhotoElsewhere[];
+}
+
 export interface StaffApi {
   /** `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch. */
   staffAssignments(input: { staffId: Id<"staff"> }): Promise<StaffAssignmentsView>;
@@ -316,6 +334,20 @@ export interface StaffApi {
    * photo stays waiting; a new photo is reviewed as before. Nothing to remove answers as it is.
    */
   removeMyStaffPhoto(input: Idempotent): Promise<MyStaffPhoto>;
+  /**
+   * `GET /tenancy/staff/me/photo/elsewhere` — the caller's own approved photos in their other
+   * academies, by academy name (ACA-1473). Empty for someone with no staff role here.
+   */
+  photosElsewhere(): Promise<StaffPhotosElsewhere>;
+  /**
+   * `POST /tenancy/staff/me/photo/reuse` — "Use this photo": a fresh copy of the caller's own
+   * approved photo from `fromAcademyId` arrives here as their WAITING photo, after they agreed to
+   * the consent sentence (`consent: true`). Only the person starts it; the other academy is never
+   * told and nothing links the copies.
+   */
+  reuseMyStaffPhoto(
+    input: Idempotent & { fromAcademyId: Id<"tenant">; consent: boolean },
+  ): Promise<MyStaffPhoto>;
   /** `GET /tenancy/staff/photos` — the review queue (`staff.photos.review`); default `needed`. */
   staffPhotoQueue(input?: { status?: StaffPhotoQueueFilter }): Promise<StaffPhotoQueue>;
   /**

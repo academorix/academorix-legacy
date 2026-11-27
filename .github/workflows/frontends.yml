@@ -19,7 +19,9 @@
 #   pull requests             → previews.yml (one version alias per PR)
 #
 # Academy websites (apps/sites, ADR-0021) are their own target: `all` includes them on staging
-# only; production is `target: sites` on purpose until the sites apex and routes exist (row 3.14).
+# only; production is `target: sites` on purpose. They live on `<slug>.academorix.online` (staging)
+# and `<slug>.academorix.site` (production); after a sites deploy the script checks that zone's
+# wildcard route and a slug host (cf-host-routes.mjs --sites, ACA-2095).
 # Dev has none (workers.dev can't carry `<slug>.` hosts).
 #
 # The edge Worker (apps/edge, ACA-2088, docs/runbooks/edge.md) is the job `edge`: one Worker owns the zone
@@ -56,6 +58,7 @@ on:
       - tools/scripts/cf-edge-routes.mjs
       - tools/scripts/edge-host-check.mjs
       - tools/scripts/cf-host-routes.mjs
+      - tools/scripts/lib/sites-routes.mjs
       - .github/workflows/frontends.yml
   workflow_dispatch:
     inputs:

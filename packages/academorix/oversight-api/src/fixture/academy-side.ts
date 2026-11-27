@@ -1416,7 +1416,7 @@ function badgeOf(c: Ctx): BadgeView {
     linksTo: world.authority.hosts.register,
     authority: { shortName: world.authority.shortName, name: world.authority.name },
     site: {
-      host: `${slug}.sites.academorix.com`,
+      host: `${slug}.academorix.site`,
       savedBy: ownerPerson(c),
       savedAt: BADGE_SITE_SAVED,
     },

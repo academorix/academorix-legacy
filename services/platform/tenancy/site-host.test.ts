@@ -70,6 +70,25 @@ describe("parseSiteHost", () => {
     ).toBeNull();
   });
 
+  it("the sites' own domains: slug hosts of both environments, the interim hosts as former apexes (ACA-2095)", () => {
+    const prod = ["academorix.site", ["sites.academorix.com"]] as const;
+    const staging = ["academorix.online", ["sites-staging.academorix.com"]] as const;
+    expect(parseSiteHost("falcons.academorix.site", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("Falcons.Academorix.Site:443", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites.academorix.com", ...prod)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.academorix.online", ...staging)).toEqual({ slug: "falcons" });
+    expect(parseSiteHost("falcons.sites-staging.academorix.com", ...staging)).toEqual({
+      slug: "falcons",
+    });
+    // Two labels under an apex are no academy, and neither are our own labels.
+    expect(parseSiteHost("a.b.academorix.site", ...prod)).toBeNull();
+    for (const label of ["www", "sites", "sites-staging", "api"])
+      expect(parseSiteHost(`${label}.academorix.site`, ...prod)).toBeNull();
+    // The internal hosts on the staging apex (behind Access) are never an academy site.
+    for (const label of ["360", "pitch", "design", "brand", "hub"])
+      expect(parseSiteHost(`${label}.academorix.online`, ...staging)).toBeNull();
+  });
+
   it("with no apex configured, slug hosts are custom-domain candidates only", () => {
     expect(parseSiteHost("falcons.sites.academorix.test", "")).toEqual({
       hostname: "falcons.sites.academorix.test",

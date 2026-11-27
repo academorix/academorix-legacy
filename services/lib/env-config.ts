@@ -519,14 +519,17 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
 }
 
 /**
- * Academy website hosts (ADR-0021 §4). Owner decision 2026-11-11: until the separate registrable
- * domain is bought, slug hosts live under `academorix.com` — `<slug>.sites.academorix.com` in
- * production, `<slug>.sites-staging.academorix.com` in staging. The labels `sites` and
- * `sites-staging` are reserved workspace slugs, and `apps/sites` drops Cookie / Authorization at
- * its edge (production's session cookie is `Domain=academorix.com`).
+ * Academy website hosts (ADR-0021 §4). Slug hosts live on domains of their own (owner decision A,
+ * 22 Nov, ACA-2095; moved at the 25 Nov launch): `<slug>.academorix.site` in production and
+ * `<slug>.academorix.online` in staging, so a public site shares no cookie or wildcard with the
+ * signed-in console. The interim hosts of 2026-11-11 under `academorix.com`
+ * (`<slug>.sites.academorix.com`, `<slug>.sites-staging.academorix.com`) are the `formerApexes`:
+ * they still find the academy and answer a permanent redirect to the new host. Their labels
+ * `sites` and `sites-staging` stay reserved workspace slugs, and `apps/sites` still drops Cookie /
+ * Authorization at its edge (the former hosts sit inside production's `Domain=academorix.com`).
  *
- * Moving to the separate domain later: set `apex` to the new one and add the old one to
- * `formerApexes`; old hosts then redirect permanently and `primaryHost` names the new host.
+ * Moving again: set `apex` to the new one and add the old one to `formerApexes`; old hosts then
+ * redirect permanently and `primaryHost` names the new host.
  */
 const SITES = {
   local: {

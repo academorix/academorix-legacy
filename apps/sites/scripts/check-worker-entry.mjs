@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Build gate (review S3 / R3): the sites Worker must be deployed with the credential-stripping
 // entry in EVERY environment. Production's session cookie is `Domain=academorix.com` and reaches
-// both `*.sites.academorix.com` and `*-sites-staging.academorix.com`; a deploy whose entry is
-// OpenNext's bare worker, or whose edge helpers no longer strip, would hand that cookie to app
-// code. `build:cf` runs this first, so such a deploy fails before anything is uploaded.
+// the former hosts `*.sites.academorix.com` and `*-sites-staging.academorix.com` (still routed to
+// this Worker for their redirect), while `*.academorix.site` and staging's `*.academorix.online`
+// are domains of their own (ACA-2095); a deploy whose entry is OpenNext's bare worker, or whose
+// edge helpers no longer strip, would hand that cookie to app code. `build:cf` runs this first, so
+// such a deploy fails before anything is uploaded.
 //
 // Two checks:
 //   wiring     wrangler.jsonc names the wrapper as `main` everywhere and the wrapper calls the

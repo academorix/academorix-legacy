@@ -6,9 +6,10 @@ import {
 } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import { getLocales } from "expo-localization";
+import { Button } from "heroui-native";
 import { Check, ChevronRight, Globe } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { I18nManager, Modal, Pressable, SectionList, Text, TextInput, View } from "react-native";
+import { I18nManager, Modal, SectionList, Text, TextInput, View } from "react-native";
 
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
@@ -118,16 +119,17 @@ export function LanguageSwitcher({
               value={query}
               onChangeText={setQuery}
             />
-            <Pressable
+            <Button
+              variant="ghost"
+              size="sm"
+              className="min-h-11"
               accessibilityLabel={t("mobile.language.close")}
-              accessibilityRole="button"
-              className="min-h-11 justify-center px-2 active:opacity-70"
               onPress={close}
             >
-              <Text className="font-body-semibold text-base text-foreground">
+              <Button.Label className="font-body-semibold text-base text-foreground">
                 {t("mobile.language.close")}
-              </Text>
-            </Pressable>
+              </Button.Label>
+            </Button>
           </View>
           <SectionList
             keyboardShouldPersistTaps="handled"

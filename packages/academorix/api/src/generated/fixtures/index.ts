@@ -13,6 +13,7 @@ export * from "./family-invites";
 export * from "./forms";
 export * from "./gate-credentials";
 export * from "./goals";
+export * from "./hire";
 export * from "./identity";
 export * from "./invites";
 export * from "./medical";

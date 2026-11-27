@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 471,
   "exposedWritesIdempotent": 801,
   "withRisk": 770,
-  "withResource": 287,
+  "withResource": 299,
   "withApp": 19,
   "live": 237,
   "sensitive": 109,
@@ -27840,8 +27840,10 @@
    "audit": [
     "hire.extra_created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireExtras",
+   "invalidates": [
+    "hireExtras"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -27890,8 +27892,10 @@
    "audit": [
     "hire.quote_created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireQuotes",
+   "invalidates": [
+    "hireQuotes"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -28302,7 +28306,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "hireExtras",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28351,7 +28355,7 @@
    "audit": [
     "hire.quote_status"
    ],
-   "resource": null,
+   "resource": "hireQuotes",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28400,7 +28404,7 @@
    "audit": [
     "hire.quote_status"
    ],
-   "resource": null,
+   "resource": "hireQuotes",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28448,7 +28452,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "hireTerms",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -28856,8 +28860,10 @@
    "audit": [
     "hire.quote_replaced"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireQuotes",
+   "invalidates": [
+    "hireQuotes"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -29044,8 +29050,10 @@
    "audit": [
     "hire.extra_switched"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireExtras",
+   "invalidates": [
+    "hireExtras"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -29093,8 +29101,10 @@
    "audit": [
     "hire.quote_status"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireQuotes",
+   "invalidates": [
+    "hireQuotes"
+   ],
    "app": null,
    "live": false,
    "sensitive": true,
@@ -29142,8 +29152,10 @@
    "audit": [
     "hire.terms_set"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireTerms",
+   "invalidates": [
+    "hireTerms"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -29191,8 +29203,10 @@
    "audit": [
     "hire.terms_off"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireTerms",
+   "invalidates": [
+    "hireTerms"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -29428,8 +29442,10 @@
    "audit": [
     "hire.extra_updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "hireExtras",
+   "invalidates": [
+    "hireExtras"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

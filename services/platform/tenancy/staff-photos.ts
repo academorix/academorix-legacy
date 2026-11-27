@@ -401,6 +401,9 @@ async function staffNow(userIds: readonly string[], as?: AuthData): Promise<Set<
 
 const isStaffNow = async (a: Caller) => (await staffNow([a.userID])).has(a.userID);
 
+/** Whether the caller holds a staff role here now (iam's answer; staff-photo-reuse.ts). */
+export const isStaffNowFor = isStaffNow;
+
 /**
  * Whether the caller is the academy's only `staff.photos.review` holder (self-approval rule):
  * every active holder counts, through a built-in role, a custom role or a direct grant.
@@ -471,6 +474,9 @@ async function notUsedElsewhere(id: string, staffId: string) {
 }
 
 // --- views -----------------------------------------------------------------------------------------
+
+/** The caller's own photo here as it is now (the answer of every own-photo write). */
+export const myStaffPhotoView = (a: Caller): Promise<MyStaffPhotoWire> => myView(a);
 
 async function myView(a: Caller): Promise<MyStaffPhotoWire> {
   const { staffId, row } = await withTenant(await getOrm(), a, async (em) => {
@@ -681,7 +687,15 @@ export const submitMyStaffPhoto = api(
     }),
 );
 
-async function submit(a: Caller, id: string, idempotencyKey: string) {
+/**
+ * Send `id` (the caller's own `staff_official_photo` upload) as their waiting photo here; the
+ * staff record is made on a first photo. Returns the staff record id. Used by the own-photo PUT and
+ * by a reuse from another academy (staff-photo-reuse.ts, ACA-1473).
+ */
+export const submitOwnStaffPhoto = (a: Caller, id: string, idempotencyKey: string) =>
+  submit(a, id, idempotencyKey);
+
+async function submit(a: Caller, id: string, idempotencyKey: string): Promise<string> {
   await checkOwnUpload(a, id);
   const orm = await getOrm();
   const { staffId } = await withTenant(orm, a, async (em) => {
@@ -728,7 +742,7 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
       path: await rootPath(em),
     };
   });
-  if (!out) return;
+  if (!out) return staffId;
   await flushDoomed(a.tenantID, staffId);
   await changed(a.tenantID, out.path, staffId);
   await recordAudit(a, a.tenantID, {
@@ -748,6 +762,7 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
     addedBy: a.userID,
     rootPath: out.path,
   });
+  return staffId;
 }
 
 async function withdraw(a: Caller, idempotencyKey: string) {
@@ -1530,6 +1545,10 @@ export async function onStaffPhotoAccountErased(
   for (const { id } of tenants) {
     const tenantId = toPublicId("tenant", id);
     const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      // ACA-1473: the person's reuse consent records go with them.
+      await em.execute(`DELETE FROM staff_photo_reuse_consents WHERE user_id = ?::uuid`, [
+        userUuid,
+      ]);
       const claimed = await claim(em, "user_id = ?::uuid", [userUuid], true);
       if (claimed.length) await reschedule(em, tenantId);
       return { rows: claimed, path: claimed.length ? await rootPath(em) : "" };

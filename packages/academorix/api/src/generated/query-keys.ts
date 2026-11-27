@@ -2023,6 +2023,13 @@ export const endpointSpecs = {
       invalidates: ["staffAssignments", "admin"],
       idempotent: true,
     },
+    /** `GET /tenancy/staff/me/photo/elsewhere` (tenancy.photosElsewhere) */
+    staffPhotosElsewhere: {
+      resource: "staffPhoto",
+      op: "get",
+      method: "GET",
+      key: ["staffPhoto", "elsewhere"],
+    },
     /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
     removeMyStaffPhoto: {
       resource: "staffPhoto",
@@ -2038,6 +2045,15 @@ export const endpointSpecs = {
       method: "POST",
       params: ["staffId", "effectiveOn", "reason", "role", "toBranchScopeId"],
       invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/staff/me/photo/reuse` (tenancy.reuseMyStaffPhoto) */
+    reuseMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "POST",
+      params: ["consent", "fromAcademyId"],
+      invalidates: ["staffPhoto", "admin"],
       idempotent: true,
     },
     /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
@@ -3147,6 +3163,7 @@ export const endpointKeys = {
     closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+    staffPhotosElsewhere: () => endpointKey(endpointSpecs.tenancy.staffPhotosElsewhere),
     staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
     staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
@@ -3249,6 +3266,7 @@ export const resourceRoots = {
   security: ["security"],
   shares: ["shares"],
   staffAssignments: ["staffAssignments"],
+  staffPhoto: ["staffPhoto"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],

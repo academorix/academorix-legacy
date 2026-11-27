@@ -231,6 +231,16 @@ export const useSubmitMyStaffPhoto = () => {
  */
 export { useRemoveMyStaffPhotoMutation as useRemoveMyStaffPhoto } from "../generated/hooks/tenancy";
 
+/**
+ * ACA-1473 (generated, `generated/hooks/tenancy.ts`): the caller's own approved photos in their
+ * other academies, and "Use this photo" (call it with `{ fromAcademyId, consent: true }`; it
+ * refreshes the photo reads and the admin reads).
+ */
+export {
+  useReuseMyStaffPhotoMutation as useReuseMyStaffPhoto,
+  useStaffPhotosElsewhere,
+} from "../generated/hooks/tenancy";
+
 /** The review queue (`staff.photos.review`), with counts; `status` defaults to `needed`. */
 export const useStaffPhotoQueue = (status: StaffPhotoQueueFilter = "needed", enabled = true) => {
   const api = useApi();

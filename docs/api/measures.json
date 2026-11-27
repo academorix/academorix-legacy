@@ -3,17 +3,17 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 1932,
-  "sourceLines": 403760,
-  "testFiles": 1095,
-  "testLines": 241044,
+  "sourceFiles": 1933,
+  "sourceLines": 404001,
+  "testFiles": 1096,
+  "testLines": 241345,
   "endpoints": 2330
  },
  "casts": {
   "services": {
    "asAny": 6,
    "asNever": 3588,
-   "asUnknownAs": 101
+   "asUnknownAs": 102
   },
   "workspaces": {
    "apps/console": {
@@ -1002,7 +1002,7 @@
    }
   },
   "notifications": {
-   "sourceLines": 19038,
+   "sourceLines": 19087,
    "testLines": 12781,
    "casts": {
     "asAny": 0,
@@ -1466,12 +1466,12 @@
    }
   },
   "tenancy": {
-   "sourceLines": 47602,
-   "testLines": 23673,
+   "sourceLines": 47794,
+   "testLines": 23974,
    "casts": {
     "asAny": 0,
     "asNever": 154,
-    "asUnknownAs": 4
+    "asUnknownAs": 5
    },
    "ceremony": {
     "apiError": 37,

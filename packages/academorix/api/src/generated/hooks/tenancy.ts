@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * tenancy: hooks for 14 registry endpoint(s). Tenant and scope are never parameters
+ * tenancy: hooks for 16 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for identity.switchTenant: react/tenancy.tsx's useSwitchTenant resets every academy read (not an invalidation: nothing from the previous academy may show while the next one loads) and writes the new snapshot.
  * No hook for tenancy.setScopeLevels: react/tenancy.tsx's useSetScopeLevels refreshes the structure only when the change was applied (a dry run changes nothing).
@@ -44,6 +44,10 @@ export const useTenancy = (enabled = true) =>
 export const useDecideStaffTransferMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.decideStaffTransfer, (api, input: In<"decideStaffTransfer">) => api.decideStaffTransfer(input), options);
 
+/** `GET /tenancy/staff/me/photo/elsewhere` (tenancy.photosElsewhere). Idle while `enabled` is false. */
+export const useStaffPhotosElsewhere = (enabled = true) =>
+  useEndpointQuery(E.staffPhotosElsewhere, {}, (api) => api.photosElsewhere(), { enabled });
+
 /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto); the idempotency key is added here. Refreshes: staffPhoto, admin. */
 export const useRemoveMyStaffPhotoMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.removeMyStaffPhoto, (api, input: In<"removeMyStaffPhoto">) => api.removeMyStaffPhoto(input), options);
@@ -51,6 +55,10 @@ export const useRemoveMyStaffPhotoMutation = (options?: EndpointMutationOptions)
 /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer); the idempotency key is added here. Refreshes: staffAssignments, admin. */
 export const useRequestStaffTransferMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.requestStaffTransfer, (api, input: In<"requestStaffTransfer">) => api.requestStaffTransfer(input), options);
+
+/** `POST /tenancy/staff/me/photo/reuse` (tenancy.reuseMyStaffPhoto); the idempotency key is added here. Refreshes: staffPhoto, admin. */
+export const useReuseMyStaffPhotoMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.reuseMyStaffPhoto, (api, input: In<"reuseMyStaffPhoto">) => api.reuseMyStaffPhoto(input), options);
 
 /** `POST /tenancy/scopes` (tenancy.saveScopeNode); the idempotency key is added here. Refreshes: tenancy, admin, tenant, data. */
 export const useSaveScopeNodeMutation = (options?: EndpointMutationOptions) =>

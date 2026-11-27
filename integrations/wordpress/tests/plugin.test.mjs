@@ -663,6 +663,7 @@ test("the approval page is a console host: the script and PHP share one pattern 
     "https://elite.sites.academorix.com",
     "https://elite.sites.academorix.online",
     "https://elite.sites-staging.academorix.com",
+    "https://elite-sites-staging.academorix.com",
     "https://academorix.com.evil.example",
     "http://app.academorix.com",
     "https://app.academorix.com/x",

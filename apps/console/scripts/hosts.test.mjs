@@ -10,6 +10,7 @@ import {
   assetCachePolicy,
   hostRedirect,
   referrerPolicyFor,
+  RESERVED_LABEL_PATTERNS,
   RESERVED_LABELS,
   reservedHost,
   slugMoveRedirect,
@@ -215,6 +216,39 @@ test("reserved hosts the console does not serve are not academies and answer 404
   // Deeper hosts and other apexes are not this check's business.
   assert.equal(reserved("https://staging.console.academorix.com/"), false);
   assert.equal(reserved("https://help.example.com/"), false);
+});
+
+test("a staging academy site <slug>-sites-staging.academorix.com is never an academy console (ACA-2171)", () => {
+  const label = (u) => workspaceLabel(new URL(u));
+  const reserved = (u) => reservedHost(new URL(u));
+  for (const u of [
+    "https://falcons-sites-staging.academorix.com/",
+    "https://al-noor-fc-sites-staging.academorix.com/sign-in",
+    "https://support-staging.academorix.com/",
+    "https://turbo-cache.academorix.com/",
+  ]) {
+    assert.equal(label(u), null, u);
+    assert.equal(reserved(u), true, u);
+  }
+  // A multi-label form is not this check's business (no zone route brings it here as a label).
+  assert.equal(reserved("https://a.falcons-sites-staging.academorix.com/"), false);
+  // A workspace whose slug merely contains the words is still a workspace.
+  assert.equal(label("https://sites-staging-fc.academorix.com/teams"), "sites-staging-fc");
+  assert.equal(reserved("https://sites-staging-fc.academorix.com/"), false);
+});
+
+test("the Worker's reserved label patterns match sign-up's RESERVED_WORKSPACE_SLUG_PATTERNS", () => {
+  const src = readFileSync(
+    new URL("../../../packages/academorix/domain/src/signup.ts", import.meta.url),
+    "utf8",
+  );
+  const line = /RESERVED_WORKSPACE_SLUG_PATTERNS[^=]*=\s*\[([^\]]*)\]/.exec(src)?.[1] ?? "";
+  const signup = [...line.matchAll(/\/((?:\\.|[^/])+)\//g)].map((m) => m[1]);
+  assert.ok(signup.length >= 2, `parsed ${signup.length} patterns`);
+  assert.deepEqual(
+    RESERVED_LABEL_PATTERNS.map((p) => p.source),
+    signup,
+  );
 });
 
 test("the Worker's reserved labels match sign-up's RESERVED_WORKSPACE_SLUGS (ACA-2032)", () => {

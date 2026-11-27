@@ -141,12 +141,22 @@ export function workspaceLabel(url: URL, apex: string = APEX): string | null {
   const host = url.hostname.toLowerCase();
   if (!apex || isFile(url.pathname) || !host.endsWith(`.${apex}`)) return null;
   const label = host.slice(0, -(apex.length + 1));
-  return !OWN_LABELS.has(label) &&
-    !RESERVED_LABELS.has(label) &&
-    /^[a-z][a-z0-9-]{2,62}$/.test(label)
+  return !OWN_LABELS.has(label) && !isReservedLabel(label) && /^[a-z][a-z0-9-]{2,62}$/.test(label)
     ? label
     : null;
 }
+
+/**
+ * Label families no academy can have (= RESERVED_WORKSPACE_SLUG_PATTERNS in
+ * packages/academorix/domain/src/signup.ts; scripts/hosts.test.mjs fails when they drift): every
+ * `<name>-staging` host, among them the staging academy sites `<slug>-sites-staging.academorix.com`
+ * (ACA-2171, served by the staging edge and the sites Worker, never the console), and the CI cache
+ * hosts `turbo-…`.
+ */
+export const RESERVED_LABEL_PATTERNS: readonly RegExp[] = [/-staging$/, /^turbo-/];
+
+const isReservedLabel = (label: string): boolean =>
+  RESERVED_LABELS.has(label) || RESERVED_LABEL_PATTERNS.some((p) => p.test(label));
 
 /**
  * Labels no academy can have, so `<label>.academorix.com` is never a workspace (ACA-2032). The
@@ -185,6 +195,7 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "auth",
   "billing",
   "blog",
+  "bounce",
   "cdn",
   "console",
   "dashboard",
@@ -206,9 +217,11 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "owner",
   "pay",
   "payments",
+  "preview",
   "pricing",
   "root",
   "security",
+  "send",
   "settings",
   "signin",
   "sign-in",
@@ -222,6 +235,7 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "support",
   "system",
   "test",
+  "turbo",
   "www",
 ]);
 
@@ -237,7 +251,7 @@ export function reservedHost(url: URL, apex: string = APEX): boolean {
   const host = url.hostname.toLowerCase();
   if (!apex || !host.endsWith(`.${apex}`)) return false;
   const label = host.slice(0, -(apex.length + 1));
-  return RESERVED_LABELS.has(label) && !SERVED_LABELS.has(label);
+  return !label.includes(".") && isReservedLabel(label) && !SERVED_LABELS.has(label);
 }
 
 /** Where the slug-move lookup lives (tenancy `GET /public/tenancy/slug-moves/:slug`). */

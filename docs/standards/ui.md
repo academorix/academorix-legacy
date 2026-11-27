@@ -222,6 +222,7 @@ holds the detail; the section wins if a line here reads differently.
 | --- | --- | --- |
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | One app-strip slot: the most severe true banner, decided once per page visit, painted at once from the kept answer | [App strip](#the-app-strip-one-slot-most-severe-first) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -1756,6 +1757,34 @@ goes to Activity. All of them are `Notice`.
   under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
+
+#### The app strip: one slot, most severe first
+
+The console has one app-strip slot above the top bar (CTO 27 Nov). Every app-wide banner competes for it and
+only the most severe one that is true is drawn; the rest wait for the next page. The order, most severe first
+(the console's `STRIP_ORDER` in `platform/shell/strip-model.ts` is tested against this list):
+
+<!-- strip-order:start -->
+1. `impersonation`: a support session is acting as the person (cannot be dismissed).
+2. `billing`: the academy is read-only after its trial, or a renewal failed (past due).
+3. `factor`: the academy requires a second factor and the person's grace period is running.
+4. `sandbox`: the academy is a sandbox (a non-production environment).
+5. `supportAccess`: a support grant on the whole academy is active (owners and admins).
+6. `sample`: the academy holds sample data, or is loading it.
+7. `setup`: set-up mode, nothing reaches families yet (people who manage the academy).
+8. `trial`: the trial or founding countdown (people who manage billing).
+9. `openInApp`: "Open in the app", a nudge for people who use the desktop app.
+<!-- strip-order:end -->
+
+- **Decided once per page visit, before it paints.** No strip pops in or swaps after paint. A new page takes
+  the reads' answer in the same render as the page; a read that is still out keeps the strip the last page had.
+- **Painted at once on repeat visits.** The last answer is kept on the device per member and academy (ids and
+  enums only, never text) and the strip paints from it straight away. If the reads disagree within the boot
+  wait, the strip is corrected in place (rare); past the wait nothing changes until the next page.
+- **Only the first visit on a device waits**, at most the boot wait (1.2 s, behind the loading screen). After
+  an academy switch the strip uses that academy's kept answer, or waits the same way when there is none.
+- A strip leaves when what it says stops being true (the person dismissed it, left the support session,
+  removed the sample data); the next one shows on the next page.
 
 ### Tabs or segments
 

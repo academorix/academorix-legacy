@@ -244,6 +244,32 @@ describe("the code emailed for a step-up", () => {
     expect(hasFreshSecondFactor(await resolveAuth({ authorization: `Bearer ${tok}` }))).toBe(false);
   });
 
+  it("a code keeps the lifetime it was sent with, whatever the setting says later (ACA-1104)", async () => {
+    const mail = `${testSlug("si5")}@example.test`;
+    const u = await identity.createUser({
+      email: mail,
+      name: "Ttl Test",
+      password,
+      givenName: "Ttl",
+      familyName: "Test",
+    });
+    const tok = (await getAuth().api.signInEmail({ body: { email: mail, password } })).token;
+    const a = await resolveAuth({ authorization: `Bearer ${tok}` });
+    const sent = await identity.sendStepUpCode({ idempotencyKey: idem() }, { authData: a });
+    // The setting's default is 10 minutes and the entry records the lifetime it was sent with.
+    expect(sent.expiresInMinutes).toBe(10);
+    const live = (await stepUpCodes.get({ user: u.userId }))!;
+    expect(live.ttlMinutes).toBe(10);
+    // A code sent under a 15-minute lifetime still works at 12 minutes ...
+    const real = devStepUpCode(u.userId)!;
+    await stepUpCodes.set(
+      { user: u.userId },
+      { ...live, ttlMinutes: 15, sentAt: Date.now() - 12 * 60_000 },
+    );
+    await identity.stepUp({ idempotencyKey: idem(), code: real }, { authData: a });
+    expect(hasFreshSecondFactor(await resolveAuth({ authorization: `Bearer ${tok}` }))).toBe(true);
+  });
+
   it("the code works only in the session that asked for it (ID3)", async () => {
     const mail = `${testSlug("si3")}@example.test`;
     const u = await identity.createUser({

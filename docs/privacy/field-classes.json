@@ -11,8 +11,8 @@
  "summary": {
   "services": 42,
   "servicesWithClasses": 5,
-  "entities": 365,
-  "fields": 4247,
+  "entities": 366,
+  "fields": 4257,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -380,7 +380,7 @@
   "academy/people": {
    "file": null,
    "entities": 21,
-   "fields": 313
+   "fields": 314
   },
   "academy/planner": {
    "file": null,
@@ -707,8 +707,8 @@
   },
   "comms/marketing": {
    "file": null,
-   "entities": 21,
-   "fields": 217
+   "entities": 22,
+   "fields": 224
   },
   "comms/messaging": {
    "file": "services/comms/messaging/field-classes.ts",
@@ -897,7 +897,7 @@
   "platform/files": {
    "file": null,
    "entities": 1,
-   "fields": 18
+   "fields": 20
   },
   "platform/forms": {
    "file": null,

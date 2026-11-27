@@ -27,6 +27,7 @@ import {
   OVERLAY_WIDTH,
   useOverlayPlacement,
   usePhone,
+  type OverlayPlacementOptions,
   type OverlaySize,
 } from "./sizes";
 import { StackedOverlayProvider } from "./stacked-context";
@@ -114,6 +115,10 @@ export interface OverlaySheetProps {
   previewWidth?: number;
   /** "page": the same content drawn as a page (no scrim, not resizable). */
   presentation?: "overlay" | "page";
+  /** "bottom": a bottom sheet at any width (a work surface's panels, W10). */
+  placement?: OverlayPlacementOptions["placement"];
+  /** The viewport width in px below which the sheet rises from the bottom (default 900). */
+  sheetBelow?: number;
   children: ReactNode;
 }
 
@@ -127,13 +132,15 @@ export function OverlaySheet({
   preview,
   previewWidth = 480,
   presentation = "overlay",
+  placement: askedPlacement,
+  sheetBelow,
   children,
 }: OverlaySheetProps) {
   const id = useId();
   const parent = useOptionalOverlayLayer();
   const nested = parent !== null && parent.presentation === "overlay";
   const depth = (nested ? parent.depth : 0) + 1;
-  const placement = useOverlayPlacement();
+  const placement = useOverlayPlacement({ placement: askedPlacement, sheetBelow });
   const bottom = placement === "bottom";
   const phone = usePhone();
   const page = presentation === "page";

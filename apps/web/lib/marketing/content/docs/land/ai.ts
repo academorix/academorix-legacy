@@ -16,7 +16,8 @@
  * Every figure is built here from the price book in `@academorix/domain` (credits, video hours,
  * trial days), never typed; every price is a price token the content loader fills from the public
  * catalogue (`lib/marketing/prices/tokens.ts`). AI processing in the United States or the European
- * Union is the one exception to UAE storage; nothing sent is used to train models.
+ * Union is the one exception to keeping data in our hosting region; nothing sent is used to train
+ * models.
  */
 import {
   ACADEMY_PLANS,
@@ -845,7 +846,7 @@ export const DOCS: AnyDoc[] = [
           },
         ],
         whereNote:
-          "Processing by Anthropic in the United States is the one stated exception to storage in the UAE. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+          "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
         neverLabel: "What it never reads",
         never: [
           "Message text",

@@ -1,0 +1,132 @@
+/* Booking and registration hand-off pages (/trial, /register; canvas SiteTrialBook, SiteRegister,
+   SiteTrialBookPhone, SiteContact's contact card). The step head, day cards, picked line, step nav
+   and form note are the kit's (part 20); this part adds the helmet's choice groups, makes a day
+   card work as a link (a choice is a plain link to a path, never client state) and lays out the
+   step beside the academy's contact card. Logical properties only. */
+.ax .bk .st-crumbs {
+  margin-block-end: 20px;
+}
+.ax .bk-cols {
+  gap: 48px;
+}
+.ax .bk-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  max-width: 720px;
+}
+.ax .bk-step {
+  gap: 20px;
+}
+/* a group of choices: the canvas's fieldset legend as a heading over a list of cards */
+.ax .bk-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ax .bk-legend {
+  margin: 0 0 4px;
+  font: 600 var(--st-fs-small)/1.3 var(--font-sans);
+  color: var(--foreground);
+}
+.ax .bk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.ax .bk-list.st-grid {
+  display: grid;
+}
+.ax .bk-list > li {
+  display: flex;
+  min-width: 0;
+}
+/* a day card as a link: the card's own colours, no underline; selected = the shared chosen look (20-kit)
+   and the filled radio (never the hover look) */
+.ax a.st-daycard {
+  color: var(--foreground);
+  text-decoration: none;
+}
+.ax .st-daycard > .ic {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--muted);
+}
+.ax .st-daycard .st-pict {
+  width: 36px;
+  height: 36px;
+}
+.ax .st-daycard .st-pict .ic {
+  width: 20px;
+  height: 20px;
+}
+/* a group shown, not chosen (no link to hand off to): the card's shape without its states */
+.ax .bk-static {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--st-radius);
+  border: 1px solid var(--st-line);
+  background: var(--st-card);
+}
+.ax .bk-card-w {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ax .bk-card-w .st-price {
+  margin-block-start: 4px;
+}
+.ax .bk-card-e {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+.ax .bk-change {
+  margin-inline-start: auto;
+}
+/* the dates shown without a hand-off: the trials section's rows */
+.ax .bk-trials {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+}
+.ax .bk-trials > li:last-child {
+  border-block-end: 0;
+}
+/* the academy's contact card beside the step */
+.ax .bk-ways {
+  gap: 14px;
+}
+.ax .bk-ways .st-facts {
+  margin: 0;
+  padding: 0;
+}
+/* phone: the card's chip drops under the words; the contact card follows the step */
+.ax .st-phone .st-daycard,
+.ax .st-phone .bk-static {
+  flex-wrap: wrap;
+}
+.ax .st-phone .bk-card-e {
+  margin-inline-start: 0;
+  flex-basis: 100%;
+}
+.ax .st-phone .st-split.bk-cols {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.ax .st-phone .bk-trials .st-trial {
+  flex-wrap: wrap;
+}

@@ -45,7 +45,8 @@
       "dataRegion.chipLabel",
       "dataRegion.helpLink",
       "console.signup.academy.region",
-      "console.signup.academy.regionHint"
+      "console.signup.academy.regionHint",
+      "console.website.widgets.usage.how.hosting"
     ]
   },
   "allowIdentical": [

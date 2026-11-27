@@ -5,7 +5,9 @@ import { marketingKeys } from "./marketing";
 import {
   createSitePreviewTracker,
   endSitePreviewIfOpen,
+  mintSharedPreview,
   previewRenewIn,
+  resetSharedPreview,
   websiteKeys,
 } from "./website";
 
@@ -79,5 +81,35 @@ describe("ending the preview surfaces a failure once (ACA-2463, rule 4)", () => 
     });
     await expect(preview.endIfOpen(clientEnding("fails").api, throwing)).resolves.toBeUndefined();
     expect(throwing).toHaveBeenCalledTimes(1);
+  });
+
+  it("two mounts minting at once share one token: the second joins the mint in flight", async () => {
+    resetSharedPreview();
+    let n = 0;
+    const mintSitePreview = vi.fn(async (current?: string) => ({
+      token: current ?? `token-${++n}`,
+      expiresAt: "2026-11-12T10:10:00Z",
+    }));
+    const api = { mintSitePreview } as unknown as AcademorixClient;
+    const [a, b] = await Promise.all([mintSharedPreview(api), mintSharedPreview(api)]);
+    expect(mintSitePreview).toHaveBeenCalledTimes(1);
+    expect(a.token).toBe(b.token);
+    // A renewal presents the tab's token, so the server keeps the same one.
+    await mintSharedPreview(api);
+    expect(mintSitePreview).toHaveBeenLastCalledWith(a.token);
+    resetSharedPreview();
+  });
+
+  it("another client never reuses a token it did not mint", async () => {
+    resetSharedPreview();
+    const first = vi.fn(async () => ({ token: "one", expiresAt: "2026-11-12T10:10:00Z" }));
+    const second = vi.fn(async (_current?: string) => ({
+      token: "two",
+      expiresAt: "2026-11-12T10:10:00Z",
+    }));
+    await mintSharedPreview({ mintSitePreview: first } as unknown as AcademorixClient);
+    await mintSharedPreview({ mintSitePreview: second } as unknown as AcademorixClient);
+    expect(second).toHaveBeenCalledWith(undefined);
+    resetSharedPreview();
   });
 });

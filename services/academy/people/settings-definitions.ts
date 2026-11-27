@@ -172,4 +172,30 @@ export default defineSettings("people", {
     order: 3,
     surfaces: ["console"],
   },
+  // Owner rule 20 Nov: a policy choice is a setting. Platform scope, operators only: a longer
+  // retention would loosen a privacy promise, so the validator refuses more than the 12 months the
+  // website lead purge has always kept (ACA-1104; `crm/website-lead.ts`, read through
+  // `lib/platform-settings.ts`).
+  "people.leads.retentionMonths": {
+    type: "integer",
+    default: 12,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 12
+        ? null
+        : "Choose a whole number of months from 1 to 12",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.people.leads.retentionMonths",
+      description: "setting.people.leads.retentionMonths.description",
+    },
+    keywords: ["lead", "website lead", "retention", "privacy", "purge", "months"],
+    page: "platform",
+    group: "retention",
+    order: 3,
+    ui: { control: "number", min: 1, max: 12, unit: "setting.unit.months" },
+    surfaces: ["console"],
+  },
 });

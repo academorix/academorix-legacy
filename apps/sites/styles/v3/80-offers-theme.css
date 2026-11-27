@@ -1,0 +1,51 @@
+/* Offers in the fees section (canvas SiteOffers) and the visitor's light / dark control (canvas
+   SiteThemeSwitch): the footer's segmented control beside the languages, the phone menu's full-width
+   row, and the footer's brand column widened to fit it (2.6fr). The segmented control itself is the
+   theming package's (`@academorix/theming/site/segmented.css` + `segmented-hover.css`, ACA-995),
+   imported where its rules stand in the cascade and inlined by scripts/build-css.mjs. */
+.ax .st-offer {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.ax .st-offer.sx-ended {
+  background: var(--st-ground-2);
+  border-style: dashed;
+}
+.ax .st-offer.sx-ended .st-h3 {
+  color: var(--muted);
+}
+.ax .st-offer:target {
+  box-shadow: inset 0 0 0 2px var(--link);
+}
+@import "@academorix/theming/site/segmented.css";
+.ax .st-ft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.ax .st-vr {
+  width: 1px;
+  height: 20px;
+  background: var(--separator);
+}
+.ax .st-mth {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px var(--st-gut);
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-mth .st-menu-h {
+  padding: 0;
+}
+@import "@academorix/theming/site/segmented-hover.css";
+@media (min-width: 768px) {
+  .ax .st-foot-sw .st-foot-top {
+    grid-template-columns: minmax(0, 2.6fr) repeat(3, minmax(0, 1fr));
+  }
+  .ax .st-foot-sw .st-langs {
+    gap: 4px 14px;
+  }
+}

@@ -72,6 +72,10 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
   // Bumped when a save lands, so edits made meanwhile get their own save.
   const [landed, setLanded] = useState(0);
   const save = useSaveSiteV2();
+  // The mutation object is new on every render: read it through a ref, so `flush` (and the
+  // autosave effect that depends on it) stays the same and doesn't re-run on every render.
+  const saveRef = useRef(save);
+  saveRef.current = save;
   const saved = useRef<SiteDocumentV2>(view.draft);
   const versionRef = useRef(view.version);
   const inFlight = useRef(false);
@@ -92,34 +96,31 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
   const latestDoc = useRef(doc);
   latestDoc.current = doc;
 
-  const flush = useCallback(
-    async (draft: SiteDocumentV2) => {
-      inFlight.current = true;
-      setStatus({ kind: "saving" });
-      try {
-        const sending = save.mutateAsync({ version: versionRef.current, draft });
-        flying.current = sending.catch(() => undefined);
-        const v = await sending;
-        versionRef.current = v.version;
-        saved.current = draft;
-        refused.current = null;
-        setVersion(v.version);
-        setStatus({ kind: "saved" });
-      } catch (error) {
-        if (isApiError(error, "aborted")) {
-          conflicted.current = true;
-          conflict.current();
-          return;
-        }
-        refused.current = draft;
-        setStatus({ kind: "error", error });
-      } finally {
-        inFlight.current = false;
-        setLanded((n) => n + 1);
+  const flush = useCallback(async (draft: SiteDocumentV2) => {
+    inFlight.current = true;
+    setStatus({ kind: "saving" });
+    try {
+      const sending = saveRef.current.mutateAsync({ version: versionRef.current, draft });
+      flying.current = sending.catch(() => undefined);
+      const v = await sending;
+      versionRef.current = v.version;
+      saved.current = draft;
+      refused.current = null;
+      setVersion(v.version);
+      setStatus({ kind: "saved" });
+    } catch (error) {
+      if (isApiError(error, "aborted")) {
+        conflicted.current = true;
+        conflict.current();
+        return;
       }
-    },
-    [save],
-  );
+      refused.current = draft;
+      setStatus({ kind: "error", error });
+    } finally {
+      inFlight.current = false;
+      setLanded((n) => n + 1);
+    }
+  }, []);
 
   useEffect(() => {
     if (conflicted.current || paused.current) return;
@@ -155,7 +156,9 @@ export function useWebsiteDraft(view: SiteEditorV2View, onConflict: () => void):
       if (conflicted.current || paused.current) return;
       if (d === saved.current || d === refused.current || inFlight.current) return;
       if (draftBytes(d) > SITE_V2_LIMITS.documentBytes || siteSafetyProblems(d).length) return;
-      void save.mutateAsync({ version: versionRef.current, draft: d }).catch(() => undefined);
+      void saveRef.current
+        .mutateAsync({ version: versionRef.current, draft: d })
+        .catch(() => undefined);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on unmount
     [],

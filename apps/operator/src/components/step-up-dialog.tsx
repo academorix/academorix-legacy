@@ -29,13 +29,13 @@ export function StepUpDialog() {
           <Modal.Body className="space-y-4">
             {security.isError ? (
               <div className="space-y-2" role="alert">
-                <p className="text-sm text-danger">{t("ops.confirm.loadError")}</p>
+                <p className="type-small text-danger">{t("ops.confirm.loadError")}</p>
                 <Button size="sm" variant="secondary" onPress={() => void security.refetch()}>
                   {t("ops.confirm.retry")}
                 </Button>
               </div>
             ) : !plan ? (
-              <p className="flex items-center gap-2 text-sm text-muted" role="status">
+              <p className="flex items-center gap-2 type-small text-muted" role="status">
                 <Spinner size="sm" />
                 {t("ops.confirm.loading")}
               </p>
@@ -50,7 +50,7 @@ export function StepUpDialog() {
             ) : (
               // An operator always has a factor (the gate needs one); this is the server's answer
               // changing under us. Nothing to confirm with: say so.
-              <p className="text-sm text-danger" role="alert">
+              <p className="type-small text-danger" role="alert">
                 {t("ops.stepUp.noFactor")}
               </p>
             )}

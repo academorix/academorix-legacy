@@ -107,7 +107,8 @@ export type OpsAction = DemoRunMode | "status" | "testers";
 export function opsAllowed(env: SeedEnvironment, action: OpsAction): boolean {
   if (action === "reset") return resetAllowed(env);
   if (action === "review" || action === "status") return reviewSeedAllowed(env);
-  // seed and testers: wherever the demo world may live (never production, never plain staging).
+  // seed, top-up and testers: wherever the demo world may live (never production, never plain
+  // staging).
   return seedAllowed(env, "demo");
 }
 
@@ -137,6 +138,7 @@ async function admit(action: OpsAction, presented: string | undefined): Promise<
 export function seedModeOf(mode: string | undefined): DemoRunMode | null {
   if (mode === undefined || mode === "seed") return "seed";
   if (mode === "review") return "review";
+  if (mode === "top-up") return "top-up";
   return null;
 }
 
@@ -235,7 +237,8 @@ interface OpsSeedRequest {
 interface OpsSeedDemoRequest extends OpsSeedRequest {
   /**
    * `seed` (default): the demo world — never in production. `review`: create or refresh the App
-   * Store review academy only — the one mode production accepts.
+   * Store review academy only — the one mode production accepts. `top-up`: fill only the services
+   * added after the world was loaded, for the academies that exist (never a wipe, never production).
    */
   mode?: string;
   /**
@@ -280,13 +283,21 @@ export const seedDemo = api(
     // An unknown mode is checked as `seed`: production answers not_found before saying more.
     await admit(mode ?? "seed", req.seedKey);
     if (!mode)
-      throw coded.invalidArgument("tenancy_mode_is_seed_or_review", 'mode is "seed" or "review"');
+      throw coded.invalidArgument(
+        "tenancy_mode_is_seed_or_review",
+        'mode is "seed", "top-up" or "review"',
+      );
     return idempotent(
       idempotencyStore,
       {
         tenant: null,
         actor: "-", // public, guarded by X-Seed-Key: nobody is signed in
-        op: mode === "review" ? "ops-seed-review" : "ops-seed-demo",
+        op:
+          mode === "review"
+            ? "ops-seed-review"
+            : mode === "top-up"
+              ? "ops-seed-top-up"
+              : "ops-seed-demo",
         key: req.idempotencyKey,
       },
       () => enqueue(mode),
@@ -366,6 +377,14 @@ const demoSteps: DemoStepRunner = {
   },
 };
 
+/** What the operator does next after a failed step (the run's stored error ends with it). */
+export function failedRunHint(mode: DemoRunMode, step: string): string {
+  if (mode === "review") return " — run `review` again: it resumes at this step";
+  if (mode === "top-up")
+    return ` — run the top-up again (\`seed-env.sh <env> --top-up\`): it adds only what is missing; fix the reason above first (step ${step})`;
+  return " — run `seed` (no reset) to finish";
+}
+
 /**
  * One delivery: run step `msg.step` (0 when absent) of the run, then publish the next step — or,
  * after the last, record the result. Each step is one bounded unit (≈ 2 min at most), so a
@@ -403,12 +422,9 @@ export async function runChainStep(
       ...run,
       status: "failed",
       finishedAt: new Date().toISOString(),
-      // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts).
-      error:
-        `step ${name}: ${errorMsg}` +
-        (msg.mode === "review"
-          ? " — run `review` again: it resumes at this step"
-          : " — run `seed` (no reset) to finish"),
+      // A half-built demo academy is resumed by the next plain run (tenancy/dev-seed.ts); a failed
+      // top-up is only run again (it never builds an academy: `seed` is not the way to finish it).
+      error: `step ${name}: ${errorMsg}` + failedRunHint(msg.mode, name),
     });
   };
   let out: { state: DemoRunState; result: DemoRunResult | null };

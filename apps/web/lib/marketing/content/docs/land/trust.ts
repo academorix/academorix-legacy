@@ -1398,7 +1398,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           q: "What if we switch the Assistant off?",
-          a: "Your academy's data is stored in the UAE. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.",
+          a: "Your academy's data stays in our hosting region. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.",
         },
         {
           q: "Do you sign a data processing agreement?",

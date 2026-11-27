@@ -10,6 +10,8 @@ import type {
   SitePreviewView,
   SitePublishV2View,
   SiteReferenceKind,
+  SiteReferences,
+  SiteRestoreView,
 } from "../marketing";
 import { useApi } from "./api-context";
 import { configKeys, useFlag } from "./config";
@@ -26,7 +28,10 @@ import { marketingKeys } from "./marketing";
  *   useRevertSiteV2()      back to the classic site (live and as the draft)
  *   useUnpublishSite()     take the website offline
  *   useAttachSiteShareImage()  an uploaded share image's public address (either editor)
+ *   useSiteVersions()      the kept published versions; useSiteVersion(id) one with its document
+ *   useRestoreSiteVersion() a kept version becomes the draft (the save's version guard)
  *   useSiteReferences(k)   which records of a kind the published site names (the chips)
+ *   useSiteReference(k, id) one record's line in them (label and pages)
  *   useSitePreview()       a short-lived preview token for the iframe: minted on mount, renewed
  *                          before it expires, ended on unmount (and at sign-out:
  *                          `endSitePreviewIfOpen`); a renewal sends the held token so the same
@@ -42,6 +47,9 @@ import { marketingKeys } from "./marketing";
 
 export const websiteKeys = {
   editor: ["marketing", "site-v2"] as const,
+  /** Under "marketing": a publish refreshes the list (a new version is kept). */
+  versions: ["marketing", "site-v2-versions"] as const,
+  version: (id: string) => ["marketing", "site-v2-version", id] as const,
   /** Under "marketing": a publish, revert or unpublish refreshes the chips. */
   references: (kind: SiteReferenceKind) => ["marketing", "site-references", kind] as const,
 };
@@ -128,6 +136,40 @@ export const useAttachSiteShareImage = () => {
   });
 };
 
+/** The kept published versions, newest first (canvas EditorHistory). */
+export const useSiteVersions = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: websiteKeys.versions,
+    queryFn: () => api.siteVersions(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+/** One kept version with its document (to compare with what is live). */
+export const useSiteVersion = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: websiteKeys.version(id ?? ""),
+    queryFn: () => api.siteVersion(id!),
+    enabled: !!id,
+  });
+};
+
+/**
+ * A kept version becomes the draft, through the same save and version guard as the autosave
+ * (`aborted` = the draft changed since: reload). The answer replaces the cached editor view.
+ */
+export const useRestoreSiteVersion = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<{ id: string; version: number; idempotencyKey: string }>) =>
+      api.restoreSiteVersion(withIdempotencyKey(input)),
+    onSuccess: (view: SiteRestoreView) => qc.setQueryData(websiteKeys.editor, view),
+  });
+};
+
 /** Take the website offline now (visitors get "not found"); the draft stays. */
 export const useUnpublishSite = () => {
   const api = useApi();
@@ -157,6 +199,25 @@ export const useSiteReferences = (kind: SiteReferenceKind) => {
   });
 };
 
+/**
+ * One record's line in the published website's references (the "Shown on the website" chip): the
+ * public label and the pages that name it, or null when the site does not name it. It shares
+ * `useSiteReferences`' cache entry (same key); only the selection differs.
+ */
+export const useSiteReference = (kind: SiteReferenceKind, id: string) => {
+  const api = useApi();
+  const on = useFlag("sites.builder");
+  return useQuery({
+    queryKey: websiteKeys.references(kind),
+    queryFn: () => api.siteReferences(kind),
+    select: (r: SiteReferences): SiteReferences["refs"][number] | null =>
+      r.refs?.find((x) => x.id === id) ??
+      (r.ids.includes(id) ? { id, label: null, pages: [] } : null),
+    enabled: on,
+    staleTime: 60_000,
+  });
+};
+
 // --- preview token ---------------------------------------------------------------------------
 
 /** Renew this long before the token runs out (the server keeps it 10 minutes). */
@@ -172,10 +233,11 @@ export type SitePreviewEndFailed = (error: unknown) => void;
 
 /**
  * Whether this tab holds a preview token (so sign-out knows to end it), and the one way to end
- * it: `opened()` after a mint, `endIfOpen` sends the DELETE at most once per opening. Exported
+ * it: `opened()` after a mint, `endIfOpen` sends the DELETE at most once per opening (after
+ * `onEnding`, which forgets the tab's shared token). Exported
  * as a factory so its rules are tested without a renderer; the tab uses one instance.
  */
-export function createSitePreviewTracker() {
+export function createSitePreviewTracker(onEnding?: () => void) {
   let open = false;
   return {
     opened: () => {
@@ -188,6 +250,8 @@ export function createSitePreviewTracker() {
     endIfOpen: async (api: AcademorixClient, onFailed?: SitePreviewEndFailed): Promise<void> => {
       if (!open) return;
       open = false;
+      // Forget the tab's shared token first: the next mount mints a new one.
+      onEnding?.();
       try {
         await api.endSitePreview();
       } catch (error) {
@@ -201,12 +265,55 @@ export function createSitePreviewTracker() {
   };
 }
 
-const tabPreview = createSitePreviewTracker();
+const tabPreview = createSitePreviewTracker(() => resetSharedPreview());
 /**
  * Editors mounted in this tab. An editor that remounts (a reload after a conflict) keeps the
  * token: ending it on the way out would race the new mount's renewal and could end the new one.
  */
 let holders = 0;
+
+/**
+ * The tab's one preview token, and the one mint in flight. The server keeps a single token per
+ * member and ends the older one when a new one is minted without the current token, so two
+ * overlapping mints (two mounts, a renewal during a frame's refresh) would leave one of them with
+ * a token that no longer works. Every mount shares this one, and a mint that is already running is
+ * joined, never started twice. Memory only: never a URL, storage or log.
+ */
+const shared: {
+  api: AcademorixClient | null;
+  token: string | null;
+  inflight: Promise<SitePreviewToken> | null;
+} = { api: null, token: null, inflight: null };
+
+/** Mint (or renew) the tab's token, joining a mint already in flight (exported for tests). */
+export function mintSharedPreview(api: AcademorixClient): Promise<SitePreviewToken> {
+  if (shared.api !== api) {
+    // Another client (another academy or session): its own token, never this one's.
+    shared.api = api;
+    shared.token = null;
+    shared.inflight = null;
+  }
+  if (!shared.inflight) {
+    const run = api
+      .mintSitePreview(shared.token ?? undefined)
+      .then((t) => {
+        shared.token = t.token;
+        return t;
+      })
+      .finally(() => {
+        if (shared.inflight === run) shared.inflight = null;
+      });
+    shared.inflight = run;
+  }
+  return shared.inflight;
+}
+
+/** Forget the tab's token and any mint in flight (sign-out, tests). */
+export function resetSharedPreview(): void {
+  shared.api = null;
+  shared.token = null;
+  shared.inflight = null;
+}
 
 /**
  * End the preview token if an editor opened one. Called by sign-out while the session still
@@ -261,8 +368,6 @@ export function useSitePreview(
     error: null,
   });
   const expires = useRef<string | null>(null);
-  // The token in memory only: never a URL, storage or log.
-  const held = useRef<string | null>(null);
   const mintNow = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -271,12 +376,12 @@ export function useSitePreview(
     let timer: ReturnType<typeof setTimeout> | undefined;
     const mint = async () => {
       try {
-        // Renewing: the held token travels in a header (never a URL) so the grant is extended.
-        const t: SitePreviewToken = await api.mintSitePreview(held.current ?? undefined);
+        // Renewing: the tab's token travels in a header (never a URL) so the grant is extended;
+        // a mint already running (another mount) is joined, so the two never end each other.
+        const t: SitePreviewToken = await mintSharedPreview(api);
         if (!alive) return;
         tabPreview.opened();
         expires.current = t.expiresAt;
-        held.current = t.token;
         setState({ token: t.token, expiresAt: t.expiresAt, error: null });
         clearTimeout(timer);
         timer = setTimeout(() => void mint(), previewRenewIn(t.expiresAt, Date.now()));

@@ -13,6 +13,7 @@ export {
   ContextSidebar,
   ShellLayoutProvider,
   useShellChrome,
+  useWorkSurface,
   useShellLayout,
   useShellLayoutState,
   type ShellChrome,

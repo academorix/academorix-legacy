@@ -406941,13 +406941,17 @@
     "properties": {
      "purged": {
       "type": "number"
+     },
+     "eventsPurged": {
+      "type": "number"
      }
     },
     "required": [
-     "purged"
+     "purged",
+     "eventsPurged"
     ]
    },
-   "source": "services/coaching/video-analysis/internal.ts:208"
+   "source": "services/coaching/video-analysis/internal.ts:221"
   },
   {
    "service": "video-analysis",

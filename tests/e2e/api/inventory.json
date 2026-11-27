@@ -57567,7 +57567,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:1043"
+   "source": "services/money/commerce/internal.ts:1049"
   },
   {
    "service": "commerce",
@@ -57592,6 +57592,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "tenantIds",
+     "wireName": "tenantIds",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
     }
    ],
    "response": {
@@ -57605,7 +57617,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:1029"
+   "source": "services/money/commerce/internal.ts:1034"
   },
   {
    "service": "commerce",
@@ -58906,7 +58918,7 @@
      "moved"
     ]
    },
-   "source": "services/money/commerce/internal.ts:1061"
+   "source": "services/money/commerce/internal.ts:1067"
   },
   {
    "service": "commerce",

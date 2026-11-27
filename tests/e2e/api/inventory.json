@@ -287732,7 +287732,7 @@
     ],
     "name": "SetFoundingOfferResponse"
    },
-   "source": "services/platform/tenancy/founding-offer-ops.ts:186"
+   "source": "services/platform/tenancy/founding-offer-ops.ts:182"
   },
   {
    "service": "tenancy",
@@ -287870,7 +287870,7 @@
      "offer"
     ]
    },
-   "source": "services/platform/tenancy/founding-offer-ops.ts:99"
+   "source": "services/platform/tenancy/founding-offer-ops.ts:95"
   },
   {
    "service": "tenancy",
@@ -292844,7 +292844,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/tenancy/founding-notice.ts:132"
+   "source": "services/platform/tenancy/founding-notice.ts:136"
   },
   {
    "service": "tenancy",

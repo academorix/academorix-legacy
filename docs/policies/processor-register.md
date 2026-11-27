@@ -65,7 +65,7 @@ region was not traced; nothing is invented.
 | Encore Cloud | Runs and deploys the backend. | Not yet confirmed | service logs and traces (no payloads on sensitive routes) | In use |
 | Cloudflare (CDN, firewall, Workers, custom hostnames, Tunnel, Access) | Serves the websites and apps, filters attacks, and fronts our self-hosted tools. | Global | web traffic and form submissions; Chatwoot and Twenty traffic through the Tunnel | In use |
 | Cloudflare Stream | Clips and live streams in the academy community. | Global | children's video; live streams; replays | Off by default |
-| Sentry | Crash and error reports. | United States | None | In use |
+| Sentry | Crash and error reports. | EU | None | In use |
 | GlitchTip (self-hosted) | Crash and error reports on our own servers. | Our UAE cell (me-central-1) | None | Off until configured |
 | Gatus status page (self-hosted) | The public status page. | EU (eu-west-1) | None | In use |
 | Slack ops webhook | Alerts to the Academorix operators. | Not yet confirmed | None | Off until configured |

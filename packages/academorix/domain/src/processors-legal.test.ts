@@ -105,12 +105,11 @@ function mismatches(key: ProcessorKey): string[] {
 }
 
 /*
- * ACA-2266: the legal texts say Sentry is hosted in the EU (ADR 0008 amendment, 18 Oct 2026: one Sentry org in
- * the EU region), while the code says `us`. The DSN host that settles it is kept only in CI secrets and the EAS
- * environment, so neither side changes until the owner confirms it. The Sentry test below is EXPECTED TO FAIL
- * until then; once the code or the texts are fixed it turns red: empty this set and drop the `it.fails`.
+ * Keys whose place is known to differ from the legal texts while someone confirms which side is right; their test
+ * is skipped from the loop below. Empty: ACA-2266 settled Sentry (CTO, 27 Nov 2026: the live bundles send to
+ * *.ingest.de.sentry.io, the EU region, as DPA Annex C, Privacy §8 and ADR 0008 say), so every listed key is checked.
  */
-const AWAITING_CONFIRMATION: ReadonlySet<ProcessorKey> = new Set<ProcessorKey>(["sentry"]);
+const AWAITING_CONFIRMATION: ReadonlySet<ProcessorKey> = new Set<ProcessorKey>();
 
 describe("sub-processor places: code = DPA Annex C = Privacy §8 (en, ar)", () => {
   it("every listed line that states a place is one the code knows, in all four texts", () => {
@@ -131,14 +130,7 @@ describe("sub-processor places: code = DPA Annex C = Privacy §8 (en, ar)", () =
     });
   }
 
-  it("only Sentry awaits confirmation (ACA-2266)", () => {
-    expect([...AWAITING_CONFIRMATION]).toEqual(["sentry"]);
-    // Pin what the mismatch is today, so the expected failure below fails for this reason only.
-    expect(codePlaces("sentry")).toEqual({ catalogue: "us", policy: "us" });
-    for (const list of LISTS) expect(statedPlace(list, "Sentry"), list.doc).toBe("eu");
-  });
-
-  it.fails("sentry: the code's place is the place the legal texts state (ACA-2266)", () => {
+  it("sentry: the code's place is the place the legal texts state (ACA-2266)", () => {
     expect(mismatches("sentry")).toEqual([]);
   });
 });

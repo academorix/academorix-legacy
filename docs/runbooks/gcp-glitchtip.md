@@ -16,7 +16,7 @@ Shared by the ops apps (the root):
 | --- | --- |
 | VPC `academorix-ops`, subnet `academorix-ops-run` (10.30.0.0/24), private services range, service networking peering | Direct VPC egress for Cloud Run; private addresses for Cloud SQL and Memorystore. No NAT, no public IP |
 | Cloud SQL `academorix-ops`, PostgreSQL 16, private address only, TLS required, IAM database sign-in on | one instance, a database and a user per app; production regional (two zones) `db-custom-2-7680`, staging zonal `db-custom-1-3840`; backups kept in the data region (14 kept), point-in-time recovery, deletion protection |
-| Memorystore Redis `academorix-ops` | Chatwoot (index 1) and Twenty (index 2) only; private services access, `noeviction`; production `STANDARD_HA`, staging `BASIC` |
+| Memorystore Redis `academorix-ops` | Chatwoot (index 1) and Twenty (index 2) only; private services access, `noeviction`; production `STANDARD_HA`, staging `BASIC`. CTO ruling 3 (27 Nov): AUTH off (an AUTH string would land in Terraform state; the private network is the boundary); in-transit TLS on in production (`SERVER_AUTHENTICATION`, port 6378, apps on `rediss://` with the instance's CA), staging `DISABLED`. Details: `docs/runbooks/gcp-infra.md` §13.4 |
 | Secret `ops-resend-smtp-key` | the Resend SMTP key, name only (Chatwoot and Twenty read it) |
 
 GlitchTip's own (`infra/gcp-ops/glitchtip`, on the shared `app-base` and `cloud-run-service` modules):

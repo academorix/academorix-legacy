@@ -116,7 +116,50 @@ test("one shared Redis for Chatwoot and Twenty, private only, on separate indexe
   assert.doesNotMatch(idx, /glitchtip/);
   assert.doesNotMatch(block(main, 'module "glitchtip"'), /redis/);
   for (const app of ["chatwoot", "twenty"])
-    assert.match(block(main, `module "${app}"`), new RegExp(`local\\.redis_db\\["${app}"\\]`), app);
+    assert.match(
+      block(main, `module "${app}"`),
+      new RegExp(`local\\.redis_url\\["${app}"\\]`),
+      app,
+    );
+  assert.match(main, /for app, db in local\.redis_db :/);
+});
+
+test("Redis (CTO ruling 3): AUTH off, TLS on in production with the instance's own CA, staging may stay plain", () => {
+  const redis = stripComments(read("redis.tf"));
+  assert.match(redis, /auth_enabled\s*=\s*false/);
+  assert.match(redis, /transit_encryption_mode\s*=\s*var\.redis_transit_encryption_mode/);
+  const mode = block(vars, 'variable "redis_transit_encryption_mode"');
+  assert.doesNotMatch(mode, /default\s*=/);
+  assert.match(
+    mode,
+    /contains\(\["DISABLED", "SERVER_AUTHENTICATION"\], var\.redis_transit_encryption_mode\)/,
+  );
+  assert.match(
+    mode,
+    /var\.environment != "production" \|\| var\.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"/,
+  );
+  assert.match(
+    read("envs/production.tfvars"),
+    /^redis_transit_encryption_mode\s*=\s*"SERVER_AUTHENTICATION"$/m,
+  );
+  assert.match(read("envs/staging.tfvars"), /^redis_transit_encryption_mode\s*=\s*"DISABLED"$/m);
+  const main = stripComments(read("main.tf"));
+  assert.match(main, /redis_scheme\s*=\s*local\.redis_tls \? "rediss" : "redis"/);
+  assert.match(main, /google_redis_instance\.ops\.server_ca_certs/);
+  assert.match(main, /\$\{local\.redis_scheme\}:\/\//);
+  assert.doesNotMatch(main, /"redis:\/\/\$\{/);
+  for (const app of ["chatwoot", "twenty"]) {
+    assert.match(block(main, `module "${app}"`), /redis_ca_pem\s*=\s*local\.redis_ca_pem/, app);
+    const v = block(read(`${app}/variables.tf`), 'variable "redis_ca_pem"');
+    assert.match(v, /default\s*=\s*""/, app);
+    assert.match(
+      v,
+      /\(var\.redis_ca_pem == ""\) == startswith\(var\.redis_url, "redis:\/\/"\)/,
+      app,
+    );
+  }
+  // the CA travels as a plain value, never as a secret, and no AUTH string exists anywhere
+  for (const [f, text] of all) assert.doesNotMatch(text, /auth_string|REDIS_PASSWORD/, f);
 });
 
 test("one private bucket per app, in the data region", () => {
@@ -209,7 +252,13 @@ test("nothing serves by accident: serve defaults to none and the committed tfvar
   assert.match(serve, /default\s*=\s*\{\}/);
   for (const f of ["production", "staging"])
     assert.match(read(`envs/${f}.tfvars`), /^serve\s*=\s*\{\}$/m, f);
-  for (const name of ["db_tier", "db_high_availability", "redis_tier", "public_ingestion"])
+  for (const name of [
+    "db_tier",
+    "db_high_availability",
+    "redis_tier",
+    "redis_transit_encryption_mode",
+    "public_ingestion",
+  ])
     assert.doesNotMatch(block(vars, `variable "${name}"`), /default\s*=/, name);
   const prod = read("envs/production.tfvars");
   const staging = read("envs/staging.tfvars");

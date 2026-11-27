@@ -65,7 +65,7 @@ test("server is the shared cloud-run-service module, the worker the shared worke
 test("server: one instance only (migrations and upgrade never run twice), always warm, probes on /healthz", () => {
   assert.match(server, /min_instances\s*=\s*1\b/);
   assert.match(server, /max_instances\s*=\s*1\b/);
-  assert.match(server, /command\s*=\s*local\.entrypoint/);
+  assert.match(server, /command\s*=\s*local\.command/);
   assert.match(main, /entrypoint\s*=\s*\["\/app\/entrypoint\.sh"\]/);
   assert.match(server, /args\s*=\s*\["node", "dist\/main"\]/);
   assert.match(server, /port\s*=\s*3000\b/);
@@ -201,7 +201,35 @@ test("secrets come from names, never values; the database URL carries no passwor
     /"postgres:\/\/\$\{urlencode\(google_sql_user\.this\.name\)\}@127\.0\.0\.1:5432\//,
   );
   assert.match(env, /REDIS_URL\s*=\s*var\.redis_url/);
-  assert.match(twentyModule, /local\.redis_db\["twenty"\]/);
+  assert.match(twentyModule, /local\.redis_url\["twenty"\]/);
+});
+
+test("Redis TLS in production (CTO ruling 3): rediss:// and the instance's CA through NODE_EXTRA_CA_CERTS", () => {
+  assert.match(twentyModule, /redis_ca_pem\s*=\s*local\.redis_ca_pem/);
+  assert.match(
+    main,
+    /redis_tls_env\s*=\s*var\.redis_ca_pem == "" \? \{\} : \{ REDIS_CA_PEM = var\.redis_ca_pem \}/,
+  );
+  assert.match(main, /run_env\s*=\s*merge\(local\.env, local\.redis_tls_env\)/);
+  assert.match(
+    main,
+    /command\s*=\s*var\.redis_ca_pem == "" \? local\.entrypoint : concat\(\["sh", "-c", local\.redis_tls_shim, "redis-tls"\], local\.entrypoint\)/,
+  );
+  const from = main.indexOf("redis_tls_shim = join(");
+  assert.ok(from >= 0, "redis_tls_shim");
+  const shim = main.slice(from, main.indexOf("])", from));
+  assert.match(shim, /export NODE_EXTRA_CA_CERTS=\/tmp\/redis-ca\.pem/);
+  assert.match(shim, /exec \\"\$@\\"/);
+  for (const [name, b] of [
+    ["server", server],
+    ["worker", worker],
+  ]) {
+    assert.match(b, /command\s*=\s*local\.command/, name);
+    assert.match(b, /env\s*=\s*(merge\()?local\.run_env/, name);
+  }
+  // TLS is never weakened: no setting turns certificate checks off
+  for (const [f, t] of everything)
+    assert.doesNotMatch(t, /NODE_TLS_REJECT_UNAUTHORIZED|rejectUnauthorized/, f);
 });
 
 test("files: the private bucket mounted at Twenty's local storage with the runtime identity; no storage key", () => {

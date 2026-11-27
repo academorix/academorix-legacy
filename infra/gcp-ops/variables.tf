@@ -148,6 +148,19 @@ variable "redis_tier" {
   }
 }
 
+variable "redis_transit_encryption_mode" {
+  description = "Memorystore in-transit encryption (CTO ruling 3, 27 Nov): SERVER_AUTHENTICATION (TLS on port 6378; Chatwoot and Twenty connect with rediss:// and the instance's own CA) in production; staging may stay DISABLED. Fixed when the instance is created: a change replaces it. No default: written in each tfvars."
+  type        = string
+  validation {
+    condition     = contains(["DISABLED", "SERVER_AUTHENTICATION"], var.redis_transit_encryption_mode)
+    error_message = "redis_transit_encryption_mode must be DISABLED or SERVER_AUTHENTICATION."
+  }
+  validation {
+    condition     = var.environment != "production" || var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
+    error_message = "production's Redis takes TLS (CTO ruling 3): redis_transit_encryption_mode = \"SERVER_AUTHENTICATION\"."
+  }
+}
+
 variable "redis_memory_gb" {
   description = "Memorystore capacity in GB."
   type        = number

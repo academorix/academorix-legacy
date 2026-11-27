@@ -65,8 +65,18 @@ variable "vpc_egress" {
 }
 
 variable "redis_url" {
-  description = "The shared Memorystore on Twenty's own database index."
+  description = "The shared Memorystore on Twenty's own database index: rediss:// when the instance takes TLS (production, CTO ruling 3), redis:// otherwise."
   type        = string
+}
+
+variable "redis_ca_pem" {
+  description = "The Memorystore instance's server CA certificates (PEM, public) when it takes TLS; empty without TLS. Given to Node through NODE_EXTRA_CA_CERTS at start."
+  type        = string
+  default     = ""
+  validation {
+    condition     = (var.redis_ca_pem == "") == startswith(var.redis_url, "redis://")
+    error_message = "redis_ca_pem goes with a rediss:// URL and only with one."
+  }
 }
 
 variable "smtp_secret_id" {

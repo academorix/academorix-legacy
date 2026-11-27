@@ -3,10 +3,15 @@
 # docs/runbooks/gcp-glitchtip.md section 3). Reached only from the ops network through the private
 # services range: no public address exists.
 #
-# AUTH and in-transit encryption are off on purpose: an AUTH string is a secret value that Terraform would
-# have to write into Secret Manager (CTO ruling 2: names only, values from Infisical), and TLS would need
-# the server CA in both apps. The network is the boundary: the only clients are the ops Cloud Run services
-# on academorix-ops-run.
+# CTO ruling 3 (27 Nov):
+#   - AUTH stays off: an AUTH string is a secret value that would land in Terraform state (and in Secret
+#     Manager from Terraform, against "names only"). The private network is the boundary: the only clients
+#     are the ops Cloud Run services on academorix-ops-run.
+#   - In-transit TLS is ON in production (SERVER_AUTHENTICATION: port 6378, the instance's own CA, which
+#     main.tf hands to Chatwoot and Twenty with rediss:// URLs); staging stays DISABLED. Memorystore sets
+#     this only when the instance is created: a change replaces the instance, which deletion_protection
+#     refuses, so it is decided before the first apply (variables.tf refuses anything else in production).
+#     No extra charge for TLS (docs/runbooks/gcp-ops-cost.md).
 #
 # noeviction: BullMQ refuses any other policy, and Sidekiq jobs must never be evicted.
 
@@ -21,7 +26,7 @@ resource "google_redis_instance" "ops" {
   authorized_network      = google_compute_network.ops.id
   connect_mode            = "PRIVATE_SERVICE_ACCESS"
   auth_enabled            = false
-  transit_encryption_mode = "DISABLED"
+  transit_encryption_mode = var.redis_transit_encryption_mode
   deletion_protection     = true
   labels                  = local.labels
 

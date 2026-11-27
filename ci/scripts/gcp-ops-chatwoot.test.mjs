@@ -131,6 +131,36 @@ test("two-step for every agent: policy plus a daily count of who has not (no nam
   assert.match(runbook, /without_two_step/);
 });
 
+test("Redis TLS in production (CTO ruling 3): rediss://, peer verified, the instance's CA beside the system bundle", () => {
+  assert.match(block(rootMain, 'module "chatwoot"'), /redis_ca_pem\s*=\s*local\.redis_ca_pem/);
+  assert.match(
+    main,
+    /redis_tls_env\s*=\s*var\.redis_ca_pem == "" \? \{\} : \{ REDIS_CA_PEM = var\.redis_ca_pem \}/,
+  );
+  assert.match(main, /run_env\s*=\s*merge\(local\.env, local\.redis_tls_env\)/);
+  assert.match(
+    main,
+    /command\s*=\s*var\.redis_ca_pem == "" \? local\.entrypoint : concat\(\["sh", "-c", local\.redis_tls_shim, "redis-tls"\], local\.entrypoint\)/,
+  );
+  const from = main.indexOf("redis_tls_shim = join(");
+  assert.ok(from >= 0, "redis_tls_shim");
+  const shim = main.slice(from, main.indexOf("])", from));
+  // the system bundle is kept (Resend SMTP and webhooks need it) and the Redis CA added to it
+  assert.match(shim, /\/etc\/ssl\/cert\.pem \/etc\/ssl\/certs\/ca-certificates\.crt/);
+  assert.match(shim, /export SSL_CERT_FILE=\/tmp\/ca-with-redis\.pem/);
+  assert.match(shim, /exit 1/);
+  for (const [name, b] of [
+    ["web", web],
+    ["worker", worker],
+    ["job", job],
+  ]) {
+    assert.match(b, /command\s*=\s*local\.command/, name);
+    assert.match(b, /local\.run_env/, name);
+  }
+  // the peer is always verified: Chatwoot turns checks off only with REDIS_OPENSSL_VERIFY_MODE=none
+  assert.doesNotMatch(main, /REDIS_OPENSSL_VERIFY_MODE|VERIFY_NONE/);
+});
+
 test("telemetry and hub push off, sign-up closed, Rack::Attack on", () => {
   assert.match(env, /DISABLE_TELEMETRY\s*=\s*"true"/);
   assert.match(env, /ENABLE_PUSH_RELAY_SERVER\s*=\s*"false"/);

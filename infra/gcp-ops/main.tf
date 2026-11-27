@@ -46,6 +46,17 @@ locals {
     twenty   = 2
   }
 
+  # Redis in-transit encryption (CTO ruling 3, 27 Nov): TLS in production, plain on staging. With TLS the
+  # apps use rediss:// and verify the instance's own server CA. Every CA the instance lists is passed (a CA
+  # rotation lists the new one beside the old for five years), as a plain value: a CA certificate is public.
+  redis_tls    = var.redis_transit_encryption_mode == "SERVER_AUTHENTICATION"
+  redis_scheme = local.redis_tls ? "rediss" : "redis"
+  redis_ca_pem = local.redis_tls ? join("\n", [for c in google_redis_instance.ops.server_ca_certs : trimspace(c.cert)]) : ""
+  redis_url = {
+    for app, db in local.redis_db :
+    app => "${local.redis_scheme}://${google_redis_instance.ops.host}:${google_redis_instance.ops.port}/${db}"
+  }
+
   vpc_egress = {
     network    = google_compute_network.ops.id
     subnetwork = google_compute_subnetwork.run.id
@@ -104,7 +115,8 @@ module "chatwoot" {
   service_account_email = local.service_accounts["chatwoot"]
   cloud_sql             = local.cloud_sql
   vpc_egress            = local.vpc_egress
-  redis_url             = "redis://${google_redis_instance.ops.host}:${google_redis_instance.ops.port}/${local.redis_db["chatwoot"]}"
+  redis_url             = local.redis_url["chatwoot"]
+  redis_ca_pem          = local.redis_ca_pem
   smtp_secret_id        = google_secret_manager_secret.smtp.id
 }
 
@@ -123,6 +135,7 @@ module "twenty" {
   service_account_email = local.service_accounts["twenty"]
   cloud_sql             = local.cloud_sql
   vpc_egress            = local.vpc_egress
-  redis_url             = "redis://${google_redis_instance.ops.host}:${google_redis_instance.ops.port}/${local.redis_db["twenty"]}"
+  redis_url             = local.redis_url["twenty"]
+  redis_ca_pem          = local.redis_ca_pem
   smtp_secret_id        = google_secret_manager_secret.smtp.id
 }

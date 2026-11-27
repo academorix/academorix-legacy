@@ -120,6 +120,24 @@ locals {
   # The image's entrypoint waits for the database (pg_isready on POSTGRES_HOST) before it runs anything.
   entrypoint = ["docker/entrypoints/rails.sh"]
 
+  # Redis over TLS (CTO ruling 3, 27 Nov; production): REDIS_URL is rediss://, and every Redis client in
+  # Chatwoot v4.19.1 (lib/redis/config.rb, config/cable.yml) verifies the peer (REDIS_OPENSSL_VERIFY_MODE is
+  # never set to none) against OpenSSL's default store. That store reads SSL_CERT_FILE, so a small shim
+  # copies the image's system bundle (mail and webhooks still need it), adds the instance's CA from
+  # REDIS_CA_PEM (public, not a secret) and runs the image's entrypoint. Without TLS (staging) nothing changes.
+  redis_tls_env = var.redis_ca_pem == "" ? {} : { REDIS_CA_PEM = var.redis_ca_pem }
+  run_env       = merge(local.env, local.redis_tls_env)
+  redis_tls_shim = join("\n", [
+    "bundle=''",
+    "for f in /etc/ssl/cert.pem /etc/ssl/certs/ca-certificates.crt; do if [ -s \"$f\" ]; then bundle=\"$f\"; break; fi; done",
+    "if [ -z \"$bundle\" ]; then echo 'redis-tls: no system CA bundle in the image' >&2; exit 1; fi",
+    "cat \"$bundle\" > /tmp/ca-with-redis.pem || exit 1",
+    "printf '%s\\n' \"$REDIS_CA_PEM\" >> /tmp/ca-with-redis.pem || exit 1",
+    "export SSL_CERT_FILE=/tmp/ca-with-redis.pem",
+    "exec \"$@\"",
+  ])
+  command = var.redis_ca_pem == "" ? local.entrypoint : concat(["sh", "-c", local.redis_tls_shim, "redis-tls"], local.entrypoint)
+
   # Privacy policy v1.0, section 11: support conversations are kept "up to 24 months after our last
   # contact" (the demo and contact requests line; section 4 lists support data as messages, call notes and
   # attachments). A conversation whose last activity is older than var.retention_days is deleted with its
@@ -171,7 +189,7 @@ module "web" {
   # to serve without it): docs/runbooks/gcp-chatwoot.md section 2.
   public_invoker = var.public_access == true
 
-  command = local.entrypoint
+  command = local.command
   args    = ["sh", "-c", "bundle exec rails db:chatwoot_prepare && exec bundle exec rails s -p 3000 -b 0.0.0.0"]
 
   # One instance always warm (a Rails cold start is slow for an agent), a second under load. Several
@@ -193,7 +211,7 @@ module "web" {
   cloud_sql_proxy = local.cloud_sql_proxy
   gcs_volumes     = local.storage
 
-  env        = local.env
+  env        = local.run_env
   secret_env = local.secret_env
   labels     = local.labels
 
@@ -214,7 +232,7 @@ module "worker" {
 
   # Min instances 1 (ruling 3): mail, notifications, file purges and Chatwoot's scheduled jobs run here.
   instance_count = 1
-  command        = local.entrypoint
+  command        = local.command
   args           = ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
   cpu            = "1"
   memory         = "2Gi"
@@ -223,7 +241,7 @@ module "worker" {
   cloud_sql_proxy = local.cloud_sql_proxy
   gcs_volumes     = local.storage
 
-  env        = local.env
+  env        = local.run_env
   secret_env = local.secret_env
   labels     = local.labels
 
@@ -271,7 +289,7 @@ resource "google_cloud_run_v2_job" "retention" {
         name       = "app"
         image      = var.image
         depends_on = ["cloud-sql-proxy"]
-        command    = local.entrypoint
+        command    = local.command
         # When the runner ends, it stops the proxy (quitquitquit) so the task can finish, and keeps the
         # runner's exit code.
         args = [
@@ -288,7 +306,7 @@ resource "google_cloud_run_v2_job" "retention" {
         }
 
         dynamic "env" {
-          for_each = merge(local.env, {
+          for_each = merge(local.run_env, {
             RETENTION_DAYS   = tostring(var.retention_days)
             RETENTION_SCRIPT = local.retention_script
           })

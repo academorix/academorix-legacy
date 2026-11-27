@@ -357,3 +357,35 @@ applies its data layer; nothing serves until `serve` names an app.
    `twenty_public_access = true` (`gcp-twenty.md` §2). Chatwoot gets none (customers use its widget).
 
 Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand.
+
+### 13.4 Redis: AUTH off, TLS in production (CTO ruling 3, 27 Nov)
+
+| | Production (`academorix-ops`) | Staging |
+| --- | --- | --- |
+| AUTH | off | off |
+| In-transit encryption (`redis_transit_encryption_mode`) | `SERVER_AUTHENTICATION`: TLS on port 6378, server certificate from the instance's own CA | `DISABLED` (fake data only; the ruling allows it) |
+| URL the apps get | `rediss://<host>:6378/<index>` | `redis://<host>:6379/<index>` |
+| CA | `google_redis_instance.ops.server_ca_certs`, every CA listed, joined into `REDIS_CA_PEM` (a plain env value: a CA certificate is public) | none |
+
+- **Why AUTH stays off.** An AUTH string is a secret value: Terraform would hold it in state and would have to
+  write it into Secret Manager, against "names only". The private network is the boundary (private services
+  access; the only clients are the ops Cloud Run services on `academorix-ops-run`).
+- **How the apps trust the CA.** Chatwoot v4.19.1 verifies the Redis peer unless `REDIS_OPENSSL_VERIFY_MODE=none`
+  (never set) against OpenSSL's default store, which reads `SSL_CERT_FILE`: a start-up shim copies the image's
+  system bundle (Resend and webhooks still need it), adds the Redis CA and runs the image's entrypoint. Twenty
+  v2.57.1 opens `rediss://` with ioredis and Node's default checks; the shim writes the CA to a file and sets
+  `NODE_EXTRA_CA_CERTS`. Neither app turns certificate checks off (tests refuse `VERIFY_NONE`,
+  `REDIS_OPENSSL_VERIFY_MODE`, `NODE_TLS_REJECT_UNAUTHORIZED`, `rejectUnauthorized`). The certificate is
+  checked against the instance's IP, as Google's own client sample does.
+- **Fixed at creation.** Memorystore sets in-transit encryption only when the instance is created; a change
+  replaces it, which `deletion_protection` refuses. `variables.tf` refuses production without TLS, so the first
+  production apply creates it with TLS.
+- **CA rotation.** A CA is valid 10 years; five years in, Memorystore lists a new CA beside the old one. The
+  next apply (or the nightly drift, which then shows a difference) passes both, and a new revision trusts both.
+  The server certificate itself rotates every 180 days with a few seconds' reconnect; both apps reconnect.
+- **Cost.** TLS adds no charge (`docs/runbooks/gcp-ops-cost.md`), only some CPU per connection.
+- **Check on production after the first serve** (staging has no TLS, so this is the first place the path
+  runs): the Chatwoot web and worker logs show no `SSL_connect` or `certificate verify failed`, an agent's
+  dashboard updates live (Action Cable over Redis), a Sidekiq job runs (a test mail); Twenty's `/healthz`
+  answers and a workflow run completes (BullMQ). If the CTO wants the path tried first, staging can be set to
+  `SERVER_AUTHENTICATION` before its first apply (no extra cost); after that it needs a new instance.

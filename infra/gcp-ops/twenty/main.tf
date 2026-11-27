@@ -118,6 +118,20 @@ locals {
   # The image's entrypoint migrates the database, runs Twenty's upgrade command and registers the cron
   # jobs (each unless switched off), then runs its arguments.
   entrypoint = ["/app/entrypoint.sh"]
+
+  # Redis over TLS (CTO ruling 3, 27 Nov; production): REDIS_URL is rediss://, which ioredis (Twenty v2.57.1
+  # redis-client.service.ts: cache, pub/sub and the BullMQ queues) opens with TLS and Node's default
+  # verification. Node adds NODE_EXTRA_CA_CERTS to its built-in roots when it starts, so a small shim writes
+  # the instance's CA from REDIS_CA_PEM (public, not a secret) to a file and runs the image's entrypoint;
+  # every node process it starts inherits the variable. Without TLS (staging) nothing changes.
+  redis_tls_env = var.redis_ca_pem == "" ? {} : { REDIS_CA_PEM = var.redis_ca_pem }
+  run_env       = merge(local.env, local.redis_tls_env)
+  redis_tls_shim = join("\n", [
+    "printf '%s\\n' \"$REDIS_CA_PEM\" > /tmp/redis-ca.pem || exit 1",
+    "export NODE_EXTRA_CA_CERTS=/tmp/redis-ca.pem",
+    "exec \"$@\"",
+  ])
+  command = var.redis_ca_pem == "" ? local.entrypoint : concat(["sh", "-c", local.redis_tls_shim, "redis-tls"], local.entrypoint)
 }
 
 # --- server -------------------------------------------------------------------------------------------
@@ -138,7 +152,7 @@ module "server" {
   # to serve without it): docs/runbooks/gcp-twenty.md section 2.
   public_invoker = var.public_access == true
 
-  command = local.entrypoint
+  command = local.command
   args    = ["node", "dist/main"]
 
   # Exactly one instance: every start runs the migrations and the upgrade command, which must never run
@@ -159,7 +173,7 @@ module "server" {
   cloud_sql_proxy = local.cloud_sql_proxy
   gcs_volumes     = local.storage
 
-  env        = local.env
+  env        = local.run_env
   secret_env = local.secret_env
   labels     = local.labels
 
@@ -180,7 +194,7 @@ module "worker" {
 
   # Always one: mail, workflow runs (and their logic functions), calendar and mailbox jobs, cron jobs.
   instance_count = 1
-  command        = local.entrypoint
+  command        = local.command
   args           = ["yarn", "worker:prod"]
   cpu            = "1"
   # Logic functions run in a child Node.js process on this instance (LOGIC_FUNCTION_TYPE=LOCAL).
@@ -191,7 +205,7 @@ module "worker" {
   gcs_volumes     = local.storage
 
   # The server alone migrates and registers the cron jobs.
-  env = merge(local.env, {
+  env = merge(local.run_env, {
     DISABLE_DB_MIGRATIONS          = "true"
     DISABLE_CRON_JOBS_REGISTRATION = "true"
   })

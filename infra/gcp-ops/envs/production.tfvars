@@ -15,6 +15,8 @@ db_tier              = "db-custom-2-7680"
 db_high_availability = true
 redis_tier           = "STANDARD_HA"
 redis_memory_gb      = 1
+# Redis in-transit TLS on (CTO ruling 3); AUTH stays off. Fixed at creation.
+redis_transit_encryption_mode = "SERVER_AUTHENTICATION"
 
 # Nothing serves yet: each app is added after the owner's yes and its secret values in Infisical.
 serve = {}

@@ -16,7 +16,7 @@ Always (the data layer, also while Chatwoot does not serve):
 | Resource | Notes |
 | --- | --- |
 | Database `chatwoot` and IAM user `academorix-chatwoot@<project>.iam` on the shared Cloud SQL | no password: the Cloud SQL Auth Proxy sidecar signs in with the runtime account (`--auto-iam-authn`, private IP) |
-| Redis database index 1 on the shared Memorystore `academorix-ops` | Sidekiq queues, Action Cable, caches |
+| Redis database index 1 on the shared Memorystore `academorix-ops` | Sidekiq queues, Action Cable, caches. Production over TLS (CTO ruling 3): `rediss://`, the peer verified, the instance's CA added to the system bundle through `SSL_CERT_FILE` by a start-up shim (`local.redis_tls_shim`); staging plain `redis://` (`docs/runbooks/gcp-infra.md` §13.4) |
 | Bucket `<project>-chatwoot-storage` | private, versioned, in the data region; Active Storage files, mounted at `/app/storage` (section 4) |
 | Secrets (names only) | `chatwoot-secret-key-base`, `chatwoot-hmac-token`, `chatwoot-ar-encryption-primary-key`, `chatwoot-ar-encryption-deterministic-key`, `chatwoot-ar-encryption-key-derivation-salt`; plus read access to the shared `ops-resend-smtp-key`. Values are set in Infisical by the owner |
 

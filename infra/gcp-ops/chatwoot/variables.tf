@@ -59,8 +59,18 @@ variable "vpc_egress" {
 }
 
 variable "redis_url" {
-  description = "The shared Memorystore on Chatwoot's own database index."
+  description = "The shared Memorystore on Chatwoot's own database index: rediss:// when the instance takes TLS (production, CTO ruling 3), redis:// otherwise."
   type        = string
+}
+
+variable "redis_ca_pem" {
+  description = "The Memorystore instance's server CA certificates (PEM, public) when it takes TLS; empty without TLS. Added to the system bundle through SSL_CERT_FILE at start."
+  type        = string
+  default     = ""
+  validation {
+    condition     = (var.redis_ca_pem == "") == startswith(var.redis_url, "redis://")
+    error_message = "redis_ca_pem goes with a rediss:// URL and only with one."
+  }
 }
 
 variable "smtp_secret_id" {

@@ -12,6 +12,8 @@ db_tier              = "db-custom-1-3840"
 db_high_availability = false
 redis_tier           = "BASIC"
 redis_memory_gb      = 1
+# Redis without TLS on staging (CTO ruling 3 allows it; fake data only).
+redis_transit_encryption_mode = "DISABLED"
 
 serve = {}
 

@@ -26,6 +26,7 @@ import type { ConsoleRoleKey, ConsoleStory } from "@/walkthroughs/model";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
+import { modalOverlayOpen } from "./overlay-open";
 
 type StoryList = typeof CONSOLE_STORIES;
 import type { StoryEnd } from "./story-dialog";
@@ -58,8 +59,8 @@ const Ctx = createContext<StoriesApi | null>(null);
 /** The stories API, or null outside the shell. */
 export const useStories = () => useContext(Ctx);
 
-const blocked = () =>
-  document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
+/** Any open drawer, sheet or modal (the Assistant included) holds a story back (ACA-2188). */
+const blocked = () => modalOverlayOpen();
 
 export function StoryProvider({ children }: { children: ReactNode }) {
   const enabled = useFlag("walkthroughs");

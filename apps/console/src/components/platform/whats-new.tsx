@@ -8,8 +8,10 @@ import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
-const blocked = () =>
-  document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
+import { modalOverlayOpen } from "./overlay-open";
+
+/** Any open drawer, sheet or modal (the Assistant included) holds it back (ACA-2188). */
+const blocked = () => modalOverlayOpen();
 
 /*
  * "What's new" (row 15.49): once per release, a dialog with the release's console highlights

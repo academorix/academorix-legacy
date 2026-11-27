@@ -48,7 +48,7 @@ interface StripeJs {
   confirmPayment(options: {
     elements: StripeElements;
     confirmParams: { return_url: string };
-  }): Promise<{ error?: { message?: string } }>;
+  }): Promise<{ error?: { message?: string; type?: string } }>;
 }
 declare global {
   interface Window {
@@ -57,6 +57,13 @@ declare global {
 }
 
 const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+
+/** The intent request may stall without erroring: it gives up after this long (ms) and says so. */
+const INTENT_TIMEOUT_MS = 15_000;
+/** The card step must be on screen by now (script, intent and Payment Element), else the retry notice shows. */
+const LOAD_TIMEOUT_MS = 25_000;
+/** Stripe's own words are shown only for errors the payer can act on (they follow the Element's locale). */
+const PAYER_ERRORS = new Set(["card_error", "validation_error"]);
 
 /** A brand token as rgb(): the Payment Element's iframe can't read CSS variables or oklch. */
 function tokenColor(name: string): string | undefined {
@@ -89,6 +96,8 @@ export function PayForm({
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(declined ? labels.failed : null);
   const [pending, setPending] = useState(false);
+  // The confirmation call threw: it may have reached Stripe, so Pay stays off until the page is reloaded.
+  const [unknown, setUnknown] = useState(false);
   const errRef = useRef<HTMLDivElement>(null);
   // Set once the payer pressed Pay: only then does a new error take focus (a decline on load does not).
   const answered = useRef(false);
@@ -107,12 +116,14 @@ export function PayForm({
       try {
         const res = await fetch(`/api/pay/${encodeURIComponent(token)}/intent`, {
           method: "POST",
+          signal: AbortSignal.timeout(INTENT_TIMEOUT_MS),
         }).catch(() => null);
         const intent = res?.ok
           ? ((await res.json()) as { clientSecret: string; stripeAccountId: string | null })
           : null;
-        if (cancelled || !mountRef.current || !window.Stripe) return;
-        if (!intent) {
+        if (cancelled) return;
+        // No intent, no mount point or no Stripe.js after it said it was ready: the retry notice, never a skeleton that stays.
+        if (!intent || !mountRef.current || !window.Stripe) {
           setLoadFailed(true);
           return;
         }
@@ -151,8 +162,15 @@ export function PayForm({
     };
   }, [scriptReady, token, locale]);
 
+  // Whatever else goes wrong (a script that never answers, a stalled request), the skeleton ends too.
+  useEffect(() => {
+    if (ready || loadFailed || !PUBLISHABLE_KEY) return;
+    const timer = window.setTimeout(() => setLoadFailed(true), LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, loadFailed]);
+
   async function pay() {
-    if (!ready) return;
+    if (!ready || unknown) return;
     answered.current = true;
     setPending(true);
     setError(null);
@@ -162,9 +180,15 @@ export function PayForm({
         elements: ready.elements,
         confirmParams: { return_url: `${window.location.origin}${window.location.pathname}` },
       });
-      if (failure) setError(failure.message ?? labels.failed);
+      // Stripe's words only for a card or validation error (localised); anything else is our own line.
+      if (failure)
+        setError(
+          (failure.type && PAYER_ERRORS.has(failure.type) ? failure.message : "") || labels.failed,
+        );
     } catch {
-      // The call may have reached Stripe before it threw, so the page claims neither paid nor failed.
+      // The call may have reached Stripe before it threw, so the page claims neither paid nor failed,
+      // and Pay stays off: a second press would meet an intent in another state.
+      setUnknown(true);
       setError(labels.confirmUnknown);
     } finally {
       setPending(false);
@@ -192,10 +216,10 @@ export function PayForm({
         </PayNotice>
         {/* A reload asks for a fresh intent and loads Stripe.js again: the same path as the first visit. */}
         <Button
-          className="self-start rounded-(--radius)"
+          className="self-start"
           autoFocus
           size="md"
-          variant="outline"
+          variant="secondary"
           onPress={() => window.location.reload()}
         >
           {labels.retry}
@@ -209,7 +233,7 @@ export function PayForm({
         src="https://js.stripe.com/v3/"
         strategy="afterInteractive"
         onError={() => setLoadFailed(true)}
-        onReady={() => setScriptReady(true)}
+        onReady={() => (window.Stripe ? setScriptReady(true) : setLoadFailed(true))}
       />
       {step === "ready" ? null : (
         <div aria-busy="true" aria-label={labels.loading} className="pay-load" role="status">
@@ -222,10 +246,21 @@ export function PayForm({
       <div ref={errRef} aria-live="assertive" className="pay-err" role="alert" tabIndex={-1}>
         {error ? <FieldNote>{error}</FieldNote> : null}
       </div>
+      {unknown ? (
+        // The payment's state is unknown here: a reload asks the server (the link answers "no longer valid" once it settled).
+        <Button
+          className="self-start"
+          size="md"
+          variant="secondary"
+          onPress={() => window.location.reload()}
+        >
+          {labels.retry}
+        </Button>
+      ) : null}
       <Button
-        className="pay-go h-12 w-full rounded-(--radius) text-base shadow-[0_0_0_1.5px_var(--keyline)]"
+        className="pay-go w-full"
         data-volt=""
-        isDisabled={step !== "ready"}
+        isDisabled={step !== "ready" || unknown}
         isPending={pending}
         size="lg"
         onPress={() => void pay()}

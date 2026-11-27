@@ -7,7 +7,7 @@ import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } f
 import { endpointSpecs } from "../query-keys";
 
 /*
- * competition: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
+ * competition: hooks for 23 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  */
 
@@ -19,13 +19,25 @@ const E = endpointSpecs.competition;
 export const useAddCompetitionEntryMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.addCompetitionEntry, (api, input: In<"addCompetitionEntry">) => api.addCompetitionEntry(input), options);
 
+/** `POST /competition/ladders/:id/players` (competition.addLadderPlayer); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useAddLadderPlayerMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addLadderPlayer, (api, input: In<"addLadderPlayer">) => api.addLadderPlayer(input), options);
+
 /** `PUT /competition/competitions/:id/archive` (competition.archiveCompetition); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
 export const useArchiveCompetitionMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.archiveCompetition, (api, input: In<"archiveCompetition">) => api.archiveCompetition(input), options);
 
+/** `PUT /competition/ladders/:id/archive` (competition.archiveLadder); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useArchiveLadderMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.archiveLadder, (api, input: In<"archiveLadder">) => api.archiveLadder(input), options);
+
 /** `PUT /competition/fixtures/:fixtureId/cancel` (competition.cancelFixture); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
 export const useCancelFixtureMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.cancelFixture, (api, input: In<"cancelFixture">) => api.cancelFixture(input), options);
+
+/** `POST /competition/ladders/:id/challenges` (competition.challengeLadderPlayer); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useChallengeLadderPlayerMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.challengeLadderPlayer, (api, input: In<"challengeLadderPlayer">) => api.challengeLadderPlayer(input), options);
 
 /** `GET /competition/competitions/:id` (competition.competition). Pass null (or undefined) until ready. */
 export const useCompetition = (id: In<"competition"> | null | undefined) =>
@@ -39,9 +51,17 @@ export const useCompetitions = (params?: In<"competitions">) =>
 export const useCreateCompetitionMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.createCompetition, (api, input: In<"createCompetition">) => api.createCompetition(input), options);
 
+/** `POST /competition/ladders` (competition.createLadder); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useCreateLadderMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createLadder, (api, input: In<"createLadder">) => api.createLadder(input), options);
+
 /** `POST /competition/fixtures/:fixtureId/result` (competition.enterFixtureResult); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
 export const useEnterFixtureResultMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.enterFixtureResult, (api, input: In<"enterFixtureResult">) => api.enterFixtureResult(input), options);
+
+/** `POST /competition/ladder-challenges/:challengeId/result` (competition.enterLadderResult); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useEnterLadderResultMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.enterLadderResult, (api, input: In<"enterLadderResult">) => api.enterLadderResult(input), options);
 
 /** `GET /competition/fixtures/:id` (competition.fixture). Pass null (or undefined) until ready. */
 export const useFixture = (id: In<"fixture"> | null | undefined) =>
@@ -51,10 +71,38 @@ export const useFixture = (id: In<"fixture"> | null | undefined) =>
 export const useFixtures = (params?: In<"fixtures">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"fixtures">>, Out<"fixtures">>(E.fixtures, params ?? {}, (api, p) => api.fixtures(p), { enabled });
 
+/** `PUT /competition/ladder-challenges/:challengeId/forfeit` (competition.forfeitLadderChallenge); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useForfeitLadderChallengeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.forfeitLadderChallenge, (api, input: In<"forfeitLadderChallenge">) => api.forfeitLadderChallenge(input), options);
+
+/** `GET /competition/ladders/:id` (competition.ladder). Pass null (or undefined) until ready. */
+export const useLadder = (id: In<"ladder"> | null | undefined) =>
+  useEndpointQuery(E.ladder, { id }, (api) => api.ladder(id as In<"ladder">), { enabled: id != null });
+
+/** `GET /competition/ladders` (competition.ladders). Idle while `enabled` is false. */
+export const useLadders = (params?: In<"ladders">, enabled = true) =>
+  useEndpointQuery<NonNullable<In<"ladders">>, Out<"ladders">>(E.ladders, params ?? {}, (api, p) => api.ladders(p), { enabled });
+
+/** `PUT /competition/ladders/:id/players/:playerId/remove` (competition.removeLadderPlayer); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useRemoveLadderPlayerMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.removeLadderPlayer, (api, input: In<"removeLadderPlayer">) => api.removeLadderPlayer(input), options);
+
+/** `PUT /competition/ladders/:id/order` (competition.reorderLadder); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useReorderLadderMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.reorderLadder, (api, input: In<"reorderLadder">) => api.reorderLadder(input), options);
+
 /** `PUT /competition/fixtures/:fixtureId/schedule` (competition.rescheduleFixture); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
 export const useRescheduleFixtureMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.rescheduleFixture, (api, input: In<"rescheduleFixture">) => api.rescheduleFixture(input), options);
 
+/** `PUT /competition/ladders/:id` (competition.updateLadder); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useUpdateLadderMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateLadder, (api, input: In<"updateLadder">) => api.updateLadder(input), options);
+
 /** `PUT /competition/competitions/:id/entries/:entryId/withdraw` (competition.withdrawCompetitionEntry); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
 export const useWithdrawCompetitionEntryMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.withdrawCompetitionEntry, (api, input: In<"withdrawCompetitionEntry">) => api.withdrawCompetitionEntry(input), options);
+
+/** `PUT /competition/ladder-challenges/:challengeId/withdraw` (competition.withdrawLadderChallenge); the idempotency key is added here. Refreshes: competition, events, event, admin, coachToday, family, development, schedule. */
+export const useWithdrawLadderChallengeMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.withdrawLadderChallenge, (api, input: In<"withdrawLadderChallenge">) => api.withdrawLadderChallenge(input), options);

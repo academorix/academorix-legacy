@@ -41,6 +41,40 @@
     "idempotent": true,
     "sensitive": true
   },
+  "assistant.matchReports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/match-reports",
+    "resource": "matchReports"
+  },
+  "assistant.generateMatchReports": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/match-reports/generate",
+    "resource": "matchReports",
+    "invalidates": ["matchReports"],
+    "idempotent": true
+  },
+  "assistant.approveMatchReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/match-reports/:id/approve",
+    "resource": "matchReports",
+    "invalidates": ["matchReports"],
+    "idempotent": true
+  },
+  "assistant.discardMatchReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/match-reports/:id/discard",
+    "resource": "matchReports",
+    "invalidates": ["matchReports"],
+    "idempotent": true
+  },
   "attendance.listCredentials": {
     "expose": true,
     "auth": true,
@@ -221,6 +255,151 @@
     "path": "/competition/competitions/:id/entries/:entryId/withdraw",
     "resource": "competition",
     "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.ladders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/ladders",
+    "resource": "competition"
+  },
+  "competition.ladder": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/ladders/:id",
+    "resource": "competition"
+  },
+  "competition.createLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladders",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.updateLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.archiveLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id/archive",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.addLadderPlayer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladders/:id/players",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.removeLadderPlayer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id/players/:playerId/remove",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.reorderLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id/order",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.challengeLadderPlayer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladders/:id/challenges",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.enterLadderResult": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladder-challenges/:challengeId/result",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.forfeitLadderChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladder-challenges/:challengeId/forfeit",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.withdrawLadderChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladder-challenges/:challengeId/withdraw",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.matchEventLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/fixtures/:fixtureId/events",
+    "resource": "matchLog"
+  },
+  "competition.matchLive": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/fixtures/:fixtureId/live",
+    "resource": "matchLive"
+  },
+  "competition.syncMatchEvents": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/events/sync",
+    "resource": "matchLog",
+    "invalidates": ["matchLog", "matchLive", "competition"],
+    "idempotent": true
+  },
+  "competition.voidMatchEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/events/:eventId/void",
+    "resource": "matchLog",
+    "invalidates": ["matchLog", "matchLive", "competition"],
+    "idempotent": true
+  },
+  "competition.confirmFullTime": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/full-time/confirm",
+    "resource": "matchLog",
+    "invalidates": ["matchLog", "matchLive", "competition"],
     "idempotent": true
   },
   "development.addCoachNote": {
@@ -917,7 +1096,6 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
-
   "people.importAthletes": {
     "expose": true,
     "auth": true,
@@ -2369,6 +2547,55 @@
     "method": "GET",
     "path": "/website/public/redirects",
     "resource": "websitePublic"
+  },
+  "video-analysis.highlightQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/highlights/queue",
+    "resource": "highlights"
+  },
+  "video-analysis.highlightReview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/highlights/:id",
+    "resource": "highlights",
+    "sensitive": true
+  },
+  "video-analysis.fixtureHighlightReels": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/fixtures/:fixtureId/highlights",
+    "resource": "highlights"
+  },
+  "video-analysis.cutMatchHighlights": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/highlights",
+    "resource": "highlights",
+    "invalidates": ["highlights"],
+    "idempotent": true
+  },
+  "video-analysis.approveHighlight": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/highlights/:id/approve",
+    "resource": "highlights",
+    "invalidates": ["highlights"],
+    "idempotent": true
+  },
+  "video-analysis.rejectHighlight": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/highlights/:id/reject",
+    "resource": "highlights",
+    "invalidates": ["highlights"],
+    "idempotent": true
   },
   "people.leadBoard": {
     "expose": true,

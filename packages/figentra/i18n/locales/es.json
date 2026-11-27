@@ -23556,8 +23556,6 @@
   "setting.reception.checkin.requireCode.description": "El personal de recepción registra la llegada de los miembros con el código de su tarjeta o pulsera (registro de llegada en puerta) en lugar de tocar su nombre.",
   "setting.security.factor.graceDays": "Días para configurarlo",
   "setting.security.factor.graceDays.description": "De cuánto tiempo dispone el personal nuevo antes de que se exija el inicio de sesión en dos pasos.",
-  "setting.security.factor.passwordlessOperators": "Los operadores sin contraseña gestionan su app de autenticación",
-  "setting.security.factor.passwordlessOperators.description": "Permite a los miembros de la lista de Ops, que inician sesión con una llave de acceso o un código por correo, activar o desactivar una app de autenticación y crear códigos de respaldo. Nadie más sin contraseña puede hacerlo. Desactivarlo solo endurece la seguridad.",
   "setting.security.factor.requireFor": "Exigir inicio de sesión en dos pasos a",
   "setting.security.factor.requireFor.description": "El personal con estos cargos debe añadir una llave de acceso o una app de autenticación.",
   "setting.security.password.breachCheck": "Bloquear contraseñas filtradas",

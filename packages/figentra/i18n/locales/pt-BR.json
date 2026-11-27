@@ -23377,8 +23377,6 @@
   "setting.reception.checkin.requireCode.description": "Os funcionários da recepção fazem o check-in dos membros pelo código do cartão ou da pulseira (check-in na portaria) em vez de tocar no nome.",
   "setting.security.factor.graceDays": "Dias para configurar",
   "setting.security.factor.graceDays.description": "Quanto tempo os novos funcionários têm antes de a verificação em duas etapas ser exigida.",
-  "setting.security.factor.passwordlessOperators": "Operadores sem senha gerenciam o app autenticador",
-  "setting.security.factor.passwordlessOperators.description": "Permite que membros da lista do Ops, que entram com chave de acesso ou código por e-mail, liguem ou desliguem um app autenticador e gerem códigos de backup. Ninguém mais sem senha pode. Desligar só deixa mais restrito.",
   "setting.security.factor.requireFor": "Exigir verificação em duas etapas para",
   "setting.security.factor.requireFor.description": "Os funcionários com estas funções devem adicionar uma passkey ou um app autenticador.",
   "setting.security.password.breachCheck": "Bloquear senhas vazadas",

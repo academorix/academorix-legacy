@@ -15,15 +15,22 @@ export { FeatureThumb, type FeatureThumbFade } from "./feature-thumb";
 export { LogoMarquee, type LogoMarqueeItem } from "./logo-marquee";
 export {
   configureNotify,
+  configureNotifyLabels,
+  handleNotifyEscape,
+  newestDismissibleToast,
   notify,
   NotifyRegion,
   notifyDuration,
+  NOTIFY_LABELS,
   NOTIFY_MAX_VISIBLE,
   NOTIFY_MS,
   NOTIFY_WIDTH,
   type NotifyAction,
+  type NotifyEscQueue,
   type NotifyKind,
+  type NotifyLabels,
   type NotifyOptions,
+  type NotifyRegionProps,
 } from "./notify";
 export { PersonAvatar } from "./person-avatar";
 export {

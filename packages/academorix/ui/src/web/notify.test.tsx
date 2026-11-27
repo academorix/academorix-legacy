@@ -81,6 +81,18 @@ describe("notify", () => {
     expect(o.actionProps).toMatchObject({ children: "View", variant: "secondary", size: "sm" });
   });
 
+  it("Undo's accessible name says what it undoes (the action's ariaLabel); no ariaLabel, no override", () => {
+    notify.success("Saved", {
+      action: { label: "Undo", ariaLabel: "Undo notification change", onPress: () => {} },
+    });
+    notify.success("Saved", { action: { label: "View", onPress: () => {} } });
+    expect(calls[0]!.options.actionProps).toMatchObject({
+      children: "Undo",
+      "aria-label": "Undo notification change",
+    });
+    expect(calls[1]!.options.actionProps).not.toHaveProperty("aria-label");
+  });
+
   it("promise: loading stays, then success 4 s, or a danger toast that STAYS (not the library's 4 s)", async () => {
     await notify.promise(Promise.resolve(1), {
       loading: "Sending…",
@@ -138,6 +150,79 @@ describe("feedback.css", () => {
     expect(css).toMatch(
       /\.dark[\s\S]*?--fb-icon: var\(--danger\);\s*--fb-title: var\(--foreground\)/,
     );
+  });
+
+  it("the toast row: one 12 px gap, the close INSIDE the card (never absolute over a corner), always visible on the front toast", () => {
+    expect(body(".toast.notify-toast")).toContain("gap: 0.75rem");
+    expect(body(".toast.notify-toast")).toContain("display: flex");
+    const close = body(".notify-toast .notify-close");
+    expect(close).toContain("position: static");
+    expect(close).toContain("inset: auto");
+    expect(close).toContain("opacity: 1");
+    expect(close).toContain("border: 1px solid var(--fb-edge)");
+    // A toast behind the front one, or leaving, hides it.
+    expect(css).toMatch(
+      /\.toast\.notify-toast\[data-exiting="true"\] \.notify-close \{\s*opacity: 0;\s*pointer-events: none;/,
+    );
+  });
+
+  it("the keycap on a fine pointer, the X on touch: a media query, never a user-agent check", () => {
+    const touch = css.slice(css.indexOf("@media (pointer: coarse), (hover: none) {"));
+    expect(touch.length, "the touch media query").toBeLessThan(css.length);
+    expect(touch).toMatch(/\.notify-close__key \{\s*display: none;/);
+    expect(touch).toMatch(/\.notify-close__x \{\s*display: block;/);
+    // Fine pointer by default: the X is hidden; a loading toast shows the X (Esc does not close it).
+    expect(body(".notify-close__x")).toContain("display: none");
+    expect(css).toMatch(/\.notify-close--x \.notify-close__x \{\s*display: block;/);
+    expect(css).not.toMatch(/userAgent|navigator/);
+  });
+
+  it("the close control has the controls' focus ring, follows the reading direction, and stills for reduced motion", () => {
+    expect(css).toMatch(/\.notify-close:focus-visible,[\s\S]*?outline: 2px solid var\(--focus\)/);
+    // Logical properties only, so in Arabic the close sits at the inline end (left).
+    const row = css.slice(css.indexOf(".toast.notify-toast {"));
+    expect(row).not.toMatch(/(margin|padding)-(left|right)|\b(left|right):/);
+    expect(css).toMatch(
+      /prefers-reduced-motion: reduce\) \{[\s\S]*?\.notify-close \{\s*transition: none;/,
+    );
+  });
+
+  it("fits a 460 px screen: at most the screen minus 2 rem, the text wraps, the action and close keep their size", () => {
+    const row = body(".toast.notify-toast");
+    expect(row).toContain("box-sizing: border-box");
+    expect(row).toContain("max-inline-size: min(var(--toast-width, 460px), calc(100vw - 2rem))");
+    // The text column is the part that gives: it may shrink below its content and long words break.
+    expect(body(".notify-toast .toast__content")).toContain("min-inline-size: 0");
+    expect(css).toMatch(
+      /\.notify-toast \.toast__title,\s*\.notify-toast \.toast__description \{[^}]*overflow-wrap: anywhere;/,
+    );
+    expect(body(".notify-toast .toast__indicator")).toContain("flex: none");
+    expect(body(".notify-toast .toast__action")).toContain("flex: none");
+    expect(body(".notify-toast .notify-close")).toContain("flex: none");
+    // No part of the row sets a fixed size that could push it past 460 - 32 px.
+    const section = css
+      .slice(css.indexOf(".toast.notify-toast {"))
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(section).not.toMatch(
+      /(?:^|[\s;{])(?:inline-size|width|min-inline-size|min-width): *\d+px/,
+    );
+    // The icon, the action and the close are centred on the 20 px title line.
+    expect(row).toContain("--notify-line: 1.25rem");
+    expect(body(".notify-toast .toast__action")).toContain(
+      "margin-block-start: calc((var(--notify-line) - 2rem) / 2)",
+    );
+    expect(body(".notify-toast .notify-close")).toContain(
+      "margin-block-start: calc((var(--notify-line) - 1.5rem) / 2)",
+    );
+  });
+
+  it("the toast row draws from theme tokens only (no colour literal), so light and dark both hold", () => {
+    const section = css
+      .slice(css.indexOf(".toast.notify-toast {"))
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(section).not.toMatch(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(\s*[\d.]/i);
+    expect(body(".notify-toast .notify-close")).toContain("background-color: var(--surface)");
+    expect(body(".notify-toast .notify-close")).toContain("color: var(--muted)");
   });
 
   it("names no third grey and no lime: only the status soft tokens, the surface and the separator", () => {

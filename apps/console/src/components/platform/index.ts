@@ -144,3 +144,4 @@ export {
   type SchemaFormState,
 } from "./schema-form";
 export * from "./actions";
+export * from "./work-surface";

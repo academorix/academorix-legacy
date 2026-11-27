@@ -31,6 +31,8 @@ describe("staff notifications", () => {
       "registration_submitted",
       "video_analysis_failed",
       "video_analysis_ready",
+      "website_profile_asked",
+      "website_quote_answered",
     ]);
   });
 

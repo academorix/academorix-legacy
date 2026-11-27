@@ -4,6 +4,7 @@
  * lib/site.ts) is expired at once, so the next visit shows the published site.
  *
  *   POST /api/revalidate   Authorization: Bearer <SITES_REVALIDATE_TOKEN>   { "hosts": ["…"] }
+ *                                                                        or { "words": true }  (the catalogue was published: every host)
  *
  * Public surface on purpose (the API calls it over the internet); every request must carry the
  * shared token — a Worker secret a human sets (`wrangler secret put SITES_REVALIDATE_TOKEN`),
@@ -18,7 +19,7 @@ import { revalidateTag } from "next/cache";
 import { after, type NextRequest, NextResponse } from "next/server";
 
 import { indexNowSubmission } from "@/lib/indexnow";
-import { bearerMatches, hostsFrom, siteTag } from "@/lib/revalidate";
+import { bearerMatches, hostsFrom, siteTag, wantsWords, WORDS_TAG } from "@/lib/revalidate";
 import { sitemapEntries } from "@/lib/seo";
 import { getSite, siteIndexable } from "@/lib/site";
 
@@ -73,7 +74,9 @@ export async function POST(req: NextRequest) {
     return refuse("Body must be JSON.", 400);
   }
   const hosts = hostsFrom(body);
-  if (!hosts) return refuse("hosts must be 1 to 50 host names.", 400);
+  if (!hosts) return refuse("hosts must be 1 to 50 host names, or words true.", 400);
+  // The platform's word catalogue was published: every site's answer carries its words.
+  if (wantsWords(body)) revalidateTag(WORDS_TAG, { expire: 0 });
   // `expire: 0`: a publish is shown on the very next visit, not after one more stale render.
   for (const host of hosts) revalidateTag(siteTag(host), { expire: 0 });
   after(() => pingSearchEngines(hosts, token));

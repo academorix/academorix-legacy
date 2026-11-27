@@ -1,4 +1,5 @@
 import { fromPublicId, withTenant } from "@academorix/db";
+import { FOOTBAR_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { createTokenManager, refreshTokens, toStoredTokens } from "@academorix/footbar";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { wearables } from "~encore/clients";
@@ -11,7 +12,7 @@ import {
 import { authAs, grant, idem } from "../../lib/testing";
 import { setFootbarFetchForTests } from "./config";
 import { handleFootbarCallback } from "./connect";
-import { ConnectionRow, EptsRow, SessionRow } from "./entities";
+import { ConnectionRow, ConsentRow, EptsRow, SessionRow } from "./entities";
 import { EptsNotReady, runEptsJob } from "./epts";
 import { advisoryLock, budgetNow, tokenStore } from "./footbar";
 import { getOrm } from "./orm";
@@ -89,11 +90,37 @@ describe("connect (OAuth + PKCE, server-side exchange)", () => {
     ).toBe("not_found");
   });
 
+  it("refuses a yes given against older consent words (ACA-934)", async () => {
+    expect(
+      await code(
+        wearables.connectFootbar(
+          {
+            idempotencyKey: idem(),
+            athleteId: w.athleteId,
+            consent: true,
+            shownTextVersion: "2026-01-01.1",
+          },
+          { authData: w.owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
   it("returns an S256 authorize URL; the verifier stays server-side", async () => {
     const r = await wearables.connectFootbar(
-      { idempotencyKey: idem(), athleteId: w.athleteId, consent: true },
+      {
+        idempotencyKey: idem(),
+        athleteId: w.athleteId,
+        consent: true,
+        shownTextVersion: FOOTBAR_CONSENT_TEXT_VERSION,
+      },
       { authData: w.owner },
     );
+    // The consent records the words the guardian read.
+    const consents = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(ConsentRow, { athleteId: w.athleteId as never }, { orderBy: { grantedAt: "desc" } }),
+    );
+    expect(consents[0]?.textVersion).toBe(FOOTBAR_CONSENT_TEXT_VERSION);
     const url = new URL(r.authorizeUrl);
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("state")).toBe(r.state);

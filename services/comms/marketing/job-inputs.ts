@@ -8,7 +8,7 @@ import { getOrm } from "./orm";
 
 /*
  * ACA-2467: marketing's queued jobs keep their input in marketing's database (`job_inputs`, migration
- * 16; `lib/job-inputs.ts`), never only in the cache. The old cache keyspace is read once as a
+ * 43; `lib/job-inputs.ts`), never only in the cache. The old cache keyspace is read once as a
  * fallback for a job queued by the release before.
  */
 export const jobInputs = durableJobInputs({ getOrm, legacy: legacyJobInputs });

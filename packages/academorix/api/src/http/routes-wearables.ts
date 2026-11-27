@@ -42,6 +42,7 @@ export const WEARABLES_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
           idempotencyKey: i.idempotencyKey,
           athleteId: i.athleteId,
           consent: i.consent,
+          shownTextVersion: i.shownTextVersion ?? null,
         }),
       ),
   },

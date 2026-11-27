@@ -205,6 +205,21 @@ export interface OperatorTenantDetail {
   liveMarkedBy: { operatorName: string; at: Iso } | null;
   /** The founding offer the academy holds (backlog L13), or null without one. */
   offer: OperatorFoundingOffer | null;
+  /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
+  dpa: OperatorDpaAcceptance | null;
+}
+
+/**
+ * The data processing agreement an academy accepted, as Ops shows it (read-only). `version` is
+ * "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded (`preRecord`;
+ * then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member who accepted it
+ * at sign-up; null when that account no longer exists.
+ */
+export interface OperatorDpaAcceptance {
+  version: string;
+  preRecord: boolean;
+  acceptedAt: Iso | null;
+  acceptedByName: string | null;
 }
 
 /**
@@ -729,6 +744,8 @@ export const OPERATOR_CAPABILITIES = [
   "platform_config",
   // An academy's plan, trial, credit, founding offer, unpaid hold, billing-country review.
   "billing",
+  // The website's words, starter templates and policy templates (sites revamp wave 3g).
+  "website_content",
   // The public website's controlled content: promotions, status chips, providers, price catalogue.
   "website",
 ] as const;

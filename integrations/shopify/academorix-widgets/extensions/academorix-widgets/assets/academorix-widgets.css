@@ -1,0 +1,52 @@
+/* Academorix widgets for Shopify. Logical properties only, so right to left needs nothing more. */
+.academorix-widget {
+  display: block;
+  min-height: var(--academorix-min-height, 0);
+}
+
+/* The open-day banner (the app embed): a bar at the foot of every page. */
+.academorix-widget--banner {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 50;
+  min-height: 0;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 8px 16px;
+  background: Canvas;
+  color: CanvasText;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* The note only the person editing the theme sees (design mode). */
+.academorix-widget__note {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 8px;
+  font:
+    400 13px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+}
+
+.academorix-widget__note p {
+  margin: 0;
+}
+
+.academorix-widget__note ul {
+  margin: 6px 0 0;
+  padding-inline-start: 20px;
+}
+
+.academorix-widget__note code {
+  font:
+    600 13px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  unicode-bidi: isolate;
+  direction: ltr;
+}

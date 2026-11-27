@@ -56,6 +56,21 @@ export function checkCanConnect(
   return null;
 }
 
+/**
+ * The version of the Footbar data-sharing consent wording: the guardian's "Share Footbar data"
+ * screen (`mobile.footbar.connect.*`: what is shared, which trackers, disconnecting, retention and
+ * the agree line). Every new consent records the version the app showed
+ * (`data_consents.text_version`), so a yes can be matched to the words the person read; a yes
+ * given against other words is refused (`wearables_consent_wording_changed`). Bump it whenever
+ * that text changes, in every language.
+ * 2026-11-26.1 (ACA-934, Footbar DPIA question 11): the first versioned wording. It names Footbar's
+ * own 0–5 match rating (`WearableMetrics.rating`) among what is shared
+ * (`mobile.footbar.connect.pointRating`). The Arabic and Russian lines of this version are DRAFT
+ * for native read. Consents recorded before versions were kept, or by an app that does not say
+ * which words it showed, carry none.
+ */
+export const FOOTBAR_CONSENT_TEXT_VERSION = "2026-11-26.1";
+
 // --- connections -------------------------------------------------------------------
 
 export type ConnectionStatus = "connected" | "needs_reconnect" | "revoked";

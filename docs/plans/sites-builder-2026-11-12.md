@@ -18,6 +18,15 @@
     override them.
   - This work ships behind flags, after the launch.
 
+> **Day 1, everything on (owner, 15 Nov).** "Everything is enabled on day 1" replaces "behind flags, after
+> the launch" above and the off defaults in §11 and §18.5. On in development, staging and production:
+> `sites.builder`, `sites.renderer`, `sites.coedit` and `sites.widgets` (all still tenant-overridable), and
+> on the sites Worker `SITES_WIDGETS=on` with `SITES_EMBED_FRAMING=keys` (frames open by publishable key or
+> the console origin only) in production, staging and staging-aws. To turn one off: a Platform Operator
+> sets the flag off on the academy's page in Ops (one academy) or on Ops → Flags (every academy), with a
+> reason, no deploy; the widget frames go off per Worker by setting `SITES_WIDGETS` to "off" in
+> `apps/sites/wrangler.jsonc` and deploying. Details: `apps/sites/README.md` "Day 1, everything on".
+
 Marks: **[canvas]** drawn on the canvas · **[not drawn]** designed here, needs the owner's look ·
 **[owner?]** open, with my recommendation.
 
@@ -508,8 +517,8 @@ preview is deferred.
 
 | Flag | Default (dev / staging / prod) | Gates |
 | --- | --- | --- |
-| `sites.builder` | on / off / off, tenant-overridable | the `/website` editor, `/marketing/site/v2*` (server-checked with `config.capabilityFlag`), preview mint, the Notices on the old pages |
-| `sites.renderer` | on / off / off, tenant-overridable | read at publish; recorded in `published_renderer` |
+| `sites.builder` | on / on / on (day 1, owner 15 Nov), tenant-overridable | the `/website` editor, `/marketing/site/v2*` (server-checked with `config.capabilityFlag`), preview mint, the Notices on the old pages |
+| `sites.renderer` | on / on / on (day 1, owner 15 Nov), tenant-overridable | read at publish; recorded in `published_renderer` |
 
 Gates of the **unauthenticated** endpoints (they cannot read flags):
 - `/sites/resolve` serves v2 only when the published renderer is v2 **and** the Worker sent `accept=v2`.
@@ -864,7 +873,7 @@ doc.getMap("sections")    section id → Y.Map { __p: page id, __o, kind, …eac
 
 | Flag | Default (dev / staging / prod) | Gates |
 | --- | --- | --- |
-| `sites.coedit` | **off / off / off**, tenant-overridable | `/website/sync` admission (re-checked every 60 s), marketing's live endpoints, the console's choice of the shared draft over autosave |
+| `sites.coedit` | **on / on / on** (day 1, owner 15 Nov; was off / off / off), tenant-overridable | `/website/sync` admission (re-checked every 60 s), marketing's live endpoints, the console's choice of the shared draft over autosave |
 
 - **Needs `sites.builder`:** both are checked on the server.
 - **With it off:**

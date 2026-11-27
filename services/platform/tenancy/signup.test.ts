@@ -1,4 +1,4 @@
-import { PLAN_LIMIT_FIELD } from "@academorix/domain";
+import { DPA_VERSION, PLAN_LIMIT_FIELD } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
@@ -100,6 +100,19 @@ describe("POST /signup/academy", () => {
       status: "trialing",
       trialReminderDay: null,
     });
+  });
+
+  it("records the DPA the founder accepted for the academy: version, time, the founder (finding 2)", async () => {
+    const orm = await getOrm();
+    const tenant = await orm.em.fork().findOneOrFail(TenantRow, { id: created.tenantId as never });
+    expect(tenant).toMatchObject({
+      dpaVersionAccepted: DPA_VERSION,
+      dpaAcceptedBy: founder.userId,
+    });
+    expect(DPA_VERSION).toBe("v1.0");
+    expect(
+      Math.abs((tenant.dpaAcceptedAt?.getTime() ?? 0) - tenant.createdAt.getTime()),
+    ).toBeLessThan(1000);
   });
 
   it("counts plan usage from people (athletes) and iam (staff logins) (S.68)", async () => {

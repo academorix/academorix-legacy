@@ -94,8 +94,27 @@ const PUBLIC_GET = {
   "GET /public/sso/start": ["OAUTH", "starts SSO with a fresh state"],
   "GET /public/tenancy/slug-moves/:slug": ["READ", "old workspace address to new"],
   "GET /sites/data": ["READ", "academy website data"],
+  "GET /sites/download/:key": [
+    "READ",
+    "a PDF on the live site: a fresh short-lived signed URL per request (multi-use), no cookie",
+  ],
+  "GET /sites/forms/config": [
+    "READ",
+    "the sites Worker's form setup behind its token; hands out a fresh form stamp, spends nothing",
+  ],
+  "GET /sites/image": [
+    "READ",
+    "a picture on the live site: a fresh short-lived signed URL per request (multi-use), no cookie",
+  ],
+  "GET /sites/news": ["READ", "academy website news list"],
+  "GET /sites/news/post": ["READ", "one academy website news post"],
   "GET /sites/preview": ["READ", "academy website preview"],
   "GET /sites/resolve": ["READ", "academy website host lookup"],
+  "GET /sites/widget-access": [
+    "READ",
+    "the allowed embedding sites of a working widget key (public facts, multi-use)",
+  ],
+  "GET /sites/words": ["READ", "academy website words"],
   "GET /website/public/catalogue": ["READ", "public website catalogue"],
   "GET /website/public/promotions": ["READ", "public website promotions"],
   "GET /website/public/providers": ["READ", "public website providers"],

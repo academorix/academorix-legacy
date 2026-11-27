@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
 import { authAs, idem, testSlug } from "../../lib/testing";
-import type { Resolver } from "./domains";
+import { DnsLookupUnknown, type Resolver } from "./domains";
 import { getOrm } from "./orm";
 import {
   resolveRealm,
@@ -377,6 +377,124 @@ describe("sign-in context by host", () => {
     const last = await verifyRealmHost("organization", aUuid, host, deps(silent), { sweep: true });
     expect(last).toMatchObject({ status: "pending", lastProblem: "txt_missing" });
     expect(await resolveRealm(host, MAP)).toBeNull();
+  });
+
+  it("counts unanswered sweeps and demotes a verified host after SWEEP_FAILURES in a row", async () => {
+    const host = `unknown-${testSlug("u")}.example.org`;
+    const a = await tenancy.addOrganizationHost({ id: A.id, host }, { authData: A.owner.auth });
+    const aUuid = fromPublicId("account", A.id);
+    const good = deps(dnsFor(host, tokenOf(a.txtValue), TARGET));
+    await verifyRealmHost("organization", aUuid, host, good);
+    const state = async () =>
+      (
+        await withGlobal(await getOrm(), (em) =>
+          em.execute<{ status: string; failed_checks: number; last_checked_at: Date | null }[]>(
+            `SELECT status, failed_checks, last_checked_at FROM realm_hosts
+              WHERE host = ? AND realm_kind = 'organization' AND realm_id = ?`,
+            [host, aUuid],
+          ),
+        )
+      )[0]!;
+    // A SERVFAIL / timeout says nothing about the record: one is never a miss on its own, but a host
+    // that stays unanswered SWEEP_FAILURES sweeps in a row is demoted like a lapsed one.
+    const unknown: Resolver = {
+      txt: async () => {
+        throw new DnsLookupUnknown("ESERVFAIL");
+      },
+      cname: async () => {
+        throw new DnsLookupUnknown("ESERVFAIL");
+      },
+      addresses: async () => [],
+    };
+    const stamped = (await state()).last_checked_at;
+    for (let i = 1; i < SWEEP_FAILURES; i++) {
+      const r = await verifyRealmHost("organization", aUuid, host, deps(unknown), { sweep: true });
+      expect(r).toMatchObject({ status: "verified", lastProblem: null });
+      const s = await state();
+      expect(s.status).toBe("verified");
+      expect(s.failed_checks).toBe(i);
+      // only the counter is written, not the check time
+      expect(s.last_checked_at).toEqual(stamped);
+      expect(await resolveRealm(host, MAP)).not.toBeNull();
+    }
+    const last = await verifyRealmHost("organization", aUuid, host, deps(unknown), { sweep: true });
+    expect(last).toMatchObject({ status: "pending", lastProblem: "not_routed" });
+    expect(await state()).toMatchObject({ status: "pending", failed_checks: 0 });
+    expect(await resolveRealm(host, MAP)).toBeNull();
+  });
+
+  it("a good lookup between two unanswered sweeps resets the count", async () => {
+    const host = `unknown-r-${testSlug("u")}.example.org`;
+    const a = await tenancy.addOrganizationHost({ id: A.id, host }, { authData: A.owner.auth });
+    const aUuid = fromPublicId("account", A.id);
+    const good = deps(dnsFor(host, tokenOf(a.txtValue), TARGET));
+    await verifyRealmHost("organization", aUuid, host, good);
+    const unknown: Resolver = {
+      txt: async () => {
+        throw new DnsLookupUnknown("ESERVFAIL");
+      },
+      cname: async () => {
+        throw new DnsLookupUnknown("ESERVFAIL");
+      },
+      addresses: async () => [],
+    };
+    const failed = async () =>
+      (
+        await withGlobal(await getOrm(), (em) =>
+          em.execute<{ failed_checks: number }[]>(
+            `SELECT failed_checks FROM realm_hosts
+              WHERE host = ? AND realm_kind = 'organization' AND realm_id = ?`,
+            [host, aUuid],
+          ),
+        )
+      )[0]!.failed_checks;
+    for (let i = 1; i < SWEEP_FAILURES; i++)
+      await verifyRealmHost("organization", aUuid, host, deps(unknown), { sweep: true });
+    expect(await failed()).toBe(SWEEP_FAILURES - 1);
+    await verifyRealmHost("organization", aUuid, host, good, { sweep: true });
+    expect(await failed()).toBe(0);
+    // SWEEP_FAILURES - 1 more unanswered sweeps still leave it verified: the run was broken.
+    for (let i = 1; i < SWEEP_FAILURES; i++)
+      expect(
+        (await verifyRealmHost("organization", aUuid, host, deps(unknown), { sweep: true })).status,
+      ).toBe("verified");
+    expect(await resolveRealm(host, MAP)).not.toBeNull();
+  });
+
+  it("the manual verify of a verified host also changes nothing when DNS cannot answer", async () => {
+    const host = `unknown-m-${testSlug("u")}.example.org`;
+    const a = await tenancy.addOrganizationHost({ id: A.id, host }, { authData: A.owner.auth });
+    const aUuid = fromPublicId("account", A.id);
+    await verifyRealmHost(
+      "organization",
+      aUuid,
+      host,
+      deps(dnsFor(host, tokenOf(a.txtValue), TARGET)),
+    );
+    const unknown: Resolver = {
+      txt: async () => {
+        throw new DnsLookupUnknown("ETIMEOUT");
+      },
+      cname: async () => {
+        throw new DnsLookupUnknown("ETIMEOUT");
+      },
+      addresses: async () => [],
+    };
+    // Not a sweep (the owner's "Check"): the row is answered as it stands, with no problem word,
+    // and nothing is written or ended however often it is pressed.
+    for (let i = 0; i <= SWEEP_FAILURES; i++) {
+      const r = await verifyRealmHost("organization", aUuid, host, deps(unknown));
+      expect(r).toMatchObject({ status: "verified", lastProblem: null });
+    }
+    const [row] = await withGlobal(await getOrm(), (em) =>
+      em.execute<{ status: string; failed_checks: number }[]>(
+        `SELECT status, failed_checks FROM realm_hosts
+          WHERE host = ? AND realm_kind = 'organization' AND realm_id = ?`,
+        [host, aUuid],
+      ),
+    );
+    expect(row).toMatchObject({ status: "verified", failed_checks: 0 });
+    expect(await resolveRealm(host, MAP)).not.toBeNull();
   });
 
   it("refuses an apex host and a malformed one", async () => {

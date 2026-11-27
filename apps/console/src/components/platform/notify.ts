@@ -29,8 +29,8 @@ import { promptSecurityFor } from "./security-prompt";
 
 export interface NotifyOptions {
   description?: ReactNode;
-  /** One action button ("Undo", "Reload", "View"). */
-  action?: { label: string; onPress: () => void };
+  /** One action button ("Undo", "Reload", "View"); `ariaLabel` says what an Undo undoes. */
+  action?: { label: string; onPress: () => void; ariaLabel?: string };
   /** Override the policy (ms; 0 = until dismissed). Use sparingly. */
   timeout?: number;
 }

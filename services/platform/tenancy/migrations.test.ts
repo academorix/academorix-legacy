@@ -33,6 +33,8 @@ describe("tenancy migrations", () => {
       "agreement_acceptances",
       "requirement_items",
       "requirement_reviews",
+      "org_site_hubs",
+      "tenant_add_ons",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",
@@ -41,7 +43,7 @@ describe("tenancy migrations", () => {
       "workflow_runs",
       "workflow_steps",
       "workflow_outbox",
-      // queued jobs' input (ACA-2467, migration 58)
+      // queued jobs' input (ACA-2467, migration 66)
       "job_inputs",
     ])
       expect(s.get(t)).toMatchObject({

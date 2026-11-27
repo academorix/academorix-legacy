@@ -29,6 +29,12 @@ export interface OperatorDirectoryEntry {
   /** The academy's home data region (ADR 0046): a registry id, e.g. `uae`. */
   dataRegion: string;
   createdAt: string;
+  /**
+   * The data processing agreement the academy accepted (migration 65): the version ("v1.0", or
+   * "v1.0 (pre-record)" for an academy founded before it was recorded), when and by whom (a user
+   * id; the Support Service resolves the name). Null = none recorded.
+   */
+  dpa: { version: string; acceptedAt: string | null; acceptedBy: string | null } | null;
   branches: number | null;
   athletes: number | null;
   staffLogins: number | null;
@@ -68,6 +74,13 @@ export const operatorDirectory = api(
           country: t.country ?? null,
           dataRegion: t.dataRegion,
           createdAt: t.createdAt.toISOString(),
+          dpa: t.dpaVersionAccepted
+            ? {
+                version: t.dpaVersionAccepted,
+                acceptedAt: t.dpaAcceptedAt?.toISOString() ?? null,
+                acceptedBy: t.dpaAcceptedBy ?? null,
+              }
+            : null,
           branches: extra.branches,
           athletes: extra.athletes,
           staffLogins: extra.staffLogins,

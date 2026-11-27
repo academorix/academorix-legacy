@@ -116,6 +116,14 @@ every tenant-owned table — competitions, fixtures and line-ups are operational
       { export: "matchFacts", file: "./match-events" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 2 transactions
       { export: "importPastMatches", file: "./past-matches-import" },
+      // the website's results and team pages (sites revamp, ACA-1987): written by hand in their own file
+      { export: "siteResultTeams", file: "./site-results" },
+      // the website's results and team pages (sites revamp, ACA-1987): written by hand in their own file
+      { export: "teamSite", file: "./site-results" },
+      // the website's results and team pages (sites revamp, ACA-1987): written by hand in their own file
+      { export: "saveTeamSite", file: "./site-results" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteResults", file: "./site-results" },
     ],
   },
 });

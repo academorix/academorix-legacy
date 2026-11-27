@@ -26,6 +26,8 @@ describe("marketing migrations", () => {
       "referrals",
       "contact_imports",
       "consent_confirmations",
+      // queued jobs' input (ACA-2467, migration 16)
+      "job_inputs",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

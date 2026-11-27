@@ -16,7 +16,7 @@ import {
 } from "../../lib/queued-jobs";
 import { backgroundJobResume } from "../../platform/notifications/events";
 import { jobs } from "./job-ports";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { issueInvoice, money } from "./billing";
 import { MembershipRow } from "./entities";
 import { commerceJobRequested } from "./events";

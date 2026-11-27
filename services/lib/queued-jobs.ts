@@ -14,7 +14,6 @@ import {
 } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { error as logError, warn } from "encore.dev/log";
-import type { StructKeyspace } from "encore.dev/storage/cache";
 
 import type { AuthData } from "./auth-data";
 import { coded } from "./errors";
@@ -26,9 +25,11 @@ import { coded } from "./errors";
  *
  *   request   check the caller and the input → open a background job (notifications; refused
  *             with `job_already_running` / `job_scope_locked` and the running job's id while a job
- *             with the same `dedupeKey` / `lockKey` runs) → stash the input and the caller's
- *             AuthData in the service's cache → publish `<service>-job-requested` with that
- *             AuthData (captured server-side, never request input) → answer `{ jobId }`
+ *             with the same `dedupeKey` / `lockKey` runs) → store the input and the caller's
+ *             AuthData in the service's database (`job_inputs`, job-inputs.ts; ACA-2467: never
+ *             only in the cache, whose eviction lost queued jobs) → publish
+ *             `<service>-job-requested` with that AuthData (captured server-side, never request
+ *             input) → answer `{ jobId }`
  *   worker    the service's own Subscription calls the service's internal `run…Job` endpoint as
  *             that member (`{ authData: msg.actor }`), so every permission check, tenant filter
  *             and audit inside the work is the same as in a direct request
@@ -59,15 +60,15 @@ import { coded } from "./errors";
  * The notifications / files clients are passed in by the calling service: Encore attributes a
  * `~encore/clients` call to the service whose file makes it, so this shared file can't.
  *
- * The stashed input may hold personal data (an import's CSV). It stays only while the job can still
+ * The stored input may hold personal data (an import's CSV). It stays only while the job can still
  * run: deleted the moment the job finishes done, kept after a failure so "Try again" can carry on,
- * and gone with the keyspace's expiry (24 hours after the last write) either way. Never logged.
+ * and gone 24 hours after the last write either way (read as gone at once, deleted by the
+ * service's hourly `<service>-job-inputs-sweep`; job-inputs.ts). Never logged.
  */
 
 /**
- * `<service>/job-input/:tenant/:job`, `defaultExpiry: expireInHours(24)` — declared in each
- * producing service's cache.ts. The day-long expiry keeps the `claimed` marker for a late
- * redelivery; the input itself is gone at the claim.
+ * A stored input's key: the academy and the job (`job_inputs (tenant_id, job_id)` in the producing
+ * service's database; before ACA-2467 the cache key `<service>/job-input/:tenant/:job`).
  */
 export interface JobInputKey {
   tenant: string;
@@ -88,11 +89,19 @@ export interface JobInputRecord {
   attempt?: number;
 }
 
-export type JobInputStore = StructKeyspace<JobInputKey, JobInputRecord>;
+/**
+ * Where a service keeps its jobs' input: `durableJobInputs(...)` (job-inputs.ts) over the
+ * service's `job_inputs` table. A read that throws is a store failure, never "no input".
+ */
+export interface JobInputStore {
+  get(key: JobInputKey): Promise<JobInputRecord | undefined>;
+  set(key: JobInputKey, value: JobInputRecord): Promise<unknown>;
+  delete(...keys: JobInputKey[]): Promise<unknown>;
+}
 
 /**
  * `<service>-job-requested` v1 — internal to the publishing service (its own worker is the only
- * subscriber). Ids and the starter's AuthData only; the input itself is in the cache.
+ * subscriber). Ids and the starter's AuthData only; the input itself is in the service's database.
  */
 export interface JobRequestedV1 {
   version: 1;
@@ -272,7 +281,7 @@ interface Attempt {
   attempt?: number;
   /** The checkpoint an earlier attempt saved. */
   resumed?: unknown;
-  /** Where checkpoints are saved (the service's cache), when the job can be resumed. */
+  /** Where checkpoints are saved (the service's job-input store), when the job can be resumed. */
   saveCheckpoint?: (checkpoint: unknown) => Promise<void>;
 }
 
@@ -508,12 +517,9 @@ export async function runQueuedJob(o: {
 }): Promise<void> {
   const attempt = o.attempt ?? 1;
   const key = { tenant: o.actor.tenantID, job: o.jobId };
-  let input: JobInputRecord | undefined;
-  try {
-    input = await o.store.get(key);
-  } catch {
-    input = undefined;
-  }
+  // A store that can't be read throws here (ACA-2467): the job is left running, not failed as
+  // "waited too long", so notifications' sweeper resumes it once the store answers again.
+  const input: JobInputRecord | undefined = await o.store.get(key);
   if (input?.op === "claimed") return;
   // This attempt (or a newer one) already has it: a redelivery.
   if (input && (input.attempt ?? 0) >= attempt) return;
@@ -559,7 +565,7 @@ export async function runQueuedJob(o: {
       await writeCheckpoint(cp);
     },
   });
-  // Done: the input (and its checkpoint) leave the cache now. Failed: kept for "Try again".
+  // Done: the input (and its checkpoint) are deleted now. Failed: kept for "Try again".
   // Unknown (the finish wasn't recorded): kept, so the resume finishes it from the checkpoint.
   if (ended === "done")
     await o.store.delete(key, checkpointKey(key.tenant, key.job)).catch(() => undefined);

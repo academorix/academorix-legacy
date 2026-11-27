@@ -58,7 +58,7 @@ import {
   type JobProgress,
 } from "../../lib/queued-jobs";
 import { exportFiles, jobs } from "./job-ports";
-import { jobInputs } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { financeJobRequested } from "./events";
 import { expensesCaller } from "./gate";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";

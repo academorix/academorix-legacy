@@ -18,6 +18,8 @@ const TENANT_TABLES = [
   "rpt_settings",
   "saved_reports",
   "report_schedules",
+  // queued jobs' input (ACA-2467, migration 7)
+  "job_inputs",
 ];
 
 describe("reports migrations", () => {

@@ -262,6 +262,12 @@ function NotifyToast({ item, words }: { item: QueuedNotify; words: Readonly<Noti
       <Toast.CloseButton
         aria-label={words.dismiss}
         className={isLoading ? "notify-close notify-close--x" : "notify-close"}
+        ref={(button: HTMLButtonElement | null) => {
+          // React Aria's Button drops aria-keyshortcuts from its props, so it is set on the node.
+          if (!button) return;
+          if (isLoading) button.removeAttribute("aria-keyshortcuts");
+          else button.setAttribute("aria-keyshortcuts", "Escape");
+        }}
       >
         <kbd aria-hidden="true" className="notify-close__key">
           {words.escKey}

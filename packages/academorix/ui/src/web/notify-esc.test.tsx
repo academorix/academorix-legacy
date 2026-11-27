@@ -213,6 +213,7 @@ describe("the close control", () => {
     const close = card?.querySelector<HTMLButtonElement>("button.notify-close");
     expect(close, "the close button is inside the card").not.toBeNull();
     expect(close!.getAttribute("aria-label")).toBe("Dismiss");
+    expect(close!.getAttribute("aria-keyshortcuts")).toBe("Escape");
     expect(close!.classList.contains("notify-close--x")).toBe(false);
     const key = close!.querySelector(".notify-close__key");
     expect(key?.textContent).toBe("Esc");
@@ -234,6 +235,7 @@ describe("the close control", () => {
     });
     const close = document.querySelector("button.notify-close");
     expect(close?.classList.contains("notify-close--x")).toBe(true);
+    expect(close?.hasAttribute("aria-keyshortcuts")).toBe(false);
   });
 
   it("takes the words in the person's language (configured once, or the region's own labels)", () => {

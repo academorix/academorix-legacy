@@ -15,6 +15,9 @@ import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 import { platformInteger } from "./platform-settings";
 import { lockOperatorSession } from "./operator-session";
+import { lockMemberSession } from "./session-lock";
+import { recordLockEvent } from "./session-lock-events";
+import { lockReasonOf } from "./session-lock-rule";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
 
@@ -140,7 +143,13 @@ interface StepUpRequest {
 }
 
 export const stepUp = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up", tags: ["personal"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/step-up",
+    tags: ["personal", "lock-open"],
+  },
   async (req: StepUpRequest): Promise<{ confirmedAt: string }> =>
     guard(async () => {
       const a = caller();
@@ -214,7 +223,7 @@ export const stepUp = api(
             else if (mine) {
               if (sameHash(pending.codeHash, codeHash(a.userID, a.sessionID!, code))) {
                 await stepUpCodes.delete({ user: a.userID });
-                const at = await stamp(a.sessionID!, uid, "email_code");
+                const at = await stampSecondFactor(a.sessionID!, uid, "email_code");
                 await audit(a, "step_up.confirmed", "email_code", `${a.userID}:${at}`);
                 await recordSecurityEvent({
                   action: "step_up.succeeded",
@@ -222,6 +231,8 @@ export const stepUp = api(
                   realm: a.realm ?? null,
                   details: { factor: "email_code" },
                 });
+                if (a.sessionLocked)
+                  await recordLockEvent(a, "session.unlocked", "email_code", Date.parse(at));
                 return { confirmedAt: at };
               }
               const attempts = pending.attempts + 1;
@@ -253,13 +264,16 @@ export const stepUp = api(
             });
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
-          const confirmedAt = await stamp(a.sessionID!, uid, factor);
+          const confirmedAt = await stampSecondFactor(a.sessionID!, uid, factor);
           await recordSecurityEvent({
             action: "step_up.succeeded",
             actorId: a.userID,
             realm: a.realm ?? null,
             details: { factor },
           });
+          // Unlocking is this same step-up (session-lock.ts): a factor proved after the lock.
+          if (a.sessionLocked)
+            await recordLockEvent(a, "session.unlocked", factor, Date.parse(confirmedAt));
           return { confirmedAt };
         },
       );
@@ -279,10 +293,10 @@ export function emailCodeBarred(a: { realmFactorDue?: boolean; principal?: strin
  * an emailed code must not keep (and so borrow the strength of) the passkey or authenticator label
  * the sign-in left on the row.
  */
-async function stamp(
+export async function stampSecondFactor(
   sessionId: string,
   uid: string,
-  factor: "totp" | "backup_code" | "email_code",
+  factor: "totp" | "backup_code" | "email_code" | "passkey",
 ): Promise<string> {
   const stamped = await db.queryRow<{ at: Date }>`
     UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
@@ -322,7 +336,7 @@ export const sendStepUpCode = api(
     auth: true,
     method: "POST",
     path: "/identity/me/step-up/code",
-    tags: ["personal"],
+    tags: ["personal", "lock-open"],
   },
   async (req: SendStepUpCodeRequest): Promise<SendStepUpCodeResponse> =>
     guard(async () => {
@@ -441,14 +455,30 @@ export const sendStepUpCode = api(
  * refuses it (`AuthData.operatorSession.state = "idle"`, operator-session.ts); the account's
  * member use is untouched. Anyone may lock their own session; for a non-operator it changes
  * nothing. Naturally idempotent (the key is accepted so the write hooks stay uniform).
+ *
+ * The member session lock (session-lock.ts) is written beside it, so while Ops shows its lock screen
+ * the server refuses this session everything but the `lock-open` endpoints (`session_locked`),
+ * not only the operator routes. The same step-up lifts both.
  */
 export const lockOperatorAuthority = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/operator-session/lock" },
-  async (_req: { idempotencyKey?: Header<"Idempotency-Key"> }): Promise<{ locked: boolean }> =>
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/operator-session/lock",
+    tags: ["lock-open"],
+  },
+  async (req: {
+    idempotencyKey?: Header<"Idempotency-Key">;
+    /** Why: `manual` (the default) or `idle`. */
+    reason?: string;
+  }): Promise<{ locked: boolean }> =>
     guard(async () => {
       const a = caller();
       if (a.actingFor || !a.sessionID) return { locked: false };
       await lockOperatorSession(a.sessionID);
+      const at = await lockMemberSession(a.sessionID, a.secondFactorAt);
+      await recordLockEvent(a, "session.locked", lockReasonOf(req.reason), at);
       return { locked: true };
     }),
 );

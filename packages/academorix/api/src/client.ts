@@ -358,7 +358,9 @@ export interface CoreApi {
    * operator route refuses it until a second factor is proved again. The account's member use is
    * untouched; for a non-operator it changes nothing.
    */
-  lockOperatorSession(input: Idempotent): Promise<{ locked: boolean }>;
+  lockOperatorSession(
+    input: Idempotent & { reason?: "manual" | "idle" },
+  ): Promise<{ locked: boolean }>;
   /** Profile completion (spec 057 V.35): the caller's own preferred name; null clears it. */
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },

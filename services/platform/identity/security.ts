@@ -65,9 +65,18 @@ async function backupCodesLeft(userUuid: string): Promise<number | null> {
   }
 }
 
-/** `GET /identity/me/security` — the caller's factors and the active academy's requirement. */
+/**
+ * `GET /identity/me/security` — the caller's factors and the active academy's requirement.
+ * `lock-open`: the lock screen asks which factors can unlock (session-lock.ts).
+ */
 export const mySecurity = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me/security" },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/identity/me/security",
+    tags: ["lock-open"],
+  },
   async (): Promise<MySecurityWire> =>
     guard(async () => {
       const a = caller();

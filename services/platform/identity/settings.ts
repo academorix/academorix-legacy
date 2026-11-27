@@ -181,6 +181,32 @@ export default defineSettings("identity", {
     ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
+  /**
+   * The console locks itself after this many minutes without activity (CTO 27 Nov 2026; the lock
+   * screen in ui.md). The session stays signed in; a second factor unlocks it. 5 to 60, default 15.
+   * Read by identity (session-lock.ts) for `GET /identity/me/session-lock`.
+   */
+  "security.idleLock.minutes": {
+    type: "integer",
+    default: 15,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 5 && v <= 60
+        ? null
+        : "between 5 and 60 minutes",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.idleLock.minutes",
+      description: "setting.security.idleLock.minutes.description",
+    },
+    keywords: ["lock", "idle", "timeout", "screen lock"],
+    page: "security",
+    group: "session",
+    order: 2,
+    ui: { min: 5, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
   /** 16.6: a staff invite is accepted only by an account verified with UAE PASS (SOP2/3); iam enforces it. */
   "security.staff.requireVerifiedIdentity": {
     type: "boolean",

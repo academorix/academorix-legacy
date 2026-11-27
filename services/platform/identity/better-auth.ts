@@ -74,6 +74,7 @@ import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
+import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
@@ -527,6 +528,8 @@ function create(
       }),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
+      // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
+      sessionLockPlugin(),
       // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
       turnstilePlugin({ hostAllowed: isTrustedHostname }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.

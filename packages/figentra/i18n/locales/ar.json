@@ -20543,6 +20543,8 @@
   "setting.privacy.analytics.description": "شارك بيانات استخدام مجهولة الهوية من تطبيق Academorix لمساعدتنا على تحسينه. ينطبق اختيارك على كل جهاز تسجّل الدخول منه.",
   "setting.privacy.leaderboards": "الظهور في لوحات الصدارة",
   "setting.privacy.leaderboards.description": "إدراج الملف الشخصي في لوحات صدارة الفريق والأكاديمية.",
+  "setting.consent.photo.reaskUnversioned": "إعادة طلب موافقات الصور القديمة",
+  "setting.consent.photo.reaskUnversioned.description": "تُطلب من جديد، بالنص الحالي، موافقة الصور التي أُعطيت قبل أن يكون لنص الموافقة إصدار، عندما يفتح وليّ الأمر التطبيق في المرة التالية. تبقى الموافقة القديمة سارية 30 يومًا، ثم تُعدّ رفضًا حتى يجيب.",
   "setting.privacy.profile.visibility": "ظهور الملف الشخصي",
   "setting.privacy.profile.visibility.description": "من يمكنه رؤية الملف الشخصي. تحدد الأكاديمية الخيار الأوسع، ويمكن للأعضاء اختيار ما هو أكثر خصوصية.",
   "setting.privateSessions.cancelHoursBefore": "الإلغاء المجاني حتى",

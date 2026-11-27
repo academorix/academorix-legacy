@@ -126,9 +126,15 @@ export interface ConsentStateWire {
   /**
    * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
    * skills_challenges). The feature is paused for the athlete until it is answered again; the app
-   * asks again. Nothing is deleted.
+   * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
+   * academy asks it again (`consent.photo.reaskUnversioned`).
    */
   askAgain?: boolean;
+  /**
+   * ACA-1883: a photo yes with no wording version that is asked again still counts until this
+   * time, then counts as no until it is answered again. Absent otherwise.
+   */
+  graceUntil?: string | null;
 }
 
 export interface ConsentSetWire {

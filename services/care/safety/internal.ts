@@ -76,7 +76,9 @@ import {
   consentSet,
   credentialsOf,
   latestMediaConsents,
+  photoInForce,
 } from "./views";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -691,7 +693,8 @@ export const photoConsents = api(
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
-        return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+        const policy = await unversionedPhotoPolicy(a.tenantID);
+        return { allowed: ids.filter((id) => photoInForce(entries, id, policy)) };
       });
     }),
 );
@@ -799,8 +802,9 @@ export const mediaConsents = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      const policy = await unversionedPhotoPolicy(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => ({
-        decisions: await latestMediaConsents(em),
+        decisions: await latestMediaConsents(em, policy),
       }));
     }),
 );

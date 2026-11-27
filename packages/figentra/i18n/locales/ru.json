@@ -20543,6 +20543,8 @@
   "setting.privacy.analytics.description": "Делитесь анонимными данными об использовании приложения Academorix, чтобы помочь нам его улучшить. Ваш выбор действует на всех устройствах, где вы входите в аккаунт.",
   "setting.privacy.leaderboards": "Показывать в рейтингах",
   "setting.privacy.leaderboards.description": "Включать профиль в рейтинги команды и академии.",
+  "setting.consent.photo.reaskUnversioned": "Повторно запрашивать старые согласия на фото",
+  "setting.consent.photo.reaskUnversioned.description": "Согласие на фото, данное до того, как у текста согласия появилась версия, запрашивается снова с текущим текстом при следующем открытии приложения опекуном. Прежнее согласие действует ещё 30 дней, затем считается отказом, пока опекун не ответит.",
   "setting.privacy.profile.visibility": "Видимость профиля",
   "setting.privacy.profile.visibility.description": "Кто видит профиль. Академия задаёт самый широкий вариант; участники могут выбрать более строгий.",
   "setting.privateSessions.cancelHoursBefore": "Бесплатная отмена до",

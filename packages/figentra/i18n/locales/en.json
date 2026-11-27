@@ -20543,6 +20543,8 @@
   "setting.privacy.analytics.description": "Share anonymous usage data from the Academorix app to help us improve it. Your choice applies on every device you sign in on.",
   "setting.privacy.leaderboards": "Show on leaderboards",
   "setting.privacy.leaderboards.description": "Include the profile in team and academy leaderboards.",
+  "setting.consent.photo.reaskUnversioned": "Ask again for older photo consents",
+  "setting.consent.photo.reaskUnversioned.description": "A yes to photos given before the consent wording had a version is asked again, with the current words, the next time the guardian opens the app. The old yes still counts for 30 days, then counts as no until they answer.",
   "setting.privacy.profile.visibility": "Profile visibility",
   "setting.privacy.profile.visibility.description": "Who can see the profile. The academy sets the widest option; members can choose something stricter.",
   "setting.privateSessions.cancelHoursBefore": "Free cancellation until",

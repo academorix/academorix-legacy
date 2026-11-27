@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "gn8ldb";
+export const SETTINGS_REGISTRY_FINGERPRINT = "fnf821";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -94,6 +94,7 @@ export type SettingKey =
   | "community.posting.guardians"
   | "community.preModeration"
   | "community.reportThreshold"
+  | "consent.photo.reaskUnversioned"
   | "console.autoClose"
   | "console.singleKeyShortcuts"
   | "credits.excusedMakeUp"
@@ -468,6 +469,7 @@ export interface SettingValues {
   "community.posting.guardians": boolean;
   "community.preModeration": boolean;
   "community.reportThreshold": number;
+  "consent.photo.reaskUnversioned": boolean;
   "console.autoClose": "off" | "5" | "10" | "20";
   "console.singleKeyShortcuts": "on" | "off";
   "credits.excusedMakeUp": boolean;
@@ -4049,6 +4051,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 1,
     "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "consent.photo.reaskUnversioned": {
+    "key": "consent.photo.reaskUnversioned",
+    "module": "safety",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.consent.photo.reaskUnversioned",
+    "description": "setting.consent.photo.reaskUnversioned.description",
+    "keywords": [
+      "consent",
+      "photo",
+      "wording",
+      "version",
+      "ask again"
+    ],
+    "page": "privacy",
+    "group": "consent",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
     "unit": null,
     "surfaces": [
       "console"
@@ -15850,6 +15888,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "consent",
+        "keys": [
+          "consent.photo.reaskUnversioned"
+        ]
+      },
+      {
         "id": "dataExport",
         "keys": [
           "privacy.dataExport.cooldownHours",
@@ -16301,6 +16345,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.community.preModeration.description",
   "setting.community.reportThreshold",
   "setting.community.reportThreshold.description",
+  "setting.consent.photo.reaskUnversioned",
+  "setting.consent.photo.reaskUnversioned.description",
   "setting.console.autoClose",
   "setting.console.autoClose.description",
   "setting.console.singleKeyShortcuts",

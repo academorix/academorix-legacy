@@ -3,7 +3,14 @@
    <summary> or <label> around an input, never a clickable div, and gets its states here, keyed off
    :hover (pointer devices only), :active (pressed), :focus-visible, aria-current / aria-selected /
    .on (selected), [disabled] / aria-disabled. Transitions only on what a state changes (colour,
-   background, edge, scale). */
+   background, edge, a card's press scale), on the brand's motion tokens read by name with their
+   values as fallback (this sheet loads no brand sheet): no transition types a duration (ACA-1044). Reduced
+   motion settles everything (40-frame-live.css); more contrast and forced colours are the prefs
+   sheet (styles/v3/prefs, linked by the layouts for those settings only). */
+.ax {
+  --st-quick: var(--motion-quick, 140ms);
+  --st-ease: var(--ease-press, cubic-bezier(0.3, 0, 0.2, 1));
+}
 .ax .st-btn,
 .ax .st-link,
 .ax .st-nav a,
@@ -28,7 +35,8 @@
 .ax .st-seg > button,
 .ax .menu-i {
   transition-property: background-color, color, border-color, transform;
-  transition-duration: 140ms;
+  transition-duration: var(--st-quick);
+  transition-timing-function: var(--st-ease);
 }
 /* the two menu triggers also draw their one edge when the menu opens */
 .ax .st-lang,
@@ -44,21 +52,14 @@
 .ax .st-sec-brand :focus-visible {
   outline-color: var(--st-on-brand);
 }
-/* pressed: the buttons scale to 0.98 (their ledge comes with the library); chips and cards take the
-   shared press scale */
+/* pressed: no control scales (ui.md States); the main button travels down its ledge (20-kit.css),
+   the others darken; only a pressable card takes the shared press scale */
 .ax {
   --press-scale: 0.97;
 }
-.ax .st-btn:active,
-.ax .st-wbtn:active,
-.ax .st-menubtn:active {
-  transform: scale(0.98);
-}
 .ax a.st-card:active,
 .ax a.st-sport:active,
-.ax .st-daycard:active,
-.ax a.chip:active,
-.ax button.chip:active {
+.ax .st-daycard:active {
   transform: scale(var(--press-scale, 0.97));
 }
 .ax .st-btn:active {
@@ -163,14 +164,9 @@
   cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
-  .ax .st-btn:active,
-  .ax .st-wbtn:active,
   .ax a.st-card:active,
   .ax a.st-sport:active,
-  .ax .st-daycard:active,
-  .ax .st-menubtn:active,
-  .ax a.chip:active,
-  .ax button.chip:active {
+  .ax .st-daycard:active {
     transform: none;
   }
 }

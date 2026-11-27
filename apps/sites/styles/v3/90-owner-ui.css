@@ -19,7 +19,7 @@
 }
 .ax a.st-link .ic.dir {
   margin-block-start: 2px;
-  transition: translate 140ms ease;
+  transition: translate var(--st-quick) var(--st-ease);
 }
 .ax a.st-link:has(.ic.dir):focus-visible .ic.dir:last-child {
   translate: 4px 0;

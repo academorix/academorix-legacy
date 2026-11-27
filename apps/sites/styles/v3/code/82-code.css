@@ -22,8 +22,8 @@
   font: 500 22px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
+    border-color var(--st-quick) var(--st-ease),
+    background-color var(--st-quick) var(--st-ease);
 }
 .ax .otp-row > span > em {
   font-style: normal;

@@ -2663,6 +2663,16 @@ other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's
 is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
 generates both.
 
+**Academy websites** (`apps/sites`, SITE-T32, ACA-1044). The site's sheets (`styles/v3`, built into `public/v3`) load no
+brand sheet, so they read the motion tokens by name with the token's own value as fallback (`--st-quick:
+var(--motion-quick, 140ms)`, `--st-ease: var(--ease-press, …)`, `45-states.css`) and no transition types a duration (the code field keeps the owner's own numbers). Every
+control there has rest, hover (hover devices only), pressed, focus visible, current page and disabled (busy where it
+waits), on colour, background, edge and shadow; only the main button travels down its ledge, no control scales (a
+pressable card keeps `--press-scale`). Reduced motion settles everything; more contrast (lines and muted words at full
+ink, a 4 px focus ring) and forced colours (a system edge on every button, the chosen segment's highlight edge) are one
+small sheet, `styles/v3/prefs`, linked by every layout with `media` set to those settings, so the site's sheet keeps its
+budget.
+
 **In view** (landing; ACA-2384, ACA-2385).
 
 - **MUST** Every landing demo and reveal starts by the one in-view rule, `useDemoInView(ref)` in
@@ -3004,6 +3014,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |

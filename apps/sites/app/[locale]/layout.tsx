@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import "@/styles/fonts.css";
 import "@/styles/site.css";
 
+import { PrefsSheet } from "@/components/site/prefs-sheet";
 import { RouteEffects } from "@/components/site/route-effects";
 import { brandColors } from "@/lib/color";
 import { requestState } from "@/lib/request-state";
@@ -127,6 +128,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
         ) : null}
         <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
           <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+          <PrefsSheet />
           {scriptSheetHref(locale) ? (
             <link href={scriptSheetHref(locale)!} precedence="default" rel="stylesheet" />
           ) : null}

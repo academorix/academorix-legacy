@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { PrefsSheet } from "@/components/site/prefs-sheet";
 import { EMBED_FRAME_SCRIPT, isEmbedWidget, refererOrigin, widgetsOn } from "@/lib/embed";
 import { firstPaintFonts, scriptSheetHref } from "@/lib/locales";
 import { currentSite } from "@/lib/site";
@@ -62,6 +63,7 @@ export default async function EmbedLayout({ children, params }: Props) {
     <html data-embed="" data-parent-origin={parent ?? undefined} dir={dirFor(locale)} lang={locale}>
       <body className="st-embed" dir={dirFor(locale)} lang={locale}>
         <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+        <PrefsSheet />
         {scriptSheetHref(locale) ? (
           <link href={scriptSheetHref(locale)!} precedence="default" rel="stylesheet" />
         ) : null}

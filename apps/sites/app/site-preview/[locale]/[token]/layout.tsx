@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import "@/styles/fonts.css";
 import "@/styles/site.css";
 
+import { PrefsSheet } from "@/components/site/prefs-sheet";
 import { PREVIEW_BRIDGE } from "@/lib/preview";
 import { getPreview } from "@/lib/preview-site";
 import { requestHost } from "@/lib/site";
@@ -62,6 +63,7 @@ export default async function SitePreviewLayout({ children, params }: Props) {
     >
       <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
         <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+        <PrefsSheet />
         {children}
         {/* Same-origin and static (script-src 'self'): no inline script, nothing from content. */}
         <script defer src={PREVIEW_BRIDGE} />

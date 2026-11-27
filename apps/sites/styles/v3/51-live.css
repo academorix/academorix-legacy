@@ -26,8 +26,8 @@
   color: var(--foreground);
   text-decoration: none;
   transition:
-    background-color 140ms ease,
-    transform 140ms ease;
+    background-color var(--st-quick) var(--st-ease),
+    transform var(--st-quick) var(--st-ease);
 }
 .ax a.st-slot:active {
   transform: scale(var(--press-scale, 0.97));

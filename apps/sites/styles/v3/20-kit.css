@@ -517,7 +517,7 @@
   box-shadow:
     var(--st-ring, 0 0 #0000),
     inset 0 calc(var(--l) * -1) 0 var(--lc);
-  transition: padding 0.12s;
+  transition: padding var(--st-quick) var(--st-ease);
 }
 .ax .st-btn.st-btn-sm {
   --l: 2px;

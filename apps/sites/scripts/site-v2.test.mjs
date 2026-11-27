@@ -663,3 +663,67 @@ test("the list-unavailable notice takes the feedback family's look (ACA-1865): o
   assert.doesNotMatch(unavailable.slice(0, 300), /role="alert"/);
   assert.match(read("components", "site", "icons.tsx"), /aria-hidden/);
 });
+
+test("states and motion (ACA-1044): motion tokens by name, no control scales, more contrast and forced colours", () => {
+  // Every v3 source, folders included (the generated sheets), comments out.
+  const all = (dir) =>
+    readdirSync(join(SITES, dir), { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory()
+        ? all(join(dir, e.name))
+        : e.name.endsWith(".css")
+          ? [[join(dir, e.name), read(dir, e.name).replace(/\/\*[\s\S]*?\*\//g, "")]]
+          : [],
+    );
+  const sources = all(join("styles", "v3"));
+  // The brand's tokens by name, their values as fallback (this sheet loads no brand sheet).
+  const states = sources.find(([f]) => f.endsWith("45-states.css"))[1];
+  assert.match(states, /--st-quick: var\(--motion-quick, 140ms\);/);
+  assert.match(states, /--st-ease: var\(--ease-press, cubic-bezier\(0\.3, 0, 0\.2, 1\)\);/);
+  // No transition types a duration; the reduced-motion rule's 0.01 ms settle is the one number.
+  for (const [file, css] of sources) {
+    for (const [, value] of css.matchAll(/\btransition(?:-duration)?\s*:\s*([^;}]+)/g)) {
+      const bare = value.replace(/var\([^()]*(?:\([^()]*\)[^()]*)*\)/g, "");
+      if (/^\s*(?:none|0\.01ms !important)\s*$/.test(bare)) continue;
+      assert.doesNotMatch(bare, /\d(?:ms|s)\b/, `${file}: ${value.trim()}`);
+    }
+  }
+  // Pressed: no control scales (buttons, widget and menu buttons, chips, segments); a card may.
+  const site = read("public", "v3", "site.css");
+  for (const [, sel] of site.matchAll(/([^{}]+)\{[^}]*transform:scale\(/g)) {
+    for (const part of sel.split(",").filter((s) => s.includes(":active")))
+      assert.doesNotMatch(part, /st-btn|st-wbtn|st-menubtn|chip|st-seg/, part);
+  }
+  assert.match(
+    site,
+    /\.ax a\.st-card:active,\.ax a\.st-sport:active,\.ax \.st-daycard:active\{transform:scale/,
+  );
+  // More contrast and forced colours: their own sheet, linked by every layout for those settings only.
+  const prefs = read("public", "v3", "generated", "prefs.css");
+  assert.match(
+    prefs,
+    /@media \(prefers-contrast: more\)\{\.ax,\.ax \*\{--muted:var\(--foreground\) !important;/,
+  );
+  assert.match(prefs, /\.ax :focus-visible\{outline-width:4px\}/);
+  assert.match(
+    prefs,
+    /@media \(forced-colors: active\)\{\.ax \.st-btn\{border:2px solid ButtonText\}/,
+  );
+  assert.match(prefs, /aria-checked="true"\]\{outline:2px solid Highlight/);
+  const sheet = read("components", "site", "prefs-sheet.tsx");
+  assert.match(sheet, /PREFS_MEDIA = "\(prefers-contrast: more\), \(forced-colors: active\)"/);
+  assert.match(sheet, /media=\{PREFS_MEDIA\}/);
+  for (const layout of [
+    ["app", "[locale]", "layout.tsx"],
+    ["app", "embed", "[locale]", "[widget]", "layout.tsx"],
+    ["app", "site-preview", "[locale]", "[token]", "layout.tsx"],
+  ]) {
+    const src = read(...layout);
+    assert.match(
+      src,
+      /<link href=\{V2_STYLESHEET\} precedence="default" rel="stylesheet" \/>\s*<PrefsSheet \/>/,
+      layout.join("/"),
+    );
+  }
+  // Nothing of it costs the site's sheet: the prefs rules are not in it.
+  assert.doesNotMatch(site, /prefers-contrast|forced-colors: active\)\{\.ax \.st-btn/);
+});

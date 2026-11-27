@@ -43,8 +43,9 @@
   width: 14px;
   height: 14px;
 }
+/* pressed: the chosen fill under the finger; a control never scales (ui.md States) */
 .ax .st-seg > button:active {
-  transform: scale(0.98);
+  background: var(--default);
 }
 .ax .st-seg > button[aria-checked="true"] {
   background: var(--default);

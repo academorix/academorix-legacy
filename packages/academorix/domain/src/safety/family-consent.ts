@@ -1,0 +1,169 @@
+/**
+ * First-use family consent (owner decision of 27 Nov 2026, logged on FIG-88; HIGH). Every parent
+ * or guardian gives it once, on first use of the mobile app or the console as a guardian, before
+ * anything else: it covers the processing of their children's data and where it happens (stored
+ * on Google Cloud in Doha, Qatar, region me-central1; AI and video processing in the United States
+ * or the EU), in the approved words of the legal documents v1.0 (privacy notice, DPA and its
+ * sub-processors). Until a child's family has given it, the features that process the child's
+ * data stay off for that child: video analysis, Academorix AI on the child, and wearables.
+ *
+ * It is recorded in the family consent ledger (services/care/safety `consents`, kind
+ * `data_processing`): one row per child, by the guardian, with the version and the channel, never
+ * the text. Like every consent kind the latest decision for a child wins, a withdrawal included,
+ * and a yes to an older version is "ask again" (the feature pauses; nothing is deleted).
+ *
+ * Pure rules only: no I/O. The words live in the apps' catalogues (15 languages); the server
+ * stores and compares versions.
+ */
+import { LEGAL_VERSION } from "../requirements";
+
+/** The consent ledger kind. Not a Consent Centre toggle: it has its own step and endpoints. */
+export const FAMILY_CONSENT_KIND = "data_processing";
+export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
+
+/**
+ * The version of the family consent: the legal documents' version and the wording's date. Bump it
+ * whenever the words, the processing locations or the legal documents change: every guardian is
+ * then asked again on their next open and the gated features pause until they answer.
+ */
+export const FAMILY_CONSENT_VERSION = `${LEGAL_VERSION}+2026-11-27.1`;
+
+/** Where the guardian gave it. */
+export type FamilyConsentChannel = "mobile" | "console";
+export const FAMILY_CONSENT_CHANNELS: readonly FamilyConsentChannel[] = ["mobile", "console"];
+export const isFamilyConsentChannel = (v: unknown): v is FamilyConsentChannel =>
+  typeof v === "string" && (FAMILY_CONSENT_CHANNELS as readonly string[]).includes(v);
+
+/** The approved documents the step links to (public pages; the version is the legal version). */
+export type FamilyConsentDocumentKind = "privacy_notice" | "dpa" | "sub_processors";
+export interface FamilyConsentDocument {
+  kind: FamilyConsentDocumentKind;
+  version: string;
+  path: string;
+}
+export const FAMILY_CONSENT_DOCUMENTS: readonly FamilyConsentDocument[] = [
+  { kind: "privacy_notice", version: LEGAL_VERSION, path: "/legal/privacy" },
+  { kind: "dpa", version: LEGAL_VERSION, path: "/legal/dpa" },
+  { kind: "sub_processors", version: LEGAL_VERSION, path: "/trust/subprocessors" },
+];
+
+/**
+ * Where the data is stored and processed, as values (the apps turn them into words). Stored data
+ * stays in Doha; GPU (video) processing runs in the EU with the US as the fallback, AI in the US or
+ * the EU (owner decision of 27 Nov 2026), always disclosed.
+ */
+export const FAMILY_CONSENT_LOCATIONS = {
+  storage: { provider: "google_cloud", region: "me-central1", place: "doha_qatar" },
+  ai: ["us", "eu"],
+  video: ["eu", "us"],
+} as const;
+
+/** The features that stay off for a child until the family consents. */
+export type FamilyConsentFeature = "video_analysis" | "ai" | "wearables";
+export const FAMILY_CONSENT_FEATURES: readonly FamilyConsentFeature[] = [
+  "video_analysis",
+  "ai",
+  "wearables",
+];
+
+/** One family consent decision for one child, as the ledger keeps it. */
+export interface FamilyConsentEntry {
+  athleteId: string;
+  granted: boolean;
+  /** The guardian who decided (a user id). */
+  by: string;
+  at: string;
+  /** The version the decision was given against; null for none recorded. */
+  textVersion: string | null;
+  channel: FamilyConsentChannel | null;
+}
+
+/** A yes that counts today: granted, against the current version. */
+export function familyConsentGrantCurrent(
+  e: Pick<FamilyConsentEntry, "granted" | "textVersion"> | null | undefined,
+): boolean {
+  return !!e && e.granted && e.textVersion === FAMILY_CONSENT_VERSION;
+}
+
+function latest(
+  entries: readonly FamilyConsentEntry[],
+  keep: (e: FamilyConsentEntry) => boolean,
+): FamilyConsentEntry | null {
+  let out: FamilyConsentEntry | null = null;
+  for (const e of entries) if (keep(e) && (out === null || e.at >= out.at)) out = e;
+  return out;
+}
+
+/** The decision that stands for a child: the latest, whoever made it (as for every consent kind). */
+export function latestFamilyConsent(
+  entries: readonly FamilyConsentEntry[],
+  athleteId: string,
+): FamilyConsentEntry | null {
+  return latest(entries, (e) => e.athleteId === athleteId);
+}
+
+/** The latest decision one guardian made for one child. */
+export function latestFamilyConsentBy(
+  entries: readonly FamilyConsentEntry[],
+  athleteId: string,
+  userId: string,
+): FamilyConsentEntry | null {
+  return latest(entries, (e) => e.athleteId === athleteId && e.by === userId);
+}
+
+/**
+ * May this child's data be processed by the gated features? An adult athlete (18+) decides for
+ * themself and has no family consent to give, so for an adult (`adult: true`) it is always yes.
+ * A child needs the standing decision to be a current yes.
+ */
+export function familyConsentUnlocked(
+  entries: readonly FamilyConsentEntry[],
+  athleteId: string,
+  adult = false,
+): boolean {
+  return adult || familyConsentGrantCurrent(latestFamilyConsent(entries, athleteId));
+}
+
+/**
+ * A guardian's own state:
+ *  - `not_needed`: no child under 18 in this academy (nothing to consent for yet);
+ *  - `given`: their own latest decision for every child is a current yes;
+ *  - `ask_again`: some child's latest own decision is a yes to an older version (and none is a no
+ *    or missing): the step shows again with the new version;
+ *  - `required`: a child with no own decision, or a withdrawal.
+ * `required` and `ask_again` block the app until the guardian answers.
+ */
+export type FamilyConsentState = "not_needed" | "given" | "ask_again" | "required";
+
+export interface GuardianFamilyConsent {
+  state: FamilyConsentState;
+  /** The children the guardian still has to consent for (their own decision is not current). */
+  pending: string[];
+  /** The guardian's latest current yes (time, version, channel); null when none. */
+  given: { at: string; version: string; channel: FamilyConsentChannel | null } | null;
+}
+
+export function guardianFamilyConsent(
+  entries: readonly FamilyConsentEntry[],
+  userId: string,
+  childIds: readonly string[],
+): GuardianFamilyConsent {
+  const kids = [...new Set(childIds)];
+  const own = kids.map((id) => latestFamilyConsentBy(entries, id, userId));
+  const pending = kids.filter((_, i) => !familyConsentGrantCurrent(own[i]));
+  let given: GuardianFamilyConsent["given"] = null;
+  for (const e of own)
+    if (familyConsentGrantCurrent(e) && (given === null || e!.at > given.at))
+      given = { at: e!.at, version: e!.textVersion!, channel: e!.channel };
+  if (kids.length === 0) return { state: "not_needed", pending: [], given: null };
+  if (pending.length === 0) return { state: "given", pending, given };
+  const stale = pending.every((id) => {
+    const e = own[kids.indexOf(id)];
+    return !!e && e.granted && e.textVersion !== FAMILY_CONSENT_VERSION;
+  });
+  return { state: stale ? "ask_again" : "required", pending, given };
+}
+
+/** Does this state block the guardian's app until they answer? */
+export const familyConsentBlocks = (s: FamilyConsentState): boolean =>
+  s === "required" || s === "ask_again";

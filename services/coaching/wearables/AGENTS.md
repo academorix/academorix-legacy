@@ -5,6 +5,12 @@
 - Every refresh goes through `tokenManager(tenant)`. It adds an advisory lock around the per-process
   single flight, because refresh tokens are single-use. Never call `refreshTokens` directly.
 - Webhook bodies are hints. Always re-fetch through the API. Never trust a body's metrics.
+- First-use family consent (owner decision 27 Nov 2026, `family-consent.ts`): nothing processes a
+  child's data before their family has given it (`safety.familyConsents`, asked on every connect,
+  first sync, webhook import and paid EPTS fetch). Connect and EPTS fetch answer
+  `wearables_family_consent_required` (after the access check, so another family's child stays
+  not_found); imports skip the child (webhook outcome `skipped_family_consent`). Tests set the answer
+  with `setWorldFamilyConsent` (test-world.ts); a world's athlete starts with it given.
 - EPTS: store aggregates only. Never repeat a billed tracking call (the aggregate is kept while events
   are pending). Publish the cost once (`cost_recorded_at` latch).
 - Display names in views (athlete, connected-by, consent-by, academy, matched session title) are

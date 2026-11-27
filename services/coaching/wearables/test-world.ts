@@ -7,6 +7,7 @@ import {
 } from "../../../packages/academorix/footbar/src/__recorded__/recorded";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, testSlug } from "../../lib/testing";
+import { setFamilyConsentForTests } from "./family-consent";
 import { applyEnrollment } from "./readmodel";
 import { footbarJson, recordedFootbar, type FakeFootbar } from "./recorded-footbar";
 
@@ -24,6 +25,20 @@ export interface WearablesWorld {
   owner: AuthData;
   coach: AuthData;
   stranger: AuthData;
+}
+
+/*
+ * The first-use family consent (owner decision of 27 Nov 2026) lives in safety, which does not know
+ * these athletes (they exist only in wearables' enrolment read model): the world says which
+ * athletes' families have given it. A world's athlete starts with it given, as a family that uses
+ * the app; `setWorldFamilyConsent(id, false)` takes it back for a gate test.
+ */
+const familyConsented = new Set<string>();
+
+export function setWorldFamilyConsent(athleteId: string, given: boolean): void {
+  if (given) familyConsented.add(athleteId);
+  else familyConsented.delete(athleteId);
+  setFamilyConsentForTests((_tenantId, ids) => ids.filter((id) => familyConsented.has(id)));
 }
 
 export async function wearablesWorld(label = "wr"): Promise<WearablesWorld> {
@@ -48,6 +63,7 @@ export async function wearablesWorld(label = "wr"): Promise<WearablesWorld> {
     transferId: null,
     occurredAt: new Date().toISOString(),
   });
+  setWorldFamilyConsent(athleteId, true);
   return {
     tenantId,
     teamId,

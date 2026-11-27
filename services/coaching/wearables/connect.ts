@@ -23,6 +23,7 @@ import { fakeProviders } from "../../lib/provider-mode";
 import { footbarClientSecret, footbarConfig, footbarFetch, tokenKeyring } from "./config";
 import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from "./entities";
 import { wearableConnectionChanged } from "./events";
+import { requireFamilyConsent, familyConsented } from "./family-consent";
 import { clientFor, sealTokens } from "./footbar";
 import { publicLimits } from "./limits";
 import { getOrm } from "./orm";
@@ -237,6 +238,12 @@ export const connectFootbar = api(
             );
           const orm = await getOrm();
           const now = new Date();
+          // First-use family consent (owner decision of 27 Nov 2026): asked once the caller is
+          // known to reach the athlete, so another family's child stays not_found.
+          await withTenant(orm, a, async (em) =>
+            requireForAthlete(a, "wearables.connect", await athleteAccess(em, req.athleteId)),
+          );
+          await requireFamilyConsent(a, req.athleteId);
           const { connectionId, scopePath } = await withTenant(orm, a, async (em) => {
             const acc = await athleteAccess(em, req.athleteId);
             await requireForAthlete(a, "wearables.connect", acc);
@@ -449,6 +456,8 @@ export async function handleFootbarCallback(
 /** First sync after connecting: the newest sessions (budget-aware; webhooks take over after). */
 async function importRecent(tenantId: string, conn: Connection, events: EventSource, max = 5) {
   try {
+    // No family consent (owner decision of 27 Nov 2026): nothing about the child is imported.
+    if (!(await familyConsented(tenantId, [conn.athleteId])).has(conn.athleteId)) return;
     const client = clientFor(tenantId, conn.id, { maxAttempts: 2 });
     const page = await client.sessions(1);
     for (const item of page.results.slice(0, max)) {

@@ -20,6 +20,7 @@ import { recordSystemAudit } from "./audit-publish";
 import { footbarConfig } from "./config";
 import { ConnectionRow, EptsRow, SessionRow, type EptsSummary } from "./entities";
 import { eptsView, eptsWire, type EptsTimelineWire } from "./epts-view";
+import { requireFamilyConsent } from "./family-consent";
 import { eptsJobRequested, wearableCostIncurred, type EptsJob } from "./events";
 import { clientFor } from "./footbar";
 import { getOrm } from "./orm";
@@ -122,6 +123,8 @@ export async function fetchEptsHandler(
   if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
   const acc = await athleteAccess(em, s.athleteId);
   await requireForAthlete(a, "wearables.epts.fetch", acc);
+  // A paid fetch processes the child's data: it needs the first-use family consent (27 Nov 2026).
+  await requireFamilyConsent(a, s.athleteId);
   const quotes = await em.find(EptsRow, {
     wearableSessionId: s.id as never,
     status: "quoted",

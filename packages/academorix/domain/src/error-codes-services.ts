@@ -694,6 +694,7 @@ export const SERVICE_ERROR_CODES = [
   "wearables_connect_attempt_not_found",
   "wearables_connect_not_allowed_now",
   "wearables_data_sharing_consent_is_required",
+  "wearables_family_consent_required",
   "wearables_demo_data_not_allowed_now",
   "wearables_epts_not_allowed_now",
   "wearables_footbar_is_not_configured_for_this_environment",
@@ -793,6 +794,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_this_invoice_is_void_there_is_nothing",
   // added with the integrate/launch merge (third launch merge)
   "assistant_ai_consent_missing",
+  "assistant_family_consent_required",
   "assistant_messages_off",
   "assistant_minor_ai_off",
   "assistant_role_ai_off",

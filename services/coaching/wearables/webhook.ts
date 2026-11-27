@@ -14,6 +14,7 @@ import {
   type FootbarWebhookReceived,
 } from "./events";
 import { budget, clientFor } from "./footbar";
+import { familyConsented } from "./family-consent";
 import { getOrm } from "./orm";
 import { importSession, schedulingEvents, type EventSource } from "./sessions";
 
@@ -147,6 +148,11 @@ export async function processFootbarWebhook(
     if (!(await budget().canSpend(1))) {
       warn("footbar weekly budget exhausted; webhook re-fetch deferred", { connectionId });
       outcome = "deferred_budget";
+      continue;
+    }
+    // No family consent (owner decision of 27 Nov 2026): the session is not fetched or imported.
+    if (!(await familyConsented(tenantId, [conn.athleteId])).has(conn.athleteId)) {
+      outcome = "skipped_family_consent";
       continue;
     }
     const client = (deps.client ?? ((a, b) => clientFor(a, b)))(tenantId, connectionId);

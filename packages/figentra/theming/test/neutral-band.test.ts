@@ -21,12 +21,19 @@ import { defs, randomInput, rng } from "./fixtures";
  * red; `tint` in src/core/derive.ts now keeps the baseline tint instead).
  */
 
-// `field-border-focus` is the accent's focus ring, not a neutral.
+// `field-border-focus` is the accent's focus ring, not a neutral. The selected segment pair is not one
+// either: ui.md "Selected / current" and C2/C3 make the chosen segment the accent-soft fill (its pair is
+// pinned in compute.test.ts "segment thumb follows the academy accent"); its edge stays a neutral.
+const ACCENT_IN_NEUTRAL_GROUPS: readonly TokenName[] = [
+  "field-border-focus",
+  "segment",
+  "segment-foreground",
+];
 const NEUTRALS: readonly TokenName[] = [
   ...TOKEN_GROUPS.surfaces,
   ...TOKEN_GROUPS.default,
-  ...TOKEN_GROUPS.fields.filter((n) => n !== "field-border-focus"),
-];
+  ...TOKEN_GROUPS.fields,
+].filter((n) => !ACCENT_IN_NEUTRAL_GROUPS.includes(n));
 const HUELESS = 0.004;
 const MAX_CHROMA = 0.02;
 /** The red-to-pink range: from 330 degrees round through 0 to 50. */

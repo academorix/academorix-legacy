@@ -100,3 +100,50 @@ describe("lazyEncoreClient", () => {
     expect(Object.keys(SERVICE_CLIENTS)).toEqual(services);
   });
 });
+
+describe("lazyEncoreClient keys = the generated Client's keys (the `as Client` cast rests on this)", () => {
+  const eager = new Client(BASE, {});
+  const eagerKeys = Object.keys(eager);
+  /** The generated Client's services: its own fields holding a generated `ServiceClient`. */
+  const generated = eagerKeys.filter(
+    (k) =>
+      Object.getPrototypeOf(Reflect.get(eager, k) ?? {})?.constructor?.name === "ServiceClient",
+  );
+  const lazy = lazyEncoreClient(BASE, {});
+  const offered = Object.keys(lazy);
+
+  it("reads the generated services without dropping anything but its private fields", () => {
+    expect(eagerKeys.filter((k) => !generated.includes(k))).toEqual(["options", "target"]);
+    expect(generated.length).toBeGreaterThan(0);
+  });
+
+  it("offers every generated service (generated ⊆ lazy)", () => {
+    expect(generated.filter((k) => !offered.includes(k))).toEqual([]);
+    for (const k of generated) expect(k in lazy).toBe(true);
+  });
+
+  it("offers nothing the generated client lacks (lazy ⊆ generated)", () => {
+    expect(offered.filter((k) => !generated.includes(k))).toEqual([]);
+    expect(Reflect.ownKeys(lazy)).toEqual(offered);
+  });
+
+  it("lists them exactly, in the generated order", () => {
+    expect(offered).toEqual(generated);
+    expect(Object.keys(SERVICE_CLIENTS)).toEqual(generated);
+  });
+
+  it("loads, for each key, the very ServiceClient class the generated client builds", async () => {
+    for (const k of generated) {
+      const load: unknown = Reflect.get(SERVICE_CLIENTS, k);
+      if (typeof load !== "function") throw new TypeError(`No loader for ${k}.`);
+      expect(await load()).toBe(Object.getPrototypeOf(Reflect.get(eager, k)).constructor);
+    }
+  });
+
+  it("answers a missing service key with undefined, never a stand-in", () => {
+    expect(Reflect.get(lazy, "nobody")).toBeUndefined();
+    expect("nobody" in lazy).toBe(false);
+    expect(Object.getOwnPropertyDescriptor(lazy, "nobody")).toBeUndefined();
+    expect(() => Reflect.get(Reflect.get(lazy, "nobody"), "me")).toThrow(TypeError);
+  });
+});

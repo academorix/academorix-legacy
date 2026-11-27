@@ -86,13 +86,19 @@ export function lazyEncoreClient(
 
   // Typed as the generated `Client` its callers already use (types only: `encore-client` is never
   // loaded at runtime). The shape is the same for every call a route makes: a service, then an
-  // async method; `with()` and the private fields of the eager `Client` are not offered.
+  // async method; `with()` and the private fields of the eager `Client` are not offered. The keys
+  // are the table's, read, tested and enumerated alike (`Object.keys(enc)` lists the services).
   const client = new Proxy(
     {},
     {
       get: (_, prop) => (typeof prop === "string" && has(prop) ? service(prop) : undefined),
       has: (_, prop) => typeof prop === "string" && has(prop),
+      ownKeys: () => Object.keys(loaders),
+      getOwnPropertyDescriptor: (_, prop) =>
+        typeof prop === "string" && has(prop)
+          ? { value: service(prop), enumerable: true, configurable: true, writable: false }
+          : undefined,
     },
   );
-  return client as Client;
+  return client as Client; // Sound: every Client key lazily loads that service's own generated ServiceClient class (same shape); the key-equality test in service-client.test.ts pins the keys both ways.
 }

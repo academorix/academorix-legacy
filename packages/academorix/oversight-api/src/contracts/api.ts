@@ -11,6 +11,7 @@ import type { ApplicationsApi } from "./applications";
 import type { BoundaryImportApi } from "./boundary-import";
 import type { DirectoryApi } from "./directory";
 import type { LiveApi } from "./live";
+import type { MobileApi } from "./mobile";
 import type { CustomChainsApi } from "./customchains";
 import type { DeliveriesApi } from "./deliveries";
 import type { CustomConnectionsApi } from "./customconnections";
@@ -162,6 +163,7 @@ export interface OversightCallSet
     BoundaryImportApi,
     DirectoryApi,
     LiveApi,
+    MobileApi,
     AlertRulesApi,
     AcademyRecordApi,
     NationalApi,
@@ -202,6 +204,10 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   revokeSession: "session",
   getLiveStatus: "session",
   listChanges: "session",
+  syncPull: "session",
+  registerPushDevice: "session",
+  unregisterPushDevice: "session",
+  getDayBrief: "overview",
   beginSignIn: "session",
   completeSignIn: "session",
   beginPasskeyAuthentication: "session",
@@ -417,6 +423,7 @@ export const OVERSIGHT_METHOD_DOMAINS = {
   addApprovalChain: "access",
   listApprovalRules: "access",
   listApprovals: "access",
+  listMyApprovals: "access",
   getApproval: "access",
   decideApproval: "access",
   withdrawApproval: "access",
@@ -565,6 +572,8 @@ export const OVERSIGHT_WRITES = [
   "finishPasskeyRegistration",
   "removePasskey",
   "signOutPortal",
+  "registerPushDevice",
+  "unregisterPushDevice",
   "saveLicencePlan",
   "askForLocation",
   "planInspection",

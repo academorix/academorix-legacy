@@ -226,6 +226,58 @@
     "$ref": "#/$defs/ChangeFeed"
    }
   },
+  "syncPull": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "sinceCursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/SyncPullQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/SyncPullAnswer"
+   }
+  },
+  "registerPushDevice": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "platform": true,
+    "token": true,
+    "appVersion": true,
+    "locale": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/RegisterPushDeviceInput"
+   },
+   "output": {
+    "$ref": "#/$defs/PushDevice"
+   }
+  },
+  "unregisterPushDevice": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "deviceId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/UnregisterPushDeviceInput"
+   },
+   "output": null
+  },
+  "getDayBrief": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/DayBrief"
+   }
+  },
   "beginSignIn": {
    "deprecated": false,
    "inputOptional": false,
@@ -3708,6 +3760,20 @@
    },
    "output": {
     "$ref": "#/$defs/ApprovalsPage"
+   }
+  },
+  "listMyApprovals": {
+   "deprecated": false,
+   "inputOptional": true,
+   "inputFields": {
+    "cursor": false,
+    "limit": false
+   },
+   "input": {
+    "$ref": "#/$defs/PageQuery"
+   },
+   "output": {
+    "$ref": "#/$defs/Page_PendingAction"
    }
   },
   "getApproval": {
@@ -10392,9 +10458,9 @@
    "enum": [
     "requests",
     "findings",
+    "visits",
     "requirements",
     "share",
-    "visits",
     "badge",
     "links"
    ]
@@ -25303,6 +25369,198 @@
    ],
    "description": "A region id. A literal union so Encore's parser can read it on wire types."
   },
+  "DayBrief": {
+   "type": "object",
+   "properties": {
+    "date": {
+     "type": "string",
+     "description": "The server's day."
+    },
+    "serverNow": {
+     "type": "string"
+    },
+    "visits": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "total": {
+         "type": "number"
+        },
+        "closed": {
+         "type": "number"
+        },
+        "next": {
+         "anyOf": [
+          {
+           "type": "object",
+           "properties": {
+            "inspectionId": {
+             "type": "string"
+            },
+            "academy": {
+             "$ref": "#/$defs/AcademyRef"
+            },
+            "time": {
+             "type": "string"
+            }
+           },
+           "required": [
+            "inspectionId",
+            "academy",
+            "time"
+           ],
+           "additionalProperties": false
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "total",
+        "closed",
+        "next"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The caller's own visits of the day; `null` for an official who does not carry out visits.\n`next` is the first visit of the day not closed yet."
+    },
+    "approvals": {
+     "type": "object",
+     "properties": {
+      "waiting": {
+       "type": "number"
+      },
+      "soonestExpiresAt": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "waiting",
+      "soonestExpiresAt"
+     ],
+     "additionalProperties": false,
+     "description": "Approvals waiting for the caller's decision now, and when the soonest of them expires."
+    },
+    "alerts": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "open": {
+         "type": "number"
+        },
+        "serious": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "open",
+        "serious"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Open alerts; `null` where the official may not see the queue."
+    },
+    "cases": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Open cases, requests and evidence to review; `null` where the official may not see the queue."
+    },
+    "requests": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "evidence": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/DayBriefLine"
+     },
+     "description": "The lines with something in them, urgent first, then in the order of `DAY_BRIEF_KINDS`."
+    }
+   },
+   "required": [
+    "date",
+    "serverNow",
+    "visits",
+    "approvals",
+    "alerts",
+    "cases",
+    "requests",
+    "evidence",
+    "lines"
+   ],
+   "additionalProperties": false
+  },
+  "DayBriefLine": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "alerts",
+      "evidence",
+      "cases",
+      "requests",
+      "approvals",
+      "visits"
+     ]
+    },
+    "count": {
+     "type": "number"
+    },
+    "urgent": {
+     "type": "boolean",
+     "description": "Something of this kind is serious or about to run out (a serious alert, an approval expiring today)."
+    }
+   },
+   "required": [
+    "kind",
+    "count",
+    "urgent"
+   ],
+   "additionalProperties": false,
+   "description": "One line of the brief: the app says it in its own words (`oversight.mobile.brief.<kind>`)."
+  },
   "DecideApplicationInput": {
    "type": "object",
    "properties": {
@@ -38149,6 +38407,31 @@
    "additionalProperties": false,
    "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
   },
+  "Page_PendingAction": {
+   "type": "object",
+   "properties": {
+    "items": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/PendingAction"
+     }
+    },
+    "nextCursor": {
+     "type": "string",
+     "description": "Opaque. Absent on the last page."
+    },
+    "total": {
+     "type": "number",
+     "description": "Rows matching the query across all pages."
+    }
+   },
+   "required": [
+    "items",
+    "total"
+   ],
+   "additionalProperties": false,
+   "description": "A cursor page (lists are cursor-paginated; `limit` ≤ 100)."
+  },
   "Page_PortalCase": {
    "type": "object",
    "properties": {
@@ -44030,6 +44313,44 @@
    ],
    "additionalProperties": false
   },
+  "PushDevice": {
+   "type": "object",
+   "properties": {
+    "deviceId": {
+     "type": "string"
+    },
+    "platform": {
+     "type": "string",
+     "enum": [
+      "ios",
+      "android"
+     ]
+    },
+    "appVersion": {
+     "type": "string"
+    },
+    "locale": {
+     "type": "string"
+    },
+    "registeredAt": {
+     "type": "string"
+    },
+    "lastSeenAt": {
+     "type": "string",
+     "description": "When this install last registered (each launch registers again)."
+    }
+   },
+   "required": [
+    "deviceId",
+    "platform",
+    "appVersion",
+    "locale",
+    "registeredAt",
+    "lastSeenAt"
+   ],
+   "additionalProperties": false,
+   "description": "A registered push device as the caller reads it: never the token. Registering the same token again\nanswers the same `deviceId` (the install did not change), with `registeredAt` kept."
+  },
   "QuickNote": {
    "type": "object",
    "properties": {
@@ -45455,6 +45776,41 @@
     "paused_or_suspended",
     "applicants"
    ]
+  },
+  "RegisterPushDeviceInput": {
+   "type": "object",
+   "properties": {
+    "platform": {
+     "type": "string",
+     "enum": [
+      "ios",
+      "android"
+     ]
+    },
+    "token": {
+     "type": "string",
+     "description": "The push service's token for this install (APNs or FCM, through Expo's push service): 16 to 4096\nprintable characters, no spaces. Kept by the server as it came, never answered by any read."
+    },
+    "appVersion": {
+     "type": "string",
+     "description": "The app's version (`1.2.3` or `1.2.3 (45)`), so a push the install cannot show is not sent to it."
+    },
+    "locale": {
+     "type": "string",
+     "description": "The app's language (`en`, `ar`, ...): the words of a push."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "platform",
+    "token",
+    "appVersion",
+    "locale",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
   },
   "RegisterRow": {
    "type": "object",
@@ -57317,6 +57673,192 @@
    ],
    "additionalProperties": false
   },
+  "SyncPullAnswer": {
+   "type": "object",
+   "properties": {
+    "cursor": {
+     "type": "string",
+     "description": "Send it back as `sinceCursor`. Opaque: never read or built."
+    },
+    "upserts": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SyncUpsert"
+     },
+     "description": "Records new or changed since the cursor, at most `limit`, in a stable order (kind, then id)."
+    },
+    "removals": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/SyncRemoval"
+     },
+     "description": "Records to forget since the cursor. Every removal is in the first answer that follows a change."
+    },
+    "hasMore": {
+     "type": "boolean",
+     "description": "More upserts wait past `limit`: ask again at once with the new cursor."
+    },
+    "reset": {
+     "type": "boolean",
+     "description": "The cursor was not one the server holds for this caller: the answer is everything, and the\nphone forgets what it kept of these kinds before it stores it."
+    },
+    "serverNow": {
+     "type": "string",
+     "description": "The server's clock, for \"kept as of\"."
+    },
+    "retryAfterSeconds": {
+     "type": "number",
+     "description": "Seconds before asking again when nothing more waits."
+    }
+   },
+   "required": [
+    "cursor",
+    "upserts",
+    "removals",
+    "hasMore",
+    "reset",
+    "serverNow",
+    "retryAfterSeconds"
+   ],
+   "additionalProperties": false
+  },
+  "SyncPullQuery": {
+   "type": "object",
+   "properties": {
+    "sinceCursor": {
+     "type": "string",
+     "description": "The `cursor` of the last answer. Absent: everything (the first pull)."
+    },
+    "limit": {
+     "type": "number",
+     "description": "Records per answer, 1 to 200; the server's default is 100. Removals are not counted."
+    }
+   },
+   "additionalProperties": false
+  },
+  "SyncRemoval": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "visit",
+      "approval",
+      "visit_pack"
+     ]
+    },
+    "id": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "kind",
+    "id"
+   ],
+   "additionalProperties": false,
+   "description": "A record the phone must forget: gone, closed, given to someone else or out of the window."
+  },
+  "SyncUpsert": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "visit"
+      },
+      "id": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      },
+      "visit": {
+       "$ref": "#/$defs/SyncVisit"
+      }
+     },
+     "required": [
+      "kind",
+      "id",
+      "version",
+      "visit"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "visit_pack"
+      },
+      "id": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      },
+      "pack": {
+       "$ref": "#/$defs/VisitPack"
+      }
+     },
+     "required": [
+      "kind",
+      "id",
+      "version",
+      "pack"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "kind": {
+       "const": "approval"
+      },
+      "id": {
+       "type": "string"
+      },
+      "version": {
+       "type": "string"
+      },
+      "approval": {
+       "$ref": "#/$defs/PendingAction"
+      }
+     },
+     "required": [
+      "kind",
+      "id",
+      "version",
+      "approval"
+     ],
+     "additionalProperties": false
+    }
+   ],
+   "description": "A record to keep, with its `version`: the version changes when anything the record carries does,\nso the phone can tell a record it holds from a newer one without reading it."
+  },
+  "SyncVisit": {
+   "type": "object",
+   "properties": {
+    "row": {
+     "$ref": "#/$defs/InspectionRow"
+    },
+    "stop": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/RouteStop"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "row",
+    "stop"
+   ],
+   "additionalProperties": false,
+   "description": "One of the caller's visits: its row, and its stop of the day for a visit of today (`null` for a\nvisit of a later day)."
+  },
   "TestConnectionInput": {
    "type": "object",
    "properties": {
@@ -57588,6 +58130,22 @@
     "by",
     "callback",
     "alertRaised"
+   ],
+   "additionalProperties": false
+  },
+  "UnregisterPushDeviceInput": {
+   "type": "object",
+   "properties": {
+    "deviceId": {
+     "type": "string"
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "deviceId",
+    "idempotencyKey"
    ],
    "additionalProperties": false
   },

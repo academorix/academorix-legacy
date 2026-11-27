@@ -229,6 +229,12 @@ export {
 export { useContactSafeguardingLead } from "./lead-contact";
 export { useDrawnArea } from "./coverage-draw";
 export { useAskForLocation } from "./location-ask";
+export {
+  useDayBrief,
+  useMyApprovalPages,
+  useRegisterPushDevice,
+  useUnregisterPushDevice,
+} from "./mobile";
 export { useReferralHandoff, useRequestSafeguardingLead, useSafeguarding } from "./safeguarding";
 export {
   useDemo,

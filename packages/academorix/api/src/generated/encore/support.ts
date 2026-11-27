@@ -1508,6 +1508,26 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface SamplePurgeRequest {
+        idempotencyKey: string
+        /**
+         * One academy (`ten_…`); absent = every academy.
+         */
+        tenantId?: string | null
+
+        /**
+         * Only count, whatever the environment.
+         */
+        reportOnly?: boolean | null
+
+        /**
+         * Production only: the owner confirmed the delete (otherwise production reports).
+         */
+        ownerConfirmedProduction?: boolean | null
+
+        reason: string
+    }
+
     export interface StartRequest {
         idempotencyKey: string
         reason: string
@@ -1892,6 +1912,7 @@ export namespace support {
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
+            this.operatorVideoSamplePurge = this.operatorVideoSamplePurge.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
@@ -2916,6 +2937,25 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/video/runs`, undefined, {query})
             return await resp.json() as video_analysis.VideoOperatorRunsWire
+        }
+
+        public async operatorVideoSamplePurge(params: SamplePurgeRequest): Promise<video_analysis.VideoSamplePurgeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ownerConfirmedProduction: params.ownerConfirmedProduction,
+                reason:                   params.reason,
+                reportOnly:               params.reportOnly,
+                tenantId:                 params.tenantId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/video/sample-purge`, JSON.stringify(body), {headers})
+            return await resp.json() as video_analysis.VideoSamplePurgeWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {

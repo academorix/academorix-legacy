@@ -16,7 +16,7 @@ import { AppShell } from "./components/app-shell";
 import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
-import { FeedbackSettingsBridge } from "./components/feedback-settings";
+import { FeedbackSettingsBridge, NotifyLabelsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
@@ -29,6 +29,7 @@ import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
+import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
@@ -94,6 +95,7 @@ const SCREENS: Record<string, ReactNode> = {
   aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  videoRuns: <VideoRunsScreen />,
 };
 
 /*
@@ -219,6 +221,7 @@ export function App() {
         <OpsI18n>
           <RouterProvider router={router} />
           <StepUpDialog />
+          <NotifyLabelsBridge />
           <NotifyRegion />
         </OpsI18n>
       </ApiProvider>

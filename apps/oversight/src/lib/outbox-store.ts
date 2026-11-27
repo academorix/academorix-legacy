@@ -4,9 +4,10 @@ import type { PackRecord } from "./visit-pack.ts";
 
 /*
  * What the outbox keeps on the phone, as an interface: the items, the photos' bytes, the visit packs and
- * a few small facts (the sequence counter, the last day read, the lock). The browser's implementation is
- * `outbox-idb.ts` (a small typed wrapper over IndexedDB, no library); this file holds the interface and
- * an in-memory one the node test drives the engine with. No React, no browser object.
+ * a few small facts (the sequence counter, the last day read, the lock). The device's implementation is
+ * `outbox-vault.ts` (every entry sealed under the signed-in official's key in the encrypted device vault);
+ * this file holds the interface and an in-memory one for a page with no key or no WebCrypto (the app then
+ * says that what waits is kept only while the page is open). No React, no browser object.
  */
 
 export interface BlobRecord {

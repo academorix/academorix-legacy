@@ -190,11 +190,6 @@ export function AcademyDashboard() {
           actions={
             <>
               <RaiseConcernAction />
-              {pathEnabled("/reports") ? (
-                <Link className={link} to="/reports">
-                  {t("console.analytics.reportsLink")}
-                </Link>
-              ) : null}
               {customize}
             </>
           }
@@ -204,6 +199,11 @@ export function AcademyDashboard() {
           title={t("console.analytics.overview.title")}
         />
       )}
+      links={
+        pathEnabled("/reports")
+          ? [{ id: "reports", label: t("console.analytics.reportsLink"), to: "/reports" }]
+          : []
+      }
       widgets={widgets}
     >
       {/* First-run setup for a self-served academy (hidden for the demo academy). */}

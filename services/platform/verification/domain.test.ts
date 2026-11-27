@@ -7,6 +7,7 @@ import {
   CASE_STATUSES,
   canTransition,
   evaluatePolicy,
+  kybRequiredRoles,
   missingRequiredRoles,
   POLICY_VERSION,
   returnUrlAllowed,
@@ -20,6 +21,7 @@ import {
   parseDiditKybPeople,
   ProviderSetupError,
 } from "./providers/didit";
+import { DEFAULT_VERIFICATION_POLICY } from "./policy";
 
 describe("KYB aggregation", () => {
   const req = (status: Parameters<typeof aggregateKyb>[2][number]["status"]) => ({
@@ -119,8 +121,36 @@ describe("policy engine", () => {
     subjectIsMinor: false,
     country: "AE",
   } as const;
-  it("requires a check for staff roles, with the policy version", () => {
-    expect(evaluatePolicy(base)).toEqual({ allowed: true, version: POLICY_VERSION });
+  const staffOn = { ...DEFAULT_VERIFICATION_POLICY, childContactStaff: true };
+  it("checks staff who work with children only where the academy turned it on (ACA-704)", () => {
+    expect(evaluatePolicy(base)).toEqual({
+      allowed: false,
+      version: POLICY_VERSION,
+      code: "not_required",
+    });
+    expect(evaluatePolicy(base, staffOn)).toEqual({ allowed: true, version: POLICY_VERSION });
+  });
+  it("never asks a minor, even where every check is on", () => {
+    expect(evaluatePolicy({ ...base, subjectIsMinor: true }, staffOn)).toMatchObject({
+      allowed: false,
+      code: "minor_subject",
+    });
+  });
+  it("starts checks only in a country that is on: UAE at launch, Saudi Arabia off", () => {
+    expect(evaluatePolicy({ ...base, country: "SA" }, staffOn)).toMatchObject({ code: "country" });
+    expect(evaluatePolicy({ ...base, country: "FR" }, staffOn)).toMatchObject({ code: "country" });
+    expect(evaluatePolicy({ ...base, country: null }, staffOn)).toMatchObject({ allowed: true });
+    const saOn = { ...staffOn, countries: ["AE", "SA"] as const };
+    expect(evaluatePolicy({ ...base, country: "SA" }, saOn)).toMatchObject({ allowed: true });
+    const none = { ...staffOn, countries: [] };
+    expect(evaluatePolicy({ ...base, country: null }, none)).toMatchObject({ code: "country" });
+  });
+  it("checks the academy owner while the owner is a KYC subject, not an admin", () => {
+    const owner = { ...base, purpose: "tenant_admin", roles: ["owner"] } as const;
+    expect(evaluatePolicy(owner)).toMatchObject({ allowed: true });
+    expect(evaluatePolicy({ ...owner, roles: ["admin"] })).toMatchObject({ code: "not_required" });
+    const noOwner = { ...DEFAULT_VERIFICATION_POLICY, subjects: ["signatory"] as const };
+    expect(evaluatePolicy(owner, noOwner)).toMatchObject({ code: "not_required" });
   });
   it("never asks a minor", () => {
     expect(evaluatePolicy({ ...base, subjectIsMinor: true })).toMatchObject({
@@ -324,5 +354,11 @@ describe("KYB required roles with no member", () => {
       ]),
     ).toEqual(["ubo"]);
     expect(missingRequiredRoles([])).toEqual(["authorized_representative", "ubo"]);
+  });
+  it("requires signatories and payout beneficiaries while the policy names them (ACA-704)", () => {
+    expect(kybRequiredRoles()).toEqual(["authorized_representative", "ubo"]);
+    const p = { ...DEFAULT_VERIFICATION_POLICY, subjects: ["payout_beneficiary"] as const };
+    expect(kybRequiredRoles(p)).toEqual(["ubo"]);
+    expect(missingRequiredRoles([], kybRequiredRoles(p))).toEqual(["ubo"]);
   });
 });

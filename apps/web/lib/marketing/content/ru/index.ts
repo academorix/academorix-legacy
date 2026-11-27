@@ -7,7 +7,7 @@
  * Voice: professional, warm Russian for sports-academy owners, addressing the reader as «вы»,
  * sentence case; not word-for-word. Brand, product and plan names (Academorix, Footbar, Starter,
  * Pro, Business, Enterprise), numbers, prices, currency codes, URLs and slugs stay as they are.
- * Legal documents carry the "Pending legal review — English prevails" notice, as on `/ar`.
+ * A legal document whose translation is not final carries the "Translation pending" notice, as on `/ar`.
  */
 import * as ai from "./ai";
 import { LAND_PARTS } from "./land";

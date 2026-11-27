@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
-import { maskAccount, opsCouponProblem } from "@academorix/domain";
+import { DPA_VERSION_PRE_RECORD, maskAccount, opsCouponProblem } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
@@ -22,6 +22,7 @@ import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
 import { logOperatorAction, trailPlacesRefusal } from "./trail";
 import type {
+  OperatorDpaAcceptanceWire,
   OperatorFlagWire,
   OperatorFoundingOfferWire,
   OperatorHealthWire,
@@ -148,6 +149,35 @@ async function staffOf(tenantId: string): Promise<OperatorStaffWire[]> {
   return out.sort((x, y) => x.role.localeCompare(y.role) || x.name.localeCompare(y.name));
 }
 
+/**
+ * The DPA the academy accepted (tenancy migration 65), with the accepting member's name: the version,
+ * the time and a name, never an address. Null when none is recorded. A failed name lookup leaves the
+ * name out and still shows the version and the time.
+ */
+export async function dpaOf(
+  dpa: { version: string; acceptedAt: string | null; acceptedBy: string | null } | null,
+): Promise<OperatorDpaAcceptanceWire | null> {
+  if (!dpa) return null;
+  const acceptedByName = dpa.acceptedBy
+    ? await identity.userDirectory({ userIds: [dpa.acceptedBy] }).then(
+        (r) => r.users[0]?.name ?? null,
+        (e: unknown) => {
+          warn("support: operator academy page part unavailable", {
+            part: "dpa",
+            error: e instanceof Error ? e.message : String(e),
+          });
+          return null;
+        },
+      )
+    : null;
+  return {
+    version: dpa.version,
+    preRecord: dpa.version === DPA_VERSION_PRE_RECORD,
+    acceptedAt: dpa.acceptedAt,
+    acceptedByName,
+  };
+}
+
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
@@ -164,48 +194,58 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, staff, flags, grantRows, log, marked, live, leadless, offer] =
-        await Promise.all([
-          settled(
-            tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }),
-            { subscriptions: [] },
-            "subs",
+      const [
+        subs,
+        payments,
+        owners,
+        staff,
+        flags,
+        grantRows,
+        log,
+        marked,
+        live,
+        leadless,
+        offer,
+        dpa,
+      ] = await Promise.all([
+        settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
+        settled(paymentsOf([t]), [], "payments"),
+        settled(ownersOf(t.id), [], "owners"),
+        settled(staffOf(t.id), [], "staff"),
+        settled(
+          config.listFlagOverrides({ layer: "tenant", tenantId: t.id }),
+          { overrides: [] },
+          "flags",
+        ),
+        withPrivileged((em) =>
+          em.find(
+            SupportGrantRow,
+            { tenantId: t.id as never, status: "active", expiresAt: { $gt: new Date() } },
+            { orderBy: { expiresAt: "asc" }, filters: { tenant: false } },
           ),
-          settled(paymentsOf([t]), [], "payments"),
-          settled(ownersOf(t.id), [], "owners"),
-          settled(staffOf(t.id), [], "staff"),
-          settled(
-            config.listFlagOverrides({ layer: "tenant", tenantId: t.id }),
-            { overrides: [] },
-            "flags",
+        ),
+        withGlobal(await getOrm(), (em) =>
+          em.find(
+            OperatorTenantLogRow,
+            { tenantId: t.id as never },
+            { orderBy: { createdAt: "desc" }, limit: 100 },
           ),
-          withPrivileged((em) =>
-            em.find(
-              SupportGrantRow,
-              { tenantId: t.id as never, status: "active", expiresAt: { $gt: new Date() } },
-              { orderBy: { expiresAt: "asc" }, filters: { tenant: false } },
-            ),
+        ),
+        // Who marked the academy live from here: read on its own, so a long trail never hides it.
+        withGlobal(await getOrm(), (em) =>
+          em.findOne(
+            OperatorTenantLogRow,
+            { tenantId: t.id as never, kind: "action", action: "academy.went_live" },
+            { orderBy: { createdAt: "desc" } },
           ),
-          withGlobal(await getOrm(), (em) =>
-            em.find(
-              OperatorTenantLogRow,
-              { tenantId: t.id as never },
-              { orderBy: { createdAt: "desc" }, limit: 100 },
-            ),
-          ),
-          // Who marked the academy live from here: read on its own, so a long trail never hides it.
-          withGlobal(await getOrm(), (em) =>
-            em.findOne(
-              OperatorTenantLogRow,
-              { tenantId: t.id as never, kind: "action", action: "academy.went_live" },
-              { orderBy: { createdAt: "desc" } },
-            ),
-          ),
-          liveStates([t.id]),
-          leadlessAcademies([t.id]),
-          // L13 review (finding 5): the founding offer and whether it prices this academy's market.
-          settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
-        ]);
+        ),
+        liveStates([t.id]),
+        leadlessAcademies([t.id]),
+        // L13 review (finding 5): the founding offer and whether it prices this academy's market.
+        settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
+        // The DPA the academy accepted (read-only): version, time and the member's name.
+        dpaOf(t.dpa),
+      ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
       const sub = subs.subscriptions[0];
@@ -240,6 +280,7 @@ export const operatorTenant = api(
             ? { operatorName: marked.operatorName, at: marked.createdAt.toISOString() }
             : null,
         offer: offer.offer,
+        dpa,
       };
     }),
 );
@@ -1001,9 +1042,11 @@ export const operatorHealth = api(
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [now, review] = await Promise.all([
+      const [now, review, smsCode] = await Promise.all([
         currentHealth(),
         tenancy.latestReviewRun().catch(() => null),
+        // ACA-721: the SMS Verify code length check (identity reads it; lengths only, no secret).
+        identity.verifyCodeLengthStatus().catch(() => null),
       ]);
       return {
         environment: meta.environment.name,
@@ -1012,6 +1055,7 @@ export const operatorHealth = api(
         checkedAt: new Date().toISOString(),
         ...now,
         reviewSeed: review?.run ?? null,
+        smsCode,
       };
     }),
 );

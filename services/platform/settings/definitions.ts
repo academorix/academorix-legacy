@@ -23,6 +23,7 @@ import scheduling from "../../academy/scheduling/settings-definitions";
 import studio from "../../coaching/studio/settings-definitions";
 import support from "../support/settings";
 import tenancy from "../tenancy/settings";
+import verification from "../verification/settings-definitions";
 import videoAnalysis from "../../coaching/video-analysis/settings-definitions";
 import workforce from "../../academy/workforce/settings-definitions";
 
@@ -61,6 +62,8 @@ export const DEFINITION_FILES: readonly DefinitionsFile[] = [
   // sites.forms.botCheck (ACA-1059).
   forms,
   workforce,
+  // KYC / KYB policy (ACA-704, ID-D18).
+  verification,
   // C-12's object_cleanup stuck threshold (platform only).
   files,
 ];

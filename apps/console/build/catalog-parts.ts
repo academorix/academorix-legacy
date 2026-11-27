@@ -14,7 +14,14 @@ import { LANGUAGE_ALT } from "./aria-locales.ts";
 export const CATALOG_PARTS = {
   website: {
     prefix: "console.website.",
-    stay: ["console.website.shownOnWebsite", "console.website.oldPage."],
+    // What screens outside the editor read: the chip, the old-page notice, the Teams page's
+    // "Website" button and the shared external link's "(opens in a new tab)".
+    stay: [
+      "console.website.shownOnWebsite",
+      "console.website.oldPage.",
+      "console.website.teams.open",
+      "console.website.external.newTab",
+    ],
   },
 } as const;
 

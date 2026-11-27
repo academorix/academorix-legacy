@@ -63,6 +63,7 @@ import {
   RecipientRow,
   type Incident,
 } from "./entities";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
 import {
   alertView,
@@ -71,6 +72,7 @@ import {
   consentEntriesFor,
   consentSet,
   consentView,
+  photoInForce,
   latestConsent,
   incidentView,
   personView,
@@ -128,6 +130,7 @@ export const familySafety = api(
           ...(await athletesById(em, [...(await childIdsOf(em, a.userID))])).values(),
         ].sort((x, y) => x.firstName.localeCompare(y.firstName));
         const settings = await loadSettings(em, a.tenantID);
+        const photoPolicy = await unversionedPhotoPolicy(a.tenantID);
         const entries = await consentEntries(
           em,
           kids.map((k) => k.id),
@@ -149,7 +152,7 @@ export const familySafety = api(
               athleteId: k.id as never,
               status: "awaiting_sign_off",
             }),
-            inTeamPhotos: consentSet(entries, k.id).photo.granted,
+            inTeamPhotos: photoInForce(entries, k.id, photoPolicy),
           });
         }
         // Only alerts this person was handed (their own `notified_at`): a recipient still waiting in
@@ -572,7 +575,7 @@ export const consentCenter = api(
       return read(a, async (em) => {
         // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
         const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
-        return consentView(em, x);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID));
       });
     }),
 );
@@ -669,7 +672,7 @@ export const setConsent = api(
             idempotencyKey: req.idempotencyKey,
           });
         }
-        return consentView(em, x);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID));
       });
       // After the commit, the current answer is announced (community follows the Consent Centre;
       // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis

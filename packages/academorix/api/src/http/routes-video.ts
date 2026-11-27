@@ -5,11 +5,14 @@
 import type { AcademorixClient } from "../client";
 import type {
   VideoCalibration,
+  VideoEventsView,
+  VideoEventView,
   VideoIdentities,
   VideoIdentityView,
   VideoMatchView,
   VideoMoment,
   VideoMomentBoard,
+  VideoOperatorRuns,
   VideoSummary,
   VideoUploadStart,
 } from "../video";
@@ -84,12 +87,93 @@ export const VIDEO_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
         }),
       ),
   },
+  cancelMatchAnalysis: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/cancel",
+    impl: (c) => (i) =>
+      wire<VideoMatchView>(
+        c.enc.video_analysis.cancelMatchAnalysis(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  retryMatchAnalysis: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/retry",
+    impl: (c) => (i) =>
+      wire<VideoMatchView>(
+        c.enc.video_analysis.retryMatchAnalysis(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
   approveMatch: {
     service: "video-analysis",
     endpoint: "POST /video/matches/:id/approve",
     impl: (c) => (i) =>
       wire<VideoMatchView>(
         c.enc.video_analysis.approveMatch(i.id, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+  // The Ops app's view is served by support (a tenant service answers an operator not_found outside
+  // a support session); video-analysis re-checks the operator and the second factor.
+  videoOperatorRuns: {
+    service: "support",
+    endpoint: "GET /support/operator/video/runs",
+    impl: (c) => (q) =>
+      wire<VideoOperatorRuns>(
+        c.enc.support.operatorVideoRuns(q?.days !== undefined ? { days: q.days } : {}),
+      ),
+  },
+  videoEvents: {
+    service: "video-analysis",
+    endpoint: "GET /video/matches/:id/events",
+    impl: (c) => (id) => wire<VideoEventsView>(c.enc.video_analysis.videoEvents(id)),
+  },
+  addVideoEvent: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/events",
+    impl: (c) => (i) =>
+      wire<VideoEventView>(
+        c.enc.video_analysis.addVideoEvent(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          tMs: i.tMs,
+          trackId: i.trackId,
+          xM: i.xM,
+          yM: i.yM,
+        }),
+      ),
+  },
+  updateVideoEvent: {
+    service: "video-analysis",
+    endpoint: "PATCH /video/matches/:id/events/:eventId",
+    impl: (c) => (i) =>
+      wire<VideoEventView>(
+        c.enc.video_analysis.updateVideoEvent(i.id, i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          tMs: i.tMs,
+          trackId: i.trackId,
+          xM: i.xM,
+          yM: i.yM,
+        }),
+      ),
+  },
+  restoreVideoEvent: {
+    service: "video-analysis",
+    endpoint: "POST /video/matches/:id/events/:eventId/restore",
+    impl: (c) => (i) =>
+      wire<VideoEventView>(
+        c.enc.video_analysis.restoreVideoEvent(i.id, i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
+  removeVideoEvent: {
+    service: "video-analysis",
+    endpoint: "DELETE /video/matches/:id/events/:eventId",
+    impl: (c) => (i) =>
+      wire<{ ok: boolean }>(
+        c.enc.video_analysis.removeVideoEvent(i.id, i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+        }),
       ),
   },
   deleteVideoMatch: {

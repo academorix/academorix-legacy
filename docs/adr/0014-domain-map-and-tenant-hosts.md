@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-17
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record)
 - Deciders: owner (confirmed 2026-10-17)
 - Amends: AGENTS.md rule 10 (per-request tenant hint); rows 20.15 and 20.27; `apps/console/figentra.yaml` hosts; `apps/console/src-tauri/src/auth.rs` apexes
 

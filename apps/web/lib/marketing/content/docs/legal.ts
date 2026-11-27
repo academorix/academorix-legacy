@@ -7,20 +7,20 @@
  * English and Arabic on 23 November 2026 (ACA-2108). Their text is NOT written here: it comes from
  * `docs/legal/v1.0/*.md` through `tools/scripts/legal-v1.mjs` (`./legal-v1.generated.ts`), so the
  * page shows the approved text exactly. They are indexed, and final in Arabic (`translationFinal`);
- * in every other language they stay a draft (notice, noindex: English prevails).
+ * in every other language they show the English text with the translation-pending notice
+ * (noindex: English prevails).
  *
  * The cookie policy and the delete-account page (2026-09-29) and the child safety standards
- * (2026-11-26) are still DRAFTS FOR COUNSEL REVIEW: they open with the "Pending legal review —
- * English prevails" notice, carry the Draft badge on /legal and stay noindex, until Qossai
- * confirms each one in writing on ACA-2326 and its entry in `LEGAL_CONFIRMED` is set (the review
- * pack: `docs/legal/review-pack-aca-2326.md`). Bracketed
- * `[… — to be provided / confirm]` markers are deliberate placeholders for facts the owner has not
- * supplied yet; search for "[" before publishing a final version.
+ * (2026-11-26) were approved by the owner on 2026-11-27 (FIG-88, ACA-2326): each opens with the
+ * "English prevails" line, is indexed, carries no Draft badge and is final in the languages listed
+ * in its `LEGAL_CONFIRMED` entry. Bracketed `[… — to be provided / confirm]` markers are
+ * deliberate placeholders for facts the owner has not supplied yet; search for "[" before
+ * publishing a final version.
  *
  * Shape: hero → one prose section with a contents list. A v1.0 document opens with its version
- * line and the "English prevails" line, then the boxed "The short version"; a draft opens with the
- * boxed review notice and "The short version". Every numbered clause after them carries an
- * anchor, so the contents list links to it.
+ * line and the "English prevails" line, then the boxed "The short version"; the other documents
+ * open with the "English prevails" line and "The short version". Every numbered clause after them
+ * carries an anchor, so the contents list links to it.
  */
 import { RETENTION_WINDOWS } from "@academorix/domain";
 
@@ -28,7 +28,6 @@ import type { LegalDoc, ProseBlock } from "../schema";
 
 import { LEGAL_V1, type LegalV1Doc } from "./legal-v1.generated";
 
-const UPDATED = "2026-09-29";
 /** The day the owner approved v1.0 (the sitemap's `lastmod`; the effective date is in the text). */
 const UPDATED_V1 = "2026-11-23";
 
@@ -42,7 +41,6 @@ const ACCOUNT_GRACE_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDay
 
 /** Owner decisions (2026-09-29) and the placeholders still open (listed in the drafting report). */
 const CONTACT_EMAIL = "legal@academorix.com";
-const EFFECTIVE = "[effective date — to be set on approval]";
 
 const ENTITY =
   "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.";
@@ -56,36 +54,32 @@ const ADDRESS = "Figentra Technologies LLC, United Arab Emirates.";
  */
 const CHILD_SAFETY_EMAIL = CONTACT_EMAIL;
 
-/** The documents still drafted here, outside v1.0. */
-export type DraftLegalSlug = "cookies" | "delete-account" | "child-safety";
+/** The documents written here, outside v1.0. */
+export type WrittenLegalSlug = "cookies" | "delete-account" | "child-safety";
 
-/** A draft document's written legal confirmation (ACA-2326). */
+/** A document's approval record (ACA-2326). */
 export interface LegalConfirmation {
-  /** The day Qossai confirmed the document in writing on ACA-2326 (ISO date; the sitemap's `lastmod`). */
+  /** The day the document was approved (ISO date; the sitemap's `lastmod`). */
   on: string;
-  /** The locales whose translation he confirmed too; `[]` confirms the English text only. */
+  /** The locales whose translation was approved too; `[]` approves the English text only. */
   translations: readonly string[];
 }
 
 /**
- * The base locale a confirmed document lists first in `translationFinal`: an empty list reads as a
- * draft (ACA-2158), so a document confirmed in English only still names a final language.
+ * The base locale an approved document lists first in `translationFinal`: an empty list would
+ * read as a draft (ACA-2158), so a document approved in English only still names a final language.
  */
 const CONFIRMED_BASE_LOCALE = "en";
 
 /**
- * Which draft documents have their written legal confirmation (ACA-2326). `null`: still a draft
- * (review notice, Draft badge on /legal, noindex). Set an entry ONLY after Qossai's written
- * "confirm" for that document on ACA-2326, one document at a time if needed. A confirmed document
- * opens with the "English prevails" line instead of the review notice, loses its Draft badge, is
- * indexed in English, and is final in each locale in `translations` (any other locale shows the
- * English text with "Translation pending. The English version prevails."). When no document is a
- * draft, the /legal intro drops its Draft sentence (`legalHubIntro`).
+ * The approval of each document written here: the owner approved the legal documents on 27
+ * November 2026 (FIG-88, ACA-2326). The English text and its Arabic translation are final; any
+ * other locale shows the English text with "Translation pending. The English version prevails."
  */
-export const LEGAL_CONFIRMED: Readonly<Record<DraftLegalSlug, LegalConfirmation | null>> = {
-  cookies: null,
-  "delete-account": null,
-  "child-safety": null,
+export const LEGAL_CONFIRMED: Readonly<Record<WrittenLegalSlug, LegalConfirmation>> = {
+  cookies: { on: "2026-11-27", translations: ["ar"] },
+  "delete-account": { on: "2026-11-27", translations: ["ar"] },
+  "child-safety": { on: "2026-11-27", translations: ["ar"] },
 };
 
 /** A paragraph, or a bullet list that belongs to the paragraph before it. */
@@ -119,48 +113,26 @@ function clauseBlocks(n: number, c: Clause): ProseBlock[] {
   return blocks;
 }
 
-/** A document drafted here: its words, before any confirmation. */
+/** A document written here: its words. */
 interface LegalSource {
-  slug: DraftLegalSlug;
+  slug: WrittenLegalSlug;
   title: string;
   summary: string;
   shortVersion: string[];
   clauses: Clause[];
-  /** The draft's date (ISO) and how the notice writes it; default the 2026-09-29 drafts. */
-  updated?: { iso: string; label: string };
 }
 
-/** The review notice a draft opens with, dated as the draft. */
-const reviewNotice = (updatedLabel: string): ProseBlock => ({
-  heading: "Pending legal review — English prevails",
-  boxed: true,
-  paragraphs: [
-    `This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on ${EFFECTIVE}.`,
-    `Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: ${updatedLabel}.`,
-  ],
-});
-
-function legal(
-  opts: LegalSource,
-  confirmed: LegalConfirmation | null = LEGAL_CONFIRMED[opts.slug],
-): LegalDoc {
+function legal(opts: LegalSource, confirmed: LegalConfirmation): LegalDoc {
   const { slug, title, summary } = opts;
-  const updated = opts.updated ?? { iso: UPDATED, label: "29 September 2026" };
-  // Confirmed (ACA-2326): the v1.0 "English prevails" line in place of the review notice.
-  const opening: ProseBlock = confirmed
-    ? { paragraphs: [LEGAL_V1.terms.prevails] }
-    : reviewNotice(updated.label);
   return {
     _type: "legal",
     _id: `legal-${slug}`,
     slug,
     title,
     summary,
-    updated: confirmed?.on ?? updated.iso,
-    seo: confirmed
-      ? { title, description: summary }
-      : { title, description: summary, noIndex: true },
-    ...(confirmed ? { translationFinal: [CONFIRMED_BASE_LOCALE, ...confirmed.translations] } : {}),
+    updated: confirmed.on,
+    seo: { title, description: summary },
+    translationFinal: [CONFIRMED_BASE_LOCALE, ...confirmed.translations],
     sections: [
       {
         _type: "hero",
@@ -176,7 +148,7 @@ function legal(
         _key: "body",
         tocLabel: "Contents",
         blocks: [
-          opening,
+          { paragraphs: [LEGAL_V1.terms.prevails] },
           {
             heading: "The short version",
             anchor: "short-version",
@@ -450,7 +422,6 @@ const CHILD_SAFETY_SOURCE: LegalSource = {
   title: "Child safety standards",
   summary:
     "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.",
-  updated: { iso: "2026-11-26", label: "26 November 2026" },
   shortVersion: [
     "We do not tolerate child sexual abuse and exploitation (CSAE) or child sexual abuse material (CSAM) anywhere in Academorix.",
     "In the app, press and hold a message and choose “Report to the safeguarding lead”.",
@@ -554,24 +525,24 @@ const CHILD_SAFETY_SOURCE: LegalSource = {
   ],
 };
 
-const DRAFT_SOURCES: Readonly<Record<DraftLegalSlug, LegalSource>> = {
+const WRITTEN_SOURCES: Readonly<Record<WrittenLegalSlug, LegalSource>> = {
   cookies: COOKIES_SOURCE,
   "delete-account": DELETE_ACCOUNT_SOURCE,
   "child-safety": CHILD_SAFETY_SOURCE,
 };
 
 /**
- * A drafted document as the site builds it: with its `LEGAL_CONFIRMED` entry by default, or with
- * the `confirmed` given (tests, and a preview of a confirmation before it is set).
+ * A document written here as the site builds it: with its `LEGAL_CONFIRMED` entry by default, or
+ * with the `confirmed` given (tests).
  */
-export const draftLegalDoc = (
-  slug: DraftLegalSlug,
-  confirmed: LegalConfirmation | null = LEGAL_CONFIRMED[slug],
-): LegalDoc => legal(DRAFT_SOURCES[slug], confirmed);
+export const legalDoc = (
+  slug: WrittenLegalSlug,
+  confirmed: LegalConfirmation = LEGAL_CONFIRMED[slug],
+): LegalDoc => legal(WRITTEN_SOURCES[slug], confirmed);
 
-const COOKIES = draftLegalDoc("cookies");
-const DELETE_ACCOUNT = draftLegalDoc("delete-account");
-const CHILD_SAFETY = draftLegalDoc("child-safety");
+const COOKIES = legalDoc("cookies");
+const DELETE_ACCOUNT = legalDoc("delete-account");
+const CHILD_SAFETY = legalDoc("child-safety");
 
 /** Exported on its own so the redesign serves it before the dataset has a copy (`docs/land`). */
 export { CHILD_SAFETY };
@@ -582,7 +553,7 @@ export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT, 
  * What a document's card on the /legal hub says (and `/llms.txt`, which reads the cards). The v1.0
  * summaries name the operating company (Figentra Technologies LLC since ACA-2113, 25 Nov 2026); the
  * hub's cards describe the document and name no company, so a later change of entity never reaches
- * them. A draft's own summary names none and is its card.
+ * them. The other documents' own summaries name none and are their cards.
  */
 const CARD_SUMMARY: Partial<Record<string, string>> = {
   terms: "The agreement between Academorix and the academies that use it.",
@@ -593,27 +564,9 @@ const CARD_SUMMARY: Partial<Record<string, string>> = {
 /** The /legal hub's card text for a legal document. */
 export const legalCardSummary = (l: LegalDoc): string => CARD_SUMMARY[l.slug] ?? l.summary;
 
-/**
- * Whether a legal document is still a draft awaiting legal review: not v1.0 and not confirmed on
- * ACA-2326 (neither lists `translationFinal`). An empty list names no final translation and is a
- * draft too (ACA-2158).
- */
-export const isDraftLegal = (l: Pick<LegalDoc, "translationFinal">): boolean =>
-  !l.translationFinal?.length;
+/** The /legal intro. */
+export const LEGAL_HUB_INTRO =
+  "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.";
 
-/** The /legal hub card's badge: "Draft" while the document awaits legal review, none after. */
-export const legalCardBadge = (l: Pick<LegalDoc, "translationFinal">): { badge?: string } =>
-  isDraftLegal(l) ? { badge: "Draft" } : {};
-
-/** The /legal intro while a document is still a draft, and once none is (ACA-2326). */
-export const LEGAL_HUB_INTRO = {
-  draft:
-    "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
-  final:
-    "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.",
-} as const;
-
-/** The /legal hub's intro: it names the Draft badge only while a document still carries one. */
-export const legalHubIntro = (
-  docs: readonly Pick<LegalDoc, "translationFinal">[] = LEGAL,
-): string => (docs.some(isDraftLegal) ? LEGAL_HUB_INTRO.draft : LEGAL_HUB_INTRO.final);
+/** The /legal hub's intro. */
+export const legalHubIntro = (): string => LEGAL_HUB_INTRO;

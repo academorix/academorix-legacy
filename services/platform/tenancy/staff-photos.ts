@@ -47,7 +47,10 @@ import { getOrm } from "./orm";
  * photo on a staff member's behalf (`PUT /tenancy/staff/:staffId/photo`): it is approved at once.
  * Nobody approves their own photo unless they are the academy's only reviewer (audited
  * `selfApproved`); "reviewer" counts every active holder of the permission as iam resolves it,
- * custom roles and direct grants included (`iam.effectiveHolders`).
+ * custom roles and direct grants included (`iam.effectiveHolders`). A staff member may remove
+ * their own approved photo at any time, with no reviewer step (`DELETE /tenancy/staff/me/photo`,
+ * CTO decision on SP-8, 2026-11-26): the file is deleted at once and the character shows again; a
+ * new photo is reviewed as before.
  *
  * Being staff is iam's answer (`iam.activeStaff`): a built-in staff role or a custom role, started
  * and not expired. AuthData can't answer it (a custom role reaches it as plain permissions; its
@@ -610,8 +613,9 @@ export const myStaffPhoto = api(
  * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
  * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
  * dates apply); the staff record is made on the first photo if there is none (a founding owner).
- * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
- * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+ * The approved photo keeps showing until a new one is approved; its owner removes it with
+ * `DELETE /tenancy/staff/me/photo`. The answer is always the caller's photo as it is now, a retry
+ * included.
  */
 export const submitMyStaffPhoto = api(
   { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
@@ -735,6 +739,77 @@ async function withdraw(a: Caller, idempotencyKey: string) {
     scopePath: out.path,
     target: { type: "staff", id: out.staffId, label: a.displayName },
     changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
+    idempotencyKey,
+  });
+}
+
+/**
+ * `DELETE /tenancy/staff/me/photo` — the caller removes their own approved official photo here, at
+ * any time and with no reviewer step (CTO decision on SP-8, 2026-11-26, the more protective
+ * choice). The approved file is deleted at once and everyone sees the person's character again. A
+ * photo still waiting for approval stays waiting (withdraw it with `PUT … { fileId: null }`); a new
+ * photo is reviewed as before. No staff role is needed: someone who has left can delete theirs
+ * before the 30-day purge. Nothing to remove answers the photo as it is. Audited
+ * `staff_photo.removed` with `byOwner`, ids and status words only (no name, never a file id).
+ * The answer is always the caller's photo as it is now, a retry included.
+ */
+export const removeMyStaffPhoto = api(
+  { expose: true, auth: true, method: "DELETE", path: "/tenancy/staff/me/photo" },
+  async (req: Idem): Promise<MyStaffPhotoWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `removeMyStaffPhoto:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          await removeOwnApproved(a, req.idempotencyKey);
+          return { done: true };
+        },
+      );
+      return myView(a);
+    }),
+);
+
+async function removeOwnApproved(a: Caller, idempotencyKey: string) {
+  const out = await withTenant(await getOrm(), a, async (em) => {
+    const staffId = await ownStaffId(em, a);
+    const r = staffId ? await rowOf(em, staffId, true) : null;
+    if (!staffId || !r?.approved_file_id) return null;
+    // Exactly the approved file this row holds now, captured under its lock.
+    await em.execute(
+      `UPDATE staff_official_photos
+          SET approved_file_id = NULL, approved_at = NULL, approved_by = NULL,
+              doomed_file_ids = doomed_file_ids || ?::uuid[],
+              version = version + 1, updated_at = now()
+        WHERE staff_id = ?::uuid`,
+      [uuids([r.approved_file_id]), fromPublicId("staff", staffId)],
+    );
+    await reschedule(em, a.tenantID);
+    return {
+      staffId,
+      before: statusOf(r).status,
+      after: statusOf({ ...r, approved_file_id: null }).status,
+      path: await rootPath(em),
+    };
+  });
+  if (!out) return;
+  await raceAt("remove:after-commit", a.tenantID);
+  await flushDoomed(a.tenantID, out.staffId);
+  await changed(a.tenantID, out.path, out.staffId);
+  await recordAudit(a, a.tenantID, {
+    action: "staff_photo.removed",
+    scopePath: out.path,
+    // Ids only (SP-8): the staff record, never the person's name or the file.
+    target: { type: "staff", id: out.staffId },
+    changes: [
+      { field: "status", before: out.before, after: out.after, class: "public" },
+      { field: "byOwner", after: true, class: "public" },
+    ],
     idempotencyKey,
   });
 }

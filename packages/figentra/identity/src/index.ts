@@ -29,6 +29,11 @@ export type {
 export { IdentityError, isIdentityError, type IdentityErrorCode } from "./core/errors";
 export { memoryTokenStore, type IdentityClient, type TokenStore } from "./core/client";
 export {
+  DEFAULT_PHONE_CODE_LENGTH,
+  phoneCodeLengthOf,
+  type PhoneChallenge,
+} from "./core/phone-code";
+export {
   isConsoleOnly,
   normalizeEmail,
   refuseOnConsole,

@@ -12,6 +12,8 @@ import { useEndpointMutation } from "./endpoint-hooks";
  *                               publishes `account-deletion-requested`; sign-in is refused after
  *                               this and the account is erased 30 days later
  *   useConfirmSecondFactor      prove a second factor again before a destructive action
+ *   useRequestSecondFactorCode  email a 6-digit code to the member's own address (the other way to
+ *                               confirm: passkey, authenticator, or this code)
  *   useSaveMyProfile            the preferred name (null clears it); `me` is refetched
  *   useDataExportStatus         the last data-export request and when the member may ask again
  *   useRequestDataExport        queue a copy of the member's data (emailed as an expiring link)
@@ -38,4 +40,22 @@ const saveMyAvatar: EndpointSpec = {
 export const useSaveMyAvatar = () =>
   useEndpointMutation(saveMyAvatar, (api, input: Parameters<typeof api.saveMyAvatar>[0]) =>
     api.saveMyAvatar(input),
+  );
+
+const requestSecondFactorCode: EndpointSpec = {
+  resource: "me",
+  op: "create",
+  method: "POST",
+  invalidates: [],
+};
+
+/**
+ * Email a 6-digit code to the member's own address (10 minutes, single use); the answer says where
+ * it went with the address's middle hidden. Pass the code to `useConfirmSecondFactor`.
+ */
+export const useRequestSecondFactorCode = () =>
+  useEndpointMutation(
+    requestSecondFactorCode,
+    (api, input: Parameters<typeof api.requestSecondFactorCode>[0]) =>
+      api.requestSecondFactorCode(input),
   );

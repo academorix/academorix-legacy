@@ -257,6 +257,52 @@ describe("the device outbox", () => {
     expect(outbox.discardOthers(elevated)).toBe(0);
   });
 
+  it("opens one entry by id, lists ids without opening, and drops one that will not open", async () => {
+    const storage = memoryStorage();
+    const key = await given("off_1", 7);
+    const outbox = openDeviceOutbox(storage, key, { now: () => NOW });
+    await outbox.put("a", ANSWER);
+    await outbox.put("b", { s: 2 });
+    expect(await outbox.get("a")).toEqual(ANSWER);
+    expect(await outbox.get("missing")).toBeUndefined();
+    expect(outbox.ids().sort()).toEqual(["a", "b"]);
+    const stored = JSON.parse(storage.map.get(DEVICE_OUTBOX_STORAGE_KEY)!) as SealedEntry[];
+    storage.map.set(
+      DEVICE_OUTBOX_STORAGE_KEY,
+      JSON.stringify(stored.map((e) => (e.id === "b" ? { ...e, data: `${e.data}AA` } : e))),
+    );
+    expect(await outbox.get("b")).toBeUndefined();
+    expect(outbox.ids()).toEqual(["a"]);
+  });
+
+  it("drops another official's entries sooner at an authority's shorter limit, and a facts vault keeps none", async () => {
+    const storage = memoryStorage();
+    const first = await given("off_1", 7);
+    await openDeviceOutbox(storage, first, { now: () => NOW }).put("report", { s: 1 });
+    await openDeviceOutbox(storage, first, { now: () => NOW, storageKey: "facts" }).put("day", {
+      s: 1,
+    });
+    const second = await given("off_2", 9);
+    const soon = openDeviceOutbox(storage, second, { now: () => new Date(NOW.getTime() + DAY) });
+    expect(soon.sweepOthers(2)).toBe(0);
+    expect(soon.othersWaiting()).toBe(1);
+    const later = openDeviceOutbox(storage, second, {
+      now: () => new Date(NOW.getTime() + 3 * DAY),
+    });
+    expect(later.sweepOthers(2)).toBe(1);
+    expect(later.othersWaiting()).toBe(0);
+    // Never longer than the vault's own limit, whatever the number given.
+    expect(sweepEntries([], "off_2", NOW, 60)).toEqual({ kept: [], dropped: 0 });
+
+    const facts = openDeviceOutbox(storage, second, {
+      now: () => NOW,
+      storageKey: "facts",
+      keepOthers: false,
+    });
+    expect(facts.othersWaiting()).toBe(0);
+    expect(storage.map.has("facts")).toBe(false);
+  });
+
   it("forgets the whole outbox", async () => {
     const storage = memoryStorage();
     const key = await given("off_1", 7);

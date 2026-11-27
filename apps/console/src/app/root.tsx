@@ -20,7 +20,7 @@ import {
   type NavigateOptions,
 } from "react-router";
 
-import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
+import { BootSplash } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
@@ -54,7 +54,8 @@ import {
 } from "@/lib/kiosk-guard";
 import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
-import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
+import { useLiveModulesVersion } from "@/lib/remote-config";
+import { BOOT_ACADEMY } from "@/lib/boot-academy";
 import { ConsoleTenancy } from "@/lib/tenancy";
 import { useAppActivityPing, useFlag } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
@@ -154,18 +155,6 @@ function ConfiguredRoot() {
     </AriaRouterProvider>
   );
 }
-
-/**
- * The academy for the loading screen: the Bootstrap Config this browser had stored when the page
- * started, which is what the page's own boot markup read (index.html). Taken once, so the screen
- * shows the same academy (or Academorix) from first paint until the console is ready.
- */
-const BOOT_ACADEMY: SplashAcademy | null = (() => {
-  const a = cachedBootstrap()?.payload.academy;
-  if (!a?.name) return null;
-  const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
-  return { name: a.name, light: https(a.logo?.light), dark: https(a.logo?.dark) };
-})();
 
 // The new console frame (R1-04, R1-05) is its own chunk, loaded only when `console.shell.v2` is on;
 // the old shell stays in the entry chunk until the gate (R1-16) removes it.

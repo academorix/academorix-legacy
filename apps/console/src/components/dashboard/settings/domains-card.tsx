@@ -9,10 +9,11 @@ import {
   useAddCustomDomain,
   useCustomDomains,
   useDomainConnectOffer,
+  useEmailCustomDomainSteps,
   useRemoveCustomDomain,
   useVerifyCustomDomain,
 } from "@academorix/api/react";
-import { CircleCheck, CircleDashed, Clock } from "@gravity-ui/icons";
+import { CircleCheck, CircleDashed, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import {
   Button,
   Description,
@@ -122,19 +123,81 @@ function ConnectOffer({ d }: { d: CustomDomainView }) {
   );
 }
 
+/**
+ * A live domain's daily check (the server reads the DNS and the certificate every morning): what
+ * it found, in words with an icon, never colour alone. A domain that needs attention keeps
+ * opening until the date shown, then visitors see the free address.
+ */
+function DailyCheck({
+  d,
+  day,
+  format,
+}: {
+  d: CustomDomainView;
+  day: (iso: string) => string;
+  format: (iso: string) => string;
+}) {
+  const { t } = useI18n();
+  const h = d.health;
+  if (!h) return null;
+  const dns =
+    h.dns === "found"
+      ? t("console.settings.domains.health.recordsFound")
+      : h.dns === "changed"
+        ? h.foundCname
+          ? t("console.settings.domains.health.recordsChangedTo", { found: h.foundCname })
+          : t("console.settings.domains.health.recordsChanged")
+        : t("console.settings.domains.health.recordsMissing");
+  const cert =
+    h.certificate === "valid"
+      ? d.certificateValidUntil
+        ? t("console.settings.domains.health.certValidUntil", {
+            date: day(d.certificateValidUntil),
+          })
+        : t("console.settings.domains.health.certValid")
+      : t("console.settings.domains.health.certFailed");
+  const ok = h.status === "healthy";
+  const Icon = ok ? CircleCheck : TriangleExclamation;
+  return (
+    <div className="space-y-1 rounded-lg border border-separator bg-surface-secondary p-3">
+      <p className="type-small flex items-center gap-2 font-medium">
+        <Icon aria-hidden className={ok ? "size-4 text-success" : "size-4 text-warning"} />
+        {ok
+          ? t("console.settings.domains.health.healthy")
+          : t("console.settings.domains.health.attention")}
+      </p>
+      <p className="type-caption text-muted">
+        {t("console.settings.domains.health.checked", { when: format(h.checkedAt) })}
+      </p>
+      <ul className="type-small space-y-0.5">
+        <li>{dns}</li>
+        <li>{cert}</li>
+      </ul>
+      {h.opensUntil ? (
+        <p className="type-caption text-muted">
+          {t("console.settings.domains.health.opensUntil", {
+            date: day(h.opensUntil),
+          })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function CustomDomainsBody() {
-  const { t, formatLocale } = useI18n();
+  const { t, format: formatters } = useI18n();
   const list = useCustomDomains();
   const add = useAddCustomDomain();
   const verify = useVerifyCustomDomain();
   const remove = useRemoveCustomDomain();
+  const emailSteps = useEmailCustomDomainSteps();
   const [hostname, setHostname] = useState("");
   const [purpose, setPurpose] = useState<CustomDomainPurpose>("console");
   const [hostError, setHostError] = useState<string | null>(null);
   const [idem, setIdem] = useState(newIdempotencyKey);
   const [confirm, setConfirm] = useState<CustomDomainView | null>(null);
-  const time = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
-  const format = (iso: string) => time.format(new Date(iso));
+  const format = (iso: string) => formatters.dateTime(iso);
+  const day = (iso: string) => formatters.date(iso, "medium");
 
   if (list.isPending)
     return (
@@ -189,6 +252,15 @@ export function CustomDomainsBody() {
     }
   };
 
+  const sendSteps = async (d: CustomDomainView) => {
+    try {
+      const r = await emailSteps.mutateAsync({ domainId: d.id });
+      notify.success(t("console.settings.domains.stepsSent", { to: r.sentTo }));
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
+
   return (
     <div className="divide-y divide-separator">
       <p className="type-small px-4 py-3 text-muted sm:px-5">
@@ -213,6 +285,26 @@ export function CustomDomainsBody() {
               </span>
               <StageChip stage={d.stage} />
             </div>
+            {d.stage === "live" && d.liveAt ? (
+              <p className="type-small -mt-2 text-muted">
+                {t("console.settings.domains.activeSince", {
+                  date: day(d.liveAt),
+                })}
+              </p>
+            ) : null}
+            {d.createdByName ? (
+              <p className="type-small -mt-2 text-muted">
+                {t("console.settings.domains.addedBy", {
+                  when: format(d.createdAt),
+                  name: d.createdByName,
+                })}
+              </p>
+            ) : d.addedByFormerMember === true ? (
+              // The member erased their account: the name is gone, so the line says so plainly.
+              <p className="type-small -mt-2 text-muted">
+                {t("console.settings.domains.addedByFormer", { when: format(d.createdAt) })}
+              </p>
+            ) : null}
 
             <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
               <div className="min-w-0 space-y-3">
@@ -263,6 +355,12 @@ export function CustomDomainsBody() {
                       : ""}
                   </p>
                 ) : null}
+                {d.stage === "added" && d.foundCname ? (
+                  <p className="type-small text-warning" role="status">
+                    {t("console.settings.domains.foundCname", { found: d.foundCname })}
+                  </p>
+                ) : null}
+                {d.health ? <DailyCheck d={d} day={day} format={format} /> : null}
                 {d.certificateProblem ? (
                   <p className="type-small text-warning" role="status">
                     {t("console.settings.domains.certificateProblem", {
@@ -279,13 +377,32 @@ export function CustomDomainsBody() {
                   </p>
                 ) : null}
                 {d.stage !== "live" ? (
-                  <p className="type-small text-muted">{t("console.settings.domains.autoCheck")}</p>
+                  <p className="type-small text-muted">
+                    {d.checkingPaused
+                      ? t("console.settings.domains.checkPaused")
+                      : d.checkingUntil
+                        ? t("console.settings.domains.checkEvery", {
+                            minutes: d.checkEveryMinutes,
+                            until: day(d.checkingUntil),
+                          })
+                        : t("console.settings.domains.checkNow")}
+                  </p>
                 ) : null}
               </div>
               <DomainTimeline d={d} format={format} />
             </div>
 
             <div className="flex flex-wrap gap-2">
+              {d.stage !== "live" ? (
+                <Button
+                  isPending={emailSteps.isPending && emailSteps.variables?.domainId === d.id}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void sendSteps(d)}
+                >
+                  {t("console.settings.domains.sendSteps")}
+                </Button>
+              ) : null}
               {d.stage !== "live" ? (
                 <Button
                   isPending={verify.isPending && verify.variables?.domainId === d.id}

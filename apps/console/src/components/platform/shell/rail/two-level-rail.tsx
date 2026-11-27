@@ -32,6 +32,13 @@ import { RailFoot } from "./rail-foot";
 import { RailHead } from "./rail-head";
 import { RailTip } from "./rail-tip";
 import { SectionFlyout } from "./section-flyout";
+import {
+  closeFlyout,
+  flyoutStart,
+  pressFlyout,
+  shownFlyout,
+  syncFlyout,
+} from "./rail-flyout-model";
 
 /*
  * The Two-level rail (R1-04a, plan decision 17): a 56 px strip of the sections (an icon each, a
@@ -115,9 +122,18 @@ export function TwoLevelRail({ folded, inSettings }: RailBodyProps): JSX.Element
   }
   const shown = panelSection(sections, chosen, position);
 
+  // Folded, a section opens the flyout. It lives only while the strip stays folded on this route
+  // (rail-flyout-model.ts): unfolding, a new route or the section leaving the strip closes it.
   const anchor = useRef<HTMLElement | null>(null);
-  const [flyout, setFlyout] = useState<string | null>(null);
-  const flyoutSection = folded ? (sections.find((s) => s.id === flyout) ?? null) : null;
+  const [drawnFlyout, setFlyout] = useState(() => flyoutStart(folded, routeKey));
+  const fly = syncFlyout(drawnFlyout, {
+    folded,
+    route: routeKey,
+    has: (id) => sections.some((s) => s.id === id),
+  });
+  if (fly !== drawnFlyout) setFlyout(fly);
+  const flyout = shownFlyout(fly, folded);
+  const flyoutSection = flyout === null ? null : (sections.find((s) => s.id === flyout) ?? null);
 
   const sectionName = (s: RailSection) => t.dynamic(`nav.section.${s.id}`, s.id);
   const go = (id: string, href: string) =>
@@ -135,7 +151,7 @@ export function TwoLevelRail({ folded, inSettings }: RailBodyProps): JSX.Element
       return;
     }
     anchor.current = el;
-    setFlyout((f) => (f === s.id ? null : s.id));
+    setFlyout((f) => pressFlyout(f, s.id));
   };
 
   const strip = (
@@ -284,13 +300,14 @@ export function TwoLevelRail({ folded, inSettings }: RailBodyProps): JSX.Element
       {feeds}
       {strip}
       {panel}
-      {folded ? (
+      {/* Mounted only while a section's flyout shows on the folded strip, never hidden in place. */}
+      {flyoutSection ? (
         <SectionFlyout
           anchor={anchor}
           currentPage={position?.pageId}
           section={flyoutSection}
-          title={flyoutSection ? sectionName(flyoutSection) : ""}
-          onClose={() => setFlyout(null)}
+          title={sectionName(flyoutSection)}
+          onClose={() => setFlyout(closeFlyout)}
         />
       ) : null}
     </div>

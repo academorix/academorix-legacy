@@ -16,6 +16,7 @@ import { config, support } from "~encore/clients";
 import * as z from "zod";
 
 import { OPERATOR_SIGN_IN_FLAG } from "../../lib/operator-sign-in-flag";
+import { OPERATOR_FACTORS } from "../../lib/support-access";
 import {
   consume,
   limitNetworkOf,
@@ -510,6 +511,15 @@ export const ACCOUNT_CHANGE_PATHS: readonly string[] = [
 export type EnrolmentDecision = "allow" | "not_invited";
 
 /**
+ * Pure: did this session prove a REAL second factor for an operator (totp, a backup code or a
+ * passkey)? An emailed step-up code (`email_code`) is a mailbox proof and never counts: it is not
+ * an enrolled factor, so an operator session stamped with it still has none.
+ */
+export function isOperatorSessionFactor(factor: string | null | undefined): boolean {
+  return typeof factor === "string" && OPERATOR_FACTORS.includes(factor);
+}
+
+/**
  * Pure: may this signed-in account add a second factor? Not an operator: yes (an ordinary
  * member's own business). An operator whose session already proved a factor: yes. Otherwise only
  * an account with no factor at all whose roster entry is invited and inside its window.
@@ -521,7 +531,7 @@ export function enrolmentDecision(a: {
   enrolUntil: string | null;
   now: number;
 }): EnrolmentDecision {
-  if (!a.operator || a.sessionFactor) return "allow";
+  if (!a.operator || isOperatorSessionFactor(a.sessionFactor)) return "allow";
   if (a.hasFactor) return "not_invited";
   const until = a.enrolUntil ? Date.parse(a.enrolUntil) : Number.NaN;
   return Number.isFinite(until) && until > a.now ? "allow" : "not_invited";

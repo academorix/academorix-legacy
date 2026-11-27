@@ -3,7 +3,7 @@
 Status: **decided by the CTO under the owner's "apply all recommendations" (26 Nov 2026).** The
 first-party check is the default everywhere. Cloudflare Turnstile is an opt-in residency exception
 that Ops may allow only after counsel confirms it (see "Counsel and Ops" below). Decision record:
-ADR 0021 §8 (amendment 2026-11-26).
+ADR 0021 §10 (amendment 2026-11-26).
 
 ## What runs
 

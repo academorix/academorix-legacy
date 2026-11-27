@@ -13,7 +13,8 @@
 - Keep limits in `@academorix/collaboration` (`rules.ts`) so client and server agree.
 - Logs carry the tenant id, sizes and codes only: never content, a problem text or a name.
 - Everything here is behind `sites.coedit` (marketing checks it, with `sites.builder`, at open and
-  every minute). With the flag off the Website editor never connects.
+  every minute). Both are on everywhere from day 1 (owner, 15 Nov); an operator turns one off per
+  academy or globally in Ops. With the flag off the Website editor never connects.
 
 ## PII
 

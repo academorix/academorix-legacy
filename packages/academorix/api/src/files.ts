@@ -61,11 +61,18 @@ export const UPLOAD_PURPOSES = [
   "community_media",
   // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
   "staff_official_photo",
-  // tenancy (ACA-2165): a document sent to Academorix for review on the Requirements page
-  // (trade licence, owner / coach identity, authority letter); read through tenancy's signed links.
+  // verification (ACA-2444) and tenancy (ACA-2165): a document an academy sends for a requirement
+  // (trade licence, proof of address, owner / coach identity, authority letter, background check,
+  // sender name letter). Verification signs it only for Ops; tenancy through its signed links.
   "requirement_document",
   // marketing (ACA-712): the website's share image (link previews); public once attached.
   "site_share_image",
+  // marketing (sites revamp): a picture on the academy's public website (registered through
+  // `registerSiteImage`; the public site serves it only by the picture rule).
+  "site_image",
+  // marketing (sites revamp wave 3f): a PDF the academy offers as a download section on its site
+  // (`site_download`: PDF only, at most 10 MB; the site serves it at `/sites/download/<key>`).
+  "site_download",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -287,6 +294,22 @@ export type PutBytes = (
   opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
 ) => Promise<void>;
 
+/**
+ * A PUT the storage answered with a non-2xx status. Same `code` as before (so callers that only
+ * read the `ApiError` see no change); `status` lets the part uploader (`video-upload.ts`) tell an
+ * expired link (403 / 404 / 410) from a final refusal (other 4xx) and from a blip (5xx).
+ */
+export class PutStatusError extends ApiError {
+  constructor(
+    readonly status: number,
+    code: ApiError["code"],
+    message: string,
+  ) {
+    super(code, message);
+    this.name = "PutStatusError";
+  }
+}
+
 /** The XMLHttpRequest surface used below (this package is also compiled by the DOM-less services). */
 interface Xhr {
   status: number;
@@ -331,8 +354,11 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
         fail(new UploadsUnavailableError(refusalMessage(xhr.responseText)));
       } else if (xhr.status === 415 || xhr.status === 422) {
         // The service refused the content itself (an SVG it cannot make safe): say why.
-        fail(new ApiError("invalid_argument", refusalMessage(xhr.responseText)));
-      } else fail(new ApiError("unavailable", "The upload didn't go through — try again"));
+        fail(new PutStatusError(xhr.status, "invalid_argument", refusalMessage(xhr.responseText)));
+      } else
+        fail(
+          new PutStatusError(xhr.status, "unavailable", "The upload didn't go through — try again"),
+        );
     });
     xhr.addEventListener("error", () =>
       fail(new ApiError("unavailable", "The upload didn't go through — try again")),

@@ -69,7 +69,11 @@ export function MyNotificationsPanel({
   ) => {
     if (on === previous || !(await write(c, ch, on))) return;
     notify.success(undoCopy.saved, {
-      action: { label: undoCopy.undo, onPress: () => void write(c, ch, previous) },
+      action: {
+        label: undoCopy.undo,
+        ariaLabel: t("console.me.notifications.undoA11y"),
+        onPress: () => void write(c, ch, previous),
+      },
     });
   };
 

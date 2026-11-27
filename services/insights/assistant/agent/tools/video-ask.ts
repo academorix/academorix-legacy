@@ -6,6 +6,11 @@ import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../minors";
 import type { ReadTool } from "../types";
 import { videoAskFacts, videoAskInput } from "../video-ask-facts";
 import { coded } from "../../../../lib/errors";
+import {
+  VIDEO_AI_HOME_REGION,
+  videoAiRegionKind,
+  videoAiRegionVerdict,
+} from "./video-outside-us.function";
 
 /*
  * "Ask about this match" (AI scope wave 2, flag `ai.video.ask`, off everywhere). One read tool for
@@ -16,8 +21,11 @@ import { coded } from "../../../../lib/errors";
  * Offered, and run, only when every gate holds (checked again inside `run`, before anything is
  * read):
  * - `ai.video.ask` is on for the academy;
- * - the academy is a US-region academy (tenancy's data region is "us"; the UAE region `uae`
- *   and an unknown region are refused — docs/policies/dpia-ai-agent-addendum.md §1a);
+ * - the academy's data region allows it (`video-outside-us.function.ts`): a US-region academy
+ *   needs no more; any other registry region (`uae`, `ksa`, `bhr`) only while the academy's own
+ *   setting `ai.video.ask.outsideUs` is on (an owner or admin turns it on in Settings → AI after
+ *   reading the words; CTO decision 26 Nov 2026 on ACA-1422); an unknown region is always refused
+ *   (docs/policies/dpia-ai-agent-addendum.md §1a and row 12);
  * - the platform/ai gate is open (`ai.availability`: the kill switch `ai.engine` and the academy's
  *   own AI switch);
  * - the caller is not an athlete under 18 (C10).
@@ -30,22 +38,38 @@ type Caller = AuthData & { tenantID: string; userID: string };
 
 export const VIDEO_ASK_FLAG = "ai.video.ask";
 export const VIDEO_ASK_OFF = "Questions about match videos are not available for this academy";
-/** The only data region whose academies get a Claude step (owner decision 2026-11-12). */
-export const VIDEO_ASK_REGION = "us";
+/** The data region that needs no academy setting (the model step runs where it lives). */
+export const VIDEO_ASK_REGION = VIDEO_AI_HOME_REGION;
 
 export interface VideoAskDeps {
   /** The academy's data region (tenancy, from the session). Tests pass a stand-in. */
   region?: (a: AuthData) => Promise<string>;
+  /** The academy's `ai.video.ask.outsideUs` answer (platform/ai). Tests pass a stand-in. */
+  outsideUs?: (a: AuthData) => Promise<boolean>;
 }
 
 const tenancyRegion = async (a: AuthData) =>
   (await tenancy.academyDataRegion({ authData: a })).region;
 
+const academyOutsideUs = async (a: AuthData) => (await ai.videoOutsideUs({ authData: a })).on;
+
+/**
+ * The region rule for every Claude step over match video ("Ask about this match" and the video
+ * summaries): the academy's data region (unreadable = unknown = refused); the academy's setting
+ * `ai.video.ask.outsideUs` is read only for a region that needs it, so a US academy never reads it
+ * and an unknown one is refused whatever it says. An unreadable setting reads as off.
+ */
+export async function videoRegionAllows(a: AuthData, deps: VideoAskDeps = {}): Promise<boolean> {
+  const region = await (deps.region ?? tenancyRegion)(a).catch(() => "unknown");
+  if (videoAiRegionKind(region) !== "registry") return videoAiRegionVerdict(region, false).allowed;
+  const outsideUs = await (deps.outsideUs ?? academyOutsideUs)(a).catch(() => false);
+  return videoAiRegionVerdict(region, outsideUs).allowed;
+}
+
 /** The flag and the region rule: whether the tool may be offered at all. */
 export async function videoAskOn(a: AuthData, deps: VideoAskDeps = {}): Promise<boolean> {
   if (!(await config.capabilityFlag({ key: "ai.video.ask" }, { authData: a })).on) return false;
-  const region = await (deps.region ?? tenancyRegion)(a).catch(() => "unknown");
-  return region === VIDEO_ASK_REGION;
+  return videoRegionAllows(a, deps);
 }
 
 /** Every gate, before anything is read: refused with a reason, never a partial answer. */

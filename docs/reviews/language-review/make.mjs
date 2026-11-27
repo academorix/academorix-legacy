@@ -19,6 +19,8 @@
  *   extra     docs/reviews/language-review/extra/*.json  (brand kit, films: see extra/README.md)
  *
  * Output: docs/reviews/language-review/sheets/<code>/tierN-*.csv, glossary-<code>.md, SUMMARY.md.
+ * Every row carries the screen it appears on, a screenshot link where one exists (deck slide, email
+ * preview, shots.json, an extra row's `shot`) and a character limit (risk.mjs `charLimit`).
  * Same input gives the same output: no dates, no random order.
  */
 import { createHash } from "node:crypto";
@@ -26,7 +28,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync } from 
 import { join, relative } from "node:path";
 
 import { HERE, LANGS, ROOT, loadCatalogs, readJson, toCsv, keyUsage, walk } from "./lib.mjs";
-import { classify, flagsFor, ruRegister, TIER_FILES } from "./risk.mjs";
+import { charLimit, classify, flagsFor, ruRegister, TIER_FILES } from "./risk.mjs";
 
 // ---------------------------------------------------------------- args
 
@@ -323,14 +325,16 @@ function extractDeck() {
   const d = { en: read("en"), ar: read("ar"), ru: read("ru") };
   const rows = new Map();
   const top = (l) => [["title", d[l].title]];
-  for (const [k, v] of top("en")) rows.set(`deck:${k}`, { en: v, ar: d.ar[k], ru: d.ru[k] });
+  for (const [k, v] of top("en"))
+    rows.set(`deck:${k}`, { en: v, ar: d.ar[k], ru: d.ru[k], slide: 1 });
   d.en.slides.forEach((s, i) => {
     const sid = s.id ?? String(i);
     const pick = (l) => Object.fromEntries(flattenDeck(d[l].slides[i] ?? {}, sid));
     const en = pick("en");
     const ar = pick("ar");
     const ru = pick("ru");
-    for (const [k, v] of Object.entries(en)) rows.set(`deck:${k}`, { en: v, ar: ar[k], ru: ru[k] });
+    for (const [k, v] of Object.entries(en))
+      rows.set(`deck:${k}`, { en: v, ar: ar[k], ru: ru[k], slide: i + 1 });
   });
   return rows;
 }
@@ -356,6 +360,60 @@ const LANDING_FILE = {
 export const landId = (english) =>
   "land:" + createHash("sha1").update(english).digest("hex").slice(0, 10);
 
+// ---------------------------------------------------------------- screens and screenshots
+
+/** The app screen a file renders: `mobile /consent`, `console /settings`; null for a shared component. */
+function screenOf(file) {
+  let m = /^apps\/mobile\/app\/(.+)\.tsx$/.exec(file);
+  if (m) {
+    const route = m[1]
+      .split("/")
+      .filter((seg) => !/^\(.*\)$/.test(seg) && seg !== "index" && seg !== "_layout")
+      .join("/");
+    return `mobile /${route}`;
+  }
+  m = /^apps\/console\/src\/routes\/(.+)\.tsx$/.exec(file);
+  if (m) {
+    const route = m[1]
+      .split("/")
+      .filter(
+        (seg) => !/^\(.*\)$/.test(seg) && seg !== "index" && seg !== "__root" && seg !== "route",
+      )
+      .join("/")
+      .replace(/\$([A-Za-z]\w*)/g, ":$1");
+    return `console /${route}`;
+  }
+  return null;
+}
+
+/**
+ * Screenshots captured for the review, optional: shots.json is
+ * { "shots": [ { "match": "<key, key prefix, or text in Where>", "lang": "ar" (optional), "url": "..." } ] }.
+ * The longest match wins. Nothing is invented: a row with no capture and no live page stays blank.
+ */
+const SHOTS = existsSync(join(HERE, "shots.json"))
+  ? (readJson(join(HERE, "shots.json")).shots ?? [])
+  : [];
+const DECK_HOST = "https://pitch.academorix.com";
+const EMAIL_PREVIEW = "http://localhost:3300/preview";
+
+function shotFor(lang, r) {
+  if (r.explicitShot) return r.explicitShot;
+  let best = null;
+  for (const s of SHOTS) {
+    if (s.lang && s.lang !== lang) continue;
+    const hit =
+      r.key === s.match || r.key.startsWith(`${s.match}.`) || (r.where ?? "").includes(s.match);
+    if (hit && (!best || s.match.length > best.match.length)) best = s;
+  }
+  if (best) return best.url;
+  // The live deck opens a slide at #<n>; the Arabic and Russian decks sit under /ar/ and /ru/.
+  if (r.slide) return `${DECK_HOST}/${lang}/#${r.slide}`;
+  // `pnpm --filter @academorix/emails preview` serves every template at /preview/<template>.
+  if (r.email) return `${EMAIL_PREVIEW}/${r.email}`;
+  return "";
+}
+
 // ---------------------------------------------------------------- sheet building
 
 const HEADER = [
@@ -365,6 +423,8 @@ const HEADER = [
   "English",
   "Current translation",
   "Where it appears",
+  "Screenshot link",
+  "Character limit",
   "Glossary hint",
   "Machine flags",
   "Verdict (OK / Fix)",
@@ -393,7 +453,10 @@ function buildRows(lang) {
     const used = keyUsage(keys);
     for (const k of keys) {
       const c = classify(k, en[k]);
-      const where = used.get(k)?.join(" ; ") || k.split(".").slice(0, 3).join(".");
+      const files = used.get(k) ?? [];
+      const screen = files.map(screenOf).find(Boolean);
+      const where =
+        (screen ? `${screen} · ` : "") + (files.join(" ; ") || k.split(".").slice(0, 3).join("."));
       rows.push({
         key: k,
         ...c,
@@ -409,6 +472,7 @@ function buildRows(lang) {
           allowIdentical,
           terms,
           ruMajority: reg,
+          limit: charLimit({ key: k, en: en[k] }),
         }),
       });
     }
@@ -429,7 +493,8 @@ function buildRows(lang) {
         ...cc,
         english: e.en,
         current: e[lang],
-        where: `email · ${e.file}${e.code ? " (built in code: read the file)" : ""}`,
+        where: `email · ${e.base} · ${e.file}${e.code ? " (built in code: read the file)" : ""}`,
+        email: e.base,
         hint: hintFor(lang, e.en, usage),
         flags: flagsFor({
           lang,
@@ -439,6 +504,7 @@ function buildRows(lang) {
           allowIdentical,
           terms,
           ruMajority: reg,
+          limit: charLimit({ key: id, en: e.en }),
         }),
       });
     }
@@ -453,7 +519,8 @@ function buildRows(lang) {
         risk: c.tier <= 2 ? c.risk : "sales-deck",
         english: e.en,
         current: e[lang],
-        where: "sales deck · apps/pitch/deck/content",
+        where: `sales deck · slide ${e.slide} · apps/pitch/deck/content`,
+        slide: e.slide,
         hint: hintFor(lang, e.en, usage),
         flags: flagsFor({
           lang,
@@ -463,6 +530,7 @@ function buildRows(lang) {
           allowIdentical,
           terms,
           ruMajority: reg,
+          limit: charLimit({ key: id, en: e.en }),
         }),
       });
     }
@@ -490,6 +558,7 @@ function buildRows(lang) {
             allowIdentical,
             terms,
             ruMajority: reg,
+            limit: charLimit({ key: null, en: english }),
           }),
         });
       }
@@ -512,6 +581,8 @@ function buildRows(lang) {
             english: r.en,
             current: r[lang],
             where: `${doc.source}${r.where ? " · " + r.where : ""}`,
+            explicitLimit: r.limit,
+            explicitShot: r.shot,
             hint: hintFor(lang, r.en, usage),
             flags: flagsFor({
               lang,
@@ -521,10 +592,16 @@ function buildRows(lang) {
               allowIdentical,
               terms,
               ruMajority: reg,
+              limit: charLimit({ key: null, en: r.en, limit: r.limit }),
+              voice: !!(doc.voice || r.voice),
             }),
           });
         }
       }
+  }
+  for (const r of rows) {
+    r.limit = charLimit({ key: r.key, en: r.english, limit: r.explicitLimit });
+    r.shot = shotFor(lang, r);
   }
   rows.sort(sortRows);
   return { rows, stats, usage, en, tr };
@@ -604,6 +681,8 @@ for (const lang of langs) {
       r.english,
       r.current,
       r.where,
+      r.shot,
+      r.limit ?? "",
       r.hint,
       r.flags.join(" "),
       "",
@@ -622,6 +701,8 @@ for (const lang of langs) {
       r.english,
       r.current,
       r.where,
+      r.shot,
+      r.limit ?? "",
       r.hint,
       r.flags.join(" "),
       "",

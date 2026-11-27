@@ -75,9 +75,9 @@ export function PricesScreen() {
           });
           return (
             <div key={book} className="space-y-1">
-              <h3 className="text-sm font-semibold">{t(`ops.prices.book.${book}`)}</h3>
+              <h3 className="type-small font-semibold">{t(`ops.prices.book.${book}`)}</h3>
               {currencies.length === 0 ? (
-                <p className="text-sm text-muted">{t("ops.prices.unauthored")}</p>
+                <p className="type-small text-muted">{t("ops.prices.unauthored")}</p>
               ) : (
                 <SummaryTable
                   caption={t(`ops.prices.book.${book}`)}
@@ -128,7 +128,7 @@ export function PricesScreen() {
             </div>
           );
         })}
-        <p className="text-xs text-muted">{t("ops.prices.monthly")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.monthly")}</p>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.prices.markets")}>
@@ -138,7 +138,7 @@ export function PricesScreen() {
               value: `${t(`ops.prices.book.${book}`)} · ${MARKET_CURRENCY[country] ?? "—"}`,
             }))}
           />
-          <p className="text-xs text-muted">{t("ops.prices.marketsNote")}</p>
+          <p className="type-caption text-muted">{t("ops.prices.marketsNote")}</p>
         </Section>
         <Section title={t("ops.prices.topUps")}>
           <Facts
@@ -214,7 +214,7 @@ export function PricesScreen() {
             ],
           ]}
         />
-        <p className="text-xs text-muted">{t("ops.prices.allowancesNote")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.allowancesNote")}</p>
         <SummaryTable
           caption={t("ops.prices.addOns")}
           columns={[
@@ -234,7 +234,7 @@ export function PricesScreen() {
           minWidth={760}
           rows={addOns}
         />
-        <p className="text-xs text-muted">{t("ops.prices.notOnSale")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.notOnSale")}</p>
         <SummaryTable
           caption={t("ops.prices.usage")}
           columns={[
@@ -257,10 +257,10 @@ export function PricesScreen() {
           getRowId={(k) => k}
           rows={meters}
         />
-        <p className="text-xs text-muted">{t("ops.prices.usageNote")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.usageNote")}</p>
       </Section>
       <Section title={t("ops.prices.history")}>
-        <ol className="space-y-1 text-sm">
+        <ol className="space-y-1 type-small">
           {[...PRICE_BOOK_VERSIONS].reverse().map((v) => (
             <li key={v.version}>
               {t("ops.prices.versionLine", {
@@ -268,7 +268,7 @@ export function PricesScreen() {
                 date: format.date(v.effectiveFrom),
               })}
               {v.version === current.version ? (
-                <span className="ms-2 text-xs text-success">{t("ops.prices.inUse")}</span>
+                <span className="ms-2 type-caption text-success">{t("ops.prices.inUse")}</span>
               ) : null}
             </li>
           ))}

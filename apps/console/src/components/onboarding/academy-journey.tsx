@@ -43,7 +43,6 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import {
-  brandPalette,
   EMPTY_TENANT_THEME,
   PALETTE_STEPS,
   readTenantTheme,
@@ -106,6 +105,7 @@ import {
 } from "./finish-extras";
 import { academySize, sizeLayout } from "./scale-sizes-model";
 import { BRAND_SWATCHES } from "./brand-swatches";
+import { ariaColour, useBrandColour } from "./brand-colour";
 import { Celebration } from "./celebration";
 import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { GuidePanel } from "./guide-panel";
@@ -770,15 +770,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 type ColourFormat = "hex" | "rgb" | "hsl";
 
-/** React Aria's colour value for a stored hex / oklch string, or null. */
-function ariaColour(v: string) {
-  try {
-    return parseColor(v);
-  } catch {
-    return null;
-  }
-}
-
 function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
@@ -792,11 +783,14 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       readTenantTheme(saved) ?? { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo } },
     [draft, saved],
   );
-  const color = base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
+  // The colour, its palette and the live preview keep their identity between renders: the
+  // preview goes to the theme provider, which re-renders this step (ACA-2468, React #185).
+  const { color, picked, palette, previewInput } = useBrandColour(
+    base,
+    str(ctx.answers, "brandColor"),
+  );
   const [format, setFormat] = useState<ColourFormat>("hex");
   const [typed, setTyped] = useState<string | null>(null);
-  const picked = ariaColour(color);
-  const palette = useMemo(() => brandPalette(picked?.toString("hex") ?? color), [picked, color]);
   // Real errors only (an unparseable colour). A colour near a status colour is information
   // (<BrandStatusNote>): the status colour moves, the brand never does, and Continue stays on.
   const refused = palette
@@ -834,10 +828,6 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   // The draft (colour, corners, typeface) paints the whole journey frame live. It is a preview
   // only: never stored as the academy's pre-paint theme, and dropped when the step unmounts (the
   // saved theme, written into Member Config on Continue, takes over).
-  const previewInput = useMemo<TenantThemeInput | null>(
-    () => (palette ? { ...base, primary: color } : null),
-    [palette, base, color],
-  );
   useEffect(() => {
     setPreview(previewInput);
     return () => setPreview(null);

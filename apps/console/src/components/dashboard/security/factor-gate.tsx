@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform/notice";
+import type { StripRead } from "@/components/platform/shell/strip-model";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -29,15 +30,31 @@ export function FactorGate({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** The grace-period nudge under the top bar. */
+type MySecurity = NonNullable<ReturnType<typeof useMySecurity>["data"]>;
+
+/** The grace-period nudge is due: required, not enrolled, grace still running; not on the page itself. */
+export function factorBannerDue(s: MySecurity, pathname: string): boolean {
+  if (s.requirement !== "required" || enrolled(s) || s.enrolmentDue || !s.graceEndsAt) return false;
+  return pathname !== SECURITY_PATH; // the page shows its own notice
+}
+
+/** The app strip's read (`platform/shell/strip-model.ts`). */
+export function useFactorStripRead(): StripRead {
+  const q = useMySecurity();
+  const { pathname } = useLocation();
+  return {
+    settled: q.status !== "pending",
+    show: q.data ? factorBannerDue(q.data, pathname) : false,
+  };
+}
+
+/** The grace-period nudge in the app strip. */
 export function FactorBanner() {
   const { t, locale } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const s = useMySecurity().data;
-  if (!s || s.requirement !== "required" || enrolled(s) || s.enrolmentDue || !s.graceEndsAt)
-    return null;
-  if (pathname === SECURITY_PATH) return null; // the page shows its own notice
+  if (!s?.graceEndsAt || !factorBannerDue(s, pathname)) return null;
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
     new Date(s.graceEndsAt),
   );

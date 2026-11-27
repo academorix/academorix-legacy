@@ -96,7 +96,11 @@ export function getAppsRead(input: {
   return { settled: true, show: !input.signedInOnApp };
 }
 
-/** The first-run checklist: a self-served academy on its trial (or `?welcome=1`), for those who manage it. */
+/**
+ * The first-run checklist: a self-served academy on its trial (or `?welcome=1`), for those who
+ * manage it. The plan is waited for even on `?welcome=1`: the card draws the plan's limits and usage
+ * (its meter and summary line), so painting before it would grow the card after paint.
+ */
 export function checklistRead(input: {
   canManage: boolean;
   tenantId: string;
@@ -111,7 +115,7 @@ export function checklistRead(input: {
   readinessSettled: boolean;
 }): FirstRunRead {
   if (!input.canManage || !input.tenantId) return { settled: true, show: false };
-  if (!input.welcome && !input.planSettled) return { settled: false, show: false };
+  if (!input.planSettled) return { settled: false, show: false };
   if (!input.welcome && input.planStatus !== "trialing") return { settled: true, show: false };
   if (!input.dismissalsReady) return { settled: false, show: false };
   if (input.dismissed) return { settled: true, show: false };
@@ -119,7 +123,11 @@ export function checklistRead(input: {
   return { settled: true, show: input.readiness };
 }
 
-/** The resume card: a journey left with "Finish later", or a security step put off and not done since. */
+/**
+ * The resume card: a journey left with "Finish later", or a security step put off and not done
+ * since. When a security step was put off the security read is waited for even with journeys to
+ * list: it decides the reminder row and moves the step from "to finish" to "done".
+ */
 export function resumeRead(input: {
   /** The journey summary has answered (a failure counts: no card). */
   summarySettled: boolean;
@@ -132,8 +140,7 @@ export function resumeRead(input: {
   enrolled: boolean;
 }): FirstRunRead {
   if (!input.summarySettled) return { settled: false, show: false };
+  if (input.reminderAsked && !input.securitySettled) return { settled: false, show: false };
   if (input.rows > 0) return { settled: true, show: true };
-  if (!input.reminderAsked) return { settled: true, show: false };
-  if (!input.securitySettled) return { settled: false, show: false };
-  return { settled: true, show: !input.enrolled };
+  return { settled: true, show: input.reminderAsked && !input.enrolled };
 }

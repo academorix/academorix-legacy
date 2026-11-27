@@ -15,6 +15,7 @@ import {
   usesDesktopApp,
   withoutFromDesktop,
 } from "@/lib/app-promo";
+import type { StripRead } from "@/components/platform/shell/strip-model";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 
@@ -29,6 +30,8 @@ import { useI18n } from "@/lib/i18n";
  *  - with "always" on, a link that arrives from outside (an email) lands on a small handoff page
  *    that tries the app and offers "Continue in the browser" straight away.
  *
+ * The bar is the least severe banner of the app strip's one slot (`platform/shell/strip-model.ts`);
+ * the handoff page covers the screen and is mounted beside the slot (`OpenInAppHandoff`).
  * It lives in the signed-in shell, so sign-in, reset, invite and onboarding never show it, and
  * people without the app see nothing new. The choices are kept with the person
  * (`ui.dismissals`), not in this browser alone.
@@ -69,29 +72,53 @@ const openApp = (path: string) => {
   window.location.href = appDeepLink(path);
 };
 
-export function OpenInApp(): ReactNode {
-  const { t } = useI18n();
+/** The person's desktop-app facts and choices, shared by the bar, its strip read and the handoff. */
+function useOpenInAppState() {
   const { pathname, search } = useLocation();
   const os = desktopOs();
   const eligible = os !== null && !isDesktop();
   const dismissals = useDismissals();
   const history = useMySignInHistory();
+  const usesApp = usesDesktopApp(history.data?.pages.flatMap((p) => p.items) ?? []);
+  const fromDesktop = cameFromDesktop(search);
+  return {
+    os,
+    eligible,
+    /** The person's choices and sign-in history have arrived. */
+    ready: eligible && dismissals.ready && !history.isPending,
+    usesApp,
+    fromDesktop,
+    always: alwaysOpenInApp(dismissals.isDismissed),
+    /** The bar: for a return from the desktop app whatever was chosen; else for people who use the app and have not hidden it. */
+    bar: fromDesktop || (usesApp && !dismissals.isDismissed(OPEN_IN_APP_BAR)),
+    here: `${pathname}${withoutFromDesktop(search)}`,
+    dismissals,
+    setAlways: (on: boolean) => {
+      const id = alwaysOpenInAppToggle(dismissals.isDismissed, on);
+      if (id) void dismissals.dismiss(id);
+    },
+  };
+}
+
+/** The app strip's read (`platform/shell/strip-model.ts`): the bar, the least severe banner. */
+export function useOpenInAppStripRead(): StripRead {
+  const s = useOpenInAppState();
+  if (!s.eligible) return { settled: true, show: false };
+  return { settled: s.ready, show: s.ready && s.bar };
+}
+
+/**
+ * The handoff page, decided once per page load when the person's choices have arrived. Mounted
+ * with the strip whatever its slot shows; it covers the screen, so it never moves the page.
+ */
+export function OpenInAppHandoff(): ReactNode {
+  const { t } = useI18n();
+  const { os, ready, always, usesApp, fromDesktop, setAlways } = useOpenInAppState();
   const [handoff, setHandoff] = useState<boolean | null>(null);
   const [arrived] = useState(arrivedFromOutside);
   // The address the page loaded with: what the handoff page offers to open.
   const [landing] = useState(() => `${window.location.pathname}${window.location.search}`);
 
-  const ready = eligible && dismissals.ready && !history.isPending;
-  const usesApp = usesDesktopApp(history.data?.pages.flatMap((p) => p.items) ?? []);
-  const fromDesktop = cameFromDesktop(search);
-  const always = alwaysOpenInApp(dismissals.isDismissed);
-  const here = `${pathname}${withoutFromDesktop(search)}`;
-  const setAlways = (on: boolean) => {
-    const id = alwaysOpenInAppToggle(dismissals.isDismissed, on);
-    if (id) void dismissals.dismiss(id);
-  };
-
-  // Decided once per page load, when the person's choices have arrived.
   useEffect(() => {
     if (!ready || handoff !== null) return;
     const due = handoffDue({
@@ -110,46 +137,47 @@ export function OpenInApp(): ReactNode {
     setHandoff(due);
   }, [ready, handoff, always, usesApp, os, arrived, fromDesktop, landing]);
 
-  if (!ready || handoff === null) return null;
-
-  if (handoff)
-    return (
-      <div
-        aria-labelledby="open-in-app-handoff"
-        className="fixed inset-0 z-50 grid place-items-center bg-background px-4"
-        data-testid="open-in-app-handoff"
-        role="dialog"
-      >
-        <div className="max-w-sm space-y-4 text-center">
-          <h1 className="type-h2" id="open-in-app-handoff">
-            {t("console.apps.open.handoffTitle")}
-          </h1>
-          <p className="type-small text-muted">{t("console.apps.open.handoffBody")}</p>
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <Button autoFocus variant="primary" onPress={() => setHandoff(false)}>
-              {t("console.apps.open.handoffContinue")}
-            </Button>
-            <Button variant="secondary" onPress={() => openApp(landing)}>
-              {t("console.apps.open.handoffRetry")}
-            </Button>
-          </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={() => {
-              setAlways(false);
-              setHandoff(false);
-            }}
-          >
-            {t("console.apps.open.handoffStop")}
+  if (!handoff) return null;
+  return (
+    <div
+      aria-labelledby="open-in-app-handoff"
+      className="fixed inset-0 z-50 grid place-items-center bg-background px-4"
+      data-testid="open-in-app-handoff"
+      role="dialog"
+    >
+      <div className="max-w-sm space-y-4 text-center">
+        <h1 className="type-h2" id="open-in-app-handoff">
+          {t("console.apps.open.handoffTitle")}
+        </h1>
+        <p className="type-small text-muted">{t("console.apps.open.handoffBody")}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <Button autoFocus variant="primary" onPress={() => setHandoff(false)}>
+            {t("console.apps.open.handoffContinue")}
+          </Button>
+          <Button variant="secondary" onPress={() => openApp(landing)}>
+            {t("console.apps.open.handoffRetry")}
           </Button>
         </div>
+        <Button
+          size="sm"
+          variant="ghost"
+          onPress={() => {
+            setAlways(false);
+            setHandoff(false);
+          }}
+        >
+          {t("console.apps.open.handoffStop")}
+        </Button>
       </div>
-    );
+    </div>
+  );
+}
 
-  // The bar: for a return from the desktop app whatever was chosen; else for people who use
-  // the app and have not hidden it.
-  if (!fromDesktop && (!usesApp || dismissals.isDismissed(OPEN_IN_APP_BAR))) return null;
+/** The slim bar, in the app strip's one slot when no more severe banner is true. */
+export function OpenInApp(): ReactNode {
+  const { t } = useI18n();
+  const { os, ready, bar, always, fromDesktop, here, dismissals, setAlways } = useOpenInAppState();
+  if (!ready || !bar) return null;
   return (
     <aside
       aria-label={t("console.apps.open.label")}

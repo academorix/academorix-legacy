@@ -57,12 +57,14 @@ export const useSupportSession = (opts: { enabled?: boolean } = {}) => {
   });
 };
 
-export const useSupportGrants = () => {
+/** The academy's Support Grants; `enabled` false for people who may not read them (no request). */
+export const useSupportGrants = (enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: supportKeys.grants,
     queryFn: () => api.supportGrants(),
     staleTime: 0,
+    enabled,
   });
 };
 

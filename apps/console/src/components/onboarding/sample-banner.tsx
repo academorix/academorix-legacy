@@ -10,14 +10,27 @@ import { useConsoleSession } from "@/lib/console-session";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
+import type { StripRead } from "@/components/platform/shell/strip-model";
 import { useI18n } from "@/lib/i18n";
 
 /*
  * "You're looking at sample data" (spec 045 criterion 11.4): shown on every console screen to
  * every member while the academy has loaded sample data. Owners / admins get the one-click
  * "Remove sample data" (11.5), confirmed, audited by the service. While a load runs in the
- * background (rows 20.3 / 20.14) it says so, with the starter's progress when it is theirs.
+ * background (rows 20.3 / 20.14) it says so, with the starter's progress when it is theirs. A banner
+ * of the app strip's one slot (`platform/shell/strip-model.ts`).
  */
+/** The app strip's read (`platform/shell/strip-model.ts`): sample data loading or loaded. */
+export function useSampleStripRead(): StripRead {
+  const { me } = useConsoleSession();
+  const sample = useSampleData(Boolean(me));
+  const status = sample.data?.status;
+  return {
+    settled: !me || sample.status !== "pending",
+    show: status === "loading" || status === "loaded",
+  };
+}
+
 export function SampleBanner() {
   const { t } = useI18n();
   const { me } = useConsoleSession();

@@ -16,10 +16,11 @@ import { useSetupVisit } from "./setup-visit";
  * the server says some wait. The server decides (`GET /tenancy/readiness`, `live`); only people who
  * manage the academy see it. Settings are never locked by it.
  *
- * It sits above the top bar, so it follows the console's one decision per page visit
- * (`setup-visit.tsx`), never the read live: it is in place from the page's first paint and never
- * pushes a painted page down. Going live (or an answer slower than the boot wait) shows on the next
- * page; the set-up guide at the rail's foot follows the read live meanwhile.
+ * It is a banner of the app strip's one slot above the top bar (`platform/shell/strip-model.ts`),
+ * so it follows the console's one decision per page visit (`setup-visit.tsx`), never the read
+ * live: it is in place from the page's first paint and never pushes a painted page down. Going live
+ * (or an answer slower than the boot wait) shows on the next page; the set-up guide at the rail's
+ * foot follows the read live meanwhile.
  */
 export function SetupBanner() {
   const { t } = useI18n();

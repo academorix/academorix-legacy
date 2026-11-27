@@ -1,38 +1,63 @@
-import { OpenInApp } from "@/components/dashboard/apps/open-in-app";
+import { OpenInApp, OpenInAppHandoff } from "@/components/dashboard/apps/open-in-app";
 import { PlanBanner } from "@/components/dashboard/plan/plan-banner";
 import { SandboxBanner } from "@/components/dashboard/sandbox/sandbox-banner";
 import { FactorBanner } from "@/components/dashboard/security/factor-gate";
 import { SetupBanner } from "@/components/dashboard/setup/setup-banner";
 import { AcademyNotice } from "@/components/help/academy-notice";
-import { ImpersonationBanner } from "@/components/impersonation-banner";
+import { ImpersonationBanner, SupportSessionWatch } from "@/components/impersonation-banner";
 import { SampleBanner } from "@/components/onboarding/sample-banner";
 
+import { useStripDecision } from "./strip-context";
+import type { StripKind } from "./strip-model";
+
 /*
- * The app strips above the top bar (ui.md 5e: one notice per level, the more severe stays).
- * Where each old banner went is `notice-homes.ts`, proved by its test.
+ * The app strip above the top bar (ui.md "The app strip: one slot, most severe first"). Where
+ * each old banner went is `notice-homes.ts`, proved by its test.
  *
- * Always visible, stacked, never hidden behind another notice: they are about security or money
- * (a support session acting for the academy, a missing second factor, the plan and billing lock).
- * The slim "Open in the app" bar is a nudge, not a state, so it sits above the group below.
- *
- * "strip-quiet" is the one-at-a-time group: the academy's support access, the sandbox, sample
- * data, and set-up mode, most severe first. Only the first one that is true is drawn; when it
- * clears (or is dismissed) the next shows. Each is a `Notice` with its own words, so a person
- * who hears "sandbox" is never also told "set-up mode" on the same screen.
+ * One slot for every app-wide banner: the console decides once per page visit which one it holds,
+ * the most severe that is true (`strip-model.ts`, `strip-state.tsx`), before the visit paints. A
+ * read that answers later never adds or swaps a banner, so the top bar never moves after paint.
+ * Beside the slot, whatever it holds: the support session's watcher and the "Open in the app"
+ * handoff page (it covers the screen, so it moves nothing).
  */
 export function StripHost() {
   return (
-    <div data-slot="strip-host">
-      <ImpersonationBanner />
-      <FactorBanner />
-      <PlanBanner />
-      <OpenInApp />
-      <div className="[&>*:not(:first-child)]:hidden" data-slot="strip-quiet">
-        <AcademyNotice />
-        <SandboxBanner />
-        <SampleBanner />
-        <SetupBanner />
-      </div>
+    <>
+      <SupportSessionWatch />
+      <OpenInAppHandoff />
+      <StripSlot />
+    </>
+  );
+}
+
+/** The one slot: the decided banner, or nothing. */
+export function StripSlot() {
+  const kind = useStripDecision()?.kind ?? null;
+  return (
+    <div data-slot="app-strip" data-strip={kind ?? undefined}>
+      {kind ? <StripBanner kind={kind} /> : null}
     </div>
   );
+}
+
+function StripBanner({ kind }: { kind: StripKind }) {
+  switch (kind) {
+    case "impersonation":
+      return <ImpersonationBanner />;
+    case "billing":
+    case "trial":
+      return <PlanBanner />;
+    case "factor":
+      return <FactorBanner />;
+    case "sandbox":
+      return <SandboxBanner />;
+    case "supportAccess":
+      return <AcademyNotice />;
+    case "sample":
+      return <SampleBanner />;
+    case "setup":
+      return <SetupBanner />;
+    case "openInApp":
+      return <OpenInApp />;
+  }
 }

@@ -14,17 +14,19 @@ function* files(dir: string): Generator<string> {
 }
 
 /*
- * Every Ops confirm dialog draws its shell through OpsDialogFrame. Two dialogs keep their own
- * AlertDialog on purpose, with one each: the founding-offer grant and the invite release (a warning
- * icon and a footer that turns into a single close button once answered). A new one is a new copy:
- * use the frame, or give the reason here.
+ * Every Ops confirm dialog draws its shell through OpsDialogFrame. Three dialogs keep their own
+ * AlertDialog on purpose, with one each: the founding-offer grant, the invite release (a warning
+ * icon and a footer that turns into a single close button once answered) and "Add operator"
+ * (ACA-2432: its own person icon, a form, and a done state that becomes a single close button).
+ * A new one is a new copy: use the frame, or give the reason here.
  */
 const OWN_SHELL: Record<string, number> = {
   "components/founding-offer.tsx": 1,
   "screens/invites.tsx": 1,
+  "screens/operators.tsx": 1,
 };
 
-test("no screen draws its own AlertDialog shell except the two listed", () => {
+test("no screen draws its own AlertDialog shell except the three listed", () => {
   const found: Record<string, number> = {};
   for (const file of files(src)) {
     const rel = file.slice(src.length);

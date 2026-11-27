@@ -47,6 +47,7 @@ import type { StoredAcademyNote } from "./academy-notes";
 import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
+import type { StoredPushDevice } from "./mobile";
 import type { StoredQuickNote } from "./quicknote-data";
 import { freshSpineState, type SpineState } from "./spine-data";
 import type { StoredInspection } from "./inspections-data";
@@ -234,6 +235,8 @@ export interface FixtureState {
    * inbox, handshakes, incidents, mystery visits, reviews and the rules for visits (`fixture/spine-data.ts`).
    */
   spine: SpineState;
+  /** Push devices registered from the phone app, by device id (the token only as its hash). */
+  pushDevices: Record<string, StoredPushDevice>;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -294,6 +297,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   files: freshFilesState(),
   ops: freshOpsState(),
   spine: freshSpineState(),
+  pushDevices: {},
 });
 
 /** The signed-in official and the world as their authority sees it. */

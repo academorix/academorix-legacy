@@ -24,6 +24,22 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Oversight reads where you are only when you start or close a visit, to confirm you are at the place.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      "expo-notifications",
       "expo-localization",
       "@maplibre/maplibre-react-native",
       [

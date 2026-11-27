@@ -7,11 +7,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from "expo-
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, useThemeColor, type HeroUINativeConfig } from "heroui-native";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { I18nManager, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { api } from "@/lib/api";
+import { DataLayerProvider } from "@/lib/data/provider";
 import { AppI18n, applyStoredDirection, useI18n } from "@/lib/i18n";
 import { queryClient } from "@/lib/query";
 import { APP_FONTS, scriptFonts } from "@/lib/typography";
@@ -95,6 +96,12 @@ function RootStack() {
   );
 }
 
+/** The data layer of the signed-in official, in the app's language (the words of a push). */
+function PhoneData({ children }: { children: ReactNode }) {
+  const { locale } = useI18n();
+  return <DataLayerProvider locale={locale}>{children}</DataLayerProvider>;
+}
+
 export default function RootLayout() {
   // Barlow for Latin, Tajawal and Changa for Arabic, Roboto for Cyrillic (lib/typography.ts).
   const [fontsLoaded, fontError] = useFonts(APP_FONTS);
@@ -109,7 +116,9 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <OversightApiProvider client={api}>
             <AppI18n>
-              <RootStack />
+              <PhoneData>
+                <RootStack />
+              </PhoneData>
             </AppI18n>
           </OversightApiProvider>
         </QueryClientProvider>

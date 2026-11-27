@@ -701,6 +701,34 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   logSafetyCall: { input: (_w, key) => ({ handling: "transferred", idempotencyKey: key }) },
 
   /* ---- approvals ---- */
+  /* ---- the phone (contracts/mobile.ts) ---- */
+  syncPull: {
+    as: INSPECTOR_C,
+    // The cursor is a counter of each world's own fixture: the same position, its own number.
+    scrub: (value) => JSON.parse(JSON.stringify(value).replace(/"s1\.\d+"/g, '"s1.N"')),
+  },
+  registerPushDevice: {
+    input: (_w, key) => ({
+      platform: "ios",
+      token: "ExponentPushToken[parity-sample-0001]",
+      appVersion: "1.0.0 (1)",
+      locale: "en",
+      idempotencyKey: key,
+    }),
+  },
+  unregisterPushDevice: {
+    input: async (w, key) => {
+      const device = await w.api.registerPushDevice({
+        platform: "android",
+        token: "ExponentPushToken[parity-sample-0002]",
+        appVersion: "1.0.0",
+        locale: "en",
+        idempotencyKey: `${key}-register`,
+      });
+      return { deviceId: device.deviceId, idempotencyKey: key };
+    },
+  },
+  listMyApprovals: { input: () => ({ limit: 10 }) },
   listApprovals: {
     input: () => ({ scope: "requested", subjectKind: "case", subjectId: "CC-2026-001" }),
   },

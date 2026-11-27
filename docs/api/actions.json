@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 471,
   "exposedWritesIdempotent": 801,
   "withRisk": 770,
-  "withResource": 287,
+  "withResource": 314,
   "withApp": 19,
   "live": 237,
   "sensitive": 109,
@@ -2496,8 +2496,10 @@
     "match_report.approved",
     "match_report.discarded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "matchReports",
+   "invalidates": [
+    "matchReports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3421,8 +3423,10 @@
     "match_report.approved",
     "match_report.discarded"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "matchReports",
+   "invalidates": [
+    "matchReports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3599,8 +3603,10 @@
    "risk": null,
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "matchReports",
+   "invalidates": [
+    "matchReports"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -3643,7 +3649,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "matchReports",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -19724,8 +19730,10 @@
    "audit": [
     "ladder.player_added"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -19814,8 +19822,10 @@
    "audit": [
     "ladder.archived"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -19904,8 +19914,10 @@
    "audit": [
     "ladder_challenge.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20032,8 +20044,12 @@
    "audit": [
     "match.full_time_confirmed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "matchLog",
+   "invalidates": [
+    "matchLog",
+    "matchLive",
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20124,8 +20140,10 @@
    "audit": [
     "ladder.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20258,8 +20276,10 @@
    "audit": [
     "ladder_challenge.decided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20386,8 +20406,10 @@
    "audit": [
     "ladder_challenge.decided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20472,7 +20494,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "competition",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20514,7 +20536,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "competition",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20598,7 +20620,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "matchLog",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20682,7 +20704,7 @@
    "risk": "L0",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "matchLive",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -20856,8 +20878,10 @@
    "audit": [
     "ladder.player_removed"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -20902,8 +20926,10 @@
    "audit": [
     "ladder.reordered"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -21162,8 +21188,12 @@
    "risk": null,
    "idempotency": "optional",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "matchLog",
+   "invalidates": [
+    "matchLog",
+    "matchLive",
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -21292,8 +21322,10 @@
    "audit": [
     "ladder.saved"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -21336,8 +21368,12 @@
    "audit": [
     "match.event_voided"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "matchLog",
+   "invalidates": [
+    "matchLog",
+    "matchLive",
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -21424,8 +21460,10 @@
    "audit": [
     "ladder_challenge.withdrawn"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "competition",
+   "invalidates": [
+    "competition"
+   ],
    "app": null,
    "live": true,
    "sensitive": false,
@@ -95583,8 +95621,10 @@
     "video_highlight.approved",
     "video_highlight.consent_withdrawn"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "highlights",
+   "invalidates": [
+    "highlights"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -95989,8 +96029,10 @@
     "video_highlight.cut",
     "video_highlight.refused"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "highlights",
+   "invalidates": [
+    "highlights"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -96210,7 +96252,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "highlights",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -96254,7 +96296,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "highlights",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -96342,7 +96384,7 @@
    "audit": [
     "record.viewed"
    ],
-   "resource": null,
+   "resource": "highlights",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -96963,8 +97005,10 @@
     "record.viewed",
     "video_highlight.rejected"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "highlights",
+   "invalidates": [
+    "highlights"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,

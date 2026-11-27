@@ -757,6 +757,40 @@
         "competition.fixtures": { "hooks": [{ "key": ["competition", "fixtures"], "gate": true }] },
         "competition.fixture": {
           "hooks": [{ "key": ["competition", "fixture"], "nullable": true }]
+        },
+        "competition.ladders": { "hooks": [{ "key": ["competition", "ladders"], "gate": true }] },
+        "competition.ladder": {
+          "hooks": [{ "key": ["competition", "ladder"], "nullable": true }]
+        }
+      }
+    },
+    "match": {
+      "resources": ["matchLog", "matchLive", "matchReports"],
+      "endpoints": {
+        "competition.matchEventLog": { "op": "get", "hooks": [{ "nullable": true, "gate": true }] },
+        "competition.matchLive": { "op": "get", "hooks": [{ "nullable": true, "gate": true }] },
+        "assistant.matchReports": { "hooks": [{ "gate": true }] }
+      }
+    },
+    "highlights": {
+      "resources": ["highlights"],
+      "endpoints": {
+        "video-analysis.highlightQueue": {
+          "hooks": [{ "key": ["highlights", "queue"], "gate": true }]
+        },
+        "video-analysis.highlightReview": {
+          "hooks": [{ "key": ["highlights", "review"], "nullable": true, "staleTime": 0 }]
+        },
+        "video-analysis.fixtureHighlightReels": {
+          "hooks": [
+            {
+              "name": "useFixtureHighlights",
+              "call": "fixtureHighlights",
+              "key": ["highlights", "fixture"],
+              "nullable": true,
+              "gate": true
+            }
+          ]
         }
       }
     },

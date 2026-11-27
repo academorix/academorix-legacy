@@ -171,6 +171,7 @@ export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts",
  * here, or one listed here that the interface lost, is a type error until regenerated.
  */
 export const CONTRACT_METHODS = {
+  academyAddOnStacking: { part: "SignupApi", service: "tenancy", endpoint: "GET /tenancy/add-ons/stacking", encore: ["tenancy.academyAddOnStacking"], idempotent: false, resource: null, sensitive: false },
   academyAiCredits: { part: "AiCreditsApi", service: "ai", endpoint: "GET /ai/credits/academy", encore: ["ai.academyAiCredits"], idempotent: false, resource: null, sensitive: false },
   academyAiFeatures: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/academy-features", encore: ["assistant.academyAiFeatures"], idempotent: false, resource: null, sensitive: false },
   academyBilling: { part: "SignupApi", service: "tenancy", endpoint: "GET /tenancy/billing", encore: ["tenancy.academyBilling"], idempotent: false, resource: null, sensitive: false },

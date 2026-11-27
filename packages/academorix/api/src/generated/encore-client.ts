@@ -46510,6 +46510,23 @@ export namespace tenancy {
 
     export type AddOnSource = "purchase" | "operator" | "contract" | "trial"
 
+    export interface AddOnStackingWire {
+        /**
+         * The plan the add-ons are priced on; null when there is nothing to compare.
+         */
+        plan: string | null
+
+        /**
+         * The comparison to show (`stackingOffer`), or null.
+         */
+        offer: StackingOfferWire | null
+
+        /**
+         * Every higher plan that includes at least one of the add-ons, cheapest first.
+         */
+        offers: StackingOfferWire[]
+    }
+
     export interface AddOnTrialWire {
         addOn: AcademyAddOnWire
         /**
@@ -48115,6 +48132,40 @@ export namespace tenancy {
         suggestion: string | null
     }
 
+    export interface StackingOfferWire {
+        /**
+         * The higher plan that includes the add-ons.
+         */
+        plan: string
+
+        /**
+         * The academy's add-ons that plan includes (catalogue ids, catalogue order).
+         */
+        addOns: string[]
+
+        /**
+         * What those add-ons cost a month on the academy's plan, integer minor units.
+         */
+        stackedMonthlyMinor: number
+
+        /**
+         * How much more the higher plan costs a month, integer minor units (never below 0).
+         */
+        gapMonthlyMinor: number
+
+        /**
+         * The higher plan's monthly price as quoted to the academy (Enterprise: its "from" price).
+         */
+        planMonthlyMinor: number
+
+        /**
+         * True when the add-ons cost at least the step up: upgrading is the better deal.
+         */
+        passesGap: boolean
+
+        currency: string
+    }
+
     /**
      * Plain strings at the boundary: Encore's parser does not accept the domain's branded ids.
      */
@@ -48619,6 +48670,7 @@ export namespace tenancy {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyAddOnStacking = this.academyAddOnStacking.bind(this)
             this.academyAddOns = this.academyAddOns.bind(this)
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
@@ -48758,6 +48810,22 @@ export namespace tenancy {
             this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
             this.workspaceSlugMove = this.workspaceSlugMove.bind(this)
+        }
+
+        /**
+         * `GET /tenancy/add-ons/stacking` — the caller's academy (checkout, Billing and usage).
+         */
+        public async academyAddOnStacking(params: {
+    adding?: string[]
+}): Promise<AddOnStackingWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                adding: params.adding?.map((v) => v),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/add-ons/stacking`, undefined, {query})
+            return await resp.json() as AddOnStackingWire
         }
 
         /**

@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1977,
-  "sourceLines": 411210,
+  "sourceLines": 411213,
   "testFiles": 1124,
-  "testLines": 247916,
+  "testLines": 247921,
   "endpoints": 2362
  },
  "casts": {
@@ -1582,8 +1582,8 @@
    }
   },
   "wearables": {
-   "sourceLines": 4469,
-   "testLines": 1617,
+   "sourceLines": 4472,
+   "testLines": 1622,
    "casts": {
     "asAny": 0,
     "asNever": 84,

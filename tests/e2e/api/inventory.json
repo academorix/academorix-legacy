@@ -195342,13 +195342,13 @@
          {
           "type": "string",
           "enum": [
-           "ok"
+           "skipped"
           ]
          },
          {
           "type": "string",
           "enum": [
-           "skipped"
+           "ok"
           ]
          },
          {
@@ -394750,7 +394750,7 @@
     ],
     "name": "WearableAssistantFactsWire"
    },
-   "source": "services/coaching/wearables/assistant-facts.ts:119"
+   "source": "services/coaching/wearables/assistant-facts.ts:122"
   },
   {
    "service": "wearables",

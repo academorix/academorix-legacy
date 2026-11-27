@@ -12,7 +12,7 @@
   "services": 40,
   "servicesWithClasses": 4,
   "entities": 351,
-  "fields": 4042,
+  "fields": 4047,
   "classed": 306,
   "missing": 0,
   "unknown": 0,
@@ -467,7 +467,7 @@
   "coaching/video-analysis": {
    "file": null,
    "entities": 8,
-   "fields": 97
+   "fields": 102
   },
   "coaching/wearables": {
    "file": null,

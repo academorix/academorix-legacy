@@ -27715,8 +27715,6 @@
   "setting.appearance.recordOpen": "Записи открываются",
   "setting.appearance.recordOpen.description": "Где открывается запись, когда вы её выбираете. Рабочие поверхности, мастера и создание новой записи сохраняют свою раскладку.",
   "setting.option.dateFormat.dMonY": "31 дек. 2026",
-  "console.assistant.video.hint": "Нажмите на время, чтобы перейти к нему в видео.",
-  "console.assistant.video.jumpTo": "Перейти в видео к {time}",
   "setting.option.recordOpen.panel": "В боковой панели",
   "setting.option.recordOpen.page": "На всю страницу",
   "console.finance.r163.offer.planNotStated": "Число занятий: не указано",

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "ckdrsm";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -333,7 +333,8 @@ export type SettingKey =
   | "ui.dismissals"
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
-  | "units.system";
+  | "units.system"
+  | "video.teamAccess.ownerAdminView";
 
 export interface SettingValues {
   "ai.academy.features": unknown;
@@ -661,6 +662,7 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
 }
 
 export type SettingValue<K extends SettingKey> = SettingValues[K];
@@ -13056,6 +13058,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
+  },
+  "video.teamAccess.ownerAdminView": {
+    "key": "video.teamAccess.ownerAdminView",
+    "module": "video-analysis",
+    "type": "enum",
+    "default": "owner_admin_logged",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.teamAccess.ownerAdminView",
+    "description": "setting.video.teamAccess.ownerAdminView.description",
+    "keywords": [
+      "video",
+      "owner",
+      "admin",
+      "access",
+      "privacy",
+      "team",
+      "log"
+    ],
+    "page": "privacy",
+    "group": "video",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "owner_admin_logged",
+        "i18n": "setting.option.videoTeamAccess.owner_admin_logged"
+      },
+      {
+        "id": "coaches_and_families_only",
+        "i18n": "setting.option.videoTeamAccess.coaches_and_families_only"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   }
 };
 
@@ -13881,6 +13931,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
         ]
+      },
+      {
+        "id": "video",
+        "keys": [
+          "video.teamAccess.ownerAdminView"
+        ]
       }
     ]
   },
@@ -14577,6 +14633,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.locale",
   "setting.option.units.imperial",
   "setting.option.units.metric",
+  "setting.option.videoTeamAccess.coaches_and_families_only",
+  "setting.option.videoTeamAccess.owner_admin_logged",
   "setting.option.visibility.academy",
   "setting.option.visibility.private",
   "setting.option.visibility.team",
@@ -14769,5 +14827,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.sessions",
   "setting.unit.years",
   "setting.units.system",
-  "setting.units.system.description"
+  "setting.units.system.description",
+  "setting.video.teamAccess.ownerAdminView",
+  "setting.video.teamAccess.ownerAdminView.description"
 ];

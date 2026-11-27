@@ -27715,8 +27715,6 @@
   "setting.appearance.recordOpen": "Records open in",
   "setting.appearance.recordOpen.description": "Where a record opens when you select it. Work surfaces, wizards and new-record flows keep their own layout.",
   "setting.option.dateFormat.dMonY": "31 Dec 2026",
-  "console.assistant.video.hint": "Click a time to jump the video there.",
-  "console.assistant.video.jumpTo": "Jump the video to {time}",
   "setting.option.recordOpen.panel": "A side panel",
   "setting.option.recordOpen.page": "A full page",
   "console.finance.r163.offer.planNotStated": "Sessions allowed: not stated",

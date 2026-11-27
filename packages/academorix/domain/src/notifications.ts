@@ -1781,6 +1781,8 @@ export const NEEDS_YOU: {
     expense_paid: false,
     card_suggestion_proposed: true,
     message_reported: true,
+    video_analysis_ready: false,
+    video_analysis_failed: true, // Retry or delete the upload
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge

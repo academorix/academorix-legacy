@@ -27715,8 +27715,6 @@
   "setting.appearance.recordOpen": "تُفتح السجلات في",
   "setting.appearance.recordOpen.description": "المكان الذي يُفتح فيه السجل عند اختياره. مساحات العمل والمعالجات وخطوات إنشاء سجل جديد تحتفظ بتخطيطها.",
   "setting.option.dateFormat.dMonY": "31 ديسمبر 2026",
-  "console.assistant.video.hint": "انقر على وقت للانتقال بالفيديو إليه.",
-  "console.assistant.video.jumpTo": "انتقل بالفيديو إلى {time}",
   "setting.option.recordOpen.panel": "لوحة جانبية",
   "setting.option.recordOpen.page": "صفحة كاملة",
   "console.finance.r163.offer.planNotStated": "عدد الجلسات المسموح بها: غير محدد",

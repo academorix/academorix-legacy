@@ -16962,6 +16962,7 @@
   "mobile.event.detail.outcome.shortWin": "ف",
   "mobile.event.detail.outcome.win": "فوز",
   "mobile.event.detail.outcomeVs": "{outcome} ضد {opponent}",
+  "mobile.event.detail.picture": "صورة {name}",
   "mobile.event.detail.resultA11y": "النتيجة: {outcome}، {ours} مقابل {theirs}{hasOpponent, select, yes { ضد {opponent}} other {}}",
   "mobile.event.detail.role.assistant": "مساعد",
   "mobile.event.detail.role.headCoach": "المدرب الرئيسي",

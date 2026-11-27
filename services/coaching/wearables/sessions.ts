@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: sessions, part of this unit.
+// Boundary: what sessions declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import {
   checkEptsEligible,

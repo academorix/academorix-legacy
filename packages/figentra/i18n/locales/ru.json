@@ -29981,6 +29981,8 @@
   "console.reports.finance.currencies.rateMissing": "Курса пока нет",
   "console.reports.finance.index.currencies": "Валюта отчётности, действующие курсы и суммы, ожидающие курса.",
   "settingGroup.residency": "Резидентность данных",
+  "settingGroup.markets": "Рынки",
+  "settingGroup.documents": "Типы документов",
   "console.commerce.feePlans.bulk.offTitle": "Отключить {count, plural, one {# план} few {# плана} many {# планов} other {# плана}}?",
   "console.reports.finance.currencies.noAccess": "У вас нет доступа к валютам",
   "console.reports.finance.period": "Период",

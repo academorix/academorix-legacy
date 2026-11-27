@@ -1,7 +1,9 @@
 import { useEffectiveSettings } from "@academorix/api/react";
 import { feedbackSettingsFrom } from "@academorix/ui/feedback";
-import { configureNotify } from "@academorix/ui/web";
+import { configureNotify, configureNotifyLabels } from "@academorix/ui/web";
 import { useEffect } from "react";
+
+import { useI18n } from "../lib/i18n";
 
 /**
  * Hands the shared `notify` (`@academorix/ui/web`) the live settings (ui.md "Feedback"): the platform's
@@ -21,5 +23,19 @@ export function FeedbackSettingsBridge() {
     // The signature is the settings' value; `settings` itself is a new object every render.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [signature]);
+  return null;
+}
+
+/**
+ * Gives the shared toast's close control its words in the operator's language ("Dismiss", the "Esc"
+ * keycap; ACA-2470). Mounted once beside `NotifyRegion`, signed in or not. Renders nothing.
+ */
+export function NotifyLabelsBridge() {
+  const { t } = useI18n();
+  const dismiss = t("common.toast.dismiss");
+  const escKey = t("common.toast.escKey");
+  useEffect(() => {
+    configureNotifyLabels({ dismiss, escKey });
+  }, [dismiss, escKey]);
   return null;
 }

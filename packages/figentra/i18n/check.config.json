@@ -50,6 +50,7 @@
     ]
   },
   "allowIdentical": [
+    "common.toast.escKey",
     "console.pay.title",
     "console.settings.organization.iban",
     "ops.detail.pay",

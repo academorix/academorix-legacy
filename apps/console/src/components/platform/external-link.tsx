@@ -1,4 +1,4 @@
-import { Link } from "@heroui/react";
+import { Link, buttonVariants } from "@heroui/react";
 import { ArrowRight, ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import type { ComponentProps, ReactNode } from "react";
 import { useT } from "@/lib/i18n";
@@ -10,17 +10,36 @@ import { useT } from "@/lib/i18n";
  * box, after the words, mirrored right to left), opens a new tab with `noopener noreferrer`, and
  * says so to screen readers. A link that stays inside never uses it.
  *
+ * Two looks: a text link (default) and a button (`button="secondary"`, `size`), the same sizes
+ * as the HeroUI button next to it. `ExternalMark` alone is for a control that is not an anchor
+ * (a toast action), which then says "opens in a new tab" in words.
+ *
  * `ArrowLink`: only the arrow moves (4 px on hover and focus), no underline, the arrow centred on
  * the line. A link inside a sentence stays a plain underlined `Link`, never an `ArrowLink`.
  */
 
 type LinkProps = Omit<ComponentProps<typeof Link>, "children" | "target" | "rel">;
 
+type ButtonLook = NonNullable<Parameters<typeof buttonVariants>[0]>;
+
+/** The mark: after the words, mirrored right to left, never read out (the link says the rest). */
+export function ExternalMark({ className }: { className?: string }) {
+  return (
+    <ArrowUpRightFromSquare
+      aria-hidden
+      className={["size-3.5 shrink-0 rtl:-scale-x-100", className].filter(Boolean).join(" ")}
+    />
+  );
+}
+
 export interface ExternalLinkProps extends LinkProps {
   href: string;
   children: ReactNode;
   /** Icon size class; default `size-3.5`. */
   markClassName?: string;
+  /** Draw it as a HeroUI button of this variant instead of a text link. */
+  button?: ButtonLook["variant"];
+  size?: ButtonLook["size"];
 }
 
 export function ExternalLink({
@@ -28,10 +47,26 @@ export function ExternalLink({
   className,
   markClassName = "size-3.5",
   "aria-label": ariaLabel,
+  button,
+  size,
   ...rest
 }: ExternalLinkProps) {
   const t = useT();
   const newTab = t("console.parts.external.newTab");
+  if (button)
+    return (
+      <a
+        aria-label={ariaLabel ? `${ariaLabel} ${newTab}` : undefined}
+        className={[buttonVariants({ size, variant: button }), className].filter(Boolean).join(" ")}
+        href={rest.href}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        {children}
+        <ExternalMark className={markClassName} />
+        <span className="sr-only">{newTab}</span>
+      </a>
+    );
   return (
     <Link
       {...rest}

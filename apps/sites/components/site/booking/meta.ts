@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { breadcrumbLd } from "@/lib/ld";
-import { ogLocale, pageUrl, shareImage, siteOrigin } from "@/lib/seo";
+import { ogLocale, pageUrl, shareCardUrl, shareImage, siteOrigin } from "@/lib/seo";
 import { siteIndexable } from "@/lib/site";
 import { httpsUrl } from "@/lib/site-url";
 import { tx } from "@/lib/v2-view";
@@ -35,7 +35,12 @@ export function bookingMetadata(
   const image = shareImage({
     ogImageKey: doc.seo.ogImageKey,
     ogImage: httpsUrl(doc.seo.ogImage),
-    logo: httpsUrl(input.found.academy.logoUrl),
+    generated: shareCardUrl({
+      origin,
+      path: o.base,
+      locale,
+      publishedAt: input.found.publishedAt,
+    }),
     origin,
   });
   const open =

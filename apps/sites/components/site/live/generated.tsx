@@ -13,7 +13,7 @@ import {
   type GeneratedLiveKind,
 } from "@/lib/generated-pages";
 import { breadcrumbLd, organizationId } from "@/lib/ld";
-import { ogLocale, shareImage, siteOrigin } from "@/lib/seo";
+import { ogLocale, shareCardUrl, shareImage, siteOrigin } from "@/lib/seo";
 import { siteIndexable } from "@/lib/site";
 import { httpsUrl } from "@/lib/site-url";
 import type { V2Labels } from "@/lib/words";
@@ -159,7 +159,7 @@ export function liveMetadata(
   const image = shareImage({
     ogImageKey: doc.seo.ogImageKey,
     ogImage: httpsUrl(doc.seo.ogImage),
-    logo: httpsUrl(found.academy.logoUrl),
+    generated: shareCardUrl({ origin, path, locale, publishedAt: found.publishedAt }),
     origin,
   });
   return {

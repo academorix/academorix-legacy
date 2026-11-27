@@ -1,4 +1,4 @@
-import { EXPORT_FILE_TTL_MS } from "@academorix/domain";
+import { ASSISTANT_ATTACHMENT_PURPOSE, EXPORT_FILE_TTL_MS } from "@academorix/domain";
 import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api } from "encore.dev/api";
@@ -25,6 +25,12 @@ import { dequeueScan } from "./scan";
 
 export const EXPORT_PURPOSE = "export";
 
+/**
+ * The purposes this queue removes: export files (one day) and assistant attachments (ACA-1513,
+ * one day after upload, `ASSISTANT_ATTACHMENT_TTL_MS`). Any other purpose is never removed here.
+ */
+const EXPIRING_PURPOSES = [EXPORT_PURPOSE, ASSISTANT_ATTACHMENT_PURPOSE];
+
 /** Rows one sweep takes. */
 const PURGE_BATCH = 200;
 
@@ -35,6 +41,7 @@ export async function scheduleExportExpiry(
   fileId: string,
   objectKey: string,
   now: Date,
+  ttlMs: number = EXPORT_FILE_TTL_MS,
 ): Promise<void> {
   await em.execute(
     `INSERT INTO export_expiry (object_key, tenant_id, file_id, expires_at) VALUES (?, ?, ?, ?)
@@ -43,7 +50,7 @@ export async function scheduleExportExpiry(
       objectKey,
       fromPublicId("tenant", tenantId),
       fromPublicId("file", fileId),
-      new Date(now.getTime() + EXPORT_FILE_TTL_MS),
+      new Date(now.getTime() + ttlMs),
     ],
   );
 }
@@ -64,7 +71,10 @@ export async function purgeExpiredExports(now = new Date()): Promise<{ removed: 
     const fileId = toPublicId("file", r.file_id);
     try {
       const kept = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        const f = await em.findOne(FileRow, { id: fileId as never, purpose: EXPORT_PURPOSE });
+        const f = await em.findOne(FileRow, {
+          id: fileId as never,
+          purpose: { $in: EXPIRING_PURPOSES },
+        });
         // The object goes first: if that fails the row and the expiry entry stay and the next
         // sweep tries again (C-12). An object already gone (quarantined, or removed by an
         // earlier, interrupted sweep) counts as removed. The log line carries the error class

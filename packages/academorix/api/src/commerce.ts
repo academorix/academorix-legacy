@@ -1682,8 +1682,13 @@ export interface CommerceApi {
       reason: string;
     },
   ): Promise<MembershipPauseResult>;
-  /** Spec 058 E.37: suggest an injury pause (from the medical status word only). */
-  membershipPauseSuggestion(membershipId: string): Promise<{ suggestInjuryPause: boolean }>;
+  /**
+   * Spec 058 E.37: suggest an injury pause (from the medical status word only), and the freeze
+   * days the membership already used in `year` (injury pauses not counted; ACA-671).
+   */
+  membershipPauseSuggestion(
+    membershipId: string,
+  ): Promise<{ suggestInjuryPause: boolean; year: number; daysUsedThisYear: number }>;
   /** Spec 058 E.41: utilisation, earned revenue, unit roll-forward and per-session rows. */
   sessionReport(query: {
     from: IsoDate;

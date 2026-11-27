@@ -17,7 +17,7 @@ import { errorMessage } from "../crud";
 import { DrawerFacts, OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { formatDate } from "../format";
 import { ViewSegment } from "../layout";
-import { freezeIssues, freezeReview } from "./finance-r163-model";
+import { freezeIssues, freezeReview, usedInFreezeYear } from "./finance-r163-model";
 import { academyToday } from "../datetime";
 
 /*
@@ -27,7 +27,8 @@ import { academyToday } from "../datetime";
  * bookings inside the dates; this screen says so in plain words and shows the academy's freeze
  * rules next to the dates (the server decides). When the medical status word says "injured" an
  * injury pause is suggested, never a diagnosis. Cost: it reaches a family (people), so the review
- * is its confirmation.
+ * is its confirmation. The yearly cap counts the freeze days the server says this membership already
+ * used that year (ACA-671); an injury pause does not use the allowance.
  */
 
 const STEPS = ["dates", "review"] as const;
@@ -70,9 +71,26 @@ function FreezeSteps({ row }: { row: MembershipRow }) {
   const chosen = kind ?? (injured ? "injury" : "freeze");
 
   const review = freezeReview({ from, until }, row.renewalOn);
+  // The freeze days already used this year, as the server counted them (null = not known). An
+  // injury pause does not use the yearly allowance, so it is checked without them.
+  const usedYear = suggestion.data?.year ?? null;
+  const usedDays = suggestion.data?.daysUsedThisYear ?? null;
+  const used =
+    chosen === "freeze" && usedYear !== null && usedDays !== null
+      ? { year: usedYear, days: usedDays }
+      : null;
+  const usedBefore = usedInFreezeYear(from, used);
+  const yearCap = settings.data?.freeze?.maxDaysPerYear ?? 0;
   const issues = useMemo(
-    () => freezeIssues(settings.data?.freeze, { from, until, today: today() }),
-    [settings.data, from, until],
+    () =>
+      freezeIssues(
+        settings.data?.freeze,
+        { from, until, today: today() },
+        usedYear !== null && usedDays !== null && chosen === "freeze"
+          ? { year: usedYear, days: usedDays }
+          : null,
+      ),
+    [settings.data, from, until, chosen, usedYear, usedDays],
   );
   const datesBad = !from || !until || until < from;
   const reasonBad = !reason.trim();
@@ -239,6 +257,25 @@ function FreezeSteps({ row }: { row: MembershipRow }) {
                     </span>
                   ),
                 },
+                ...(usedBefore !== null
+                  ? [
+                      {
+                        label: t("console.finance.r163.freeze.usedThisYear", {
+                          year: from.slice(0, 4),
+                        }),
+                        value: (
+                          <span className="tabular-nums">
+                            {yearCap > 0
+                              ? t("console.finance.r163.freeze.usedOf", {
+                                  used: usedBefore,
+                                  cap: yearCap,
+                                })
+                              : t("console.finance.r163.freeze.days", { count: usedBefore })}
+                          </span>
+                        ),
+                      },
+                    ]
+                  : []),
                 {
                   label: t("console.finance.r163.freeze.resumes"),
                   value: <span className="tabular-nums">{formatDate(review.resumesOn)}</span>,

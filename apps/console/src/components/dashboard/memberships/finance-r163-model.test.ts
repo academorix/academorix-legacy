@@ -13,6 +13,7 @@ import {
   offerSentence,
   policySentences,
   priceChange,
+  usedInFreezeYear,
   type DiscountLike,
   type PolicyLike,
 } from "./finance-r163-model";
@@ -64,6 +65,27 @@ describe("freezeIssues", () => {
   });
   it("says nothing without rules", () => {
     assert.deepEqual(freezeIssues(null, { from: "a", until: "b", today }), []);
+  });
+  it("counts the days already used this year against the yearly limit (ACA-671)", () => {
+    // 11 days fits the 60-day year on its own; with 55 used, 5 are left.
+    const pick = { from: "2026-11-25", until: "2026-12-05", today };
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 55 }), [
+      { key: "console.finance.r163.freeze.issue.yearLeft", params: { left: 5, days: 60 } },
+    ]);
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 49 }), []);
+    // More used than allowed: nothing left, never a negative number.
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 70 })[0]?.params, {
+      left: 0,
+      days: 60,
+    });
+  });
+  it("only uses the days counted for the year the freeze starts in", () => {
+    const pick = { from: "2027-01-10", until: "2027-01-20", today };
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 55 }), []);
+    assert.equal(usedInFreezeYear("2027-01-10", { year: 2026, days: 55 }), null);
+    assert.equal(usedInFreezeYear("2026-12-10", { year: 2026, days: 55 }), 55);
+    assert.equal(usedInFreezeYear("2026-12-10", null), null);
+    assert.equal(usedInFreezeYear("", { year: 2026, days: 1 }), null);
   });
 });
 

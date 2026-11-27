@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1q6k46m";
 
 export type SettingKey =
   | "ai.academy.features"

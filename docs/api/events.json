@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 124,
-  "subscriptions": 279,
+  "subscriptions": 280,
   "cronJobs": 115,
   "services": 47
  },
@@ -2374,6 +2374,11 @@
      "name": "reply-to-verify",
      "service": "tenancy",
      "source": "services/platform/tenancy/reply-to.ts"
+    },
+    {
+     "name": "safety-consent-features-cache",
+     "service": "safety",
+     "source": "services/care/safety/consent-features.ts"
     },
     {
      "name": "safety-settings-cache",

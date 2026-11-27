@@ -67680,7 +67680,7 @@
    },
    "output": {
     "type": "ConsentCenterWire",
-    "hash": "120066b606fd"
+    "hash": "82f78f8ce49b"
    },
    "source": "services/care/safety/family.ts"
   },
@@ -67726,7 +67726,7 @@
    },
    "output": {
     "type": "ConsentReportWire",
-    "hash": "72ae6b518f8b"
+    "hash": "53f956a0270e"
    },
    "source": "services/care/safety/console.ts"
   },
@@ -70236,7 +70236,7 @@
    },
    "output": {
     "type": "ConsentCenterWire",
-    "hash": "120066b606fd"
+    "hash": "82f78f8ce49b"
    },
    "source": "services/care/safety/family.ts"
   },

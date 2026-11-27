@@ -5,6 +5,7 @@ import { howVerifiedLink, landingOrigin } from "@/lib/app-links";
 import { generatedKey } from "@/lib/generated-pages";
 import { announcementLink } from "@/lib/offers";
 import { themeSwitchOn } from "@/lib/site-theme";
+import { dirFor } from "@/lib/site-url";
 import { fill, LANGUAGE_NAMES } from "@/lib/words";
 import { commaOf } from "@/lib/locales";
 import { timeText, wherePage } from "@/lib/v2-view";
@@ -54,23 +55,23 @@ const isCurrent = (ctx: SiteCtx, href: string) =>
 const whereIn = (ctx: SiteCtx, href: string) =>
   ctx.missing ? undefined : wherePage(href, ctx.page.path);
 
-/** The language link written in itself, to the same page in that language. */
+/**
+ * The language link written in itself (its own `lang` and `dir`), to the same page in that
+ * language: the footer's and the phone menu's side-by-side links.
+ */
 function LangLink({
   ctx,
   to,
-  className,
   children,
 }: {
   ctx: SiteCtx;
   to: SiteLocale;
-  className?: string;
-  /** A mark before the name (the phone menu's check on the visited language). */
+  /** A mark before the name (the phone menu's check, the footer's globe, on the visited language). */
   children?: ReactNode;
 }) {
   return (
     <SiteNavLink
       aria-current={to === ctx.locale ? "true" : undefined}
-      className={className}
       ctx={ctx}
       data-selected={to === ctx.locale ? "true" : undefined}
       href={langHref(ctx, to)}
@@ -78,7 +79,7 @@ function LangLink({
       lang={to}
     >
       {children}
-      {LANGUAGE_NAMES[to]}
+      <span dir={dirFor(to)}>{LANGUAGE_NAMES[to]}</span>
     </SiteNavLink>
   );
 }
@@ -222,7 +223,6 @@ function leadHasPrimary(ctx: SiteCtx): boolean {
 
 export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
   const { doc } = ctx;
-  const other = ctx.languages.find((l) => l !== ctx.locale) ?? null;
   const links = doc.header.links.filter((l) => t(ctx, l.label));
   return (
     <header className="st-head">
@@ -244,11 +244,8 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
         ) : null}
         <div className="st-headtools">
           <BranchSwitch ctx={ctx} />
-          {headerLangsAreMenu(ctx) ? (
-            <LangMenu ctx={ctx} />
-          ) : other ? (
-            <LangLink className="st-lang" ctx={ctx} to={other} />
-          ) : null}
+          {/* A choice only when there is one: the quiet trigger opens every language (ACA-1038). */}
+          {headerLangsAreMenu(ctx) ? <LangMenu ctx={ctx} /> : null}
           <Btn
             ctx={ctx}
             link={doc.header.button}

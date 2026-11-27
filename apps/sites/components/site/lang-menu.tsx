@@ -1,6 +1,6 @@
 import type { SiteLocale } from "@academorix/domain";
 
-import { localizeHref } from "@/lib/site-url";
+import { dirFor, localizeHref } from "@/lib/site-url";
 import { LANGUAGE_NAMES } from "@/lib/words";
 
 import type { SiteCtx } from "./ctx";
@@ -9,10 +9,11 @@ import { SiteNavLink } from "./kit";
 import { PopEnhance } from "./pop-enhance";
 
 /*
- * The language switcher when a site offers more than four languages (owner, 16 Nov 2026: fifteen
- * languages; no board draws it, so it follows ui.md "Where a menu opens" and the branch switcher's
- * pattern). The header shows the menu from three languages (two languages are one link to the other);
- * the footer and the phone menu list up to four side by side and open the menu above that.
+ * The language switcher (owner, 16 Nov 2026: fifteen languages; ui.md "Language switcher", "Where a
+ * menu opens", and the branch switcher's pattern). The header shows the menu whenever the site has a
+ * choice, two languages or more (ACA-1038: the quiet trigger, a globe and the visited language in its
+ * own name, never one "other language" link); the footer and the phone menu list up to four side by
+ * side and open the menu above that.
  *
  *   header   a button with the visited language written in itself (globe, name, chevron) that opens a
  *            small menu 8 px below it, aligned to its end edge (the end half of the bar; mirrored in
@@ -21,9 +22,11 @@ import { PopEnhance } from "./pop-enhance";
  *   footer   the same menu, opening above the button (the footer is the bottom of the page)
  *   phone    a row of the full-screen menu that opens its list in place (`LangRow`)
  *
- * Every language is written in its own script, never a flag; the visited one carries the dot (L20: a single choice keeps the library's dot, never a check) and the
- * strong weight (`aria-current`), never colour alone. Each choice is a plain link to the same page in
- * that language, with `hreflang` and `lang`. No cookie, nothing stored: the choice lives in the address.
+ * Every language is written in its own script and direction, never a flag; the visited one carries
+ * `aria-current`, the check at the inline end and the slanted bar at the inline start with the tint
+ * and the strong weight (ui.md "Language switcher", Current row; ACA-1038), never colour alone. Each
+ * choice is a plain link to the same page in that language, with `hreflang` and `lang`. No cookie,
+ * nothing stored: the choice lives in the address.
  * The sheet (public/v3/generated/lang.css, styles/v3/lang) is linked by the parts that draw it, so
  * the site's own sheet keeps its budget.
  */
@@ -32,12 +35,12 @@ import { PopEnhance } from "./pop-enhance";
 export const INLINE_LANGUAGES = 4;
 
 /**
- * More languages than this make a menu in the header, which has room for one "other language" link
- * only: with a third language the header would name just one of them, so it opens the full list.
+ * More languages than this make a menu in the header: any choice at all (ACA-1038). The header
+ * names the visited language and opens the full list, so it never shows just one of the others.
  */
-export const HEADER_INLINE_LANGUAGES = 2;
+export const HEADER_INLINE_LANGUAGES = 1;
 
-/** True when the header's language switch is a menu (three languages or more). */
+/** True when the header's language switch is a menu (two languages or more). */
 export const headerLangsAreMenu = (ctx: Pick<SiteCtx, "languages">): boolean =>
   ctx.languages.length > HEADER_INLINE_LANGUAGES;
 
@@ -66,8 +69,8 @@ function Items({ ctx }: { ctx: SiteCtx }) {
             hrefLang={l}
             lang={l}
           >
-            {LANGUAGE_NAMES[l]}
-            {l === ctx.locale ? <span aria-hidden="true" className="menu-dot" /> : null}
+            <span dir={dirFor(l)}>{LANGUAGE_NAMES[l]}</span>
+            {l === ctx.locale ? <Ic className="st-lang-tick" name="check" size={16} /> : null}
           </SiteNavLink>
         </li>
       ))}
@@ -83,7 +86,9 @@ export function LangMenu({ ctx, up }: { ctx: SiteCtx; up?: boolean }) {
       <LangSheet />
       <summary aria-label={`${ctx.frame.language}: ${name}`} className="st-lang st-langsw">
         <Ic name="globe" />
-        <span lang={ctx.locale}>{name}</span>
+        <span dir={dirFor(ctx.locale)} lang={ctx.locale}>
+          {name}
+        </span>
         <Ic className="st-branchsw-v" name="chevronDown" />
       </summary>
       <ul aria-label={ctx.labels.languages} className="pop menu st-langmenu">
@@ -102,7 +107,9 @@ export function LangRow({ ctx }: { ctx: SiteCtx }) {
       <LangSheet />
       <summary aria-label={`${ctx.frame.language}: ${name}`} className="st-menu-i">
         <Ic name="globe" />
-        <span lang={ctx.locale}>{name}</span>
+        <span dir={dirFor(ctx.locale)} lang={ctx.locale}>
+          {name}
+        </span>
         <Ic className="st-menu-end st-branchsw-v" name="chevronDown" />
       </summary>
       <ul aria-label={ctx.labels.languages} className="st-menu-l">
@@ -115,9 +122,9 @@ export function LangRow({ ctx }: { ctx: SiteCtx }) {
               hrefLang={l}
               lang={l}
             >
-              {LANGUAGE_NAMES[l]}
+              <span dir={dirFor(l)}>{LANGUAGE_NAMES[l]}</span>
               {l === ctx.locale ? (
-                <span aria-hidden="true" className="menu-dot st-menu-end" />
+                <Ic className="st-menu-end st-lang-tick" name="check" size={16} />
               ) : null}
             </SiteNavLink>
           </li>

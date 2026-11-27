@@ -57,3 +57,32 @@
 .ax .st-menu-lg .st-menu-l a[aria-current="true"] {
   font-weight: 600;
 }
+/* the visited language's row (ui.md "Language switcher", Current row; ACA-1038): beside the tint and
+   the strong weight, the check at the inline end and the brand's slanted bar at the inline start, in
+   the link colour; mirrored for a right-to-left page. Never colour alone. */
+.ax .st-langmenu .menu-i[aria-current],
+.ax .st-menu-lg .st-menu-l a[aria-current] {
+  position: relative;
+}
+.ax .st-langmenu .menu-i[aria-current]::before,
+.ax .st-menu-lg .st-menu-l a[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  inset-block: 10px;
+  width: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--link);
+  transform: skewX(var(--lean));
+}
+.ax [dir="rtl"] .st-langmenu .menu-i[aria-current]::before,
+.ax [dir="rtl"] .st-menu-lg .st-menu-l a[aria-current]::before {
+  transform: skewX(calc(-1 * var(--lean)));
+}
+/* the check (in the phone menu it outweighs the row's muted end mark) */
+.ax .st-langmenu .st-lang-tick,
+.ax .st-menu-lg a .st-lang-tick {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--link);
+}

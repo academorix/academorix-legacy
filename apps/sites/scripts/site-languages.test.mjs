@@ -592,7 +592,7 @@ test("the footer's store badges are the app page's: the catalogue's words in the
 
 // --- the language menu --------------------------------------------------------------------------------------
 
-test("more than four languages are a menu (header, footer, phone), four or fewer stay as links; never a flag", () => {
+test("the header shows the menu for any choice; more than four languages are a menu in the footer and phone; never a flag", () => {
   const menu = read("components", "site", "lang-menu.tsx");
   assert.match(menu, /INLINE_LANGUAGES = 4/);
   assert.match(menu, /ctx\.languages\.length > INLINE_LANGUAGES/);
@@ -600,13 +600,29 @@ test("more than four languages are a menu (header, footer, phone), four or fewer
   assert.match(menu, /aria-current=\{l === ctx\.locale \? "true" : undefined\}/);
   assert.match(menu, /hrefLang=\{l\}/);
   assert.match(menu, /lang=\{l\}/);
-  assert.match(menu, /LANGUAGE_NAMES\[l\]/);
-  assert.match(menu, /className="menu-dot"/);
+  assert.match(menu, /<span dir=\{dirFor\(l\)\}>\{LANGUAGE_NAMES\[l\]\}<\/span>/);
+  // the visited one: the check at the end (and the slanted bar, below), never the dot (ACA-1038)
+  assert.equal(
+    menu.match(
+      /l === ctx\.locale \? \(?\s*<Ic className="(?:st-menu-end )?st-lang-tick" name="check"/g,
+    )?.length,
+    2,
+  );
+  assert.doesNotMatch(menu, /menu-dot/);
   assert.equal(/flag|emoji|🇦|🇬/i.test(menu.replace(/\/\*[\s\S]*?\*\//g, "")), false);
   const frame = read("components", "site", "frame.tsx");
-  // the header opens the menu from the third language; the footer and the phone menu from the fifth
-  assert.match(menu, /HEADER_INLINE_LANGUAGES = 2/);
-  assert.match(frame, /headerLangsAreMenu\(ctx\) \? \(\s*<LangMenu ctx=\{ctx\} \/>/);
+  // the header opens the menu from the second language (ACA-1038: the quiet trigger, never one
+  // "other language" link); the footer and the phone menu from the fifth
+  assert.match(menu, /HEADER_INLINE_LANGUAGES = 1/);
+  assert.match(frame, /headerLangsAreMenu\(ctx\) \? <LangMenu ctx=\{ctx\} \/> : null/);
+  assert.doesNotMatch(frame, /className="st-lang"/);
+  // the trigger: a globe and the visited language in its own name and direction
+  assert.match(
+    menu,
+    /<Ic name="globe" \/>\s*<span dir=\{dirFor\(ctx\.locale\)\} lang=\{ctx\.locale\}>/,
+  );
+  // the footer's and the phone menu's links write each name in its own direction too
+  assert.match(frame, /<span dir=\{dirFor\(to\)\}>\{LANGUAGE_NAMES\[to\]\}<\/span>/);
   assert.match(frame, /langsAreMenu\(ctx\) \? \(\s*<LangRow ctx=\{ctx\} \/>/);
   assert.match(frame, /<LangMenu ctx=\{ctx\} up \/>/);
   assert.match(frame, /<LangRow ctx=\{ctx\} \/>/);
@@ -622,6 +638,18 @@ test("more than four languages are a menu (header, footer, phone), four or fewer
     css,
     /\.st-langpop-up \.st-langmenu\{inset-block-start:auto;inset-block-end:calc\(100% \+ 8px\)/,
   );
+  // 40 px rows that never touch (the menu's 4 px gap)
+  assert.match(css, /\.st-langmenu \.menu-i\{height:40px/);
+  // the current row's slanted bar at the inline start, in the link colour, mirrored right to left
+  assert.match(
+    css,
+    /\.st-langmenu \.menu-i\[aria-current\]::before,\.ax \.st-menu-lg \.st-menu-l a\[aria-current\]::before\{content:"";position:absolute;inset-inline-start:2px;[^}]*background:var\(--link\);transform:skewX\(var\(--lean\)\)\}/,
+  );
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.st-langmenu \.menu-i\[aria-current\]::before,[^{]*\{transform:skewX\(calc\(-1 \* var\(--lean\)\)\)\}/,
+  );
+  assert.match(css, /\.st-lang-tick\{flex:none;margin-inline-start:auto;color:var\(--link\)\}/);
 });
 
 test("a language code in another case is a permanent redirect to the exact code, for every language", () => {

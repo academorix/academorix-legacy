@@ -138,6 +138,11 @@ export interface EnvConfig {
     readonly templateName: string;
     /** Languages that template is approved in (the first is the fallback). */
     readonly templateLanguages: readonly string[];
+    /**
+     * Whether the hourly template-catalogue sync runs (13.5). An explicit switch, separate from
+     * the ids: off in every environment until the template is approved in WhatsApp Manager.
+     */
+    readonly templateSync: boolean;
   };
   /**
    * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
@@ -450,12 +455,22 @@ const STRIPE_PUBLISHABLE_KEY = {
 } as const;
 
 /**
- * WhatsApp Cloud API Phone Number IDs (public), per environment. The owner fills them once the
- * WhatsApp Business Account and its number are approved; "" keeps WhatsApp "not configured".
+ * WhatsApp Cloud API Phone Number IDs (public Meta ids, not secrets), per environment. Staging is
+ * Meta's test number (owner, 27 Nov). Production stays "" ("not configured") until the real number
+ * is registered.
  */
-const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
-/** The WhatsApp Business Account ids (public); "" = template sync off. */
-const WHATSAPP_BUSINESS_ACCOUNT_ID = { staging: "", production: "" } as const;
+const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" } as const;
+/**
+ * The WhatsApp Business Account ids (public Meta ids, not secrets). Staging is the test account
+ * (owner, 27 Nov); production stays "" until the real account is registered.
+ */
+const WHATSAPP_BUSINESS_ACCOUNT_ID = { staging: "1591689239740605", production: "" } as const;
+/**
+ * The template-catalogue sync switch, off in every environment: on once `academy_update` is
+ * approved in WhatsApp Manager. The access token, app secret and verify token are secrets the owner
+ * sets in Infisical, never here.
+ */
+const WHATSAPP_TEMPLATE_SYNC = false;
 /** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
 const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
 
@@ -848,6 +863,7 @@ export function configFor(
         : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
+      templateSync: WHATSAPP_TEMPLATE_SYNC,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[hosts],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[hosts],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AVATAR_CHARACTERS,
   AVATAR_BACKGROUNDS,
   AVATAR_EDITABLE,
   AVATAR_EXPRESSIONS,
@@ -204,5 +205,57 @@ describe("surprise me", () => {
     expect(c.style).toBe("flat");
     expect(c.extras).toContain("season-off");
     expect(c.extras).not.toContain("glasses-round");
+  });
+});
+
+describe("ready-made characters (AC-1, athletes only)", () => {
+  it("are the 32 cast ids: short unique slugs, append-only", () => {
+    expect(AVATAR_CHARACTERS).toHaveLength(32);
+    expect(new Set(AVATAR_CHARACTERS).size).toBe(32);
+    for (const id of AVATAR_CHARACTERS) expect(id).toMatch(/^[a-z]{2,10}$/);
+    // the first and the last never move: a stored choice and the drawn files are keyed by the id
+    expect(AVATAR_CHARACTERS[0]).toBe("omar");
+    expect(AVATAR_CHARACTERS[31]).toBe("layla");
+  });
+
+  it("an athlete may pick any of them, alone or beside builder parts; a member may not", () => {
+    for (const id of AVATAR_CHARACTERS)
+      expect(ok({ character: id }, "athlete")).toEqual({ character: id });
+    expect(ok({ character: "salma", skin: "s3", extras: ["tone-brown"] }, "athlete")).toEqual({
+      character: "salma",
+      skin: "s3",
+      extras: ["tone-brown"],
+    });
+    expect(refused({ character: "omar" }, "member")).toBe(true);
+    expect(ok({ character: null }, "member")).toBeNull();
+    expect(ok({ character: null }, "athlete")).toBeNull();
+  });
+
+  it("refuses an id off the list, a non-string and the old character-less shapes stay valid", () => {
+    for (const bad of ["Omar", "omar ", "char-lib-omar", "", "nobody", 3, ["omar"], {}])
+      expect(refused({ character: bad }, "athlete"), String(bad)).toBe(true);
+    expect(ok({ style: "flat", skin: "s2" }, "athlete")).toEqual({ style: "flat", skin: "s2" });
+  });
+
+  it("is offered only to athletes, read tolerantly, and travels on the wire only when picked", () => {
+    expect(avatarOptions("athlete").characters).toEqual(AVATAR_CHARACTERS);
+    expect(avatarOptions("member").characters).toBeUndefined();
+    expect(readAvatarConfig({ character: "kofi", skin: "s4" })).toEqual({
+      character: "kofi",
+      skin: "s4",
+    });
+    // an id that was never on the list is dropped, the rest is kept
+    expect(readAvatarConfig({ character: "nobody", skin: "s4" })).toEqual({ skin: "s4" });
+    const wire = avatarConfigWire(ok({ character: "mei", hair: "bun" }, "athlete"));
+    expect(wire).toMatchObject({ character: "mei", hair: "bun", style: null });
+    expect(readAvatarConfig(wire)).toEqual({ character: "mei", hair: "bun" });
+    // no character picked: the wire is exactly the old shape
+    expect(Object.keys(avatarConfigWire({ skin: "s4" })!)).not.toContain("character");
+  });
+
+  it("is kept when an extra is replaced", () => {
+    expect(withAvatarExtra({ character: "zara", extras: ["kit-away"] }, "kit", null)).toEqual({
+      character: "zara",
+    });
   });
 });

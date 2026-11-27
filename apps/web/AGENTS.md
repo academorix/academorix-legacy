@@ -20,7 +20,7 @@ components/land/
   kit/                    Section, Head, Cta, More, Shot, LiveShot, frames, Rail, motion, SiteLink, Photo, player card,
                           enter runtime (enter-client.ts, enter-format.ts), kanban (kanban.tsx, kanban-client.tsx),
                           provider marks (provider.tsx, provider-marks.ts) …
-  shell/                  root-shell, announcement bar, header (headroom), menus, product bar, footer, language menu,
+  shell/                  root-shell, top stack (banner + header, one controller), menus, product bar, footer, language menu,
                           plain-shell.tsx (the marker of a transactional page)
   sections/<area>/        one folder per area; sections/registry.tsx maps a section `_type` to its component
   states/ brand/ util/    error and consent states; wordmark, pictogram, AI mark; small shared parts
@@ -221,12 +221,16 @@ The hero's own load-time entrance therefore shows settled at once. Details: `doc
   (those without recent input) while scrolling the whole page top to bottom. `scripts/font-preload.test.mjs` reads the
   rule (six links, nine on a listed route).
 
-**The headroom header** (`shell/header.tsx` `useHeadroom`). `<html data-head="hide|show">`: the sticky header slides
-away on scroll down (after 96 px) and returns on any upward scroll; it stays shown at the top, while a menu or the phone
-menu is open and while focus is inside it, and the bounce past either end is ignored. The product bar rides with it
-(`.lk-pbar.is-stuck` sits under the header while it shows and moves to the top while it hides, `translate` only, in
-`styles/land.css`), and the header's lime action steps down to outline while the bar is pinned. Reduced motion still
-hides and returns, without the slide.
+**The top stack** (`shell/top-stack.tsx`, `shell/top-stack-state.ts`, `styles/land/glass.css`; ui.md "The landing's top
+stack and its adaptive glass", ACA-2449). The banner and the header are one sticky box (`.ld-stack`); the page's sub-nav
+(product bar, add-on navigation) pins under it. One controller writes `<html data-head="hide|show">` (`decideHead`:
+hides only on a scroll down past the hero, returns on any scroll up, 10 px hysteresis both ways; stays while a menu is
+open or focus is inside; ignores the overscroll bounce and a sub-nav's own scroll), the measured `--ld-stack-h`, and
+`data-stack-tone` (the tone of the section on a 1 px line under the bars, from its `data-tone="light|dark|media"` or its
+`.dark` / `.light` scope). The stack slides by `translate`; the pinned sub-nav follows with `translate: 0
+var(--ld-stack-y)`, so nothing under them moves. The bars take the tone's glass recipe (`.ld-glass`) and text tokens; the
+scroll-spies use `useLineWatch` (an IntersectionObserver on the bars' foot). Reduced motion: no slide. No bar reads the
+scroll or the stage under it on its own.
 
 **One kanban** (`kit/kanban.tsx`, server; `kit/kanban-client.tsx`, the glide and the phone's column tabs;
 `styles/land/kanban.css`). Content type `KanbanBoard` (`lib/marketing/content/schema/land/modules.ts`: `KanbanColumn`,

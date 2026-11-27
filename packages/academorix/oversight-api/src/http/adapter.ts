@@ -139,7 +139,7 @@ const EXPORT_ETAGS = 64;
 /**
  * The HTTP adapter. `api.demo` is `null`: the demo extension exists on the fixture adapter only
  * (the Demo menu and the academy viewers hide themselves). A call the server does not implement
- * (`demoOnly`: `setInspectorDeviceOffline`) rejects with `NotAvailableError` and sends nothing.
+ * (`demoOnly`: `extendSession`, `runProvisioningSync`) rejects with `NotAvailableError` and sends nothing.
  * So does a call of the sign-in conversation (`providerSide`: `beginSignIn`, `completeSignIn`, the
  * passkey and second-factor steps, `beginStepUp`, the portal's hand-off): the identity provider owns
  * it on the sign-in host, the page only redirects, and `buildSignInRedirect` is the address to go

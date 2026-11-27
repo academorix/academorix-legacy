@@ -9,6 +9,7 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertDemoSeedAllowed } from "../../lib/seed/tenant-data";
 import { idempotencyStore } from "./cache";
+import { retentionWindowDays } from "./retention-window";
 import { checkDraft, type DraftChecks } from "./checks";
 import { AiDraftRow, AiFeedbackRow } from "./entities";
 import { getOrm } from "./orm";
@@ -20,7 +21,6 @@ import { getOrm } from "./orm";
  * Drafts (and their feedback) are purged 90 days after creation.
  */
 
-const RETENTION_DAYS = 90;
 export const FEEDBACK_VERDICTS = ["useful", "wrong", "not_needed", "tone"] as const;
 export type FeedbackVerdict = (typeof FEEDBACK_VERDICTS)[number];
 const MAX_NOTE = 500;
@@ -176,7 +176,9 @@ export const purgeOldDrafts = api(
   { expose: false, method: "POST", path: "/internal/assistant/drafts/purge" },
   async (req: { at?: string }): Promise<{ tenants: number; drafts: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
-    const cutoff = new Date(now.getTime() - RETENTION_DAYS * 86_400_000);
+    const cutoff = new Date(
+      now.getTime() - (await retentionWindowDays("retention.ai.workingCopyDays")) * 86_400_000,
+    );
     const orm = await getOrm();
     const rows = await orm.em
       .fork()

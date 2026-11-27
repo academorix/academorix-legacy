@@ -139,6 +139,44 @@ describe("Stripe REST provider: direct charges", () => {
     expect(calls.map((c) => c.headers["stripe-account"])).toEqual(["acct_academy", "acct_academy"]);
   });
 
+  it("account erasure: detaches the card and deletes the Customer on the connected account; gone is done", async () => {
+    // Each answer in turn: [status, body]; every call is recorded with its method.
+    const answers: [number, unknown][] = [];
+    const calls: { url: string; method: string; account: string | undefined }[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      calls.push({ url, method: init?.method ?? "GET", account: headers["stripe-account"] });
+      const [status, body] = answers.shift() ?? [500, {}];
+      return new Response(JSON.stringify(body), { status });
+    });
+    const p = stripeProvider(KEY);
+    const card = { paymentMethodRef: "pm_1", accountRef: "acct_academy", idempotencyKey: "k9" };
+    answers.push([200, { id: "pm_1", customer: "cus_1" }], [200, { id: "pm_1", customer: null }]);
+    expect(await p.detachPaymentMethod(card)).toEqual({ outcome: "detached" });
+    expect(calls.map((c) => [c.method, c.url.split("/v1/")[1], c.account])).toEqual([
+      ["GET", "payment_methods/pm_1", "acct_academy"],
+      ["POST", "payment_methods/pm_1/detach", "acct_academy"],
+    ]);
+    // Attached to nobody, or no such card: done, no detach call.
+    answers.push([200, { id: "pm_1", customer: null }]);
+    expect(await p.detachPaymentMethod(card)).toEqual({ outcome: "gone" });
+    answers.push([404, { error: { code: "resource_missing" } }]);
+    expect(await p.detachPaymentMethod(card)).toEqual({ outcome: "gone" });
+    expect(calls).toHaveLength(4);
+    answers.push([200, { id: "cus_1", deleted: true }]);
+    const customer = { customerRef: "cus_1", accountRef: "acct_academy" };
+    expect(await p.deleteCustomer(customer)).toEqual({ outcome: "deleted" });
+    expect(calls[4]).toMatchObject({ method: "DELETE", account: "acct_academy" });
+    expect(calls[4]!.url).toContain("customers/cus_1");
+    answers.push([404, { error: { code: "resource_missing" } }]);
+    expect(await p.deleteCustomer(customer)).toEqual({ outcome: "gone" });
+    // Any other trouble throws (the erasure step rolls back and is retried).
+    answers.push([500, { error: { code: "api_error" } }]);
+    await expect(p.deleteCustomer(customer)).rejects.toThrow(/payment provider unavailable: 500/);
+    answers.push([403, { error: { code: "account_invalid" } }]);
+    await expect(p.detachPaymentMethod(card)).rejects.toThrow(/payment provider unavailable/);
+  });
+
   it("creates the connected account with the owner's controller settings, not a legacy type", async () => {
     const calls = stub({ id: "acct_new" });
     await stripeProvider(KEY).createConnectAccount({

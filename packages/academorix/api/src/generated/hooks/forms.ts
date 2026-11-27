@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,12 +16,12 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.forms;
 
 /** `PUT /forms/targets/:target` (forms.assignForm); the idempotency key is added here. Refreshes: forms, admin, audit, enrollment. */
-export const useAssignFormMutation = () =>
-  useEndpointMutation(E.assignForm, (api, input: In<"assignForm">) => api.assignForm(input));
+export const useAssignFormMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.assignForm, (api, input: In<"assignForm">) => api.assignForm(input), options);
 
 /** `DELETE /forms/:key/draft` (forms.discardDraft); the idempotency key is added here. Refreshes: forms, admin, audit. */
-export const useDiscardFormDraftMutation = () =>
-  useEndpointMutation(E.discardFormDraft, (api, input: In<"discardFormDraft">) => api.discardFormDraft(input));
+export const useDiscardFormDraftMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.discardFormDraft, (api, input: In<"discardFormDraft">) => api.discardFormDraft(input), options);
 
 /** `GET /forms/:key/draft` (forms.getDraft). Pass null (or undefined) until ready. Idle while `enabled` is false. */
 export const useFormDraft = (key: In<"formDraft"> | null | undefined, enabled = true) =>
@@ -36,9 +36,9 @@ export const useForms = (enabled = true) =>
   useEndpointQuery(E.forms, {}, (api) => api.forms(), { enabled });
 
 /** `PUT /forms/:key/publish` (forms.publishForm); the idempotency key is added here. Refreshes: forms, admin, audit. */
-export const usePublishFormMutation = () =>
-  useEndpointMutation(E.publishForm, (api, input: In<"publishForm">) => api.publishForm(input));
+export const usePublishFormMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.publishForm, (api, input: In<"publishForm">) => api.publishForm(input), options);
 
 /** `PUT /forms/:key/draft` (forms.saveDraft); the idempotency key is added here. Refreshes: forms, admin, audit. */
-export const useSaveFormDraftMutation = () =>
-  useEndpointMutation(E.saveFormDraft, (api, input: In<"saveFormDraft">) => api.saveFormDraft(input));
+export const useSaveFormDraftMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.saveFormDraft, (api, input: In<"saveFormDraft">) => api.saveFormDraft(input), options);

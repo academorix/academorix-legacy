@@ -127,46 +127,44 @@ export function TicketsScreen() {
   return (
     <ListScreen
       after={
-        <>
-          <DetailDrawer
-            eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
-            footer={
-              viewing ? (
-                <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
-                  {t("ops.tickets.openThread")}
-                </Link>
-              ) : null
-            }
-            isOpen={!!viewing}
-            title={viewing?.preview || viewing?.id || ""}
-            onClose={() => setViewing(null)}
-          >
-            {viewing ? (
-              <Facts
-                single
-                items={[
-                  {
-                    label: t("ops.tickets.col.status"),
-                    value: t(`ops.tickets.status.${viewing.status}`),
-                  },
-                  { label: t("ops.tickets.col.category"), value: viewing.category },
-                  {
-                    label: t("ops.tenants.col.name"),
-                    value: (
-                      <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
-                        {names.get(viewing.tenantId) ?? viewing.tenantId}
-                      </Link>
-                    ),
-                  },
-                  {
-                    label: t("ops.tickets.col.updated"),
-                    value: format.dateTime(viewing.updatedAt),
-                  },
-                ]}
-              />
-            ) : null}
-          </DetailDrawer>
-        </>
+        <DetailDrawer
+          eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
+          footer={
+            viewing ? (
+              <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
+                {t("ops.tickets.openThread")}
+              </Link>
+            ) : null
+          }
+          isOpen={!!viewing}
+          title={viewing?.preview || viewing?.id || ""}
+          onClose={() => setViewing(null)}
+        >
+          {viewing ? (
+            <Facts
+              single
+              items={[
+                {
+                  label: t("ops.tickets.col.status"),
+                  value: t(`ops.tickets.status.${viewing.status}`),
+                },
+                { label: t("ops.tickets.col.category"), value: viewing.category },
+                {
+                  label: t("ops.tenants.col.name"),
+                  value: (
+                    <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
+                      {names.get(viewing.tenantId) ?? viewing.tenantId}
+                    </Link>
+                  ),
+                },
+                {
+                  label: t("ops.tickets.col.updated"),
+                  value: format.dateTime(viewing.updatedAt),
+                },
+              ]}
+            />
+          ) : null}
+        </DetailDrawer>
       }
       description={t("ops.desc.tickets")}
       emptyText={t("ops.tickets.empty")}

@@ -241,15 +241,22 @@ export interface AccountNoticeV1 {
   /** One notice per occurrence (`trial-ended:<tenant>`, `operator:<action>:<key>`, …). */
   dedupeKey: string;
   tenantId: string;
-  audience: "billing" | "owners";
+  /** `admins`: owners and admins, the holders of `settings.tenant.edit` (requirement decisions). */
+  audience: "billing" | "owners" | "admins";
   kind:
     | "trial_ended"
     | "payment_failed"
     | "trial_extended"
     | "plan_changed"
     | "credit_applied"
-    | "went_live";
+    | "went_live"
+    | "requirement_approved"
+    | "requirement_changes"
+    /** ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge. */
+    | "founding_first_charge";
   plan?: string;
+  /** A requirement key (`trade_licence` …) for `requirement_*` notices: a system word, never the reviewer's reason. */
+  requirement?: string;
   trialEndsAt?: string;
   amountMinor?: number;
   currency?: string;
@@ -352,6 +359,28 @@ export interface TenantErasureHandledV1 {
 export const tenantErasureHandled = new Topic<TenantErasureHandledV1>("tenant-erasure-handled", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `tenancy.erasure-certificate-issued` v1 (ACA-854): an erased academy's certificate of erasure was
+ * made. Identity emails the owner recorded at closing a signed link to it (never an attachment).
+ * Ids and dates only.
+ */
+export interface ErasureCertificateIssuedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  /** The user who held the owner role when closing started. */
+  ownerUserId: string;
+  fileId: string;
+  /** When the certificate is deleted (erasure + retention.audit.years). */
+  keptUntil: string;
+  occurredAt: string;
+}
+
+export const erasureCertificateIssued = new Topic<ErasureCertificateIssuedV1>(
+  "erasure-certificate-issued",
+  { deliveryGuarantee: "at-least-once" },
+);
 
 // --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
 

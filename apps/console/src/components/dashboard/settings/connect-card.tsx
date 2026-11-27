@@ -19,7 +19,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { downloadCsv, toCsv } from "../crud/csv";
+import { downloadCsv, toCsv } from "../crud";
 import { RowsSkeleton } from "../ui";
 import { useConnectOAuthReturn, useLinkExistingStripe } from "./connect-oauth";
 import { SettingsErrorNote, SettingsRow, SettingsRows } from "./kit";
@@ -28,9 +28,10 @@ import {
   isBusinessVerified,
   isProviderUnavailable,
   needsBusinessCheck,
+  payoutRowBank,
   payoutView,
 } from "./pay-model";
-import { cardPaymentsOn, OnOffChip, ViewChip } from "./pay-parts";
+import { cardPaymentsOn, OnOffChip, PayoutBankText, ViewChip } from "./pay-parts";
 import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
@@ -436,11 +437,23 @@ export function PayoutRows() {
       {list.slice(0, 10).map((p) => (
         <SettingsRow
           key={p.id}
-          description={t("console.settings.connect.arrives", {
-            date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-              new Date(p.arrivalDate),
-            ),
-          })}
+          description={
+            <>
+              {t("console.settings.connect.arrives", {
+                date: new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+                  new Date(p.arrivalDate),
+                ),
+              })}
+              {/* CN-17: the bank of this payout's own currency, or why it is not shown. */}
+              <span className="block">
+                <PayoutBankText
+                  row
+                  shown={payoutRowBank(p, payouts.data.status.payoutRead)}
+                  onRetry={() => void payouts.refetch()}
+                />
+              </span>
+            </>
+          }
           label={formatMoney(p.amount, locale)}
           trailing={
             <ViewChip

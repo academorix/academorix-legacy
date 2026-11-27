@@ -4,7 +4,6 @@
     "types": ["node"],
     "paths": {
       "@academorix/theming/*": ["../theming/src/*/index.ts"],
-      "@academorix/brand/theme-definitions": ["../../academorix/brand/theme-definitions.ts"],
       "@academorix/*": ["../*/src/index.ts"]
     }
   },

@@ -1,12 +1,23 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { facilities } from "~encore/clients";
+import { config, facilities } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import type { AuthData } from "../../lib/auth-data";
+import { authAs, idem } from "../../lib/testing";
 import { at, dayFromNow, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { downtown } from "@academorix/venue";
 
-import { BlockRow, BookingRow, ProfileRow, VenueModelRow, VenueVersionRow } from "./entities";
+import {
+  BlockRow,
+  BookingRow,
+  HireExtraRow,
+  HireQuoteRow,
+  HireTermsRow,
+  ProfileRow,
+  VenueModelRow,
+  VenueVersionRow,
+} from "./entities";
+import { giveEntity } from "./testing";
 import { getOrm } from "./orm";
 
 /*
@@ -320,5 +331,168 @@ describe("facilities isolation", () => {
       () => facilities.venueLive({ venueId, at: new Date().toISOString() }, { authData: B.owner }),
     ])
       await expect(call()).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("hire income (wave 6, flag on for both): B can never read, change or count A's terms and extras", async () => {
+    const operator: AuthData = {
+      ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+      secondFactor: "totp",
+    };
+    for (const w of [A, B])
+      await config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "tenant",
+          tenantId: w.tenantId,
+          key: "facilities.hireIncome",
+          value: true,
+          reason: "test",
+        },
+        { authData: operator },
+      );
+    const spaceId = A.resources.pitch1;
+    await facilities.setHireTerms(
+      {
+        idempotencyKey: idem(),
+        spaceId,
+        version: 0,
+        ending: "quote",
+        minMinutes: 60,
+        leadMinHours: 24,
+        leadMaxDays: 60,
+      },
+      { authData: A.owner },
+    );
+    const extra = await facilities.createHireExtra(
+      {
+        idempotencyKey: idem(),
+        name: "Goals",
+        kind: "equipment",
+        priceMinor: 4000,
+        unit: "booking",
+      },
+      { authData: A.owner },
+    );
+    expect((await facilities.hireTerms({ authData: B.owner })).terms).toEqual([]);
+    expect((await facilities.hireExtras({ authData: B.owner })).extras).toEqual([]);
+    for (const call of [
+      () =>
+        facilities.setHireTerms(
+          {
+            idempotencyKey: idem(),
+            spaceId,
+            version: 1,
+            ending: "contact",
+            minMinutes: 60,
+            leadMinHours: 24,
+            leadMaxDays: 60,
+          },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.setHireTermsOff(
+          { idempotencyKey: idem(), spaceId, version: 1 },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.updateHireExtra(
+          {
+            idempotencyKey: idem(),
+            extraId: extra.id,
+            version: 1,
+            name: "Hacked",
+            kind: "equipment",
+            priceMinor: 0,
+            unit: "booking",
+            spaceIds: [],
+          },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.setHireExtraActive(
+          { idempotencyKey: idem(), extraId: extra.id, version: 1, active: false },
+          { authData: B.owner },
+        ),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+    const orm = await getOrm();
+    const count = (w: OpsWorld) =>
+      withTenant(orm, w.owner, async (em) => ({
+        terms: await em.count(HireTermsRow, {}),
+        extras: await em.count(HireExtraRow, {}),
+      }));
+    expect(await count(A)).toEqual({ terms: 1, extras: 1 });
+    expect(await count(B)).toEqual({ terms: 0, extras: 0 });
+    expect(
+      (await facilities.hireExtras({ authData: A.owner })).extras.find((e) => e.id === extra.id),
+    ).toMatchObject({ name: "Goals", active: true, version: 1 });
+  });
+
+  it("hire quotes (wave 6, flag on for both): B can never list, read, change, replace or count A's quotes", async () => {
+    const operator: AuthData = {
+      ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+      secondFactor: "totp",
+    };
+    for (const w of [A, B])
+      await config.setFlagOverride(
+        {
+          idempotencyKey: idem(),
+          layer: "tenant",
+          tenantId: w.tenantId,
+          key: "facilities.hireIncome",
+          value: true,
+          reason: "test",
+        },
+        { authData: operator },
+      );
+    // a quote's VAT rate is the academy's own (its invoicing entity), so both academies need one
+    await giveEntity(A, "2020-01-01");
+    await giveEntity(B, "2020-01-01");
+    const body = {
+      kind: "sponsorship",
+      lines: [{ name: "Banner", quantity: 1, unitMinor: 100_000 }],
+      validUntil: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      minorsTakePart: false,
+      hirerName: "Invented Sponsor",
+      hirerEmail: "invented.sponsor@example.test",
+    };
+    const quote = await facilities.createHireQuote(
+      { idempotencyKey: idem(), ...body },
+      { authData: A.owner },
+    );
+    const sent = await facilities.setHireQuoteStatus(
+      { idempotencyKey: idem(), quoteId: quote.id, version: quote.version, to: "sent" },
+      { authData: A.owner },
+    );
+    expect((await facilities.hireQuotes({}, { authData: B.owner })).quotes).toEqual([]);
+    for (const call of [
+      () => facilities.hireQuote({ quoteId: quote.id }, { authData: B.owner }),
+      () =>
+        facilities.setHireQuoteStatus(
+          { idempotencyKey: idem(), quoteId: quote.id, version: sent.version, to: "declined" },
+          { authData: B.owner },
+        ),
+      () =>
+        facilities.replaceHireQuote(
+          { idempotencyKey: idem(), quoteId: quote.id, version: sent.version, ...body },
+          { authData: B.owner },
+        ),
+    ])
+      await expect(call()).rejects.toMatchObject({ code: "not_found" });
+    const orm = await getOrm();
+    const count = (w: OpsWorld) => withTenant(orm, w.owner, (em) => em.count(HireQuoteRow, {}));
+    expect(await count(A)).toBe(1);
+    expect(await count(B)).toBe(0);
+    expect(await facilities.hireQuote({ quoteId: quote.id }, { authData: A.owner })).toMatchObject({
+      status: "sent",
+      version: sent.version,
+      replacedBy: null,
+    });
+    // B's own series starts at 1, not after A's
+    const mine = await facilities.createHireQuote(
+      { idempotencyKey: idem(), ...body },
+      { authData: B.owner },
+    );
+    expect(mine.number).toBe(quote.number);
   });
 });

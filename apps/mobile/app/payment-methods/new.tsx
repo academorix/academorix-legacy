@@ -8,6 +8,11 @@ import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import {
+  CARD_FAILURE_COPY,
+  type CardFailure,
+  cardFailureOf,
+} from "@/components/commerce/card-failure-model";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -70,14 +75,13 @@ function AddCardWithSheet() {
   const reduced = useReducedMotion();
   const online = useIsOnline();
   const [busy, setBusy] = useState(false);
-  // The provider refused the card: said on the screen (not only in a toast) with the way on.
-  const [refused, setRefused] = useState<string | null>(null);
-  // The card form itself never opened: nothing was refused, so the words say so.
-  const [notOpened, setNotOpened] = useState(false);
+  // Saving failed: said on the screen (not only in a toast) with the way on, worded from the
+  // sheet's error code so only a real refusal says the provider refused the card (ACA-1891).
+  const [failure, setFailure] = useState<CardFailure | null>(null);
 
   const start = async () => {
     setBusy(true);
-    setRefused(null);
+    setFailure(null);
     try {
       const intent = await setup.mutateAsync({});
       if (intent.provider === "fake") {
@@ -96,8 +100,7 @@ function AddCardWithSheet() {
       });
       if (!done.ok) {
         if (!done.cancelled) {
-          setRefused(done.message);
-          setNotOpened(done.opened === false);
+          setFailure(cardFailureOf(done));
           toastFailure(toast, t("mobile.payments.addCard.saveFailed"), new Error(done.message));
         }
         return;
@@ -131,24 +134,16 @@ function AddCardWithSheet() {
           {t("mobile.payments.addCard.subtitle")}
         </Text>
       </Rise>
-      {refused !== null ? (
+      {failure !== null ? (
         <Rise index={0}>
           <Callout
             tone="danger"
             role="alert"
-            title={t(
-              notOpened
-                ? "mobile.payments.addCard.notOpenedTitle"
-                : "mobile.payments.addCard.refusedTitle",
-            )}
+            title={t(CARD_FAILURE_COPY[failure].title)}
             testID="addCard.refused"
           >
             {/* The provider's own message goes in the toast; setup errors are never printed here. */}
-            {t(
-              notOpened
-                ? "mobile.payments.addCard.notOpenedBody"
-                : "mobile.payments.addCard.refusedBody",
-            )}
+            {t(CARD_FAILURE_COPY[failure].body)}
           </Callout>
         </Rise>
       ) : null}
@@ -169,13 +164,13 @@ function AddCardWithSheet() {
           animation={heroPressAnimation(reduced)}
           isDisabled={busy || !online}
           onPress={() => void start()}
-          accessibilityLabel={refused !== null ? t("mobile.payments.addCard.tryAgain") : title}
+          accessibilityLabel={failure !== null ? t("mobile.payments.addCard.tryAgain") : title}
         >
           {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
             {busy
               ? t("mobile.payments.addCard.opening")
-              : refused !== null
+              : failure !== null
                 ? t("mobile.payments.addCard.tryAgain")
                 : title}
           </Button.Label>

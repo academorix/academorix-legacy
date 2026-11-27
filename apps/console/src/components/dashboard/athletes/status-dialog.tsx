@@ -3,7 +3,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { useT } from "@/lib/i18n";
 
-import { DecisionDialog } from "../crud/decision-dialog";
+import { DecisionDialog } from "../crud";
 
 /*
  * Suspend / reactivate / archive — one confirmation for a single athlete (profile) and

@@ -3,7 +3,7 @@ import { Cloud, CircleCheck, Server, Xmark } from "@gravity-ui/icons";
 import { Label, Radio, RadioGroup } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { ToneChip } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useI18n } from "@/lib/i18n";
 
 /*
@@ -33,7 +33,7 @@ export function HostingPicker({
       title: cell,
       body: t("oversight.hosting.shared.body", { provider: hosting.providerRegion }),
       status: (
-        <ToneChip icon={CircleCheck} label={t("oversight.hosting.included")} tone="success" />
+        <StatusChip icon={CircleCheck} label={t("oversight.hosting.included")} tone="success" />
       ),
     },
     dedicated: {
@@ -55,7 +55,7 @@ export function HostingPicker({
       icon: <Xmark aria-hidden className="size-9" />,
       title: t("oversight.hosting.own.title"),
       body: t("oversight.hosting.own.body"),
-      status: <ToneChip icon={Xmark} label={t("oversight.hosting.notOffered")} tone="default" />,
+      status: <StatusChip icon={Xmark} label={t("oversight.hosting.notOffered")} tone="default" />,
     },
   };
   return (

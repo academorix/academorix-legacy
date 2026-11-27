@@ -8,11 +8,12 @@ import type {
 import { isApiError } from "@academorix/oversight-api";
 import { useAcknowledgeAlert, useRiskList } from "@academorix/oversight-api/react";
 import { Lock, Sliders } from "@gravity-ui/icons";
-import { Button } from "@heroui/react";
+import { Button, Chip, Tabs } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { AlertRulesSheet } from "@/components/alert-rules-sheet";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   AlertWhere,
   AssignAlertSheet,
@@ -29,10 +30,11 @@ import {
   type RowAction,
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
-import { AsOfLine, LevelChip, PersonLine, ToneChip } from "@/components/kit";
+import { AsOfLine, LevelChip, PersonLine } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { useOffices } from "@/components/map-filters";
-import { Pressable } from "@/components/pressable";
 import { RECORD_LISTS, useDrawers, useRouteSheet } from "@/lib/drawer";
+import { useKeyedState } from "@/lib/keyed-state";
 import { useFmt, sameDay } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -58,31 +60,34 @@ const rowId = (row: AlertRow) => row.id;
 const canAcknowledge = (row: AlertRow) =>
   row.can.acknowledge && !row.restricted && !row.dismissed && !row.acknowledged;
 
-function Tabs({ tab, counts }: { tab: Tab; counts?: { open: number; mine: number } }) {
+/** The rows chosen for the selection bar belong to the view they were made in: a new view starts with none. */
+const noAlertsPicked = (): ReadonlyMap<string, AlertRow> => new Map();
+
+function AlertTabs({ tab, counts }: { tab: Tab; counts?: { open: number; mine: number } }) {
   const { t } = useI18n();
   const { n } = useFmt();
   const count = (value: number | undefined) =>
     value === undefined ? null : (
-      <span className="ms-1.5 text-muted">
-        <span aria-hidden>{n(value)}</span>
-      </span>
+      <Chip className="ms-1.5" size="sm">
+        <Chip.Label>
+          <span aria-hidden>{n(value)}</span>
+        </Chip.Label>
+      </Chip>
     );
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-separator">
-      <nav aria-label={t("oversight.alerts.tabs.label")} className="flex flex-wrap gap-1">
-        {TABS.map((x) => (
-          <Pressable
-            key={x}
-            href={x === "open" ? "/alerts" : `/alerts?tab=${x}`}
-            isSelected={tab === x}
-            look="nav"
-          >
-            {t(`oversight.alerts.tab.${x}`)}
-            {x === "open" ? count(counts?.open) : x === "mine" ? count(counts?.mine) : null}
-          </Pressable>
-        ))}
-      </nav>
-    </div>
+    <Tabs selectedKey={tab}>
+      <Tabs.ListContainer className="max-w-full overflow-x-auto">
+        <Tabs.List aria-label={t("oversight.alerts.tabs.label")}>
+          {TABS.map((x) => (
+            <Tabs.Tab key={x} href={x === "open" ? "/alerts" : `/alerts?tab=${x}`} id={x}>
+              {t(`oversight.alerts.tab.${x}`)}
+              {x === "open" ? count(counts?.open) : x === "mine" ? count(counts?.mine) : null}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs.ListContainer>
+    </Tabs>
   );
 }
 
@@ -164,7 +169,7 @@ function useColumns(
       header: t("oversight.alerts.col.actions"),
       cell: (row) =>
         row.restricted ? (
-          <ToneChip icon={Lock} label={t("oversight.alerts.leadOnly")} tone="default" />
+          <StatusChip icon={Lock} label={t("oversight.alerts.leadOnly")} tone="default" />
         ) : row.dismissed ? (
           <span className="text-xs text-muted">
             {t("oversight.alerts.dismissedBy", {
@@ -234,7 +239,7 @@ function usePriorityColumns(
       header: t("oversight.alerts.priority.col.risk"),
       card: "status",
       cell: (row) => (
-        <ToneChip
+        <StatusChip
           icon={Lock}
           label={t(`oversight.risk.level.${row.level}`)}
           tone={row.level === "high" ? "danger" : row.level === "medium" ? "warning" : "default"}
@@ -500,7 +505,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
 
   // The rows chosen for the selection bar, kept across pages and filters (with what the bar needs
   // of them). Only an alert the official may acknowledge counts for "Acknowledge".
-  const [picked, setPicked] = useState<ReadonlyMap<string, AlertRow>>(new Map());
+  const [picked, setPicked] = useKeyedState(tab, noAlertsPicked);
   const [bulkPending, setBulkPending] = useState(false);
   const acknowledgeable = [...picked.values()].filter(canAcknowledge);
   const onPick = (next: Set<string>) =>
@@ -512,8 +517,6 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
       }
       return kept;
     });
-  // A selection belongs to the view it was made in.
-  useEffect(() => setPicked(new Map()), [tab]);
   const acknowledgeSelected = () => {
     const rows = acknowledgeable;
     setBulkPending(true);
@@ -565,6 +568,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
       <PageHeader
         actions={
           <div className="flex flex-wrap items-center gap-3">
+            <LiveAsOf surface="alerts" />
             <Button size="sm" variant="ghost" onPress={() => routeSheet.open("alert-rules")}>
               <Sliders aria-hidden className="size-4" />
               {t("oversight.alerts.rules.action")}
@@ -596,7 +600,7 @@ export function AlertsScreen({ session }: { session: OversightSession }) {
         }
         title={t("oversight.nav.alerts")}
       />
-      <Tabs counts={counts} tab={tab} />
+      <AlertTabs counts={counts} tab={tab} />
 
       {tab === "priority" ? (
         <PriorityTable

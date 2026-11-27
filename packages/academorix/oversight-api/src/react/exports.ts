@@ -9,6 +9,9 @@ import { useOversightRead, useOversightWrite } from "./hooks";
 /** Starts a server-made export. */
 export const useRequestExport = () => useOversightWrite("requestExport", ["reports", "audit"]);
 
+/** The academy's own export of its log of openings (the academy's session). */
+export const useRequestOpeningsExport = () => useOversightWrite("requestOpeningsExport", []);
+
 /** A job as it is now. Pass `poll` to ask again while it is queued or running. */
 export const useExport = (exportId: string | null, poll = false) =>
   useOversightRead(

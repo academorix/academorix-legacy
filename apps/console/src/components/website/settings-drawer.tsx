@@ -11,13 +11,14 @@ import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { Choice, FieldGroup, LangText, PlainText, Toggle, type LangProps } from "./fields";
+import { Choice, FieldGroup, LangText, Toggle, type LangProps } from "./fields";
+import { ShareImageField } from "./share-image-field";
 
 /*
  * The editor's Settings drawer (plan §3): what applies to the whole site or to a page as search
@@ -134,14 +135,7 @@ function SeoFields({
         value={seo.description}
         onChange={(description) => onChange({ ...seo, description })}
       />
-      <PlainText
-        help={t("console.settings.website.ogImageHelp")}
-        inputMode="url"
-        label={t("console.settings.website.ogImage")}
-        maxLength={SITE_LIMITS.url}
-        value={seo.ogImage ?? ""}
-        onChange={(v) => onChange({ ...seo, ogImage: v.trim() || null })}
-      />
+      <ShareImageField value={seo.ogImage} onChange={(ogImage) => onChange({ ...seo, ogImage })} />
       <Toggle
         isSelected={!!seo.noIndex}
         label={

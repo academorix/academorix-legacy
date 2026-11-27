@@ -255,7 +255,7 @@ import type {
   VerifyPickupResult,
 } from "@academorix/api";
 
-import type * as CareDocs from "../care/documents/api";
+import type * as CareDocs from "../care/documents/wire";
 import type * as CareMed from "../care/medical/wire";
 import type * as CareMsg from "../comms/messaging/api";
 import type * as CareSafety from "../care/safety/wire";

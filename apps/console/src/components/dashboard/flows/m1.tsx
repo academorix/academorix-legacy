@@ -14,9 +14,8 @@ import { Plus, TrashBin } from "@gravity-ui/icons";
 import { branchForm } from "@academorix/forms/schemas";
 import { Button } from "@heroui/react";
 
-import { Field } from "../crud/resource-form";
-import { DrawerFacts } from "../drawer/resource-drawer";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { Field, type FieldValue, type FormField, type FormValues } from "../crud";
+import { DrawerFacts } from "../drawer";
 import { fieldHelp } from "../help/registry";
 import { SportTag } from "../programme";
 import { defineCreateFlow, stepFields, type StepRenderProps } from "./types";

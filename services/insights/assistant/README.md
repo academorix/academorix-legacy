@@ -75,7 +75,7 @@ validated against the sport's attribute set. `run` is idempotent (`Idempotency-K
   Regenerate with `pnpm --filter @academorix/backend help-corpus:gen` after changing either;
   `help-corpus.test.ts` (and `pnpm --filter @academorix/docs test`) fails when stale.
 - Web questions (`ai.webSearch`, off, tenant-overridable; `ai.webSearch.allowedDomains`, global,
-  empty): a v2 `ask` with `mode: "web"` runs `agent/web-turn.ts` — the question alone (no page
+  seeded with the rule and federation sites, ACA-1423): a v2 `ask` with `mode: "web"` runs `agent/web-turn.ts` — the question alone (no page
   record, no history, no tool) in the engine's web mode (`capability = assistant.web`), the output
   checks (held after one more try), an `ai_drafts` row, the answer and one `source` block of web
   links (`kind: "web"`, the id is the URL). Never kept in a saved conversation; its fingerprint

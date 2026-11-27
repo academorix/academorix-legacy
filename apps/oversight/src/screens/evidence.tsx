@@ -14,12 +14,14 @@ import { OfficialLine, useCaseWords } from "@/components/case-kit";
 import { BulkBar } from "@/components/bulk-bar";
 import { EntityLink } from "@/components/entity-link";
 import { EvidenceStatusChip, SafetyChip, useWaitWords } from "@/components/evidence-kit";
-import { Loading, Panel, ToneChip } from "@/components/kit";
+import { Loading, Panel } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { Stat } from "@/components/kpi";
 import { EmptyState } from "@/components/kit-console/empty-state";
 import { ErrorState } from "@/components/kit-console/error-state";
 import { ALL, type ResourceFilter } from "@/components/kit-console/filters";
 import { PageHeader, PageShell } from "@/components/kit-console/page-header";
+import { LiveAsOf } from "@/components/live-feed";
 import {
   ResourceTable,
   type ResourceColumn,
@@ -27,6 +29,7 @@ import {
 } from "@/components/kit-console/resource-table";
 import { useCursorList } from "@/components/kit-console/use-cursor-list";
 import { inServerOrder } from "@/lib/cursor-list";
+import { useKeyedState } from "@/lib/keyed-state";
 import { useOffices } from "@/components/map-filters";
 import { ActionLink } from "@/components/pressable";
 import { useFmt } from "@/lib/format";
@@ -56,6 +59,8 @@ const SOURCES = ["document", "registry", "declaration", "system", "inspection", 
 const EVIDENCE_TABLE = "evidence";
 const rowId = (row: EvidenceRow) => row.id;
 const reviewHref = (row: EvidenceRow) => `/evidence/${encodeURIComponent(row.id)}`;
+
+const noEvidencePicked = (): ReadonlyMap<string, EvidenceRow> => new Map();
 
 function useColumns(
   tab: EvidenceTab,
@@ -272,7 +277,7 @@ function Queue({ session }: { session: OversightSession }) {
 
   // The rows chosen for the selection bar, kept across pages and filters; a selection belongs to
   // the tab it was made in. "Review" opens the oldest of the ones the official may review.
-  const [picked, setPicked] = useState<ReadonlyMap<string, EvidenceRow>>(new Map());
+  const [picked, setPicked] = useKeyedState(tab, noEvidencePicked);
   const reviewable = inServerOrder(picked, resource.rows ?? [], rowId).filter(
     (row) => row.canReview,
   );
@@ -285,7 +290,6 @@ function Queue({ session }: { session: OversightSession }) {
       }
       return kept;
     });
-  useEffect(() => setPicked(new Map()), [tab]);
 
   const filters: ResourceFilter[] = [
     ...(offices.length > 1
@@ -352,8 +356,9 @@ function Queue({ session }: { session: OversightSession }) {
         actions={
           s ? (
             <>
+              <LiveAsOf surface="evidence" />
               {s.overTarget > 0 ? (
-                <ToneChip
+                <StatusChip
                   icon={CircleExclamation}
                   label={t("oversight.evidence.overTargetCount", {
                     count: s.overTarget,

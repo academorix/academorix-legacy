@@ -32,8 +32,21 @@ import {
   SettingsRows,
 } from "./kit";
 import { MoneyFrameworkSections, MoneyTabs, useMoneyTabsOn } from "./money-tabs";
-import { heroOf, isBusinessVerified, scheduleParts, weekdayKey } from "./pay-model";
-import { cardPaymentsOn, HeroChip, OnOffChip, SetupSteps, useForgetBankReads } from "./pay-parts";
+import {
+  heroOf,
+  isBusinessVerified,
+  payoutBankShown,
+  scheduleParts,
+  weekdayKey,
+} from "./pay-model";
+import {
+  cardPaymentsOn,
+  HeroChip,
+  OnOffChip,
+  PayoutBankText,
+  SetupSteps,
+  useForgetBankReads,
+} from "./pay-parts";
 
 /*
  * Academorix Pay (feedback #49, backlog S6): a financial page, top to bottom. Status (Active ·
@@ -95,14 +108,14 @@ export function PayPage() {
       ) : status.isError ? (
         <SettingsErrorNote error={status.error} onRetry={() => void status.refetch()} />
       ) : (
-        <PayBody status={status.data} />
+        <PayBody status={status.data} onRetry={() => void status.refetch()} />
       )}
       {v2 ? <MoneyFrameworkSections tab="payments" /> : null}
     </SettingsPage>
   );
 }
 
-function PayBody({ status: s }: { status: ConnectStatus }) {
+function PayBody({ status: s, onRetry }: { status: ConnectStatus; onRetry: () => void }) {
   const { t } = useI18n();
   const v2 = useMoneyTabsOn();
   const hero = heroOf(s, cardPaymentsOn(s.state));
@@ -180,7 +193,7 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
       </SettingsCard>
 
       {/* (3b) Under the new shell: the masked bank account and the schedule, as Stripe reports them. */}
-      {v2 ? <PayoutAccountCard status={s} /> : null}
+      {v2 ? <PayoutAccountCard status={s} onRetry={onRetry} /> : null}
 
       {/* (4) Payment methods. No brand marks exist in the repo, so the names are text with a neutral icon. */}
       <SettingsCard flush title={t("console.pay.methods")}>
@@ -236,9 +249,8 @@ function PayBody({ status: s }: { status: ConnectStatus }) {
 }
 
 /** The payout bank (last four digits, bank name) and the schedule, both read from Stripe, never stored. */
-function PayoutAccountCard({ status: s }: { status: ConnectStatus }) {
+function PayoutAccountCard({ status: s, onRetry }: { status: ConnectStatus; onRetry: () => void }) {
   const { t } = useI18n();
-  const bank = s.payoutBank ?? null;
   const parts = scheduleParts(s.payoutSchedule);
   const delay = parts ? t("console.money.r117.schedule.delay", { days: parts.days }) : "";
   const weekday = parts ? weekdayKey(parts.weekday) : null;
@@ -266,14 +278,8 @@ function PayoutAccountCard({ status: s }: { status: ConnectStatus }) {
         <SettingsRow
           label={t("console.money.r117.bank.title")}
           value={
-            bank ? (
-              <span className="type-data" dir="ltr">
-                {t("console.money.r117.bank.masked", { last4: bank.last4 })}
-                {bank.bankName ? ` · ${bank.bankName}` : ""}
-              </span>
-            ) : (
-              t("console.money.r117.bank.none")
-            )
+            // CN-17: failed offers a retry, withheld says why, read with no bank says none is attached.
+            <PayoutBankText shown={payoutBankShown(s)} onRetry={onRetry} />
           }
         />
         <SettingsRow label={t("console.money.r117.schedule.title")} value={schedule} />

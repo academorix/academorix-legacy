@@ -29,7 +29,7 @@ const LOCALE_ROOTS = ["", ...PREFIXES.map((p) => `/${p}`)];
 const nextConfig = {
   agentRules: false,
   // Local review through a tunnel: let the dev server answer the tunnel's host (dev only).
-  allowedDevOrigins: ["10e6-41-69-36-116.ngrok-free.app", "*.ngrok-free.app"],
+  allowedDevOrigins: ["*.ngrok-free.app", "*.trycloudflare.com"],
   // tests/e2e builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   // System status lives on Better Stack (STATUS_URL in lib/marketing/site.ts). The old
@@ -248,4 +248,9 @@ const nextConfig = {
   },
 };
 
+// Live review preview on box 1 (preview branch only, never pushed).
+nextConfig.allowedDevOrigins = [
+  ...(nextConfig.allowedDevOrigins ?? []),
+  "preview.academorix.online",
+];
 export default nextConfig;

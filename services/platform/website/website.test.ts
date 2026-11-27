@@ -126,6 +126,9 @@ describe("website control", () => {
       expect(seed.startsAt).toBeNull();
       expect(seed.kind).toBe("announcement_bar");
       expect(seed.copy.en!.text).toContain("{placesLeft} places left.");
+      // ACA-2135: the seed sells free months, never a founding price.
+      expect(seed.copy.en!.text).toContain("{months} months free on {plan}");
+      expect(seed.copy.en!.text).not.toContain("{price}");
       expect(seed.missingLocales).toEqual(["ar", "ru"]);
       const pub = await website.publicWebsitePromotions({ path: "/" });
       expect(pub.promotions.some((p) => p.key === "founding_announcement")).toBe(false);
@@ -534,7 +537,8 @@ describe("website control", () => {
     it("resolves the placeholders from the catalogue in force; placesLeft only with a number", async () => {
       const r = await website.websitePlaceholders({ currency: "AED" }, { authData: W.reader });
       expect(r).toMatchObject({ offerKey: "founding_2026", currency: "AED", source: "code" });
-      expect(r.values.price).toMatch(/249\.00/);
+      // ACA-2135: the offer is free months; its price during the offer is 0.
+      expect(r.values.price).toMatch(/(^|\D)0\.00$/);
       expect(r.values.months).toBe("12");
       const left = (await tenancy.foundingPlaces({ key: "founding_2026" })).left;
       if (left && left > 0) expect(r.values.placesLeft).toBe(String(left));
@@ -615,8 +619,8 @@ describe("website control", () => {
 
     // Intended behaviour (status-rule.ts): a chip whose add-on the code marks as not built can only be
     // Coming, and the endpoint answers failed_precondition/website_status_not_built. Owner decision
-    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one, so OWNER_LIVE_OVERRIDES takes each
-    // one out of the ceiling and no real chip is refused today. The refusal itself is proven on pure
+    // 2026-11-16 (migrations 5 and 7): every add-on chip is day one and the price book says `live` for
+    // each (ACA-1542), so no real chip has a ceiling and none is refused today. The refusal itself is proven on pure
     // inputs in status-rule.test.ts ("a chip that stands for an add-on that is not on sale can only be
     // Coming"). Here: the endpoint follows the rule, so an owner-override chip accepts every status and
     // the status is put back to the seeded Live at the end.

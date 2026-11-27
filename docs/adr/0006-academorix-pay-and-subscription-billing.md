@@ -1,7 +1,8 @@
 # 0006 — Academorix Pay (Connect direct charges) and Academorix subscription billing on Stripe
 
-- Status: Accepted; amended 2026-10-15 (direct charges, 1.5 % fee — owner decision "go A")
-- Date: 2026-10-11 (amended 2026-10-15)
+- Status: Accepted; amended 2026-10-15 (direct charges — owner decision "go A"); amended 2026-11-26 (the fee is
+  per plan, as the code charges it — replaces "1.5 % flat"; ACA-796)
+- Date: 2026-10-11 (amended 2026-10-15, 2026-11-26)
 - Deciders: the owner (D6, spec 056 decisions), Claude (implementation)
 - Tracker: TASKLIST L.39, X.55, S.10, S.14, S.79; REMAINING-TASKS 2.2, 2.28 (2.3 done)
 
@@ -22,9 +23,10 @@ and no new dependency is introduced.
    account with the `Stripe-Account` header, carrying Academorix's fee
    `application_fee_amount` = the academy's **plan rate** of the amount, rounded half up
    (**tiered by plan**, `payFeeBps` on each plan in `ACADEMY_PLANS`, `@academorix/domain`: Starter
-   150 bps = 1.5 %, Pro 100 = 1 %, Business 75 = 0.75 %, Enterprise 75 until a contract says
-   otherwise; a trial pays Pro's rate; a read-only academy, an unknown plan or no plan record pays
-   Starter's). Commerce reads the plan from tenancy (`tenancy.planLimits`, the call settings /
+   150 bps = 1.5 %, Pro 100 = 1 %, Business 75 = 0.75 %, Enterprise 50 = 0.5 % (owner decision
+   D23, 2026-11-15; a contract may agree less, never below `PAY_FEE_CONTRACT_FLOOR_BPS` = 40, but no
+   per-academy contract rate is stored or charged yet); a trial pays Pro's rate (`TRIAL_PLAN`); a
+   read-only academy, an unknown plan or no plan record pays Starter's — `payFeeBpsFor`). Commerce reads the plan from tenancy (`tenancy.planLimits`, the call settings /
    people / iam already make) when it creates the charge; the published pricing and legal pages
    read the same numbers. No `transfer_data`. The academy is the seller (merchant of record): its
    name is on the family's statement, it handles VAT / ZATCA, refunds and disputes, and Stripe takes
@@ -105,17 +107,30 @@ and no new dependency is introduced.
   balance minus pending payouts.
 - Stripe's retry schedule, dunning e-mails and portal features are configured in the Stripe Dashboard
   (owner steps), not in code.
-- Changing the fee rate is a one-line domain change; per-plan rates would add a lookup there. The
-  marketing and legal pages still quote per-plan fees (1.5 / 1 / 0.75 %); the code charges 1.5 % for
-  every plan until the owner aligns them.
+- The fee is per plan (`payFeeBps` in `ACADEMY_PLANS`): commerce reads the academy's plan from tenancy
+  on every charge (`payFeeBps` in `services/money/commerce/api-connect.ts`), and the pricing page, the
+  console and the operator prices screen read the same numbers. Changing a rate is a one-line domain
+  change. (Amended 2026-11-26: this replaces "the code charges 1.5 % for every plan".) An Enterprise
+  contract rate below 0.5 % needs a per-academy rate that does not exist yet; the Terms' "rate agreed
+  in the Order Form" waits on it (owner check in the research note below).
 - Academorix no longer pays Stripe's processing, dispute or payout fees on family payments and no
   longer carries their losses; it earns the application fee only.
 
 ## Open owner checks
 
-- Stripe's UAE card processing rates (for the academy-facing copy).
-- Saudi Arabia and Bahrain: connected-account support with these `controller` settings.
-- mada (KSA) and Benefit (Bahrain) as payment methods through Stripe on the academy's account.
+Researched from Stripe's public pages on 2026-11-26 in
+[`0006-research-pay-go-live-checks.md`](0006-research-pay-go-live-checks.md); each answer waits on Stripe's
+written confirmation and the owner's OK there (ACA-796).
+
+- Stripe's UAE card processing rates (for the academy-facing copy): the public page says 2.9 % + AED 1,
+  + 1 % for non-UAE cards, + 1 % for conversion, AED 60 per dispute; American Express is not accepted on
+  UAE accounts. Confirm the fee payer and Connect fee with Stripe.
+- Saudi Arabia and Bahrain: connected-account support with these `controller` settings — not available on
+  the public pages; `CONNECT_COUNTRIES` stays `["AE"]`.
+- mada (KSA) and Benefit (Bahrain) as payment methods through Stripe on the academy's account — not offered
+  on the public pages.
+- New: Stripe's "Connect availability in the UAE" article may not allow direct charges on full-Dashboard
+  accounts for a UAE platform. Confirm with Stripe before card payments go live.
 
 ## Revival trigger
 

@@ -133,7 +133,7 @@
     min-block-size: 48px;
     border-radius: var(--radius);
     background-color: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--border);
+    /* the edge is the field's own 1 px --field-border (theming roles.css, CN-2); no second inset edge */
     text-align: start;
     font-size: 16px;
     font-variant-numeric: tabular-nums;

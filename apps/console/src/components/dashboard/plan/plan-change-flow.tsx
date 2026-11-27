@@ -19,8 +19,7 @@ import { useState } from "react";
 import { Label, Radio, RadioGroup } from "react-aria-components";
 import { Link as RouterLink } from "react-router";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
-import type { ConfirmSpec } from "@/components/dashboard/crud/types";
+import { ConfirmDialog, type ConfirmSpec } from "@/components/dashboard/crud";
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { StepProgress } from "@/components/platform/step-progress";

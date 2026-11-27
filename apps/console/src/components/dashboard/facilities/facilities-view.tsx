@@ -316,6 +316,7 @@ function SpacesTable({
       getRowId={(f) => f.resource.id}
       pageSize={100}
       resource={resource}
+      // Single-row only (ACA-1221): a facility only opens; there is nothing to do in bulk.
       rowActions={[{ id: "open", label: t("console.rest.facilities.open"), onAction: onOpen }]}
       searchPlaceholder={t("console.rest.facilities.search")}
       onView={onOpen}

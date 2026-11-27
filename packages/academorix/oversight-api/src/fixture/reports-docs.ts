@@ -74,8 +74,8 @@ const figure = (
   ...(hintKey ? { hintKey, ...(hintParams ? { hintParams } : {}) } : {}),
 });
 
-function context(caller: Caller, state: FixtureState): Ctx {
-  const leaves = caller.official.leaves;
+function context(caller: Caller, state: FixtureState, scoped?: readonly LeafSlot[]): Ctx {
+  const leaves = scoped ?? caller.official.leaves;
   return {
     caller,
     state,
@@ -1067,10 +1067,12 @@ export function reportDocument(
   state: FixtureState,
   reportId: string,
   envelope: ReportEnvelope,
+  /** The smallest areas the report is narrowed to (inside the caller's reach); absent: everything in reach. */
+  scoped?: readonly LeafSlot[],
 ): ReportDocument | null {
   const body = BODIES[reportId];
   if (!body) return null;
-  const c = context(caller, state);
+  const c = context(caller, state, scoped);
   const { figures, sections, namedRecordBehindRequest = false, triageTimes = null } = body(c);
   const { world, official } = caller;
   return {

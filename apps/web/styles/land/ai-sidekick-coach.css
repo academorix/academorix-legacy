@@ -29,8 +29,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  /* the stage's cell (ai-sidekick-shell.css, --aisk-h); the conversation scrolls inside it */
   block-size: 100%;
-  min-block-size: 34rem;
   overflow: hidden;
   border-radius: 14px;
   background: var(--aisc-ui);
@@ -301,6 +301,13 @@
   background: transparent;
   color: var(--aisc-faint);
 }
+/* the slot keeps one line when the drill lands in it */
+.aisc-plan-list li.aisc-slot > span:last-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .aisc-plan-list li.aisc-slot[data-added] {
   border-style: solid;
   border-color: var(--aisc-hit-edge);
@@ -389,6 +396,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
+  /* it grows as the answer arrives, so it never sizes the stage (ai-sidekick-shell.css) */
+  contain: size;
 }
 /* the lines keep their height: the log scrolls, it never squeezes a card */
 .aisc-log > * {

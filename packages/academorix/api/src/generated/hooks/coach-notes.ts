@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -16,8 +16,8 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.coachNotes;
 
 /** `POST /development/athletes/:athleteId/notes` (development.addCoachNote); the idempotency key is added here. Refreshes: coachNotes. */
-export const useAddCoachNoteMutation = () =>
-  useEndpointMutation(E.addCoachNote, (api, input: In<"addCoachNote">) => api.addCoachNote(input));
+export const useAddCoachNoteMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addCoachNote, (api, input: In<"addCoachNote">) => api.addCoachNote(input), options);
 
 /** `GET /development/athletes/:athleteId/notes` (development.athleteNotes). Pass null (or undefined) until ready. */
 export const useAthleteNotes = (athleteId: In<"athleteNotes"> | null | undefined) =>
@@ -32,5 +32,5 @@ export const useInfiniteCoachNotes = (params?: Omit<NonNullable<In<"coachNotes">
   useEndpointInfiniteQuery<NonNullable<In<"coachNotes">>, Out<"coachNotes">>(E.coachNotes, params ?? {}, (api, p) => api.coachNotes(p));
 
 /** `PUT /development/notes/:noteId/visibility` (development.setCoachNoteVisibility); the idempotency key is added here. Refreshes: coachNotes. */
-export const useSetCoachNoteVisibilityMutation = () =>
-  useEndpointMutation(E.setCoachNoteVisibility, (api, input: In<"setCoachNoteVisibility">) => api.setCoachNoteVisibility(input));
+export const useSetCoachNoteVisibilityMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setCoachNoteVisibility, (api, input: In<"setCoachNoteVisibility">) => api.setCoachNoteVisibility(input), options);

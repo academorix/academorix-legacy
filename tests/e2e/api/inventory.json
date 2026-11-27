@@ -252824,7 +252824,7 @@
      "templates"
     ]
    },
-   "source": "services/platform/notifications/whatsapp-templates.ts:75"
+   "source": "services/platform/notifications/whatsapp-templates.ts:77"
   },
   {
    "service": "notifications",

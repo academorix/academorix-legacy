@@ -9,7 +9,8 @@ import { testEnvAllowed, testEnvKind, testEnvOnly, type TestEnvDeps } from "./te
  * The test-environment guard (lib/test-env-only.ts): Encore's environment first, then — outside a
  * local run — a Cloudflare Access token checked for signature, issuer, audience and expiry. Keys
  * here are made in the test (no network, nothing real); the config is passed in, so the shipped
- * `cfAccess.*` values (set 27 Nov: team, staging and preview AUDs; dev empty) are checked separately.
+ * `cfAccess.*` values (27 Nov: the team and the staging AUD; dev and preview empty, previews
+ * retiring) are checked separately.
  */
 
 const TEAM = "figentra-test";
@@ -193,9 +194,8 @@ describe("cfAccessIssuer / shipped config", () => {
     expect(cfAccessConfig("staging").audiences).toEqual([
       "4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668",
     ]);
-    expect(cfAccessConfig("preview").audiences).toEqual([
-      "c2433b15c2b5db576cf523c3140c6b586bb95a2033a655dac85fcde112c14207",
-    ]);
+    // Previews are retiring (CTO, 27 Nov): no Access app, so no Dev tools there.
+    expect(cfAccessConfig("preview").audiences).toEqual([]);
     expect(cfAccessConfig("dev").audiences).toEqual([]);
   });
 
@@ -209,7 +209,8 @@ describe("cfAccessIssuer / shipped config", () => {
 describe("testEnvOnly with the shipped cfAccess.* config", () => {
   const ISSUER_SHIPPED = "https://academorix.cloudflareaccess.com";
   const STAGING_AUD = CF_ACCESS_AUDIENCES.staging[0]!;
-  const PREVIEW_AUD = CF_ACCESS_AUDIENCES.preview[0]!;
+  /** Stands in for any preview Access app's tag: no preview AUD is configured any more. */
+  const SOME_PREVIEW_AUD = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
   const STAGING_AWS = { name: "staging-aws", type: "production", cloud: "aws" };
   const forAud = (aud: string) => sign({ email: "dev@figentra.com" }, { aud, iss: ISSUER_SHIPPED });
 
@@ -223,19 +224,18 @@ describe("testEnvOnly with the shipped cfAccess.* config", () => {
     expect(await testEnvOnly(PREVIEW, token, shippedKeys)).toBeNull();
   });
 
-  it("a preview token passes on a preview and is refused on staging", async () => {
-    const token = await forAud(PREVIEW_AUD);
-    expect(await testEnvOnly(PREVIEW, token, shippedKeys)).toEqual({
-      kind: "preview",
-      accessIdentity: "dev@figentra.com",
-    });
-    for (const env of [STAGING, STAGING_AWS])
+  it("previews have no Access app: a preview token is refused everywhere, a preview refuses all", async () => {
+    expect(CF_ACCESS_AUDIENCES.preview).toEqual([]);
+    const token = await forAud(SOME_PREVIEW_AUD);
+    for (const env of [PREVIEW, STAGING, STAGING_AWS, DEV])
       expect(await testEnvOnly(env, token, shippedKeys), env.name).toBeNull();
+    for (const aud of [STAGING_AUD, SOME_PREVIEW_AUD])
+      expect(await testEnvOnly(PREVIEW, await forAud(aud), shippedKeys), aud).toBeNull();
   });
 
   it("dev has no Access app yet: it fails closed whatever token is shown", async () => {
     expect(cfAccessConfig("dev").audiences).toEqual([]);
-    for (const aud of [STAGING_AUD, PREVIEW_AUD])
+    for (const aud of [STAGING_AUD, SOME_PREVIEW_AUD])
       expect(await testEnvOnly(DEV, await forAud(aud), shippedKeys)).toBeNull();
   });
 

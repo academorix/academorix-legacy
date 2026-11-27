@@ -502,16 +502,18 @@ const CLOUDFLARE_ZONE_ID = {
  *   - staging: Access app "Academorix console dev routes (staging)", covering `/api/dev/*` and
  *     `/api/auth/dev/*` on staging.console.academorix.com. Both staging environments (`staging-gcp`,
  *     `staging-aws`) resolve to this key (`testEnvKind` → "staging").
- *   - preview: the Access app of console-preview.academorix.online.
+ *   - preview: none (CTO, 27 Nov: previews are retiring), so previews have no Dev tools: every
+ *     call there fails closed.
  *   - dev: none yet (local only), so a dev call outside a local run fails closed.
  * The staging console Worker checks the same staging AUD itself before forwarding
- * (apps/console/worker/access-jwt.ts, `CF_ACCESS_AUD` in its wrangler.jsonc); the API checks again.
+ * (apps/console/worker/access-jwt.ts; its `CF_ACCESS_AUD` var comes from Infisical `/ci` at deploy
+ * time, tools/scripts/deploy-frontends.sh); the API checks again.
  */
 export const CF_ACCESS_TEAM_DOMAIN = "academorix.cloudflareaccess.com";
 export type CfAccessEnvKey = "dev" | "preview" | "staging";
 export const CF_ACCESS_AUDIENCES: Readonly<Record<CfAccessEnvKey, readonly string[]>> = {
   dev: [],
-  preview: ["c2433b15c2b5db576cf523c3140c6b586bb95a2033a655dac85fcde112c14207"],
+  preview: [],
   staging: ["4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668"],
 };
 

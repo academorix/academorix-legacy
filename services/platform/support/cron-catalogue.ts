@@ -76,6 +76,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "insights/assistant",
   },
   {
+    name: "attendance-outbox-relay",
+    title: "Relay attendance outcomes (recorded / corrected) left in the outbox",
+    schedule: "every 1m",
+    service: "academy/attendance",
+  },
+  {
     name: "audit-retention-sweep",
     title: "Purge an erased academy's audit log once retention.audit.years ends",
     schedule: "every 24h",

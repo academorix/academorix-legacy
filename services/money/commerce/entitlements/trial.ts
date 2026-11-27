@@ -101,7 +101,7 @@ export const grantTrial = api(
               "No payer is known for this athlete yet; name the guardian for the trial",
             );
           const policy =
-            (await policyInEffect(tx.em, tx.today))?.policy ??
+            (await policyInEffect(tx.em, tx.today, req.programmePath))?.policy ??
             (await bookingPolicySettings(tx.tenantID));
           const expiresOn = addDaysIso(tx.today, policy.creditExpiryDays - 1);
           const r = await grantUnits(tx, {

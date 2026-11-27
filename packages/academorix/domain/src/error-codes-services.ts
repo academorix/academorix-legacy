@@ -179,6 +179,8 @@ export const SERVICE_ERROR_CODES = [
   "commerce_pick_case_category_from_list",
   "commerce_pick_return_reason_from_list",
   "commerce_plan_not_found",
+  "commerce_policy_scope_invalid",
+  "commerce_policy_scope_outside_academy",
   "commerce_policy_version_not_found",
   "commerce_price_book_invalid_input",
   "commerce_price_is_whole_minor_units",

@@ -24,6 +24,8 @@ import { fileURLToPath } from "node:url";
 
 import "../../../tools/scripts/ts-resolve.mjs";
 
+import { docLines, md, mdContents, mdLines, toc } from "./legal-v1-lines.mjs";
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const C = "../lib/marketing/content";
 const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/legal-v1.mjs");
@@ -36,68 +38,6 @@ const { LEGAL_V1_STRINGS } = await import(`${C}/ar/legal-v1.generated.ts`);
 const { docIndexing } = await import("../lib/marketing/indexing.ts");
 
 const en = (slug) => LOCAL_DOCS.legal.find((d) => d.slug === slug);
-const md = (slug, lang) =>
-  readFileSync(resolve(ROOT, `docs/legal/v1.0/${slug}.${lang}.md`), "utf8");
-
-/** The `.md` as lines of plain text: no rtl div, no `#`, `**`, `>`, list dashes or `\.`, no contents list. */
-function mdLines(src) {
-  const lines = src
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => l !== '<div dir="rtl" lang="ar">' && l !== "</div>");
-  const out = [];
-  let contents = false;
-  let headings = 0;
-  for (const raw of lines) {
-    let l = raw;
-    if (l.startsWith("## ")) {
-      headings += 1;
-      contents = headings === 1; // the first `##` is the contents list
-      if (contents) continue;
-    }
-    if (contents) {
-      if (l === "" || l.startsWith("- ")) continue;
-      contents = false;
-    }
-    l = l
-      .replace(/^#+ /, "")
-      .replace(/^>\s?/, "")
-      .replace(/^- /, "")
-      .replace(/\*\*/g, "")
-      .replace(/^(\d+)\\\./, "$1.")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (l) out.push(l);
-  }
-  return out;
-}
-
-/** The `.md`'s contents list, numbers unescaped. */
-function mdContents(src) {
-  const lines = src.split("\n").map((l) => l.trim());
-  const start = lines.findIndex((l) => l.startsWith("## "));
-  const out = [];
-  for (const l of lines.slice(start + 1)) {
-    if (l.startsWith("- ")) out.push(l.slice(2).replace(/^(\d+)\\\./, "$1."));
-    else if (out.length && l !== "") break;
-  }
-  return out;
-}
-
-/** A rendered legal document as lines: title, the version block, the summary, then every block. */
-function docLines(doc) {
-  const [hero, prose] = doc.sections;
-  assert.equal(hero._type, "hero");
-  assert.equal(prose._type, "prose");
-  const blockLines = (b) => [b.heading, ...b.paragraphs, ...(b.bullets ?? [])].filter(Boolean);
-  const [version, ...rest] = prose.blocks;
-  return [hero.title, ...blockLines(version), hero.body, ...rest.flatMap(blockLines)].map((l) =>
-    l.replace(/\s+/g, " ").trim(),
-  );
-}
-
-const toc = (doc) =>
-  doc.sections[1].blocks.filter((b) => b.anchor && b.heading).map((b) => b.heading);
 
 test("the sources match SHA256SUMS and the generated modules are current", () => {
   const out = render();

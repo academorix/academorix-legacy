@@ -14,6 +14,7 @@ import {
   ATHLETE_STATUS_ACTIONS,
   type AthleteStatus,
   type Athlete,
+  boundMoneyLocaleTag,
   formatMoney,
   fullName,
   sport,
@@ -73,6 +74,7 @@ import {
 } from "./athletes/status-dialog";
 import { useAllowed } from "./athletes/use-allowed";
 import { BulkMessageSheet, type MessageTarget } from "./bulk";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { useT } from "@/lib/i18n";
 
 import { KpiStrip, MetricKpi } from "./analytics";
@@ -216,8 +218,12 @@ function Photo({ row, size = "size-8" }: { row: AdminAthleteRow; size?: string }
   );
 }
 
-/** Columns: the grid on md+ and the CSV export share them. */
-const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
+/**
+ * Columns: the grid on md+ and the CSV export share them. `currency` is the academy's own (the
+ * tenant's settings, `useAcademyDefaults`): the Balance column's floor is sized from an amount in it,
+ * so a three-decimal academy (KWD, BHD, OMR) gets the digit more.
+ */
+const makeColumns = (t: T, currency: string): readonly ResourceColumn<AdminAthleteRow>[] => [
   {
     id: "name",
     header: t("console.athletes.profile.athlete"),
@@ -328,7 +334,11 @@ const makeColumns = (t: T): readonly ResourceColumn<AdminAthleteRow>[] => [
     id: "balance",
     header: t("console.athletes.profile.billing.balance"),
     align: "end",
-    minWidth: balanceMinWidth(t("console.athletes.families.nothingOwed")),
+    minWidth: balanceMinWidth(
+      t("console.athletes.families.nothingOwed"),
+      boundMoneyLocaleTag(),
+      currency,
+    ),
     value: (r) => (r.balance ? formatMoney(r.balance) : ""),
     cell: (r) => <BalanceCell balance={r.balance} t={t} />,
   },
@@ -383,10 +393,13 @@ export function AthletesView() {
     }),
     [t, updateMutate],
   );
+  const { currency } = useAcademyDefaults();
   const COLUMNS = useMemo(
     () =>
-      makeColumns(t).map((c) => (c.id === "name" && canEditInPlace ? { ...c, edit: nameEdit } : c)),
-    [t, canEditInPlace, nameEdit],
+      makeColumns(t, currency).map((c) =>
+        c.id === "name" && canEditInPlace ? { ...c, edit: nameEdit } : c,
+      ),
+    [t, currency, canEditInPlace, nameEdit],
   );
   const loadRefs = useLoadRecordRefs();
   // CSV exports carry each athlete's display id (the import reads it back).

@@ -10,9 +10,9 @@ const CELL_PADDING = 32;
 
 /**
  * The widest amount the column is sized for: six integer digits in the currency's own minor digits
- * ("AED 888,888.88"; "AED 8,88,888.88" in Hindi, "‏888,888.88 د.إ.‏" in Arabic), 8 being the widest
- * figure in most faces. Formatted by `formatMoney` in the locale, so the grouping, the symbol and the
- * digits are the person's.
+ * ("AED 888,888.88", "KWD 888,888.888"; "AED 8,88,888.88" in Hindi, "‏888,888.88 د.إ.‏" in Arabic), 8
+ * being the widest figure in most faces. Formatted by `formatMoney` in the locale, so the grouping,
+ * the symbol and the digits are the person's. The list passes the academy's own currency.
  */
 export function balanceAmountSample(
   locale: string = boundMoneyLocaleTag(),
@@ -32,7 +32,8 @@ const oneLine = (s: string): number =>
  * "Nada pendiente de pago") or the widest amount formatted in that locale (`balanceAmountSample`),
  * whichever is longer, on one line. Grouped mode fixes every column at its minimum
  * (crud/resource-table), so a width sized for English alone clipped the longer locales and Hindi's
- * lakh grouping; this is sized from the strings the person reads (owner screenshot, 27 Nov).
+ * lakh grouping; this is sized from the strings the person reads (owner screenshot, 27 Nov), in the
+ * academy's currency (`currency`, from the tenant: a three-decimal one is a digit wider).
  */
 export function balanceMinWidth(
   zeroLabel: string,

@@ -192,10 +192,14 @@ describe("athletes list Balance cell", () => {
   test("the column is sized from the active locale's words and the list uses the cell", () => {
     const view = readFileSync(join(SRC, "components", "dashboard", "athletes-view.tsx"), "utf8");
     const col = view.slice(view.indexOf('id: "balance"'), view.indexOf('id: "lastAttended"'));
+    // Sized in the academy's own currency (the tenant's settings), never the default AED.
     assert.match(
       col,
-      /minWidth: balanceMinWidth\(t\("console\.athletes\.families\.nothingOwed"\)\)/,
+      /minWidth: balanceMinWidth\(\s*t\("console\.athletes\.families\.nothingOwed"\),\s*boundMoneyLocaleTag\(\),\s*currency,\s*\)/,
     );
+    assert.match(view, /const makeColumns = \(t: T, currency: string\)/);
+    assert.match(view, /const \{ currency \} = useAcademyDefaults\(\);/);
+    assert.match(view, /makeColumns\(t, currency\)/);
     assert.match(col, /<BalanceCell balance=\{r\.balance\} t=\{t\} \/>/);
     // The widest amount in the locale is the floor, so a short wording never narrows the column:
     // in English "AED 888,888.88" is 14 characters at 8 px, plus the 32 px of padding.
@@ -223,6 +227,23 @@ describe("athletes list Balance cell", () => {
     assert.match(balanceAmountSample("fa"), /[۰-۹]/u);
     // A longer wording still wins over the amount.
     assert.ok(balanceMinWidth("Nada pendiente de pago", "fa") > balanceMinWidth("", "fa"));
+  });
+
+  test("the floor follows the academy's currency: three decimals are a digit wider", () => {
+    // KWD, BHD and OMR have three minor digits: "KWD 888,888.888" is one character longer.
+    for (const currency of ["KWD", "BHD", "OMR"]) {
+      const sample = balanceAmountSample("en", currency);
+      assert.match(sample, /888,888\.888/u, `${currency}: three minor digits`);
+      assert.match(sample, new RegExp(currency), `${currency}: its own code`);
+      assert.equal(balanceMinWidth("", "en", currency), [...sample].length * 8 + 32, currency);
+      for (const locale of ["en", "ar", "hi"])
+        assert.ok(
+          balanceMinWidth("", locale, currency) > balanceMinWidth("", locale, "AED"),
+          `${locale} ${currency}: no wider than AED`,
+        );
+    }
+    // A zero-decimal currency is never wider than the two-decimal default.
+    assert.ok(balanceMinWidth("", "en", "JPY") < balanceMinWidth("", "en", "AED"));
   });
 
   test("every locale's zero wording fits on one line, the longest (Spanish) included", () => {

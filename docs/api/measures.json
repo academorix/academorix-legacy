@@ -4,9 +4,9 @@
  "totals": {
   "services": 47,
   "sourceFiles": 1806,
-  "sourceLines": 362137,
+  "sourceLines": 362141,
   "testFiles": 995,
-  "testLines": 212033,
+  "testLines": 212059,
   "endpoints": 2112
  },
  "casts": {
@@ -306,13 +306,13 @@
   },
   "migrations.test.ts": {
    "files": 43,
-   "lines": 2540,
+   "lines": 2546,
    "sharedLines": 614,
    "sharedShare": 30
   },
   "orm.ts": {
    "files": 43,
-   "lines": 652,
+   "lines": 654,
    "sharedLines": 129,
    "sharedShare": 47
   },
@@ -673,7 +673,7 @@
    }
   },
   "facilities": {
-   "sourceLines": 8388,
+   "sourceLines": 8391,
    "testLines": 5164,
    "casts": {
     "asAny": 0,
@@ -1659,8 +1659,8 @@
    }
   },
   "workforce": {
-   "sourceLines": 5996,
-   "testLines": 4480,
+   "sourceLines": 5997,
+   "testLines": 4506,
    "casts": {
     "asAny": 0,
     "asNever": 111,

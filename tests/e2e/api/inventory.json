@@ -344004,14 +344004,17 @@
       "items": {
        "type": "string",
        "enum": [
+        "duplicate_in",
         "early",
         "late",
         "manual",
+        "no_open_in",
         "no_shift",
         "no_venue_pin",
         "off_site",
         "offline",
-        "remote"
+        "remote",
+        "weak_location"
        ]
       }
      },
@@ -344173,14 +344176,17 @@
          "items": {
           "type": "string",
           "enum": [
+           "duplicate_in",
            "early",
            "late",
            "manual",
+           "no_open_in",
            "no_shift",
            "no_venue_pin",
            "off_site",
            "offline",
-           "remote"
+           "remote",
+           "weak_location"
           ]
          }
         },
@@ -344359,14 +344365,17 @@
       "items": {
        "type": "string",
        "enum": [
+        "duplicate_in",
         "early",
         "late",
         "manual",
+        "no_open_in",
         "no_shift",
         "no_venue_pin",
         "off_site",
         "offline",
-        "remote"
+        "remote",
+        "weak_location"
        ]
       }
      },

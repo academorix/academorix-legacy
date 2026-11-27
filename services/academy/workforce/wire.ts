@@ -10,7 +10,6 @@ import type {
 import type {
   AssignmentStatus,
   AvailabilityKind,
-  ClockFlag,
   ClockKind,
   ClockMethod,
   LeaveKind,
@@ -19,6 +18,7 @@ import type {
   SwapKind,
   SwapState,
 } from "./rules";
+import type { ClockWord } from "./rules-clock";
 
 /*
  * workforce's wire types: what the endpoints send, with public ids at the boundary and ISO
@@ -134,7 +134,8 @@ export interface ClockEventWire {
   /** Whether the phone was at the venue; null when no check was possible. Never a coordinate. */
   atVenue: boolean | null;
   distanceM: number | null;
-  flags: ClockFlag[];
+  /** The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location. */
+  flags: ClockWord[];
   reason: string | null;
   enteredBy: string | null;
   createdAt: string;
@@ -237,7 +238,7 @@ export const clockEventWire = (r: ClockEventEntity): ClockEventWire => ({
   recordedOffline: r.recordedOffline,
   atVenue: r.atVenue ?? null,
   distanceM: r.distanceM ?? null,
-  flags: [...r.flags] as ClockFlag[],
+  flags: [...r.flags] as ClockWord[],
   reason: r.reason ?? null,
   enteredBy: (r.enteredBy as string | null) ?? null,
   createdAt: r.createdAt.toISOString(),

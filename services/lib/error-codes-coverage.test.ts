@@ -40,6 +40,8 @@ const SERVICES = [
   "coaching/wearables",
   "insights/assistant",
   "insights/reports",
+  // oversight
+  "oversight/handshake",
 ];
 const ROOT = resolve(__dirname, "..");
 

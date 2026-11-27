@@ -65,6 +65,7 @@ import type { WebhooksApi } from "../webhooks";
 import type { WebsiteApi } from "../website";
 import type { WebsiteContentApi } from "../website-content";
 import type { WorkflowsApi } from "../workflows";
+import type { WorkforceBoardApi } from "../workforce-board";
 
 /*
  * The contract every adapter implements: the HTTP adapter (`../http`), the unavailable
@@ -138,7 +139,8 @@ export interface AcademorixClient
     WebhooksApi,
     WebsiteApi,
     WebsiteContentApi,
-    WorkflowsApi {}
+    WorkflowsApi,
+    WorkforceBoardApi {}
 
 export type ContractMethodName = keyof AcademorixClient;
 
@@ -161,7 +163,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteContentApi", "WorkflowsApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteContentApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -1385,6 +1387,8 @@ export const CONTRACT_METHODS = {
   withdrawLadderChallenge: { part: "LadderApi", service: "competition", endpoint: "PUT /competition/ladder-challenges/:challengeId/withdraw", encore: ["competition.withdrawLadderChallenge"], idempotent: true, resource: null, sensitive: false },
   withdrawOffer: { part: "EnrollmentApi", service: "people", endpoint: "PUT /people/offers/:offerId/withdraw", encore: ["people.withdrawOffer"], idempotent: true, resource: "enrollment", sensitive: false },
   withdrawPersonLink: { part: "PersonLinksApi", service: "person-registry", endpoint: "POST /person-registry/link-requests/:id/end + GET /person-registry/overview", encore: ["person_registry.endLinkRequest", "person_registry.linksOverview"], idempotent: true, resource: null, sensitive: false },
+  workforcePeriod: { part: "WorkforceBoardApi", service: "workforce", endpoint: "GET /workforce/insight/period", encore: ["workforce.insightPeriod"], idempotent: false, resource: "workforceBoard", sensitive: false },
+  workforceToday: { part: "WorkforceBoardApi", service: "workforce", endpoint: "GET /workforce/insight/today", encore: ["workforce.insightToday"], idempotent: false, resource: "workforceBoard", sensitive: false },
   workspaceSlugAvailability: { part: "SignupApi", service: "tenancy", endpoint: "GET /signup/slug-availability", encore: ["tenancy.workspaceSlugAvailability"], idempotent: false, resource: null, sensitive: false },
   zatcaPreview: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/zatca/preview", encore: ["commerce.zatcaPreview"], idempotent: false, resource: null, sensitive: false },
   zatcaSandboxCheck: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/zatca/sandbox/:entityId", encore: ["commerce.zatcaSandboxCheck"], idempotent: false, resource: null, sensitive: false },

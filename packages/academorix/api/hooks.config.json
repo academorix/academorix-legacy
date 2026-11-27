@@ -1234,6 +1234,31 @@
         "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
         "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
       }
+    },
+    "workforce-board": {
+      "resources": ["workforceBoard"],
+      "endpoints": {
+        "workforce.insightToday": {
+          "hooks": [
+            {
+              "name": "useWorkforceToday",
+              "call": "workforceToday",
+              "refetchInterval": 60000,
+              "key": ["workforceBoard", "today"]
+            }
+          ]
+        },
+        "workforce.insightPeriod": {
+          "hooks": [
+            {
+              "name": "useWorkforcePeriod",
+              "call": "workforcePeriod",
+              "nullable": true,
+              "key": ["workforceBoard", "period"]
+            }
+          ]
+        }
+      }
     }
   }
 }

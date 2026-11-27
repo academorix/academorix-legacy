@@ -1261,6 +1261,8 @@ export function createFixtureClient(
     withdrawLadderChallenge: (...args) => run("withdrawLadderChallenge", args),
     withdrawOffer: (...args) => run("withdrawOffer", args),
     withdrawPersonLink: (...args) => run("withdrawPersonLink", args),
+    workforcePeriod: (...args) => run("workforcePeriod", args),
+    workforceToday: (...args) => run("workforceToday", args),
     workspaceSlugAvailability: (...args) => run("workspaceSlugAvailability", args),
     zatcaPreview: (...args) => run("zatcaPreview", args),
     zatcaSandboxCheck: (...args) => run("zatcaSandboxCheck", args),

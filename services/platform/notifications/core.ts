@@ -2134,8 +2134,15 @@ export async function dispatchDue(
       // Set right before the send is attempted: until then a failure of this row's transaction
       // means nothing could have reached a provider, so the claim is handed back (ACA-1157).
       let reached = false;
+      // A safeguarding notice marks "the provider is about to be called" in its own committed
+      // transaction first: if this process dies from here on, the reaper knows whether the
+      // provider could have seen it (ACA-2185). It is marked before the send's transaction locks
+      // the row (ACA-2211): marked inside it, the mark's own update would wait for that lock, held
+      // by the transaction that waits for the mark, and the send would hang with the row locked.
+      let marked = false;
       let afterCommit = null as (() => Promise<void>) | null;
       try {
+        marked = await markProviderCall(tenantId, id, now);
         const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
           // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
           // wrote; one that ran first left the row no longer `sending`, or the member erased.
@@ -2147,6 +2154,7 @@ export async function dispatchDue(
           if (!dl || dl.status !== "sending") return false;
           if (await recipientErased(em, dl.recipientUserId)) {
             applyOutcome(dl, { status: "skipped", error: ERASED }, now);
+            if (marked) dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
@@ -2155,13 +2163,10 @@ export async function dispatchDue(
             // Nothing to send (or a lost-recipient placeholder, whose empty body must never go
             // out on any channel): give the row back unchanged.
             dl.status = prior;
+            if (marked) dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
-          // A safeguarding notice marks "the provider is about to be called" in its own committed
-          // transaction first: if this process dies from here on, the reaper knows whether the
-          // provider could have seen it (ACA-2185).
-          if (note.category === "safeguarding") await markProviderCall(tenantId, id, now);
           let out: SendOutcome; // `sending` → the outcome is the domain's transition
           reached = true;
           try {
@@ -2196,8 +2201,9 @@ export async function dispatchDue(
         if (!reached) {
           // Nothing was attempted (the row or its notice could not be read, or the safeguarding
           // mark failed): hand the claim back to the status it was claimed from, so the next
-          // cycle sends it instead of the reaper failing it.
-          await releaseClaim(tenantId, id, prior);
+          // cycle sends it instead of the reaper failing it. A mark this process made is cleared
+          // with it: the provider was not called.
+          await releaseClaim(tenantId, id, prior, marked);
           warn("delivery claim released before the send", { deliveryId: id, error: errName(e) });
         } else {
           // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
@@ -2224,14 +2230,16 @@ async function releaseClaim(
   tenantId: string,
   deliveryId: string,
   prior: Claimed["prior"],
+  /** This process marked the provider call and then did not make it: the mark goes too. */
+  unmark = false,
 ): Promise<void> {
   try {
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp()
+        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp(), provider_call_at = NULL
           WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
-            AND provider_call_at IS NULL`,
-        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
+            AND (provider_call_at IS NULL OR ?::boolean)`,
+        [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId), unmark],
       ),
     );
   } catch (e) {
@@ -2281,15 +2289,22 @@ export function resetSendingStuckMinutesCache(): void {
   stuckMinutesCache = null;
 }
 
-/** Commit "the provider is about to be called" for one delivery, outside the send's transaction. */
-async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<void> {
-  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute(
+/**
+ * Commit "the provider is about to be called" for one claimed delivery of a safeguarding notice,
+ * in its own transaction, before the send's transaction locks the row. Returns whether it marked
+ * (a row of any other category is left unmarked).
+ */
+async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<boolean> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
       `UPDATE deliveries SET provider_call_at = ?::timestamptz
-        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'`,
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
+          AND notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')
+        RETURNING id::text AS id`,
       [now.toISOString(), fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
     ),
   );
+  return rows.length > 0;
 }
 
 /**

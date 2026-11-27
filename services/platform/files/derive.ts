@@ -90,8 +90,8 @@ export const renderVariant = async (bytes: Buffer, px: number): Promise<Buffer> 
  * One website width (`site_image`): `px` wide (never enlarged), at most twice as tall, WebP with
  * no metadata, orientation baked in.
  */
-export const renderWidthVariant = (bytes: Buffer, px: number): Promise<Buffer> =>
-  sharp(bytes, { limitInputPixels: 64_000_000 })
+export const renderWidthVariant = async (bytes: Buffer, px: number): Promise<Buffer> =>
+  (await loadSharp())(bytes, { limitInputPixels: 64_000_000 })
     .rotate()
     .resize({ width: px, height: px * 2, fit: "inside", withoutEnlargement: true })
     .webp({ quality: 78 })
@@ -193,7 +193,7 @@ export async function deriveFile(tenantId: string, fileId: string): Promise<Vari
   // A website picture's size is its largest width's (the page sets width / height from it, so
   // nothing shifts while it loads).
   const largest = isSite ? rendered.find(([v]) => v === "1600")?.[1] : undefined;
-  const size = largest ? await sharp(largest).metadata() : null;
+  const size = largest ? await (await loadSharp())(largest).metadata() : null;
   const row = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const r = await em.findOne(FileRow, { id: fileId as never });
     if (r) {

@@ -36,3 +36,4 @@ export * from "./wallet-passes";
 export * from "./webhooks";
 export * from "./website";
 export * from "./website-content";
+export * from "./workforce";

@@ -44140,6 +44140,16 @@ export namespace support {
         currentlyDueCount: number
 
         /**
+         * Stripe's requirement keys still due (names such as `external_account`, never a value).
+         */
+        currentlyDue: string[]
+
+        /**
+         * When the connected account last changed (the due list is as of then); null when not connected.
+         */
+        connectUpdatedAt: string | null
+
+        /**
          * Last 30 days of succeeded direct charges, per currency; fees gross of refunds.
          */
         fees30d: OperatorFeeTotalWire[]
@@ -52063,6 +52073,40 @@ export namespace tenancy {
  * result permits. `humanOnly`: starting a check is a person's act, never an API key's.
  */
 export namespace verification {
+    /**
+     * What the academy sees of a requirement: escalation is internal, so it reads "in review"; a
+     * requirement Ops asked for and the academy has not sent yet reads "asked".
+     */
+    export type AcademyRequirementStatus = "asked" | "in_review" | "reupload_requested" | "approved" | "rejected"
+
+    /**
+     * What the academy sees of one requirement.
+     */
+    export interface AcademyRequirementWire {
+        id: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        /**
+         * in_review covers waiting and escalated: escalation is internal.
+         */
+        status: AcademyRequirementStatus
+
+        /**
+         * The reviewer's reason for the academy, on `rejected` / `reupload_requested` only.
+         */
+        reason: string | null
+
+        /**
+         * Last 4 characters only.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        sentAt: string | null
+        decidedAt: string | null
+        createdAt: string
+    }
+
     export interface AddPartyRequest {
         idempotencyKey: string
         /**
@@ -52074,6 +52118,20 @@ export namespace verification {
          * director | officer | shareholder | ubo | authorized_representative
          */
         role: string
+    }
+
+    export interface AskRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who needs it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+         */
+        reason: string
     }
 
     export interface BadgesRequest {
@@ -52106,6 +52164,20 @@ export namespace verification {
         noticeVersion: string
 
         locale: string
+    }
+
+    /**
+     * One reviewer decision in the "Decided" view: ids, kinds and times only (no document).
+     */
+    export interface DecidedRequirementItem {
+        decisionId: string
+        requirementId: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        action: "approve" | "request_reupload" | "reject"
+        actorUserId: string
+        decidedAt: string
     }
 
     export interface DecisionRequest {
@@ -52181,6 +52253,129 @@ export namespace verification {
          */
         purpose: string
     }
+
+    export type RequirementDecision = "approve" | "request_reupload" | "reject" | "escalate"
+
+    export interface RequirementDecisionRequest {
+        idempotencyKey: string
+        action: string
+        /**
+         * The reviewer's typed reason (live operator rule): the audit record and the trail.
+         */
+        reason: string
+
+        /**
+         * What the academy reads, 10–500 characters: required to reject or ask for a new upload.
+         */
+        academyReason?: string
+    }
+
+    export interface RequirementHistoryEntry {
+        id: string
+        actorUserId: string
+        actorKind: "reviewer" | "academy"
+        /**
+         * `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document.
+         */
+        action: "ask" | "submit" | RequirementDecision
+
+        /**
+         * Shown to the academy (reject / send again).
+         */
+        academyReason: string | null
+
+        /**
+         * The reviewer's typed reason: reviewers only.
+         */
+        operatorReason: string | null
+
+        stateBefore: RequirementState | null
+        stateAfter: RequirementState
+        decidedAt: string
+    }
+
+    /**
+     * Literal unions written out (Encore's parser reads wire types; it can't index a `typeof` tuple).
+     */
+    export type RequirementKind = "trade_licence" | "proof_of_address" | "background_check" | "sms_sender_letter"
+
+    /**
+     * One row of the Ops queue: ids, kinds, states and times.
+     */
+    export interface RequirementQueueItem {
+        id: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        state: RequirementState
+        /**
+         * Last 4 characters only; the full value needs a reveal.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        /**
+         * The verification case it belongs to, when there is one.
+         */
+        caseId: string | null
+
+        sentAt: string | null
+        createdAt: string
+        updatedAt: string
+        escalated: boolean
+    }
+
+    export interface RequirementQueueRequest {
+        cursor?: string
+        limit?: number
+        /**
+         * Only escalated requirements (the senior reviewers' queue).
+         */
+        escalated?: boolean
+    }
+
+    /**
+     * Who asked for it: Stripe, the telecom regulator, the academy's safety duty, or Academorix.
+     */
+    export type RequirementRequester = "stripe" | "telecom_regulator" | "safety" | "academorix"
+
+    export interface RequirementReviewWire {
+        /**
+         * "What the academy sees": its status and reason, exactly as the academy read answers.
+         */
+        academySees: {
+            status: AcademyRequirementStatus
+            reason: string | null
+        }
+
+        /**
+         * Oldest first: every submission and decision.
+         */
+        history: RequirementHistoryEntry[]
+
+        id: string
+        tenantId: string
+        kind: RequirementKind
+        requester: RequirementRequester
+        state: RequirementState
+        /**
+         * Last 4 characters only; the full value needs a reveal.
+         */
+        referenceMasked: string | null
+
+        hasDocument: boolean
+        /**
+         * The verification case it belongs to, when there is one.
+         */
+        caseId: string | null
+
+        sentAt: string | null
+        createdAt: string
+        updatedAt: string
+        escalated: boolean
+    }
+
+    export type RequirementState = "asked" | "submitted" | "reupload_requested" | "approved" | "rejected" | "escalated"
 
     /**
      * Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
@@ -52262,6 +52457,30 @@ export namespace verification {
         launchUrl: string
     }
 
+    export interface SubmitRequirementRequest {
+        idempotencyKey: string
+        kind: string
+        /**
+         * Who asked for it; the kind's usual requester when left out.
+         */
+        requester?: string
+
+        /**
+         * The caller's own upload (fil_…) made for `requirement_document`.
+         */
+        fileId: string
+
+        /**
+         * A reference on the document (licence number …), shown masked afterwards.
+         */
+        reference?: string
+
+        /**
+         * The verification case it belongs to (vcs_… of this academy), when there is one.
+         */
+        caseId?: string
+    }
+
     export interface UsageRow {
         /**
          * YYYY-MM (UTC).
@@ -52336,21 +52555,31 @@ export namespace verification {
             this.baseClient = baseClient
             this.addBusinessParty = this.addBusinessParty.bind(this)
             this.appealCase = this.appealCase.bind(this)
+            this.askRequirement = this.askRequirement.bind(this)
             this.badges = this.badges.bind(this)
             this.createSession = this.createSession.bind(this)
             this.decideCase = this.decideCase.bind(this)
+            this.decideRequirementReview = this.decideRequirementReview.bind(this)
+            this.decidedRequirements = this.decidedRequirements.bind(this)
             this.diditWebhook = this.diditWebhook.bind(this)
             this.getBusinessCase = this.getBusinessCase.bind(this)
             this.getCase = this.getCase.bind(this)
             this.linkBusinessParty = this.linkBusinessParty.bind(this)
+            this.listRequirements = this.listRequirements.bind(this)
             this.myCases = this.myCases.bind(this)
             this.openBusinessCase = this.openBusinessCase.bind(this)
             this.openCase = this.openCase.bind(this)
+            this.openRequirementDocument = this.openRequirementDocument.bind(this)
             this.recordConsent = this.recordConsent.bind(this)
             this.requestCheck = this.requestCheck.bind(this)
+            this.requirementOpenings = this.requirementOpenings.bind(this)
+            this.requirementQueue = this.requirementQueue.bind(this)
+            this.requirementReview = this.requirementReview.bind(this)
+            this.revealRequirementReference = this.revealRequirementReference.bind(this)
             this.reviewCase = this.reviewCase.bind(this)
             this.reviewQueue = this.reviewQueue.bind(this)
             this.reviewUsage = this.reviewUsage.bind(this)
+            this.submitRequirement = this.submitRequirement.bind(this)
         }
 
         public async addBusinessParty(params: AddPartyRequest): Promise<BusinessCaseWire> {
@@ -52386,6 +52615,24 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/cases/${encodeURIComponent(id)}/appeal`, undefined, {headers})
             return await resp.json() as VerificationCaseWire
+        }
+
+        public async askRequirement(id: string, params: AskRequirementRequest): Promise<RequirementReviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                kind:      params.kind,
+                reason:    params.reason,
+                requester: params.requester,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/academies/${encodeURIComponent(id)}/requirement-asks`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementReviewWire
         }
 
         /**
@@ -52443,6 +52690,47 @@ export namespace verification {
             return await resp.json() as ReviewCaseWire
         }
 
+        public async decideRequirementReview(id: string, params: RequirementDecisionRequest): Promise<RequirementReviewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academyReason: params.academyReason,
+                action:        params.action,
+                reason:        params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as RequirementReviewWire
+        }
+
+        public async decidedRequirements(params: {
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: DecidedRequirementItem[]
+    nextCursor: string | null
+    total: number
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirement-decisions`, undefined, {query})
+            return await resp.json() as {
+    items: DecidedRequirementItem[]
+    nextCursor: string | null
+    total: number
+}
+        }
+
         /**
          * `POST /verification/webhooks/didit` — PUBLIC (Didit → us): signature-verified; 401 otherwise.
          */
@@ -52481,6 +52769,16 @@ export namespace verification {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/verification/business/parties/${encodeURIComponent(partyId)}/link`, JSON.stringify(body), {headers})
             return await resp.json() as BusinessCaseWire
+        }
+
+        public async listRequirements(): Promise<{
+    items: AcademyRequirementWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/requirements`)
+            return await resp.json() as {
+    items: AcademyRequirementWire[]
+}
         }
 
         /**
@@ -52528,6 +52826,31 @@ export namespace verification {
             return await resp.json() as VerificationCaseWire
         }
 
+        public async openRequirementDocument(id: string, params: {
+    /**
+     * Every write carries one; an opening is never replayed from the idempotency store (that would
+     * keep a signed link there): each call is a new opening, signed and recorded.
+     */
+    idempotencyKey: string
+}): Promise<{
+    url: string
+    expiresAt: string
+    openingsToday: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/open`, undefined, {headers})
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+    openingsToday: number
+}
+        }
+
         public async recordConsent(id: string, params: ConsentRequest): Promise<VerificationCaseWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -52567,6 +52890,74 @@ export namespace verification {
             return await resp.json() as VerificationCaseWire
         }
 
+        public async requirementOpenings(): Promise<{
+    count: number
+    since: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirement-openings`)
+            return await resp.json() as {
+    count: number
+    since: string
+}
+        }
+
+        public async requirementQueue(params: RequirementQueueRequest): Promise<{
+    items: RequirementQueueItem[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor:    params.cursor,
+                escalated: params.escalated === undefined ? undefined : String(params.escalated),
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirements`, undefined, {query})
+            return await resp.json() as {
+    items: RequirementQueueItem[]
+    nextCursor: string | null
+}
+        }
+
+        public async requirementReview(id: string): Promise<RequirementReviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/requirements/${encodeURIComponent(id)}`)
+            return await resp.json() as RequirementReviewWire
+        }
+
+        public async revealRequirementReference(id: string, params: {
+    /**
+     * Every write carries one; a reveal is never replayed from the idempotency store (that would
+     * keep the value there): each call is a new reveal, audited.
+     */
+    idempotencyKey: string
+
+    /**
+     * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+     */
+    reason: string
+}): Promise<{
+    reference: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/reveal`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    reference: string
+}
+        }
+
         public async reviewCase(id: string): Promise<ReviewCaseWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/verification/review/cases/${encodeURIComponent(id)}`)
@@ -52602,6 +52993,26 @@ export namespace verification {
             return await resp.json() as {
     items: UsageRow[]
 }
+        }
+
+        public async submitRequirement(params: SubmitRequirementRequest): Promise<AcademyRequirementWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                caseId:    params.caseId,
+                fileId:    params.fileId,
+                kind:      params.kind,
+                reference: params.reference,
+                requester: params.requester,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/requirements`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyRequirementWire
         }
     }
 }

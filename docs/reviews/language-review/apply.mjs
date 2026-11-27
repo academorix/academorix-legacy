@@ -26,7 +26,9 @@
  *   - the placeholders differ from the English ({name}, {count, plural, ...})
  *   - the braces do not balance
  *   - Arabic: the brand written in Arabic script (Academorix stays Latin)
- * Checks that only WARN: digits that are not 0-9, a word the glossary says to avoid, a very long line.
+ * Checks that only WARN: digits that are not 0-9, a word the glossary says to avoid, a very long line,
+ * a text over the sheet's "Character limit", an Arabic voice or film line with a possessive that has no
+ * vowel marks, and a person placeholder next to a word that fixes the person's gender.
  *
  * --reader and --date print the record to enter in Ops (ACA-1385, ops-record-spec.md): who read what and
  * whether every row of the sheets they were given was marked. The reader's name is NEVER written to a file
@@ -77,6 +79,7 @@ const COL = {
   note: "Reviewer note",
   tier: "Tier",
   risk: "Risk",
+  limit: "Character limit",
 };
 
 const rows = [];
@@ -101,6 +104,7 @@ for (const file of sheets) {
       text: (r[idx.text] ?? "").trim(),
       tier: idx.tier >= 0 ? Number(r[idx.tier]) : null,
       risk: idx.risk >= 0 ? r[idx.risk] : null,
+      limit: idx.limit >= 0 && r[idx.limit] ? Number(r[idx.limit]) : null,
     });
   }
 }
@@ -276,6 +280,23 @@ const terms = termsFile.map((t) => ({
 }));
 
 /** `reject` stops the row; `warn` is shown with it. */
+/** A row from an extra/*.json source marked `voice` (film and voice scripts are read aloud). */
+function isVoice(key) {
+  const at = key.indexOf(":");
+  if (at < 0) return false;
+  const source = key.slice(0, at);
+  if (["email", "deck", "land"].includes(source)) return false;
+  const dir = join(HERE, "extra");
+  if (!existsSync(dir)) return false;
+  for (const name of readdirSync(dir).filter((x) => x.endsWith(".json"))) {
+    const doc = loadJson(join(dir, name)).obj;
+    if (doc.source !== source) continue;
+    const r = (doc.rows ?? []).find((x) => x.key === key.slice(at + 1));
+    return !!(doc.voice || r?.voice);
+  }
+  return false;
+}
+
 function check(row) {
   const reject = [];
   const warn = [];
@@ -296,6 +317,8 @@ function check(row) {
     allowIdentical: new Set(),
     terms,
     ruMajority: null,
+    limit: row.limit,
+    voice: lang === "ar" && isVoice(row.key),
   });
   for (const f of flags) {
     if (f === "brand-in-arabic-script")
@@ -303,6 +326,13 @@ function check(row) {
     else if (f === "non-western-digits") warn.push("digits that are not 0-9");
     else if (f.startsWith("avoid:")) warn.push(`glossary says avoid (${f.slice(6)})`);
     else if (f === "long") warn.push("much longer than the English");
+    else if (f === "over-limit") warn.push(`over the ${row.limit}-character limit`);
+    else if (f === "vowels-possessive")
+      warn.push("a possessive with no vowel marks: mark every vowel before recording");
+    else if (f === "gender-agreement")
+      warn.push(
+        "a word fixes the person's gender: check it reads right whatever the person's gender",
+      );
   }
   return { reject, warn };
 }

@@ -74,7 +74,17 @@ import { getOrm } from "./orm";
 import { redactPii } from "./redact";
 import { pickModel, tierOf, type ModelTier } from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
-import { aiConfig, aiRuns, noticeOutdated, saveAiConfig, type AiConfig } from "./settings-read";
+import {
+  aiConfig,
+  aiRuns,
+  noticeOutdated,
+  saveAiConfig,
+  saveVideoOutsideUs,
+  VIDEO_OUTSIDE_US_WORDING_VERSION,
+  videoOutsideUsOn,
+  videoWordingOutdated,
+  type AiConfig,
+} from "./settings-read";
 import { paidFrom, rowCredits } from "./credits";
 import {
   academyMemberCap,
@@ -963,6 +973,21 @@ export const academyAiOn = api(
     }),
 );
 
+/**
+ * Internal: whether match video AI may run for the caller's academy although its data region is
+ * not the US (`ai.video.ask.outsideUs` on with the current words accepted, ACA-1422). Read by the
+ * assistant for "Ask about this match" and video summaries, on top of their flags, the region, the
+ * platform/ai gate, the minors rule and per-child consent. Not metered; read per call (no cache).
+ */
+export const videoOutsideUs = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/ai/video-outside-us" },
+  async (): Promise<{ on: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return { on: videoOutsideUsOn(await aiConfig(a.tenantID, null)) };
+    }),
+);
+
 export interface ProviderFeaturesRequest {
   /** The product capability asking ("assistant.web"), for `ai.provider.byCapability`. */
   capability: string;
@@ -1079,6 +1104,15 @@ export interface AiSettingsWire {
   /** The caller may change these settings (settings.tenant.edit). */
   canManage: boolean;
   /**
+   * Match video AI outside the US (`ai.video.ask.outsideUs`, CTO decision 26 Nov 2026 on
+   * ACA-1422): "Ask about this match" and video summaries for an academy whose data region is not
+   * the US. Off by default; an owner or admin turns it on after reading the words
+   * (`setting.ai.video.ask.outsideUs.description`) by sending `acceptedVideoWording` equal to
+   * `wordingVersion`. `on` is the effective answer (switch on AND the current words accepted);
+   * `wordingOutdated`: switched on, but older words accepted (paused until the new ones are).
+   */
+  videoOutsideUs: { on: boolean; wordingVersion: string; wordingOutdated: boolean };
+  /**
    * The provider calls run on now (provider-policy.ts: Bedrock off → the Claude API). This and
    * the rest are for staff with settings.tenant.view; null / [] / false for everyone else.
    */
@@ -1187,6 +1221,11 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
       enabled: aiRuns(cfg),
       noticeOutdated: noticeOutdated(cfg),
       canManage,
+      videoOutsideUs: {
+        on: videoOutsideUsOn(cfg),
+        wordingVersion: VIDEO_OUTSIDE_US_WORDING_VERSION,
+        wordingOutdated: videoWordingOutdated(cfg),
+      },
     };
     if (!canView)
       return {
@@ -1243,10 +1282,19 @@ interface UpdateAiSettingsRequest {
   monthlyCap: number | null;
   /** Turning AI on: the version of the notice the admin accepted (AI_NOTICE_VERSION). */
   acceptedNotice?: string | null;
+  /**
+   * Match video AI outside the US (`ai.video.ask.outsideUs`, ACA-1422). Absent or null: keep what
+   * is stored. Turning it on needs `acceptedVideoWording`.
+   */
+  videoOutsideUs?: boolean | null;
+  /** Turning it on: the words version the admin accepted (`videoOutsideUs.wordingVersion`). */
+  acceptedVideoWording?: string | null;
 }
 
 export const AI_NOTICE_REQUIRED =
   "Read and accept the Academorix AI notice before turning AI on for this academy";
+export const AI_VIDEO_WORDING_REQUIRED =
+  "Read and accept the words about match video AI outside the US before turning it on";
 
 export const updateAiSettings = api(
   { expose: true, auth: true, method: "PUT", path: "/ai/settings" },
@@ -1300,6 +1348,20 @@ export const updateAiSettings = api(
               throw coded.failedPrecondition("ai_notice_required", AI_NOTICE_REQUIRED);
             accepted = AI_NOTICE_VERSION;
           }
+          // Match video AI outside the US (ACA-1422): turning it on needs the current words
+          // accepted, stored as `ai.video.ask.outsideUs.wordingAccepted` and audited (who, when,
+          // which). Absent: the stored switch is kept.
+          const videoWasOn = videoOutsideUsOn(prev);
+          const videoAsked = typeof req.videoOutsideUs === "boolean" ? req.videoOutsideUs : null;
+          let videoAccepted: string | null = null;
+          if (videoAsked === true && !videoWasOn) {
+            if (req.acceptedVideoWording !== VIDEO_OUTSIDE_US_WORDING_VERSION)
+              throw coded.failedPrecondition(
+                "ai_video_wording_required",
+                AI_VIDEO_WORDING_REQUIRED,
+              );
+            videoAccepted = VIDEO_OUTSIDE_US_WORDING_VERSION;
+          }
           await saveAiConfig(a.tenantID, a.userID, {
             enabled: req.enabled,
             // No provider sent: keep the stored choice (a new academy follows the platform).
@@ -1307,6 +1369,8 @@ export const updateAiSettings = api(
             monthlyCap: cap,
             noticeAccepted: accepted,
           });
+          if (videoAsked !== null)
+            await saveVideoOutsideUs(a.tenantID, a.userID, videoAsked, videoAccepted);
           await recordAudit(a, a.tenantID, {
             action: "ai_settings.changed",
             scopePath: rootOf(a),
@@ -1336,6 +1400,26 @@ export const updateAiSettings = api(
                       field: "noticeAccepted",
                       before: null,
                       after: accepted,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
+              ...(videoAsked !== null && videoAsked !== videoWasOn
+                ? [
+                    {
+                      field: "videoOutsideUs",
+                      before: videoWasOn,
+                      after: videoAsked,
+                      class: "public" as const,
+                    },
+                  ]
+                : []),
+              ...(videoAccepted
+                ? [
+                    {
+                      field: "videoWordingAccepted",
+                      before: null,
+                      after: videoAccepted,
                       class: "public" as const,
                     },
                   ]

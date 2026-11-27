@@ -567,6 +567,9 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
  *    (`docs/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
  *    production before the section 7 signature.
  * Production follows the owner's signature: flip the default here once it is recorded.
+ * One more reason since ACA-1439 (CTO decision 26 Nov on the owner's "apply all
+ * recommendations"): a redesign that must pass a parity check before production
+ * (`studio.layout.v2`, until the v1/v2 board-parity check).
  */
 const onInStagingOnly = (label: string, tenantOverridable: boolean): FlagDefinition<"boolean"> => ({
   label,
@@ -1104,10 +1107,11 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the
-   * billing packs) and the ones that are on in staging only: the video family (fake runner) and the
-   * flags the AI addendum's section 3 covers (production waits for the owner's signature: see
-   * `onInStagingOnly`);
+   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, the billing packs) and
+   * the ones that are on in staging only: the video family (fake runner), the flags the AI
+   * addendum's section 3 covers (production waits for the owner's signature: see
+   * `onInStagingOnly`) and `studio.layout.v2` (ACA-1439: production after the v1/v2 board-parity
+   * check);
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
@@ -1154,7 +1158,10 @@ export const CAPABILITY_FLAGS = {
   "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
-  /** The public website's help chat over public docs only. Global. */
+  /**
+   * The public website's help chat over public docs only. Global. Stays off everywhere (owner
+   * 25 Nov; confirmed by the CTO decision on ACA-1439, 26 Nov).
+   */
   "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
@@ -1170,8 +1177,13 @@ export const CAPABILITY_FLAGS = {
   "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
-  /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
-  "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
+  /**
+   * The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. On in
+   * staging now and off in production (ACA-1439, CTO decision 26 Nov): the AI Live Board
+   * participant (`ai.studio.liveParticipant`) renders only in the v2 shell. Production goes to
+   * `onFromLaunch` once the v1/v2 board-parity check passes.
+   */
+  "studio.layout.v2": onInStagingOnly("Coach Studio: new layout", true),
   /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */
   "ai.studio.liveParticipant": onInStagingOnly("Academorix AI: Live Board participant", true),
   /** A session plan drafted from goals on the Studio draft layer (§2 coach, §11). */
@@ -1336,7 +1348,8 @@ export const CAPABILITY_FLAGS = {
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
    * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
-   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` and sets `ContextDevApiKey`. Global only.
+   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
+   * `ContextDevApiKey`. Global only. Off stays the decision (ACA-1439, CTO decision 26 Nov).
    */
   "branding.import.contextDev": {
     label: "Branding: import from the academy's website (context.dev)",

@@ -5,7 +5,13 @@ import { settings } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { getOrm } from "./orm";
-import { AI_PROVIDER_IDS, capFromSetting, capToSetting } from "./settings-definitions";
+import {
+  AI_PROVIDER_IDS,
+  capFromSetting,
+  capToSetting,
+  VIDEO_OUTSIDE_US_KEY,
+  VIDEO_WORDING_KEY,
+} from "./settings-definitions";
 
 /*
  * ai's switches from the Settings Service (row 2.8). A key the academy has never saved there
@@ -20,6 +26,10 @@ export interface AiConfig {
   monthlyCap: number | null;
   /** The AI notice version an admin accepted (written only by PUT /ai/settings); null if none. */
   noticeAccepted?: string | null;
+  /** `ai.video.ask.outsideUs`: match video AI for an academy outside the US (ACA-1422). */
+  videoOutsideUs?: boolean;
+  /** The video words version an admin accepted when turning it on; null if none. */
+  videoWordingAccepted?: string | null;
 }
 
 export const KEYS = {
@@ -27,6 +37,8 @@ export const KEYS = {
   provider: "ai.provider",
   cap: "ai.monthlyCap",
   notice: "ai.noticeAccepted",
+  videoOutsideUs: VIDEO_OUTSIDE_US_KEY,
+  videoWording: VIDEO_WORDING_KEY,
 } as const;
 
 /**
@@ -44,6 +56,29 @@ export const aiRuns = (c: AiConfig): boolean => c.enabled && c.noticeAccepted ==
 export const noticeOutdated = (c: AiConfig): boolean =>
   c.enabled && !!c.noticeAccepted && c.noticeAccepted !== AI_NOTICE_VERSION;
 
+/**
+ * The version of the words an owner or admin reads before turning on match video AI outside the US
+ * (CTO decision 26 Nov 2026 on ACA-1422): the message `setting.ai.video.ask.outsideUs.description`
+ * in every full catalogue (en, ar, ru, fr, es, pt-BR). Change it whenever those words change: the
+ * switch then reads as off until an admin accepts the new words.
+ */
+export const VIDEO_OUTSIDE_US_WORDING_VERSION = "2026-11-27.1";
+
+/**
+ * Whether match video AI ("Ask about this match", video summaries) may run for an academy whose
+ * data region is not the US: its switch on AND the current words accepted. A switch saved some
+ * other way, or an acceptance of older words, reads as off. Region, flags, the platform/ai gate,
+ * the minors rule and per-child consent are checked by the assistant on top of this.
+ */
+export const videoOutsideUsOn = (c: AiConfig): boolean =>
+  c.videoOutsideUs === true && c.videoWordingAccepted === VIDEO_OUTSIDE_US_WORDING_VERSION;
+
+/** The switch is on but older words were accepted: paused until an admin accepts the new ones. */
+export const videoWordingOutdated = (c: AiConfig): boolean =>
+  c.videoOutsideUs === true &&
+  !!c.videoWordingAccepted &&
+  c.videoWordingAccepted !== VIDEO_OUTSIDE_US_WORDING_VERSION;
+
 /** Pure: the registry entries (rowVersion > 0 = saved) over the former row over the defaults. */
 export function resolveAiConfig(
   entries: { key: string; value: unknown; rowVersion: number }[],
@@ -58,9 +93,13 @@ export function resolveAiConfig(
   const provider = saved(KEYS.provider)?.value ?? legacy?.provider ?? "default";
   const cap = saved(KEYS.cap);
   const notice = saved(KEYS.notice)?.value;
+  const wording = saved(KEYS.videoWording)?.value;
   return {
     enabled: enabled === true,
     noticeAccepted: typeof notice === "string" && notice ? notice : null,
+    // No former-table value: the video switch is new with the Settings Service (ACA-1422).
+    videoOutsideUs: saved(KEYS.videoOutsideUs)?.value === true,
+    videoWordingAccepted: typeof wording === "string" && wording ? wording : null,
     provider: (AI_PROVIDER_IDS as readonly unknown[]).includes(provider)
       ? (provider as string)
       : "default",
@@ -84,6 +123,28 @@ export async function saveAiConfig(tenantId: string, actor: string, c: AiConfig)
       { layer: "tenant", tenantId, key: KEYS.cap, value: capToSetting(c.monthlyCap) },
       ...(c.noticeAccepted
         ? [{ layer: "tenant" as const, tenantId, key: KEYS.notice, value: c.noticeAccepted }]
+        : []),
+    ],
+  });
+}
+
+/**
+ * Save the academy's match video AI switch outside the US as the member who saved it (`usr_…`),
+ * with the words version accepted when it was turned on (`accepted`; null keeps what is stored).
+ * Only PUT /ai/settings calls it, after checking the words.
+ */
+export async function saveVideoOutsideUs(
+  tenantId: string,
+  actor: string,
+  on: boolean,
+  accepted: string | null,
+): Promise<void> {
+  await settings.importLegacyOverrides({
+    actor,
+    rows: [
+      { layer: "tenant", tenantId, key: KEYS.videoOutsideUs, value: on },
+      ...(accepted
+        ? [{ layer: "tenant" as const, tenantId, key: KEYS.videoWording, value: accepted }]
         : []),
     ],
   });

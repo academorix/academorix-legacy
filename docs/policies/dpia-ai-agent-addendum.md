@@ -59,6 +59,18 @@ defaults stay off until the owner signs.
 > available to every academy under this section; the amendment leaves them as they are and asks the
 > owner whether they too should wait for the same switch (row 12, "Questions for the owner").
 
+> **Decided 26 Nov 2026 (CTO, on the owner's "apply all recommendations"; ACA-1422).** Video
+> questions are allowed for academies outside the US (the owner's 17 Nov exception).
+> `ai.video.ask.outsideUs` is an **academy setting** (Settings Service, tenant scope), not an
+> operator flag: off by default, turned on by an owner or admin in Settings → AI only after
+> accepting the words `setting.ai.video.ask.outsideUs.description` (en, ar, ru, fr, es, pt-BR;
+> version `VIDEO_OUTSIDE_US_WORDING_VERSION`, written only by `PUT /ai/settings`, audited). Per-child
+> guardian consent stays required (the AI yes and the Video analysis yes). The video summaries
+> (`ai.video.summaries`) wait behind the same setting. Video AI stays off in production until a
+> real video runner exists (`ai.video.ask` and `ai.video.summaries` are off there). Code:
+> `services/platform/ai/settings-read.ts` (`videoOutsideUsOn`), the region rule in
+> `services/insights/assistant/agent/tools/video-outside-us.function.ts`, used by both video paths.
+
 The owner's rule is that all customer data stays in the UAE. **AI processing is a recorded exception
 to that rule**, made by the owner on 2026-11-12, on this basis: no UAE region offers a model the
 product can use (the Claude API has no UAE value for `inference_geo`, and GLM-5 on Bedrock is not
@@ -167,10 +179,22 @@ it (every academy is in the UAE region, `tenants.data_region` = `uae`).
 > stored in the UAE; the tool reads event lists and numbers only, never a frame). Rows and text below
 > marked "amended" show the change; the rest of the row is as it was.
 
+> **Since decided, 26 Nov 2026 (CTO, on the owner's "apply all recommendations"; ACA-1422).** Video
+> questions are allowed for academies outside the US (the owner's 17 Nov exception).
+> `ai.video.ask.outsideUs` is an **academy setting** (Settings Service, tenant scope), not an
+> operator flag: off by default, turned on by an owner or admin in Settings → AI only after
+> accepting the words `setting.ai.video.ask.outsideUs.description` (en, ar, ru, fr, es, pt-BR;
+> version `VIDEO_OUTSIDE_US_WORDING_VERSION`, written only by `PUT /ai/settings`, audited). Per-child
+> guardian consent stays required (the AI yes and the Video analysis yes). The video summaries
+> (`ai.video.summaries`) wait behind the same setting. Video AI stays off in production until a
+> real video runner exists (`ai.video.ask` and `ai.video.summaries` are off there). Code:
+> `services/platform/ai/settings-read.ts` (`videoOutsideUsOn`), the region rule in
+> `services/insights/assistant/agent/tools/video-outside-us.function.ts`, used by both video paths.
+
 | | |
 | --- | --- |
 | Capability and state | Built. A Sidekick read tool, `video_match_events`, for the chat agent (row 1): a coach asks about a match on screen ("when did we shoot?", "how many sprints did Omar make?") and the answer quotes the matching clips' time ranges (5 s either side of each event). |
-| Flag and default | `ai.video.ask`: off / on in staging / off; academy override. Off: the tool is not offered, its read (`video-analysis` `POST /internal/video/match-events`) answers `not_found`, and `features.videoAsk` is false. **Amended:** `ai.video.ask.outsideUs` (the exception switch): off / off / off; academy override, set by an operator only; read only for an academy outside the US, and only after `ai.video.ask` is on. |
+| Flag and default | `ai.video.ask`: off / on in staging / off; academy override. Off: the tool is not offered, its read (`video-analysis` `POST /internal/video/match-events`) answers `not_found`, and `features.videoAsk` is false. **Amended:** `ai.video.ask.outsideUs` (the exception switch): off / off / off; academy override, set by an operator only; read only for an academy outside the US, and only after `ai.video.ask` is on. **Decided 26 Nov 2026 (ACA-1422):** an academy setting, off by default, turned on by an owner or admin after accepting the words (not an operator flag); `ai.video.summaries` waits behind it too. |
 | Gates (all re-checked inside the tool before anything is read) | The flag; **amended:** the data-region rule (`tenancy.academyDataRegion`, from the session; one pure function, `agent/tools/video-region.function.ts`): `us` passes with the flag alone, any other registry region (`uae`, `ksa`, `bhr`) passes only with `ai.video.ask.outsideUs` on, and an unknown or unreadable region is refused whatever the switch says; the platform/ai gate (`ai.availability`: the kill switch `ai.engine` and the academy's AI switch); the caller is not an athlete under 18 (C10); the read answers only the coach of the fixture's team (competition's answer, as the caller; anyone else, in this academy or another, gets `not_found`). |
 | Whose data, and what is sent to the model | One analysed match of the coach's own team. From video-analysis' **event list and stats only**: event kind, time and clip range, side, a player label and the confidence; per-player numbers (distance, high-speed distance, top speed, sprints, passes, shots, and minutes / involvements when player stats are on) with their confidence. **Never a frame, an image, the video, a position history or a record id** (the match is a handle). Naming (C9): a player of ours is a first name only when the coach confirmed the track, the athlete still has a video analysis consent and their AI consent is a yes (for a child, the guardian's); otherwise "a player of ours", no number, no stats, and only counted. Only a named player has a shirt number or per-player numbers: an unconfirmed track is "a player of ours" and an opponent is "an opponent", with no shirt number and no stats (video-analysis returns neither for them; DPIA video §6). Their events keep only kind, time, side and confidence. No special-category data exists in the read. |
 | What it can write | Nothing. The tool only reads. |
@@ -211,7 +235,7 @@ it (every academy is in the UAE region, `tenants.data_region` = `uae`).
 | `stories.auto`, `ai.stories.captions` | The community service exists and runs its own photo-consent check on receipt (the contract fake simulates it). The consent text names story captions (see `ai-consent-texts.md` A10, DRAFT). |
 | `ai.studio.sessionDraft` | Nothing beyond the row 15 controls (built). |
 | `ai.operator.assist` | The owner accepts that a plain ticket can name a person (row 16 (a)); the roster of operators who may triage is reviewed. |
-| `ai.video.ask` (row 12) | The video DPIA is signed for the academy's matches. Then a US-region academy needs this flag alone. **Amended (DRAFT 18 Nov 2026):** an academy outside the US also needs the operator to turn on `ai.video.ask.outsideUs` for it, and that only after the owner's word on the amendment and the owner's decision on the consent wording (`docs/policies/draft-video-ask-consent-wording-2026-11-17.md`). |
+| `ai.video.ask` (row 12) | The video DPIA is signed for the academy's matches. Then a US-region academy needs this flag alone. **Amended (DRAFT 18 Nov 2026):** an academy outside the US also needs the operator to turn on `ai.video.ask.outsideUs` for it, and that only after the owner's word on the amendment and the owner's decision on the consent wording (`docs/policies/draft-video-ask-consent-wording-2026-11-17.md`). **Decided 26 Nov 2026 (ACA-1422):** `ai.video.ask.outsideUs` is the academy's own setting, turned on by an owner or admin after accepting the words; it gates `ai.video.summaries` as well. Video AI stays off in production until a real video runner exists. |
 
 ## 5. Notice, public text, sub-processors and decisions
 

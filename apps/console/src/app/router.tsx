@@ -315,6 +315,10 @@ const RequirementsSettings = named(
   () => import("@/components/dashboard/setup/requirements-page"),
   "RequirementsPage",
 );
+const RequirementDocument = named(
+  () => import("@/components/dashboard/setup/requirement-documents"),
+  "RequirementDocumentRoute",
+);
 const AiSettings = named(settings, "AiSettingsPage");
 const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
@@ -882,7 +886,12 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
-              { path: "requirements", element: <RequirementsSettings /> },
+              {
+                path: "requirements",
+                element: <RequirementsSettings />,
+                // ACA-2444: send the document Academorix asked for (a route drawer).
+                children: [{ path: "documents/:id", element: <RequirementDocument /> }],
+              },
               { path: "billing", element: <Navigate replace to="/settings/plan" /> },
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },

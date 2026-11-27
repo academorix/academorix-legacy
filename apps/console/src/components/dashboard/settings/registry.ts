@@ -155,7 +155,18 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
     level: "tenant",
     icon: ListUl,
     description: "What your academy still needs before it can go live.", // i18n-ignore: English fallback, catalog key by id
-    keywords: ["requirements", "checklist", "go live", "set-up", "setup", "compliance"],
+    keywords: [
+      "requirements",
+      "checklist",
+      "go live",
+      "set-up",
+      "setup",
+      "compliance",
+      "documents",
+      "trade licence",
+      "proof of address",
+      "verification",
+    ],
   },
   {
     id: "domains",

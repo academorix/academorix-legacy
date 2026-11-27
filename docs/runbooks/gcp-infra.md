@@ -98,7 +98,7 @@ is idempotent.) It makes, in that project:
 
 | Identity | Grant | Scope |
 | --- | --- | --- |
-| tf-deploy | `roles/run.admin` | project, IAM condition: the `academorix-scan` service only |
+| tf-deploy | `roles/run.admin` | project, IAM condition: the `academorix-scan` service only (its full name `projects/<id or number>/locations/<region>/services/academorix-scan` and what lies under it; see "IAM condition grammar" below) |
 | tf-deploy | custom `academorixRunCreate` (`run.services.create`, `run.operations.get`) | project (create is checked before the service exists; it can only run as `academorix-scan@`, the one account it may act as) |
 | tf-deploy | `roles/iam.serviceAccountUser` | `academorix-scan@` only |
 | tf-deploy | `roles/artifactregistry.writer` | the `academorix-scan` repository only |
@@ -119,6 +119,23 @@ If the first staging apply fails with a permission error on create (if Cloud Run
 `run.services.create` against a resource the condition doesn't match), read the error's permission
 and resource name; add only that permission to `academorixRunCreate` and run again. Never widen
 `run.admin` to the whole project: Encore's own services live there.
+
+**IAM condition grammar (owner's staging run, 27 Nov).** IAM conditions accept only `==` / `!=`,
+`startsWith()`, `endsWith()` and `extract()` on `resource.name`; `contains()` fails with "undeclared reference
+to 'contains'" and `matches()` is not offered either. At most 12 logic operators (`&&`, `||`, `!`) per
+expression (IAM quotas). Google's resource-attribute reference does not list Cloud Run, so the name format it
+would use (project id or project number) is undocumented: every Cloud Run clause is a `startsWith()` on the full
+name `projects/<ref>/locations/<region>/<services|workerPools|jobs>/<name>`, written once with the project id
+and once with the project number. The same page says a `resource.name` clause is never read as granting
+access on a service that does not provide resource attributes: if the first CI plan or apply gets
+`PERMISSION_DENIED` on a `run.*` permission for these names, stop and ask for a ruling on the Cloud Run scope
+(the script prints this warning); never widen it by hand.
+
+**Propagation and reruns.** IAM is eventually consistent: right after a create, Google can answer that a new
+service account "does not exist". The script polls each account it creates (every 3 s, up to 60 s) and
+retries each `add-iam-policy-binding` once after 10 s on that answer. If a step still fails, rerun the same
+command: the script is idempotent (existing items are left alone, an identical binding is a no-op), so it
+picks up where it stopped.
 
 ## 4. Values to read before the first apply
 
@@ -292,7 +309,7 @@ script refuses `--project academorix-prod` for this root and never creates a pro
 | Role | Scope |
 | --- | --- |
 | `roles/cloudsql.admin` | the `academorix-ops` instance, its databases and users only |
-| `roles/run.admin` | Cloud Run services, worker pools and jobs whose name contains `academorix-glitchtip`, `academorix-chatwoot` or `academorix-twenty` |
+| `roles/run.admin` | Cloud Run services, worker pools and jobs whose full name starts with `projects/<ref>/locations/<region>/<services\|workerPools\|jobs>/academorix-{glitchtip,chatwoot,twenty}` (their revisions, executions and tasks too): two bindings, one with the project id and one with the project number (§3, "IAM condition grammar") |
 | custom `academorixOpsSecretNames` | secrets `glitchtip-*`, `chatwoot-*`, `twenty-*`, `ops-*`: metadata and IAM only. **No** `versions.add` or `versions.access`: CI can never write or read a secret value |
 | custom `academorixOpsBucketAdmin` | buckets `<project>-glitchtip-*`, `-chatwoot-*`, `-twenty-*`: settings and IAM, no object access |
 | `roles/storage.objectAdmin` | the state bucket's `gcp-ops/` prefix only |
@@ -316,7 +333,9 @@ Known limits, accepted (CTO ruling 1 is what makes them acceptable):
 
 To prove on the **first staging apply** (each is a one-line fix in the script if it fails):
 the Cloud SQL, Secret Manager and bucket conditions are accepted with these resource names; worker pools and
-Cloud Scheduler are available in the region; `academorixOpsCreate` covers every create the plan makes.
+Cloud Scheduler are available in the region; `academorixOpsCreate` covers every create the plan makes; and
+the Cloud Run conditions actually grant (Cloud Run is not in Google's resource-attribute list; a
+`PERMISSION_DENIED` on `run.*` there needs a ruling, not a hand-made grant: §3 "IAM condition grammar").
 
 ### 13.2 CI (`infra-gcp.yml`)
 
@@ -339,7 +358,8 @@ Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or 
    with `--env production`. Nothing is changed.
 2. **Staging** (4 min): `infra/gcp-bootstrap.sh --root gcp-ops --env staging`, answer `y`. Set the three
    `gh variable set GCP_OPS_STAGING_*` lines it prints and record them in Infisical. The next merge that touches
-   `infra/gcp-*` (or `workflow_dispatch` action=apply) plans and applies staging.
+   `infra/gcp-*` (or `workflow_dispatch` action=apply) plans and applies staging. If a step fails part way
+   (for example a new account not visible yet), rerun the same command: it is idempotent and resumes.
 3. **Create `academorix-ops`** (3 min): the two lines from step 0 (`gcloud projects create academorix-ops …`,
    `gcloud billing projects link …`) with the organization and billing account ids.
 4. **Ops** (4 min), after the first staging ops apply is green: `infra/gcp-bootstrap.sh --root gcp-ops --env

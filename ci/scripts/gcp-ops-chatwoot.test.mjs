@@ -225,7 +225,15 @@ test("the owner's bootstrap makes the chatwoot runtime account and its repositor
   const run = c.find((l) =>
     l.includes("tf-ops-deploy@academorix-ops.iam.gserviceaccount.com --role=roles/run.admin "),
   );
-  assert.match(run, /resource\.name\.contains\("\/academorix-chatwoot"\)/);
+  // full names, startsWith only (IAM has no contains()): web service, worker pool, retention job
+  for (const kind of ["services", "workerPools", "jobs"])
+    assert.ok(
+      run.includes(
+        `resource.name.startsWith("projects/academorix-ops/locations/me-central1/${kind}/academorix-chatwoot")`,
+      ),
+      kind,
+    );
+  assert.doesNotMatch(run, /contains\(/);
   for (const m of read("infra/gcp-ops/chatwoot/main.tf").matchAll(
     /^\s*name\s*=\s*"(academorix-chatwoot[^"]*)"/gm,
   ))

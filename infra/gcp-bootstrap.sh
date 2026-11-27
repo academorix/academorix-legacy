@@ -134,6 +134,63 @@ run() {
   printf '+ %s\n' "$*"
   if [ "$DRY_RUN" -eq 0 ]; then "$@"; fi
 }
+# IAM is eventually consistent: for a short while after a create, Google can answer that a new service
+# account "does not exist". wait_for_sa polls until the account answers (every 3 s, up to 60 s); bind runs
+# an add-iam-policy-binding and retries it ONCE after 10 s when the error says "does not exist".
+# A dry run prints both and runs nothing (no gcloud, no sleep).
+wait_for_sa() { # email
+  printf '+ wait for %s: gcloud iam service-accounts describe %s %s (every 3 s, up to 60 s)\n' "$1" "$1" "${G[*]}"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  local _
+  for _ in $(seq 1 20); do
+    if gcloud iam service-accounts describe "$1" "${G[@]}" >/dev/null 2>&1; then return 0; fi
+    sleep 3
+  done
+  echo "service account $1 is still not visible after 60 s (IAM propagation): wait a minute and run" >&2
+  echo "this script again with the same arguments (it is idempotent)." >&2
+  exit 1
+}
+bind() { # an add-iam-policy-binding command
+  printf '+ %s\n' "$*"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  local errf
+  errf="$(mktemp)"
+  if "$@" 2>"$errf"; then
+    rm -f "$errf"
+    return 0
+  fi
+  if grep -qi "does not exist" "$errf"; then
+    cat "$errf" >&2
+    rm -f "$errf"
+    echo "   (not visible yet: IAM propagation) retrying once in 10 s" >&2
+    sleep 10
+    "$@"
+    return
+  fi
+  cat "$errf" >&2
+  rm -f "$errf"
+  return 1
+}
+# Cloud Run resource names for an IAM condition. Google's attribute reference
+# (cloud.google.com/iam/docs/conditions-resource-attributes) does not list Cloud Run, so its name format
+# (project id or project number) is not documented: every prefix is matched in both forms, one
+# startsWith() clause per prefix. IAM conditions have no contains() or matches() on resource.name, and
+# at most 12 logic operators per expression (cloud.google.com/iam/quotas), so each form is its own binding.
+run_names() { # project-ref prefix... -> 'resource.name.startsWith(...) || ...'
+  local ref="$1" e="" p
+  shift
+  for p in "$@"; do
+    e="${e:+${e} || }resource.name.startsWith(\"projects/${ref}/locations/${REGION}/${p}\")"
+  done
+  printf '%s' "$e"
+}
+# Google's docs also say a resource.name clause is never read as granting access on a service that does
+# not provide resource attributes, and Cloud Run is not on that list: the first CI apply is the proof.
+run_names_warning() {
+  echo "!! Cloud Run is not in Google's list of services that provide resource.name to IAM conditions: if the"
+  echo "   first CI plan or apply gets PERMISSION_DENIED on a run.* permission for these names, the Cloud Run"
+  echo "   scope needs a ruling (runbook §3 / §13); do not widen run.admin by hand."
+}
 # True when a describe succeeds (an existing item is left alone). In a dry run: "missing".
 exists() {
   [ "$DRY_RUN" -eq 0 ] || return 1
@@ -194,27 +251,29 @@ else
 fi
 
 echo "## 4. CI service accounts (no keys): ${PLAN_NAME}, ${DEPLOY_NAME}"
+echo "# Every add-iam-policy-binding below is retried once after 10 s when Google answers \"does not exist\" (IAM propagation)."
 for sa in "$PLAN_NAME" "$DEPLOY_NAME"; do
   if ! exists gcloud iam service-accounts describe "${sa}@${PROJECT}.iam.gserviceaccount.com" "${G[@]}"; then
     run gcloud iam service-accounts create "$sa" --display-name="Terraform ${sa##*-} (infra-gcp.yml, ${ROOT})" "${G[@]}"
+    wait_for_sa "${sa}@${PROJECT}.iam.gserviceaccount.com"
   fi
 done
-run gcloud iam service-accounts add-iam-policy-binding "$PLAN_SA" --role=roles/iam.workloadIdentityUser \
+bind gcloud iam service-accounts add-iam-policy-binding "$PLAN_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.repository/${REPO}" "${G[@]}"
-run gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
+bind gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.gate/apply-${ENV_NAME}" "${G[@]}"
 if [ "$ROOT" = gcp-app ]; then
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/storage.objectAdmin "${G[@]}"
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${PLAN_SA}" --role=roles/storage.objectViewer "${G[@]}"
 else
   # The ops identities read and write the gcp-ops/ prefix only (staging shares the bucket with gcp-app).
   # The bucket itself matches too: listing objects is checked on the bucket (names only, no content).
   STATE_ONLY="expression=resource.name == \"projects/_/buckets/${STATE_BUCKET}\" || resource.name.startsWith(\"projects/_/buckets/${STATE_BUCKET}/objects/gcp-ops/\"),title=gcp-ops state only"
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/storage.objectAdmin --condition="$STATE_ONLY" "${G[@]}"
-  run gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
+  bind gcloud storage buckets add-iam-policy-binding "gs://${STATE_BUCKET}" \
     --member="serviceAccount:${PLAN_SA}" --role=roles/storage.objectViewer --condition="$STATE_ONLY" "${G[@]}"
 fi
 
@@ -227,7 +286,7 @@ role() { # id title permissions
   fi
 }
 project_grant() { # member role condition ("None" = unconditioned)
-  run gcloud projects add-iam-policy-binding "$PROJECT" --member="$1" --role="$2" --condition="$3" --quiet
+  bind gcloud projects add-iam-policy-binding "$PROJECT" --member="$1" --role="$2" --condition="$3" --quiet
 }
 
 app_root() {
@@ -238,6 +297,7 @@ app_root() {
   if ! exists gcloud iam service-accounts describe "$SCAN_SA" "${G[@]}"; then
     run gcloud iam service-accounts create academorix-scan \
       --display-name="academorix-scan runtime (reads the care-files bucket only)" "${G[@]}"
+    wait_for_sa "$SCAN_SA"
   fi
   if ! exists gcloud artifacts repositories describe "$AR_REPO" --location="$REGION" "${G[@]}"; then
     run gcloud artifacts repositories create "$AR_REPO" --repository-format=docker --location="$REGION" \
@@ -254,21 +314,28 @@ app_root() {
   role academorixBucketIamAdmin "Read and set one bucket's IAM policy" "storage.buckets.get,storage.buckets.getIamPolicy,storage.buckets.setIamPolicy"
   role academorixBucketIamView "Read one bucket's IAM policy" "storage.buckets.get,storage.buckets.getIamPolicy"
 
-  local SCAN_ONLY="expression=resource.name.endsWith(\"/services/${SCAN_SERVICE}\") || resource.name.contains(\"/services/${SCAN_SERVICE}/\"),title=academorix-scan only"
+  # The service and everything under it (revisions), by full name in both name forms (run_names).
+  # 4 clauses, 3 logic operators: one binding per role is enough.
+  local SCAN_NAMES="" ref
+  for ref in "$PROJECT" "$PROJECT_NUMBER"; do
+    SCAN_NAMES="${SCAN_NAMES:+${SCAN_NAMES} || }resource.name == \"projects/${ref}/locations/${REGION}/services/${SCAN_SERVICE}\" || $(run_names "$ref" "services/${SCAN_SERVICE}/")"
+  done
+  local SCAN_ONLY="expression=${SCAN_NAMES},title=academorix-scan only"
+  run_names_warning
   project_grant "serviceAccount:${DEPLOY_SA}" roles/run.admin "$SCAN_ONLY"
   project_grant "serviceAccount:${DEPLOY_SA}" "projects/${PROJECT}/roles/academorixRunCreate" None
   project_grant "serviceAccount:${PLAN_SA}" roles/run.viewer "$SCAN_ONLY"
-  run gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
+  bind gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
-  run gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
+  bind gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
     --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
-  run gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location="$REGION" \
+  bind gcloud artifacts repositories add-iam-policy-binding "$AR_REPO" --location="$REGION" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/artifactregistry.writer "${G[@]}"
 
   if [ -n "$CARE_BUCKET" ]; then
-    run gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
+    bind gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
       --member="serviceAccount:${DEPLOY_SA}" --role="projects/${PROJECT}/roles/academorixBucketIamAdmin" "${G[@]}"
-    run gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
+    bind gcloud storage buckets add-iam-policy-binding "gs://${CARE_BUCKET}" \
       --member="serviceAccount:${PLAN_SA}" --role="projects/${PROJECT}/roles/academorixBucketIamView" "${G[@]}"
   else
     echo "!! --care-files-bucket not given: the two care-files bucket grants are NOT made."
@@ -282,7 +349,17 @@ ops_root() {
   local AR_REPOS=(academorix-glitchtip academorix-chatwoot academorix-twenty academorix-ops-shared)
   local SQL="projects/${PROJECT}/instances/academorix-ops"
   local SQL_ONLY="expression=resource.name == \"${SQL}\" || resource.name.startsWith(\"${SQL}/\"),title=academorix-ops Cloud SQL only"
-  local RUN_ONLY="expression=resource.name.contains(\"/academorix-glitchtip\") || resource.name.contains(\"/academorix-chatwoot\") || resource.name.contains(\"/academorix-twenty\"),title=ops Cloud Run services jobs and worker pools only"
+  # Cloud Run: services, worker pools and jobs named academorix-<app>* (Terraform: academorix-glitchtip,
+  # academorix-chatwoot, -chatwoot-worker, -chatwoot-retention, academorix-twenty, -twenty-worker). A prefix
+  # covers what lives under each name too (revisions; a job's executions and tasks). 9 clauses (8 logic
+  # operators) per name form, so the project-id and the project-number forms are two bindings per role.
+  local RUN_PREFIXES=() kind app
+  for kind in services workerPools jobs; do
+    for app in "${APPS[@]}"; do RUN_PREFIXES+=("${kind}/academorix-${app}"); done
+  done
+  local RUN_BY_ID RUN_BY_NUMBER
+  RUN_BY_ID="expression=$(run_names "$PROJECT" "${RUN_PREFIXES[@]}"),title=ops Cloud Run by project id"
+  RUN_BY_NUMBER="expression=$(run_names "$PROJECT_NUMBER" "${RUN_PREFIXES[@]}"),title=ops Cloud Run by project number"
   local S="projects/${PROJECT_NUMBER}/secrets"
   local SECRETS_ONLY="expression=resource.name.startsWith(\"${S}/glitchtip-\") || resource.name.startsWith(\"${S}/chatwoot-\") || resource.name.startsWith(\"${S}/twenty-\") || resource.name.startsWith(\"${S}/ops-\"),title=ops secrets only"
   local B="projects/_/buckets/${PROJECT}"
@@ -294,13 +371,14 @@ ops_root() {
     if ! exists gcloud iam service-accounts describe "$sa" "${G[@]}"; then
       run gcloud iam service-accounts create "academorix-${app}" \
         --display-name="academorix-${app} runtime (its own database, bucket and secrets)" "${G[@]}"
+      wait_for_sa "$sa"
     fi
     # The Cloud SQL Auth Proxy sidecar: connect to, and sign in as itself on, the ops instance only.
     project_grant "serviceAccount:${sa}" roles/cloudsql.client "$SQL_ONLY"
     project_grant "serviceAccount:${sa}" roles/cloudsql.instanceUser "$SQL_ONLY"
-    run gcloud iam service-accounts add-iam-policy-binding "$sa" \
+    bind gcloud iam service-accounts add-iam-policy-binding "$sa" \
       --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
-    run gcloud iam service-accounts add-iam-policy-binding "$sa" \
+    bind gcloud iam service-accounts add-iam-policy-binding "$sa" \
       --member="serviceAccount:${PLAN_SA}" --role=roles/iam.serviceAccountViewer "${G[@]}"
   done
 
@@ -311,7 +389,7 @@ ops_root() {
       run gcloud artifacts repositories create "$repo" --repository-format=docker --location="$REGION" \
         --immutable-tags --description="${repo}: upstream images mirrored by digest (infra/gcp-ops/images.json)" "${G[@]}"
     fi
-    run gcloud artifacts repositories add-iam-policy-binding "$repo" --location="$REGION" \
+    bind gcloud artifacts repositories add-iam-policy-binding "$repo" --location="$REGION" \
       --member="serviceAccount:${DEPLOY_SA}" --role=roles/artifactregistry.writer "${G[@]}"
   done
 
@@ -332,8 +410,11 @@ ops_root() {
   project_grant "$D" "projects/${PROJECT}/roles/academorixOpsCreate" None
   project_grant "$D" roles/cloudsql.admin "$SQL_ONLY"
   project_grant "$P" roles/cloudsql.viewer "$SQL_ONLY"
-  project_grant "$D" roles/run.admin "$RUN_ONLY"
-  project_grant "$P" roles/run.viewer "$RUN_ONLY"
+  project_grant "$D" roles/run.admin "$RUN_BY_ID"
+  project_grant "$D" roles/run.admin "$RUN_BY_NUMBER"
+  project_grant "$P" roles/run.viewer "$RUN_BY_ID"
+  project_grant "$P" roles/run.viewer "$RUN_BY_NUMBER"
+  run_names_warning
   project_grant "$D" "projects/${PROJECT}/roles/academorixOpsSecretNames" "$SECRETS_ONLY"
   project_grant "$P" "projects/${PROJECT}/roles/academorixOpsSecretView" "$SECRETS_ONLY"
   project_grant "$D" "projects/${PROJECT}/roles/academorixOpsBucketAdmin" "$BUCKETS_ONLY"

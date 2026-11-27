@@ -382,11 +382,36 @@ test("bootstrap gcp-ops: the deploy identity is held to the ops resources by nam
     cond("tf-ops-deploy", "roles/cloudsql.admin"),
     /projects\/academorix-staging\/instances\/academorix-ops/,
   );
-  assert.match(
-    cond("tf-ops-deploy", "roles/run.admin"),
-    /academorix-glitchtip.*academorix-chatwoot.*academorix-twenty/,
-  );
-  assert.doesNotMatch(cond("tf-ops-deploy", "roles/run.admin"), /academorix-scan/);
+  const runConds = (member, role) =>
+    c
+      .filter((l) =>
+        l.includes(
+          `projects add-iam-policy-binding academorix-staging --member=serviceAccount:${member}@academorix-staging.iam.gserviceaccount.com --role=${role} `,
+        ),
+      )
+      .map((l) => l.match(/--condition=(.*) --quiet$/)[1]);
+  for (const [member, role] of [
+    ["tf-ops-deploy", "roles/run.admin"],
+    ["tf-ops-plan", "roles/run.viewer"],
+  ]) {
+    const conds = runConds(member, role);
+    assert.equal(conds.length, 2, `${role}: one binding per name form`);
+    assert.match(
+      conds[0],
+      /^expression=resource\.name\.startsWith\("projects\/academorix-staging\//,
+    );
+    assert.match(conds[1], /^expression=resource\.name\.startsWith\("projects\/<PROJECT_NUMBER>\//);
+    for (const cnd of conds) {
+      assert.match(cnd, /academorix-glitchtip.*academorix-chatwoot.*academorix-twenty/);
+      assert.doesNotMatch(cnd, /academorix-scan/);
+      for (const kind of ["services", "workerPools", "jobs"])
+        for (const app of ["glitchtip", "chatwoot", "twenty"])
+          assert.ok(
+            cnd.includes(`/locations/europe-west1/${kind}/academorix-${app}")`),
+            `${role} ${kind} ${app}`,
+          );
+    }
+  }
   assert.match(
     cond("tf-ops-deploy", "projects/academorix-staging/roles/academorixOpsSecretNames"),
     /secrets\/glitchtip-.*secrets\/chatwoot-.*secrets\/twenty-.*secrets\/ops-/,
@@ -498,12 +523,199 @@ test("bootstrap gcp-app is unchanged by the ops root: its pair, scanner grants a
   assert.ok(c.some((l) => /service-accounts create tf-deploy /.test(l)));
   assert.ok(
     c.some((l) =>
-      /--role=roles\/run\.admin --condition=expression=resource\.name\.endsWith\("\/services\/academorix-scan"\)/.test(
-        l,
+      l.includes(
+        '--role=roles/run.admin --condition=expression=resource.name == "projects/academorix-prod/locations/me-central1/services/academorix-scan" || resource.name.startsWith("projects/academorix-prod/locations/me-central1/services/academorix-scan/") || resource.name == "projects/<PROJECT_NUMBER>/locations/me-central1/services/academorix-scan" || resource.name.startsWith("projects/<PROJECT_NUMBER>/locations/me-central1/services/academorix-scan/"),title=academorix-scan only',
       ),
     ),
   );
   assert.ok(c.some((l) => /set-cleanup-policies academorix-scan /.test(l)));
   assert.doesNotMatch(r.out, /tf-ops-|academorix-ops|GCP_OPS_/);
   assert.match(r.out, /gh variable set GCP_PRODUCTION_DEPLOY_SA /);
+});
+
+// --- IAM condition grammar, Cloud Run names, propagation waits (owner's staging run, 27 Nov) ----------
+
+const BOOT_RUNS = [
+  ["--root", "gcp-ops", "--env", "staging", "--dry-run"],
+  ["--root", "gcp-ops", "--env", "production", "--dry-run"],
+  ["--env", "staging", "--care-files-bucket", "example-bucket", "--dry-run"],
+  ["--env", "production", "--care-files-bucket", "example-bucket", "--dry-run"],
+];
+const conditionsOf = (c) =>
+  c
+    .map((l) => l.match(/--condition=(expression=.*?),title=/)?.[1])
+    .filter(Boolean)
+    .map((e) => e.slice("expression=".length));
+
+test("bootstrap: every IAM condition uses functions IAM has (no contains() / matches()), at most 12 logic operators", () => {
+  for (const args of BOOT_RUNS) {
+    const r = bootstrap(...args);
+    assert.equal(r.status, 0, r.out);
+    const conds = conditionsOf(cmds(r.out));
+    assert.ok(conds.length >= 2, args.join(" "));
+    for (const e of conds) {
+      assert.doesNotMatch(e, /\.contains\(|\.matches\(|\bcontains\(|\bmatches\(/, e);
+      // Only ==, startsWith() and endsWith() on resource.name (IAM attribute reference).
+      for (const fn of e.matchAll(/resource\.name\.(\w+)\(/g))
+        assert.ok(["startsWith", "endsWith"].includes(fn[1]), `${fn[1]} in ${e}`);
+      const opCount = (e.match(/\|\||&&|!(?!=)/g) ?? []).length;
+      assert.ok(opCount <= 12, `${opCount} logic operators (limit 12): ${e}`);
+    }
+  }
+});
+
+test("bootstrap: every Cloud Run condition is startsWith / == on the FULL name, in both name forms", () => {
+  const full =
+    /^resource\.name(?:\.startsWith\(| == )"projects\/(academorix-staging|academorix-ops|academorix-prod|<PROJECT_NUMBER>)\/locations\/(europe-west1|me-central1)\/(services|workerPools|jobs)\/academorix-(glitchtip|chatwoot|twenty|scan)\/?"\)?$/;
+  for (const args of BOOT_RUNS) {
+    const c = cmds(bootstrap(...args).out);
+    const runLines = c.filter((l) => /--role=roles\/run\.(admin|viewer) /.test(l));
+    assert.ok(runLines.length >= 2, args.join(" "));
+    const forms = new Set();
+    for (const l of runLines) {
+      const e = l.match(/--condition=expression=(.*?),title=/)[1];
+      for (const clause of e.split(" || ")) {
+        const m = clause.match(full);
+        assert.ok(m, `not a full Cloud Run name: ${clause}`);
+        forms.add(m[1] === "<PROJECT_NUMBER>" ? "number" : "id");
+      }
+    }
+    assert.deepEqual([...forms].sort(), ["id", "number"], args.join(" "));
+  }
+});
+
+test("bootstrap: every new service account is waited for, every binding retried once on 'does not exist'", () => {
+  for (const args of BOOT_RUNS) {
+    const r = bootstrap(...args);
+    const c = cmds(r.out);
+    const made = c
+      .filter((l) => /iam service-accounts create /.test(l))
+      .map((l) => l.split(" ")[5]);
+    assert.ok(made.length >= 3, args.join(" "));
+    for (const sa of made) {
+      const created = c.findIndex((l) => l.includes(`iam service-accounts create ${sa} `));
+      const waited = c.findIndex(
+        (l) =>
+          l.startsWith(`+ wait for ${sa}@`) &&
+          l.includes(`gcloud iam service-accounts describe ${sa}@`) &&
+          l.includes("(every 3 s, up to 60 s)"),
+      );
+      assert.ok(waited === created + 1, `${sa}: the wait follows its create`);
+    }
+    assert.match(
+      r.out,
+      /Every add-iam-policy-binding below is retried once after 10 s when Google answers "does not exist"/,
+    );
+  }
+  const script = readFileSync(join(repo, "infra/gcp-bootstrap.sh"), "utf8");
+  assert.doesNotMatch(
+    script,
+    /\brun gcloud [^\n]*add-iam-policy-binding/,
+    "every binding goes through bind",
+  );
+  assert.match(script, /grep -qi "does not exist"/);
+  assert.match(script, /sleep 10/);
+  assert.match(script, /for _ in \$\(seq 1 20\)/);
+  assert.match(script, /sleep 3/);
+});
+
+test("bootstrap --dry-run runs no gcloud and never sleeps", () => {
+  const stub = mkdtempSync(join(tmpdir(), "gcp-boot-stub-"));
+  try {
+    const marker = join(stub, "called");
+    for (const bin of ["gcloud", "sleep"])
+      writeFileSync(join(stub, bin), `#!/bin/sh\necho ${bin} >> "${marker}"\nexit 0\n`, {
+        mode: 0o755,
+      });
+    for (const args of BOOT_RUNS) {
+      const r = spawnSync("bash", [join(repo, "infra/gcp-bootstrap.sh"), ...args], {
+        encoding: "utf8",
+        env: { PATH: `${stub}:${process.env.PATH}` },
+      });
+      assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+    }
+    assert.throws(() => readFileSync(marker, "utf8"), /ENOENT/, "nothing ran");
+  } finally {
+    rmSync(stub, { recursive: true, force: true });
+  }
+});
+
+// A real (not dry) run against a stub gcloud: new accounts answer "missing" twice, every binding first
+// answers "does not exist". The script waits, retries each binding once, and finishes.
+const stubRun = (mode) => {
+  const dir = mkdtempSync(join(tmpdir(), "gcp-boot-real-"));
+  const log = join(dir, "gcloud.log");
+  const sleeps = join(dir, "sleep.log");
+  writeFileSync(
+    join(dir, "gcloud"),
+    [
+      "#!/bin/sh",
+      `echo "$*" >> "${log}"`,
+      'case "$*" in',
+      '  "config get-value account"*) echo owner@example.com; exit 0 ;;',
+      '  "projects describe"*) echo 123456789; exit 0 ;;',
+      '  "iam service-accounts describe"*)',
+      `    [ "${mode}" = never ] && exit 1`,
+      `    f="${dir}/sa-$(printf '%s' "$4" | tr -c 'a-z0-9' _)"`,
+      '    n=$(cat "$f" 2>/dev/null || echo 0); n=$((n + 1)); echo "$n" > "$f"',
+      '    [ "$n" -ge 3 ] && exit 0; exit 1 ;;',
+      '  *" describe "*) exit 1 ;;',
+      "  *add-iam-policy-binding*)",
+      `    f="${dir}/b-$(printf '%s' "$*" | cksum | cut -d' ' -f1)"`,
+      '    [ -f "$f" ] && exit 0',
+      '    touch "$f"; echo "ERROR: (gcloud.projects.add-iam-policy-binding) INVALID_ARGUMENT: Service account x does not exist." >&2; exit 1 ;;',
+      "  *) exit 0 ;;",
+      "esac",
+      "",
+    ].join("\n"),
+    { mode: 0o755 },
+  );
+  writeFileSync(join(dir, "sleep"), `#!/bin/sh\necho "$1" >> "${sleeps}"\n`, { mode: 0o755 });
+  const r = spawnSync(
+    "bash",
+    [join(repo, "infra/gcp-bootstrap.sh"), "--root", "gcp-ops", "--env", "staging"],
+    { encoding: "utf8", input: "y\n", env: { PATH: `${dir}:${process.env.PATH}` } },
+  );
+  const read = (f) => {
+    try {
+      return readFileSync(f, "utf8").trim().split("\n").filter(Boolean);
+    } catch {
+      return [];
+    }
+  };
+  const out = {
+    status: r.status,
+    out: `${r.stdout}${r.stderr}`,
+    calls: read(log),
+    sleeps: read(sleeps),
+  };
+  rmSync(dir, { recursive: true, force: true });
+  return out;
+};
+
+test("bootstrap (stub gcloud): waits for each new account and retries each binding once after 10 s", () => {
+  const r = stubRun("late");
+  assert.equal(r.status, 0, r.out);
+  const binds = r.calls.filter((l) => l.includes("add-iam-policy-binding"));
+  const distinct = new Set(binds);
+  assert.ok(distinct.size > 20);
+  for (const b of distinct)
+    assert.equal(binds.filter((x) => x === b).length, 2, `retried exactly once: ${b}`);
+  assert.equal(r.sleeps.filter((s) => s === "10").length, distinct.size);
+  // five new accounts (tf-ops-plan, tf-ops-deploy, three runtime), one 3 s poll each
+  assert.equal(r.sleeps.filter((s) => s === "3").length, 5);
+  assert.match(r.out, /retrying once in 10 s/);
+  assert.ok(r.calls.every((l) => !/conditions?.*contains\(/.test(l)));
+});
+
+test("bootstrap (stub gcloud): an account that never appears stops the run after 60 s with a clear message", () => {
+  const r = stubRun("never");
+  assert.equal(r.status, 1);
+  assert.match(
+    r.out,
+    /service account tf-ops-plan@academorix-staging\.iam\.gserviceaccount\.com is still not visible after 60 s/,
+  );
+  assert.match(r.out, /it is idempotent/);
+  assert.equal(r.sleeps.filter((s) => s === "3").length, 20);
+  assert.ok(r.calls.every((l) => !l.includes("add-iam-policy-binding")));
 });

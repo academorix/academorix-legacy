@@ -233,7 +233,15 @@ test("the owner's bootstrap makes the twenty runtime account and its repository;
   const run = c.find((l) =>
     l.includes("tf-ops-deploy@academorix-ops.iam.gserviceaccount.com --role=roles/run.admin "),
   );
-  assert.match(run, /resource\.name\.contains\("\/academorix-twenty"\)/);
+  // full names, startsWith only (IAM has no contains()): server service and worker pool
+  for (const kind of ["services", "workerPools"])
+    assert.ok(
+      run.includes(
+        `resource.name.startsWith("projects/academorix-ops/locations/me-central1/${kind}/academorix-twenty")`,
+      ),
+      kind,
+    );
+  assert.doesNotMatch(run, /contains\(/);
   for (const m of read("infra/gcp-ops/twenty/main.tf").matchAll(
     /^\s*name\s*=\s*"(academorix-twenty[^"]*)"/gm,
   ))

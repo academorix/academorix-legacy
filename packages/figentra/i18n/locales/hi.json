@@ -24934,5 +24934,20 @@
   "setting.ui.feedback.toastMs.withAction.description": "एक्शन बटन (जैसे पूर्ववत करें) वाला संदेश स्क्रीन पर कितनी देर रहता है, मिलीसेकंड में (4000 से 20000)। डिफ़ॉल्ट 8000।",
   "settingGroup.feedback": "सूचना संदेश",
   "setting.ui.feedback.toastMs.warning.description": "चेतावनी संदेश स्क्रीन पर कितनी देर रहता है, मिलीसेकंड में (3000 से 15000)। डिफ़ॉल्ट 6000।",
-  "setting.unit.milliseconds": "मिलीसेकंड"
+  "setting.unit.milliseconds": "मिलीसेकंड",
+  "ops.workbench.col.duration": "लगा समय",
+  "ops.workbench.col.method": "मेथड",
+  "ops.workbench.col.outcome": "परिणाम",
+  "ops.workbench.col.route": "रूट",
+  "ops.workbench.col.service": "सेवा",
+  "ops.workbench.col.session": "सत्र",
+  "ops.workbench.durationMs": "{ms, number} मि.से.",
+  "ops.workbench.loadMore": "और लोड करें",
+  "ops.workbench.redacted": "छिपा हुआ",
+  "ops.workbench.requests": "अनुरोध लॉग",
+  "ops.workbench.requestsEmpty": "सपोर्ट ने इस अकादमी में कुछ नहीं खोला है।",
+  "ops.workbench.requestsNote": "सपोर्ट सत्रों के दौरान सपोर्ट ने इस अकादमी में जो खोला, नया पहले। केवल मेथड, रूट और परिणाम; विशेष श्रेणी का रूट केवल अपनी सेवा दिखाता है।",
+  "ops.workbench.running": "अधूरा",
+  "ops.workbench.ticketsEmpty": "इस अकादमी से कोई सपोर्ट अनुरोध नहीं।",
+  "ops.workbench.ticketsNote": "इस अकादमी का हर अनुरोध, नया पहले। केवल कोड और ऐप संस्करण: अनुरोध का पाठ इनबॉक्स में ही रहता है।"
 }

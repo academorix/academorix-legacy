@@ -24934,5 +24934,20 @@
   "setting.accessibility.keepMessagesLonger.description": "تصدیقیں اور اطلاعات آپ کی اسکرین پر جتنی دیر رہتی ہیں، اسے دگنا کرتا ہے۔ یہ انہیں کبھی کم نہیں کرتا۔ جن پیغامات کا جواب دینا ہو، وہ تب تک رہتے ہیں جب تک آپ انہیں بند نہ کریں۔",
   "settingGroup.feedback": "اطلاعی پیغامات",
   "setting.ui.feedback.toastMs.warning.description": "انتباہ کا پیغام اسکرین پر کتنی دیر رہتا ہے، ملی سیکنڈ میں (3000 سے 15000)۔ طے شدہ 6000۔",
-  "console.notice.word.success": "ہو گیا"
+  "console.notice.word.success": "ہو گیا",
+  "ops.workbench.col.duration": "لگا وقت",
+  "ops.workbench.col.method": "طریقہ",
+  "ops.workbench.col.outcome": "نتیجہ",
+  "ops.workbench.col.route": "راستہ",
+  "ops.workbench.col.service": "سروس",
+  "ops.workbench.col.session": "سیشن",
+  "ops.workbench.durationMs": "{ms, number} ملی سیکنڈ",
+  "ops.workbench.loadMore": "مزید لوڈ کریں",
+  "ops.workbench.redacted": "پوشیدہ",
+  "ops.workbench.requests": "درخواستوں کا لاگ",
+  "ops.workbench.requestsEmpty": "سپورٹ نے اس اکیڈمی میں کچھ نہیں کھولا۔",
+  "ops.workbench.requestsNote": "سپورٹ سیشنز کے دوران سپورٹ نے اس اکیڈمی میں جو کھولا، نیا پہلے۔ صرف طریقے، راستے اور نتائج؛ خاص زمرے کا راستہ صرف اپنی سروس دکھاتا ہے۔",
+  "ops.workbench.running": "نامکمل",
+  "ops.workbench.ticketsEmpty": "اس اکیڈمی سے کوئی سپورٹ درخواست نہیں۔",
+  "ops.workbench.ticketsNote": "اس اکیڈمی کی ہر درخواست، نئی پہلے۔ صرف کوڈ اور ایپ ورژن: درخواست کا متن ان باکس میں رہتا ہے۔"
 }

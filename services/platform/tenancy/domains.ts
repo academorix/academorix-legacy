@@ -17,6 +17,7 @@ import { assertPlanFeature } from "../../lib/plan-limits";
 import { hasAddOn } from "./add-ons";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
+import { platformInteger } from "./platform-settings";
 import { idempotencyStore, signupCounters } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
 import { customDomainRemoved } from "./events";
@@ -62,6 +63,11 @@ export const CHECK_EVERY_MINUTES = 5;
 export const WATCH_DAYS = 14;
 /** How long a live domain that needs attention keeps serving before it goes back to Added. */
 export const GRACE_DAYS = 7;
+/** The platform settings `tenancy.domains.watchDays` (default 14, 7 to 30) and `graceDays` (default 7, 1 to 14). */
+export const watchDays = () =>
+  platformInteger("tenancy.domains.watchDays", WATCH_DAYS, { min: 7, max: 30 });
+export const graceDays = () =>
+  platformInteger("tenancy.domains.graceDays", GRACE_DAYS, { min: 1, max: 14 });
 
 /** `taken`: an organization or authority holds the host (sign-in by realm, realms.ts). */
 export type DomainProblem = "txt_missing" | "txt_mismatch" | "not_routed" | "taken";
@@ -581,7 +587,7 @@ export async function refreshDomain(
     if (opts.manual)
       await em.execute(
         `UPDATE custom_domain_index SET watch_until = now() + make_interval(days => ?) WHERE domain_id = ?`,
-        [WATCH_DAYS, uuid],
+        [await watchDays(), uuid],
       );
     return one(em);
   });
@@ -681,7 +687,7 @@ export async function insertDomain(
   await em.execute(
     `INSERT INTO custom_domain_index (domain_id, tenant_id, hostname, watch_until)
      VALUES (?, ?, ?, now() + make_interval(days => ?))`,
-    [id, tenantUuid, input.hostname, WATCH_DAYS],
+    [id, tenantUuid, input.hostname, await watchDays()],
   );
   const [r] = await em.execute<DomainRow[]>(
     `${DOMAIN_SELECT} WHERE id = ? AND tenant_id = ?::uuid`,

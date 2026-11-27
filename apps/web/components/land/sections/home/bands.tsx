@@ -28,21 +28,13 @@ import { Lift, PhoneCrop } from "../../kit/frames";
 import { SiteLink } from "../../kit/link";
 import { MotionRuntime, Roll, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
-import type { SectionProps, SiteContext } from "../types";
+import type { SectionProps } from "../types";
+import { foldWords } from "./fold-words";
 import { PhoneFold } from "./phone-fold";
 import { ShotScreen } from "./shot-parts";
 
 /** A leading "✦ " the earlier AI badge carried; the AI mark is drawn instead. */
 const stripSparkle = (s: string) => s.replace(/^\s*✦\s*/u, "");
-
-/**
- * The phone fold's words (ACA-2364: picture first, one short line and a More tap). A settings
- * document from before the fold reads the product bar's "More" and "Close".
- */
-const foldWords = (site: SiteContext) => ({
-  more: site.settings.land.fold?.more ?? site.settings.land.pbar.more,
-  less: site.settings.land.fold?.less ?? site.settings.land.pbar.close,
-});
 
 /**
  * `safetyHighlight` — guardian safety on night in both themes: the promise, three points, the line

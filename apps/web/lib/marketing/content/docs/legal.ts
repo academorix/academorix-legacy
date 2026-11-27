@@ -9,7 +9,9 @@
  * in every other language they stay a draft (notice, noindex: English prevails).
  *
  * The cookie policy and the delete-account page are still DRAFTS FOR COUNSEL REVIEW (2026-09-29):
- * they open with the "Pending legal review — English prevails" notice and stay noindex. Bracketed
+ * they open with the "Pending legal review — English prevails" notice, carry the Draft badge on
+ * /legal and stay noindex, until Qossai confirms each one in writing on ACA-2326 and its entry in
+ * `LEGAL_CONFIRMED` is set (the review pack: `docs/legal/review-pack-aca-2326.md`). Bracketed
  * `[… — to be provided / confirm]` markers are deliberate placeholders for facts the owner has not
  * supplied yet; search for "[" before publishing a final version.
  *
@@ -34,6 +36,31 @@ const ENTITY =
   "Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.";
 
 const ADDRESS = "Figentra Technologies LLC, United Arab Emirates.";
+
+/** The two documents still drafted here, outside v1.0. */
+export type DraftLegalSlug = "cookies" | "delete-account";
+
+/** A draft document's written legal confirmation (ACA-2326). */
+export interface LegalConfirmation {
+  /** The day Qossai confirmed the document in writing on ACA-2326 (ISO date; the sitemap's `lastmod`). */
+  on: string;
+  /** The locales whose translation he confirmed too; `[]` confirms the English text only. */
+  translations: readonly string[];
+}
+
+/**
+ * Which draft documents have their written legal confirmation (ACA-2326). `null`: still a draft
+ * (review notice, Draft badge on /legal, noindex). Set an entry ONLY after Qossai's written
+ * "confirm" for that document on ACA-2326, one document at a time if needed. A confirmed document
+ * opens with the "English prevails" line instead of the review notice, loses its Draft badge, is
+ * indexed in English, and is final in each locale in `translations` (any other locale shows the
+ * English text with "Translation pending. The English version prevails."). When no document is a
+ * draft, the /legal intro drops its Draft sentence (`legalHubIntro`).
+ */
+export const LEGAL_CONFIRMED: Readonly<Record<DraftLegalSlug, LegalConfirmation | null>> = {
+  cookies: null,
+  "delete-account": null,
+};
 
 /** A paragraph, or a bullet list that belongs to the paragraph before it. */
 type Part = string | string[];
@@ -66,22 +93,43 @@ function clauseBlocks(n: number, c: Clause): ProseBlock[] {
   return blocks;
 }
 
-function legal(opts: {
-  slug: string;
+/** A document drafted here: its words, before any confirmation. */
+interface LegalSource {
+  slug: DraftLegalSlug;
   title: string;
   summary: string;
   shortVersion: string[];
   clauses: Clause[];
-}): LegalDoc {
+}
+
+/** The review notice a draft opens with. */
+const REVIEW_NOTICE: ProseBlock = {
+  heading: "Pending legal review — English prevails",
+  boxed: true,
+  paragraphs: [
+    `This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on ${EFFECTIVE}.`,
+    "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 29 September 2026.",
+  ],
+};
+
+function legal(
+  opts: LegalSource,
+  confirmed: LegalConfirmation | null = LEGAL_CONFIRMED[opts.slug],
+): LegalDoc {
   const { slug, title, summary } = opts;
+  // Confirmed (ACA-2326): the v1.0 "English prevails" line in place of the review notice.
+  const opening: ProseBlock = confirmed ? { paragraphs: [LEGAL_V1.terms.prevails] } : REVIEW_NOTICE;
   return {
     _type: "legal",
     _id: `legal-${slug}`,
     slug,
     title,
     summary,
-    updated: UPDATED,
-    seo: { title, description: summary, noIndex: true },
+    updated: confirmed?.on ?? UPDATED,
+    seo: confirmed
+      ? { title, description: summary }
+      : { title, description: summary, noIndex: true },
+    ...(confirmed ? { translationFinal: [...confirmed.translations] } : {}),
     sections: [
       {
         _type: "hero",
@@ -97,14 +145,7 @@ function legal(opts: {
         _key: "body",
         tocLabel: "Contents",
         blocks: [
-          {
-            heading: "Pending legal review — English prevails",
-            boxed: true,
-            paragraphs: [
-              `This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on ${EFFECTIVE}.`,
-              "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 29 September 2026.",
-            ],
-          },
+          opening,
           {
             heading: "The short version",
             anchor: "short-version",
@@ -177,7 +218,7 @@ const DPA = legalV1("dpa");
 
 /* --------------------------------------------------------------- cookies */
 
-const COOKIES = legal({
+const COOKIES_SOURCE: LegalSource = {
   slug: "cookies",
   title: "Cookie policy",
   summary:
@@ -284,12 +325,12 @@ const COOKIES = legal({
       ],
     },
   ],
-});
+};
 
 /* -------------------------------------------------------- delete account */
 
 /** Facts from `services/platform/identity/account-deletion.ts` and `account-erase-job.ts`; retention from PRIVACY. */
-const DELETE_ACCOUNT = legal({
+const DELETE_ACCOUNT_SOURCE: LegalSource = {
   slug: "delete-account",
   title: "Delete your account",
   summary:
@@ -360,7 +401,24 @@ const DELETE_ACCOUNT = legal({
       body: [`Questions: ${CONTACT_EMAIL}. ${ADDRESS}`],
     },
   ],
-});
+};
+
+const DRAFT_SOURCES: Readonly<Record<DraftLegalSlug, LegalSource>> = {
+  cookies: COOKIES_SOURCE,
+  "delete-account": DELETE_ACCOUNT_SOURCE,
+};
+
+/**
+ * A drafted document as the site builds it: with its `LEGAL_CONFIRMED` entry by default, or with
+ * the `confirmed` given (tests, and a preview of a confirmation before it is set).
+ */
+export const draftLegalDoc = (
+  slug: DraftLegalSlug,
+  confirmed: LegalConfirmation | null = LEGAL_CONFIRMED[slug],
+): LegalDoc => legal(DRAFT_SOURCES[slug], confirmed);
+
+const COOKIES = draftLegalDoc("cookies");
+const DELETE_ACCOUNT = draftLegalDoc("delete-account");
 
 export const LEGAL: LegalDoc[] = [TERMS, PRIVACY, DPA, COOKIES, DELETE_ACCOUNT];
 
@@ -378,3 +436,26 @@ const CARD_SUMMARY: Partial<Record<string, string>> = {
 
 /** The /legal hub's card text for a legal document. */
 export const legalCardSummary = (l: LegalDoc): string => CARD_SUMMARY[l.slug] ?? l.summary;
+
+/**
+ * Whether a legal document is still a draft awaiting legal review: not v1.0 and not confirmed on
+ * ACA-2326 (neither lists `translationFinal`).
+ */
+export const isDraftLegal = (l: Pick<LegalDoc, "translationFinal">): boolean => !l.translationFinal;
+
+/** The /legal hub card's badge: "Draft" while the document awaits legal review, none after. */
+export const legalCardBadge = (l: Pick<LegalDoc, "translationFinal">): { badge?: string } =>
+  isDraftLegal(l) ? { badge: "Draft" } : {};
+
+/** The /legal intro while a document is still a draft, and once none is (ACA-2326). */
+export const LEGAL_HUB_INTRO = {
+  draft:
+    "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
+  final:
+    "Terms, privacy, data processing and cookies from Figentra Technologies LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026. If a translation differs from the English version, the English version prevails.",
+} as const;
+
+/** The /legal hub's intro: it names the Draft badge only while a document still carries one. */
+export const legalHubIntro = (
+  docs: readonly Pick<LegalDoc, "translationFinal">[] = LEGAL,
+): string => (docs.some(isDraftLegal) ? LEGAL_HUB_INTRO.draft : LEGAL_HUB_INTRO.final);

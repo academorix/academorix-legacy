@@ -12,6 +12,8 @@
   "apps/console/src/components/dashboard/spot-illustration.tsx": "renderer of the brand illustration set",
   "apps/console/src/components/dashboard/venue/venue-plan.tsx": "the venue's plan drawn to scale from its shape model (data, Venue in 3D)",
   "apps/console/src/components/dashboard/venue/editor/editor-plan.tsx": "the venue editor's plan drawn to scale from its shape model (data, Venue in 3D)",
+  "apps/console/src/components/dashboard/video/calibration.tsx": "the pitch grid the coach's marks place on the match picture (a chart of data, drawn in the browser)",
+  "apps/console/src/components/dashboard/video/events-timeline.tsx": "the match's event marks on a time line and pitch plan (a chart of data)",
   "apps/console/src/components/dashboard/video/moment.tsx": "a match moment's pitch drawn from tracked positions (data)",
   "apps/console/src/components/dashboard/wordmark.tsx": "the brand wordmark",
   "apps/console/src/components/platform/ai-mark.tsx": "the Academorix AI mark (brand mark from @academorix/brand ai-mark)",

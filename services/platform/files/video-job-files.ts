@@ -5,14 +5,15 @@ import { guard, coded } from "../../lib/errors";
 import { careFiles } from "./bucket";
 import { FileRow } from "./entities";
 import { getOrm } from "./orm";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE } from "./video-storage";
+import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
  * Presigned URLs for one AWS Batch video job (ADR 0045). The GPU worker runs outside the UAE when
  * the GPU region is not me-central-1, and never holds bucket credentials: video-analysis asks here,
  * with the tenant and ids from its own job rows (never from the worker or a client), for
  *
- *   - short-lived GET URLs of the match video's stored parts (`videoJobInputUrls`, 1 hour), and
+ *   - short-lived GET URLs of the match video (`videoJobInputUrls`, 1 hour: the stored parts of the
+ *     local fake, or one presigned GET of the real bucket's object; the storage seam makes them), and
  *   - short-lived PUT URLs for the job's outputs (`videoJobOutputUrls`, 15 minutes), under
  *     `<tenant uuid>/video-jobs/<job uuid>/<name>` in the same private `care-files` bucket.
  *
@@ -76,22 +77,15 @@ export const videoJobInputUrls = api(
         }),
       );
       if (!f) throw coded.notFound("files_video_not_found", "video not found");
-      const sign = async (key: string) =>
-        (await careFiles.signedDownloadUrl(key, { ttl: INPUT_URL_TTL_S })).url;
-      const parts: VideoJobPartUrl[] = [];
-      if (await careFiles.exists(f.objectKey)) {
-        // One object (a completed S3 multipart upload).
-        parts.push({ partNumber: 1, url: await sign(f.objectKey), sizeBytes: f.sizeBytes });
-      } else {
-        // The part layout of the local storage (`<object key>/p/<n>`, video-storage.ts).
-        const n = Math.ceil(f.sizeBytes / FAKE_PART_BYTES);
-        for (let i = 1; i <= n; i++)
-          parts.push({
-            partNumber: i,
-            url: await sign(`${f.objectKey}/p/${i}`),
-            sizeBytes: i < n ? FAKE_PART_BYTES : f.sizeBytes - FAKE_PART_BYTES * (n - 1),
-          });
-      }
+      // The storage knows its layout: the local fake's parts (`<object key>/p/<n>`) as signed
+      // `care-files` URLs, or the real bucket's one object as one presigned GET (video-storage.ts).
+      const storage = await videoStorage();
+      const parts: VideoJobPartUrl[] = await storage.readUrls(
+        f.objectKey,
+        f.sizeBytes,
+        storage.partSizeFor(f.sizeBytes),
+        INPUT_URL_TTL_S,
+      );
       return { parts, expiresAt: new Date(Date.now() + INPUT_URL_TTL_S * 1000).toISOString() };
     }),
 );

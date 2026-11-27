@@ -11,7 +11,7 @@ import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events"
 import { coachedFixture, requireVideoOn, NOT_FOUND } from "./access";
 import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";
-import { VideoJobRow, VideoMatchRow } from "./entities";
+import { VideoEventRow, VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
 import type { VideoSummaryWire } from "./wire";
@@ -135,6 +135,12 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         });
         purged++;
       }
+      // A removed event can be brought back for 30 days; then it goes for good.
+      await inTenant(tenantId, (em) =>
+        em.nativeDelete(VideoEventRow, {
+          removedAt: { $lt: new Date(now.getTime() - 30 * 86_400_000) },
+        }),
+      );
       const due = await inTenant(tenantId, (em) =>
         em.find(VideoMatchRow, { videoState: "stored", retentionUntil: { $lte: now } }),
       );

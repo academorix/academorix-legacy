@@ -323,6 +323,8 @@ const ADDED_KINDS = [
   "staff.expense_paid",
   "staff.card_suggestion_proposed",
   "staff.message_reported",
+  "staff.video_analysis_ready",
+  "staff.video_analysis_failed",
   "account.trial_ended",
   "account.subscription_payment_failed",
   "account.operator_action",

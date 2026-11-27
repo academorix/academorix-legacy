@@ -19,6 +19,7 @@ export type OpsAction =
   | "live"
   | "suspend"
   | "reinstate"
+  | "erasure"
   | "note";
 
 const NEEDS: Readonly<Record<OpsAction, string>> = {
@@ -39,6 +40,8 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   live: "support",
   suspend: "support",
   reinstate: "support",
+  // Closing and erasing an academy whose agreement ended (ACA-2110), and its deletion confirmation.
+  erasure: "support",
   note: "support",
 };
 

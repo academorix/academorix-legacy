@@ -27,6 +27,7 @@ import {
   FieldError,
   Input,
   Label,
+  Link as HeroLink,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -121,6 +122,12 @@ export function TenantDetailScreen() {
             >
               {t("ops.workbench.open")}
             </Link>
+            <HeroLink
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              href={`/tenants/${a.id}/erasure`}
+            >
+              {t("ops.erasure.open")}
+            </HeroLink>
             <Dropdown>
               <Button size="sm" variant="secondary">
                 {t("ops.detail.moreActions")}

@@ -459,6 +459,40 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorErasure: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/erasure",
+    impl: (c) => (id) => wire(c.enc.support.operatorErasure(id)),
+  },
+  startOperatorErasure: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/erasure",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.startOperatorErasure(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          academyName: i.academyName,
+          ...(i.endedAt ? { endedAt: i.endedAt } : {}),
+        }),
+      ),
+  },
+  cancelOperatorErasure: {
+    service: "support",
+    endpoint: "POST /support/operator/tenants/:id/erasure/cancel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.cancelOperatorErasure(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  operatorErasureConfirmation: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants/:id/erasure/confirmation",
+    impl: (c) => (id) => wire(c.enc.support.operatorErasureConfirmation(id)),
+  },
   operatorAcademyInvites: {
     service: "support",
     endpoint: "GET /support/operator/academy-invites",

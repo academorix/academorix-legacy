@@ -43415,6 +43415,22 @@ export namespace support {
         failedAt: string
     }
 
+    export interface OperatorErasureCancelRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    export interface OperatorErasureCancelWire {
+        changed: boolean
+        status: string
+        source: string | null
+        closingAt: string | null
+        eraseAfter: string | null
+        erasedAt: string | null
+        reported: string[]
+        waiting: string[]
+    }
+
     export interface OperatorErasureStartWire {
         /**
          * Clause 9.3: the day erasure must be complete by (90 days after `endedAt`); null without it.
@@ -44596,6 +44612,7 @@ export namespace support {
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
             this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
+            this.cancelOperatorErasure = this.cancelOperatorErasure.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
@@ -44625,6 +44642,7 @@ export namespace support {
             this.operatorChangeHistory = this.operatorChangeHistory.bind(this)
             this.operatorDecideRequirement = this.operatorDecideRequirement.bind(this)
             this.operatorErasure = this.operatorErasure.bind(this)
+            this.operatorErasureConfirmation = this.operatorErasureConfirmation.bind(this)
             this.operatorFlags = this.operatorFlags.bind(this)
             this.operatorFoundingPlaces = this.operatorFoundingPlaces.bind(this)
             this.operatorGrants = this.operatorGrants.bind(this)
@@ -44780,6 +44798,22 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/approve`, JSON.stringify(body), {headers})
             return await resp.json() as OperatorStarterVersionWire
+        }
+
+        public async cancelOperatorErasure(id: string, params: OperatorErasureCancelRequest): Promise<OperatorErasureCancelWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/tenants/${encodeURIComponent(id)}/erasure/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorErasureCancelWire
         }
 
         public async changeTenantPlan(id: string, params: {
@@ -45270,6 +45304,18 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/erasure`)
             return await resp.json() as OperatorErasureStatusWire
+        }
+
+        public async operatorErasureConfirmation(id: string): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/erasure/confirmation`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         public async operatorFlags(): Promise<{

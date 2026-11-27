@@ -628,6 +628,33 @@ export interface OperatorRequestLogEntry {
   grantId: string;
 }
 
+/**
+ * One academy's erasure as Ops sees it (ACA-2110): the state, dates and which services have
+ * reported their erasure run. Names of services and dates only, nothing from the academy.
+ */
+export interface OperatorErasureStatus {
+  /** `active` / `setup` (no closure), `closing` (read-only, may still be taken back), `erasing`, `erased`. */
+  status: string;
+  /** Who started the closure: `owner` or `operator`; null without one. */
+  source: string | null;
+  closingAt: Iso | null;
+  /** When the grace period ends and erasure starts; after it nothing can be taken back. */
+  eraseAfter: Iso | null;
+  erasedAt: Iso | null;
+  /** Services that reported their erasure run. */
+  reported: readonly string[];
+  /** Services still to report (while erasing). */
+  waiting: readonly string[];
+}
+
+/** Start an academy's erasure from Ops (roster `support`, a fresh second factor, ACA-2110). */
+export interface OperatorErasureStartInput extends OperatorTenantActionInput {
+  /** The academy's name, typed exactly as the confirmation. */
+  academyName: string;
+  /** The day the academy's agreement ended (ISO date, today or earlier); brings erasure forward. */
+  endedAt?: string | null;
+}
+
 /** One platform's minimum / force-update versions (config's release policy). */
 export interface OperatorRelease {
   platform: "ios" | "android" | "web";
@@ -1123,6 +1150,30 @@ export interface SupportApi {
    * a sandbox is refused (`failed_precondition`).
    */
   markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
+  /** `GET /support/operator/tenants/:id/erasure`: one academy's erasure progress (any operator). */
+  operatorErasure(id: string): Promise<OperatorErasureStatus>;
+  /**
+   * `POST /support/operator/tenants/:id/erasure` (ACA-2110): close and erase an academy whose
+   * agreement ended. Roster `support`, a fresh second factor (the Ops app asks for it), a reason and
+   * the academy's name typed exactly. `deadline` is clause 9.3's: 90 days after `endedAt`.
+   */
+  startOperatorErasure(
+    input: OperatorErasureStartInput,
+  ): Promise<OperatorErasureStatus & { deadline: Iso | null; changed: boolean }>;
+  /**
+   * `POST /support/operator/tenants/:id/erasure/cancel` (ACA-2110): take back an operator-started
+   * closure, only before `eraseAfter`. Roster `support`, a fresh second factor and a reason;
+   * audited. An owner's own closure, or one past `eraseAfter`, is `failed_precondition`.
+   */
+  cancelOperatorErasure(
+    input: OperatorTenantActionInput,
+  ): Promise<OperatorErasureStatus & { changed: boolean }>;
+  /**
+   * `GET /support/operator/tenants/:id/erasure/confirmation` (ACA-2110): a five-minute link to the
+   * written deletion confirmation of an erased academy (academy name, dates, services; no person
+   * data). Roster `support`; on the operator trail. Not erased yet: `not_found`.
+   */
+  operatorErasureConfirmation(id: string): Promise<{ url: string; expiresAt: Iso }>;
   /** Roster `support`: academy invites, newest first (at most 200). */
   operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
   /** ACA-2135: the founding offer's places used / total and its terms. */

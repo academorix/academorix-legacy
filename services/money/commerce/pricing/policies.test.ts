@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { DEFAULT_BOOKING_POLICY } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce } from "~encore/clients";
@@ -166,7 +166,8 @@ describe("programme booking-policy versions", () => {
     ).rejects.toThrow(/not a scope path/);
 
     // A Dubai session takes the programme version; a Riyadh one, and no path, the academy line.
-    expect((await inEffect(w, w.dubai.path))?.id).toBe(dubai.id);
+    // policyInEffect hands back the row uuid a booking locks (policy_version_id), not the wire id.
+    expect((await inEffect(w, w.dubai.path))?.id).toBe(fromPublicId("policyVersion", dubai.id));
     expect((await inEffect(w, w.dubai.path))?.policy.cancelWindowHours).toBe(6);
     expect((await inEffect(w, w.riyadh.path))?.policy.cancelWindowHours).toBe(24);
     expect((await inEffect(w, null))?.policy.cancelWindowHours).toBe(24);

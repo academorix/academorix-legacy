@@ -22,6 +22,8 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { inlineLibrary } from "./build-css.mjs";
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const STYLES = join(root, "styles", "v3");
 const COMPONENTS = join(root, "components", "site");
@@ -123,7 +125,8 @@ function reaches(sel, key) {
 const all = readdirSync(STYLES)
   .filter((f) => f.endsWith(".css"))
   .sort()
-  .flatMap((f) => rules(readFileSync(join(STYLES, f), "utf8"), f));
+  // a library sheet a source imports is read in its place, as the build does
+  .flatMap((f) => rules(inlineLibrary(readFileSync(join(STYLES, f), "utf8")), f));
 
 const hoverMedia = (m) => m.some((x) => /\(hover:\s*hover\)/.test(x));
 const hovers = all

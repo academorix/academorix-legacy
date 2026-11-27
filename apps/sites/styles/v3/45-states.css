@@ -130,19 +130,8 @@
   color: var(--foreground);
 }
 /* the visited language in the footer is marked by its globe and the strong weight (canvas SiteHome) */
-/* disabled: 50 %, no hover or press */
-.ax .st-btn[disabled],
-.ax .st-btn[aria-disabled="true"],
-.ax .st-btn.st-off,
-.ax .st-daycard.st-off,
-.ax button[disabled],
-.ax [aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-  filter: none;
-  pointer-events: none;
-}
+/* disabled: 50 %, no hover or press: @academorix/theming, css/site/button-disabled.css */
+@import "@academorix/theming/site/button-disabled.css";
 /* invalid: the danger edge (the message sits under the field, st-err) */
 .ax .input[aria-invalid="true"],
 .ax input[aria-invalid="true"],

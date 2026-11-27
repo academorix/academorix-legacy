@@ -501,18 +501,19 @@ export const completeUpload = api(
         throw readOnlyError();
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
+      let refusedKey = null as string | null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID)
           throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
         // A link issued before the scanner went away (ACA-2192): nothing is kept to sit unscanned.
+        // The pending row goes too (ACA-2224), or it would count against storage for good; it is
+        // removed in this transaction and the refusal is thrown after it commits.
         if (!scanAvailable()) {
-          await careFiles.remove(f.objectKey).catch(() => undefined);
-          throw coded.failedPrecondition(
-            "files_scanning_unavailable",
-            SCANNING_UNAVAILABLE_MESSAGE,
-          );
+          refusedKey = f.objectKey;
+          await em.nativeDelete(FileRow, { id: f.id });
+          return null;
         }
         if (!(await careFiles.exists(f.objectKey)))
           throw coded.failedPrecondition(
@@ -568,8 +569,12 @@ export const completeUpload = api(
         });
         return fileWire(f);
       });
+      if (refusedKey !== null) {
+        await careFiles.remove(refusedKey).catch(() => undefined);
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      }
       if (event) await fileUploaded.publish(event);
-      return out;
+      return out!;
     }),
 );
 

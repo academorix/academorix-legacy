@@ -10,6 +10,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
 import { envConfig } from "../../lib/env-config";
+import { coded } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
 import { recordSystemAudit } from "./audit-publish";
 import { publishBrandAsset } from "./brand-assets";
@@ -569,8 +570,86 @@ export interface StuckScan {
   queuedAt: string;
 }
 
-/** Most rows one call lists or refuses; call again while `more` is true. */
+/** What one cleanup call answers. */
+export interface StuckScanAnswer {
+  files: StuckScan[];
+  refused: number;
+  /** More queue rows remain: call again with `after: next`. */
+  more: boolean;
+  /** Where the next call carries on; null when the queue was read to its end. */
+  next: string | null;
+  scannerConfigured: boolean;
+}
+
+/** Most stuck files one call lists or refuses; call again with `after: next` while `more` is true. */
 const STUCK_BATCH = 200;
+
+/**
+ * Most queue rows one call reads, stuck or not (ACA-2224). Rows whose file is already decided or
+ * gone are passed over, and `next` carries on after the last row read, so a long run of them can
+ * never hold the cleanup at the same first page.
+ */
+const STUCK_READ_LIMIT = 5000;
+
+/** Where a cleanup call stopped in the queue: `(queued_at, object_key)` of the last row read. */
+type StuckCursor = { queuedAt: string; objectKey: string };
+
+const encodeStuckCursor = (c: StuckCursor): string =>
+  Buffer.from(JSON.stringify([c.queuedAt, c.objectKey])).toString("base64url");
+
+function decodeStuckCursor(after: string | undefined): StuckCursor | null {
+  if (!after) return null;
+  try {
+    const v = JSON.parse(Buffer.from(after, "base64url").toString("utf8")) as unknown;
+    if (Array.isArray(v) && typeof v[0] === "string" && typeof v[1] === "string")
+      return { queuedAt: v[0], objectKey: v[1] };
+  } catch {
+    // not a cursor: refused below
+  }
+  throw coded.invalidArgument("files_invalid_argument", "after is not a cursor from this cleanup");
+}
+
+interface StuckQueueRow {
+  object_key: string;
+  tenant_id: string;
+  file_id: string;
+  queued_at: Date;
+  /** `queued_at` as Postgres writes it, full precision, for the cursor. */
+  queued_key: string;
+}
+
+/** One page of the scan queue after `cursor`, oldest first (one academy, or every academy). */
+async function stuckQueuePage(
+  cursor: StuckCursor | null,
+  tenantId: string | undefined,
+  limit: number,
+): Promise<StuckQueueRow[]> {
+  const where: string[] = [];
+  const params: unknown[] = [];
+  if (tenantId) {
+    where.push("tenant_id = ?");
+    params.push(fromPublicId("tenant", tenantId));
+  }
+  if (cursor) {
+    where.push("(queued_at, object_key) > (?::timestamptz, ?)");
+    params.push(cursor.queuedAt, cursor.objectKey);
+  }
+  return withGlobal(await getOrm(), (em) =>
+    em.execute<StuckQueueRow[]>(
+      `SELECT object_key, tenant_id::text, file_id::text, queued_at, queued_at::text AS queued_key
+         FROM scan_queue
+        ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
+        ORDER BY queued_at, object_key LIMIT ${limit}`,
+      params,
+    ),
+  );
+}
+
+/** Whether a queue row's file is still waiting for a verdict. */
+async function isStillScanning(r: StuckQueueRow): Promise<boolean> {
+  const f = await loadFile(toPublicId("tenant", r.tenant_id), toPublicId("file", r.file_id));
+  return f?.status === "scanning";
+}
 
 /**
  * Files stored before uploads were refused up front (ACA-2192) sit in `scanning` forever where no
@@ -581,19 +660,29 @@ const STUCK_BATCH = 200;
  * those files.
  */
 export async function refuseStuckScans(
-  opts: { dryRun?: boolean; tenantId?: string } = {},
-): Promise<{ files: StuckScan[]; refused: number; more: boolean; scannerConfigured: boolean }> {
+  opts: { dryRun?: boolean; tenantId?: string; after?: string } = {},
+): Promise<StuckScanAnswer> {
   const dryRun = opts.dryRun !== false;
   const scannerConfigured = scanAvailable();
-  const rows = await withGlobal(await getOrm(), (em) =>
-    em.execute<{ object_key: string; tenant_id: string; file_id: string; queued_at: Date }[]>(
-      `SELECT object_key, tenant_id::text, file_id::text, queued_at FROM scan_queue
-        ${opts.tenantId ? "WHERE tenant_id = ?" : ""}
-        ORDER BY queued_at LIMIT ${STUCK_BATCH + 1}`,
-      opts.tenantId ? [fromPublicId("tenant", opts.tenantId)] : [],
-    ),
-  );
-  const more = rows.length > STUCK_BATCH;
+  let cursor = decodeStuckCursor(opts.after);
+  // Read the queue in pages until a batch of stuck files is found, the read limit is reached or
+  // the queue ends. Rows already decided or gone are passed over (ACA-2224), never re-read.
+  const rows: StuckQueueRow[] = [];
+  let stuck = 0;
+  let more = false;
+  read: while (true) {
+    const page = await stuckQueuePage(cursor, opts.tenantId, STUCK_BATCH);
+    for (const r of page) {
+      if (stuck >= STUCK_BATCH || rows.length >= STUCK_READ_LIMIT) {
+        more = true;
+        break read;
+      }
+      rows.push(r);
+      cursor = { queuedAt: r.queued_key, objectKey: r.object_key };
+      if (await isStillScanning(r)) stuck++;
+    }
+    if (page.length < STUCK_BATCH) break;
+  }
   const files: StuckScan[] = [];
   let refused = 0;
   // ACA-2222: one notice per affected record. A file attached to a record (`ownerId`) shares its
@@ -602,7 +691,7 @@ export async function refuseStuckScans(
     string,
     { tenantId: string; fileId: string; purpose: string; uploaders: Set<string> }
   >();
-  for (const r of rows.slice(0, STUCK_BATCH)) {
+  for (const r of rows) {
     const tenantId = toPublicId("tenant", r.tenant_id);
     const fileId = toPublicId("file", r.file_id);
     const f = await loadFile(tenantId, fileId);
@@ -646,7 +735,13 @@ export async function refuseStuckScans(
       });
   }
   await notifyRefusedRecords([...records.values()]);
-  return { files, refused, more, scannerConfigured };
+  return {
+    files,
+    refused,
+    more,
+    next: more && cursor ? encodeStuckCursor(cursor) : null,
+    scannerConfigured,
+  };
 }
 
 /**
@@ -694,8 +789,10 @@ export const refuseStuckScanFiles = api(
     dryRun?: boolean;
     /** One academy only (`ten_…`); every academy when absent. */
     tenantId?: string;
-  }): Promise<{ files: StuckScan[]; refused: number; more: boolean; scannerConfigured: boolean }> =>
-    refuseStuckScans({ dryRun: req.dryRun, tenantId: req.tenantId }),
+    /** The previous answer's `next`: carry on after the rows it read. */
+    after?: string;
+  }): Promise<StuckScanAnswer> =>
+    refuseStuckScans({ dryRun: req.dryRun, tenantId: req.tenantId, after: req.after }),
 );
 
 /**

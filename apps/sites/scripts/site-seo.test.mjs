@@ -26,6 +26,7 @@ import {
   robotsFile,
   SHARE_CARD_PATH,
   clipText,
+  classicShareImage,
   shareCardColors,
   shareCardText,
   shareCardUrl,
@@ -236,6 +237,45 @@ test("share image: the academy's own website picture wins, same-origin at 1600 (
     );
 });
 
+test("share image of a classic site: no generated card, its document stays as it was (plan §11)", () => {
+  const key = "img_0000000009";
+  // Nothing set: the frame's fallback mark, the large card (what the classic snapshots carry).
+  assert.deepEqual(classicShareImage({ ogImage: null, logo: null, origin: ORIGIN }), {
+    url: `${ORIGIN}${DEFAULT_SHARE_IMAGE}`,
+    card: "summary_large_image",
+    width: 1200,
+    height: 630,
+  });
+  // A logo: the small card, no size.
+  assert.deepEqual(
+    classicShareImage({
+      ogImage: null,
+      logo: "https://cdn.example/logo.png",
+      origin: `${ORIGIN}/`,
+    }),
+    { url: "https://cdn.example/logo.png", card: "summary" },
+  );
+  // The academy's own picture or address still wins, as on a revamped site.
+  const logo = "https://cdn.example/logo.png";
+  assert.equal(
+    classicShareImage({ ogImageKey: key, ogImage: null, logo, origin: ORIGIN }).url,
+    `${ORIGIN}/~img/${key}?w=1600`,
+  );
+  assert.equal(
+    classicShareImage({ ogImage: "https://cdn.example/og.png", logo, origin: ORIGIN }).url,
+    "https://cdn.example/og.png",
+  );
+  // Never the generated card.
+  assert.doesNotMatch(
+    classicShareImage({ ogImage: null, logo: null, origin: ORIGIN }).url,
+    new RegExp(SHARE_CARD_PATH.replace(".", "\\.")),
+  );
+  // The page asks for the card (and the alt) only when the site has a revamp document.
+  const page = read("app", "[locale]", "[[...path]]", "page.tsx");
+  assert.match(page, /const image = found\.v2\s*\?\s*shareImage\(/);
+  assert.match(page, /\.\.\.\(found\.v2 \? \{ alt: found\.academy\.name \} : \{\}\)/);
+});
+
 test("one switch closes search engines, AI crawlers and llms.txt together", () => {
   assert.equal(siteOpen({ primaryHost: PRIMARY, noIndex: false, indexable: true }), true);
   assert.equal(siteOpen({ primaryHost: null, noIndex: false, indexable: true }), false);
@@ -316,6 +356,28 @@ const llms = (over = {}) =>
     live: LIVE,
     ...over,
   });
+
+test("llms.txt leaves out a sport key the registry doesn't know, as the page and JSON-LD do", () => {
+  const known = new Set(["football", "track_and_field"]);
+  const withUnknown = {
+    ...LIVE,
+    sections: LIVE.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) =>
+        item.sports ? { ...item, sports: [...item.sports, "curling"] } : item,
+      ),
+    })),
+  };
+  const out = llms({ live: withUnknown, knows: (k) => known.has(k) });
+  assert.doesNotMatch(out, /curling/);
+  assert.match(out, /## Sports\n- football\n- track and field\n/);
+  assert.match(out, /; sports: football\n/);
+  // Without the filter the key would show: the route must pass the registry's own check.
+  assert.match(llms({ live: withUnknown }), /curling/);
+  const route = read("app", "llms.txt", "route.ts");
+  assert.match(route, /import \{ isRegistrySport \} from "@\/lib\/registry-sport";/);
+  assert.match(route, /knows: isRegistrySport,/);
+});
 
 test("llms.txt is closed by the same switch as robots.txt (A10)", () => {
   assert.equal(llms({ indexable: false }), null);

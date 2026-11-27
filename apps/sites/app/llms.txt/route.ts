@@ -1,4 +1,5 @@
 import { getLiveData } from "@/lib/live";
+import { isRegistrySport } from "@/lib/registry-sport";
 import { llmsTxt, siteOpen } from "@/lib/seo";
 import { currentSite, siteIndexable } from "@/lib/site";
 
@@ -28,6 +29,7 @@ export async function GET(): Promise<Response> {
         indexable,
         v2: found.v2 ?? null,
         live: found.v2 ? await getLiveData(found.primaryHost) : null,
+        knows: isRegistrySport,
       })
     : null;
   if (body === null)

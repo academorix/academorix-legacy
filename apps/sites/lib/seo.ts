@@ -200,6 +200,24 @@ export function shareImage(o: {
   return { url: o.ogImage ?? o.generated, card: "summary_large_image", ...SHARE_CARD_SIZE };
 }
 
+/**
+ * The picture a shared link of a CLASSIC site (no revamp document) shows: its chosen picture or
+ * address as on a revamped site, else its logo (small card), else the frame's fallback mark. The
+ * generated card (SEO-T09) belongs to the revamp (ACA-709, sites-revamp lane); a classic document
+ * stays byte for byte as it was (plan sites-builder §11, the Worker smoke's classic snapshots).
+ */
+export function classicShareImage(o: {
+  ogImageKey?: string | null;
+  ogImage: string | null;
+  logo: string | null;
+  origin: string;
+}): ShareImage {
+  const fallback = `${o.origin.replace(/\/+$/, "")}${DEFAULT_SHARE_IMAGE}`;
+  const chosen = shareImage({ ...o, generated: fallback });
+  if (chosen.url !== fallback || !o.logo) return chosen;
+  return { url: o.logo, card: "summary" };
+}
+
 /** Scripts the card has faces for (Latin, Cyrillic, Arabic), plus digits, punctuation and marks. */
 const DRAWABLE =
   /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Common}\p{Script=Inherited}\s]*$/u;
@@ -429,6 +447,11 @@ export function llmsTxt(o: {
   /** A redesigned site's public document: its languages, branches and programmes. */
   v2?: PublicSiteDocument | null;
   live?: SiteLiveData | null;
+  /**
+   * Whether the sport registry knows a key (the route passes `isRegistrySport`): a key it doesn't
+   * know is left out, as on the page and in the JSON-LD, never written raw.
+   */
+  knows?: (key: string) => boolean;
 }): string | null {
   if (
     !siteOpen({ primaryHost: o.primaryHost, noIndex: !!o.site.seo.noIndex, indexable: o.indexable })
@@ -449,14 +472,19 @@ export function llmsTxt(o: {
       ...languages.map((l) => `- ${l}: ${pageUrl(origin, "/", l, d)}`),
       "",
     );
-  const sports: string[] = [];
+  const knows = o.knows ?? (() => true);
+  /** An item's sports the registry knows, each as a word (`track_and_field` → "track and field"). */
+  const sportWords = (keys: readonly unknown[] | null | undefined): string[] => {
+    const words: string[] = [];
+    for (const s of keys ?? []) {
+      const word = typeof s === "string" && knows(s) ? s.replace(/[_-]+/g, " ").trim() : "";
+      if (word && !words.includes(word)) words.push(word);
+    }
+    return words;
+  };
   const branches = o.v2 ? sectionItems(o.v2, o.live ?? null, "branches") : [];
   const programmes = o.v2 ? sectionItems(o.v2, o.live ?? null, "programmes") : [];
-  for (const item of [...branches, ...programmes])
-    for (const s of item.sports ?? []) {
-      const word = typeof s === "string" ? s.replace(/[_-]+/g, " ").trim() : "";
-      if (word && !sports.includes(word)) sports.push(word);
-    }
+  const sports = sportWords([...branches, ...programmes].flatMap((item) => item.sports ?? []));
   if (sports.length) lines.push("## Sports", ...sports.map((s) => `- ${s}`), "");
   const listed = (
     heading: string,
@@ -477,9 +505,7 @@ export function llmsTxt(o: {
   };
   listed("## Branches", branches, "branch", (i) => [
     shorten(textOf(i.address, d, d), 160),
-    ...(i.sports?.length
-      ? [`sports: ${i.sports.map((s) => s.replace(/[_-]+/g, " ")).join(", ")}`]
-      : []),
+    ...(sportWords(i.sports).length ? [`sports: ${sportWords(i.sports).join(", ")}`] : []),
   ]);
   listed("## Programmes", programmes, "programme", (i) => [
     agesLine(i),

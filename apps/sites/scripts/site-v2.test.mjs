@@ -10,6 +10,8 @@ import { test } from "node:test";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
+import { V3_STYLESHEET_GZIP_BUDGET } from "./budgets.mjs";
+
 import { build as buildCss, pruneGroups, selectors, tightDecl, unphone } from "./build-css.mjs";
 
 import {
@@ -227,7 +229,8 @@ test("the classic snapshots are the base build's bytes: chunk tags are the only 
     5,
     "the stored snapshot keeps the base build's chunk tags (four in the head, one at the end)",
   );
-  const served = base.replace(`${chunk}\n    ${chunk}\n    ${chunk}\n    ${chunk}`, chunk);
+  // The snapshot is the served bytes, unformatted: the four head tags sit side by side.
+  const served = base.replace(chunk.repeat(4), chunk);
   assert.notEqual(served, base);
   assert.equal(
     oneChunkTag(base),
@@ -250,6 +253,9 @@ test("the classic snapshots are the base build's bytes: chunk tags are the only 
     read("scripts", "fixtures", "classic-home-en.html"),
     /<a class="skip" href="#content">Skip to content<\/a>/,
   );
+  // The smoke compares the served document as served: it runs no formatter, so it needs no tooling
+  // config from the repository (a deploy stopped on `oxfmt -c ../../.oxfmtrc.json`, a renamed file).
+  assert.doesNotMatch(read("scripts", "worker-smoke.mjs"), /oxfmt|prettier|spawnSync/);
 });
 
 test("the classic site keeps the Arabic frame words it always had, the revamp the catalogue's", () => {
@@ -437,10 +443,14 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
   // write declarations tight (integration, 15 Nov). The verification marks' own rules (the chip row,
   // the panel, the shield on a photo) live in their own sheet, public/v3/generated/marks.css, linked
   // only by what draws a mark (16 Nov), so the budget stays 100 / 17 KB. The main button's ledge and press
-  // (L1, 18 Nov) cost 130 bytes gzipped: 17.2 KB.
+  // (L1, 18 Nov) cost 130 bytes gzipped: 17.2 KB. The number lives once, in scripts/budgets.mjs,
+  // shared with the Worker smoke.
   const css = read("public", "v3", "site.css");
   assert.ok(css.length <= 100_000, `${css.length} bytes`);
-  assert.ok(gzipSync(css).length <= 17_200, `${gzipSync(css).length} bytes gzipped`);
+  assert.ok(
+    gzipSync(css).length <= V3_STYLESHEET_GZIP_BUDGET,
+    `${gzipSync(css).length} bytes gzipped`,
+  );
   const body = css.replace(/\/\*[\s\S]*?\*\//g, "");
   // Physical directions only where marked (the map pin's tail; maps never mirror).
   const physical = body.match(
@@ -461,6 +471,27 @@ test("the revamped stylesheet: under budget, logical properties only, 44 px targ
     (smoke.match(/\/v3\/site\.css\?v=(\d+)/g) ?? []).every((m) => m.endsWith(`=${v}`)),
     true,
   );
+});
+
+test("one gzip budget for the v3 stylesheet: the smoke and this test read the shared constant", () => {
+  // The number itself lives in scripts/budgets.mjs only (one export, read below).
+  assert.ok(Number.isInteger(V3_STYLESHEET_GZIP_BUDGET) && V3_STYLESHEET_GZIP_BUDGET > 0);
+  const budgets = read("scripts", "budgets.mjs");
+  assert.equal(budgets.match(/export const V3_STYLESHEET_GZIP_BUDGET = \d[\d_]*;/g)?.length, 1);
+  for (const file of ["worker-smoke.mjs", "site-v2.test.mjs"]) {
+    const src = read("scripts", file);
+    assert.match(
+      src,
+      /import \{ V3_STYLESHEET_GZIP_BUDGET \} from "\.\/budgets\.mjs";/,
+      `${file} imports the shared budget`,
+    );
+    // Every gzip check of the sheet compares with the constant, never with a number.
+    const checks = src.match(/gzipSync\(css\)\.length\s*(?:<=|>=|<|>)\s*[\w.]+/g) ?? [];
+    assert.ok(checks.length >= 1, `${file} checks the sheet's gzip size`);
+    for (const c of checks) assert.match(c, /V3_STYLESHEET_GZIP_BUDGET$/, `${file}: ${c}`);
+    // No other literal budget for the sheet: no 17 000-ish byte count anywhere in either file.
+    assert.doesNotMatch(src, /\b1[5-9]_?\d{3}\b/, `${file} carries a literal gzip budget`);
+  }
 });
 
 test("the stylesheet build: phone rules keep their weight, unused kit rules go, values stay whole", () => {

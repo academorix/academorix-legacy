@@ -29705,6 +29705,7 @@
   "console.home.assistant.prompt.finance.2": "Résume les encaissements de ce mois",
   "console.finance.r162.plan.state.scheduled": "Programmé",
   "console.home.today.description": "Ce que l’Assistant a préparé pour vous. Rien n’est envoyé avant votre approbation.",
+  "console.home.today.empty": "Rien n’a été préparé pour aujourd’hui.",
   "console.onb.website.open": "Ouvrir l’éditeur de site web",
   "console.list.layoutCardsHint": "Visages et statut en un coup d’œil. Une carte montre les premières colonnes de la vue.",
   "console.care.care.messages.oversightLogged": "Vous lisez ceci via la supervision de protection de l’enfance. Cette lecture est journalisée : {who}, {when}.",

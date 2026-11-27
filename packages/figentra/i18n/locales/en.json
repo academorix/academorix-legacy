@@ -1003,6 +1003,7 @@
   "console.home.today.brief.open": "Read the brief",
   "console.home.today.brief.ready": "Your morning brief is ready.",
   "console.home.today.description": "What the Assistant has prepared for you. Nothing is sent until you approve it.",
+  "console.home.today.empty": "Nothing prepared for today.",
   "console.home.today.kind.coach_brief": "Morning brief",
   "console.home.today.kind.other": "Prepared by the Assistant",
   "console.home.today.kind.term_report": "Term report drafts",

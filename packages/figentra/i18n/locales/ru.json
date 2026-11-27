@@ -1005,6 +1005,7 @@
   "console.home.today.brief.open": "Прочитать сводку",
   "console.home.today.brief.ready": "Ваша утренняя сводка готова.",
   "console.home.today.description": "Что подготовил для вас Ассистент. Ничего не отправляется, пока вы не одобрите.",
+  "console.home.today.empty": "На сегодня ничего не подготовлено.",
   "console.home.today.kind.coach_brief": "Утренняя сводка",
   "console.home.today.kind.other": "Подготовлено Ассистентом",
   "console.home.today.kind.term_report": "Черновики отчётов за период",

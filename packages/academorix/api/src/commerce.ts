@@ -116,6 +116,8 @@ export interface EntitlementLot {
   source: "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception";
   units: number;
   available: number;
+  /** What can be spent today: `available` while the lot is in date, else 0 (the server's answer). */
+  spendable: number;
   reserved: number;
   consumed: number;
   forfeited: number;

@@ -5415,6 +5415,24 @@ export namespace people {
         limit?: number
     }
 
+    export interface AthletePickerRequest {
+        q?: string
+        limit?: number
+    }
+
+    /**
+     * One athlete in a picker (a form that needs to choose an athlete): a name and the teams, nothing else (CN-23, N6-8).
+     */
+    export interface AthletePickerRowWire {
+        id: string
+        firstName: string
+        lastName: string
+        teams: {
+            id: string
+            name: string
+        }[]
+    }
+
     /**
      * The mobile athlete screen (coach / guardian / self) — the people half of `AthleteDetail`.
      */
@@ -6998,6 +7016,7 @@ export namespace people {
             this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteDataExport = this.athleteDataExport.bind(this)
             this.athleteInvites = this.athleteInvites.bind(this)
+            this.athletePicker = this.athletePicker.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
             this.bookTrial = this.bookTrial.bind(this)
@@ -7264,6 +7283,30 @@ export namespace people {
             const resp = await this.baseClient.callTypedAPI("GET", `/people/athletes/${encodeURIComponent(athleteId)}/invites`)
             return await resp.json() as {
     guardians: GuardianInviteStateWire[]
+}
+        }
+
+        /**
+         * `GET /people/athletes/picker` (CN-23, N6-8) — the athletes a form can choose from, narrowed on the server: an id, the name and the
+         * teams, and nothing else (no guardian, phone, e-mail, eligibility, balance or document alert, which the console list carries). The
+         * same reach as the list (`athleteReach` / `visibleAthletes`: the caller sees only athletes they could already see), a name search
+         * only (never a guardian's name, so a search cannot reveal who a guardian is), archived athletes left out, the first 50 by name.
+         */
+        public async athletePicker(params: AthletePickerRequest): Promise<{
+    athletes: AthletePickerRowWire[]
+    more: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/athletes/picker`, undefined, {query})
+            return await resp.json() as {
+    athletes: AthletePickerRowWire[]
+    more: boolean
 }
         }
 
@@ -13048,6 +13091,16 @@ export namespace medical {
          * eligibility word), so no screen decides it from the browser's clock (FU-W9-7).
          */
         expired: boolean
+
+        /**
+         * The id of the newer clearance of the same kind that replaced this one; null for the current one.
+         */
+        replacedBy: string | null
+
+        /**
+         * The one that counts today: not replaced, cleared and not expired.
+         */
+        inForce: boolean
     }
 
     export interface ConditionWire {
@@ -62107,6 +62160,15 @@ export namespace entitlements {
             currency: string
         } | null
 
+        /**
+         * payg_held: the same price with the VAT the invoice will add (the invoicing entity's rate for the session's branch, worked out here
+         * at read time and never stored); null when it cannot be worked out (no branch known or no entity). Equals `amount` when no VAT applies.
+         */
+        amountWithVat: {
+            amountMinor: number
+            currency: string
+        } | null
+
         keptStatus: Mark | null
         incomingStatus: Mark | null
         occurrences: number
@@ -62145,6 +62207,11 @@ export namespace entitlements {
         units: number
 
         available: number
+        /**
+         * What can be spent today: `available` while the lot is in date (it has started and has not run out), else 0 (the server's answer; sum these for the child's total).
+         */
+        spendable: number
+
         reserved: number
         consumed: number
         forfeited: number

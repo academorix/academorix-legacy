@@ -161,6 +161,8 @@ describe("GET /commerce/entitlements", () => {
     const packLot = kid.lots.find((l) => l.id === toPublicId("entitlementGrant", pack))!;
     expect(packLot).toMatchObject({
       available: 3,
+      // In date today: everything left on the lot can be spent (the server says so, the screen never sums it).
+      spendable: 3,
       reserved: 2,
       expiringSoon: true,
       isExpired: false,
@@ -196,7 +198,7 @@ describe("GET /commerce/entitlements", () => {
     ).toEqual([5, 8]);
 
     const other = children.find((c) => c.athleteId === A.athlete2Id)!;
-    expect(other.lots[0]).toMatchObject({ isExpired: true, expiringSoon: false });
+    expect(other.lots[0]).toMatchObject({ isExpired: true, expiringSoon: false, spendable: 0 });
     expect(other.available).toBe(0);
     expect(other.thisCycle).toBeNull();
   });

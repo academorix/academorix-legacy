@@ -116,6 +116,10 @@ export interface ClearanceViewWire {
    * eligibility word), so no screen decides it from the browser's clock (FU-W9-7).
    */
   expired: boolean;
+  /** The id of the newer clearance of the same kind that replaced this one; null for the current one. */
+  replacedBy: string | null;
+  /** The one that counts today: not replaced, cleared and not expired. */
+  inForce: boolean;
 }
 
 export interface InjuryWire {

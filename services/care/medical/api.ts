@@ -1,3 +1,4 @@
+import { flagsOf, replacedByOf } from "./clearance-chain";
 import {
   type CLEARANCE_KINDS,
   clearanceExpired,
@@ -694,6 +695,10 @@ async function profileView(
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
     const day = today();
     const s = statusOf(rec, day);
+    // Which clearance replaced which, and the one in force today: the server's answer (CN-23).
+    const chain = rec.clearances.map((c) => ({ ...c, id: c.id as string }));
+    const replaced = replacedByOf(chain);
+    const flags = flagsOf(chain, day);
     return {
       athleteId: x.id,
       athleteName: nameOf(x),
@@ -721,13 +726,16 @@ async function profileView(
             issuedByName: names.get(c.id) ?? "",
             injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
             expired: clearanceExpired(c, day),
+            replacedBy: replaced.get(c.id as string) ?? null,
+            inForce: flags.get(c.id as string)?.inForce ?? false,
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
       injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
-      clearanceExpiresOn: s.expiresOn,
+      // Only for viewers who also get the clearance history (an emergency-scope viewer gets neither).
+      clearanceExpiresOn: showHistory ? s.expiresOn : null,
     };
   });
 }

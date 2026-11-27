@@ -121,7 +121,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 ## One-time owner setup
 
 1. **Encore GitHub integration:** Encore Cloud, app `academorix-xt52`, connect GitHub repo
-   `figentra/academorix`, root directory `services`, with **push-to-deploy OFF** for staging
+   `academorix/academorix-legacy`, root directory `services`, with **push-to-deploy OFF** for staging
    (`backend.yml` triggers the rollout). Create an Encore **OAuth client** (Settings → OAuth Clients)
    and put `ENCORE_CLIENT_ID` / `ENCORE_CLIENT_SECRET` into Infisical `/ci` (staging; prod later) —
    without them `backend.yml` tests but skips the deploy with a notice.

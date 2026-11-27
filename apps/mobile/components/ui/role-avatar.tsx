@@ -12,21 +12,19 @@ import {
   ROLE_AVATAR_RADIUS,
   avatarToday,
   defaultAvatar,
-  defaultAvatarSlash,
   earnedAvatarBadge,
   type AvatarShape,
   type DefaultAvatarInput,
 } from "@academorix/domain";
 import { useThemeColor } from "heroui-native";
 import { useId, useMemo, useState } from "react";
-import { I18nManager, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Svg, {
   Circle,
   ClipPath,
   Defs,
   G,
   Path,
-  Polygon,
   Rect,
   SvgXml,
   Text as SvgText,
@@ -164,10 +162,6 @@ export function RoleAvatar({
             >
               {a.initials}
             </SvgText>
-            <Polygon
-              points={defaultAvatarSlash(shape, I18nManager.isRTL)}
-              fill={a.tint.slash.hex}
-            />
           </G>
           {shape === "circle" ? (
             <Circle

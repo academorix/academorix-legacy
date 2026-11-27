@@ -17,13 +17,13 @@ import {
   athleteFace,
   avatarToday,
   defaultAvatar,
-  defaultAvatarSlash,
   earnedAvatarBadge,
   type AvatarShape,
   type DefaultAvatarInput,
 } from "@academorix/domain";
 import { useAvatarSeason } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
+import { initialsOf } from "@academorix/ui/web";
 import clsx from "clsx";
 import { characterArt } from "./character-art";
 import {
@@ -271,31 +271,19 @@ export function RoleAvatar({
         >
           {a.initials}
         </text>
-        <polygon
-          className="rtl:hidden"
-          fill={color(a.tint.slash)}
-          points={defaultAvatarSlash(shape, false)}
-        />
-        <polygon
-          className="hidden rtl:inline"
-          fill={color(a.tint.slash)}
-          points={defaultAvatarSlash(shape, true)}
-        />
       </g>
       <Hairline box={BOX} radius={ROLE_AVATAR_RADIUS} shape={shape} />
     </svg>
   );
 }
 
-/** Up to two letters from a name, for a tile with no given initials. */
-function nameInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  const out = letters
-    .map((w) => [...w][0])
-    .join("")
-    .toUpperCase();
-  return out || "?";
+/**
+ * Up to two letters from a name, for a tile with no given initials: the shared rule
+ * (`initialsOf`, ui.md "PersonAvatar"): letters only, so "Hassan, Rami" never brings its comma,
+ * and the Arabic article "ال" is never one. A name with no letter at all shows "?".
+ */
+export function nameInitials(name: string): string {
+  return initialsOf(name) || "?";
 }
 
 /** The hairline `border` token around the tile, so a pale ground still reads on a light page. */

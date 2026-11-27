@@ -11,7 +11,7 @@ import { video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
-import { VideoEventRow } from "./entities";
+import { VideoEventRow, VideoTrackIdentityRow } from "./entities";
 import { MAX_EVENTS } from "./events-api";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
@@ -324,8 +324,20 @@ describe("the 30-day window of a removed event", () => {
 describe("only in review", () => {
   it("once approved, nothing can be added, corrected or removed", async () => {
     const e = (await list()).events[0]!;
+    // An event on a track of our side that nobody linked: approval must not leave it tied to it.
+    const unlinked = (await list()).tracks.find((t) => t.name === null)!;
+    await add({ trackId: unlinked.trackId, tMs: 1_000 });
     await video_analysis.approveMatch({ idempotencyKey: idem(), id: matchId }, as());
     expect((await list()).editable).toBe(false);
+    const after = await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => ({
+      events: await em.find(VideoEventRow, { matchId: matchId as never }),
+      ids: await em.find(VideoTrackIdentityRow, { matchId: matchId as never }),
+    }));
+    for (const ev of after.events.filter((x) => x.trackId !== null))
+      expect(
+        after.ids.find((t) => t.trackId === ev.trackId)?.athleteId,
+        `event ${ev.id} is tied to a linked track only`,
+      ).not.toBeNull();
     expect(await code(add())).toBe("failed_precondition");
     expect(
       await code(

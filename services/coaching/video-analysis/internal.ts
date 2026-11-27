@@ -122,10 +122,15 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         em.find(VideoMatchRow, { videoState: "none", fileId: { $ne: null } }),
       );
       for (const m of pending) {
+        // A match that still has no stored video 30 days after it was made is abandoned: every
+        // file it owns goes, even one the files service marked stored when the second step of
+        // `matchUploaded` (the match's own state) never happened. A younger one loses only the
+        // uploads that were started and never completed.
+        const stuck = m.createdAt.getTime() <= now.getTime() - RAW_RETENTION_MS;
         const { removed } = await files.purgeMatchVideo({
           tenantId,
           ownerId: m.id,
-          pendingBefore: abandonedBefore,
+          ...(stuck ? {} : { pendingBefore: abandonedBefore }),
         });
         if (!removed) continue;
         await inTenant(tenantId, async (em) => {

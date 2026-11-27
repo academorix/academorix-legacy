@@ -1,7 +1,8 @@
 # Match video storage (the real bucket) — owner and operator runbook
 
-Where a coach's recorded match is stored when it is uploaded from the browser (up to 8 GB, a 3 GB
-match is 48 parts of 64 MiB). Code: `services/platform/files/video-storage.ts`
+Where a coach's recorded match is stored when it is uploaded from the browser (the contract's cap is
+8 GB, but the server refuses anything over 2 GiB minus one byte until `files.size_bytes` is widened
+from 32 bits: a 2 GiB match is 32 parts of 64 MiB). Code: `services/platform/files/video-storage.ts`
 (`S3MultipartVideoStorage`), `s3-multipart.ts`, `video-bucket.ts`. Design: ADR 0041; the GPU worker
 reads the video through presigned links, never with credentials (ADR 0045).
 
@@ -148,6 +149,12 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
    bash tools/scripts/secrets/sync-to-encore.sh prod prod
    ```
 
+   **The environment name is `staging` / `prod` here, once.** The bucket map in step 4 and the
+   AWS accounts in step 1 are keyed by the name the backend runs as (`staging-aws`, `prod-aws`).
+   If the backend of an environment runs under that name, its secrets must be reachable there:
+   run the same staging line with `env=staging-aws` as well (as `docs/runbooks/video-worker.md`
+   step 7 does for its own secret), and confirm the name in the Encore dashboard before step 4.
+
 3. Prove it with `check-secrets.sh` (no value is printed; each name shows OK, EMPTY, WRONG or
    MISSING), and see both video secrets listed:
 
@@ -221,11 +228,14 @@ runner flag `video.analysis.runner` (`docs/runbooks/video-worker.md`).
   10 000), each between 5 MiB (except the last) and 5 GiB. A part link works for 60 minutes; the
   app asks for fresh links for the missing parts when an upload is resumed.
 - Resume survives a page reload: the console keeps the upload's idempotency key in the browser per
-  match and file (name, size, date); choosing the same file again continues with the missing parts.
+  match and file (size and date, never the name); choosing the same file again continues with the missing parts.
   Another browser or a cleared one starts the upload again (the old pending upload is replaced).
 - A part link is signed with its exact `Content-Length`, so S3 refuses a body of another size.
-- With a real bucket configured and the provider still on `fake`, deleting also sweeps the real bucket, so
-  replacing a pending upload, a purge and a removal depend on S3 being reachable (fail closed on purpose).
+- Deleting always reaches both storages, whichever the provider flag picks: with a real bucket
+  configured and the provider on `fake`, it also sweeps the real bucket; with the provider on `s3`, it
+  also removes any parts the fake left in the private bucket. So replacing a pending upload, a purge
+  and a removal depend on S3 being reachable (fail closed on purpose). A mapped bucket whose keys
+  cannot be read makes a purge fail and retry; it never reads as "nothing to delete".
 - The saved resume key (browser `localStorage`) is per match, size and date of the file, never its name; it is
   forgotten after success, a refusal, or a server answer that resuming cannot fix.
 - The storage's calls (S3 round trips) run after the pending row is committed, never inside the

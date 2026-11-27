@@ -10,6 +10,7 @@ import { files } from "~encore/clients";
 
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
+import { careFiles } from "./bucket";
 import { onTenantErasure } from "./erasure";
 import { FileRow } from "./entities";
 import { FakeS3 } from "./fake-s3";
@@ -661,5 +662,41 @@ describe("deleting video reaches the real bucket whatever the provider flag says
       remove: () => Promise.reject(new Error("s3 delete 500")),
     });
     await expect(broken.remove(keyFor(tenantUuid()), 10, 8 * MIB)).rejects.toThrow("s3 delete 500");
+  });
+
+  it("a mapped bucket whose keys are unreadable fails a deletion (retried), it is not 'nothing to delete'", async () => {
+    const fake = newFake();
+    const mappedNoKeys = storageOver(fake, { target: null, bucketMapped: true });
+    const key = keyFor(tenantUuid());
+    await expect(mappedNoKeys.remove(key, 10, 8 * MIB)).rejects.toThrow(/unreadable/);
+    await expect(mappedNoKeys.removeTenantObjects(tenantUuid())).rejects.toThrow(/unreadable/);
+    // Through the wrapper too: not skipped as a "not configured" refusal.
+    const primary = new LocalFakeVideoStorage();
+    const wrapped = withRealBucketDeletion(primary, mappedNoKeys);
+    await expect(wrapped.remove(key, 10, 8 * MIB)).rejects.toThrow(/unreadable/);
+    // Every other call still gets the one closed refusal.
+    expect(
+      await code(mappedNoKeys.createUpload({ objectKey: key, mime: "video/mp4", sizeBytes: 10 })),
+    ).not.toBe("ok");
+    // No bucket mapped at all (the default of an environment with none): nothing to delete.
+    const unmapped = storageOver(fake, { target: null, bucketMapped: false });
+    await expect(
+      withRealBucketDeletion(primary, unmapped).remove(key, 10, 8 * MIB),
+    ).resolves.toBeUndefined();
+  });
+
+  it("with the real bucket as the primary, deleting also removes the fake's parts; a missing part is skipped", async () => {
+    const fake = newFake();
+    const real = storageOver(fake);
+    const fakeLocal = new LocalFakeVideoStorage();
+    const key = keyFor(tenantUuid());
+    // A video uploaded while the provider was still the fake: one part in the private bucket.
+    await careFiles.upload(`${key}/p/1`, Buffer.alloc(10), { contentType: "video/mp4" });
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(true);
+    const s = withRealBucketDeletion(real, fakeLocal);
+    await s.remove(key, 10, 8 * MIB);
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(false);
+    // A file that never had fake parts (uploaded straight to the real bucket): nothing to skip over.
+    await expect(s.remove(keyFor(tenantUuid()), 100 * MIB, 64 * MIB)).resolves.toBeUndefined();
   });
 });

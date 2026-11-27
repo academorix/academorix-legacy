@@ -126,6 +126,28 @@ describe("the raw video of a stored match", () => {
       await tenantRows((em) => em.count(VideoTrackIdentityRow, { matchId: matchId as never })),
     ).toBe(0);
   });
+
+  it("is purged after 30 days even when the match never learned its file was stored", async () => {
+    // The files service marked the upload stored, but the match's own second step never happened
+    // (the match still says "none"): only the match's age tells retention it is abandoned.
+    const { matchId, fileId, key } = await uploadedMatch(w.fixture2Id);
+    await tenantRows(async (em) => {
+      await em.nativeUpdate(
+        VideoMatchRow,
+        { id: matchId as never },
+        { videoState: "none", objectKey: null, retentionUntil: null, uploadedAt: null },
+      );
+    });
+    expect((await runRetention(new Date(Date.now() + 10 * DAY))).purged).toBe(0);
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(true);
+
+    expect((await runRetention(new Date(Date.now() + 31 * DAY))).purged).toBeGreaterThan(0);
+    expect(await careFiles.exists(`${key}/p/1`)).toBe(false);
+    expect(await fileRow(fileId)).toBeNull();
+    expect((await matchRow(matchId)).fileId).toBeNull();
+    // Leave the fixture free for what follows.
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
+  });
 });
 
 describe("what unlinks an athlete", () => {

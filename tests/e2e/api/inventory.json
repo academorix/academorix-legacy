@@ -52347,7 +52347,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:918"
+   "source": "services/money/commerce/internal.ts:942"
   },
   {
    "service": "commerce",
@@ -52385,7 +52385,7 @@
      "expired"
     ]
    },
-   "source": "services/money/commerce/internal.ts:896"
+   "source": "services/money/commerce/internal.ts:920"
   },
   {
    "service": "commerce",
@@ -55834,7 +55834,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:883"
+   "source": "services/money/commerce/internal.ts:907"
   },
   {
    "service": "commerce",
@@ -55859,6 +55859,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "tenantIds",
+     "wireName": "tenantIds",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
     }
    ],
    "response": {
@@ -55880,7 +55892,7 @@
      "lateFees"
     ]
    },
-   "source": "services/money/commerce/internal.ts:858"
+   "source": "services/money/commerce/internal.ts:873"
   },
   {
    "service": "commerce",
@@ -57384,7 +57396,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:1019"
+   "source": "services/money/commerce/internal.ts:1043"
   },
   {
    "service": "commerce",
@@ -57422,7 +57434,7 @@
      "converted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:1005"
+   "source": "services/money/commerce/internal.ts:1029"
   },
   {
    "service": "commerce",
@@ -58316,7 +58328,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:993"
+   "source": "services/money/commerce/internal.ts:1017"
   },
   {
    "service": "commerce",
@@ -58354,7 +58366,7 @@
      "drifted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:979"
+   "source": "services/money/commerce/internal.ts:1003"
   },
   {
    "service": "commerce",
@@ -58723,7 +58735,7 @@
      "moved"
     ]
    },
-   "source": "services/money/commerce/internal.ts:1037"
+   "source": "services/money/commerce/internal.ts:1061"
   },
   {
    "service": "commerce",
@@ -58882,7 +58894,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:953"
+   "source": "services/money/commerce/internal.ts:977"
   },
   {
    "service": "commerce",
@@ -58924,7 +58936,7 @@
      "notices"
     ]
    },
-   "source": "services/money/commerce/internal.ts:930"
+   "source": "services/money/commerce/internal.ts:954"
   },
   {
    "service": "commerce",
@@ -58997,7 +59009,7 @@
      "submitted"
     ]
    },
-   "source": "services/money/commerce/internal.ts:965"
+   "source": "services/money/commerce/internal.ts:989"
   },
   {
    "service": "commerce",

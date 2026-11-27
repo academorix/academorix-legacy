@@ -1154,6 +1154,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["short link", "qr", "qr code", "poster", "utm", "scans"],
       },
       {
+        id: "marketing-in-app",
+        label: "In-app messages", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/in-app`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["in-app", "banner", "pop-up", "popup", "inbox card", "website bar"],
+      },
+      {
         id: "marketing-settings",
         label: "Settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/marketing/settings`,
@@ -1510,6 +1519,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
           "marketing-referrals",
           "marketing-consent",
           "marketing-short-links",
+          "marketing-in-app",
           "marketing-reports",
         ],
       },

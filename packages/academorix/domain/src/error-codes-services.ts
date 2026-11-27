@@ -596,6 +596,16 @@ export const SERVICE_ERROR_CODES = [
   "marketing_save_website_before_drafting",
   "marketing_schedule_already_waiting",
   "marketing_schedule_cannot_come_back",
+  "marketing_in_app_bulk_only",
+  "marketing_in_app_channel_only",
+  "marketing_in_app_invalid",
+  "marketing_in_app_no_ab_test",
+  "marketing_in_app_not_dismissible",
+  "marketing_in_app_not_found",
+  "marketing_in_app_sent_once",
+  "marketing_in_app_unknown_event",
+  "marketing_in_app_unknown_format",
+  "marketing_in_app_window_over",
   "marketing_open_website_editor_from_console",
   // ending a website preview could not clear every cached entry (ACA-2463); the stored grant is
   // already ended, but the caller is never told "ok"

@@ -3,6 +3,7 @@ import type {
   AbTest,
   AudienceFilters,
   CampaignSchedule,
+  InAppSpec,
   MarketingContent,
   SiteDocument,
 } from "@academorix/domain";
@@ -99,6 +100,8 @@ export const CampaignRow = defineEntity({
     updatedAt: ts(),
     version: p.integer(),
     abTest: p.json<AbTest>().nullable(),
+    /** In-app format and window (row R1-100, migration 47), or null. */
+    inApp: p.json<InAppSpec>().nullable(),
   },
 });
 
@@ -147,6 +150,9 @@ export const SendRow = defineEntity({
     createdAt: ts(),
     updatedAt: ts(),
     variant: p.text().nullable(),
+    /** In-app (R1-100): times the member's app showed it, and when they closed it. */
+    impressions: p.integer().default(0),
+    dismissedAt: tsNull(),
   },
 });
 

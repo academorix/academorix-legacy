@@ -93,7 +93,12 @@ export async function coachedFixture(a: Caller, fixtureId: string): Promise<Coac
     const coaches = coachPaths(a).length > 0;
     if (!coaches && (await teamAccessPolicy(a.tenantID)) !== "owner_admin_logged")
       throw APIError.notFound(NOT_FOUND);
-    await recordTeamView(a, f.id, f.team.name);
+    await recordTeamView(
+      a,
+      f.id,
+      f.team.name,
+      f.roster.map((r) => r.athleteId),
+    );
   }
   return {
     fixtureId: f.id,
@@ -114,7 +119,12 @@ const VIEW_WINDOW_MS = 10 * 60_000;
  * read; deduplicated per viewer and fixture for ten minutes (a page load makes many reads). The
  * family's access-log line for the consented children of the match is written by safety next to it.
  */
-async function recordTeamView(a: Caller, fixtureId: string, teamName: string): Promise<void> {
+async function recordTeamView(
+  a: Caller,
+  fixtureId: string,
+  teamName: string,
+  rosterIds: readonly string[],
+): Promise<void> {
   await recordAudit(a, a.tenantID, {
     action: "record.viewed",
     scopePath: a.grantedPaths[0] ?? "",
@@ -122,6 +132,11 @@ async function recordTeamView(a: Caller, fixtureId: string, teamName: string): P
     reason: "Owner or admin view of a team's match video",
     dedupeKey: `video-team-view:${a.userID}:${fixtureId}:${Math.floor(Date.now() / VIEW_WINDOW_MS)}`,
   });
+  // Only the children whose video can be seen at all (a current consent) have a line; a failure
+  // here fails the read: a view that cannot be logged is not allowed (safety dedupes per ten minutes).
+  const consented = await consentedAthletes(a, rosterIds);
+  if (consented.size)
+    await safety.recordVideoAccess({ athleteIds: [...consented].slice(0, 200) }, { authData: a });
 }
 
 /** Of these athletes, the ones with a current video analysis consent (opt-in). */

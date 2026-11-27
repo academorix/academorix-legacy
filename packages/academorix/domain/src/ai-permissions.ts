@@ -279,6 +279,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "coach.assessment-wording": "athletes.drafts",
   "athlete.progress": "athletes.drafts",
   "athlete.drill": "athletes.drafts",
+  // The athlete's stored wearable session numbers (ACA-1514, only with the wearables module on).
+  "athlete.wearables": "athletes.drafts",
   "family.week": "reports.drafts",
   "family.thread-summary": "messages.drafts",
   "family.translate": "messages.drafts",

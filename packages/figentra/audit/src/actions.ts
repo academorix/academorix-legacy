@@ -2075,6 +2075,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "view",
   ),
+  // An operator removed what sample (demo-engine) results left in development and Coach Studio
+  // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
+  "video_match.sample_purged": a(
+    "Sample video results removed from progress and Coach Studio",
+    "development",
+    "video_match",
+    "delete",
+  ),
   // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
   "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),
   "video_highlight.refused": a(

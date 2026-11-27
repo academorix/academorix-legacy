@@ -19522,6 +19522,11 @@ export namespace video_analysis {
         decidedAt: string | null
         retentionUntil: string | null
         clips: HighlightClipWire[]
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the clip runner was the fake
+         * or the match analysis it was cut from was a sample. The apps show "Sample result".
+         */
+        sample: boolean
     }
 
     export interface HighlightReviewWire {
@@ -19568,6 +19573,12 @@ export namespace video_analysis {
          * The recorder (or their family) or the coach may delete it.
          */
         canDelete: boolean
+
+        /**
+         * Scored by the demo engine, not from the clip (`sample-result.ts`): the apps show "Sample
+         * result". Server-set from the runner that scored it; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface SkillBoardRowWire {
@@ -19601,6 +19612,11 @@ export namespace video_analysis {
         showNames: boolean
 
         leaderboard: SkillBoardRowWire[]
+        /**
+         * The leaderboard ranks at least one score the demo engine made ("Sample result").
+         */
+        sample: boolean
+
         /**
          * Coaches: every attempt; families: their own athletes' attempts.
          */
@@ -19732,6 +19748,11 @@ export namespace video_analysis {
          * When these clips and stats are deleted (the trial's retention).
          */
         purgeAt: string
+
+        /**
+         * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
+         */
+        sample: boolean
     }
 
     export interface TrialClipPlayWire {
@@ -19788,6 +19809,10 @@ export namespace video_analysis {
         credits: number
         errorCode: string | null
         createdAt: string
+        /**
+         * The session's tracks and stats were made by the demo engine ("Sample result").
+         */
+        sample: boolean
     }
 
     export interface TrialVideoSettingsWire {
@@ -19867,6 +19892,11 @@ export namespace video_analysis {
         assessment: TrialAssessmentWire | null
         stats: TrialVideoStatWire[]
         clips: TrialClipWire[]
+        /**
+         * This trialist's stats or clips were made by the demo engine, not from the video
+         * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface VideoActivityJobWire {
@@ -20017,6 +20047,11 @@ export namespace video_analysis {
          * Whether the match is in review (the only state that accepts edits).
          */
         editable: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoHeatmapWire {
@@ -20043,6 +20078,11 @@ export namespace video_analysis {
          * `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer.
          */
         playerStats: boolean
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoIdentityWire {
@@ -20148,6 +20188,12 @@ export namespace video_analysis {
          * The family confidence threshold (numbers below it never reach families).
          */
         confidenceThreshold: number
+
+        /**
+         * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
+         * Server-set from the runner that produced it; a client never works it out.
+         */
+        sample: boolean
     }
 
     export interface VideoMetricWire {
@@ -20219,6 +20265,11 @@ export namespace video_analysis {
             tMs: number
             kind: string
         }[]
+
+        /**
+         * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+         */
+        sample: boolean
     }
 
     export interface VideoOperatorRunsWire {
@@ -20348,6 +20399,113 @@ export namespace video_analysis {
         }[]
     }
 
+    export interface VideoSamplePurgeAcademyWire {
+        tenantId: string
+        /**
+         * Matches whose result is the demo engine's (any status).
+         */
+        sampleMatches: number
+
+        /**
+         * Skills attempts the demo engine scored.
+         */
+        sampleAttempts: number
+
+        /**
+         * Development `video.*` readings recorded from an approved sample match.
+         */
+        videoReadings: number
+
+        /**
+         * PlayerCard suggestions created from those readings (every status).
+         */
+        suggestions: number
+
+        /**
+         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
+         */
+        suggestionsDecided: number
+
+        /**
+         * `skills.*` progress readings from a sample attempt.
+         */
+        skillReadings: number
+
+        /**
+         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
+         */
+        boards: number
+
+        /**
+         * Keys a real result shares (same athlete, same time): left alone, never guessed.
+         */
+        ambiguous: number
+    }
+
+    /**
+     * Counts for one academy, or the totals. In report mode, what a delete would remove.
+     */
+    export interface VideoSamplePurgeCountsWire {
+        /**
+         * Matches whose result is the demo engine's (any status).
+         */
+        sampleMatches: number
+
+        /**
+         * Skills attempts the demo engine scored.
+         */
+        sampleAttempts: number
+
+        /**
+         * Development `video.*` readings recorded from an approved sample match.
+         */
+        videoReadings: number
+
+        /**
+         * PlayerCard suggestions created from those readings (every status).
+         */
+        suggestions: number
+
+        /**
+         * Of those, how many a coach had already approved or rejected (removed too; counted apart).
+         */
+        suggestionsDecided: number
+
+        /**
+         * `skills.*` progress readings from a sample attempt.
+         */
+        skillReadings: number
+
+        /**
+         * Coach Studio boards opened from a sample match's moment (archived: Studio never deletes).
+         */
+        boards: number
+
+        /**
+         * Keys a real result shares (same athlete, same time): left alone, never guessed.
+         */
+        ambiguous: number
+    }
+
+    export interface VideoSamplePurgeWire {
+        /**
+         * delete | report (production reports unless the owner-confirmed flag was set).
+         */
+        mode: "delete" | "report"
+
+        /**
+         * The server's environment is production (decided server-side, never by the request).
+         */
+        production: boolean
+
+        /**
+         * Academies with anything sample (a match or an attempt the demo engine made).
+         */
+        academies: VideoSamplePurgeAcademyWire[]
+
+        totals: VideoSamplePurgeCountsWire
+    }
+
     export interface VideoSummaryAthleteWire {
         athleteId: string
         firstName: string
@@ -20361,6 +20519,10 @@ export namespace video_analysis {
             sportKey: string
             approvedAt: string
             athletes: VideoSummaryAthleteWire[]
+            /**
+             * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
+             */
+            sample: boolean
         }[]
     }
 
@@ -20492,7 +20654,9 @@ export namespace video_analysis {
 
         /**
          * "Review and share": confident numbers of linked, still-consented athletes go to development
-         * (metric readings + coach-approved card suggestions); families see them from here on.
+         * (metric readings + coach-approved card suggestions); families see them from here on. A sample
+         * result (the demo engine's, `sample-result.ts`) is shared labelled but never goes to development:
+         * no reading, no PlayerCard suggestion (the console says so on share).
          */
         public async approveMatch(id: string, params: {
     idempotencyKey: string
@@ -30534,6 +30698,12 @@ export namespace assistant {
 
         checks: DraftChecks
         model: string
+        /**
+         * Written from the demo engine's numbers, not from the video (video.match-summary, or a chat
+         * answer whose tools returned a sample): the apps show the "Sample result" notice with it.
+         */
+        sample: boolean
+
         createdAt: string
         /**
          * The caller's own verdict, if they left one.
@@ -30705,7 +30875,8 @@ export namespace assistant {
      */
     export interface AssistantBlockWire {
         /**
-         * kpi | trend | record_list | timeline | action | source | guide | message_draft
+         * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
+         * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
          */
         kind: string
 
@@ -30874,6 +31045,12 @@ export namespace assistant {
          * family.billing: next steps from the records (spec 058 E.42); the app confirms each.
          */
         actions: AssistantActionWire[]
+
+        /**
+         * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+         * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+         */
+        sample: boolean
 
         /**
          * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
@@ -49158,6 +49335,26 @@ export namespace support {
         idempotencyKey: string
     }
 
+    export interface SamplePurgeRequest {
+        idempotencyKey: string
+        /**
+         * One academy (`ten_…`); absent = every academy.
+         */
+        tenantId?: string | null
+
+        /**
+         * Only count, whatever the environment.
+         */
+        reportOnly?: boolean | null
+
+        /**
+         * Production only: the owner confirmed the delete (otherwise production reports).
+         */
+        ownerConfirmedProduction?: boolean | null
+
+        reason: string
+    }
+
     export interface StartRequest {
         idempotencyKey: string
         reason: string
@@ -49541,6 +49738,7 @@ export namespace support {
             this.operatorTrail = this.operatorTrail.bind(this)
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
+            this.operatorVideoSamplePurge = this.operatorVideoSamplePurge.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
             this.releaseFoundingOfferPlace = this.releaseFoundingOfferPlace.bind(this)
@@ -50558,6 +50756,25 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/video/runs`, undefined, {query})
             return await resp.json() as video_analysis.VideoOperatorRunsWire
+        }
+
+        public async operatorVideoSamplePurge(params: SamplePurgeRequest): Promise<video_analysis.VideoSamplePurgeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ownerConfirmedProduction: params.ownerConfirmedProduction,
+                reason:                   params.reason,
+                reportOnly:               params.reportOnly,
+                tenantId:                 params.tenantId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/video/sample-purge`, JSON.stringify(body), {headers})
+            return await resp.json() as video_analysis.VideoSamplePurgeWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {

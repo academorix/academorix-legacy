@@ -30,8 +30,8 @@ import {
  *   own AI switch);
  * - the caller is not an athlete under 18 (C10).
  * Per-child AI consent (C9) and the naming rules are in `video-ask-facts.ts` (only a named player
- * has a shirt number or stats). No special-category data: the read carries events and numbers
- * only.
+ * has a shirt number or stats), with the demo engine's `sample` mark passed on. No
+ * special-category data: the read carries events and numbers only.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -92,7 +92,7 @@ export function videoAskTools(a: Caller, deps: VideoAskDeps = {}): ReadTool[] {
       kind: "read",
       name: "video_match_events",
       description:
-        "Events (sprint, pass, shot, possession, press) and per-player stats from the analysed video of the match on screen (pass its handle as `match`), optionally filtered by event kinds, side (ours | theirs), shirt number and minutes. Each event has its time and its clip as a time range (mm:ss–mm:ss). Answer only from these facts and give the matching clips' time ranges exactly as written; never estimate a number or a time. Players are first names, 'a player of ours' or 'an opponent'; stats are only for named players; never guess who someone is.",
+        "Events (sprint, pass, shot, possession, press) and per-player stats from the analysed video of the match on screen (pass its handle as `match`), optionally filtered by event kinds, side (ours | theirs), shirt number and minutes. Each event has its time and its clip as a time range (mm:ss–mm:ss). Answer only from these facts and give the matching clips' time ranges exactly as written; never estimate a number or a time. Players are first names, 'a player of ours' or 'an opponent'; stats are only for named players; never guess who someone is. When the result has `sample: true`, the events and numbers were made by the demo engine, not found in the video: say so before giving any of them.",
       audiences: ["staff"],
       input: videoAskInput,
       run: async (i, ctx) => {

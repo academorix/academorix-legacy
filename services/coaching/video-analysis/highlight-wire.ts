@@ -39,6 +39,11 @@ export interface HighlightReelWire {
   decidedAt: string | null;
   retentionUntil: string | null;
   clips: HighlightClipWire[];
+  /**
+   * Made by the demo engine, not from the video (`sample-result.ts`): the clip runner was the fake
+   * or the match analysis it was cut from was a sample. The apps show "Sample result".
+   */
+  sample: boolean;
 }
 
 export interface HighlightReviewWire {

@@ -12,7 +12,7 @@
   "services": 42,
   "servicesWithClasses": 5,
   "entities": 366,
-  "fields": 4261,
+  "fields": 4263,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -857,7 +857,7 @@
   "insights/assistant": {
    "file": null,
    "entities": 12,
-   "fields": 137
+   "fields": 139
   },
   "insights/reports": {
    "file": null,

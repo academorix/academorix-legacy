@@ -83,6 +83,14 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   view): platform operators only (roster flag, second factor, never inside a support session). Per academy (known tenants, each read
   inside `withTenant`): runs, succeeded, failed, open, GPU seconds, credits; failures by stable error code; the newest 50 runs. Counts,
   runner words, codes and seconds only: no athlete, no video, no name, no error text. Tests: `operator-runs.test.ts`.
+- **The sample-results purge** (`sample-purge.ts`, rules in `sample-purge-rules.ts`; CTO ruling 27 Nov 2026), served by support as
+  `POST /support/operator/video/sample-purge` (roster `support` + a fresh second factor there; the operator flag and factor again
+  here, first). Removes what demo-engine results left before `mayLeaveVideoAnalysis`: development `video.*` readings and PlayerCard
+  suggestions of approved sample matches, `skills.*` readings of sample attempts (development `purgeSampleDerived`), and Coach Studio
+  boards opened from a sample moment, archived (studio `archiveSampleBoards`; found through the open's own audit entry, audit
+  `videoMomentBoards`). Only by the keys each copy was written with, never by value; a key a real result shares is left alone.
+  Development and staging delete; production reports counts unless `ownerConfirmedProduction` (decided from the server's environment).
+  Idempotent; audited `video_match.sample_purged` with ids and counts. Tests: `sample-purge-rules.test.ts`, `sample-purge.test.ts`.
 - **A failed analysis and its retry.** Match states: `awaiting_upload` → `processing` → `review` → `approved`, or `failed`
   (a failed job moves a `processing` match to `failed`: runner error, invalid result, timeout, lost callback, GPU stack refusal).
   The coach is told once per job (`video_analysis_failed`: "Video analysis not finished" / "The analysis could not finish. Open the

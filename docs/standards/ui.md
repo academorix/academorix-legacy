@@ -259,6 +259,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | 200 % zoom on the web; largest text size on mobile with nothing clipped | [5g.10](#5g10-accessibility) |
 | MUST | Time limits pause and stop; nothing flashes | [5g.10](#5g10-accessibility) |
 | MUST | AI changes are announced, focus moves predictably, AI content carries the mark and words | [AI accessibility](#accessibility-of-ai-content-plan-10-item-10) |
+| MUST | An AI line that states a fact shows its source numbers; a line with none shows the "No source" marker (icon and words); the Sources list sits under the answer; numbers only from the server's citations | [Sources in AI answers](#sources-in-ai-answers-aca-1399) |
+| MUST | An AI key is write-only (never shown, no reveal); the key screen and the Ops switch show results and the server's reasons, a Test is one small call on a press with its cost | [AI provider screens](#ai-provider-screens-the-ops-switch-and-an-academys-own-key-aca-1399) |
 
 **Motion**
 
@@ -1264,6 +1266,74 @@ outside the assistant never renders these.
   turns into Stop while a turn runs, and saved conversations open from a header button (a list with
   "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
   destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
+
+### Sources in AI answers (ACA-1399)
+
+Every AI text a person reads that states something about the academy's records (an Assistant answer, a brief,
+a summary, a draft) shows where each line came from (`docs/AI.md` §2.6: every claim cites a record, verified
+mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Night, English and Arabic).
+
+- **Numbers come from the server.** The answer's items carry their citations; the client numbers the sources
+  1 to n in the order they are first cited, per answer, and never guesses a source from the text. A line has one
+  to three numbers. Digits are Latin in every language.
+- **The source number `[n]`.** Console: HeroUI Pro `ChatSource` composed (`ChatSource.Trigger` holding the
+  number, `ChatSource.Preview` for the card). Phone: a pressable from the kit (`PressableScale`) that opens a
+  sheet. It sits right after the words it supports, inline, 18 px high and at least 18 px wide, the control
+  corner (4 px; it is a control, not a status), the `surface-secondary` fill with one `border` edge, Geist Mono
+  11 px tabular. Hit area at least 24 x 24 px on the web and 44 x 44 pt on the phone, larger than what is drawn.
+  Every state of 5e: hover the row tint, pressed one step further, the focus ring, and open (its preview shown,
+  `aria-expanded`) in the selected look (accent tint, 1 px `--lit-edge` ring, strong weight). Accessible name
+  "Source {n}: {kind}, {label}"; the visible number is the start of it.
+- **Its preview.** Console: hover or focus shows the card, a press pins it and lights the matching row in the
+  Sources list. Phone: a press opens a form sheet with the same card. The card names the kind and the record
+  with its date or time and one way in: "Open the …" inside the product (no new-tab mark), "Play from mm:ss" for a
+  clip, and the new-tab mark only for a web page.
+- **The Sources list.** Under the answer, above Copy and the thumbs: console HeroUI Pro `ChatSources` ("Sources ·
+  n", folded until a number is pressed or the person opens it), phone an `Accordion` with the same title. One row
+  per number, in order: the number, the kind's icon, the label and a muted detail line (date, count, time
+  range), then the way in (a chevron that mirrors right to left, or the new-tab mark). A row opens the app's own
+  screen through the same registry as the record list (`recordHref`, `blockRoute`).
+- **A clip source.** A row with the clip's poster frame (16:9, 96 x 54 on the console, the row height on the
+  phone; a picture without words, the play glyph never mirrored), the label in words and the time range as text
+  ("34:12 to 34:20 · 8 s"). It plays in the app's moment player from its start. Only clips the reader may watch
+  (consent and role, `docs/plans/ai-full-scope-2026-11-11.md`, video privacy) are ever cited; a clip removed since keeps its number and shows "Clip
+  removed" with no picture and no way in, so the numbers never shift.
+- **The uncited marker.** A line the server marks as having no source ends with a pill status chip: a dashed
+  circle icon and the words "No source", on the warning tint with the text in the foreground colour, never
+  colour alone. Its press shows one sentence: "Academorix AI wrote this line without a record behind it. Check it
+  before you use it." An answer with such a line says how many above its Sources list ("1 line has no source.
+  Check it before you use it."). It appears only to staff and adult athletes; a draft that goes to a family is
+  held instead of marked (`docs/AI.md` §2.6).
+- **Privacy.** A source never names a medical or safeguarding record (`assistant.test.ts`), the preview shows
+  only what the reader may open, and a record the reader can no longer open shows "No longer available" with no
+  way in.
+- **Right to left.** Numbers stay Latin and follow the sentence's end in reading order; rows, chevrons, the
+  new-tab mark and the AI mark mirror; times and scores are isolated (`bdi`) so they read left to right.
+
+### AI provider screens: the Ops switch and an academy's own key (ACA-1399)
+
+Ops > AI providers (`apps/operator`, `ai-provider-switch.tsx`) and Academy settings > AI (console,
+`ai-own-key-card.tsx`; the phone shows the result). Shapes and rules: `@academorix/domain` `ai-providers.ts`.
+Boards: `docs/design/ai-sources`.
+
+- **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
+  picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
+  safety block is never a choice), and the providers academies may choose (checkbox cards). Each chosen model
+  shows its status chip, where the data goes (flag, then the place), the price per 1,000 tokens with the date it
+  was read, and the addendum note as a neutral chip that informs and never blocks. A model that is not available
+  yet stays in the list, disabled, with its icon, "Not available yet" and the server's reason under it. Recent
+  changes sit beside the form. Saving is one confirm: the changes as "from … to …" lines, what moves, a reason
+  of at least 10 characters and the step-up line; a stale write offers Reload.
+- **An academy's key is write-only.** One password field per provider on Ops' list, with no reveal and no copy:
+  it is sent once and never returned. Once set the row shows "Set on {date} by {name}" and the status chip of the
+  key in use, then Test connection, Replace key and Remove key (outlined danger, last; its confirm is the solid
+  danger key). The academy's choice of provider is shown as a result ("Your academy uses: the platform's choice ·
+  Change", 5f), never a provider dropdown on the page.
+- **A Test is one small real call**, only on a person's press, and its result says the tokens and the cost.
+  Recheck is read-only and says so.
+- **Phone.** Academy settings > AI shows the choice and each provider's key as a result (status chip, "Set on
+  …") with Test connection; setting, replacing or removing a key is done on the console, reached by an action
+  link with the new-tab mark.
 
 ### AI-driven changes and guides (ADR 0037, plan ai-full-scope §§6, 15)
 
@@ -3061,6 +3131,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |

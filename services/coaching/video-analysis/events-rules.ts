@@ -13,11 +13,16 @@ export function kindReason(kind: unknown): string | null {
     : `kind must be one of ${VIDEO_EVENT_KINDS.join(", ")}`;
 }
 
+/** The largest time an event can hold (the column's 32-bit limit, about 24 days). */
+export const MAX_EVENT_TIME_MS = 2_147_483_647;
+
 /** The time is a whole number of milliseconds, 0 or more, and inside the video when its length is known. */
 export function whenReason(durationS: number | null | undefined, tMs: unknown): string | null {
   if (typeof tMs !== "number" || !Number.isInteger(tMs) || tMs < 0)
     return "tMs must be a whole number of milliseconds, 0 or more";
   if (durationS != null && tMs > durationS * 1000) return "The time is after the end of the video";
+  // `t_ms` is a 32-bit column: with no known length the time still has a ceiling.
+  if (tMs > MAX_EVENT_TIME_MS) return "The time is after the end of the video";
   return null;
 }
 

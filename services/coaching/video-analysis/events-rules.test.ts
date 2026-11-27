@@ -22,6 +22,9 @@ describe("event rules", () => {
     expect(whenReason(5400, 5_400_001)).toMatch(/after the end/);
     expect(whenReason(null, 99_999_999)).toBeNull();
     expect(whenReason(undefined, 1)).toBeNull();
+    // With no known length the 32-bit column is still the ceiling (no internal error on insert).
+    expect(whenReason(null, 2_147_483_647)).toBeNull();
+    expect(whenReason(null, 2_147_483_648)).toMatch(/after the end/);
     for (const bad of [-1, 1.5, Number.NaN, "12", null, undefined, Number.POSITIVE_INFINITY])
       expect(whenReason(5400, bad), String(bad)).toMatch(/whole number/);
   });

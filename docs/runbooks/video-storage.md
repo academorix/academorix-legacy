@@ -133,16 +133,30 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
    **/services/backend** → **Add secret**: name `VideoBucketAwsAccessKeyId`, value = the access key
    id; again for `VideoBucketAwsSecretAccessKey` = the secret access key. Repeat in **Production**
    with the production user's keys. In **Development** add both with an empty value (the secrets are
-   declared everywhere, and Encore will not provision an environment with an undefined one).
-2. Sync to Encore (from the repo root; same pattern as `docs/runbooks/video-worker.md` step 7):
+   declared everywhere, and Encore will not provision an environment with an undefined one). Put
+   the values in Infisical **first**; an empty value is fine for now.
+2. Then ONE full sync per environment, **with no secret names on the command line**, from a
+   checkout of the launch base that already holds the video lane (the one that declares both
+   `secret("VideoBucketAwsAccessKeyId")` and `secret("VideoBucketAwsSecretAccessKey")`). Names on
+   the command line only filter the `secret("…")` declarations of the checkout the script runs in,
+   so from an old checkout they match nothing and the sync does nothing without saying so; and a
+   sync skips empty values on purpose. Run from the repo root:
 
    ```bash
-   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
-   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
-   bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
+   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging
+   bash tools/scripts/secrets/sync-to-encore.sh prod prod
    ```
 
-   Do this **before** the backend change that declares the two secrets is deployed to an
+3. Prove it with `check-secrets.sh` (no value is printed; each name shows OK, EMPTY, WRONG or
+   MISSING), and see both video secrets listed:
+
+   ```bash
+   bash tools/scripts/secrets/check-secrets.sh staging
+   bash tools/scripts/secrets/check-secrets.sh prod
+   ```
+
+   Do all of this **before** the backend change that declares the two secrets is deployed to an
    environment.
 
 ## 4. Fill `VIDEO_BUCKET_BY_ENV_NAME` (a code change, by infrastructure)

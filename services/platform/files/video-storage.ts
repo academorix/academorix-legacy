@@ -27,7 +27,7 @@ import {
   type S3Env,
 } from "./s3-multipart";
 import type { S3Target } from "./s3";
-import { videoTarget } from "./video-bucket";
+import { videoBucketFor, videoTarget } from "./video-bucket";
 
 /*
  * Storage seam for the `match_video` and `skill_clip` file slots (video analysis phase 5a,
@@ -200,10 +200,15 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
   }
 
   async remove(objectKey: string, sizeBytes: number, partSize: number) {
-    for (let i = 1; i <= partCount(sizeBytes, partSize); i++)
+    for (let i = 1; i <= partCount(sizeBytes, partSize); i++) {
+      const k = partKey(objectKey, i);
+      // Deletion also runs through this class when the real bucket is the provider, over a file
+      // that never had fake parts: nothing there is not a failure.
+      if (!(await careFiles.exists(k))) continue;
       await careFiles
-        .remove(partKey(objectKey, i))
+        .remove(k)
         .catch((e) => warn("files: video part remove failed", { error: String(e) }));
+    }
   }
 
   async readUrls(objectKey: string, sizeBytes: number, partSize: number, ttlSeconds: number) {
@@ -251,6 +256,11 @@ export interface VideoS3Source {
   privacySigned: boolean;
   /** The bucket and keys (video-bucket.ts `videoTarget`); null while either is missing. */
   target: S3Target | null;
+  /**
+   * This environment has a bucket in the map. With no target, a mapped bucket means the keys are
+   * unreadable (a bad secret sync): deletion must fail and be retried, not read as "nothing there".
+   */
+  bucketMapped?: boolean;
   fetch?: FetchLike;
   now?: () => Date;
 }
@@ -268,6 +278,7 @@ async function privacyAssessmentSigned(): Promise<boolean> {
 const defaultSource = async (): Promise<VideoS3Source> => ({
   privacySigned: await privacyAssessmentSigned(),
   target: videoTarget(),
+  bucketMapped: videoBucketFor(appMeta().environment.name) !== null,
 });
 
 const VIDEO_PREFIXES = ["video", "skills"] as const;
@@ -297,6 +308,9 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
     } catch {
       throw refusal();
     }
+    // A bucket is mapped but its keys are unreadable: deleting must not read as "nothing to delete".
+    if (forDeletion && !s.target && s.bucketMapped === true)
+      throw new Error("the video bucket's keys are unreadable: deletion will be retried");
     if ((!forDeletion && s.privacySigned !== true) || !s.target) throw refusal();
     return {
       target: s.target,
@@ -443,8 +457,15 @@ export async function videoStorage(): Promise<MatchVideoStorage> {
  */
 export async function videoDeletionStorage(): Promise<MatchVideoStorage> {
   const primary = await videoStorage();
-  if (primary.name === "s3" || testStorage) return primary;
-  return withRealBucketDeletion(primary, (s3 ??= new S3MultipartVideoStorage()));
+  if (testStorage) return primary;
+  // Whichever one the flag picks, deletion reaches the other too: rolling the flag either way must
+  // never leave a part (the fake's, in the private bucket) or an object (the real one) behind.
+  return withRealBucketDeletion(
+    primary,
+    primary.name === "s3"
+      ? (fake ??= new LocalFakeVideoStorage())
+      : (s3 ??= new S3MultipartVideoStorage()),
+  );
 }
 
 /** `primary`, whose deletions also reach `real` (the real bucket's class). Exported for tests. */

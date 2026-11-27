@@ -111,6 +111,13 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
   const abandonedBefore = new Date(now.getTime() - RAW_RETENTION_MS).toISOString();
   for (const tenantId of await knownTenants())
     try {
+      // A removed event can be brought back for 30 days; then it goes for good. First, so a
+      // storage failure further down never delays this promise.
+      await inTenant(tenantId, (em) =>
+        em.nativeDelete(VideoEventRow, {
+          removedAt: { $lt: new Date(now.getTime() - 30 * 86_400_000) },
+        }),
+      );
       const pending = await inTenant(tenantId, (em) =>
         em.find(VideoMatchRow, { videoState: "none", fileId: { $ne: null } }),
       );
@@ -135,12 +142,6 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         });
         purged++;
       }
-      // A removed event can be brought back for 30 days; then it goes for good.
-      await inTenant(tenantId, (em) =>
-        em.nativeDelete(VideoEventRow, {
-          removedAt: { $lt: new Date(now.getTime() - 30 * 86_400_000) },
-        }),
-      );
       const due = await inTenant(tenantId, (em) =>
         em.find(VideoMatchRow, { videoState: "stored", retentionUntil: { $lte: now } }),
       );

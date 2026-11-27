@@ -39,7 +39,8 @@ import type { VideoEventWire, VideoEventsWire } from "./wire";
  */
 
 export const MAX_EVENTS = 3000;
-const LIST_CAP = 2000;
+/** The timeline lists every event a match can hold, so a late event is never hidden from the coach. */
+const LIST_CAP = MAX_EVENTS;
 const REMOVED_CAP = 200;
 /** Days a removed event can be brought back. */
 export const REMOVED_EVENT_DAYS = 30;

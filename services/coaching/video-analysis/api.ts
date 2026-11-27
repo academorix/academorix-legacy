@@ -549,6 +549,9 @@ export const approveMatch = api(
           );
         await withTenant(await getOrm(), a, async (em) => {
           const row = await em.findOneOrFail(VideoMatchRow, { id: m.id as never });
+          // An event a coach added while the measurements were being recorded can still name an
+          // unlinked track: review is over now, so nothing may be tied to one.
+          await excludeUnlinked(em, row);
           row.status = "approved";
           row.approvedBy = a.userID as never;
           row.approvedAt = new Date();

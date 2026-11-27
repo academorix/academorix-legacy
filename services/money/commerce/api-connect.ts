@@ -2,7 +2,6 @@ import {
   academorixPayFee,
   CONNECT_COUNTRIES,
   CONNECT_COUNTRY_UNAVAILABLE_KEY,
-  isConnectCountry,
   isSignupCountry,
   localDateIn,
   payFeeBpsFor,
@@ -20,6 +19,7 @@ import { envConfig } from "../../lib/env-config";
 import { coded, guard, withCode } from "../../lib/errors";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import { authAs } from "../../lib/synthetic-auth";
+import { connectCountries, connectCountryOn } from "./connect-countries";
 import { resolveIssuer } from "./issuer";
 import { DERIVED, tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
@@ -112,8 +112,8 @@ export interface ConnectStatusWire {
 export type PayoutRead = "read" | "failed" | "withheld" | "not_read";
 
 /** The refusal for a country without Stripe Connect: before any provider call. */
-export function assertConnectCountry(country: string): void {
-  if (!isConnectCountry(country))
+export async function assertConnectCountry(country: string): Promise<void> {
+  if (!(await connectCountryOn(country)))
     throw withCode(
       APIError.failedPrecondition(
         "Card payments are not available in your country yet. You can still record cash and bank transfer payments.",
@@ -353,7 +353,11 @@ export const connectStatus = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      const full = await connectStatusOf(a);
+      // The countries in force (the platform setting), not the code's seed.
+      const full = {
+        ...(await connectStatusOf(a)),
+        connectCountries: [...(await connectCountries())],
+      };
       // The payout bank follows the rule of GET …/connect/payouts: with no passkey or two-step
       // verification on the account the status still answers, without the bank and schedule.
       // An operator acting for this member in a support session never gets the bank or schedule.
@@ -367,7 +371,7 @@ export const connectStatus = api(
       // Connect button and says cash / bank transfer recording still works.
       return wire.connected
         ? wire
-        : { ...wire, cardsAvailable: isConnectCountry(await defaultCountry(a)) };
+        : { ...wire, cardsAvailable: await connectCountryOn(await defaultCountry(a)) };
     }),
 );
 
@@ -448,7 +452,7 @@ export const startConnectOnboarding = api(
         );
       const country = req.country ?? (await defaultCountry(a));
       // No provider call (and no account row) for a country Stripe Connect is not available in.
-      assertConnectCountry(country);
+      await assertConnectCountry(country);
       if (!sandbox) await assertKybForNewAccount((await read(a, connectRow)) !== null);
       const accountRef = await writeOp(
         userActor(a),
@@ -559,7 +563,7 @@ export const startConnectOAuth = api(
       staff(a, "finance.manage");
       // Row 20.7: a money moment needs a passkey or two-step verification on the account.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
-      assertConnectCountry(await defaultCountry(a));
+      await assertConnectCountry(await defaultCountry(a));
       const back = new URL(checkUrl(req.redirectUri, "redirectUri"));
       for (const k of OAUTH_RETURN_PARAMS) back.searchParams.delete(k);
       if (await read(a, connectRow))

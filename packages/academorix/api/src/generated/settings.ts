@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1vsdkiy";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1gxd563";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -167,6 +167,7 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "markets.connect.countries"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
   | "memberships.freeze.policy"
@@ -528,6 +529,7 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "markets.connect.countries": ("AE" | "SA" | "BH" | "KW" | "OM" | "QA")[];
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
   "memberships.freeze.policy": unknown;
@@ -6786,6 +6788,69 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "control": "text",
     "customPage": null,
     "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "markets.connect.countries": {
+    "key": "markets.connect.countries",
+    "module": "commerce",
+    "type": "string[]",
+    "default": [
+      "AE"
+    ],
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.markets.connect.countries",
+    "description": "setting.markets.connect.countries.description",
+    "keywords": [
+      "markets",
+      "card payments",
+      "stripe",
+      "connect",
+      "countries"
+    ],
+    "page": "platform",
+    "group": "markets",
+    "order": 1,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "AE",
+        "i18n": "setting.option.country.AE"
+      },
+      {
+        "id": "SA",
+        "i18n": "setting.option.country.SA"
+      },
+      {
+        "id": "BH",
+        "i18n": "setting.option.country.BH"
+      },
+      {
+        "id": "KW",
+        "i18n": "setting.option.country.KW"
+      },
+      {
+        "id": "OM",
+        "i18n": "setting.option.country.OM"
+      },
+      {
+        "id": "QA",
+        "i18n": "setting.option.country.QA"
+      }
+    ],
     "min": null,
     "max": null,
     "unit": null,
@@ -15154,6 +15219,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "markets",
+        "keys": [
+          "markets.connect.countries"
+        ]
+      },
+      {
         "id": "operators",
         "keys": [
           "ops.reason.minLength",
@@ -15790,6 +15861,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.markets.connect.countries",
+  "setting.markets.connect.countries.description",
   "setting.memberships.cancel.effective",
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
@@ -15936,6 +16009,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.coachLead.240",
   "setting.option.coachLead.30",
   "setting.option.coachLead.60",
+  "setting.option.country.AE",
+  "setting.option.country.BH",
+  "setting.option.country.KW",
+  "setting.option.country.OM",
+  "setting.option.country.QA",
+  "setting.option.country.SA",
   "setting.option.dateFormat.dMonY",
   "setting.option.dateFormat.dmy",
   "setting.option.dateFormat.locale",

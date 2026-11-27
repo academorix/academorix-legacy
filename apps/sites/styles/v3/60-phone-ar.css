@@ -1,0 +1,266 @@
+/* The phone and Arabic pass (w2b-phone-ar, 15 Nov 2026; canvas SiteHomePhone, SiteHomePhoneAr,
+   SiteMenuPhone, SiteBranchPhone, SiteTimetablePhone, SiteTrialBookPhone, EmbedPhoneRtl, SiteHomeDark,
+   SiteHomeRuP1/P2, FoundStates). `.st-phone` rules become the phone media query (build-css.mjs);
+   the build drops `.st-phone` from the selector, so a phone rule here names the element as the base
+   rule does (`a.st-link`) to keep its weight. */
+
+/* ── 44 px targets on a phone ─────────────────────────────────────────────────────────────────── */
+.ax .st-phone a.st-link,
+.ax .st-phone .st-card-foot > .st-link,
+.ax .st-phone .st-logo,
+.ax .st-phone .st-crumbs a,
+.ax .st-phone .st-foot-links a,
+.ax .st-phone .st-langs a,
+.ax .st-phone .st-foot-bottom a {
+  min-height: 44px;
+}
+.ax .st-phone .st-crumbs a,
+.ax .st-phone .st-foot-links a,
+.ax .st-phone .st-langs a {
+  min-width: 44px;
+}
+.ax .st-phone .st-foot-links {
+  gap: 0;
+}
+.ax .st-phone .st-hero .st-actions,
+.ax .st-phone .st-cta .st-actions {
+  align-self: stretch;
+}
+
+/* ── the full-screen phone menu (SiteMenuPhone) ───────────────────────────────────────────────── */
+/* rows with the reading-way chevron; the current page: tint all over and the strong weight, no side bar */
+.ax .st-menu .st-menu-end {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+/* the languages side by side, the visited one with its check and one fine edge all round */
+.ax .st-menu-langs {
+  display: flex;
+  gap: 8px;
+  padding: 8px var(--st-gut) 12px;
+  border-block: 1px solid var(--st-line-soft);
+}
+.ax .st-menu .st-menu-langs > a {
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--st-line);
+  border-radius: var(--st-radius-c);
+  font-size: var(--st-fs-small);
+}
+.ax .st-menu .st-menu-langs > a[aria-current="true"] {
+  border-color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--foreground);
+}
+.ax .st-menu-foot {
+  padding: 16px var(--st-gut) 32px;
+}
+
+/* ── the sticky booking bar (st-stickybar): phones only, the header's one button in reach ──────── */
+.ax .st-stickybar {
+  display: none;
+}
+.ax .st-phone .st-stickybar {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px var(--st-gut) calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--st-ground);
+  box-shadow:
+    0 -1px 0 var(--st-line-soft),
+    0 -8px 24px -12px oklch(0.135 0.006 125 / 0.25);
+}
+.ax .st-sticky-w {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ax .st-stickybar .st-btn:not(.st-btn-block) {
+  flex: none;
+}
+/* the footer runs on under the bar, so its last line is never hidden */
+.ax .st-phone .st-foot:has(+ .st-stickybar) {
+  padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ── sports as a sideways row (st-scrollrow on SiteHomePhone); the page itself never scrolls ──── */
+.ax .st-phone .st-grid.st-sports {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--st-gut));
+  padding-inline: var(--st-gut);
+  scroll-padding-inline: var(--st-gut);
+}
+.ax .st-phone .st-grid.st-sports > * {
+  flex: 0 0 232px;
+  scroll-snap-align: start;
+}
+
+/* ── the timetable's phone day list (st-dayrow on SiteTimetablePhone) ─────────────────────────── */
+.ax .st-slot-b {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ax .st-slot-ph,
+.ax .st-slot-go {
+  display: none;
+}
+.ax .st-phone .st-lweek .st-week-c {
+  gap: 0;
+  padding: 0;
+}
+.ax .st-phone .st-lweek .st-slot {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-radius: 0;
+  border-inline-start: 0;
+  border-block-end: 1px solid var(--st-line-soft);
+  background: transparent;
+}
+.ax .st-phone .st-lweek .st-slot .st-tnum {
+  font: 600 var(--st-fs-body)/1.25 var(--font-sans);
+}
+.ax .st-phone .st-slot-de {
+  display: none;
+}
+.ax .st-phone .st-lweek .st-slot-ph {
+  display: block;
+  font: 500 var(--st-fs-meta)/1.3 var(--font-sans);
+  color: var(--muted);
+}
+.ax .st-phone .st-lweek .st-slot-go {
+  display: block;
+  color: var(--muted);
+}
+
+/* ── trial dates on a phone: date, words with their state, the Book button at the end ─────────── */
+.ax .st-phone .st-ltrials .st-trial {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 6px;
+}
+.ax .st-phone .st-ltrials .st-trial > .st-date {
+  grid-row: span 2;
+  align-self: start;
+}
+.ax .st-phone .st-ltrials .st-trial > :nth-child(n + 3) {
+  grid-column: 2;
+  justify-self: start;
+  margin-inline-start: 0;
+}
+.ax .st-phone .st-ltrials .st-trial > .st-btn {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  justify-self: end;
+}
+
+/* ── Arabic and Russian ───────────────────────────────────────────────────────────────────────── */
+/* a Latin run (an email address, "Powered by Academorix") inside Arabic keeps Barlow */
+.ax [lang="ar"] :is(a, span, b, bdi)[lang="en"] {
+  font-family: var(--font-sans);
+}
+.ax [dir="rtl"] .st-ltr,
+.ax [lang="ar"] .st-ltr {
+  white-space: nowrap;
+}
+/* long Russian words break with a hyphen rather than run out of their box */
+.ax :is(h1, h2, h3, h4, p, dd, li, .st-h4) {
+  overflow-wrap: break-word;
+}
+.ax [lang="ru"] :is(p, dd, .st-lead, .st-small, .st-meta) {
+  hyphens: auto;
+}
+/* Arabic is never hyphenated (the script joins letters; Urdu and Persian say so in their own sheet) */
+.ax [lang="ar"] *,
+.ax[lang="ar"] * {
+  hyphens: manual;
+}
+
+/* ── states the earlier parts leave out (FoundStates) ─────────────────────────────────────────── */
+/* pressed: one step darker than hover, on every pressable with a quiet ground */
+.ax .st-btn-ghost:active,
+.ax .st-btn-quiet:active,
+.ax .st-nav a:active,
+.ax .st-lang:active,
+.ax .st-menu a:active,
+.ax .st-menubtn:active,
+.ax .st-q > summary:active,
+.ax .st-daypick > a:active,
+.ax a.chip:not(.on):active,
+.ax a.st-slot:active,
+.ax .st-wclose:active {
+  background: color-mix(in oklab, var(--foreground) 10%, var(--st-ground));
+}
+.ax .st-foot-links a:active,
+.ax .st-langs a:active,
+.ax .st-crumbs a:active,
+.ax a.st-link:active {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .ax .st-menu .st-menu-langs > a:hover {
+    background: var(--st-ground-2);
+  }
+  .ax .st-menu a[aria-current]:hover {
+    background: var(--accent-soft);
+  }
+  .ax .st-phone .st-lweek a.st-slot:hover {
+    background: var(--st-ground-2);
+  }
+  .ax .st-menu a:hover,
+  .ax .st-menu .st-menu-i:hover {
+    background: var(--st-ground-2);
+  }
+  .ax .st-foot-bottom a:hover,
+  .ax .w9-lb a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ax .st-wbtn:hover {
+    filter: brightness(0.94);
+  }
+  .ax .w9-gal a:hover {
+    box-shadow: 0 0 0 2px var(--link);
+  }
+  .ax .st-logo:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+/* selected: the header page keeps its tint as well as its bar */
+.ax .st-nav a[aria-current="page"] {
+  background: var(--accent-soft);
+}
+/* the ring stays visible on the dark bands (announcement, footer, the sticky bar in dark) */
+.ax .st-announce :focus-visible,
+.ax .st-foot :focus-visible {
+  outline-color: var(--link);
+}
+.ax .st-hero-photo :focus-visible {
+  outline-color: var(--white);
+}
+/* the open phone menu covers the whole screen: the bar steps aside */
+.ax:has(.st-menuwrap[open]) .st-stickybar {
+  display: none;
+}

@@ -1,0 +1,88 @@
+/* How the frame behaves on a real page, where the boards draw two fixed widths (sites revamp).
+   Desktop shows the navigation in the header; a phone shows the Menu button, which opens the
+   full-screen phone menu (ui.md "Where a menu opens": phones use a full-screen menu, no floating
+   menus). The menu is a <details>: it works without script; a small enhancement closes it on
+   Escape and returns focus to the button. */
+.ax .st-skip {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 8px;
+  z-index: 50;
+  transform: translateY(-200%);
+}
+.ax .st-skip:focus {
+  transform: none;
+}
+.ax .st-menuwrap {
+  display: none;
+}
+.ax .st-menuwrap > summary {
+  /* states: the summary is the Menu button, st-menubtn (45-states.css) */
+  list-style: none;
+}
+.ax .st-menuwrap > summary::-webkit-details-marker {
+  display: none;
+}
+.ax .st-menu-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--st-ground);
+}
+.ax .st-menu-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--st-head-h);
+  padding-inline: var(--st-gut);
+  border-block-end: 1px solid var(--st-line-soft);
+}
+.ax .st-menu-foot {
+  padding: 16px var(--st-gut) 32px;
+}
+.ax .st-logo img {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 160px;
+  object-fit: contain;
+}
+.ax .st-crest text {
+  font: 700 17px/1 var(--font-sans);
+  fill: var(--st-crest-ink, var(--accent-foreground));
+}
+.ax .st-headtools .st-lang {
+  white-space: nowrap;
+}
+html.ax {
+  scroll-padding-top: 16px;
+}
+@media (max-width: 1023.98px) {
+  .ax .st-nav {
+    display: none;
+  }
+  .ax .st-menuwrap {
+    display: block;
+  }
+  .ax .st-headtools .st-lang,
+  .ax .st-headtools .st-branchsw {
+    display: none;
+  }
+}
+@media (max-width: 767.98px) {
+  .ax .st-headtools > .st-btn {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax *,
+  .ax *::before,
+  .ax *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

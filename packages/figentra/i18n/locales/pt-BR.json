@@ -30032,5 +30032,8 @@
   "setting.option.locale.fil": "Filipino",
   "setting.option.locale.ur": "اردو",
   "setting.option.locale.ml": "മലയാളം",
-  "setting.option.locale.zh-Hans": "简体中文"
+  "setting.option.locale.zh-Hans": "简体中文",
+  "console.home.today.brief.preparing": "Seu resumo da manhã está sendo preparado.",
+  "console.home.today.area.reports": "Relatórios",
+  "console.home.today.kind.family_weekly": "Resumo semanal"
 }

@@ -30032,5 +30032,8 @@
   "setting.option.locale.ml": "മലയാളം",
   "setting.option.locale.ur": "اردو",
   "setting.option.locale.tr": "Türkçe",
-  "setting.option.locale.fa": "فارسی"
+  "setting.option.locale.fa": "فارسی",
+  "console.home.today.brief.preparing": "Tu resumen de la mañana se está preparando.",
+  "console.home.today.area.reports": "Informes",
+  "console.home.today.kind.family_weekly": "Resumen semanal"
 }

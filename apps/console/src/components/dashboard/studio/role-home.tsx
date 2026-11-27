@@ -19,6 +19,7 @@ import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
+import { TodayCard, useToday } from "@/components/dashboard/assistant/today-queue";
 import { SelectField } from "@/components/dashboard/pickers";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -206,7 +207,7 @@ export function RoleHomeBand() {
       <Card className="gap-4 p-4">
         <AssistantPrompt kind={home.kind} />
       </Card>
-      <NeedsYouCard />
+      <TodayAndNeedsYou />
     </section>
   );
 }
@@ -261,6 +262,28 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/**
+ * The Assistant's "Today" card, then Needs you. The card lives here, in the page body under the
+ * page header and the Assistant prompt, never above the page title. It reads the person's own
+ * runs only while the server says AI is on for them.
+ */
+function TodayAndNeedsYou() {
+  const availability = useAssistantAvailability();
+  if (availability.data?.available !== true) return <NeedsYouCard />;
+  return <TodayThenNeedsYou />;
+}
+
+function TodayThenNeedsYou() {
+  const openedAt = useNow();
+  const today = useToday(openedAt);
+  return (
+    <>
+      <TodayCard today={today} />
+      <NeedsYouCard />
+    </>
   );
 }
 

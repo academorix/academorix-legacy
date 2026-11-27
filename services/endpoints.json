@@ -2817,5 +2817,369 @@
     "path": "/workforce/insight/period",
     "resource": "workforceBoard",
     "permission": "workforce.view"
+  },
+  "commerce.wallet": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/wallet",
+    "resource": "commerce"
+  },
+  "commerce.myEntitlements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/entitlements",
+    "resource": "commerce"
+  },
+  "commerce.savedPaymentMethods": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/payment-methods",
+    "resource": "commerce"
+  },
+  "commerce.myOrders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/orders",
+    "resource": "commerce"
+  },
+  "commerce.order": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/orders/:id",
+    "resource": "commerce"
+  },
+  "commerce.paymentQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/payment-quote",
+    "resource": "commerce"
+  },
+  "commerce.myCases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/cases",
+    "resource": "commerce"
+  },
+  "commerce.resolutionCase": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/cases/:id",
+    "resource": "commerce"
+  },
+  "commerce.adminOrders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/orders",
+    "resource": "commerce"
+  },
+  "commerce.adminProducts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/products",
+    "resource": "commerce"
+  },
+  "commerce.adminPayers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/payers",
+    "resource": "commerce"
+  },
+  "commerce.adminRefunds": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/refunds",
+    "resource": "commerce"
+  },
+  "commerce.adminReturns": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/returns",
+    "resource": "commerce"
+  },
+  "commerce.adminDisputes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/disputes",
+    "resource": "commerce"
+  },
+  "commerce.adminCases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/cases",
+    "resource": "commerce"
+  },
+  "commerce.adminAssignees": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/assignees",
+    "resource": "commerce"
+  },
+  "commerce.adminWallets": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/wallets",
+    "resource": "commerce"
+  },
+  "commerce.adminWalletActivity": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/wallet-activity",
+    "resource": "commerce"
+  },
+  "commerce.adminWallet": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/wallets/:payerUserId",
+    "resource": "commerce"
+  },
+  "commerce.adminLedgerSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/ledger/summary",
+    "resource": "commerce"
+  },
+  "commerce.adminDiscounts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/discounts",
+    "resource": "commerce"
+  },
+  "commerce.adminPaymentPlans": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/payment-plans",
+    "resource": "commerce"
+  },
+  "commerce.adminDunning": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/dunning",
+    "resource": "commerce"
+  },
+  "commerce.commerceSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/settings",
+    "resource": "commerce"
+  },
+  "commerce.creditForecast": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/credit-forecast",
+    "resource": "commerce"
+  },
+  "scheduling.sessionBookings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id/bookings",
+    "resource": "commerce"
+  },
+  "scheduling.sessionBookingQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id/bookings/quote",
+    "resource": "commerce"
+  },
+  "scheduling.sessionWaitlist": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/events/:id/waitlist",
+    "resource": "commerce"
+  },
+  "commerce.membershipPauseSuggestion": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/memberships/:id/pause-suggestion",
+    "resource": "commerce"
+  },
+  "commerce.sessionReport": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/reports/sessions",
+    "resource": "commerce"
+  },
+  "commerce.fxRates": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/fx/rates",
+    "resource": "commerce"
+  },
+  "commerce.membershipRecommendation": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/memberships/:id/recommendation",
+    "resource": "commerce"
+  },
+  "commerce.invoicingSettings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/invoicing",
+    "resource": "commerce"
+  },
+  "commerce.zatcaPreview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/zatca/preview",
+    "resource": "commerce"
+  },
+  "commerce.vatStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/vat-status",
+    "resource": "commerce"
+  },
+  "commerce.financeAlerts": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/finance-alerts",
+    "resource": "commerce"
+  },
+  "commerce.invoicePaymentsList": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/invoices/:id/payments",
+    "resource": "commerce"
+  },
+  "commerce.deskSavedCards": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/orders/:id/saved-cards",
+    "resource": "commerce"
+  },
+  "scheduling.sessionFillForecast": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/scheduling/admin/fill-forecast",
+    "resource": "commerce"
+  },
+  "commerce.packCatalogue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/packs",
+    "resource": "commerce"
+  },
+  "commerce.myExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/extras/mine",
+    "resource": "commerce"
+  },
+  "commerce.listExtraAuthorizations": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/extras/authorizations",
+    "resource": "commerce"
+  },
+  "commerce.listPricingOffers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/offers",
+    "resource": "commerce"
+  },
+  "commerce.listPriceVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/versions",
+    "resource": "commerce"
+  },
+  "commerce.listCreditRules": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/credit-rules",
+    "resource": "commerce"
+  },
+  "commerce.listPolicyVersions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/pricing/policies",
+    "resource": "commerce"
+  },
+  "commerce.listEntitlementPlayers": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/entitlements/players",
+    "resource": "commerce"
+  },
+  "commerce.playerEntitlements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/entitlements/players/:athleteId",
+    "resource": "commerce"
+  },
+  "commerce.deferredRevenueSummary": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/entitlements/deferred",
+    "resource": "commerce"
+  },
+  "commerce.listExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/extras",
+    "resource": "commerce"
+  },
+  "commerce.listEntitlementExceptions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/exceptions",
+    "resource": "commerce"
+  },
+  "commerce.zatcaSubmissions": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/commerce/admin/zatca/submissions",
+    "resource": "commerce"
   }
 }

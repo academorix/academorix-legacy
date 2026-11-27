@@ -286,6 +286,410 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  commerce: {
+    /** `GET /commerce/admin/assignees` (commerce.adminAssignees) */
+    adminAssignees: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "assignees"],
+    },
+    /** `GET /commerce/admin/cases` (commerce.adminCases) */
+    adminCases: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["assigneeUserId", "status"],
+      key: ["commerce", "adminCases"],
+    },
+    /** `GET /commerce/admin/discounts` (commerce.adminDiscounts) */
+    adminDiscounts: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "discounts"],
+    },
+    /** `GET /commerce/admin/disputes` (commerce.adminDisputes) */
+    adminDisputes: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "disputes"],
+    },
+    /** `GET /commerce/admin/dunning` (commerce.adminDunning) */
+    adminDunning: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "dunning"],
+    },
+    /** `GET /commerce/admin/ledger/summary` (commerce.adminLedgerSummary) */
+    adminLedgerSummary: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "ledger"],
+    },
+    /** `GET /commerce/admin/orders` (commerce.adminOrders) */
+    adminOrders: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "kind", "limit", "payerUserId", "status"],
+      key: ["commerce", "adminOrders"],
+    },
+    /** `GET /commerce/admin/payers` (commerce.adminPayers) */
+    adminPayers: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["ids", "limit", "q"],
+      key: ["commerce", "payers"],
+    },
+    /** `GET /commerce/admin/payment-plans` (commerce.adminPaymentPlans) */
+    adminPaymentPlans: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "plans"],
+    },
+    /** `GET /commerce/admin/products` (commerce.adminProducts) */
+    adminProducts: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "products"],
+    },
+    /** `GET /commerce/admin/refunds` (commerce.adminRefunds) */
+    adminRefundList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "refunds"],
+    },
+    /** `GET /commerce/admin/returns` (commerce.adminReturns) */
+    adminReturnList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "returns"],
+    },
+    /** `GET /commerce/admin/wallets/:payerUserId` (commerce.adminWallet) */
+    adminWallet: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["payerUserId", "currency"],
+      key: ["commerce", "adminWallet"],
+    },
+    /** `GET /commerce/admin/wallet-activity` (commerce.adminWalletActivity) */
+    adminWalletActivityFor: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["payerUserId"],
+      key: ["commerce", "walletActivity"],
+    },
+    /** `GET /commerce/admin/wallets` (commerce.adminWallets) */
+    adminWallets: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "wallets"],
+    },
+    /** `GET /commerce/admin/settings` (commerce.commerceSettings) */
+    commerceSettings: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "settings"],
+    },
+    /** `GET /commerce/admin/credit-forecast` (commerce.creditForecast) */
+    creditForecast: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "creditForecast"],
+    },
+    /** `GET /commerce/admin/entitlements/deferred` (commerce.deferredRevenueSummary) */
+    deferredRevenueWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "deferredRevenue"],
+    },
+    /** `GET /commerce/admin/orders/:id/saved-cards` (commerce.deskSavedCards) */
+    deskSavedCards: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "deskSavedCards"],
+    },
+    /** `GET /commerce/admin/finance-alerts` (commerce.financeAlerts) */
+    financeAlertsWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "financeAlerts"],
+    },
+    /** `GET /commerce/admin/fx/rates` (commerce.fxRates) */
+    fxRatesWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "fxRates"],
+    },
+    /** `GET /commerce/admin/invoices/:id/payments` (commerce.invoicePaymentsList) */
+    invoicePayments: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "invoicePayments"],
+    },
+    /** `GET /commerce/admin/invoicing` (commerce.invoicingSettings) */
+    invoicingSettings: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "invoicing"],
+    },
+    /** `GET /commerce/admin/pricing/credit-rules` (commerce.listCreditRules) */
+    creditRulesWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "creditRules"],
+    },
+    /** `GET /commerce/admin/exceptions` (commerce.listEntitlementExceptions) */
+    entitlementExceptions: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "kind", "status"],
+      key: ["commerce", "entitlementExceptions"],
+    },
+    /** `GET /commerce/admin/entitlements/players` (commerce.listEntitlementPlayers) */
+    entitlementPlayers: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["commerce", "entitlementPlayers"],
+    },
+    /** `GET /commerce/extras/authorizations` (commerce.listExtraAuthorizations) */
+    extraAuthorizations: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["commerce", "extraAuthorizations"],
+    },
+    /** `GET /commerce/admin/extras` (commerce.listExtras) */
+    staffExtras: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["athleteId", "limit", "status"],
+      key: ["commerce", "staffExtras"],
+    },
+    /** `GET /commerce/admin/pricing/policies` (commerce.listPolicyVersions) */
+    bookingPolicyVersionsWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "bookingPolicyVersions"],
+    },
+    /** `GET /commerce/admin/pricing/versions` (commerce.listPriceVersions) */
+    priceVersions: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["offerId"],
+      key: ["commerce", "priceVersions"],
+    },
+    /** `GET /commerce/admin/pricing/offers` (commerce.listPricingOffers) */
+    pricingOffersWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "pricingOffers"],
+    },
+    /** `GET /commerce/admin/memberships/:id/pause-suggestion` (commerce.membershipPauseSuggestion) */
+    membershipPauseSuggestion: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "pauseSuggestion"],
+    },
+    /** `GET /commerce/memberships/:id/recommendation` (commerce.membershipRecommendation) */
+    membershipRecommendation: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "recommendation"],
+    },
+    /** `GET /commerce/cases` (commerce.myCases) */
+    myCases: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "cases"],
+    },
+    /** `GET /commerce/entitlements` (commerce.myEntitlements) */
+    myEntitlements: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "entitlements"],
+    },
+    /** `GET /commerce/extras/mine` (commerce.myExtras) */
+    myExtras: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "myExtras"],
+    },
+    /** `GET /commerce/orders` (commerce.myOrders) */
+    myOrderList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "orders"],
+    },
+    /** `GET /commerce/orders/:id` (commerce.order) */
+    order: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "order"],
+    },
+    /** `GET /commerce/packs` (commerce.packCatalogue) */
+    packCatalogue: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "packs"],
+    },
+    /** `GET /commerce/payment-quote` (commerce.paymentQuote) */
+    paymentQuoteFor: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["invoiceId", "orderId"],
+      key: ["commerce", "quote"],
+    },
+    /** `GET /commerce/admin/entitlements/players/:athleteId` (commerce.playerEntitlements) */
+    playerEntitlements: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["athleteId"],
+      key: ["commerce", "playerEntitlements"],
+    },
+    /** `GET /commerce/cases/:id` (commerce.resolutionCase) */
+    resolutionCase: {
+      resource: "commerce",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "case"],
+    },
+    /** `GET /commerce/payment-methods` (commerce.savedPaymentMethods) */
+    savedPaymentMethods: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "methods"],
+    },
+    /** `GET /commerce/admin/reports/sessions` (commerce.sessionReport) */
+    sessionReportWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["by", "from", "to"],
+      key: ["commerce", "sessionReport"],
+    },
+    /** `GET /commerce/admin/vat-status` (commerce.vatStatus) */
+    vatStatusWhen: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      key: ["commerce", "vatStatus"],
+    },
+    /** `GET /commerce/wallet` (commerce.wallet) */
+    wallet: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["currency"],
+      key: ["commerce", "wallet"],
+    },
+    /** `GET /commerce/admin/zatca/preview` (commerce.zatcaPreview) */
+    zatcaPreviewFor: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["invoiceId", "orderId"],
+      key: ["commerce", "zatca"],
+    },
+    /** `GET /commerce/admin/zatca/submissions` (commerce.zatcaSubmissions) */
+    zatcaSubmissionList: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["status"],
+      key: ["commerce", "zatcaSubmissions"],
+    },
+    /** `GET /events/:id/bookings/quote` (scheduling.sessionBookingQuote) */
+    sessionBookingQuote: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: [
+        "id",
+        "athleteId",
+        "clientCaps",
+        "payerUserId",
+        "paygAuthorized",
+        "paygCollect",
+        "prefer",
+        "promoCode",
+      ],
+      key: ["commerce", "sessionBookingQuote"],
+    },
+    /** `GET /events/:id/bookings` (scheduling.sessionBookings) */
+    sessionBookings: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "sessionBookings"],
+    },
+    /** `GET /scheduling/admin/fill-forecast` (scheduling.sessionFillForecast) */
+    sessionFillForecast: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["days"],
+      key: ["commerce", "sessionFill"],
+    },
+    /** `GET /events/:id/waitlist` (scheduling.sessionWaitlist) */
+    sessionWaitlist: {
+      resource: "commerce",
+      op: "list",
+      method: "GET",
+      params: ["id"],
+      key: ["commerce", "sessionWaitlist"],
+    },
+  },
   competition: {
     /** `POST /competition/competitions/:id/entries` (competition.addCompetitionEntry) */
     addCompetitionEntry: {
@@ -3509,6 +3913,60 @@ export const endpointKeys = {
     coachNotes: (params: object = {}) => endpointKey(endpointSpecs.coachNotes.coachNotes, params),
     infiniteCoachNotes: (params: object = {}) => infiniteKey(endpointSpecs.coachNotes.coachNotes, params),
   },
+  commerce: {
+    adminAssignees: () => endpointKey(endpointSpecs.commerce.adminAssignees),
+    adminCases: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminCases, params),
+    adminDiscounts: () => endpointKey(endpointSpecs.commerce.adminDiscounts),
+    adminDisputes: () => endpointKey(endpointSpecs.commerce.adminDisputes),
+    adminDunning: () => endpointKey(endpointSpecs.commerce.adminDunning),
+    adminLedgerSummary: () => endpointKey(endpointSpecs.commerce.adminLedgerSummary),
+    adminOrders: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminOrders, params),
+    adminPayers: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminPayers, params),
+    adminPaymentPlans: () => endpointKey(endpointSpecs.commerce.adminPaymentPlans),
+    adminProducts: () => endpointKey(endpointSpecs.commerce.adminProducts),
+    adminRefundList: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminRefundList, params),
+    adminReturnList: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminReturnList, params),
+    adminWallet: (payerUserId: unknown) => endpointKey(endpointSpecs.commerce.adminWallet, { payerUserId }),
+    adminWalletActivityFor: (params: object = {}) => endpointKey(endpointSpecs.commerce.adminWalletActivityFor, params),
+    adminWallets: () => endpointKey(endpointSpecs.commerce.adminWallets),
+    commerceSettings: () => endpointKey(endpointSpecs.commerce.commerceSettings),
+    creditForecast: () => endpointKey(endpointSpecs.commerce.creditForecast),
+    deferredRevenueWhen: () => endpointKey(endpointSpecs.commerce.deferredRevenueWhen),
+    deskSavedCards: (id: unknown) => endpointKey(endpointSpecs.commerce.deskSavedCards, { id }),
+    financeAlertsWhen: () => endpointKey(endpointSpecs.commerce.financeAlertsWhen),
+    fxRatesWhen: () => endpointKey(endpointSpecs.commerce.fxRatesWhen),
+    invoicePayments: (id: unknown) => endpointKey(endpointSpecs.commerce.invoicePayments, { id }),
+    invoicingSettings: () => endpointKey(endpointSpecs.commerce.invoicingSettings),
+    creditRulesWhen: () => endpointKey(endpointSpecs.commerce.creditRulesWhen),
+    entitlementExceptions: (params: object = {}) => endpointKey(endpointSpecs.commerce.entitlementExceptions, params),
+    entitlementPlayers: (params: object = {}) => endpointKey(endpointSpecs.commerce.entitlementPlayers, params),
+    extraAuthorizations: (athleteId: unknown) => endpointKey(endpointSpecs.commerce.extraAuthorizations, { athleteId }),
+    staffExtras: (params: object = {}) => endpointKey(endpointSpecs.commerce.staffExtras, params),
+    bookingPolicyVersionsWhen: () => endpointKey(endpointSpecs.commerce.bookingPolicyVersionsWhen),
+    priceVersions: (offerId: unknown) => endpointKey(endpointSpecs.commerce.priceVersions, { offerId }),
+    pricingOffersWhen: () => endpointKey(endpointSpecs.commerce.pricingOffersWhen),
+    membershipPauseSuggestion: (id: unknown) => endpointKey(endpointSpecs.commerce.membershipPauseSuggestion, { id }),
+    membershipRecommendation: (id: unknown) => endpointKey(endpointSpecs.commerce.membershipRecommendation, { id }),
+    myCases: () => endpointKey(endpointSpecs.commerce.myCases),
+    myEntitlements: () => endpointKey(endpointSpecs.commerce.myEntitlements),
+    myExtras: () => endpointKey(endpointSpecs.commerce.myExtras),
+    myOrderList: (params: object = {}) => endpointKey(endpointSpecs.commerce.myOrderList, params),
+    order: (id: unknown) => endpointKey(endpointSpecs.commerce.order, { id }),
+    packCatalogue: () => endpointKey(endpointSpecs.commerce.packCatalogue),
+    paymentQuoteFor: (params: object = {}) => endpointKey(endpointSpecs.commerce.paymentQuoteFor, params),
+    playerEntitlements: (athleteId: unknown) => endpointKey(endpointSpecs.commerce.playerEntitlements, { athleteId }),
+    resolutionCase: (id: unknown) => endpointKey(endpointSpecs.commerce.resolutionCase, { id }),
+    savedPaymentMethods: () => endpointKey(endpointSpecs.commerce.savedPaymentMethods),
+    sessionReportWhen: (params: object = {}) => endpointKey(endpointSpecs.commerce.sessionReportWhen, params),
+    vatStatusWhen: () => endpointKey(endpointSpecs.commerce.vatStatusWhen),
+    wallet: () => endpointKey(endpointSpecs.commerce.wallet),
+    zatcaPreviewFor: (params: object = {}) => endpointKey(endpointSpecs.commerce.zatcaPreviewFor, params),
+    zatcaSubmissionList: (params: object = {}) => endpointKey(endpointSpecs.commerce.zatcaSubmissionList, params),
+    sessionBookingQuote: (params: object = {}) => endpointKey(endpointSpecs.commerce.sessionBookingQuote, params),
+    sessionBookings: (id: unknown) => endpointKey(endpointSpecs.commerce.sessionBookings, { id }),
+    sessionFillForecast: () => endpointKey(endpointSpecs.commerce.sessionFillForecast),
+    sessionWaitlist: (id: unknown) => endpointKey(endpointSpecs.commerce.sessionWaitlist, { id }),
+  },
   competition: {
     competition: (id: unknown) => endpointKey(endpointSpecs.competition.competition, { id }),
     competitions: (params: object = {}) => endpointKey(endpointSpecs.competition.competitions, params),
@@ -3715,6 +4173,7 @@ export const resourceRoots = {
   assistant: ["assistant"],
   athletes: ["admin", "athlete"],
   coachNotes: ["coachNotes"],
+  commerce: ["commerce"],
   competition: ["competition"],
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],

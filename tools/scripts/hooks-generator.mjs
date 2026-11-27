@@ -967,7 +967,25 @@ function emitHooks(d, paths) {
   return { file, text: out.join("\n").replace(/\n+$/, "\n") };
 }
 
-function emitFixtures(d, client, paths) {
+/**
+ * Export names that more than one registry endpoint uses (`verification.myCases` and
+ * `commerce.myCases`): their fixtures are named after the namespace too, so the fixtures index
+ * re-exports every one without a clash.
+ */
+function sharedExportNames(model) {
+  const seen = new Map();
+  for (const d of model.domains)
+    for (const e of d.endpoints) seen.set(e.exportName, (seen.get(e.exportName) ?? 0) + 1);
+  return new Set([...seen].filter(([, n]) => n > 1).map(([name]) => name));
+}
+
+function fixtureName(e, shared) {
+  if (!shared.has(e.exportName)) return `${e.exportName}Fixture`;
+  const ns = e.ns.replace(/_(\w)/g, (_all, c) => c.toUpperCase());
+  return `${ns}${upper(e.exportName)}Fixture`;
+}
+
+function emitFixtures(d, client, paths, shared = new Set()) {
   const file = join(paths.outDir, "fixtures", `${d.name}.ts`);
   const dc = domainConst(d.name);
   const namespaces = [...new Set(d.endpoints.map((e) => e.ns))].sort();
@@ -989,7 +1007,7 @@ function emitFixtures(d, client, paths) {
   const rows = [];
   for (const e of d.endpoints) {
     if (e.meta.stream) continue; // a stream has frames, not one response
-    const name = `${e.exportName}Fixture`;
+    const name = fixtureName(e, shared);
     const value = fakeValue(client, e.ns, e.meta.returns);
     out.push(
       `/** \`${e.entry.method} ${e.entry.path}\` (${e.name}) */`,
@@ -1042,7 +1060,9 @@ export function generate(configPath) {
     configLabel: label(configFile),
   };
   const files = [emitQueryKeys(model, paths)];
-  for (const d of model.domains) files.push(emitHooks(d, paths), emitFixtures(d, client, paths));
+  const shared = sharedExportNames(model);
+  for (const d of model.domains)
+    files.push(emitHooks(d, paths), emitFixtures(d, client, paths, shared));
   files.push({
     file: join(paths.outDir, "fixtures", "index.ts"),
     text: [

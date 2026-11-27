@@ -93,7 +93,7 @@ export const LIVE_RESOURCE_KEYS: LiveResourceKeys = {
   theme: [["theming"], ["tenant"], ["config", "member"]],
   region: [["regions"], ["tenancy"], ["data"], ["commerce"]],
   // Finance › Invoices is a Refine list (`["data", …, "invoices", "list"]`), so it needs "data" too.
-  invoice: [["admin", "invoices"], ["admin", "overview"], ["commerce", "admin"], ["data"]],
+  invoice: [["admin", "invoices"], ["admin", "overview"], ["commerce"], ["data"]],
   // The live Venue page and wall screen show "13 of 14 in": a register or check-in change refreshes them.
   attendance: [
     ["registers"],

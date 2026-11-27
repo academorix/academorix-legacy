@@ -1435,6 +1435,395 @@
           ]
         }
       }
+    },
+    "commerce": {
+      "resources": ["commerce"],
+      "endpoints": {
+        "commerce.wallet": {
+          "hooks": [
+            { "name": "useWallet", "arg": { "kind": "none" }, "key": ["commerce", "wallet"] }
+          ]
+        },
+        "commerce.myEntitlements": {
+          "hooks": [{ "name": "useMyEntitlements", "key": ["commerce", "entitlements"] }]
+        },
+        "commerce.savedPaymentMethods": {
+          "hooks": [{ "name": "useSavedPaymentMethods", "key": ["commerce", "methods"] }]
+        },
+        "commerce.myOrders": {
+          "hooks": [
+            {
+              "name": "useMyOrderList",
+              "call": "myOrders",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "orders"]
+            }
+          ]
+        },
+        "commerce.order": {
+          "hooks": [{ "name": "useOrder", "nullable": true, "key": ["commerce", "order"] }]
+        },
+        "commerce.paymentQuote": {
+          "hooks": [
+            {
+              "name": "usePaymentQuoteFor",
+              "call": "paymentQuote",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "key": ["commerce", "quote"]
+            }
+          ]
+        },
+        "commerce.myCases": { "hooks": [{ "name": "useMyCases", "key": ["commerce", "cases"] }] },
+        "commerce.resolutionCase": {
+          "hooks": [{ "name": "useResolutionCase", "nullable": true, "key": ["commerce", "case"] }]
+        },
+        "commerce.adminOrders": {
+          "hooks": [
+            {
+              "name": "useAdminOrders",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "adminOrders"],
+              "infinite": false
+            }
+          ]
+        },
+        "commerce.adminProducts": {
+          "hooks": [
+            { "name": "useAdminProducts", "staleTime": 300000, "key": ["commerce", "products"] }
+          ]
+        },
+        "commerce.adminPayers": {
+          "hooks": [
+            {
+              "name": "useAdminPayers",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "payers"]
+            }
+          ]
+        },
+        "commerce.adminRefunds": {
+          "hooks": [
+            {
+              "name": "useAdminRefundList",
+              "call": "adminRefunds",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "refunds"]
+            }
+          ]
+        },
+        "commerce.adminReturns": {
+          "hooks": [
+            {
+              "name": "useAdminReturnList",
+              "call": "adminReturns",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "returns"]
+            }
+          ]
+        },
+        "commerce.adminDisputes": {
+          "hooks": [{ "name": "useAdminDisputes", "key": ["commerce", "disputes"] }]
+        },
+        "commerce.adminCases": {
+          "hooks": [
+            {
+              "name": "useAdminCases",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "adminCases"]
+            }
+          ]
+        },
+        "commerce.adminAssignees": {
+          "hooks": [
+            { "name": "useAdminAssignees", "staleTime": 300000, "key": ["commerce", "assignees"] }
+          ]
+        },
+        "commerce.adminWallets": {
+          "hooks": [{ "name": "useAdminWallets", "key": ["commerce", "wallets"] }]
+        },
+        "commerce.adminWalletActivity": {
+          "hooks": [
+            {
+              "name": "useAdminWalletActivityFor",
+              "call": "adminWalletActivity",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "walletActivity"]
+            }
+          ]
+        },
+        "commerce.adminWallet": {
+          "hooks": [
+            {
+              "name": "useAdminWallet",
+              "arg": { "kind": "scalar", "name": "payerUserId" },
+              "nullable": true,
+              "key": ["commerce", "adminWallet"]
+            }
+          ]
+        },
+        "commerce.adminLedgerSummary": {
+          "hooks": [{ "name": "useAdminLedgerSummary", "key": ["commerce", "ledger"] }]
+        },
+        "commerce.adminDiscounts": {
+          "hooks": [{ "name": "useAdminDiscounts", "key": ["commerce", "discounts"] }]
+        },
+        "commerce.adminPaymentPlans": {
+          "hooks": [{ "name": "useAdminPaymentPlans", "key": ["commerce", "plans"] }]
+        },
+        "commerce.adminDunning": {
+          "hooks": [{ "name": "useAdminDunning", "key": ["commerce", "dunning"] }]
+        },
+        "commerce.commerceSettings": {
+          "hooks": [{ "name": "useCommerceSettings", "key": ["commerce", "settings"] }]
+        },
+        "commerce.creditForecast": {
+          "hooks": [{ "name": "useCreditForecast", "key": ["commerce", "creditForecast"] }]
+        },
+        "scheduling.sessionBookings": {
+          "hooks": [
+            {
+              "name": "useSessionBookings",
+              "nullable": true,
+              "key": ["commerce", "sessionBookings"]
+            }
+          ]
+        },
+        "scheduling.sessionBookingQuote": {
+          "hooks": [
+            {
+              "name": "useSessionBookingQuote",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "key": ["commerce", "sessionBookingQuote"]
+            }
+          ]
+        },
+        "scheduling.sessionWaitlist": {
+          "hooks": [
+            {
+              "name": "useSessionWaitlist",
+              "nullable": true,
+              "key": ["commerce", "sessionWaitlist"]
+            }
+          ]
+        },
+        "commerce.membershipPauseSuggestion": {
+          "hooks": [
+            {
+              "name": "useMembershipPauseSuggestion",
+              "nullable": true,
+              "key": ["commerce", "pauseSuggestion"]
+            }
+          ]
+        },
+        "commerce.sessionReport": {
+          "hooks": [
+            {
+              "name": "useSessionReportWhen",
+              "call": "sessionReport",
+              "arg": { "kind": "object" },
+              "gate": true,
+              "key": ["commerce", "sessionReport"]
+            }
+          ]
+        },
+        "commerce.fxRates": {
+          "hooks": [
+            {
+              "name": "useFxRatesWhen",
+              "call": "fxRates",
+              "gate": true,
+              "key": ["commerce", "fxRates"]
+            }
+          ]
+        },
+        "commerce.membershipRecommendation": {
+          "hooks": [
+            {
+              "name": "useMembershipRecommendation",
+              "nullable": true,
+              "key": ["commerce", "recommendation"]
+            }
+          ]
+        },
+        "commerce.invoicingSettings": {
+          "hooks": [{ "name": "useInvoicingSettings", "key": ["commerce", "invoicing"] }]
+        },
+        "commerce.zatcaPreview": {
+          "hooks": [
+            {
+              "name": "useZatcaPreviewFor",
+              "call": "zatcaPreview",
+              "arg": { "kind": "object" },
+              "nullable": true,
+              "key": ["commerce", "zatca"]
+            }
+          ]
+        },
+        "commerce.vatStatus": {
+          "hooks": [
+            {
+              "name": "useVatStatusWhen",
+              "call": "vatStatus",
+              "gate": true,
+              "retry": false,
+              "key": ["commerce", "vatStatus"]
+            }
+          ]
+        },
+        "commerce.financeAlerts": {
+          "hooks": [
+            {
+              "name": "useFinanceAlertsWhen",
+              "call": "financeAlerts",
+              "gate": true,
+              "key": ["commerce", "financeAlerts"]
+            }
+          ]
+        },
+        "commerce.invoicePaymentsList": {
+          "hooks": [
+            {
+              "name": "useInvoicePayments",
+              "call": "invoicePayments",
+              "nullable": true,
+              "key": ["commerce", "invoicePayments"]
+            }
+          ]
+        },
+        "commerce.deskSavedCards": {
+          "hooks": [
+            { "name": "useDeskSavedCards", "nullable": true, "key": ["commerce", "deskSavedCards"] }
+          ]
+        },
+        "scheduling.sessionFillForecast": {
+          "hooks": [
+            {
+              "name": "useSessionFillForecast",
+              "arg": { "kind": "none" },
+              "key": ["commerce", "sessionFill"]
+            }
+          ]
+        },
+        "commerce.packCatalogue": {
+          "hooks": [{ "name": "usePackCatalogue", "key": ["commerce", "packs"] }]
+        },
+        "commerce.myExtras": {
+          "hooks": [{ "name": "useMyExtras", "key": ["commerce", "myExtras"] }]
+        },
+        "commerce.listExtraAuthorizations": {
+          "hooks": [
+            {
+              "name": "useExtraAuthorizations",
+              "call": "extraAuthorizations",
+              "arg": { "kind": "scalar", "name": "athleteId" },
+              "nullable": true,
+              "key": ["commerce", "extraAuthorizations"]
+            }
+          ]
+        },
+        "commerce.listPricingOffers": {
+          "hooks": [
+            {
+              "name": "usePricingOffersWhen",
+              "call": "pricingOffers",
+              "gate": true,
+              "key": ["commerce", "pricingOffers"]
+            }
+          ]
+        },
+        "commerce.listPriceVersions": {
+          "hooks": [
+            {
+              "name": "usePriceVersions",
+              "call": "priceVersions",
+              "arg": { "kind": "scalar", "name": "offerId" },
+              "nullable": true,
+              "key": ["commerce", "priceVersions"]
+            }
+          ]
+        },
+        "commerce.listCreditRules": {
+          "hooks": [
+            {
+              "name": "useCreditRulesWhen",
+              "call": "creditRules",
+              "gate": true,
+              "key": ["commerce", "creditRules"]
+            }
+          ]
+        },
+        "commerce.listPolicyVersions": {
+          "hooks": [
+            {
+              "name": "useBookingPolicyVersionsWhen",
+              "call": "bookingPolicyVersions",
+              "gate": true,
+              "key": ["commerce", "bookingPolicyVersions"]
+            }
+          ]
+        },
+        "commerce.listEntitlementPlayers": {
+          "hooks": [
+            {
+              "name": "useEntitlementPlayers",
+              "call": "entitlementPlayers",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "entitlementPlayers"]
+            }
+          ]
+        },
+        "commerce.playerEntitlements": {
+          "hooks": [
+            {
+              "name": "usePlayerEntitlements",
+              "nullable": true,
+              "key": ["commerce", "playerEntitlements"]
+            }
+          ]
+        },
+        "commerce.deferredRevenueSummary": {
+          "hooks": [
+            {
+              "name": "useDeferredRevenueWhen",
+              "call": "deferredRevenue",
+              "gate": true,
+              "key": ["commerce", "deferredRevenue"]
+            }
+          ]
+        },
+        "commerce.listExtras": {
+          "hooks": [
+            {
+              "name": "useStaffExtras",
+              "call": "staffExtras",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "staffExtras"]
+            }
+          ]
+        },
+        "commerce.listEntitlementExceptions": {
+          "hooks": [
+            {
+              "name": "useEntitlementExceptions",
+              "call": "entitlementExceptions",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "entitlementExceptions"]
+            }
+          ]
+        },
+        "commerce.zatcaSubmissions": {
+          "hooks": [
+            {
+              "name": "useZatcaSubmissionList",
+              "call": "zatcaSubmissions",
+              "arg": { "kind": "object", "optional": true },
+              "key": ["commerce", "zatcaSubmissions"]
+            }
+          ]
+        }
+      }
     }
   }
 }

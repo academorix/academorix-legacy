@@ -1,17 +1,25 @@
-import type {
-  CaseId,
-  CaseStatus,
-  Id,
-  OrderId,
-  OrderKind,
-  OrderStatus,
-  Refund,
-  ReturnStatus,
-} from "@academorix/domain";
+import type { Id, OrderId, OrderStatus, Refund, ReturnStatus } from "@academorix/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { OrderDraft } from "../commerce";
+import {
+  useAdminRefundList,
+  useAdminReturnList,
+  useAdminWalletActivityFor,
+  useBookingPolicyVersionsWhen,
+  useCreditRulesWhen,
+  useDeferredRevenueWhen,
+  useFinanceAlertsWhen,
+  useFxRatesWhen,
+  useMyOrderList,
+  usePaymentQuoteFor,
+  usePricingOffersWhen,
+  useSessionReportWhen,
+  useVatStatusWhen,
+  useZatcaPreviewFor,
+  useZatcaSubmissionList,
+} from "../generated/hooks/commerce";
 import { useApi } from "./api-context";
 import { useIdempotentWrite } from "./idempotent-write";
 import { refreshReportsAfterMoney } from "./reports-refresh";
@@ -21,8 +29,28 @@ import { refreshReportsAfterMoney } from "./reports-refresh";
  * write refreshes every "commerce" read plus the billing reads it touches (invoices,
  * the family overview, console invoice lists), so a split payment updates the wallet,
  * the order timeline and the invoice at once.
+ *
+ * Generated (ACA-183): the 52 reads come from `generated/hooks/commerce.ts` (`pnpm gen:hooks`;
+ * 52 GET entries of resource "commerce" in services/endpoints.json, the "commerce" domain of
+ * hooks.config.json), each keyed ["commerce", <name>, params] so a money write still refreshes
+ * them through the "commerce" root. This file keeps the names and arguments screens import: a
+ * one-line wrapper where the old argument differs (a bare status, `opts.enabled`, a quote that
+ * needs an invoice or an order).
+ *
+ * Stays here, with its reason:
+ *   - the writes (`useCommerceWrite`): every money write also looks at the reports again once the
+ *     projection has caught up (`refreshReportsAfterMoney`, ACA-1917), which a generated write
+ *     cannot do; some take `gcTime: 0` (a pay link is a bearer secret) or `networkMode: "always"`.
+ *   - `useOrderQuote`: a POST read (the draft is the body), which the registry counts as a write.
+ *   - `useInvoicePdf`, `useCreditNotePdf`: a download on demand from a button, never cached.
+ *   - `useZatcaSandboxCheck`: a non-production check that changes nothing (no key, no refresh).
  */
+export * from "../generated/hooks/commerce";
 
+/**
+ * The commerce key roots, kept for callers that invalidate by prefix. The generated reads are
+ * keyed ["commerce", <name>, params] (`generated/query-keys.ts`); every one sits under "commerce".
+ */
 export const commerceKeys = {
   wallet: ["commerce", "wallet"] as const,
   entitlements: ["commerce", "entitlements"] as const,
@@ -129,55 +157,50 @@ function useCommerceWrite<K extends keyof AcademorixClient>(
   });
 }
 
-// --- family reads -------------------------------------------------------------------------------
-export const useWallet = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.wallet, queryFn: () => api.wallet() });
-};
-/** Spec 058 E.23: each child's session units (allowance, lots, reservations, history). */
-export const useMyEntitlements = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.entitlements, queryFn: () => api.myEntitlements() });
-};
-export const useSavedPaymentMethods = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.methods, queryFn: () => api.savedPaymentMethods() });
-};
-export const useMyOrders = (status?: OrderStatus) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.orders(status),
-    queryFn: () => api.myOrders(status ? { status } : undefined),
-  });
-};
-export const useOrder = (id: OrderId | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.order(id ?? ""),
-    queryFn: () => api.order(id!),
-    enabled: !!id,
-  });
-};
-export const usePaymentQuote = (q: { invoiceId?: Id<"invoice">; orderId?: OrderId } | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.quote(q ?? {}),
-    queryFn: () => api.paymentQuote(q!),
-    enabled: !!q && !!(q.invoiceId || q.orderId),
-  });
-};
-export const useMyCases = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.cases, queryFn: () => api.myCases() });
-};
-export const useResolutionCase = (id: CaseId | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.case(id ?? ""),
-    queryFn: () => api.resolutionCase(id!),
-    enabled: !!id,
-  });
-};
+// --- reads that keep their old argument (the generated hook beside it takes the client's input) ---
+export const useMyOrders = (status?: OrderStatus) =>
+  useMyOrderList(status ? { status } : undefined);
+/** Nothing is fetched until the quote names an invoice or an order. */
+export const usePaymentQuote = (q: { invoiceId?: Id<"invoice">; orderId?: OrderId } | null) =>
+  usePaymentQuoteFor(q && (q.invoiceId || q.orderId) ? q : null);
+export const useAdminRefunds = (status?: Refund["status"]) =>
+  useAdminRefundList(status ? { status } : undefined);
+export const useAdminReturns = (status?: ReturnStatus) =>
+  useAdminReturnList(status ? { status } : undefined);
+export const useAdminWalletActivity = (payerUserId?: Id<"user">) =>
+  useAdminWalletActivityFor(payerUserId ? { payerUserId } : undefined);
+/** Spec 058 E.41 — utilisation, earned revenue, unit roll-forward and per-session rows. */
+export const useSessionReport = (
+  q: Parameters<AcademorixClient["sessionReport"]>[0],
+  opts?: { enabled?: boolean },
+) => useSessionReportWhen(q, opts?.enabled ?? true);
+/** Row 2.48 — entered exchange rates (finance.manage). */
+export const useFxRates = (opts?: { enabled?: boolean }) => useFxRatesWhen(opts?.enabled ?? true);
+/** ZATCA preview of an invoice or an order; nothing is fetched until it names one. */
+export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderId } | null) =>
+  useZatcaPreviewFor(q && (q.invoiceId || q.orderId) ? q : null);
+/**
+ * The academy's VAT answer and reminders (`finance.manage`). `enabled: false` for roles that can't
+ * read it, so nothing is fetched and no banner shows. A failure is an answer: no retry.
+ */
+export const useVatStatus = (opts?: { enabled?: boolean }) =>
+  useVatStatusWhen(opts?.enabled ?? true);
+/** Finance alerts, open ones first (`finance.manage`). */
+export const useFinanceAlerts = (opts?: { enabled?: boolean }) =>
+  useFinanceAlertsWhen(opts?.enabled ?? true);
+/** E.26: plans, packs and PAYG rates with today's and scheduled prices (pricing.manage). */
+export const usePricingOffers = (opts?: { enabled?: boolean }) =>
+  usePricingOffersWhen(opts?.enabled ?? true);
+export const useCreditRules = (opts?: { enabled?: boolean }) =>
+  useCreditRulesWhen(opts?.enabled ?? true);
+/** E.26: booking-policy versions and today's booking.* settings. */
+export const useBookingPolicyVersions = (opts?: { enabled?: boolean }) =>
+  useBookingPolicyVersionsWhen(opts?.enabled ?? true);
+/** E.17: the unused-credit liability still deferred, per currency. */
+export const useDeferredRevenue = (opts?: { enabled?: boolean }) =>
+  useDeferredRevenueWhen(opts?.enabled ?? true);
+export const useZatcaSubmissions = (status?: string) =>
+  useZatcaSubmissionList(status ? { status } : undefined);
 
 // --- family writes ------------------------------------------------------------------------------
 export const useAddPaymentMethod = () => useCommerceWrite("addPaymentMethod");
@@ -198,26 +221,6 @@ export const useReplyToCase = () => useCommerceWrite("replyToCase");
 export const useFreezeMembership = () => useCommerceWrite("freezeMembership");
 
 // --- console reads ------------------------------------------------------------------------------
-export const useAdminOrders = (q?: {
-  status?: OrderStatus;
-  kind?: OrderKind;
-  payerUserId?: Id<"user">;
-}) => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.adminOrders(q), queryFn: () => api.adminOrders(q) });
-};
-export const useAdminProducts = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.products,
-    queryFn: () => api.adminProducts(),
-    staleTime: 5 * 60_000,
-  });
-};
-export const useAdminPayers = (q?: { q?: string; limit?: number; ids?: readonly string[] }) => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.payers(q), queryFn: () => api.adminPayers(q) });
-};
 /** Live pricing preview for a draft (discounts, sibling rule, VAT per line, issuer). */
 export const useOrderQuote = (draft: OrderDraft | null) => {
   const api = useApi();
@@ -226,130 +229,6 @@ export const useOrderQuote = (draft: OrderDraft | null) => {
     queryFn: () => api.quoteOrder(draft!),
     enabled: !!draft && draft.lines.length > 0,
     placeholderData: (prev) => prev,
-  });
-};
-export const useAdminRefunds = (status?: Refund["status"]) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.refunds(status),
-    queryFn: () => api.adminRefunds(status ? { status } : undefined),
-  });
-};
-export const useAdminReturns = (status?: ReturnStatus) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.returns(status),
-    queryFn: () => api.adminReturns(status ? { status } : undefined),
-  });
-};
-export const useAdminDisputes = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.disputes, queryFn: () => api.adminDisputes() });
-};
-export const useAdminCases = (q?: { status?: CaseStatus; assigneeUserId?: Id<"user"> }) => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.adminCases(q), queryFn: () => api.adminCases(q) });
-};
-export const useAdminAssignees = () => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.assignees,
-    queryFn: () => api.adminAssignees(),
-    staleTime: 5 * 60_000,
-  });
-};
-export const useAdminWallets = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.wallets, queryFn: () => api.adminWallets() });
-};
-export const useAdminWalletActivity = (payerUserId?: Id<"user">) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.walletActivity(payerUserId),
-    queryFn: () => api.adminWalletActivity(payerUserId ? { payerUserId } : undefined),
-  });
-};
-export const useAdminWallet = (payerUserId: Id<"user"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.adminWallet(payerUserId ?? ""),
-    queryFn: () => api.adminWallet(payerUserId!),
-    enabled: !!payerUserId,
-  });
-};
-export const useAdminLedgerSummary = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.ledger, queryFn: () => api.adminLedgerSummary() });
-};
-export const useAdminDiscounts = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.discounts, queryFn: () => api.adminDiscounts() });
-};
-export const useAdminPaymentPlans = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.plans, queryFn: () => api.adminPaymentPlans() });
-};
-export const useAdminDunning = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.dunning, queryFn: () => api.adminDunning() });
-};
-export const useCommerceSettings = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.settings, queryFn: () => api.commerceSettings() });
-};
-/** Spec 058 E.43 — credit burn forecast (finance; entitlements.view). */
-export const useCreditForecast = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.creditForecast, queryFn: () => api.creditForecast() });
-};
-/** Spec 058 — seats + the bookings the caller may see on a bookable session. */
-export const useSessionBookings = (eventId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.sessionBookings(eventId ?? ""),
-    queryFn: () => api.sessionBookings(eventId!),
-    enabled: !!eventId,
-  });
-};
-/** Spec 058 AC-10 — what would pay for the booking (null input = nothing to quote yet). */
-export const useSessionBookingQuote = (
-  q: Parameters<AcademorixClient["sessionBookingQuote"]>[0] | null,
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.sessionBookingQuote(q ?? {}),
-    queryFn: () => api.sessionBookingQuote(q!),
-    enabled: !!q,
-  });
-};
-/** Spec 058 E.39 — a full session's waitlist (families: their own places). */
-export const useSessionWaitlist = (eventId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.sessionWaitlist(eventId ?? ""),
-    queryFn: () => api.sessionWaitlist(eventId!),
-    enabled: !!eventId,
-  });
-};
-/** Spec 058 E.37 — suggest an injury pause from the medical status word (staff). */
-export const useMembershipPauseSuggestion = (membershipId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.pauseSuggestion(membershipId ?? ""),
-    queryFn: () => api.membershipPauseSuggestion(membershipId!),
-    enabled: !!membershipId,
-  });
-};
-/** Spec 058 E.41 — utilisation, earned revenue, unit roll-forward and per-session rows. */
-export const useSessionReport = (
-  q: Parameters<AcademorixClient["sessionReport"]>[0],
-  opts?: { enabled?: boolean },
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.sessionReport(q),
-    queryFn: () => api.sessionReport(q),
-    enabled: opts?.enabled ?? true,
   });
 };
 /**
@@ -361,36 +240,6 @@ export const useSessionReportCsv = () => {
   return useMutation({
     mutationFn: (q: Parameters<AcademorixClient["sessionReportCsv"]>[0]) => api.sessionReportCsv(q),
     gcTime: 0,
-  });
-};
-/** Row 2.48 — entered exchange rates (finance.manage). */
-export const useFxRates = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.fxRates,
-    queryFn: () => api.fxRates(),
-    enabled: opts?.enabled ?? true,
-  });
-};
-/** Spec 058 E.44 — null `recommendation` (or `enabled: false`) means show nothing. */
-export const useMembershipRecommendation = (membershipId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.recommendation(membershipId ?? ""),
-    queryFn: () => api.membershipRecommendation(membershipId!),
-    enabled: !!membershipId,
-  });
-};
-export const useInvoicingSettings = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.invoicing, queryFn: () => api.invoicingSettings() });
-};
-export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderId } | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.zatca(q ?? {}),
-    queryFn: () => api.zatcaPreview(q!),
-    enabled: !!q && !!(q.invoiceId || q.orderId),
   });
 };
 /**
@@ -411,37 +260,6 @@ export const useCreditNotePdf = () => {
     mutationFn: (q: { creditNoteId: string; lang: "en" | "ar" }) => api.creditNotePdf(q),
   });
 };
-/**
- * The academy's VAT answer and reminders (`finance.manage`). `enabled: false` for roles that can't
- * read it, so nothing is fetched and no banner shows.
- */
-export const useVatStatus = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.vatStatus,
-    queryFn: () => api.vatStatus(),
-    enabled: opts?.enabled ?? true,
-    retry: false,
-  });
-};
-/** Finance alerts, open ones first (`finance.manage`). */
-export const useFinanceAlerts = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.financeAlerts,
-    queryFn: () => api.financeAlerts(),
-    enabled: opts?.enabled ?? true,
-  });
-};
-/** The cash / transfer / terminal payments recorded on one invoice (null = nothing fetched). */
-export const useInvoicePayments = (invoiceId: Id<"invoice"> | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.invoicePayments(invoiceId ?? ""),
-    queryFn: () => api.invoicePayments(invoiceId!),
-    enabled: !!invoiceId,
-  });
-};
 
 // --- console writes -----------------------------------------------------------------------------
 // Console invoices (Finance › Invoices)
@@ -456,18 +274,6 @@ export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
 export const useRecordDeskPayment = () =>
   useCommerceWrite("recordDeskPayment", { networkMode: "always" });
-/**
- * Reception: the order payer's saved cards (brand + last 4) for "Card on file" (ACA-2442). Null
- * until there is an order to charge; `payments.record_desk` only.
- */
-export const useDeskSavedCards = (orderId: OrderId | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.deskSavedCards(orderId ?? ""),
-    queryFn: () => api.deskSavedCards(orderId!),
-    enabled: !!orderId,
-  });
-};
 /**
  * Reception without an open till: charge the payer's saved card with their consent (ACA-2442).
  * On an open till use `useTakeTillPayment` with `card_on_file` (the till keeps the receipt).
@@ -520,11 +326,6 @@ export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive"
 export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
 export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
 export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
-/** Spec 058 E.43 — upcoming sessions likely to fill (events.manage). */
-export const useSessionFillForecast = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.sessionFill, queryFn: () => api.sessionFillForecast() });
-};
 export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");
 export const useSetFxRate = () => useCommerceWrite("setFxRate");
 // Spec 058: bookings and waitlists move units and seats — money roots refresh.
@@ -534,64 +335,10 @@ export const useJoinSessionWaitlist = () => useCommerceWrite("joinSessionWaitlis
 export const useLeaveSessionWaitlist = () => useCommerceWrite("leaveSessionWaitlist");
 
 // --- spec 058 Phase 1c (row 15.18) ---------------------------------------------------------------
-/** E.25: session packs on sale (family). */
-export const usePackCatalogue = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.packs, queryFn: () => api.packCatalogue() });
-};
-/** E.25: the extra sessions the caller pays for (family). */
-export const useMyExtras = () => {
-  const api = useApi();
-  return useQuery({ queryKey: commerceKeys.myExtras, queryFn: () => api.myExtras() });
-};
-/** E.25: a child's extra-session authorizations (the payer's own; staff see every payer's). */
-export const useExtraAuthorizations = (athleteId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.extraAuthorizations(athleteId ?? ""),
-    queryFn: () => api.extraAuthorizations(athleteId!),
-    enabled: !!athleteId,
-  });
-};
 export const useBuyPack = () => useCommerceWrite("buyPack");
 export const useGiveExtraAuthorization = () => useCommerceWrite("giveExtraAuthorization");
 export const useRevokeExtraAuthorization = () => useCommerceWrite("revokeExtraAuthorization");
 
-/** E.26: plans, packs and PAYG rates with today's and scheduled prices (pricing.manage). */
-export const usePricingOffers = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.pricingOffers,
-    queryFn: () => api.pricingOffers(),
-    enabled: opts?.enabled ?? true,
-  });
-};
-/** E.26: one offer's whole version timeline, newest first. */
-export const usePriceVersions = (offerId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.priceVersions(offerId ?? ""),
-    queryFn: () => api.priceVersions(offerId!),
-    enabled: !!offerId,
-  });
-};
-export const useCreditRules = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.creditRules,
-    queryFn: () => api.creditRules(),
-    enabled: opts?.enabled ?? true,
-  });
-};
-/** E.26: booking-policy versions and today's booking.* settings. */
-export const useBookingPolicyVersions = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.bookingPolicyVersions,
-    queryFn: () => api.bookingPolicyVersions(),
-    enabled: opts?.enabled ?? true,
-  });
-};
 export const usePublishPriceVersion = () => useCommerceWrite("publishPriceVersion");
 export const useArchivePriceVersion = () => useCommerceWrite("archivePriceVersion");
 export const useCreatePaygRate = () => useCommerceWrite("createPaygRate");
@@ -604,66 +351,15 @@ export const useArchiveCreditRule = () => useCommerceWrite("archiveCreditRule");
 export const usePublishPolicyVersion = () => useCommerceWrite("publishPolicyVersion");
 export const useArchivePolicyVersion = () => useCommerceWrite("archivePolicyVersion");
 
-/** E.27: Finance › Entitlements — one row per player holding units (entitlements.view). */
-export const useEntitlementPlayers = (q?: { athleteId?: string }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.entitlementPlayers(q ?? {}),
-    queryFn: () => api.entitlementPlayers(q),
-  });
-};
-/** E.27: one player's cycle, lots, reservations and unit history. */
-export const usePlayerEntitlements = (athleteId: string | null) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.playerEntitlements(athleteId ?? ""),
-    queryFn: () => api.playerEntitlements(athleteId!),
-    enabled: !!athleteId,
-  });
-};
-/** E.17: the unused-credit liability still deferred, per currency. */
-export const useDeferredRevenue = (opts?: { enabled?: boolean }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.deferredRevenue,
-    queryFn: () => api.deferredRevenue(),
-    enabled: opts?.enabled ?? true,
-  });
-};
 export const useAdjustEntitlement = () => useCommerceWrite("adjustEntitlement");
 export const useGrantEntitlementException = () => useCommerceWrite("grantEntitlementException");
 
-/** E.28: extra sessions for staff (the queue's open ones, or history by status / player). */
-export const useStaffExtras = (q?: { status?: string; athleteId?: string }) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.staffExtras(q ?? {}),
-    queryFn: () => api.staffExtras(q),
-  });
-};
-/** E.28 / E.31: offline attendance conflicts and unresolved reservations. */
-export const useEntitlementExceptions = (
-  q?: Parameters<AcademorixClient["entitlementExceptions"]>[0],
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: commerceKeys.entitlementExceptions(q ?? {}),
-    queryFn: () => api.entitlementExceptions(q),
-  });
-};
 export const useDecideExtras = () => useCommerceWrite("decideExtras");
 export const useResolveEntitlementExceptions = () =>
   useCommerceWrite("resolveEntitlementExceptions");
 
 /** ZATCA Phase 2: onboard an entity with the OTP the owner generated in the Fatoora portal. */
 export const useOnboardZatca = () => useCommerceWrite("onboardZatca");
-export const useZatcaSubmissions = (status?: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: [...commerceKeys.invoicing, "zatca-submissions", status ?? "all"],
-    queryFn: () => api.zatcaSubmissions(status ? { status } : undefined),
-  });
-};
 /** Non-production only: report a signed sample to the Fatoora sandbox. */
 export const useZatcaSandboxCheck = () => {
   const api = useApi();

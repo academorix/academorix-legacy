@@ -44,6 +44,7 @@ import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 import { captureInstallPrompt } from "./lib/install-prompt";
 import { reloadOnStaleChunk } from "./lib/stale-chunk";
+import { dropRetiredKeys } from "./lib/storage-housekeeping";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
@@ -52,6 +53,8 @@ function boot() {
   installDesktopFeel();
   // A new deploy removed the chunk a lazy route needs: load the new build once, not a dead page.
   reloadOnStaleChunk();
+  // Keys this console no longer reads (the retired per-page Focus toggle): gone once per load.
+  dropRetiredKeys();
   // Before React: Chromium fires the install prompt early and only once (11.17).
   captureInstallPrompt();
   installBackend();

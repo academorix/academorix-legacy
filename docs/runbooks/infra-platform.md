@@ -109,14 +109,15 @@ What it does:
    IAM-change alarm (§11), Access Analyzer and the nightly drift issue.
 
    **Every CDK app in this account is under the same rules.** The CDK bootstrap roles are shared, so any other
-   app deploying here (today: the video worker, `infra/video-analysis`, ADR 0045) must set
+   app deploying here (until 27 Nov 2026 the video worker, `infra/video-analysis`, ADR 0045: RETIRED 27 Nov,
+   Vision runs on GCP; clean-up in `docs/runbooks/video-worker.md`) must set
    `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` in its `cdk.json`, name its
    roles `Academorix*` / `academorix-*`, and trust GitHub with the immutable subject plus `job_workflow_ref` of
    its own workflow on `main` (§3). Without the boundary its role creation is refused after this bootstrap.
 3. Stores the alert email in SSM (`/academorix/infra/alert-email`, read by CI).
 4. Records account-wide services that already exist (`/academorix/infra/security/<flag>` = `false`) so the
    security stack doesn't create a second one.
-5. Reuses an existing GitHub OIDC provider (the video worker's) and checks the OIDC subject (§3).
+5. Reuses an existing GitHub OIDC provider (the video worker's, whose stack is RETIRED 27 Nov 2026) and checks the OIDC subject (§3).
 6. Deploys `AcademorixInfraCi` (the plan role and the two deploy roles). Review the IAM changes and answer `y`.
 
 Running it again is safe. After the first production deploy, AWS sends "AWS Notification - Subscription
@@ -137,7 +138,9 @@ subject of **every** workflow in the repository. Do it in this order:
      `repo:academorix@298895523/academorix-legacy@1394036842:*` (Infisical accepts `*` in the subject); or move the
      check to a bound claim (`repository` = `academorix/academorix-legacy`) and leave the subject as that pattern.
    - Save. A CI run that reads the vault must still pass afterwards.
-2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0045): its
+2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0045, RETIRED
+   27 Nov 2026 with `infra/video-analysis`, Vision runs on GCP; the owner's clean-up is in
+   `docs/runbooks/video-worker.md`): its
    trust must use the immutable prefix and pin its own workflow, e.g.
    `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
    A trust on the old form (`repo:academorix/academorix-legacy:environment:…`) matches nothing today, and an

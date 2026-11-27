@@ -241,7 +241,7 @@ variable "weights_sha256" {
     error_message = "weights_sha256 must be 64 lowercase hex characters."
   }
   validation {
-    # rfdetr-small-football-v2 (sha256 884bb351...c600, infra/video-analysis/src/config.ts): never deployed.
+    # rfdetr-small-football-v2 (sha256 884bb351...c600, once in infra/video-analysis/src/config.ts, retired 27 Nov): never deployed.
     condition     = !can(regex("^884bb351[0-9a-f]{52}c600$", var.weights_sha256))
     error_message = "these are the football v2 weights, which are never deployed (CTO ruling, 27 Nov): use the generic RF-DETR Small weights."
   }

@@ -1,5 +1,37 @@
 # Video worker on AWS Batch — owner runbook
 
+> **RETIRED 27 Nov 2026 (Vision runs on GCP).** The AWS GPU stack this runbook sets up is gone from the
+> repository: `infra/video-analysis` was removed and `.github/workflows/video-worker.yml` now only runs the
+> worker's pytest job (workflow name `video-worker-tests`). `workers/video-analysis` stays. Vision's worker
+> runs on Google Cloud (`infra/gcp-vision`). The steps below are history; do not run them.
+>
+> **Pre-removal commit:** `18f4e7162d508ce687de79767ec025afab94588a` (the last tree with `infra/video-analysis`).
+>
+> **Owner clean-up, only if needed.** Only if the KS account (393764321955) still has an
+> `AcademorixVideoWorker-*` or `AcademorixVideoCi` stack, or a GitHub Environment still holds the
+> `VIDEO_CI_ROLE_ARN` secret. On your Mac, in a checkout of `main`, with the KS account's admin profile:
+>
+> ```bash
+> git checkout 18f4e7162d508ce687de79767ec025afab94588a -- infra/video-analysis && pnpm install
+> # The stacks have termination protection: turn it off per stack first (CloudFormation console →
+> # the stack → Stack actions → Edit termination protection → Deactivated).
+> (cd infra/video-analysis && npx cdk destroy AcademorixVideoWorker-staging -c stage=staging \
+>   -c region=me-central-1 -c imageTag=retire -c encoreServiceRoleArn=arn:aws:iam::000000000000:role/placeholder)
+> # the same for AcademorixVideoWorker-production (-c stage=production), then the CI roles:
+> (cd infra/video-analysis && mapfile -t CTX < <(scripts/ci-context.sh ci staging,production) \
+>   && npx cdk destroy AcademorixVideoCi "${CTX[@]}")
+> git rm -r -q --cached infra/video-analysis && rm -rf infra/video-analysis   # back to main's tree
+> ```
+>
+> - Destroy `AcademorixVideoCi` only after checking the GitHub OIDC provider: if `ci-context.sh ci` passes
+>   no `githubOidcProviderArn`, the provider belongs to this stack and the platform's `AcademorixInfraCi`
+>   may be using it. Keep the stack (or move the provider) in that case.
+> - The ECR repositories `academorix-video-worker-<stage>`, the weights bucket and its access-log bucket are
+>   retained on destroy: empty and delete them by hand.
+> - Delete `VIDEO_CI_ROLE_ARN` and `VIDEO_ENCORE_ROLE_ARN` from Infisical `/ci` and both GitHub Environments.
+> - The platform's `academorix-video-worker` budget (AcademorixBudgets, US$150) stays until this check is
+>   clean; removing it is a separate change.
+
 The video analysis GPU worker (`workers/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
 instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflows/video-worker.yml`.
 Decision record: `docs/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the

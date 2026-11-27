@@ -163,7 +163,7 @@
         "REMAINING-TASKS.md": "the product's task list that AGENTS.md tells every agent to read first",
         "ci": "this repository's CI helper scripts and their tests (ci/scripts), run by the workflows",
         "figentra.yaml": "Figentra platform gate member declaration",
-        "infra": "infrastructure outside Encore: AWS CDK (infra/platform, infra/video-analysis) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
+        "infra": "infrastructure outside Encore: AWS CDK (infra/platform) and Google Cloud Terraform (infra/gcp-app, infra/gcp-modules, infra/gcp-bootstrap.sh)",
         "policy": "platform policy files read by the Figentra gate",
         "policy.yaml": "platform policy entry read by the Figentra gate",
         "runway.yaml": "the deploy description of the whole project: accounts, regions, shared tools (tools/runway reads it)",

@@ -205,9 +205,10 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
       // Deletion also runs through this class when the real bucket is the provider, over a file
       // that never had fake parts: nothing there is not a failure.
       if (!(await careFiles.exists(k))) continue;
-      await careFiles
-        .remove(k)
-        .catch((e) => warn("files: video part remove failed", { error: String(e) }));
+      // A failed removal is an error, not a warning: the caller keeps the file's row (and the
+      // match keeps its link), so the retention or erasure run tries again. A part left with no
+      // row to find it by would outlive the 30-day promise.
+      await careFiles.remove(k);
     }
   }
 

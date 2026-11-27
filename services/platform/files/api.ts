@@ -1073,7 +1073,13 @@ export const storeGenerated = api(
  * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is a signed link to a child's photo, reel or clip: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-url",
+  },
   async (req: {
     fileId: string;
     ownerId: string;
@@ -1129,7 +1135,13 @@ export const ownedFileUrl = api(
  * made yet is left out, never answered with its original. At most 300 files per call.
  */
 export const ownedFileUrls = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-urls" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is signed links to children's files: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-urls",
+  },
   async (req: {
     items: { fileId: string; ownerId: string }[];
     purpose: string;

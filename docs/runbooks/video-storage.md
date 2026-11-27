@@ -146,22 +146,28 @@ Names are global in AWS; use for example `academorix-video-staging` and `academo
    ```bash
    bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr
    bash tools/scripts/secrets/sync-to-encore.sh staging env=staging
+   bash tools/scripts/secrets/sync-to-encore.sh staging env=staging-aws
    bash tools/scripts/secrets/sync-to-encore.sh prod prod
+   bash tools/scripts/secrets/sync-to-encore.sh prod env=prod-aws
    ```
 
-   **The environment name is `staging` / `prod` here, once.** The bucket map in step 4 and the
-   AWS accounts in step 1 are keyed by the name the backend runs as (`staging-aws`, `prod-aws`).
-   If the backend of an environment runs under that name, its secrets must be reachable there:
-   run the same staging line with `env=staging-aws` as well (as `docs/runbooks/video-worker.md`
-   step 7 does for its own secret), and confirm the name in the Encore dashboard before step 4.
+   The bucket map in step 4 and the AWS accounts in step 1 are keyed by the name the backend runs
+   as (`staging-aws`, `prod-aws`), so the `-aws` lines must run too once an environment runs under
+   that name (as `docs/runbooks/video-worker.md` step 7 does for its own secret): a mapped bucket
+   whose keys are missing makes every video deletion fail and retry. Confirm the environment names
+   in the Encore dashboard before step 4. Before the move to `-aws`, skip the `-aws` lines.
 
-3. Prove it with `check-secrets.sh` (no value is printed; each name shows OK, EMPTY, WRONG or
-   MISSING), and see both video secrets listed:
+3. Prove it in BOTH places. `check-secrets.sh` reads Infisical only (no value is printed; each name
+   shows OK, EMPTY, WRONG or MISSING), so it cannot show that the sync reached Encore:
 
    ```bash
    bash tools/scripts/secrets/check-secrets.sh staging
    bash tools/scripts/secrets/check-secrets.sh prod
+   encore secret list VideoBucketAwsAccessKeyId VideoBucketAwsSecretAccessKey
    ```
+
+   `encore secret list` shows, per secret, the environments that have a value. Both names must
+   list every environment you synced (an empty cell means that environment has none: sync again).
 
    Do all of this **before** the backend change that declares the two secrets is deployed to an
    environment.

@@ -171,7 +171,46 @@ describe("the raw video of a stored match", () => {
     expect(await fileRow(fileId)).not.toBeNull();
     expect((await matchRow(matchId)).fileId).toBe(fileId);
 
-    // A newer upload stays linked when an OLD file of the same match is purged: replace the link.
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
+  });
+
+  it("the match's file id is cleared only when the purged file is the one it points at", async () => {
+    // An old file the files service marked stored but the match never learned (31 days old)...
+    const { matchId, fileId: oldId, key: oldKey } = await uploadedMatch(w.fixture2Id);
+    await tenantRows(async (em) => {
+      await em.nativeUpdate(
+        VideoMatchRow,
+        { id: matchId as never },
+        { videoState: "none", objectKey: null, retentionUntil: null, uploadedAt: null },
+      );
+    });
+    await withTenant(await filesOrm(), { tenantID: w.tenantId }, (em) =>
+      em.nativeUpdate(
+        FileRow,
+        { id: oldId as never },
+        { createdAt: new Date(Date.now() - 31 * DAY) },
+      ),
+    );
+    // ...and a new upload started today: the match now points at the new pending file.
+    await video_analysis.requestMatchUpload(
+      {
+        idempotencyKey: idem(),
+        id: matchId,
+        name: "again.mp4",
+        mime: "video/mp4",
+        sizeBytes: 2048,
+      },
+      as(),
+    );
+    const newId = (await matchRow(matchId)).fileId!;
+    expect(newId).not.toBe(oldId);
+
+    await runRetention(new Date());
+    // The old file is purged, bytes and row; the live upload and its link stay.
+    expect(await careFiles.exists(`${oldKey}/p/1`)).toBe(false);
+    expect(await fileRow(oldId)).toBeNull();
+    expect(await fileRow(newId)).not.toBeNull();
+    expect((await matchRow(matchId)).fileId).toBe(newId);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
   });
 });

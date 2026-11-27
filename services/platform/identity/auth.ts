@@ -26,7 +26,12 @@ import { membershipOf } from "./membership-store";
 import { operatorFactorEnrolled, operatorSessionInfo } from "./operator-session";
 import { opsAccessGranted } from "./ops-claim";
 import { authorityPrincipalOf } from "./authority-principal-store";
-import { judgeRealmSession, realmPolicyOf, touchRealmSession } from "./realm-policy";
+import {
+  academyRealmPolicy,
+  judgeRealmSession,
+  realmPolicyOf,
+  touchRealmSession,
+} from "./realm-policy";
 import { recordSecurityEvent } from "./security-events-store";
 import { db } from "./db";
 import { asSecondFactor } from "./second-factor";
@@ -176,8 +181,16 @@ async function isRealmSession(sessionId: string): Promise<boolean> {
 
 /** The bound realm's verdict on a host session, or null for any other session (refusal throws). */
 async function realmVerdictOf(id: Identified) {
-  if ((id.realmKind !== "organization" && id.realmKind !== "authority") || !id.realmId) return null;
-  const verdict = judgeRealmSession(await realmPolicyOf(id.realmKind, id.realmId), {
+  if (!id.realmId) return null;
+  // An academy's host follows its own sign-in policy once it opted in (ACA-1463).
+  const policy =
+    id.realmKind === "academy"
+      ? await academyRealmPolicy(id.realmId)
+      : id.realmKind === "organization" || id.realmKind === "authority"
+        ? await realmPolicyOf(id.realmKind, id.realmId)
+        : null;
+  if (!policy) return null;
+  const verdict = judgeRealmSession(policy, {
     createdAt: id.sessionCreatedAt ?? null,
     lastActiveAt: id.lastActiveAt ?? null,
     signInMethod: id.signInMethod ?? null,
@@ -189,7 +202,8 @@ async function realmVerdictOf(id: Identified) {
     await recordSecurityEvent({
       action: "session.ended_by_policy",
       subjectId: toPublicId("user", id.userUuid),
-      realm: { kind: id.realmKind, id: id.realmId },
+      // A policy answered only for an academy, organization or authority session.
+      realm: { kind: id.realmKind as string, id: id.realmId },
       details: { reason: verdict.reason },
     });
     // The session is over on this host: deleting it keeps the event from repeating.

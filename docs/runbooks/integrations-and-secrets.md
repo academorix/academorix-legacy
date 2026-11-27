@@ -48,6 +48,7 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
 | `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`REMAINING-TASKS.md` 18.15) |
+| `PhoneHashKey` | notifications: HMAC key of the SMS / WhatsApp suppression list (`text_suppressions`, ACA-2203). A keyring `<kid>:<value>[,…]`, each value 32+ random characters (`openssl rand -base64 32`); the first entry writes, every entry matches. Unset: a development key writes and always matches, so entries made before it was set keep holding | never remove an entry that wrote entries: a number listed under it would be texted again after STOP; add a new first entry instead |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |

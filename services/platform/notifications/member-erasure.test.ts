@@ -274,6 +274,9 @@ describe("notifications: account erased", () => {
       cancelled: 2,
       smsContacts: 4,
       whatsappContacts: 6,
+      // ACA-2203: the two unlisted WhatsApp STOPs of the member's numbers ("e-sms",
+      // "shared-wa-stop") stay, their window cleared, in each academy.
+      stopWindowsCleared: 4,
       contactLinks: 2,
     });
     for (const t of [tA, tB]) {
@@ -311,6 +314,7 @@ describe("notifications: account erased", () => {
       cancelled: 0,
       smsContacts: 0,
       whatsappContacts: 0,
+      stopWindowsCleared: 0,
       contactLinks: 0,
     });
   });
@@ -328,6 +332,7 @@ describe("notifications: account erased", () => {
         { field: "deliveryHashesCleared", after: 8, class: "internal" },
         { field: "smsContactsDeleted", after: 2, class: "internal" },
         { field: "whatsappContactsDeleted", after: 3, class: "internal" },
+        { field: "stopWindowsCleared", after: 2, class: "internal" },
         { field: "deliveryProviderRefsCleared", after: 1, class: "internal" },
         { field: "deliveriesCancelled", after: 1, class: "internal" },
         { field: "contactLinksDeleted", after: 1, class: "internal" },

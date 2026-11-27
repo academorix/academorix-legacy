@@ -1,6 +1,6 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { identity, support, tenancy, verification } from "~encore/clients";
+import { identity, settings, support, tenancy, verification } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
@@ -12,6 +12,19 @@ import { getOrm } from "./orm";
  * factor + `verification_review`), audited decisions with reason codes, append-only history,
  * restricted codes hidden from the subject, and the subject's one appeal.
  */
+/** ACA-704: staff checks are each academy's choice, off by default; these academies turn them on. */
+async function staffChecksOn(tenantID: string, rootPath: string): Promise<void> {
+  await settings.putValue(
+    {
+      idempotencyKey: idem(),
+      scope: "tenant",
+      key: "verification.kyc.childContactStaff",
+      value: true,
+    },
+    { authData: authAs({ tenantID, grants: [grant("owner", rootPath)] }) },
+  );
+}
+
 async function coachIn(prefix: string): Promise<AuthData> {
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -25,6 +38,7 @@ async function coachIn(prefix: string): Promise<AuthData> {
     flags: {},
     scopeConfig: { enabled: ["academy", "team"] },
   });
+  await staffChecksOn(t.tenantId, t.rootPath);
   const u = await identity.createUser({
     email: `${testSlug("ver")}@example.test`,
     name: "Coach Carter",

@@ -792,7 +792,7 @@
       }
     },
     "tenancy": {
-      "resources": ["tenancy", "academyClosure", "staffAssignments"],
+      "resources": ["tenancy", "academyClosure", "staffAssignments", "staffPhoto"],
       "endpoints": {
         "tenancy.context": {
           "op": "get",
@@ -863,6 +863,10 @@
           "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.decideStaffTransfer": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.removeMyStaffPhoto": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["admin"] }]
         }

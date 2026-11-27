@@ -894,6 +894,7 @@ export function createFixtureClient(
     removeFromWaitlist: (...args) => run("removeFromWaitlist", args),
     removeGuardianLink: (...args) => run("removeGuardianLink", args),
     removeLadderPlayer: (...args) => run("removeLadderPlayer", args),
+    removeMyStaffPhoto: (...args) => run("removeMyStaffPhoto", args),
     removeOnboardingSample: (...args) => run("removeOnboardingSample", args),
     removeOperatorRoster: (...args) => run("removeOperatorRoster", args),
     removeOrgHubDomain: (...args) => run("removeOrgHubDomain", args),

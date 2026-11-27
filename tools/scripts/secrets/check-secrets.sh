@@ -70,6 +70,9 @@ check_format() {
     CalendarTokenEncryptionKey|FootbarTokenEncryptionKey|ProviderCredentialKey|SettingsEnvelopeKey|WebhookSecretKeyring|ZatcaCredentialKey)
       [[ "$v" =~ ^[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?(,[A-Za-z0-9_-]+:[A-Za-z0-9+/_-]{43}=?)*$ ]] ||
         echo "must be <kid>:<base64 of 32 bytes>[,…]" ;;
+    PhoneHashKey)
+      [[ "$v" =~ ^[A-Za-z0-9_-]+:[^,:[:space:]]{32,}(,[A-Za-z0-9_-]+:[^,:[:space:]]{32,})*$ ]] ||
+        echo "must be <kid>:<32+ random characters>[,…]" ;;
     BetterAuthSecret|ShortLinkSigningKey|LeadUnsubscribeSigningKey|PickupCodePepper|RecordQrSigningKey|SeedKey|FootbarWebhookPathToken|EdgeWorkerSharedSecret|OpsClaimSecret|SitesRevalidateToken|SitesFormsToken|SitesFormSigningKey|VideoWorkerCallbackSecret)
       (( len >= 32 )) || echo "too short ($len chars); generate with: openssl rand -base64 32" ;;
     # Cloudflare Turnstile (academy site forms): both keys start with a digit and "x" (0x… live, 1x/2x/3x… the test keys).

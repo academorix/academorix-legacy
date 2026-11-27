@@ -1358,6 +1358,15 @@
     "invalidates": ["regions"],
     "idempotent": true
   },
+  "tenancy.removeMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/tenancy/staff/me/photo",
+    "resource": "staffPhoto",
+    "invalidates": ["staffPhoto"],
+    "idempotent": true
+  },
   "tenancy.requestStaffTransfer": {
     "expose": true,
     "auth": true,

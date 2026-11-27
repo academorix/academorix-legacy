@@ -265,6 +265,17 @@ export const decideStaffTransferFixture: Res<tenancy.ServiceClient, "decideStaff
   },
 };
 
+/** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
+export const removeMyStaffPhotoFixture: Res<tenancy.ServiceClient, "removeMyStaffPhoto"> = {
+  eligible: false,
+  staffId: null,
+  status: "missing",
+  approved: null,
+  pending: null,
+  rejection: null,
+  mode: "warn",
+};
+
 /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */
 export const requestStaffTransferFixture: Res<tenancy.ServiceClient, "requestStaffTransfer"> = {
   staffId: "staffId",
@@ -532,6 +543,7 @@ export const tenancyFixtures = {
   "tenancy.closureStatus": { method: "GET", path: "/tenancy/close", response: closureStatusFixture },
   "tenancy.context": { method: "GET", path: "/tenancy/context", response: contextFixture },
   "tenancy.decideStaffTransfer": { method: "PUT", path: "/tenancy/staff-transfers/:transferId/decision", response: decideStaffTransferFixture },
+  "tenancy.removeMyStaffPhoto": { method: "DELETE", path: "/tenancy/staff/me/photo", response: removeMyStaffPhotoFixture },
   "tenancy.requestStaffTransfer": { method: "POST", path: "/tenancy/staff/:staffId/transfers", response: requestStaffTransferFixture },
   "tenancy.saveScopeNode": { method: "POST", path: "/tenancy/scopes", response: saveScopeNodeFixture },
   "tenancy.setScopeLevels": { method: "POST", path: "/tenancy/scope-levels", response: setScopeLevelsFixture },

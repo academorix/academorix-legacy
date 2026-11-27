@@ -580,3 +580,42 @@ test("filter chips that are links take the common look: pill, 44 px, lighter gro
     /\[dir="rtl"\] a\.v2-chip\[aria-current\]::before \{\s*transform: skewX\(12deg\);/,
   );
 });
+
+test("the day picker takes the common look: tiles, 44 px, lighter ground, lean tick", () => {
+  const css = read("public", "v2", "site.css");
+  const rule = (sel) => {
+    const at = css.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    return css.slice(at, css.indexOf("}", at));
+  };
+  // The row is a plain list that scrolls sideways on a phone, never the page.
+  const row = rule(".v2-daypick");
+  assert.match(row, /list-style: none;/);
+  assert.match(row, /display: flex;/);
+  assert.match(row, /overflow-x: auto;/);
+  // Each day is a tile on the theme's control corner with one fine edge, ink words, no underline
+  // and a 44 px target at least.
+  const day = rule(".v2-daypick a");
+  assert.match(day, /border-radius: var\(--v2-radius-control\);/);
+  assert.match(day, /border: 1px solid var\(--v2-line\);/);
+  assert.match(day, /background: var\(--v2-surface\);/);
+  assert.match(day, /color: var\(--v2-ink\);/);
+  assert.match(day, /text-decoration: none;/);
+  assert.match(day, /min-height: 56px;/);
+  assert.match(day, /min-width: 52px;/);
+  // The date under the weekday is the muted words.
+  assert.match(rule(".v2-daypick a small"), /color: var\(--v2-muted\);/);
+  // Hover and press are the lighter ground, never the brand fill.
+  assert.match(rule(".v2-daypick a:hover"), /background: var\(--v2-ground-2\);/);
+  assert.match(rule(".v2-daypick a:active"), /background: var\(--v2-line-soft\);/);
+  assert.doesNotMatch(css, /\.v2-daypick[^{]*\{[^}]*--v2-(?:fill|brand)/);
+  // The chosen day: aria-current, the link-colour edge and the lean tick (a shape, never colour alone).
+  assert.match(rule(".v2-daypick a[aria-current]"), /border-color: var\(--v2-link\);/);
+  const tick = rule(".v2-daypick a[aria-current]::after");
+  assert.match(tick, /background: var\(--v2-link\);/);
+  assert.match(tick, /transform: skewX\(-12deg\);/);
+  assert.match(
+    css,
+    /\[dir="rtl"\] \.v2-daypick a\[aria-current\]::after \{\s*transform: skewX\(12deg\);/,
+  );
+});

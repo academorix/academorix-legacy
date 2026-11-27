@@ -785,6 +785,76 @@ a.v2-chip[aria-current]::before {
 html[data-site="v2"][dir="rtl"] a.v2-chip[aria-current]::before {
   transform: skewX(12deg);
 }
+/* The day picker (a row of days, each a plain link to this page with its day, read on the server)
+   takes the common look (ui.md "Radius roles", 5g.3 "Current place"): each day a tile on the theme's
+   control corner with one fine edge, the short weekday in ink over the date in muted words, a 44 px
+   target at least. The row scrolls sideways on a phone, never the page. Hover and press are the
+   lighter ground, never the brand fill. The chosen day has aria-current, the link-colour edge and
+   the lean tick under the words (a shape, never colour alone), mirrored for Arabic. */
+.v2-daypick {
+  list-style: none;
+  margin: 0;
+  padding: 2px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.v2-daypick::-webkit-scrollbar {
+  display: none;
+}
+.v2-daypick > li {
+  flex: 1 0 auto;
+  display: flex;
+}
+.v2-daypick a {
+  flex: 1 0 auto;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 52px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius-control);
+  background: var(--v2-surface);
+  color: var(--v2-ink);
+  font: 600 14px/1.1 var(--v2-body);
+  text-decoration: none;
+}
+.v2-daypick a small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--v2-muted);
+}
+.v2-daypick a:hover {
+  background: var(--v2-ground-2);
+}
+.v2-daypick a:active {
+  background: var(--v2-line-soft);
+}
+.v2-daypick a[aria-current] {
+  border-color: var(--v2-link);
+  font-weight: 700;
+}
+.v2-daypick a[aria-current] small {
+  color: var(--v2-ink);
+}
+.v2-daypick a[aria-current]::after {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 4px;
+  margin-block-start: 2px;
+  background: var(--v2-link);
+  transform: skewX(-12deg);
+}
+html[data-site="v2"][dir="rtl"] .v2-daypick a[aria-current]::after {
+  transform: skewX(12deg);
+}
 
 /* dark band (features "dark" tone, cta "dark") */
 .v2-band {

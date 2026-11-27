@@ -8,6 +8,7 @@ import {
   CircleQuestion,
   Gear,
   Keyboard,
+  Lock,
   Megaphone,
   Person,
   ShieldKeyhole,
@@ -21,6 +22,7 @@ import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { settingsHref } from "@/components/dashboard/settings/registry";
 import { useConsoleSession } from "@/lib/console-session";
+import { sessionLock } from "@/lib/session-lock";
 import { useI18n } from "@/lib/i18n";
 import { promptInstall, useCanInstall } from "@/lib/install-prompt";
 import { landingUrl } from "@/lib/landing";
@@ -257,6 +259,13 @@ export default function AccountMenuBody({ onClose }: { onClose: () => void }) {
       </ul>
 
       <ul className="flex flex-col gap-0.5 border-t border-separator pt-2">
+        {/* ui.md "Lock screen": the session stays signed in; every tab locks (⌘L / Ctrl+L). */}
+        <Row
+          icon={Lock}
+          label={t("lock.now")}
+          testId="account-row-lock"
+          onPress={() => leave(() => sessionLock.lock("manual"))}
+        />
         <Row
           danger
           // rtl-mirrored: a danger row renders its icon with rtl:-scale-x-100

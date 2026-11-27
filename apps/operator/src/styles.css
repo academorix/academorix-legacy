@@ -20,6 +20,8 @@
 @import "@academorix/ui/feedback.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
+/* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
+@source "../../../packages/academorix/web-ui/src";
 
 @custom-variant dark (&:is(.dark *));
 

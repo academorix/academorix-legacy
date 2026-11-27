@@ -50,7 +50,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import { Picker } from "@/components/picker";
 import { ToneChip } from "@/components/tone-chip";
-import { Wordmark } from "@/components/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/lib/i18n";
 import { hasTypedPrice } from "@/lib/website/approvals";
 import {

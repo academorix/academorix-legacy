@@ -7,10 +7,8 @@
 // gate's check, scripts/check-worker-entry.mjs: the app never forwards them anyway.) A stand-in API on
 // localhost answers `GET /sites/resolve` for one made-up academy. See
 // tools/scripts/worker-smoke.mjs.
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -27,39 +25,25 @@ const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
 /**
  * The classic document must stay exactly as it was (plan §11): `CLASSIC_SNAPSHOT=capture` writes
- * the normalised document (run once, on the build before the redesign); otherwise it must match.
+ * the normalised document (run once, on the build before the redesign); otherwise it must match,
+ * byte for byte.
  *
- * Two things a rebuild changes on its own are taken out before the comparison, so only the
- * document's own markup and text are pinned: how many `async` chunk tags Next writes (it follows
- * how the bundle is split, and grows with the app), and the layout of the file (the stored
- * snapshots are kept formatted by oxfmt, as the repository's format check wants, so the served
- * document is formatted the same way before it is compared).
+ * One thing a rebuild changes on its own is taken out of both sides before the comparison, so only
+ * the document's own markup and text are pinned: how many `async` chunk tags Next writes (it
+ * follows how the bundle is split, and grows with the app). The stored snapshots are the base
+ * build's own bytes, never reformatted (the formatter ignores `fixtures/classic-*.html`), so the
+ * served document is compared as served: no formatter runs here, and the smoke needs nothing from
+ * the repository's tooling config.
  */
-const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-function formatted(doc) {
-  const dir = mkdtempSync(join(tmpdir(), "classic-"));
-  const file = join(dir, "doc.html");
-  try {
-    writeFileSync(file, doc);
-    const run = spawnSync("pnpm", ["exec", "oxfmt", "-c", "../../.oxfmtrc.json", file], {
-      cwd: APP_DIR,
-      encoding: "utf8",
-    });
-    if (run.status !== 0) throw new Error(`oxfmt failed: ${run.stderr || run.stdout}`);
-    return readFileSync(file, "utf8");
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
 const sameAsClassic = (name) => (res) => {
   const file = join(FIXTURES, `classic-${name}.html`);
-  const doc = formatted(oneChunkTag(normalizeDocument(res.body)));
+  const doc = oneChunkTag(normalizeDocument(res.body));
   if (process.env.CLASSIC_SNAPSHOT === "capture") {
     writeFileSync(file, doc);
     return null;
   }
   if (!existsSync(file)) return `no classic snapshot ${file}`;
-  // The stored snapshot is the base build's own bytes; its run of chunk tags is collapsed like the served one.
+  // The stored snapshot's run of chunk tags is collapsed like the served one.
   if (oneChunkTag(readFileSync(file, "utf8")) === doc) return null;
   const actual = join(process.env.TMPDIR ?? "/tmp", `classic-${name}.actual.html`);
   writeFileSync(actual, doc);

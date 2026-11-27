@@ -227,7 +227,8 @@ test("the classic snapshots are the base build's bytes: chunk tags are the only 
     5,
     "the stored snapshot keeps the base build's chunk tags (four in the head, one at the end)",
   );
-  const served = base.replace(`${chunk}\n    ${chunk}\n    ${chunk}\n    ${chunk}`, chunk);
+  // The snapshot is the served bytes, unformatted: the four head tags sit side by side.
+  const served = base.replace(chunk.repeat(4), chunk);
   assert.notEqual(served, base);
   assert.equal(
     oneChunkTag(base),
@@ -250,6 +251,9 @@ test("the classic snapshots are the base build's bytes: chunk tags are the only 
     read("scripts", "fixtures", "classic-home-en.html"),
     /<a class="skip" href="#content">Skip to content<\/a>/,
   );
+  // The smoke compares the served document as served: it runs no formatter, so it needs no tooling
+  // config from the repository (a deploy stopped on `oxfmt -c ../../.oxfmtrc.json`, a renamed file).
+  assert.doesNotMatch(read("scripts", "worker-smoke.mjs"), /oxfmt|prettier|spawnSync/);
 });
 
 test("the classic site keeps the Arabic frame words it always had, the revamp the catalogue's", () => {

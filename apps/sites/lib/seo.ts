@@ -200,6 +200,24 @@ export function shareImage(o: {
   return { url: o.ogImage ?? o.generated, card: "summary_large_image", ...SHARE_CARD_SIZE };
 }
 
+/**
+ * The picture a shared link of a CLASSIC site (no revamp document) shows: its chosen picture or
+ * address as on a revamped site, else its logo (small card), else the frame's fallback mark. The
+ * generated card (SEO-T09) belongs to the revamp (ACA-709, sites-revamp lane); a classic document
+ * stays byte for byte as it was (plan sites-builder §11, the Worker smoke's classic snapshots).
+ */
+export function classicShareImage(o: {
+  ogImageKey?: string | null;
+  ogImage: string | null;
+  logo: string | null;
+  origin: string;
+}): ShareImage {
+  const fallback = `${o.origin.replace(/\/+$/, "")}${DEFAULT_SHARE_IMAGE}`;
+  const chosen = shareImage({ ...o, generated: fallback });
+  if (chosen.url !== fallback || !o.logo) return chosen;
+  return { url: o.logo, card: "summary" };
+}
+
 /** Scripts the card has faces for (Latin, Cyrillic, Arabic), plus digits, punctuation and marks. */
 const DRAWABLE =
   /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Common}\p{Script=Inherited}\s]*$/u;

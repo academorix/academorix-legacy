@@ -1,6 +1,9 @@
 /** Row 11.4: the academy site's JSON-LD (organization, location, breadcrumbs, events); SEO-T16: programmes, trials. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   academyFacts,
@@ -338,6 +341,42 @@ const LIVE = {
 
 const programmes = (...items) => ({
   sections: [{ sectionId: "p1", kind: "programmes", items }],
+});
+
+test("a sport key the registry doesn't know stays out of the JSON-LD, as it stays off the page", () => {
+  const known = new Set(["football", "track_and_field"]);
+  const live = {
+    sections: [
+      {
+        sectionId: "b1",
+        kind: "branches",
+        items: [{ key: "brA", label: { en: "A" }, sports: ["football", "curling"] }],
+      },
+      {
+        sectionId: "p1",
+        kind: "programmes",
+        items: [{ key: "pgA", sports: ["curling", "track_and_field"] }],
+      },
+    ],
+  };
+  assert.deepEqual(academyFacts(live, (k) => known.has(k)).sports, ["football", "track and field"]);
+  // The page passes the sport registry's own list.
+  const page = readFileSync(
+    join(
+      dirname(fileURLToPath(import.meta.url)),
+      "..",
+      "app",
+      "[locale]",
+      "[[...path]]",
+      "page.tsx",
+    ),
+    "utf8",
+  );
+  assert.match(page, /academyFacts\(live, isRegistrySport\)/);
+  assert.match(
+    page,
+    /isRegistrySport = \(key: string\): boolean =>\s*\(REGISTRY_SPORTS as readonly string\[\]\)\.includes\(key\)/,
+  );
 });
 
 test("the live data's sports, ages and pin, the pin from one branch only (A1)", () => {

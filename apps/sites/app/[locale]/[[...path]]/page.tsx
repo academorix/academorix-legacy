@@ -1,4 +1,5 @@
 import {
+  REGISTRY_SPORTS,
   sitePage,
   siteSeoFor,
   siteText,
@@ -40,6 +41,7 @@ import {
   ogLocale,
   pageLocales,
   pageUrl,
+  classicShareImage,
   shareCardUrl,
   shareImage,
   siteOrigin,
@@ -154,6 +156,10 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
 
+/** A sport key the registry knows; any other key stays out of the JSON-LD, as off the page. */
+const isRegistrySport = (key: string): boolean =>
+  (REGISTRY_SPORTS as readonly string[]).includes(key);
+
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const view = await notFoundView(params, searchParams);
   if (view?.gone) return view.gone.metadata;
@@ -169,13 +175,26 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   // Every absolute URL is on the primary host, whichever host was asked (audit C1).
   const origin = siteOrigin(found.primaryHost);
   const url = pageUrl(origin, page.path, locale, fallback);
-  // The academy's own share image, else this page's generated card (SEO-T09).
-  const image = shareImage({
-    ogImageKey: seo.ogImageKey,
-    ogImage: httpsUrl(seo.ogImage),
-    generated: shareCardUrl({ origin, path: page.path, locale, publishedAt: found.publishedAt }),
-    origin,
-  });
+  // The academy's own share image, else this page's generated card (SEO-T09) on a revamped site;
+  // a classic site keeps its logo / fallback mark and no alt, so its document does not change.
+  const image = found.v2
+    ? shareImage({
+        ogImageKey: seo.ogImageKey,
+        ogImage: httpsUrl(seo.ogImage),
+        generated: shareCardUrl({
+          origin,
+          path: page.path,
+          locale,
+          publishedAt: found.publishedAt,
+        }),
+        origin,
+      })
+    : classicShareImage({
+        ogImageKey: seo.ogImageKey,
+        ogImage: httpsUrl(seo.ogImage),
+        logo: httpsUrl(found.academy.logoUrl),
+        origin,
+      });
   const languages = pageLocales(page, fallback, found.v2?.locales);
   const googleCode = googleVerificationFor({
     site: found.site,
@@ -204,7 +223,12 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
         .map((l) => ogLocale(l, found.academy.country)),
       url,
       images: [
-        { url: image.url, width: image.width, height: image.height, alt: found.academy.name },
+        {
+          url: image.url,
+          width: image.width,
+          height: image.height,
+          ...(found.v2 ? { alt: found.academy.name } : {}),
+        },
       ],
     },
     twitter: {
@@ -277,7 +301,7 @@ function ldNodes(r: Resolved, now: Date, live: SiteLiveData | null): object[] {
           url: abs("/"),
           site: found.site,
           locale,
-          facts: academyFacts(live),
+          facts: academyFacts(live, isRegistrySport),
         })
       : []),
     ...(trail.length > 1 ? [breadcrumbLd(trail)] : []),

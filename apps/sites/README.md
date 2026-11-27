@@ -281,8 +281,9 @@ Plan `docs/plans/sites-builder-2026-11-12.md`, ADR-0021 §7. On for every academ
 - **Checks.** `scripts/site-v2.test.mjs` (view helpers, source guards); `smoke:cf` renders a classic
   academy and compares its whole document, `<head>` included, with `scripts/fixtures/classic-*.html`
   (taken from the build before v2 existed; `CLASSIC_SNAPSHOT=capture` retakes them — only when a
-  classic change is intended; the comparison ignores how many `async` chunk tags Next writes and
-  formats the served document with oxfmt like the stored files), then renders a v2 academy and
+  classic change is intended; the comparison ignores how many `async` chunk tags Next writes and is
+  otherwise byte for byte: the stored files are never reformatted and no formatter runs in the
+  smoke), then renders a v2 academy and
   checks its scripts (only Next's own, learnt from the classic pages, JSON-LD, `/_next/` files and
   the one inline theme script `THEME_SCRIPT`, by its exact text) and the CSS / font budgets
   (stylesheet 100 KB raw / 17 KB gzipped; fonts per script). The stand-in API serves the platform

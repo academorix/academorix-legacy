@@ -138,6 +138,12 @@ function sameAddress(a: SiteText | null | undefined, b: SiteText | null | undefi
 
 export function academyFacts(
   live: Pick<SiteLiveData, "sections"> | null | undefined,
+  /**
+   * Whether the sport registry knows a key. The page passes the registry's own list, so a key it
+   * doesn't know is left out of the JSON-LD as it is left off the page (`sportNames`), never shown
+   * raw. Kept a parameter so this file stays type-only for scripts/site-ld.test.mjs.
+   */
+  knows: (key: string) => boolean = () => true,
 ): AcademyFacts {
   const sports: string[] = [];
   let min: number | null = null;
@@ -149,7 +155,7 @@ export function academyFacts(
     if (section.kind !== "branches" && section.kind !== "programmes") continue;
     for (const item of section.items) {
       for (const s of item.sports ?? []) {
-        const word = typeof s === "string" ? sportWord(s) : "";
+        const word = typeof s === "string" && knows(s) ? sportWord(s) : "";
         if (word && !sports.includes(word)) sports.push(word);
       }
       if (section.kind === "branches")

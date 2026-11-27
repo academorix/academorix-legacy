@@ -36,8 +36,9 @@ export function pageLocale(header: string | null, referer: string | null): Local
  * promises the same next steps (we read it, we email to find a time, a call). The backend's
  * fallback acknowledges it the same way, since it keeps the enquiry as a demo lead (`persist.ts`).
  *
- * The contact message and the newsletter sign-up get no acknowledgement (null): the template has
- * no copy for either, and none of its kinds says the right thing (a contact may be a family's
+ * The contact message, the newsletter sign-up and the Oversight briefing request get no
+ * acknowledgement (null): the template has no copy for any of them (an authority's briefing request is
+ * answered by a person), and none of its kinds says the right thing (a contact may be a family's
  * question; a sign-up's confirmation belongs to whichever list tool the owner chooses).
  */
 const ACK_COPY: Record<FormKind, LeadAcknowledgedKind | null> = {
@@ -47,6 +48,7 @@ const ACK_COPY: Record<FormKind, LeadAcknowledgedKind | null> = {
   enterprise: "demo",
   contact: null,
   newsletter: null,
+  oversight: null,
 };
 
 export interface Acknowledgement {

@@ -831,6 +831,17 @@
           "op": "get",
           "hooks": [{ "name": "useAcademyClosure", "call": "academyClosure", "gate": true }]
         },
+        "tenancy.closureCertificate": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useClosureCertificateLink",
+              "call": "closureCertificate",
+              "key": ["academyClosure", "certificate"],
+              "gate": true
+            }
+          ]
+        },
         "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
         "tenancy.cancelClosing": {
           "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
@@ -838,6 +849,10 @@
         "tenancy.staffAssignments": {
           "op": "get",
           "hooks": [{ "name": "useStaffAssignments", "nullable": true }]
+        },
+        "tenancy.staffTransferInbox": {
+          "op": "get",
+          "hooks": [{ "name": "useStaffTransferInbox", "key": ["staffAssignments", "inbox"] }]
         },
         "tenancy.assignStaff": {
           "op": "action",
@@ -1221,7 +1236,15 @@
       }
     },
     "ops-console": {
-      "resources": ["opsTickets", "opsReleases", "opsRoster", "opsTrail", "opsJobs"],
+      "resources": [
+        "opsTickets",
+        "opsReleases",
+        "opsReleasesLive",
+        "opsRoster",
+        "opsTrail",
+        "opsJobs",
+        "opsRequests"
+      ],
       "endpoints": {
         "support.operatorTicket": { "hooks": [{ "nullable": true }] },
         "support.operatorReply": {
@@ -1239,6 +1262,7 @@
           "hooks": [{ "legacyInvalidates": ["support"] }]
         },
         "support.operatorReleases": { "hooks": [{}] },
+        "support.operatorLiveReleases": { "hooks": [{ "staleTime": 60000 }] },
         "support.setOperatorRoster": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["support"] }]
@@ -1247,7 +1271,8 @@
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["support"] }]
         },
-        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] }
+        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] },
+        "support.operatorTenantRequests": { "hooks": [{}] }
       }
     },
     "scheduling": {

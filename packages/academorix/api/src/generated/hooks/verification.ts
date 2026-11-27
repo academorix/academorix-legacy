@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -17,24 +17,24 @@ type Out<K extends keyof AcademorixClient> = AcademorixClient[K] extends (...arg
 const E = endpointSpecs.verification;
 
 /** `POST /verification/business/parties` (verification.addBusinessParty); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useAddBusinessVerificationPartyMutation = () =>
-  useEndpointMutation(E.addBusinessVerificationParty, (api, input: In<"addBusinessVerificationParty">) => api.addBusinessVerificationParty(input));
+export const useAddBusinessVerificationPartyMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.addBusinessVerificationParty, (api, input: In<"addBusinessVerificationParty">) => api.addBusinessVerificationParty(input), options);
 
 /** `POST /verification/cases/:id/appeal` (verification.appealCase); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useAppealVerificationCaseMutation = () =>
-  useEndpointMutation(E.appealVerificationCase, (api, input: In<"appealVerificationCase">) => api.appealVerificationCase(input));
+export const useAppealVerificationCaseMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.appealVerificationCase, (api, input: In<"appealVerificationCase">) => api.appealVerificationCase(input), options);
 
 /** `POST /verification/review/academies/:id/requirement-asks` (verification.askRequirement); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useAskRequirementMutation = () =>
-  useEndpointMutation(E.askRequirement, (api, input: In<"askRequirement">) => api.askRequirement(input));
+export const useAskRequirementMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.askRequirement, (api, input: In<"askRequirement">) => api.askRequirement(input), options);
 
 /** `POST /verification/review/cases/:id/decision` (verification.decideCase); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useDecideVerificationCaseMutation = () =>
-  useEndpointMutation(E.decideVerificationCase, (api, input: In<"decideVerificationCase">) => api.decideVerificationCase(input));
+export const useDecideVerificationCaseMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decideVerificationCase, (api, input: In<"decideVerificationCase">) => api.decideVerificationCase(input), options);
 
 /** `POST /verification/review/requirements/:id/decision` (verification.decideRequirementReview); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useDecideRequirementMutation = () =>
-  useEndpointMutation(E.decideRequirement, (api, input: In<"decideRequirement">) => api.decideRequirement(input));
+export const useDecideRequirementMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decideRequirement, (api, input: In<"decideRequirement">) => api.decideRequirement(input), options);
 
 /** `GET /verification/review/requirement-decisions` (verification.decidedRequirements). */
 export const useDecidedRequirements = (params?: In<"decidedRequirements">) =>
@@ -57,20 +57,20 @@ export const useMyVerificationChecks = () =>
   useEndpointQuery(E.myVerificationChecks, {}, (api) => api.myVerificationChecks());
 
 /** `POST /verification/business` (verification.openBusinessCase); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useOpenBusinessVerificationMutation = () =>
-  useEndpointMutation(E.openBusinessVerification, (api, input: In<"openBusinessVerification">) => api.openBusinessVerification(input));
+export const useOpenBusinessVerificationMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.openBusinessVerification, (api, input: In<"openBusinessVerification">) => api.openBusinessVerification(input), options);
 
 /** `POST /verification/review/requirements/:id/open` (verification.openRequirementDocument); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useOpenRequirementDocumentMutation = () =>
-  useEndpointMutation(E.openRequirementDocument, (api, input: In<"openRequirementDocument">) => api.openRequirementDocument(input));
+export const useOpenRequirementDocumentMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.openRequirementDocument, (api, input: In<"openRequirementDocument">) => api.openRequirementDocument(input), options);
 
 /** `POST /verification/cases/:id/consent` (verification.recordConsent); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useStartVerificationCheckMutation = () =>
-  useEndpointMutation(E.startVerificationCheck, (api, input: In<"startVerificationCheck">) => api.startVerificationCheck(input));
+export const useStartVerificationCheckMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.startVerificationCheck, (api, input: In<"startVerificationCheck">) => api.startVerificationCheck(input), options);
 
 /** `POST /verification/requests` (verification.requestCheck); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useRequestVerificationMutation = () =>
-  useEndpointMutation(E.requestVerification, (api, input: In<"requestVerification">) => api.requestVerification(input));
+export const useRequestVerificationMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestVerification, (api, input: In<"requestVerification">) => api.requestVerification(input), options);
 
 /** `GET /verification/review/requirement-openings` (verification.requirementOpenings). */
 export const useRequirementOpenings = () =>
@@ -89,8 +89,8 @@ export const useRequirementReview = (id: In<"requirementReview"> | null | undefi
   useEndpointQuery(E.requirementReview, { id }, (api) => api.requirementReview(id as In<"requirementReview">), { enabled: id != null });
 
 /** `POST /verification/review/requirements/:id/reveal` (verification.revealRequirementReference); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useRevealRequirementReferenceMutation = () =>
-  useEndpointMutation(E.revealRequirementReference, (api, input: In<"revealRequirementReference">) => api.revealRequirementReference(input));
+export const useRevealRequirementReferenceMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revealRequirementReference, (api, input: In<"revealRequirementReference">) => api.revealRequirementReference(input), options);
 
 /** `GET /verification/review/cases/:id` (verification.reviewCase). Never cached (gcTime 0). Pass null (or undefined) until ready. */
 export const useVerificationReviewCase = (id: In<"verificationReviewCase"> | null | undefined) =>
@@ -109,5 +109,5 @@ export const useVerificationUsage = () =>
   useEndpointQuery(E.verificationUsage, {}, (api) => api.verificationUsage());
 
 /** `POST /verification/requirements` (verification.submitRequirement); the idempotency key is added here. Refreshes: verification, admin, audit. */
-export const useSubmitRequirementMutation = () =>
-  useEndpointMutation(E.submitRequirement, (api, input: In<"submitRequirement">) => api.submitRequirement(input));
+export const useSubmitRequirementMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.submitRequirement, (api, input: In<"submitRequirement">) => api.submitRequirement(input), options);

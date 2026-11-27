@@ -10,6 +10,7 @@ import {
   dpaSchema,
   enterpriseSchema,
   newsletterSchema,
+  oversightSchema,
 } from "@academorix/forms/schemas";
 
 /** Honeypot input name. Visually hidden, `tabIndex={-1}`, `autoComplete="off"`. */
@@ -22,6 +23,7 @@ export const FORM_SCHEMAS = {
   enterprise: enterpriseSchema,
   contact: contactSchema,
   newsletter: newsletterSchema,
+  oversight: oversightSchema,
 } as const;
 export type FormKind = keyof typeof FORM_SCHEMAS;
 export type FormValues<K extends FormKind> = ReturnType<(typeof FORM_SCHEMAS)[K]["parse"]>;

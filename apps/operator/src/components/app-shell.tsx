@@ -9,6 +9,8 @@ import {
   CircleDollar,
   Envelope,
   Flag,
+  FileText,
+  Gear,
   House,
   Key,
   LayoutHeader,
@@ -32,7 +34,7 @@ import { useLocation, useNavigate } from "react-router";
 import { AiMark } from "@/components/ai-mark";
 import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
-import { Wordmark } from "@/components/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/lib/i18n";
 import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
 import { NavGroup } from "@/screens/website/nav-group";
@@ -58,6 +60,8 @@ const ICONS: Record<NavIcon, Icon> = {
   prices: Tag,
   payments: CircleDollar,
   flags: Flag,
+  settings: Gear,
+  policies: FileText,
   releases: Rocket,
   announcements: Megaphone,
   health: Pulse,

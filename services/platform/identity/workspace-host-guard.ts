@@ -57,7 +57,8 @@ export function workspaceHostRulesFor(
   for (const o of origins) {
     const star = o.indexOf("://*.");
     if (star >= 0) {
-      const suffix = cleanHostname(o.slice(star + 4));
+      // After `://*.`: `https://*.academorix.com` → `academorix.com` (a leading dot is no hostname).
+      const suffix = cleanHostname(o.slice(star + "://*.".length));
       if (suffix) wildcardSuffixes.push(suffix);
     } else {
       const h = hostOfUrl(o);

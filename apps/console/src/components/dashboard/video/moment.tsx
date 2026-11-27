@@ -30,7 +30,9 @@ import { Mark } from "@/components/platform/mark";
  *   (confirmed, consented players of ours); this screen only shows its answer.
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match
  *   (the page registers the fixture as its record) with a question to edit. Shown only when the
- *   server's availability answer says so (the flag and the US-region rule).
+ *   server's availability answer says so (`videoAsk`: the flag, the platform AI gate and the
+ *   caller's grants). AI is on for every academy, UAE included (owner decision 2026-11-12,
+ *   dpia-ai-agent-addendum §1a); this screen never decides by region itself.
  */
 
 const STEP_MS = 5000;

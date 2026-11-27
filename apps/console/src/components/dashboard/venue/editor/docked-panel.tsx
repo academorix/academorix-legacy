@@ -47,7 +47,8 @@ export function DockedPanel(p: DockedPanelProps) {
       className={clsx(
         "relative h-full shrink-0",
         // width is the one thing that moves, so the surface resizes with the panel (W5); never while dragging
-        !dragging && "transition-[width] duration-200 ease-out motion-reduce:transition-none",
+        !dragging &&
+          "transition-[width] duration-(--motion-collapse) ease-collapse motion-reduce:transition-none",
       )}
       data-open={p.open}
       data-testid={p.testId}

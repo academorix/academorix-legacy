@@ -7,6 +7,7 @@ import type {
   FindingSeverity,
   InspectionStatus,
   LicenceStatus,
+  LiveSurface,
   PillarScore,
   Rate,
 } from "@academorix/oversight-api";
@@ -28,7 +29,7 @@ import {
   Xmark,
 } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
-import { Button, Chip, Skeleton } from "@heroui/react";
+import { Button, Card, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
@@ -36,8 +37,11 @@ import { skeletonRows } from "@/lib/cursor-list";
 import { useDensity } from "@/lib/density";
 import { useFmt } from "@/lib/format";
 import { ErrorState } from "@/components/kit-console/error-state";
-import { StatusChip } from "@/components/kit-console/status-chip";
+import { AttentionChip, StatusChip } from "@/components/kit-console/status-chip";
+import { OfflineState, QueryStale } from "@/components/stale-line";
 import { useI18n, useT } from "@/lib/i18n";
+import { queryPhaseOf } from "@/lib/network";
+import { useOnline } from "@/lib/use-online";
 
 /*
  * The Oversight kit (design canvas, board CcKit, on HeroUI parts): band and level chips, the
@@ -49,26 +53,6 @@ import { useI18n, useT } from "@/lib/i18n";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 type Tone = "success" | "warning" | "danger" | "accent" | "default";
-
-export function ToneChip({
-  tone,
-  icon: Glyph,
-  label,
-  size = "sm",
-  children,
-}: {
-  tone: Tone;
-  icon: Icon;
-  label: string;
-  size?: "sm" | "md" | "lg";
-  children?: ReactNode;
-}) {
-  return (
-    <StatusChip icon={Glyph} label={label} size={size} tone={tone}>
-      {children}
-    </StatusChip>
-  );
-}
 
 const BAND: Record<Band, { tone: Tone; icon: Icon }> = {
   meets: { tone: "success", icon: CircleCheck },
@@ -83,11 +67,11 @@ export function BandChip({ band, score }: { band: Band; score?: number | null })
   const { band: word } = useI18n();
   const { n } = useFmt();
   return (
-    <ToneChip icon={BAND[band].icon} label={word(band)} tone={BAND[band].tone}>
+    <StatusChip icon={BAND[band].icon} label={word(band)} tone={BAND[band].tone}>
       {score != null ? (
         <span className="ms-1 border-s border-current ps-1.5">{n(score)}</span>
       ) : null}
-    </ToneChip>
+    </StatusChip>
   );
 }
 
@@ -128,7 +112,7 @@ export function VisitChip({
 }) {
   const t = useT();
   return (
-    <ToneChip
+    <StatusChip
       icon={VISIT[status].icon}
       label={t(`oversight.visit.status.${status}`)}
       size={size}
@@ -247,7 +231,7 @@ export function LicenceMark({ status }: { status: LicenceStatus }) {
 export function LicenceChip({ status }: { status: LicenceStatus }) {
   const t = useT();
   return (
-    <ToneChip
+    <StatusChip
       icon={LICENCE[status].icon}
       label={t(`oversight.licence.status.${status}`)}
       tone={LICENCE[status].tone}
@@ -281,9 +265,7 @@ export function PillarLine({ pillar: p, widest }: { pillar: PillarScore; widest:
       <span className="flex min-w-0 flex-wrap items-center gap-x-2 leading-tight">
         <span className="min-w-0">{name}</span>
         {p.gateFailed ? (
-          <Chip color="danger" size="sm" variant="primary">
-            <Chip.Label>{t("oversight.pillar.gateFailed")}</Chip.Label>
-          </Chip>
+          <AttentionChip label={t("oversight.pillar.gateFailed")} status="blocked" />
         ) : null}
       </span>
       <span
@@ -487,7 +469,7 @@ export function AsOfLine({ at, children }: { at: string; children?: ReactNode })
   );
 }
 
-/** A titled block on a page: a surface with a heading in the authority's heading face. */
+/** A titled block on a page: the library card with a heading in the authority's heading face. */
 export function Panel({
   title,
   aside,
@@ -500,31 +482,35 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section
-      className={clsx("min-w-0 rounded-surface bg-surface p-4 shadow-surface sm:p-5", className)}
-    >
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <Card className={clsx("min-w-0 gap-0 p-4 sm:p-5", className)}>
+      <Card.Header className="mb-4 flex-row flex-wrap items-center justify-between gap-2">
         <h2 className="type-section-title">{title}</h2>
         {aside}
-      </header>
+      </Card.Header>
       {children}
-    </section>
+    </Card>
   );
 }
 
-/** A page or block loading: skeleton rows in one status region (ui.md §5). */
+/**
+ * A page or block loading: skeleton rows in one status region (ui.md §5). With no network whatever is
+ * loading is waiting for it (reads pause offline), so the region says so in words above the rows: a
+ * skeleton alone would look like a page that is about to arrive.
+ */
 export function Loading({ rows = 6 }: { rows?: number }) {
   const t = useT();
+  const online = useOnline();
   // More, thinner rows where the person chose a denser view.
   const { density } = useDensity();
   const count = Math.round((rows * skeletonRows(density)) / skeletonRows("comfortable"));
   return (
     <div
       aria-busy="true"
-      aria-label={t("oversight.state.loading")}
+      aria-label={t(online ? "oversight.state.loading" : "oversight.state.offline.title")}
       className="space-y-3 py-6"
       role="status"
     >
+      {online ? null : <p className="text-sm text-muted">{t("oversight.state.offline.body")}</p>}
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-9 w-full rounded-control" />
       ))}
@@ -532,9 +518,15 @@ export function Loading({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** A read that failed, with a retry (ui.md §3: HeroUI Pro EmptyState for empty and error). */
-export function LoadError({ onRetry }: { onRetry: () => void }) {
+/**
+ * A read that failed, with a retry (ui.md §3: HeroUI Pro EmptyState for empty and error). Given the
+ * `error` it failed with, it is the shared `ErrorState`: classed by what the server answered (no access,
+ * not available, no connection, a wait to count down, a step-up to confirm) with the request id. Without
+ * one it is the plain "This didn't load".
+ */
+export function LoadError({ onRetry, error }: { onRetry: () => void; error?: unknown }) {
   const t = useT();
+  if (error !== undefined && error !== null) return <ErrorState error={error} onRetry={onRetry} />;
   return (
     <EmptyState role="alert">
       <EmptyState.Header>
@@ -554,11 +546,23 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Loading, failed or ready: every screen's read goes through this. */
+/**
+ * Loading, failed or ready: every screen's read goes through this (ui.md 5g.7).
+ *
+ *   rows        shown, with a stale line above them when they may be old (no network, a refresh that
+ *               failed, or older than the surface allows: `surface`, `staleAfterSeconds`)
+ *   failed      the shared `ErrorState`, classed by the error, with its request id and next step
+ *   paused      no network and nothing to show: "Waiting for a connection", never a skeleton that
+ *               does not end
+ *   otherwise   the skeleton
+ */
 export function QueryState<T>({
   query,
   rows,
   children,
+  surface,
+  staleAfterSeconds,
+  compact = false,
 }: {
   query: {
     data: T | undefined;
@@ -567,11 +571,38 @@ export function QueryState<T>({
     /** What the server answered: the state is classed by it (not found, no access, no connection). */
     error?: unknown;
     refetch: () => unknown;
+    /** `paused` while the read waits for the network. */
+    fetchStatus?: "fetching" | "paused" | "idle";
+    /** A refresh failed while rows were on screen. */
+    isRefetchError?: boolean;
+    /** When the rows were last answered (ms since the epoch). */
+    dataUpdatedAt?: number;
   };
   rows?: number;
   children: (data: T) => ReactNode;
+  /** The live surface these rows belong to: the line reads the server's own word that it is old. */
+  surface?: LiveSurface;
+  /** How old the rows may get before the line says so, for a view with no live surface. */
+  staleAfterSeconds?: number;
+  /** A part of a page with its own read: its error is drawn at the size of the part. */
+  compact?: boolean;
 }) {
-  if (query.data !== undefined) return <>{children(query.data)}</>;
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
+  const phase = queryPhaseOf({
+    hasData: query.data !== undefined,
+    isError: query.isError,
+    paused: query.fetchStatus === "paused",
+  });
+  if (phase === "rows" && query.data !== undefined)
+    return (
+      <>
+        <QueryStale query={query} staleAfterSeconds={staleAfterSeconds} surface={surface} />
+        {children(query.data)}
+      </>
+    );
+  if (phase === "error")
+    return (
+      <ErrorState compact={compact} error={query.error} onRetry={() => void query.refetch()} />
+    );
+  if (phase === "offline") return <OfflineState onRetry={() => void query.refetch()} />;
   return <Loading rows={rows} />;
 }

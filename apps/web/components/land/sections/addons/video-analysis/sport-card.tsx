@@ -5,18 +5,18 @@
  * card it drives. The chosen sport is `data-sport` on the card; the CSS shows that sport's words
  * and map (`.ao-va-sport[data-sport="basketball"]`). Everything inside is drawn on the server and
  * passed in; this island only holds which sport is chosen.
+ *
+ * The card is a picture that answers a press (ui.md "Frames", `kit/example-picture`): its box holds
+ * the example note and the drawer a clip mark opens, and the chosen sport goes back to the first one
+ * after 20 s untouched. LOCAL STATE ONLY: nothing here is fetched, saved or sent.
  */
 import { Segment } from "@heroui-pro/react/segment";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
+import { ExamplePicture, useExampleState } from "../../../kit/example-picture";
 import { SliderLocale } from "../../../util/slider-locale";
 
-export function VideoSportCard({
-  head,
-  label,
-  sports,
-  children,
-}: {
+interface SportCardProps {
   /** The card's title and meta, left of the switch. */
   head: ReactNode;
   /** Accessible name of the switch. */
@@ -24,8 +24,24 @@ export function VideoSportCard({
   sports: readonly { key: string; tab: string; icon: ReactNode }[];
   /** The timeline, the selected player and the approval steps. */
   children: ReactNode;
+}
+
+export function VideoSportCard({
+  alt,
+  ...props
+}: SportCardProps & {
+  /** What the picture shows (the name of its box). */
+  alt: string;
 }) {
-  const [sport, setSport] = useState(sports[0]?.key ?? "football");
+  return (
+    <ExamplePicture className="rounded-[18px]" label={alt}>
+      <SportCard {...props} />
+    </ExamplePicture>
+  );
+}
+
+function SportCard({ head, label, sports, children }: SportCardProps) {
+  const [sport, setSport] = useExampleState(sports[0]?.key ?? "football");
   return (
     <div className="ao-va-card ao-va-sport" data-sport={sport}>
       <div className="ao-va-card-h">

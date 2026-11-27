@@ -1,7 +1,7 @@
 import type { EffectiveSettingEntry, SettingKey } from "@academorix/api";
 import { useEffectiveSettings, useSaveSetting } from "@academorix/api/react";
 import { useConsent } from "@academorix/analytics/native";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -18,7 +18,26 @@ import { reconcile, type Pref, type Seen } from "./preferences-reconcile";
  * the time before sign-in; `reconcile` decides which side moves (see its header).
  */
 
-const SERVER_LOCALES = new Set(["en", "ar", "ru"]);
+// The fifteen values of the server's `appearance.locale` enum (services/platform/identity/settings.ts,
+// LANG-L01d). Until the server offers them, a refused save is dropped (`onError` below) and the phone
+// keeps its own choice.
+const SERVER_LOCALES = new Set([
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+]);
 
 /** A user-scope value the person actually stored (an inherited default is "no value"). */
 const stored = (e: EffectiveSettingEntry | undefined): Pref =>

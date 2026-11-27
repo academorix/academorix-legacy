@@ -623,7 +623,18 @@ export interface NotificationPayloads {
     subscription_payment_failed: { failedAt: Iso };
     /** An Academorix operator changed the academy's account (trial, plan, credit, go-live). */
     operator_action: {
-      action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+      action:
+        | "trial_extended"
+        | "plan_changed"
+        | "credit_applied"
+        | "went_live"
+        // ACA-2165: a person at Academorix decided a requirement (approved / asked for changes).
+        | "requirement_approved"
+        | "requirement_changes"
+        // ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge.
+        | "founding_first_charge";
+      /** The requirement key (`trade_licence` …) for the two requirement actions; never the reviewer's reason. */
+      requirement?: string;
       plan?: string;
       trialEndsAt?: Iso;
       amountMinor?: number;

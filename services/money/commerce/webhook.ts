@@ -274,6 +274,23 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           if (!inv) return "ignored";
           // Another delivery of an intent already settled (a new event id, same intent): no-op.
           if (pi?.status === "succeeded") return "ignored";
+          // F-09 (ACA-2212): the amount is in the payment's currency. One that is not the invoice's
+          // is never counted as if it were (no payment, credit or ledger line); staff get an alert
+          // to refund or book it by hand. A missing currency falls back to the intent's own.
+          const paidCurrency = (obj.currency ?? pi?.currency ?? inv.currency).toUpperCase();
+          if (paidCurrency !== inv.currency.toUpperCase()) {
+            await raiseFinanceAlert(em, {
+              kind: "currency_mismatch",
+              providerRef: obj.id,
+              invoiceId: inv.id,
+              payerUserId: inv.payerUserId,
+              amountMinor: obj.amount ?? pi?.amountMinor ?? null,
+              currency: paidCurrency,
+              detail: `A card payment in ${paidCurrency} arrived for ${inv.number}, which is in ${inv.currency.toUpperCase()}. It was not applied. Refund it in Stripe or book it by hand.`,
+              dedupeKey: `currency_mismatch:${obj.id}`,
+            });
+            return "ignored";
+          }
           const amount = obj.amount ?? pi?.amountMinor ?? 0;
           // Money for this invoice arrives one at a time (a desk payment, another card).
           await syncInvoiceUnderLock(tx, inv);

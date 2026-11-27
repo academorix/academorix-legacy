@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
-import { downloadCsv, toCsv } from "../crud/csv";
+import { downloadCsv, toCsv } from "../crud";
 import { ViewSegment } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { academyToday } from "../datetime";

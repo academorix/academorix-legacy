@@ -393,3 +393,52 @@ export const STEP_VIEW: Readonly<Record<StepStatus, StatusView>> = {
 /** The index of the step to do next: the first that is not active; -1 when all are. */
 export const currentStepOf = (steps: readonly StepStatus[]): number =>
   steps.findIndex((x) => x !== "active");
+
+/** What a status or a payout row says about the payout bank (CN-17, ACA-1067). */
+export type BankShown =
+  | { kind: "bank"; last4: string; bankName: string | null }
+  /** Stripe could not be read: never "no bank"; offer a retry. */
+  | { kind: "failed" }
+  /** The caller may not see it: no second factor yet, or a support session. */
+  | { kind: "withheld" }
+  /** Stripe answered and holds no bank (in this payout's currency, for a row). */
+  | { kind: "none" }
+  /** This response did not read it (or the academy is not connected). */
+  | { kind: "notRead" };
+
+type PayoutReadState = "read" | "failed" | "withheld" | "not_read";
+type BankLike = { last4: string; bankName: string | null } | null | undefined;
+
+const shown = (bank: BankLike, read: PayoutReadState | undefined): BankShown => {
+  if (bank) return { kind: "bank", last4: bank.last4, bankName: bank.bankName };
+  switch (read) {
+    case "failed":
+      return { kind: "failed" };
+    case "withheld":
+      return { kind: "withheld" };
+    case "read":
+      return { kind: "none" };
+    default:
+      return { kind: "notRead" };
+  }
+};
+
+/**
+ * The status's payout bank, by the server's `payoutRead` answer: `read` with no bank is "No bank
+ * attached", `failed` is "Couldn't read the bank" (never "none"), `withheld` says why it is hidden.
+ * An older server without `payoutRead` falls back to the bank it sent.
+ */
+export function payoutBankShown(
+  s: { payoutBank?: BankLike; payoutRead?: PayoutReadState } | undefined,
+): BankShown {
+  if (s?.payoutRead === "failed" || s?.payoutRead === "withheld") return shown(null, s.payoutRead);
+  return shown(s?.payoutBank, s?.payoutRead);
+}
+
+/** One payout row's bank: the bank of the payout's own currency, or why there is none. */
+export function payoutRowBank(
+  p: { bank?: BankLike },
+  read: PayoutReadState | undefined,
+): BankShown {
+  return shown(p.bank, read);
+}

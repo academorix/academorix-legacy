@@ -10,7 +10,7 @@ import { useNavigate, useParams } from "react-router";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "./analytics";
 import { HistoryTab } from "./audit";
-import { ConfirmDialog } from "./crud/confirm-dialog";
+import { ConfirmDialog } from "./crud";
 import { formatDate, formatShortDate, formatTime } from "./format";
 import { SportTag } from "./programme";
 import { useRolloverPreview, useSeasonDetail } from "./refine";

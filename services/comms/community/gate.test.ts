@@ -57,6 +57,7 @@ function everyEndpoint(
   return {
     communityHome: (a) => community.communityHome(as(a)),
     communityFeed: (a) => community.communityFeed({}, as(a)),
+    communityAlbum: (a) => community.communityAlbum({ scopePath: W.u10.path }, as(a)),
     communityPost: (a) => community.communityPost({ postId }, as(a)),
     communityStories: (a) => community.communityStories(as(a)),
     communityTaggable: (a) => community.communityTaggable({ scopePath: W.u10.path }, as(a)),

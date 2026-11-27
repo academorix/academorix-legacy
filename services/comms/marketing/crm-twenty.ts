@@ -6,6 +6,7 @@ import { config } from "~encore/clients";
 
 import { readAppSecret } from "../../lib/secrets";
 import { getOrm } from "./orm";
+import { retentionWindowDays } from "./retention-window";
 
 /*
  * Website leads → Twenty CRM (self-hosted at crm.academorix.com, in the UAE).
@@ -44,7 +45,6 @@ const twentyBaseUrl = secret("TwentyBaseUrl");
 
 export const CRM_FLAG = "marketing.crm.twenty";
 const MAX_ATTEMPTS = 12;
-const RETENTION_DAYS = 30;
 const TIMEOUT_MS = 10_000;
 
 export type CrmLeadKind = "demo" | "waitlist" | "dpa" | "beta";
@@ -473,7 +473,7 @@ export async function syncDueCrmLeads(
   }
   const purged = await db.execute<{ id: string }[]>(
     `DELETE FROM crm_leads WHERE created_at < now() - (? * interval '1 day') RETURNING id`,
-    [RETENTION_DAYS],
+    [await retentionWindowDays("retention.leads.days")],
   );
   if (purged.length) warn("crm: leads purged unsynced", { count: purged.length });
   const [count] = await db.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM crm_leads`);

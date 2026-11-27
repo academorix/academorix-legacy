@@ -4,13 +4,17 @@
 // noindex + generic card. Before that it applies the production host map and adds the security
 // headers (hosts.ts, ADR 0014 §1 / §9). On an academy's custom domain it also runs the PKCE
 // sign-in and the same-origin API proxy (custom-host.ts, ADR 0014 §4). On workers.dev (dev and
-// pull-request previews) it serves the API under its own origin (same-origin-api.ts).
+// pull-request previews) it serves the API under its own origin (same-origin-api.ts). On staging it
+// forwards only Dev tools' two prefixes to the API, after verifying the Cloudflare Access token
+// itself (dev-tools-proxy.ts, access-jwt.ts); production forwards neither.
 import { customHostRoute } from "./custom-host.ts";
+import { devToolsProxy, devToolsProxyOn } from "./dev-tools-proxy.ts";
 import {
   APEX,
   appHostRedirect,
   assetCachePolicy,
   hostRedirect,
+  nothingHerePage,
   referrerPolicyFor,
   SECURITY_HEADERS,
   slugMoveRedirect,
@@ -30,6 +34,15 @@ interface Env {
   API_ORIGIN?: string;
   /** "same-origin": serve the API at `/api` on this host (dev and previews on workers.dev only). */
   API_PROXY?: string;
+  /** "on": forward only `/api/dev/*` and `/api/auth/dev/*` to API_ORIGIN (staging, dev-tools-proxy.ts). */
+  DEV_TOOLS_PROXY?: string;
+  /** `<team>.cloudflareaccess.com`: whose Access tokens the Dev tools proxy accepts (access-jwt.ts). */
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  /**
+   * The Access application's AUD tag the Dev tools proxy requires, passed at deploy time from
+   * Infisical `/ci` (never in wrangler.jsonc); missing, empty or `__unset__` = every call refused.
+   */
+  CF_ACCESS_AUD?: string;
   /** Worker secret binding, set by the owner: proves to the API that a forwarded client IP is ours. */
   EDGE_WORKER_SHARED_SECRET?: string;
 }
@@ -87,18 +100,33 @@ export default {
     const retired = appHostRedirect(url, (env.APEX ?? APEX).toLowerCase());
     if (retired) return secured(Response.redirect(retired.location, retired.status));
     // A reserved host whose own app is not attached yet (help., oversight-demo., …) is not an
-    // academy: answer 404 instead of the sign-in page (ACA-2032).
-    if (reservedHost(url, (env.APEX ?? APEX).toLowerCase()))
+    // academy: answer a 404 "Nothing here" page instead of the sign-in (ACA-2032, ACA-1603).
+    if (reservedHost(url, (env.APEX ?? APEX).toLowerCase())) {
+      const nothing = nothingHerePage((env.APEX ?? APEX).toLowerCase());
       return secured(
-        new Response("Not found", {
-          status: 404,
-          headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=300" },
+        new Response(nothing.html, {
+          status: nothing.status,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
         }),
       );
+    }
     if (sameOriginApiOn(env.API_PROXY)) {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.
       if (proxied) return proxied.status === 101 ? proxied : secured(proxied);
+    } else if (devToolsProxyOn(env.DEV_TOOLS_PROXY, env.API_ORIGIN)) {
+      const proxied = await devToolsProxy(
+        req,
+        url,
+        env.API_ORIGIN,
+        env.EDGE_WORKER_SHARED_SECRET,
+        fetch,
+        { teamDomain: env.CF_ACCESS_TEAM_DOMAIN, aud: env.CF_ACCESS_AUD },
+      );
+      if (proxied) return secured(proxied);
     }
     const stripe = stripeConnectReturn(url, env.API_ORIGIN);
     if (stripe) return secured(Response.redirect(stripe.location, stripe.status));

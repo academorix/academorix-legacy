@@ -449,10 +449,10 @@ API notes, which matter because the current models changed:
   single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
 
-**Built (2026-11-12, plan item 11; on in staging, production waits for the signature; with no domains named web search stays off):**
+**Built (2026-11-12, plan item 11; on in staging, production waits for the signature; web search domains seeded 26 Nov, ACA-1423):**
 
 - **Web search** (`ai.webSearch`, tenant-overridable, off; `ai.webSearch.allowedDomains`, global,
-  empty): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
+  seeded with the rule and federation sites, ACA-1423): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
   API's web search / fetch server tools for the operator's domains only, and refuses the step
   unless it carries the instructions and one question (no record tool, write tool, earlier
   message, tool result or help block). The assistant sends only the question (no page facts, no
@@ -588,7 +588,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth; on a provider with no prompt cache (`NO_PROMPT_CACHE_PROVIDERS`, today Bedrock) a loop step that re-sent the previous step's input counts that part at a tenth too, while a provider with a cache that read none counts in full; hard ceiling: real input + output tokens under 3 × the cap (`TURN_REAL_TOKEN_FACTOR`) |
 | Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, on from launch)          | small model for short tasks; cache markers on agent steps                          |
 | Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
-| Academy  | `ai.webSearch` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
+| Academy  | `ai.webSearch` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) + `ai.webSearch.allowedDomains` (global, seeded with the rule and federation sites, ACA-1423) | web questions in the no-record mode, operator's domains only                       |
 | Academy  | `ai.studio.agent` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum)                        | Coach Studio proposals from the assistant (the coach applies them in Studio)       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
@@ -1156,10 +1156,16 @@ that never saved one follows the platform. A value already saved there is kept a
 choice: an academy that saved "anthropic" stays on the Claude API whatever the platform default
 says (never moved to Bedrock without choosing it).
 
-Bedrock is **locked** (`services/platform/ai/bedrock-policy.ts`): `ai.bedrock.model` and
-`ai.bedrock.smallModel` accept only `zai.glm-5` (empty = GLM-5) and `ai.bedrock.region` only
-`eu-north-1` (empty = eu-north-1). Any other value is **refused** (failed_precondition, before
-Bedrock is called), never replaced silently; Settings → AI then shows Bedrock as not callable.
+Bedrock runs **an allow-list** (AI-D7, `services/platform/ai/bedrock-policy.ts`
+`BEDROCK_OFFERS`): one entry per model per Region, each Region in the EU, the US or the UAE
+(`BEDROCK_REGION_AREA`). `ai.bedrock.model` and `ai.bedrock.smallModel` accept an allow-listed
+model (empty = GLM-5), `ai.bedrock.region` a Region holding at least one offer (empty =
+eu-north-1), and the pair must be an offer. Every offer has its own price per model and Region
+(`prices.ts` `regional`, checked by `prices.test.ts`). Any other value is **refused**
+(failed_precondition, before Bedrock is called), never replaced silently; Settings → AI then
+shows Bedrock as not callable. Today the list holds one offer, `zai.glm-5` in `eu-north-1`; adding
+one means confirming In-Region availability in the AWS model card, a new price table with its
+regional price, the entry, and the flag's format in `packages/academorix/api/src/flags.ts`.
 
 ### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
 

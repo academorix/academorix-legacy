@@ -157,3 +157,28 @@ test("home bar: same value as the old effect, a missing element shows at once", 
   assert.equal(wn.getSnapshot(), oldNone());
   assert.equal(wn.getSnapshot(), true);
 });
+
+test("footer legal line (ACA-2360): the bar steps aside while it, or any other target, is on screen", () => {
+  const page = fakePage(["hero", "form", "ld-foot-legal"]);
+  const w = createStickyWatch(page.env, "hero", ["form", "ld-foot-legal"]);
+  w.subscribe(() => {});
+  assert.deepEqual(page.observed, ["hero", "form", "ld-foot-legal"]);
+  page.emit(entry(page.els.hero, false, -40));
+  assert.equal(w.getSnapshot(), true);
+  page.emit(entry(page.els["ld-foot-legal"], true, 700));
+  assert.equal(w.getSnapshot(), false, "legal line in view: hidden");
+  page.emit(entry(page.els.form, true, 100));
+  page.emit(entry(page.els["ld-foot-legal"], false, 900));
+  assert.equal(w.getSnapshot(), false, "form still on screen: hidden");
+  page.emit(entry(page.els.form, false, 900));
+  assert.equal(w.getSnapshot(), true, "neither on screen: shown");
+});
+
+test("footer legal line (ACA-2360): a page without a footer still shows the bar", () => {
+  const page = fakePage(["hero"]);
+  const w = createStickyWatch(page.env, "hero", ["ld-foot-legal"]);
+  w.subscribe(() => {});
+  assert.deepEqual(page.observed, ["hero"]);
+  page.emit(entry(page.els.hero, false, -1));
+  assert.equal(w.getSnapshot(), true);
+});

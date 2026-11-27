@@ -2,13 +2,17 @@ import type { FileRef, FilesApi, UploadPurpose, UploadRefusal } from "../contrac
 import {
   DOWNLOAD_URL_SECONDS,
   MAX_OPEN_UPLOADS,
+  PREVIEW_PURPOSES,
+  PREVIEW_URL_SECONDS,
   UPLOAD_LIMITS,
   UPLOAD_PURPOSES,
   UPLOAD_URL_SECONDS,
 } from "../contracts/files";
 import { ApiError, type ApiFieldError } from "../core/errors";
 import { sha256Hex } from "../core/sha256";
+import { recordAudit } from "./admin-state";
 import { authStateOf } from "./auth-data";
+import { LOCAL_NOW } from "./base";
 import { PERSON_IN_PHOTO } from "./field-data";
 import {
   filesOf,
@@ -87,6 +91,9 @@ function uploaderFor(rt: FixtureRuntime, purpose: UploadPurpose): Uploader {
       return academy();
     case "portal_import":
       return { kind: "portal" };
+    case "official_photo":
+      // Every member sends their own photo.
+      return official(() => true);
   }
 }
 
@@ -135,6 +142,9 @@ function staffMayRead(rt: FixtureRuntime, purpose: UploadPurpose): boolean {
     case "portal_import":
     case "directory_metadata":
       return can.manageSettings;
+    case "official_photo":
+      // The administrators who decide it open it (`createDownload`, recorded).
+      return can.manageAccess;
   }
 }
 
@@ -163,6 +173,12 @@ function readable(rt: FixtureRuntime, id: string): StoredFile {
   const f = filesOf(rt).files[id];
   if (!f || f.deleted) throw new ApiError("not_found", "Not found.");
   const mine = identitiesOf(rt).some((who) => sameUploader(who, f.uploader));
+  // A document the server holds is read by the official who opened it, and nobody else.
+  const opener = f.readers?.includes(rt.state.officialId ?? "") === true;
+  if (f.uploader.kind === "system" && f.readers) {
+    if (!opener) throw new ApiError("not_found", "Not found.");
+    return f;
+  }
   if (!mine && !staffMayRead(rt, f.purpose)) throw new ApiError("not_found", "Not found.");
   return f;
 }
@@ -206,7 +222,8 @@ export function attachFiles(rt: FixtureRuntime, owner: string, fileIds: readonly
 
 /**
  * A sample file the server itself made (the document an opening shows, the file of an export):
- * kept like any other, owned by the system, readable by the official who opened it.
+ * kept like any other, owned by the system. With `readers` (official ids) only those officials
+ * read it: the one who opened the document.
  */
 export function storeSystemFile(
   rt: FixtureRuntime,
@@ -214,6 +231,7 @@ export function storeSystemFile(
   name: string,
   contentType: string,
   bytes: Uint8Array,
+  readers?: readonly string[],
 ): StoredFile {
   const files = filesOf(rt);
   const f: StoredFile = {
@@ -228,6 +246,7 @@ export function storeSystemFile(
     scanAt: rt.now(),
     scan: { state: "clean" },
     attachedTo: [],
+    ...(readers ? { readers: [...readers] } : {}),
   };
   files.files[f.id] = f;
   objectStoreOf(rt).put(f.id, bytes);
@@ -416,6 +435,14 @@ export function filesFixture(rt: FixtureRuntime): FilesApi {
         if (scanOf(rt, f).scanState !== "clean")
           throw refused("The file is not clean.", "not_clean");
         const signed = objectStoreOf(rt).sign("file", f.id, DOWNLOAD_URL_SECONDS);
+        // The authority's audit log holds its officials' downloads (never the file's name or bytes); an
+        // academy's own file read through its portal is its own record. A preview is never recorded.
+        if (rt.state.officialId)
+          recordAudit(rt, rt.caller(), LOCAL_NOW, {
+            kind: "read",
+            what: { key: "downloaded_file" },
+            academy: "all",
+          });
         return {
           url: signed.url,
           method: "GET" as const,
@@ -426,6 +453,26 @@ export function filesFixture(rt: FixtureRuntime): FilesApi {
           size: f.size,
           sha256: f.sha256,
           fileId: f.id,
+        };
+      }),
+
+    // A preview draws the brand's own image: no download is recorded, nothing reaches the audit log.
+    createPreview: ({ fileId, idempotencyKey }) =>
+      rt.write("createPreview", idempotencyKey, () => {
+        const f = readable(rt, fileId);
+        if (!(PREVIEW_PURPOSES as readonly string[]).includes(f.purpose))
+          throw refused("This file has no preview: open it as a download.", "not_previewable");
+        if (scanOf(rt, f).scanState !== "clean")
+          throw refused("The file is not clean.", "not_clean");
+        const signed = objectStoreOf(rt).sign("file", f.id, PREVIEW_URL_SECONDS);
+        return {
+          fileId: f.id,
+          url: signed.url,
+          method: "GET" as const,
+          expiresAt: new Date(signed.expiresAt).toISOString(),
+          lastsSeconds: PREVIEW_URL_SECONDS,
+          contentType: f.contentType,
+          size: f.size,
         };
       }),
 

@@ -20,7 +20,11 @@ export interface InvoicePayStateWire {
   invoiceId: string;
   number: string;
   status: string;
-  /** Invoice total less what has been settled (paid or credited), never below zero. */
+  /**
+   * Invoice total less what has been settled (paid or credited), never below zero; 0 for a VOID invoice (nothing is
+   * owed on it). It is a figure, not a promise to pay: a reader must check `status` (issued, overdue or part paid)
+   * before it asks anyone for this amount (a draft carries its whole total).
+   */
   amountDue: { amountMinor: number; currency: string };
   /** The app route that pays it. */
   payPath: string;
@@ -48,7 +52,7 @@ export const invoicePayStates = api(
             number: inv.number,
             status: inv.status,
             amountDue: {
-              amountMinor: Math.max(0, inv.totalMinor - settled),
+              amountMinor: inv.status === "void" ? 0 : Math.max(0, inv.totalMinor - settled),
               currency: inv.currency,
             },
             payPath: `/pay/${inv.id}`,

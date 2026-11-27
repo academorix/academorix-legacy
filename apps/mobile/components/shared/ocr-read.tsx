@@ -63,7 +63,7 @@ export function OcrRead({
 
   const fail = (e: unknown) => {
     // No scanner here (ACA-2192): the reading needs an upload, so say plainly it isn't available.
-    const unavailable = uploadsUnavailableText(t, e);
+    const unavailable = uploadsUnavailableText(t, e, t("mobile.ocr.uploadsUnavailable"));
     if (unavailable) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return void toast.show({ variant: "warning", label: unavailable });

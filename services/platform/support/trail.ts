@@ -1,4 +1,5 @@
 import { newPublicId, withGlobal } from "@academorix/db";
+import { errorCodeOf } from "@academorix/domain";
 import { error as logError } from "encore.dev/log";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -58,5 +59,27 @@ export async function logOperatorActionQuietly(
       operator: args[0].userID,
       error: e instanceof Error ? e.name : "unknown",
     }),
+  );
+}
+
+/**
+ * ACA-2135: a founding offer grant refused because the places are used up goes into the operator
+ * trail (`founding_offer.refused`) with the rule and the operator's reason. Any other error is left
+ * to its caller. Never throws: the refusal itself is what the operator sees.
+ */
+export async function trailPlacesRefusal(
+  a: Pick<AuthData, "userID" | "displayName">,
+  tenantId: string | null,
+  e: unknown,
+  reason: string,
+): Promise<void> {
+  const details = (e as { details?: unknown })?.details;
+  if (errorCodeOf(details) !== "tenancy_founding_offer_places_full") return;
+  const rule = e instanceof Error ? e.message : "founding offer places used up";
+  await logOperatorActionQuietly(
+    a,
+    tenantId,
+    "founding_offer.refused",
+    `Refused: ${rule} Reason given: ${reason}`,
   );
 }

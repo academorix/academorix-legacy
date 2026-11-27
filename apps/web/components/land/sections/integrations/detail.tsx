@@ -3,6 +3,12 @@
  * QuickBooks): the provider header with its scene, the reading column beside the facts panel,
  * and three providers to look at next. Who the provider is (name, category, status, mark) comes
  * from the catalogue; the words from the page document.
+ *
+ * The hand-built pictures answer a press (ui.md "Frames"; `kit/example-picture`, local state only,
+ * back as drawn after 20 s untouched): a row of the phone's sync log opens its detail (the record,
+ * what was sent, the result with its mark) in a drawer over the log, and a sample card's buttons
+ * show the example note. The posted record, the Connectors page drawn without a scene and the
+ * captured shots have no control: they stay pictures (the captured ones answer through `Shot`).
  */
 import {
   ArrowLeft,
@@ -13,7 +19,7 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { notFound } from "next/navigation";
 
 import type {
@@ -26,6 +32,8 @@ import type {
 
 import { Checks, More } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { ExampleRow } from "../../kit/example-controls";
+import { ExamplePicture, PicturePress } from "../../kit/example-picture";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { integrationBySlug, type IntegrationEntry } from "./catalogue";
@@ -168,19 +176,15 @@ function SyncLog({
   words: ReturnType<typeof wordsOf>;
 }) {
   return (
-    <div aria-label={log.label} className="dt-log" role="img">
+    <ExamplePicture className="dt-log" label={log.label}>
       <span className="dt-log-h">
         <ProviderTile entry={entry} size="sm" />
         <b>{log.title}</b>
         <EntryStatus entry={entry} words={words} />
       </span>
       <ul>
-        {log.rows.map((r) => (
-          <li key={r.record}>
-            <span className="min-w-0">
-              <b>{r.record}</b>
-              <small>{r.what}</small>
-            </span>
+        {log.rows.map((r) => {
+          const chip = (
             <span className={cn("ld-st", r.tone)}>
               {r.tone === "ok" ? (
                 <CircleCheck aria-hidden="true" />
@@ -189,10 +193,32 @@ function SyncLog({
               )}
               {r.result}
             </span>
-          </li>
-        ))}
+          );
+          return (
+            <li key={r.record} className="relative">
+              <span className="min-w-0">
+                <b>{r.record}</b>
+                <small>{r.what}</small>
+              </span>
+              {chip}
+              {/* the whole row is the press: a button over it, named by its record */}
+              <ExampleRow
+                className="absolute inset-0"
+                detail={
+                  <span className="flex flex-col items-start gap-2">
+                    <span className="text-muted">{r.what}</span>
+                    {chip}
+                  </span>
+                }
+                title={r.record}
+              >
+                {null}
+              </ExampleRow>
+            </li>
+          );
+        })}
       </ul>
-    </div>
+    </ExamplePicture>
   );
 }
 
@@ -268,7 +294,7 @@ function SampleCard({ card }: { card: IntegrationGalleryCard }) {
   const Icon = card.chip ? CHIP_ICON[card.chip.tone] : null;
   return (
     <div className="dt-gal-tray">
-      <div aria-label={card.label} className="dt-gal-card" role="img">
+      <ExamplePicture className="dt-gal-card" label={card.label}>
         <span className="dt-gal-h">
           <span className="min-w-0">
             <b>{card.head}</b>
@@ -290,11 +316,11 @@ function SampleCard({ card }: { card: IntegrationGalleryCard }) {
         ))}
         {card.note ? <small className="dt-gal-note">{card.note}</small> : null}
         {card.buttons?.map((b, i) => (
-          <span key={b} className={cn("dt-gal-btn", i === 0 && "solid")}>
+          <PicturePress key={b} className={cn("dt-gal-btn", i === 0 && "solid")}>
             {b}
-          </span>
+          </PicturePress>
         ))}
-      </div>
+      </ExamplePicture>
     </div>
   );
 }

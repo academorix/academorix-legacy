@@ -35,7 +35,7 @@ import {
 } from "@/components/platform";
 import { useI18n } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*

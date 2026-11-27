@@ -12,7 +12,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireOperatorStepUp } from "../../lib/operator-authority";
 import { authAs } from "../../lib/synthetic-auth";
-import { rootPathOf, seesAll } from "./api";
+import { rootPathOf, seesAll } from "./cases";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { RequirementDecisionRow, RequirementRow, type RequirementEntity } from "./entities";

@@ -8,7 +8,9 @@
  *   frame), so they follow any text length and the page's direction. From the hub's edge to each
  *   card, readers first, then helpers; the hub's ends fan out a little so the lines never stack.
  * - Focus (the hero-map pattern): hover or keyboard focus previews a card, a press pins it
- *   (`aria-pressed`), a second press, Escape or a press outside the scene clears the pin. The card
+ *   (`aria-pressed`), a second press, Escape, a press outside the scene or 20 s untouched (ui.md
+ *   "Frames": a picture a visitor changed goes back; never while the pointer or the focus is on the
+ *   scene, `useIdleReset`) clears the pin. The card
  *   in focus gets `data-on` (it lifts and rings), its line lights, and the scene gets `data-active`
  *   (the rest step back). Every word stays visible at rest: focus never reveals trust copy.
  * - Motion (ui.md 5g.11, the in-view rule of `kit/in-view.ts`): `data-in="wait"` once mounted with
@@ -29,6 +31,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { useIdleReset } from "../../kit/example-press";
 import { useDemoInView } from "../../kit/in-view";
 import { SceneLines, SceneSpine, scenePath, type SceneLine } from "./map-drawing";
 
@@ -90,6 +93,11 @@ export function TrustSceneFigure({ label, children }: { label: string; children:
   const [preview, setPreview] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const active = preview ?? pinned;
+  // a pin goes back after 20 s untouched; the pointer or the focus on the scene holds it
+  const [held, setHeld] = useState(false);
+  const [beat, setBeat] = useState(0);
+  const unpin = useCallback(() => setPinned(null), []);
+  useIdleReset(pinned !== null, held, beat, unpin);
   const demo = useDemoInView(fig);
   const { entered, markChange } = demo;
   // the draw-in starts at the first entry: the motion check's first visible change
@@ -161,15 +169,26 @@ export function TrustSceneFigure({ label, children }: { label: string; children:
     setPreview(keyOf(e.relatedTarget));
   }, []);
   const onFocus = useCallback((e: FocusEvent) => {
+    setHeld(true);
     const k = keyOf(e.target);
     if (k) setPreview(k);
   }, []);
   const onBlur = useCallback((e: FocusEvent) => {
+    if (!(e.relatedTarget instanceof Node && fig.current?.contains(e.relatedTarget)))
+      setHeld(false);
     if (!keyOf(e.relatedTarget)) setPreview(null);
   }, []);
   const onClick = useCallback((e: MouseEvent) => {
     const k = keyOf(e.target);
-    if (k) setPinned((p) => (p === k ? null : k));
+    if (!k) return;
+    setPinned((p) => (p === k ? null : k));
+    setBeat((b) => b + 1);
+  }, []);
+  const onEnter = useCallback((e: PointerEvent) => {
+    if (e.pointerType === "mouse") setHeld(true);
+  }, []);
+  const onLeave = useCallback(() => {
+    if (!fig.current?.contains(document.activeElement)) setHeld(false);
   }, []);
 
   return (
@@ -185,6 +204,8 @@ export function TrustSceneFigure({ label, children }: { label: string; children:
       onBlur={onBlur}
       onClick={onClick}
       onFocus={onFocus}
+      onPointerEnter={onEnter}
+      onPointerLeave={onLeave}
       onPointerOut={onOut}
       onPointerOver={onOver}
     >

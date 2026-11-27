@@ -15,6 +15,13 @@ appId: app.academorix.mobile
     id: "me.settings"
 - scrollUntilVisible:
     element:
+      id: "settings.language"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "settings.language"
+- scrollUntilVisible:
+    element:
       id: "settings.language.${LANG}"
     direction: DOWN
     timeout: 20000

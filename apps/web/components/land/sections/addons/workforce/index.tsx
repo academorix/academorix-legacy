@@ -16,6 +16,12 @@
  *   OpsDesk  the lime stage: tasks (two of six done) and sign-off. Does not move. No inventory here:
  *            stock and equipment are in Inventory, on every plan (owner, 16 Nov, D2).
  *
+ * Both are pictures that answer a press (ui.md "Frames", `kit/example-picture`): on the rota a
+ * shift or a leave day opens its detail in the board's drawer; on the desk a task's box ticks and
+ * unticks (`./desk-client`), a task or a sign-off row opens its detail, and the Sign and Send back
+ * buttons show the example note. Local state only, back as drawn after 20 s untouched. The open
+ * shift's passing card is motion only (hidden when it settles), so it stays out of reach.
+ *
  * Shared parts are in `../shared`. CSS: `styles/land/addons-showcase-studio.css`, every class
  * `.ao-ops-`. Start states exist only under `:root[data-motion-ready]` and `:not([data-in])`, so
  * reduced motion, no JavaScript and the first paint show the final board.
@@ -27,10 +33,13 @@ import type { CSSProperties, ReactNode } from "react";
 import type { AoOpsDeskSection, AoOpsHeroSection } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { ExampleRow } from "../../../kit/example-controls";
+import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
 import { Roll } from "../../../kit/motion";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
+import { TaskBox } from "./desk-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -59,6 +68,35 @@ function order(rota: AoOpsHeroSection["rota"]): number[][] {
   return out;
 }
 
+type Rota = AoOpsHeroSection["rota"];
+type Person = Rota["staff"][number];
+type Cell = Person["cells"][number];
+
+/** The name of a shift's button and drawer: who and which day. */
+function cellTitle(p: Person, day: Rota["days"][number]): string {
+  return `${p.name}, ${day.short} ${day.date}`;
+}
+
+/** What a shift (or a leave day) opens: the person's role, the shift, its time and place. */
+function CellDetail({ r, p, cell }: { r: Rota; p: Person; cell: Cell }) {
+  return (
+    <>
+      <p className="text-muted">{p.role}</p>
+      {cell.kind === "shift" ? (
+        <>
+          <p>
+            <b>{cell.title}</b>
+          </p>
+          <p>{cell.time}</p>
+          <p>{cell.place}</p>
+        </>
+      ) : (
+        <p>{r.lane.leaveWord}</p>
+      )}
+    </>
+  );
+}
+
 /* ─── hero ──────────────────────────────────────────────────────────────────────────────── */
 
 export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
@@ -67,197 +105,205 @@ export function OpsHero({ section: s, site }: SectionProps<AoOpsHeroSection>) {
   return (
     <AddOnHeroShell className="ao-ops-hero" section={s} site={site}>
       <div className="ao-ops-wrap">
-        <LoopStage
-          aria-label={s.alt}
-          className="ao-ops-board light"
-          every={6500}
-          role="img"
-          scope=".ao-ops-hero"
-        >
-          <div aria-hidden="true" className="contents">
-            <div className="ao-ops-bh">
-              <span className="t">
-                <b>{r.title}</b>
-                <span>{r.sub}</span>
-              </span>
-              <span className="grow" />
-              <span className="ao-ops-cnt">
-                <span className="ao-ops-n">
-                  <Roll delay={400} value={r.placed.value} />
+        <ExamplePicture className="rounded-(--radius-lg)" label={s.alt}>
+          <LoopStage className="ao-ops-board light" every={6500} scope=".ao-ops-hero">
+            <div className="contents">
+              {/* the counters roll and swap: their words are in the picture's name */}
+              <div aria-hidden="true" className="ao-ops-bh">
+                <span className="t">
+                  <b>{r.title}</b>
+                  <span>{r.sub}</span>
                 </span>
-                {r.placed.label}
-              </span>
-              <span className="ao-ops-cnt">
-                <span className="ao-ops-n ao-ops-n2">
-                  <b className="to">{r.open.to}</b>
-                  <b className="from">{r.open.from}</b>
+                <span className="grow" />
+                <span className="ao-ops-cnt">
+                  <span className="ao-ops-n">
+                    <Roll delay={400} value={r.placed.value} />
+                  </span>
+                  {r.placed.label}
                 </span>
-                {r.open.label}
-              </span>
-            </div>
-            <div className="ao-ops-grid">
-              <div className="ao-ops-gh">{r.staffLabel}</div>
-              {r.days.map((d) => (
-                <div className="ao-ops-gh" key={d.date}>
-                  {d.short} {d.date}
-                </div>
-              ))}
-              {r.staff.map((p, row) => (
-                <div className="contents" key={p.name}>
+                <span className="ao-ops-cnt">
+                  <span className="ao-ops-n ao-ops-n2">
+                    <b className="to">{r.open.to}</b>
+                    <b className="from">{r.open.from}</b>
+                  </span>
+                  {r.open.label}
+                </span>
+              </div>
+              <div className="ao-ops-grid">
+                <div className="ao-ops-gh">{r.staffLabel}</div>
+                {r.days.map((d) => (
+                  <div className="ao-ops-gh" key={d.date}>
+                    {d.short} {d.date}
+                  </div>
+                ))}
+                {r.staff.map((p, row) => (
+                  <div className="contents" key={p.name}>
+                    <div className="ao-ops-who">
+                      <span className="ao-ops-av">{p.initials}</span>
+                      <span>
+                        <b>{p.name}</b>
+                        <small>{p.role}</small>
+                      </span>
+                    </div>
+                    {p.cells.map((c, d) => (
+                      <div className="ao-ops-c" key={d}>
+                        {c.kind === "shift" ? (
+                          <ExampleRow
+                            className={cn("ao-ops-s", c.filled && "new")}
+                            detail={<CellDetail cell={c} p={p} r={r} />}
+                            style={{ "--i": at[row]?.[d] ?? 0 } as Vars}
+                            title={cellTitle(p, r.days[d]!)}
+                          >
+                            <b>{c.title}</b>
+                            <span>{c.time}</span>
+                            <span>{c.place}</span>
+                          </ExampleRow>
+                        ) : c.kind === "leave" ? (
+                          <ExampleRow
+                            className="ao-ops-leave"
+                            detail={<CellDetail cell={c} p={p} r={r} />}
+                            style={{ "--i": at[row]?.[d] ?? 0 } as Vars}
+                            title={cellTitle(p, r.days[d]!)}
+                          >
+                            {r.lane.leaveWord}
+                          </ExampleRow>
+                        ) : (
+                          <div className="ao-ops-off">{r.lane.offWord}</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+                <div className="ao-ops-lane">
                   <div className="ao-ops-who">
-                    <span className="ao-ops-av">{p.initials}</span>
                     <span>
-                      <b>{p.name}</b>
-                      <small>{p.role}</small>
+                      <b>{r.lane.title}</b>
+                      <small>{r.lane.none}</small>
                     </span>
                   </div>
-                  {p.cells.map((c, d) => (
-                    <div className="ao-ops-c" key={d}>
-                      {c.kind === "shift" ? (
-                        <div
-                          className={cn("ao-ops-s", c.filled && "new")}
-                          style={{ "--i": at[row]?.[d] ?? 0 } as Vars}
-                        >
-                          <b>{c.title}</b>
-                          <span>{c.time}</span>
-                          <span>{c.place}</span>
+                  {r.days.map((d, k) => (
+                    <div className="ao-ops-c" key={d.date}>
+                      {k === r.openShift.day ? (
+                        <div aria-hidden="true" className="ao-ops-open">
+                          <b>{r.openShift.title}</b>
+                          <span>
+                            {r.openShift.time} · {r.openShift.place}
+                          </span>
+                          <span>{r.openShift.free}</span>
                         </div>
-                      ) : c.kind === "leave" ? (
-                        <div className="ao-ops-leave" style={{ "--i": at[row]?.[d] ?? 0 } as Vars}>
-                          {r.lane.leaveWord}
-                        </div>
-                      ) : (
-                        <div className="ao-ops-off">{r.lane.offWord}</div>
-                      )}
+                      ) : null}
                     </div>
                   ))}
                 </div>
-              ))}
-              <div className="ao-ops-lane">
-                <div className="ao-ops-who">
+              </div>
+              <ul className="ao-ops-legend">
+                <li>
+                  <i />
+                  {r.legend.shift}
+                </li>
+                <li>
+                  <i className="o" />
+                  {r.legend.open}
+                </li>
+                <li>
+                  <i className="l" />
+                  {r.legend.leave}
+                </li>
+              </ul>
+              {/* Phones and tablets: one row a day, a line per shift (who, what, when, where), in the same order */}
+              <div className="ao-ops-pboard">
+                <div aria-hidden="true" className="ao-ops-pbh">
                   <span>
-                    <b>{r.lane.title}</b>
-                    <small>{r.lane.none}</small>
+                    <b>{r.title}</b>
+                    <br />
+                    <span className="s">{r.sub}</span>
+                  </span>
+                  <span className="ao-ops-pcnts">
+                    <span className="ao-ops-cnt">
+                      <span className="ao-ops-n">{r.placed.value}</span>
+                      {r.placed.label}
+                    </span>
+                    <span className="ao-ops-cnt">
+                      <span className="ao-ops-n ao-ops-n2">
+                        <b className="to">{r.open.to}</b>
+                        <b className="from">{r.open.from}</b>
+                      </span>
+                      {r.open.label}
+                    </span>
                   </span>
                 </div>
-                {r.days.map((d, k) => (
-                  <div className="ao-ops-c" key={d.date}>
-                    {k === r.openShift.day ? (
-                      <div className="ao-ops-open">
-                        <b>{r.openShift.title}</b>
-                        <span>
-                          {r.openShift.time} · {r.openShift.place}
-                        </span>
-                        <span>{r.openShift.free}</span>
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <ul className="ao-ops-legend">
-              <li>
-                <i />
-                {r.legend.shift}
-              </li>
-              <li>
-                <i className="o" />
-                {r.legend.open}
-              </li>
-              <li>
-                <i className="l" />
-                {r.legend.leave}
-              </li>
-            </ul>
-            {/* Phones and tablets: one row a day, a line per shift (who, what, when, where), in the same order */}
-            <div className="ao-ops-pboard">
-              <div className="ao-ops-pbh">
-                <span>
-                  <b>{r.title}</b>
-                  <br />
-                  <span className="s">{r.sub}</span>
-                </span>
-                <span className="ao-ops-pcnts">
-                  <span className="ao-ops-cnt">
-                    <span className="ao-ops-n">{r.placed.value}</span>
-                    {r.placed.label}
-                  </span>
-                  <span className="ao-ops-cnt">
-                    <span className="ao-ops-n ao-ops-n2">
-                      <b className="to">{r.open.to}</b>
-                      <b className="from">{r.open.from}</b>
-                    </span>
-                    {r.open.label}
-                  </span>
-                </span>
-              </div>
-              <div className="ao-ops-days">
-                {r.days.map((d, k) => (
-                  <div className="ao-ops-d" key={d.date}>
-                    <span className="ao-ops-dl">
-                      <small>{d.short}</small>
-                      <b>{d.date}</b>
-                    </span>
-                    <span className="ao-ops-chips">
-                      {r.staff.map((p, row) => {
-                        const c = p.cells[k];
-                        if (!c || c.kind === "off") return null;
-                        const i = at[row]?.[k] ?? 0;
-                        if (c.kind === "leave")
-                          return (
-                            <span
-                              className="ao-ops-pc lv"
+                <div className="ao-ops-days">
+                  {r.days.map((d, k) => (
+                    <div className="ao-ops-d" key={d.date}>
+                      <span className="ao-ops-dl">
+                        <small>{d.short}</small>
+                        <b>{d.date}</b>
+                      </span>
+                      <span className="ao-ops-chips">
+                        {r.staff.map((p, row) => {
+                          const c = p.cells[k];
+                          if (!c || c.kind === "off") return null;
+                          const i = at[row]?.[k] ?? 0;
+                          if (c.kind === "leave")
+                            return (
+                              <ExampleRow
+                                key={p.name}
+                                className="ao-ops-pc lv"
+                                detail={<CellDetail cell={c} p={p} r={r} />}
+                                style={{ "--i": i } as Vars}
+                                title={cellTitle(p, d)}
+                              >
+                                <span className="ao-ops-av">{p.initials}</span>
+                                {r.lane.leaveWord}
+                              </ExampleRow>
+                            );
+                          const chip = (
+                            <ExampleRow
                               key={p.name}
+                              className={cn("ao-ops-pc", c.filled && "new")}
+                              detail={<CellDetail cell={c} p={p} r={r} />}
                               style={{ "--i": i } as Vars}
+                              title={cellTitle(p, d)}
                             >
                               <span className="ao-ops-av">{p.initials}</span>
-                              {r.lane.leaveWord}
-                            </span>
+                              <b>{c.title}</b>
+                              {c.time}
+                              <span className="ao-ops-pp">{c.place}</span>
+                            </ExampleRow>
                           );
-                        const chip = (
-                          <span
-                            className={cn("ao-ops-pc", c.filled && "new")}
-                            key={p.name}
-                            style={{ "--i": i } as Vars}
-                          >
-                            <span className="ao-ops-av">{p.initials}</span>
-                            <b>{c.title}</b>
-                            {c.time}
-                            <span className="ao-ops-pp">{c.place}</span>
-                          </span>
-                        );
-                        return c.filled ? (
-                          <span className="ao-ops-slot" key={p.name}>
-                            <span className="ao-ops-pc opn">
-                              {r.lane.openWord} {c.time}
+                          return c.filled ? (
+                            <span className="ao-ops-slot" key={p.name}>
+                              <span aria-hidden="true" className="ao-ops-pc opn">
+                                {r.lane.openWord} {c.time}
+                              </span>
+                              {chip}
                             </span>
-                            {chip}
-                          </span>
-                        ) : (
-                          chip
-                        );
-                      })}
-                    </span>
-                  </div>
-                ))}
+                          ) : (
+                            chip
+                          );
+                        })}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {/* who the initials are, and the open-shift lane, as the wide rota shows them */}
+                <ul className="ao-ops-pkey">
+                  {r.staff.map((p) => (
+                    <li key={p.name}>
+                      <span className="ao-ops-av">{p.initials}</span>
+                      <b>{p.name}</b>
+                      <small>{p.role}</small>
+                    </li>
+                  ))}
+                </ul>
+                <p className="ao-ops-plane">
+                  <b>{r.lane.title}</b>
+                  <span>{r.lane.none}</span>
+                </p>
               </div>
-              {/* who the initials are, and the open-shift lane, as the wide rota shows them */}
-              <ul className="ao-ops-pkey">
-                {r.staff.map((p) => (
-                  <li key={p.name}>
-                    <span className="ao-ops-av">{p.initials}</span>
-                    <b>{p.name}</b>
-                    <small>{p.role}</small>
-                  </li>
-                ))}
-              </ul>
-              <p className="ao-ops-plane">
-                <b>{r.lane.title}</b>
-                <span>{r.lane.none}</span>
-              </p>
             </div>
-          </div>
-        </LoopStage>
+          </LoopStage>
+        </ExamplePicture>
       </div>
     </AddOnHeroShell>
   );
@@ -276,8 +322,8 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
           <p>{s.body}</p>
         </div>
         <div className="ao-ops-panels no-kit">
-          <div aria-label={s.tasksAlt} className="ao-ops-p tall light" role="img">
-            <div aria-hidden="true" className="contents">
+          <ExamplePicture className="ao-ops-p tall light" label={s.tasksAlt}>
+            <div className="contents">
               <div className="ao-ops-ph">
                 <span>
                   <b>{t.title}</b>
@@ -285,7 +331,7 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
                 </span>
                 <span className="ao-ops-prog">
                   {t.progress}
-                  <span className="ao-ops-bar">
+                  <span aria-hidden="true" className="ao-ops-bar">
                     <i style={{ width: `${t.done}%` }} />
                   </span>
                 </span>
@@ -293,13 +339,25 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
               <div className="ao-ops-tasks">
                 {t.items.map((it) => (
                   <div className="ao-ops-t" key={it.title}>
-                    <span className={cn("ao-ops-box", it.done && "on")}>
-                      {it.done ? <Check /> : null}
-                    </span>
-                    <span>
+                    <TaskBox done={Boolean(it.done)} label={it.title} />
+                    <ExampleRow
+                      className="rounded-(--radius)"
+                      detail={
+                        <>
+                          <p className="text-muted">{it.meta}</p>
+                          {it.chip ? (
+                            <Tone tone={it.tone ?? "plain"}>{it.chip}</Tone>
+                          ) : (
+                            <p>{it.time}</p>
+                          )}
+                        </>
+                      }
+                      style={{ margin: "-4px -6px", padding: "4px 6px" }}
+                      title={it.title}
+                    >
                       <b>{it.title}</b>
                       <span className="m">{it.meta}</span>
-                    </span>
+                    </ExampleRow>
                     {it.chip ? (
                       <Tone tone={it.tone ?? "plain"}>{it.chip}</Tone>
                     ) : (
@@ -313,9 +371,9 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
                 <span>{t.foot}</span>
               </div>
             </div>
-          </div>
-          <div aria-label={s.signoffAlt} className="ao-ops-p light" role="img">
-            <div aria-hidden="true" className="contents">
+          </ExamplePicture>
+          <ExamplePicture className="ao-ops-p light" label={s.signoffAlt}>
+            <div className="contents">
               <div className="ao-ops-ph">
                 <span>
                   <b>{s.signoff.title}</b>
@@ -325,14 +383,24 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
               <div className="ao-ops-sign">
                 {s.signoff.rows.map((row) => (
                   <div className="ao-ops-sr" key={row.title}>
-                    <span className="grow">
+                    <ExampleRow
+                      className="grow rounded-(--radius)"
+                      detail={
+                        <>
+                          <p className="text-muted">{row.meta}</p>
+                          {row.chip ? <Tone tone="bad">{row.chip}</Tone> : null}
+                        </>
+                      }
+                      style={{ margin: "-4px -6px", padding: "4px 6px" }}
+                      title={row.title}
+                    >
                       <b>{row.title}</b>
                       <span className="m">{row.meta}</span>
-                    </span>
+                    </ExampleRow>
                     {row.actions ? (
                       <>
-                        <span className="ao-ops-fake sec">{row.actions.sign}</span>
-                        <span className="ao-ops-fake">{row.actions.back}</span>
+                        <PicturePress className="ao-ops-fake sec">{row.actions.sign}</PicturePress>
+                        <PicturePress className="ao-ops-fake">{row.actions.back}</PicturePress>
                       </>
                     ) : null}
                     {row.chip ? <Tone tone="bad">{row.chip}</Tone> : null}
@@ -340,7 +408,7 @@ export function OpsDesk({ section: s }: SectionProps<AoOpsDeskSection>) {
                 ))}
               </div>
             </div>
-          </div>
+          </ExamplePicture>
         </div>
       </div>
     </section>

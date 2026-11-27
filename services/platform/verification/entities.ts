@@ -191,17 +191,5 @@ export const RequirementDecisionRow = defineEntity({
   },
 });
 
-export const ENTITIES = [
-  VerificationCaseRow,
-  VerificationAttemptRow,
-  VerificationEvidenceRow,
-  VerificationConsentRow,
-  VerificationReviewRow,
-  VerificationPartyRow,
-  WebhookEventRow,
-  RequirementRow,
-  RequirementDecisionRow,
-];
-
 export type VerificationCaseEntity = InferEntity<typeof VerificationCaseRow>;
 export type RequirementEntity = InferEntity<typeof RequirementRow>;

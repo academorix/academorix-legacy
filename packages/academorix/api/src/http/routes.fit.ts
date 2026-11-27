@@ -70,6 +70,8 @@ export const ROUTE_FITS = {
   saveScopeNode: fits<Fits<Out<"saveScopeNode">, Wire<"tenancy", "saveScopeNode">>>(true),
   setScopeLevels: fits<Fits<Out<"setScopeLevels">, Wire<"tenancy", "setScopeLevels">>>(true),
   academyClosure: fits<Fits<Out<"academyClosure">, Wire<"tenancy", "closureStatus">>>(true),
+  closureCertificate:
+    fits<Fits<Out<"closureCertificate">, Wire<"tenancy", "closureCertificate">>>(true),
   closeAcademy: fits<Fits<Out<"closeAcademy">, Wire<"tenancy", "closeAcademy">>>(true),
   cancelAcademyClosure:
     fits<Fits<Out<"cancelAcademyClosure">, Wire<"tenancy", "cancelClosing">>>(true),

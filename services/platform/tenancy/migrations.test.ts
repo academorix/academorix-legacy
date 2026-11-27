@@ -29,6 +29,10 @@ describe("tenancy migrations", () => {
       "staff_transfers",
       // staff official photos (2026-11-14, migration 44)
       "staff_official_photos",
+      // self-service requirements (ACA-2165, migration 49)
+      "agreement_acceptances",
+      "requirement_items",
+      "requirement_reviews",
       "academy_rollups",
       "rollup_concerns",
       "policy_drafts",
@@ -67,6 +71,8 @@ describe("tenancy migrations", () => {
     // authority is not a tenant; hosts are routing data read before anyone signs in; profiles
     // belong to an organization or an authority. Every read is filtered on a realm the caller
     // administers, or is the presentation-safe sign-in context (realms.test.ts).
+    // starter_policy_versions: Academorix's own starter policy wording, drafts and approved versions
+    // (move 6; starter-policies.ts only, behind the Support Service's operator gate): no tenant.
     expect(global).toEqual(
       [
         "academy_invites",
@@ -80,6 +86,7 @@ describe("tenancy migrations", () => {
         "founding_offer_grants",
         "staff_photo_purge_schedule",
         "staff_transfer_schedule",
+        "starter_policy_versions",
         "tenant_erasure_receipts",
         "tenants",
         // workflow_queue: run ids, step names and times only (BL 14.15, @academorix/workflows).

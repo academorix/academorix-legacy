@@ -1,4 +1,11 @@
-import type { AcademyRef, Idempotent, IsoDateTime, LocalizedText, PersonPicture } from "./common";
+import type {
+  AcademyRef,
+  Idempotent,
+  IsoDateTime,
+  LocalizedText,
+  Page,
+  PersonPicture,
+} from "./common";
 import type { OversightCalls } from "./api";
 import type { AuthorityBrand, AuthorityReach, OfficialRole } from "./session";
 
@@ -439,6 +446,11 @@ export interface SecurityEvent {
   reason?: "idle" | "absolute" | "method";
   /** Counts of what it did (`{ joiners: 1 }`), never a value. */
   counts?: Readonly<Record<string, number>>;
+  /**
+   * Where it was done from, as the device label the server read (kind, browser, system), only for the
+   * events a session or a sign-in makes. Never an address. Absent when the server has none.
+   */
+  device?: SessionDevice;
 }
 
 /* ----------------------------------------------------------------------------- step-up */
@@ -492,6 +504,14 @@ export const OVERSIGHT_STEP_UP = {
   setProvisioning: "security_setting",
   beginPasskeyRegistration: "security_setting",
   removePasskey: "security_setting",
+  // Inspection spine: a second person's decision, a mystery visit, a correction after the close,
+  // and the binding of a device to an account.
+  approveVisitStart: "approval",
+  planMysteryVisit: "approval",
+  amendVisit: "approval",
+  approveRebind: "approval",
+  beginDeviceBinding: "security_setting",
+  completeDeviceBinding: "security_setting",
 } as const satisfies Partial<Record<keyof OversightCalls, StepUpPurpose>>;
 
 /** Whether a purpose is asked only while the authority's `stepUp.forRecords` is on. */
@@ -673,9 +693,12 @@ export interface AuthApi {
   getAuthorityPrincipal(): Promise<AuthorityPrincipalView>;
   /**
    * The authority's security log (identity: `GET /authority/security-events`), newest first, for
-   * its administrators: ids, actions and words only. `permission_denied` for anyone else.
+   * its administrators: ids, actions and words only. `permission_denied` for anyone else. Paged by
+   * cursor (`limit` 1 to 100, default 50); `total` is every event the log holds for the caller. A server
+   * that does not page answers one page: `total` is its length and there is no `nextCursor`.
+   * `invalid_argument` (field `cursor`) for a cursor the server did not make.
    */
-  listSecurityEvents(input?: { limit?: number }): Promise<{ items: readonly SecurityEvent[] }>;
+  listSecurityEvents(input?: { limit?: number; cursor?: string }): Promise<Page<SecurityEvent>>;
 
   /** The academy portal's session (`unauthenticated` when none). See `PortalSession`. Domain `portal`. */
   getPortalSession(): Promise<PortalSession>;

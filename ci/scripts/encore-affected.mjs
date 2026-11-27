@@ -5,10 +5,12 @@
  *   - the local pre-push hook (ci/scripts/pre-push.mjs): the NEAREST tests, under a cap
  *     (planEncoreTests: changed tests, x.test.ts next to a changed x.ts, the test files importing a
  *     changed file, then the changed services' tests while they fit);
- *   - CI (backend.yml, the `changes` job of a pull request into integrate/**): the tests the change
- *     reaches (selectEncoreTests), packed onto as few shards as they need (shardPlan). It is the
- *     pull request's early answer; the gates stay full: every push to integrate/** and every pull
- *     request into main runs the whole suite.
+ *   - CI (backend.yml, the `changes` job of a pull request into development, staging, integrate/** or
+ *     launch/**): the tests the change reaches (selectEncoreTests), run as one parallel job per
+ *     service (servicePlan, ACA-2356 step 3), or packed onto as few duration shards as they need
+ *     (shardPlan) when the change reaches more than MAX_SERVICE_JOBS jobs' worth of services (testMatrix).
+ *     It is the pull request's early answer; the gates stay full: every push to integrate/** and
+ *     every pull request into main runs the whole suite.
  *
  * CI's selection, over-selecting rather than missing:
  *   1. any change to a foundation every test stands on runs the FULL suite: services/lib/**,
@@ -720,6 +722,127 @@ export function shardPlan(selection, weights) {
   return { shards, minutes: Math.round(total / 6000) / 10 };
 }
 
+/**
+ * ACA-2356 step 3 (CI speed): at most this many per-service jobs for an affected selection, the most the duration
+ * planner ever makes (FULL_SHARDS). Every job pays one Encore start (setup, install, the app's build, its own Postgres
+ * container: about 5 minutes, docs/runbooks/ci.md §6), so a change reaching more rows than that runs on the duration
+ * shards (shardPlan) instead.
+ */
+export const MAX_SERVICE_JOBS = FULL_SHARDS;
+/**
+ * A service whose selected tests measure less than this shares one job with the other small ones ("small services"):
+ * the code-base scans (ALWAYS) reach about ten services with a few seconds each on every backend change, and a job of
+ * their own each would cost ten Encore starts for about a minute of tests.
+ */
+export const MIN_SERVICE_MS = 60_000;
+export const SMALL_SERVICES = "small services";
+
+/**
+ * The service a test file (relative to services/) belongs to: the nearest folder holding an encore.service.ts
+ * (academy/people), else its top folder (lib, scripts). Read from the services tree, so a new service gets a job of its
+ * own with no list to edit.
+ * @param {string} file
+ * @param {(rel: string) => string | null} serviceOf serviceOfFactory(<repo>/services)
+ */
+export function serviceGroupOf(file, serviceOf) {
+  return serviceOf(file) ?? file.split("/")[0];
+}
+
+/**
+ * ACA-2356 step 3: an affected selection as one job per service. A service whose measured tests run past
+ * SHARD_TARGET_MS is split into parts (Vitest `--shard=k/m` over that service's own files, packed by duration by
+ * services/vite.config.ts), at most FULL_SHARDS parts and one per file. Services under MIN_SERVICE_MS share the
+ * SMALL_SERVICES job(s) (one service alone keeps its own name). Heaviest first: a runner takes queued jobs in order, so
+ * the longest one starts first. Ties by name, so every run plans the same rows.
+ * @param {string[]} files test files relative to services/
+ * @param {Record<string, number>} weights measured milliseconds per file (unknown = the median)
+ * @param {(rel: string) => string | null} serviceOf
+ * @returns {{ service: string, files: string[], part: string, minutes: number }[]}
+ */
+export function servicePlan(files, weights, serviceOf) {
+  const known = Object.values(weights).sort((a, b) => a - b);
+  const median = known[Math.floor(known.length / 2)] ?? 1;
+  const weightOf = (f) => weights[f] ?? median;
+  /** @type {Map<string, string[]>} */
+  const groups = new Map();
+  for (const f of files) {
+    const s = serviceGroupOf(f, serviceOf);
+    groups.set(s, [...(groups.get(s) ?? []), f]);
+  }
+  const all = [...groups].map(([service, list]) => ({
+    service,
+    files: [...list].sort(),
+    ms: list.reduce((sum, f) => sum + weightOf(f), 0),
+  }));
+  const small = all.filter((g) => g.ms < MIN_SERVICE_MS);
+  const ordered = [
+    ...all.filter((g) => g.ms >= MIN_SERVICE_MS),
+    ...(small.length > 1
+      ? [
+          {
+            service: SMALL_SERVICES,
+            files: small.flatMap((g) => g.files).sort(),
+            ms: small.reduce((sum, g) => sum + g.ms, 0),
+          },
+        ]
+      : small),
+  ].sort((a, b) => b.ms - a.ms || (a.service < b.service ? -1 : a.service > b.service ? 1 : 0));
+  return ordered.flatMap(({ service, files: list, ms }) => {
+    const parts = Math.max(1, Math.min(FULL_SHARDS, list.length, Math.ceil(ms / SHARD_TARGET_MS)));
+    return Array.from({ length: parts }, (_, i) => ({
+      service,
+      files: list,
+      part: `${i + 1}/${parts}`,
+      minutes: Math.round(ms / parts / 6000) / 10,
+    }));
+  });
+}
+
+/**
+ * backend.yml's `test` matrix for per-service rows: every row on `selfRunner` (vars.CI_TEST_RUNNER, our machines; no
+ * row goes to a GitHub-hosted runner unless no runner variable is set at all, as backend.yml's own fallback). Each row
+ * carries its own file list (`files`, read as ENCORE_TEST_FILES), its Vitest shard within the service (`part`, read as
+ * VITEST_SHARD) and the `label` shown in the job name.
+ * @param {{ service: string, files: string[], part: string }[]} rows
+ * @param {string} selfRunner
+ */
+export function serviceMatrix(rows, selfRunner) {
+  const self = String(selfRunner ?? "").trim() || HOSTED_RUNNER;
+  return {
+    include: rows.map((r, i) => ({
+      shard: i + 1,
+      runner: self,
+      service: r.service,
+      label: r.part === "1/1" ? r.service : `${r.service} ${r.part}`,
+      part: r.part,
+      files: r.files.join(" "),
+    })),
+  };
+}
+
+/**
+ * The plan backend.yml's `test` job runs: an affected selection one job per service (servicePlan) while that is at
+ * most MAX_SERVICE_JOBS jobs, else (and for the full suite) the duration shards (shardPlan, shardMatrix).
+ * @param {{ mode: string, files: string[] }} selection
+ * @param {Record<string, number>} weights
+ * @param {(rel: string) => string | null} serviceOf
+ * @param {string} selfRunner
+ */
+export function testMatrix(selection, weights, serviceOf, selfRunner) {
+  const plan = shardPlan(selection, weights);
+  if (selection.mode === "affected") {
+    const rows = servicePlan(selection.files, weights, serviceOf);
+    if (rows.length > 0 && rows.length <= MAX_SERVICE_JOBS)
+      return {
+        ...plan,
+        split: "service",
+        shards: rows.length,
+        matrix: serviceMatrix(rows, selfRunner),
+      };
+  }
+  return { ...plan, split: "duration", matrix: shardMatrix(plan.shards, selfRunner) };
+}
+
 // ---------------------------------------------------------------------------------------------
 // CLI
 
@@ -753,8 +876,14 @@ async function main() {
       : gate
         ? { mode: "full", reason: `full suite: ${gate}`, files: [], services: [] }
         : selectEncoreTests(changed, scanRepo(repo));
-  const plan = shardPlan(selection, loadWeights(join(repo, "services/scripts/test-weights.json")));
-  const result = { ...selection, changed: changed.length, ...plan };
+  // ENCORE_SELF_RUNNER: backend.yml passes vars.CI_TEST_RUNNER (or its fallbacks).
+  const { matrix, ...plan } = testMatrix(
+    selection,
+    loadWeights(join(repo, "services/scripts/test-weights.json")),
+    serviceOfFactory(join(repo, "services")),
+    process.env.ENCORE_SELF_RUNNER,
+  );
+  const result = { ...selection, changed: changed.length, ...plan, jobs: matrix.include };
   console.log(JSON.stringify(result, null, 2));
   if (argv.includes("--github-output"))
     writeGithubOutputs({
@@ -762,15 +891,19 @@ async function main() {
       reason: selection.reason,
       files: selection.files.join(" "),
       shards: plan.shards,
-      // ENCORE_SELF_RUNNER: backend.yml passes vars.CI_TEST_RUNNER (or its fallbacks).
-      matrix: JSON.stringify(shardMatrix(plan.shards, process.env.ENCORE_SELF_RUNNER)),
+      matrix: JSON.stringify(matrix),
     });
   if (argv.includes("--github-output") && process.env.GITHUB_STEP_SUMMARY) {
     const lines = [
       `### Encore tests: ${selection.mode === "affected" ? `${selection.files.length} affected files` : selection.mode}`,
       "",
-      `${selection.reason}. ${plan.shards} shard(s), about ${plan.minutes} min of tests; ${changed.length} changed files.`,
+      `${selection.reason}. ${plan.split === "service" ? `${plan.shards} job(s), one per service` : `${plan.shards} shard(s)`}, about ${plan.minutes} min of tests; ${changed.length} changed files.`,
     ];
+    if (plan.split === "service")
+      lines.push(
+        "",
+        ...matrix.include.map((r) => `- ${r.label}: ${r.files.split(" ").length} file(s)`),
+      );
     if (selection.files.length)
       lines.push(
         "",

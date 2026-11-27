@@ -125,6 +125,24 @@ authHandler applies it to staff roles only, so families are unaffected) or `susp
 operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
 `PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
 
+## Academy closure, erasure and the certificate of erasure — `erasure.ts`, `erasure-certificate*.ts`
+
+The lifecycle and the carve-outs are in `docs/policies/tenant-erasure.md`.
+
+| Endpoint | Method | Path | Auth | Notes |
+| --- | --- | --- | --- | --- |
+| `closureStatus` | GET | `/tenancy/close` | yes | the owner role or the owner recorded at closing; status, dates, each service's receipt (`erasing` / `erased`), and the certificate's file id for the recorded owner only |
+| `closeAcademy` | POST | `/tenancy/close` | yes | owner, fresh second factor, typed name; records the closing owner; `Idempotency-Key` |
+| `cancelClosing` | POST | `/tenancy/close/cancel` | yes | owner, while `closing`; `Idempotency-Key` |
+| `closureCertificate` | GET | `/tenancy/close/certificate` | yes | ACA-854: a five-minute signed link to the certificate, for the owner recorded at closing only (`not_found` otherwise) |
+| `certificateLinkForOwner` | POST | `/internal/tenancy/erasure/certificate-link` | internal | identity's email: a seven-day link, only when `ownerUserId` is the recorded owner |
+| `erasureCertificateSweep` | POST | `/internal/tenancy/erasure/certificate-sweep` | cron (daily) | issues a missed certificate; deletes each after the academy's `retention.audit.years` |
+
+The certificate (`erasure-certificate-model.ts`, `erasure-certificate-pdf.tsx`) is factual and holds no person data; it is
+stored through platform/files (`erasure_certificates`, private bucket, signed URLs), audited
+`erasure_certificate.issued` / `.deleted`, and announced on `tenancy.erasure-certificate-issued` v1, on which
+identity emails the recorded owner a signed link (never an attachment).
+
 ## Brand import preview (plan 2026-11-11 item 12) — `brand-import.ts`
 
 `POST /tenancy/branding/import-preview` (`settings.tenant.edit`, `Idempotency-Key`,

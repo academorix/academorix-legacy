@@ -307,6 +307,9 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 
 ### Language
 
+- **Every template is written in all fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr,
+  es, pt-BR, de, tr): each copy table is a `FullCopy`, so a missing language is a type error, never an
+  English fallback. ar, ur and fa render right to left (ACA-2072).
 - **Account mail** (identity mailer): the request's language (sign-up / reset form) → the account's
   saved `user.locale` (set at account creation from the sign-up's language) → English.
 - **Notification mail** (`emailRecipient()` in `notifications/core.ts`): the guardian's chosen

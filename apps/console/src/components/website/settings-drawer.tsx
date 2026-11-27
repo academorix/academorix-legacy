@@ -1,6 +1,7 @@
 import type { SiteEditorV2View } from "@academorix/api";
 import { useCustomDomains, useRevertSiteV2, useUnpublishSite } from "@academorix/api/react";
 import {
+  searchConsoleToken,
   SITE_LIMITS,
   SITE_LOCALES,
   type SiteDocumentV2,
@@ -17,7 +18,7 @@ import { EnumCombobox } from "@/components/dashboard/pickers";
 import { notify } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
-import { Choice, FieldGroup, LangText, Toggle, type LangProps } from "./fields";
+import { Choice, FieldGroup, LangText, PlainText, Toggle, type LangProps } from "./fields";
 import { ShareImageField } from "./share-image-field";
 
 /*
@@ -145,6 +146,19 @@ function SeoFields({
         }
         onChange={(noIndex) => onChange({ ...seo, noIndex })}
       />
+      {site ? (
+        <PlainText
+          help={t("console.settings.website.googleVerificationHelp")}
+          label={t("console.settings.website.googleVerification")}
+          maxLength={SITE_LIMITS.url}
+          value={seo.googleVerification ?? ""}
+          onChange={(v) =>
+            // A pasted <meta> tag keeps only its code; anything else is kept as typed so the
+            // save check can name it.
+            onChange({ ...seo, googleVerification: searchConsoleToken(v) ?? (v.trim() || null) })
+          }
+        />
+      ) : null}
     </>
   );
 }

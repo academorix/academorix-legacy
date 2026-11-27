@@ -42652,7 +42652,7 @@
    },
    "output": {
     "type": "SiteEditorWire",
-    "hash": "c05d4a3b24e6"
+    "hash": "8a1534f5161d"
    },
    "source": "services/comms/marketing/site.ts"
   },
@@ -42701,7 +42701,7 @@
    },
    "output": {
     "type": "SitePublishV2Wire",
-    "hash": "f5fa6ea6e90d"
+    "hash": "423e7f9db7cd"
    },
    "source": "services/comms/marketing/site-v2.ts"
   },
@@ -42918,7 +42918,7 @@
    },
    "output": {
     "type": "PublicSiteWire",
-    "hash": "04fe5f29adff"
+    "hash": "9bf283d1c8b4"
    },
    "source": "services/comms/marketing/site.ts"
   },
@@ -43054,7 +43054,7 @@
    },
    "output": {
     "type": "SiteEditorV2Wire",
-    "hash": "a022c766861d"
+    "hash": "bcd5ef76e1e5"
    },
    "source": "services/comms/marketing/site-v2.ts"
   },
@@ -43232,11 +43232,11 @@
    "input": {
     "type": "SaveSiteRequest",
     "fields": 3,
-    "hash": "e00e73b1aa5e"
+    "hash": "b4d32c8f3172"
    },
    "output": {
     "type": "SiteEditorWire",
-    "hash": "c05d4a3b24e6"
+    "hash": "8a1534f5161d"
    },
    "source": "services/comms/marketing/site.ts"
   },
@@ -43326,11 +43326,11 @@
    "input": {
     "type": "SaveV2Request",
     "fields": 3,
-    "hash": "486ab8b117f2"
+    "hash": "5cf16465f70c"
    },
    "output": {
     "type": "SiteEditorV2Wire",
-    "hash": "a022c766861d"
+    "hash": "bcd5ef76e1e5"
    },
    "source": "services/comms/marketing/site-v2.ts"
   },
@@ -43644,7 +43644,7 @@
    },
    "output": {
     "type": "SiteEditorWire",
-    "hash": "c05d4a3b24e6"
+    "hash": "8a1534f5161d"
    },
    "source": "services/comms/marketing/site.ts"
   },
@@ -43690,7 +43690,7 @@
    },
    "output": {
     "type": "SiteEditorV2Wire",
-    "hash": "a022c766861d"
+    "hash": "bcd5ef76e1e5"
    },
    "source": "services/comms/marketing/site-v2.ts"
   },
@@ -43822,7 +43822,7 @@
    },
    "output": {
     "type": "SitePreviewWire",
-    "hash": "79ab977522a0"
+    "hash": "355988f3805a"
    },
    "source": "services/comms/marketing/site-preview.ts"
   },

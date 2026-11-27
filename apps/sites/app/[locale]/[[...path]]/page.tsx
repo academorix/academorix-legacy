@@ -1,4 +1,5 @@
 import {
+  searchConsoleToken,
   sitePage,
   siteSeoFor,
   siteText,
@@ -21,6 +22,7 @@ import {
   ogLocale,
   pageLocales,
   pageUrl,
+  shareCardUrl,
   shareImage,
   siteOrigin,
 } from "@/lib/seo";
@@ -88,6 +90,12 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
 
+/** `<meta name="google-site-verification">` when the academy set a well-formed code. */
+function verification(found: PublicSite): Metadata["verification"] {
+  const google = searchConsoleToken(found.site.seo.googleVerification);
+  return google ? { google } : undefined;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const r = await resolve(params);
   if (!r) return notFoundMetadata(params);
@@ -96,10 +104,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // Every absolute URL is on the primary host, whichever host was asked (audit C1).
   const origin = siteOrigin(found.primaryHost);
   const url = pageUrl(origin, page.path, locale, fallback);
+  // The academy's own share image, else this page's generated card (SEO-T09).
   const image = shareImage({
     ogImage: httpsUrl(seo.ogImage),
-    logo: httpsUrl(found.academy.logoUrl),
-    origin,
+    generated: shareCardUrl({ origin, path: page.path, locale, publishedAt: found.publishedAt }),
   });
   const languages = pageLocales(page, fallback);
   return {
@@ -108,6 +116,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: seo.description || undefined,
     // Closed when the academy says so, and always outside production (audit C2).
     robots: seo.noIndex || !siteIndexable() ? { index: false, follow: false } : undefined,
+    // The academy's own Search Console code (SEO-T11), so a slug-host site can be verified.
+    verification: verification(found),
     alternates: {
       canonical: url,
       languages: languageAlternates(origin, page, fallback),
@@ -122,7 +132,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         .filter((l) => l !== locale)
         .map((l) => ogLocale(l, found.academy.country)),
       url,
-      images: [{ url: image.url, width: image.width, height: image.height }],
+      images: [
+        { url: image.url, width: image.width, height: image.height, alt: found.academy.name },
+      ],
     },
     twitter: {
       card: image.card,

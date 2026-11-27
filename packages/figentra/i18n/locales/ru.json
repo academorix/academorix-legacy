@@ -12368,6 +12368,8 @@
   "console.settings.website.noIndexSite": "Скрыть весь сайт от поисковиков",
   "console.settings.website.ogImage": "Картинка для соцсетей",
   "console.settings.website.ogImageHelp": "Адрес изображения с https://, лучше 1200 × 630.",
+  "console.settings.website.googleVerification": "Код Google Search Console",
+  "console.settings.website.googleVerificationHelp": "В Search Console добавьте адрес сайта и выберите способ «HTML-тег». Вставьте сюда код (или весь тег), опубликуйте сайт и нажмите «Подтвердить».",
   "console.settings.website.ownersOnly": "Редактировать сайт могут только владельцы и администраторы.",
   "console.settings.website.pageTitle": "Заголовок страницы",
   "console.settings.website.pages": "Страницы",

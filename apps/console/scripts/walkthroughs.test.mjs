@@ -116,8 +116,13 @@ const routes = Object.fromEntries(
 );
 const catalogue = defineStories(DEFS, { roleOrder: ROLES, routes });
 const seed = PLATFORM_TOURS_SEED.filter((t) => t.app === "console" && t.kind === "story");
-const merge = (tours, locale = "en") =>
-  mergePlatformStories(catalogue, tours, { roleOrder: ROLES, routes, locale, app: "console" });
+const merge = (tours, lang = "en") =>
+  mergePlatformStories(catalogue, tours, {
+    roleOrder: ROLES,
+    routes,
+    locale: lang,
+    app: "console",
+  });
 
 test("the seed records are the code's 24 console stories, slide for slide", () => {
   assert.equal(seed.length, DEFS.length);

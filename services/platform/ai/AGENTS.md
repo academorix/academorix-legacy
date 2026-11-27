@@ -63,8 +63,11 @@
   number flag; production 200,000,000 = US$200, 0 = none) is checked in `admit` / `admitPriced` for
   a new question or one-shot call and in `generatePlatform`, against `ai_platform_spend` (one row a
   month, every academy and platform bucket; `addPlatformSpend` after each metered row). Reached:
-  `ai_monthly_budget_reached`; a later step of a question under way still runs. 80% / 100% send one
-  `warn("ai platform budget alert")` each per month (`ai_platform_budget_alerts`). The public help
+  `ai_monthly_budget_reached`; a later step of a question under way still runs. 80% / 100%, once
+  each per month (`ai_platform_budget_alerts`): one `warn("ai platform budget alert")` and an email
+  (`budget-alerts.ts`) to the roster's `billing` / `platform_config` operators only, via
+  `support.listOperators` → `identity.supportContacts` → `notifications.sendTransactionalEmail`
+  (numbers only; no in-app notice: notifications has no inbox without an academy). The public help
   chat also has `ai.publicHelp.dailyCapCredits` (200 a UTC day, 0 = none through):
   `ai_public_help_daily_cap_reached`. Never lift either from a request.
 - Two allowances (owner decision 2026-11-12): Sidekick credits (the token-priced credits above;

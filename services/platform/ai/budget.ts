@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { config } from "~encore/clients";
 
 import { coded } from "../../lib/errors";
+import { notifyBudgetAlert } from "./budget-alerts";
 import { getOrm } from "./orm";
 
 /*
@@ -14,8 +15,9 @@ import { getOrm } from "./orm";
  *   every academy and both platform buckets together, kept as one running total per month
  *   (`ai_platform_spend`, added to after each metered row). Reached: every new question or
  *   one-shot call answers resource_exhausted `ai_monthly_budget_reached` until the 1st; a step of a
- *   question already under way still finishes. At 80% and 100% an operator alert goes out once per
- *   month (`ai_platform_budget_alerts` holds the key; a `warn` log line operators alert on).
+ *   question already under way still finishes. At 80% and 100%, once each per month
+ *   (`ai_platform_budget_alerts` holds the key): a `warn` log line and an email to the operators
+ *   with `billing` or `platform_config` (budget-alerts.ts).
  * - The public help chat's daily cap `ai.publicHelp.dailyCapCredits` (credits = US$0.01 of provider
  *   cost; 0 = no public question reaches a model): the cost of today's (UTC) public bucket rows
  *   in `ai_platform_usage`. Reached: resource_exhausted `ai_public_help_daily_cap_reached` until
@@ -102,8 +104,10 @@ export async function addPlatformSpend(costMicros: number, now: Date = new Date(
          ON CONFLICT (month, threshold) DO NOTHING RETURNING id`,
         [randomUUID(), month, threshold, now],
       );
-      if (sent.length)
-        warn(BUDGET_ALERT_LOG, { month, threshold, spendMicros: total, capMicros: cap });
+      if (sent.length === 0) continue;
+      warn(BUDGET_ALERT_LOG, { month, threshold, spendMicros: total, capMicros: cap });
+      // The email to the billing / platform_config operators (budget-alerts.ts; never throws).
+      await notifyBudgetAlert({ month, threshold, spendMicros: total, capMicros: cap });
     }
   } catch (e) {
     warn("ai platform spend not recorded", {

@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 122,
-  "subscriptions": 268,
-  "cronJobs": 94,
+  "subscriptions": 272,
+  "cronJobs": 102,
   "services": 47
  },
  "topics": [
@@ -92,6 +92,11 @@
      "source": "services/comms/community/lifecycle.ts"
     },
     {
+     "name": "marketing-site-asks-erased",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-asks-erasure.ts"
+    },
+    {
      "name": "medical-account-erased",
      "service": "medical",
      "source": "services/care/medical/member-erasure.ts"
@@ -120,6 +125,11 @@
      "name": "safety-account-erased",
      "service": "safety",
      "source": "services/care/safety/member-erasure.ts"
+    },
+    {
+     "name": "tenancy-domain-account-erased",
+     "service": "tenancy",
+     "source": "services/platform/tenancy/domain-erasure.ts"
     },
     {
      "name": "tenancy-requirements-account-erased",
@@ -301,6 +311,11 @@
      "name": "development-athlete-facts",
      "service": "development",
      "source": "services/coaching/development/subscriptions.ts"
+    },
+    {
+     "name": "marketing-site-image-athletes",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-images.ts"
     },
     {
      "name": "safety-athlete-updates",
@@ -543,7 +558,7 @@
     {
      "name": "reports-job-resume",
      "service": "reports",
-     "source": "services/insights/reports/api.ts"
+     "source": "services/insights/reports/endpoints.ts"
     },
     {
      "name": "tenancy-job-resume",
@@ -762,6 +777,11 @@
      "name": "community-consent-centre",
      "service": "community",
      "source": "services/comms/community/lifecycle.ts"
+    },
+    {
+     "name": "marketing-site-image-consent",
+     "service": "marketing",
+     "source": "services/comms/marketing/site-images.ts"
     },
     {
      "name": "video-analysis-consent",
@@ -2005,7 +2025,7 @@
     {
      "name": "reports-jobs",
      "service": "reports",
-     "source": "services/insights/reports/api.ts"
+     "source": "services/insights/reports/endpoints.ts"
     }
    ]
   },
@@ -3362,6 +3382,13 @@
    "source": "services/platform/identity/sso.ts"
   },
   {
+   "name": "identity-verify-code-length",
+   "service": "identity",
+   "schedule": "11 * * * *",
+   "every": null,
+   "source": "services/platform/identity/jobs.ts"
+  },
+  {
    "name": "marketing-crm-leads-sync",
    "service": "marketing",
    "schedule": null,
@@ -3376,11 +3403,46 @@
    "source": "services/comms/marketing/api-campaigns.ts"
   },
   {
+   "name": "marketing-site-forms-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/comms/marketing/site-forms.ts"
+  },
+  {
+   "name": "marketing-site-images-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/comms/marketing/site-images.ts"
+  },
+  {
+   "name": "marketing-site-schedules",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1m",
+   "source": "services/comms/marketing/site-schedule.ts"
+  },
+  {
    "name": "marketing-website-leads-retry",
    "service": "marketing",
    "schedule": null,
    "every": "5m",
    "source": "services/comms/marketing/website-leads.ts"
+  },
+  {
+   "name": "marketing-widget-connect-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "24h",
+   "source": "services/comms/marketing/site-widget-connect.ts"
+  },
+  {
+   "name": "marketing-widget-keys-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "24h",
+   "source": "services/comms/marketing/site-widget-keys.ts"
   },
   {
    "name": "medical-alert-flag-republish",
@@ -3472,6 +3534,13 @@
    "schedule": null,
    "every": "2m",
    "source": "services/academy/people/facts-sweep.ts"
+  },
+  {
+   "name": "people-website-leads-purge",
+   "service": "people",
+   "schedule": "30 2 * * *",
+   "every": null,
+   "source": "services/academy/people/crm/website-lead.ts"
   },
   {
    "name": "person-registry-link-expiry",
@@ -3608,6 +3677,13 @@
   },
   {
    "name": "tenancy-erasure-sweep",
+   "service": "tenancy",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/tenancy/jobs.ts"
+  },
+  {
+   "name": "tenancy-founding-notice-sweep",
    "service": "tenancy",
    "schedule": null,
    "every": "1h",

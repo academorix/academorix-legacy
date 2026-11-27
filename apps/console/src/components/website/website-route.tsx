@@ -8,7 +8,6 @@ import {
 import { useTenant } from "@academorix/tenancy";
 import { Spinner } from "@heroui/react";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { EmptyState, ErrorState, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
@@ -20,8 +19,8 @@ import { WebsiteStrings } from "./website-strings";
 
 /*
  * Route: /website — the academy Website editor (plan sites-builder-2026-11-12 §3), behind
- * `sites.builder`. With the flag off this page says the editor isn't available and points at
- * Settings → Website (the server refuses every v2 call too). Owners and admins edit; anyone else
+ * `sites.builder`. With the flag off this page says the editor isn't available (the server refuses
+ * every v2 call too); the classic Settings editor retired (ACA-1189). Owners and admins edit; anyone else
  * gets the server's refusal in words.
  *
  * With `sites.coedit` too (Stage 3b, plan §18) the editor binds to the shared live draft instead of
@@ -56,11 +55,6 @@ function WebsiteRouteBody() {
   if (!on)
     return (
       <EmptyState
-        action={
-          <Link className="type-small font-semibold text-link underline" to="/settings/website">
-            {t("console.website.off.action")}
-          </Link>
-        }
         pictogram="venue"
         title={t("console.website.off.title")}
         why={t("console.website.off.why")}

@@ -4,6 +4,7 @@ import {
   businessTypeModules,
   defaultFlags,
   FLAG_CATALOGUE,
+  flagValueProblem,
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
@@ -13,6 +14,7 @@ import {
   overrideRefusal,
   PILOT_OFF_MODULES,
   resolveAppEnv,
+  WEB_SEARCH_SEED_DOMAINS,
 } from "./flags";
 
 /**
@@ -269,11 +271,15 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
 });
 
 describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 11–13)", () => {
-  it("web search is on, but with no domains it stays off until the owner names them", () => {
+  it("web search is on in staging, seeded with the rule and federation sites (ACA-1423)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       expect(defaultFlags(env)["ai.webSearch"], env).toBe(env === "staging");
-      expect(defaultFlags(env)["ai.webSearch.allowedDomains"], env).toBe("");
+      expect(defaultFlags(env)["ai.webSearch.allowedDomains"], env).toBe(WEB_SEARCH_SEED_DOMAINS);
     }
+    expect(WEB_SEARCH_SEED_DOMAINS.split(", ")).toHaveLength(10);
+    expect(
+      flagValueProblem(FLAG_CATALOGUE["ai.webSearch.allowedDomains"], WEB_SEARCH_SEED_DOMAINS),
+    ).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch", "tenant", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch.allowedDomains", "tenant", "x.com")).toBe(
       "not_overridable",

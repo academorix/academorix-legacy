@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -20,8 +20,8 @@ export const useWebhookCatalog = (enabled = true) =>
   useEndpointQuery(E.webhookCatalog, {}, (api) => api.webhookCatalog(), { enabled });
 
 /** `POST /webhooks/endpoints` (webhooks.createEndpoint); the idempotency key is added here. Refreshes: webhooks, admin, audit. */
-export const useCreateWebhookEndpointMutation = () =>
-  useEndpointMutation(E.createWebhookEndpoint, (api, input: In<"createWebhookEndpoint">) => api.createWebhookEndpoint(input));
+export const useCreateWebhookEndpointMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.createWebhookEndpoint, (api, input: In<"createWebhookEndpoint">) => api.createWebhookEndpoint(input), options);
 
 /** `GET /webhooks/deliveries` (webhooks.listDeliveries). Idle while `enabled` is false. */
 export const useWebhookDeliveries = (params?: In<"webhookDeliveries">, enabled = true) =>
@@ -36,17 +36,17 @@ export const useWebhookEndpoints = (enabled = true) =>
   useEndpointQuery(E.webhookEndpoints, {}, (api) => api.webhookEndpoints(), { enabled });
 
 /** `POST /webhooks/deliveries/:id/replay` (webhooks.replayDelivery); the idempotency key is added here. Refreshes: webhooks, admin, audit. */
-export const useReplayWebhookDeliveryMutation = () =>
-  useEndpointMutation(E.replayWebhookDelivery, (api, input: In<"replayWebhookDelivery">) => api.replayWebhookDelivery(input));
+export const useReplayWebhookDeliveryMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.replayWebhookDelivery, (api, input: In<"replayWebhookDelivery">) => api.replayWebhookDelivery(input), options);
 
 /** `POST /webhooks/endpoints/:id/rotate-secret` (webhooks.rotateSecret); the idempotency key is added here. Refreshes: webhooks, admin, audit. */
-export const useRotateWebhookSecretMutation = () =>
-  useEndpointMutation(E.rotateWebhookSecret, (api, input: In<"rotateWebhookSecret">) => api.rotateWebhookSecret(input));
+export const useRotateWebhookSecretMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.rotateWebhookSecret, (api, input: In<"rotateWebhookSecret">) => api.rotateWebhookSecret(input), options);
 
 /** `POST /webhooks/endpoints/:id/test` (webhooks.sendTest); the idempotency key is added here. Refreshes: webhooks, admin, audit. */
-export const useSendWebhookTestMutation = () =>
-  useEndpointMutation(E.sendWebhookTest, (api, input: In<"sendWebhookTest">) => api.sendWebhookTest(input));
+export const useSendWebhookTestMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.sendWebhookTest, (api, input: In<"sendWebhookTest">) => api.sendWebhookTest(input), options);
 
 /** `PATCH /webhooks/endpoints/:id` (webhooks.updateEndpoint); the idempotency key is added here. Refreshes: webhooks, admin, audit. */
-export const useUpdateWebhookEndpointMutation = () =>
-  useEndpointMutation(E.updateWebhookEndpoint, (api, input: In<"updateWebhookEndpoint">) => api.updateWebhookEndpoint(input));
+export const useUpdateWebhookEndpointMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.updateWebhookEndpoint, (api, input: In<"updateWebhookEndpoint">) => api.updateWebhookEndpoint(input), options);

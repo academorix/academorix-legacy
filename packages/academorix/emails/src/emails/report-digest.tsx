@@ -75,6 +75,136 @@ const copy = bilingual({
     schedule: (label: string) =>
       `${label}. Измените или остановите его в Отчёты и экспорт → Расписания.`,
   },
+  hi: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "निर्धारित रिपोर्ट",
+    intro: (name: string, scope: string) => `नमस्ते ${name}, ${scope} के लिए आपकी रिपोर्ट यह है।`,
+    empty: "इस अवधि के लिए कुछ भी रिपोर्ट करने को नहीं है।",
+    more: (n: number) => `और पूरी रिपोर्ट में ${n} और पंक्तियाँ हैं।`,
+    attached: (file: string) => `पूरी तालिका ${file} के रूप में संलग्न है।`,
+    cta: "रिपोर्ट खोलें",
+    schedule: (label: string) => `${label}। इसे रिपोर्ट और एक्सपोर्ट → शेड्यूल में बदलें या बंद करें।`,
+  },
+  ur: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "طے شدہ رپورٹ",
+    intro: (name: string, scope: string) =>
+      `السلام علیکم ${name}، ${scope} کے لیے آپ کی رپورٹ یہ ہے۔`,
+    empty: "اس مدت کے لیے رپورٹ کرنے کو کچھ نہیں۔",
+    more: (n: number) => `اور مکمل رپورٹ میں مزید ${n} قطاریں ہیں۔`,
+    attached: (file: string) => `مکمل جدول ${file} کے طور پر منسلک ہے۔`,
+    cta: "رپورٹ کھولیں",
+    schedule: (label: string) =>
+      `${label}۔ اسے رپورٹس اور ایکسپورٹس ← شیڈولز میں تبدیل یا بند کریں۔`,
+  },
+  bn: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "নির্ধারিত রিপোর্ট",
+    intro: (name: string, scope: string) => `নমস্কার ${name}, ${scope}-এর জন্য আপনার রিপোর্ট এখানে।`,
+    empty: "এই সময়ের জন্য জানানোর মতো কিছু নেই।",
+    more: (n: number) => `আর পূর্ণ রিপোর্টে আরও ${n}টি সারি আছে।`,
+    attached: (file: string) => `পূর্ণ টেবিলটি ${file} হিসেবে সংযুক্ত।`,
+    cta: "রিপোর্ট খুলুন",
+    schedule: (label: string) => `${label}। রিপোর্ট ও এক্সপোর্ট → শিডিউল থেকে এটি বদলান বা বন্ধ করুন।`,
+  },
+  ml: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "ഷെഡ്യൂൾ ചെയ്ത റിപ്പോർട്ട്",
+    intro: (name: string, scope: string) => `നമസ്കാരം ${name}, ${scope}-നുള്ള നിങ്ങളുടെ റിപ്പോർട്ട് ഇതാ.`,
+    empty: "ഈ കാലയളവിൽ റിപ്പോർട്ട് ചെയ്യാൻ ഒന്നുമില്ല.",
+    more: (n: number) => `പൂർണ്ണ റിപ്പോർട്ടിൽ ${n} വരികൾ കൂടിയുണ്ട്.`,
+    attached: (file: string) => `പൂർണ്ണ പട്ടിക ${file} ആയി ചേർത്തിട്ടുണ്ട്.`,
+    cta: "റിപ്പോർട്ട് തുറക്കുക",
+    schedule: (label: string) =>
+      `${label}. റിപ്പോർട്ടുകളും എക്സ്പോർട്ടുകളും → ഷെഡ്യൂളുകൾ എന്നതിൽ ഇത് മാറ്റുകയോ നിർത്തുകയോ ചെയ്യാം.`,
+  },
+  fil: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Naka-iskedyul na report",
+    intro: (name: string, scope: string) =>
+      `Kumusta, ${name}! Narito ang iyong report para sa ${scope}.`,
+    empty: "Walang maire-report para sa panahong ito.",
+    more: (n: number) => `At ${n} pang row sa buong report.`,
+    attached: (file: string) => `Naka-attach ang buong table bilang ${file}.`,
+    cta: "Buksan ang report",
+    schedule: (label: string) => `${label}. Baguhin o itigil ito sa Reports & exports → Schedules.`,
+  },
+  fa: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "گزارش زمان‌بندی‌شده",
+    intro: (name: string, scope: string) => `سلام ${name}، گزارش شما برای ${scope} اینجاست.`,
+    empty: "برای این دوره موردی برای گزارش نیست.",
+    more: (n: number) => `و ${n} ردیف دیگر در گزارش کامل.`,
+    attached: (file: string) => `جدول کامل با نام ${file} پیوست شده است.`,
+    cta: "باز کردن گزارش",
+    schedule: (label: string) =>
+      `${label}. آن را در گزارش‌ها و خروجی‌ها ← زمان‌بندی‌ها تغییر دهید یا متوقف کنید.`,
+  },
+  "zh-Hans": {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "定时报告",
+    intro: (name: string, scope: string) => `${name}，你好：这是你的 ${scope} 报告。`,
+    empty: "本期没有需要报告的内容。",
+    more: (n: number) => `完整报告中还有 ${n} 行。`,
+    attached: (file: string) => `完整表格已作为 ${file} 附上。`,
+    cta: "打开报告",
+    schedule: (label: string) => `${label}。可在“报告与导出 → 计划”中修改或停止。`,
+  },
+  fr: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Rapport planifié",
+    intro: (name: string, scope: string) => `Bonjour ${name}, voici votre rapport pour ${scope}.`,
+    empty: "Rien à signaler pour cette période.",
+    more: (n: number) => `Et ${n} ligne${n === 1 ? "" : "s"} de plus dans le rapport complet.`,
+    attached: (file: string) => `Le tableau complet est joint : ${file}.`,
+    cta: "Ouvrir le rapport",
+    schedule: (label: string) =>
+      `${label}. Modifiez-le ou arrêtez-le dans Rapports et exports → Planifications.`,
+  },
+  es: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Informe programado",
+    intro: (name: string, scope: string) => `Hola, ${name}: aquí tienes tu informe de ${scope}.`,
+    empty: "No hay nada que informar en este periodo.",
+    more: (n: number) => `Y ${n} fila${n === 1 ? "" : "s"} más en el informe completo.`,
+    attached: (file: string) => `La tabla completa va adjunta como ${file}.`,
+    cta: "Abrir el informe",
+    schedule: (label: string) =>
+      `${label}. Cámbialo o detenlo en Informes y exportaciones → Programaciones.`,
+  },
+  "pt-BR": {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Relatório agendado",
+    intro: (name: string, scope: string) => `Olá, ${name}! Aqui está seu relatório de ${scope}.`,
+    empty: "Nada a relatar neste período.",
+    more: (n: number) => `E mais ${n} linha${n === 1 ? "" : "s"} no relatório completo.`,
+    attached: (file: string) => `A tabela completa está anexada como ${file}.`,
+    cta: "Abrir o relatório",
+    schedule: (label: string) =>
+      `${label}. Altere ou interrompa em Relatórios e exportações → Agendamentos.`,
+  },
+  de: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Geplanter Bericht",
+    intro: (name: string, scope: string) => `Hallo ${name}, hier ist Ihr Bericht für ${scope}.`,
+    empty: "Für diesen Zeitraum gibt es nichts zu berichten.",
+    more: (n: number) => `Und ${n} weitere Zeile${n === 1 ? "" : "n"} im vollständigen Bericht.`,
+    attached: (file: string) => `Die vollständige Tabelle ist als ${file} angehängt.`,
+    cta: "Bericht öffnen",
+    schedule: (label: string) =>
+      `${label}. Ändern oder beenden Sie ihn unter Berichte & Exporte → Zeitpläne.`,
+  },
+  tr: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Planlı rapor",
+    intro: (name: string, scope: string) => `Merhaba ${name}, ${scope} için raporunuz burada.`,
+    empty: "Bu dönem için raporlanacak bir şey yok.",
+    more: (n: number) => `Ve tam raporda ${n} satır daha.`,
+    attached: (file: string) => `Tablonun tamamı ${file} olarak ekte.`,
+    cta: "Raporu aç",
+    schedule: (label: string) =>
+      `${label}. Bunu Raporlar ve dışa aktarmalar → Planlar altından değiştirin veya durdurun.`,
+  },
 });
 
 export const subject = (p: ReportDigestEmailProps) => copy(p.locale).subject(p);

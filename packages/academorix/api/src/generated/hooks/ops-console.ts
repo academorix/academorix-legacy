@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -28,16 +28,16 @@ export const useOperatorReleases = () =>
   useEndpointQuery(E.operatorReleases, {}, (api) => api.operatorReleases());
 
 /** `POST /support/operator/tickets/:id/messages` (support.operatorReply); the idempotency key is added here. Refreshes: opsTickets, support. */
-export const useOperatorReplyTicketMutation = () =>
-  useEndpointMutation(E.operatorReplyTicket, (api, input: In<"operatorReplyTicket">) => api.operatorReplyTicket(input));
+export const useOperatorReplyTicketMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.operatorReplyTicket, (api, input: In<"operatorReplyTicket">) => api.operatorReplyTicket(input), options);
 
 /** `PUT /support/operator/tickets/:id/resolve` (support.operatorResolveTicket); the idempotency key is added here. Refreshes: opsTickets, support. */
-export const useOperatorResolveTicketMutation = () =>
-  useEndpointMutation(E.operatorResolveTicket, (api, input: In<"operatorResolveTicket">) => api.operatorResolveTicket(input));
+export const useOperatorResolveTicketMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.operatorResolveTicket, (api, input: In<"operatorResolveTicket">) => api.operatorResolveTicket(input), options);
 
 /** `POST /support/operator/jobs/dead-letters/:id/retry` (support.operatorRetryDeadLetter); the idempotency key is added here. Refreshes: opsJobs, opsTrail. */
-export const useOperatorRetryDeadLetterMutation = () =>
-  useEndpointMutation(E.operatorRetryDeadLetter, (api, input: In<"operatorRetryDeadLetter">) => api.operatorRetryDeadLetter(input));
+export const useOperatorRetryDeadLetterMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.operatorRetryDeadLetter, (api, input: In<"operatorRetryDeadLetter">) => api.operatorRetryDeadLetter(input), options);
 
 /** `GET /support/operator/roster` (support.operatorRoster). */
 export const useOperatorRoster = () =>
@@ -68,13 +68,13 @@ export const useOperatorTrail = () =>
   useEndpointQuery(E.operatorTrail, {}, (api) => api.operatorTrail());
 
 /** `PUT /support/operator/roster/:userId/remove` (support.removeOperatorRoster); the idempotency key is added here. Refreshes: opsRoster, opsTrail, support. */
-export const useRemoveOperatorRosterMutation = () =>
-  useEndpointMutation(E.removeOperatorRoster, (api, input: In<"removeOperatorRoster">) => api.removeOperatorRoster(input));
+export const useRemoveOperatorRosterMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.removeOperatorRoster, (api, input: In<"removeOperatorRoster">) => api.removeOperatorRoster(input), options);
 
 /** `PUT /support/operator/releases/:platform` (support.setOperatorRelease); the idempotency key is added here. Refreshes: opsReleases, opsTrail. */
-export const useSetOperatorReleaseMutation = () =>
-  useEndpointMutation(E.setOperatorRelease, (api, input: In<"setOperatorRelease">) => api.setOperatorRelease(input));
+export const useSetOperatorReleaseMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setOperatorRelease, (api, input: In<"setOperatorRelease">) => api.setOperatorRelease(input), options);
 
 /** `PUT /support/operator/roster/:userId` (support.setOperatorRoster); the idempotency key is added here. Refreshes: opsRoster, opsTrail, support. */
-export const useSetOperatorRosterMutation = () =>
-  useEndpointMutation(E.setOperatorRoster, (api, input: In<"setOperatorRoster">) => api.setOperatorRoster(input));
+export const useSetOperatorRosterMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.setOperatorRoster, (api, input: In<"setOperatorRoster">) => api.setOperatorRoster(input), options);

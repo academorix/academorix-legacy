@@ -1,8 +1,18 @@
-/** Row 11.4: the academy site's JSON-LD (organization, location, breadcrumbs, events). */
+/** Row 11.4: the academy site's JSON-LD (organization, location, breadcrumbs, events); SEO-T16: programmes, trials. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { academyLd, breadcrumbLd, eventsLd, ldJson, ldPrice, pageTrail } from "../lib/ld.ts";
+import {
+  academyLd,
+  breadcrumbLd,
+  eventsLd,
+  ldJson,
+  ldPrice,
+  pageTrail,
+  programmesLd,
+  trialsLd,
+  zonedDateTime,
+} from "../lib/ld.ts";
 
 const site = (sections, pages = []) => ({
   defaultLocale: "en",
@@ -92,6 +102,18 @@ test("an academy with a street address is also a SportsActivityLocation", () => 
   assert.equal(location.telephone, "+971 4 000 0000");
   assert.deepEqual(location.address, org.address);
   assert.deepEqual(location.parentOrganization, { "@id": org["@id"] });
+});
+
+test("the location links a map search for its published address (SEO-T08)", () => {
+  const [, location] = academy([CONTACT]);
+  const url = new URL(location.hasMap);
+  assert.equal(url.origin + url.pathname, "https://www.google.com/maps/search/");
+  assert.equal(url.searchParams.get("api"), "1");
+  assert.equal(url.searchParams.get("query"), "12 Al Wasl Road, دبي, Dubai, 00000, AE");
+  // No street address: no location node, so no map link to a guessed place.
+  const nodes = academy([{ kind: "contact", city: { en: "Dubai" } }]);
+  assert.equal(nodes.length, 1);
+  assert.equal(nodes[0].hasMap, undefined);
 });
 
 test("missing details are left out, never empty; no address means no location node", () => {
@@ -232,6 +254,11 @@ const REQUIRED = {
   ],
   Place: ["name", "address"],
   Offer: ["url", "price", "priceCurrency"],
+  Course: ["name", "description", "provider"],
+  CourseInstance: ["courseMode", "courseSchedule"],
+  Schedule: ["repeatFrequency", "byDay", "startTime", "endTime", "duration"],
+  PeopleAudience: [],
+  UnitPriceSpecification: ["price", "priceCurrency"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */
@@ -275,4 +302,182 @@ test("the validator catches a missing required property and an unlisted type", (
     "$.location: Place needs address",
   ]);
   assert.deepEqual(schemaErrors({ "@type": "Event", name: "x" }), ["$: unvalidated @type Event"]);
+});
+
+// --- SEO-T16: programmes as Course, trials as SportsEvent, from the public live payload --------
+
+const PROGRAMME = {
+  key: "k1",
+  label: { en: "Minis", ar: "الصغار" },
+  description: { en: "Ball mastery for beginners" },
+  place: null,
+  address: null,
+  minAge: 5,
+  maxAge: 7,
+  slots: [
+    { weekday: 0, start: "17:00", end: "18:30" },
+    { weekday: 2, start: "17:00", end: "18:30" },
+    { weekday: 5, start: "09:00", end: "10:00" },
+    { weekday: 9, start: "09:00", end: "10:00" },
+    { weekday: 3, start: "18:00", end: "17:00" },
+  ],
+  fee: { amountMinor: 45000, currency: "AED", cadence: "monthly" },
+  availability: "few",
+};
+
+const programmes = (items, extra = {}) =>
+  programmesLd({
+    items,
+    timeZone: "Asia/Dubai",
+    provider: { name: "Falcons FC", origin: ORIGIN, url: `${ORIGIN}/` },
+    pageUrl: `${ORIGIN}/programmes`,
+    register: "/register",
+    abs,
+    locale: "ar",
+    fallback: "en",
+    ...extra,
+  });
+
+const TRIAL = {
+  key: "k2",
+  label: { en: "Under-12 trial day" },
+  description: { en: "Bring boots and water." },
+  place: { en: "Al Wasl Sports Club, 12 Al Wasl Road" },
+  address: null,
+  startsAt: "2026-12-05T17:00",
+  endsAt: "2026-12-05T18:30",
+  bookable: true,
+};
+
+const NOW = new Date("2026-11-26T08:00:00Z");
+
+const trials = (items, extra = {}) =>
+  trialsLd({
+    items,
+    timeZone: "Asia/Dubai",
+    organizer: { name: "Falcons FC", origin: ORIGIN, url: `${ORIGIN}/` },
+    pageUrl: `${ORIGIN}/trials`,
+    booking: "/book",
+    abs,
+    locale: "en",
+    fallback: "en",
+    now: NOW,
+    ...extra,
+  });
+
+test("a programme is a Course with its ages, weekly sessions and fee", () => {
+  const [course] = programmes([PROGRAMME]);
+  assert.equal(course["@type"], "Course");
+  assert.equal(course.name, "الصغار");
+  assert.equal(course.description, "Ball mastery for beginners");
+  assert.equal(course.provider["@id"], `${ORIGIN}/#organization`);
+  assert.deepEqual(course.audience, {
+    "@type": "PeopleAudience",
+    suggestedMinAge: 5,
+    suggestedMaxAge: 7,
+  });
+  // One instance per session time; bad weekdays and backwards times are dropped.
+  assert.deepEqual(
+    course.hasCourseInstance.map((i) => [
+      i.courseSchedule.byDay,
+      i.courseSchedule.startTime,
+      i.courseSchedule.duration,
+    ]),
+    [
+      [["https://schema.org/Friday"], "09:00", "PT1H"],
+      [["https://schema.org/Sunday", "https://schema.org/Tuesday"], "17:00", "PT1H30M"],
+    ],
+  );
+  for (const i of course.hasCourseInstance) {
+    assert.equal(i.courseMode, "Onsite");
+    assert.equal(i.courseSchedule.repeatFrequency, "P1W");
+    assert.equal(i.courseSchedule.scheduleTimezone, "Asia/Dubai");
+  }
+  assert.deepEqual(course.offers, {
+    "@type": "Offer",
+    category: "Paid",
+    url: `${ORIGIN}/register`,
+    price: "450",
+    priceCurrency: "AED",
+    availability: "https://schema.org/LimitedAvailability",
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price: "450",
+      priceCurrency: "AED",
+      billingDuration: "P1M",
+    },
+  });
+});
+
+test("a programme says only what the payload holds", () => {
+  const [bare] = programmes(
+    [{ ...PROGRAMME, minAge: null, maxAge: null, slots: [], fee: null, availability: null }],
+    { register: null },
+  );
+  for (const key of ["audience", "hasCourseInstance", "offers"]) assert.equal(key in bare, false);
+  const [termly] = programmes([
+    {
+      ...PROGRAMME,
+      availability: null,
+      fee: { amountMinor: 0, currency: "AED", cadence: "termly" },
+    },
+  ]);
+  assert.equal(termly.offers.category, "Free");
+  assert.equal("priceSpecification" in termly.offers, false);
+  assert.equal("availability" in termly.offers, false);
+  const [unsafe] = programmes([PROGRAMME], { register: "javascript:alert(1)" });
+  assert.equal(unsafe.offers.url, `${ORIGIN}/programmes`);
+  // No description: thin, no node.
+  assert.deepEqual(programmes([{ ...PROGRAMME, description: null }]), []);
+  assert.deepEqual(programmes([{ ...PROGRAMME, label: {} }]), []);
+});
+
+test("a trial is a SportsEvent with the zone's offset, booked while it can be", () => {
+  const [ev] = trials([TRIAL]);
+  assert.equal(ev["@type"], "SportsEvent");
+  assert.equal(ev.startDate, "2026-12-05T17:00:00+04:00");
+  assert.equal(ev.endDate, "2026-12-05T18:30:00+04:00");
+  assert.equal(ev.location.name, "Al Wasl Sports Club, 12 Al Wasl Road");
+  assert.equal(ev.url, `${ORIGIN}/book`);
+  assert.equal("offers" in ev, false);
+  const [closed] = trials([{ ...TRIAL, bookable: false }]);
+  assert.equal(closed.url, `${ORIGIN}/trials`);
+  const [external] = trials([TRIAL], { booking: "https://book.example/t" });
+  assert.equal(external.url, "https://book.example/t");
+});
+
+test("trial times follow daylight saving in the academy's zone", () => {
+  const [winter] = trials(
+    [{ ...TRIAL, startsAt: "2026-12-05T10:00", endsAt: "2026-12-05T11:00" }],
+    {
+      timeZone: "Europe/London",
+    },
+  );
+  assert.equal(winter.startDate, "2026-12-05T10:00:00+00:00");
+  const [summer] = trials(
+    [{ ...TRIAL, startsAt: "2027-07-03T10:00", endsAt: "2027-07-03T11:00" }],
+    {
+      timeZone: "Europe/London",
+    },
+  );
+  assert.equal(summer.startDate, "2027-07-03T10:00:00+01:00");
+  assert.equal(zonedDateTime("2026-12-05T17:00", "Not/AZone"), null);
+  assert.equal(zonedDateTime("5 Dec", "Asia/Dubai"), null);
+});
+
+test("a past, unplaced or unnamed trial emits nothing", () => {
+  assert.deepEqual(
+    trials([{ ...TRIAL, startsAt: "2026-11-20T17:00", endsAt: "2026-11-20T18:00" }]),
+    [],
+  );
+  assert.deepEqual(trials([{ ...TRIAL, place: null }]), []);
+  assert.deepEqual(trials([{ ...TRIAL, label: {} }]), []);
+  assert.deepEqual(trials([{ ...TRIAL, endsAt: TRIAL.startsAt }]), []);
+  assert.deepEqual(trials([TRIAL], { timeZone: "Not/AZone" }), []);
+});
+
+test("programme and trial nodes carry every required property", () => {
+  const nodes = [...programmes([PROGRAMME]), ...trials([TRIAL])];
+  assert.equal(nodes.length, 2);
+  assert.deepEqual(schemaErrors(nodes), []);
 });

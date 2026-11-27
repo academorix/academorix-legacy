@@ -8,7 +8,7 @@ import {
   payFeeBpsFor,
   timezoneForCountry,
 } from "@academorix/domain";
-import { fromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, toPublicId, withGlobal } from "@academorix/db";
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -23,7 +23,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { resolveIssuer } from "./issuer";
 import { DERIVED, tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
-import { me, read, staff } from "./shared";
+import { me, read, readScoped, staff } from "./shared";
 import {
   connectClientId,
   isProduction,
@@ -37,6 +37,9 @@ import {
   type PayoutDetails,
   type PayoutFailureCode,
   type PayoutSchedule,
+  type PayoutTransaction,
+  type PayoutTransactionKind,
+  PAYOUT_REF,
 } from "./stripe";
 
 /*
@@ -817,6 +820,125 @@ export const connectPayouts = api(
         })),
         status: withPayout(statusWire(row), details, details ? "read" : "failed"),
       };
+    }),
+);
+
+/** One money movement inside a payout (M4, R1-35), matched to its invoice where we hold one. */
+export interface PayoutPaymentWire {
+  /** Stripe's balance transaction id. */
+  id: string;
+  kind: PayoutTransactionKind;
+  /** Signed, minor units: a payment positive, a refund or dispute negative. */
+  gross: { amountMinor: number; currency: string };
+  /** Stripe's fees on it, minor units (positive: taken from the academy). */
+  fee: { amountMinor: number; currency: string };
+  /** What the payout carried for it: gross − fee. */
+  net: { amountMinor: number; currency: string };
+  createdAt: string;
+  /**
+   * The invoice this payment or refund was for, when it was paid in Academorix and the caller's
+   * grants reach it; null otherwise (a payment taken in the Stripe Dashboard, a fee line).
+   */
+  invoice: { id: string; number: string } | null;
+}
+
+/** How many movements one read answers; a longer payout says `hasMore`. */
+export const PAYOUT_PAYMENTS_LIMIT = 100;
+
+/** The per-kind count and the net total of a payout's movements (integer minor units). */
+export function payoutPaymentsSummary(rows: readonly PayoutPaymentWire[]): {
+  count: number;
+  paymentCount: number;
+  netMinor: number;
+} {
+  let netMinor = 0;
+  let paymentCount = 0;
+  for (const r of rows) {
+    netMinor += r.net.amountMinor;
+    if (r.kind === "payment") paymentCount += 1;
+  }
+  return { count: rows.length, paymentCount, netMinor };
+}
+
+/** Stripe's movements + the PaymentIntent → invoice map → the wire rows. */
+export function payoutPaymentsWire(
+  txs: readonly PayoutTransaction[],
+  invoices: ReadonlyMap<string, { id: string; number: string }>,
+): PayoutPaymentWire[] {
+  return txs.map((t) => ({
+    id: t.id,
+    kind: t.kind,
+    gross: { amountMinor: t.grossMinor, currency: t.currency },
+    fee: { amountMinor: t.feeMinor, currency: t.currency },
+    net: { amountMinor: t.netMinor, currency: t.currency },
+    createdAt: t.createdAt,
+    invoice: (t.paymentIntentRef && invoices.get(t.paymentIntentRef)) || null,
+  }));
+}
+
+/**
+ * `GET /commerce/admin/connect/payouts/:payoutId/payments` — the payments, refunds, disputes and
+ * fees one payout carried (M4, R1-35), read from Stripe per request (a second call per payout,
+ * so only when a payout is opened) and matched to invoices through our PaymentIntents. Never
+ * stored or cached; amounts and ids only, no payer name or card detail.
+ */
+export const connectPayoutPayments = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/connect/payouts/:payoutId/payments",
+    tags: ["financial"],
+  },
+  async ({
+    payoutId,
+  }: {
+    payoutId: string;
+  }): Promise<{
+    payments: PayoutPaymentWire[];
+    count: number;
+    paymentCount: number;
+    netMinor: number;
+    /** True when the payout carried more than this read answers. */
+    hasMore: boolean;
+  }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+      // A malformed id is answered like an unknown one: nothing reaches Stripe.
+      if (!PAYOUT_REF.test(payoutId))
+        throw coded.notFound("commerce_payout_not_found", "Payout not found");
+      const row = await read(a, connectRow);
+      if (!row) throw coded.notFound("commerce_payout_not_found", "Payout not found");
+      const provider = await paymentProviderFor(a.tenantID);
+      const r = await provider
+        .listPayoutTransactions(row.account_ref, payoutId, PAYOUT_PAYMENTS_LIMIT)
+        .catch((e: unknown) => {
+          warn("commerce: payout payments read failed", {
+            code: e instanceof APIError ? e.code : "error",
+          });
+          throw e;
+        });
+      const refs = [
+        ...new Set(r.transactions.map((t) => t.paymentIntentRef).filter((x): x is string => !!x)),
+      ];
+      const invoices = new Map<string, { id: string; number: string }>();
+      if (refs.length > 0) {
+        const found = await readScoped(a, (em) =>
+          em.execute<{ provider_ref: string; id: string; number: string }[]>(
+            `SELECT pi.provider_ref, i.id, i.number
+               FROM payment_intents pi
+               JOIN invoices i ON i.id = pi.invoice_id AND i.tenant_id = pi.tenant_id
+              WHERE pi.provider_ref = ANY(?)`,
+            [refs],
+          ),
+        );
+        for (const f of found)
+          invoices.set(f.provider_ref, { id: toPublicId("invoice", f.id), number: f.number });
+      }
+      const payments = payoutPaymentsWire(r.transactions, invoices);
+      return { payments, ...payoutPaymentsSummary(payments), hasMore: r.hasMore };
     }),
 );
 

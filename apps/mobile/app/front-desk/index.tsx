@@ -123,7 +123,7 @@ export default function FrontDeskScreen() {
 
 function SessionRoster({ s }: { s: ReceptionSession }) {
   const { t } = useI18n();
-  const checkIn = useDeskCheckIn();
+  const checkIn = useDeskCheckIn({ networkMode: "always" });
   const online = useIsOnline();
   const { toast } = useToast();
   const mark = (athleteId: Id<"athlete">) => {

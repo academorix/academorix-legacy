@@ -104,3 +104,24 @@ test("an offer with no founding price for the market shows the plan cards", () =
     { kind: "cards" },
   );
 });
+
+test("ACA-2135: a free founding offer is a card that reads free, with the first charge's notice", () => {
+  const v = planStepView(
+    {
+      ...offer,
+      monthly: { amountMinor: 0, currency: "AED" },
+      yearly: { amountMinor: 0, currency: "AED" },
+      free: true,
+      firstChargeAt: "2027-12-14T00:00:00.000Z",
+      noticeDays: 30,
+    },
+    PLANS,
+  );
+  assert.equal(v.kind, "offer");
+  assert.equal(v.free, true);
+  assert.equal(v.amountMinor, 0);
+  assert.equal(v.firstChargeAt, "2027-12-14T00:00:00.000Z");
+  assert.equal(v.noticeDays, 30);
+  // A paid offer (or an older answer without `free`) is never shown as free.
+  assert.equal(planStepView(offer, PLANS).free, false);
+});

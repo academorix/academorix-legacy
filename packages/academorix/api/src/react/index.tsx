@@ -538,6 +538,8 @@ export * from "./reports";
 
 // --- M11 facilities & bookings (holds, hires, utilisation, public booking) -------------
 export * from "./facilities";
+// Venue income (V24): hire terms, extras and quotes.
+export * from "./hire";
 
 // --- Academorix ID links (cross-academy lookup, requests, family consent) ------------
 export * from "./person-links";

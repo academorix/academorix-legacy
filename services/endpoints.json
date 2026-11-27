@@ -437,6 +437,111 @@
     "path": "/development/goals-overview",
     "resource": "goals"
   },
+  "facilities.createHireExtra": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/extras",
+    "resource": "hireExtras",
+    "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
+  "facilities.createHireQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.hireExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/extras",
+    "resource": "hireExtras"
+  },
+  "facilities.hireQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/quotes/:quoteId",
+    "resource": "hireQuotes",
+    "sensitive": true
+  },
+  "facilities.hireQuotes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/quotes",
+    "resource": "hireQuotes",
+    "sensitive": true
+  },
+  "facilities.hireTerms": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/terms",
+    "resource": "hireTerms"
+  },
+  "facilities.replaceHireQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes/:quoteId/replace",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.setHireExtraActive": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/extras/:extraId/active",
+    "resource": "hireExtras",
+    "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
+  "facilities.setHireQuoteStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/quotes/:quoteId/status",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.setHireTerms": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/terms/:spaceId",
+    "resource": "hireTerms",
+    "invalidates": ["hireTerms"],
+    "idempotent": true
+  },
+  "facilities.setHireTermsOff": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/terms/:spaceId/off",
+    "resource": "hireTerms",
+    "invalidates": ["hireTerms"],
+    "idempotent": true
+  },
+  "facilities.updateHireExtra": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/extras/:extraId",
+    "resource": "hireExtras",
+    "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
   "forms.assignForm": {
     "expose": true,
     "auth": true,

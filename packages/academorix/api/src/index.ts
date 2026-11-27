@@ -59,6 +59,7 @@ export * from "./match";
 export * from "./stories";
 export * from "./finance";
 export * from "./facilities";
+export * from "./hire";
 export * from "./person-links";
 export * from "./assistant";
 export * from "./ai-credits";

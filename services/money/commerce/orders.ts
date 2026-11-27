@@ -41,7 +41,7 @@ import { invoicePayments } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
 import type { Settings } from "./settings";
-import { salesPolicyAt } from "./tax-policy";
+import { salesPolicyAt, withEntry } from "./tax-policy";
 import type { DiscountWire, OrderViewWire, OrderWire } from "./wire";
 
 /*
@@ -70,6 +70,14 @@ export interface Draft {
   note?: string | null;
   /** What raised the order outside commerce ("booking:fbk_…"); unique per tenant. */
   externalRef?: string | null;
+  /**
+   * How the prices in `lines` were typed: `gross` = VAT included, `net` = before VAT. Absent = the academy's own
+   * setting (`commerce.prices.vatIncluded`). A guest hire invoice names it per call so the invoice total equals the
+   * VAT-included total the hirer accepted.
+   */
+  taxEntry?: "gross" | "net";
+  /** The payer's display name for the invoice snapshot when the payer id is the walk-in payer (a guest). */
+  payerName?: string | null;
 }
 
 /**
@@ -357,7 +365,7 @@ export async function createOrder(
     issuer,
     settings,
     tx.today,
-    await salesPolicyAt(tx.actor, d.scopeId),
+    withEntry(await salesPolicyAt(tx.actor, d.scopeId), d.taxEntry),
     overrides,
   );
   if (priced.problems.length > 0)
@@ -418,11 +426,18 @@ export async function createOrder(
       { field: "promoCode", after: o.promoCode, class: "public" },
     ],
   });
-  if (d.submit) await submitOrder(tx, o, issuer, settings);
+  if (d.submit)
+    await submitOrder(tx, o, issuer, settings, { taxEntry: d.taxEntry, payerName: d.payerName });
   return o;
 }
 
-export async function submitOrder(tx: Tx, o: Order, issuer: Issuer, settings: Settings) {
+export async function submitOrder(
+  tx: Tx,
+  o: Order,
+  issuer: Issuer,
+  settings: Settings,
+  { taxEntry, payerName }: { taxEntry?: "gross" | "net"; payerName?: string | null } = {},
+) {
   applyTransition(o, "pending_payment", {
     at: tx.now.toISOString(),
     byUserId: actorUserId(tx.actor),
@@ -437,6 +452,8 @@ export async function submitOrder(tx: Tx, o: Order, issuer: Issuer, settings: Se
     orderId: o.id,
     currency: o.currency,
     settings,
+    ...(taxEntry ? { taxEntry } : {}),
+    ...(payerName ? { payerName } : {}),
     lines: o.lines.map((l) => ({
       description: l.description + (l.variant ? ` (${l.variant})` : ""),
       quantity: l.quantity,

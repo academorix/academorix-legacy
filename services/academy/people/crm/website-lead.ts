@@ -9,7 +9,7 @@ import { tenancy } from "~encore/clients";
 import { coded, guard } from "../../../lib/errors";
 import { idempotent } from "../../../lib/idempotency";
 import { authAs } from "../../../lib/synthetic-auth";
-import { auditValuesPurgeRequested } from "../../platform/audit/events";
+import { auditValuesPurgeRequested } from "../../../platform/audit/events";
 import { recordSystemAudit } from "../audit-publish";
 import { idempotencyStore } from "../cache";
 import { rememberRoot, tenantRoot, type Actor, type ScopeRef } from "../core";

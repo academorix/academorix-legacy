@@ -1,12 +1,19 @@
-import type { WidgetUsageCount, WidgetUsageWire } from "@academorix/domain";
+import {
+  dataRegion,
+  dataRegionHosting,
+  type WidgetUsageCount,
+  type WidgetUsageWire,
+} from "@academorix/domain";
+import { useTenant } from "@academorix/tenancy";
 import { CircleCheck, EyeSlash, PersonXmark } from "@gravity-ui/icons";
 import { Skeleton } from "@heroui/react";
-import { AE } from "country-flag-icons/react/3x2";
 import { useState } from "react";
 
 import { formatNumber, formatShortDate } from "@/components/dashboard/format";
 import { MetricKpi as Kpi } from "@/components/dashboard/analytics/metric-kpi";
 import { ErrorState, StatusChip, SummaryTable, type SummaryColumn } from "@/components/platform";
+import { DataRegionFlag } from "@/components/platform/data-region";
+import { useI18n } from "@/lib/i18n";
 
 import { useWidgetT, type WidgetKey } from "./strings";
 import { isWidgetId } from "./widgets-model";
@@ -24,8 +31,9 @@ const KPI_FIGURE =
 /*
  * The Usage tab of /website/widgets (canvas EmbedUsage; study 03 §10): views, trial requests and
  * family confirmations against the period before, the sites showing a widget, then by site and by
- * widget, and how it is counted. Counted on our servers in the UAE: totals per site address and
- * day, no cookies, no visitor ids; below 10 the server answers null and the screen says "Under 10"
+ * widget, and how it is counted. Kept with the academy's data, where the data-region registry says
+ * it is hosted today (ACA-2125: the place is `dataRegionHosting`, never written in the words):
+ * totals per site address and day, no cookies, no visitor ids; below 10 the server answers null and the screen says "Under 10"
  * so no family stands out. The period (7 or 30 days) and "Export totals" sit in the page head.
  */
 
@@ -199,13 +207,30 @@ export function UsageTab({ query }: { query: Query }) {
               <span>{w(`console.website.widgets.usage.how.${k}`)}</span>
             </li>
           ))}
-          <li className="flex items-start gap-2">
-            <AE aria-hidden className="mt-1 h-3 w-[18px] shrink-0 rounded-xs" />
-            <span>{w("console.website.widgets.usage.how.uae")}</span>
-          </li>
+          <HostedLine />
         </ul>
       </section>
     </div>
+  );
+}
+
+/**
+ * Where the counts are kept (ACA-2125): the academy's home region's hosting words, read from the
+ * data-region registry in the reader's language, with the hosting country's flag. Nothing is
+ * said for a region with no hosting text (or before the tenancy snapshot names one).
+ */
+function HostedLine() {
+  const w = useWidgetT();
+  const { locale } = useI18n();
+  const { tenant } = useTenant();
+  const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
+  const hosting = region ? dataRegionHosting(region, locale) : null;
+  if (!region || !hosting) return null;
+  return (
+    <li className="flex items-start gap-2">
+      <DataRegionFlag className="mt-1" country={hosting.country} region={region} />
+      <span>{w("console.website.widgets.usage.how.hosting", { region: hosting.name })}</span>
+    </li>
   );
 }
 

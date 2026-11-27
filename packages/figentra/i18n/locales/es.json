@@ -11380,7 +11380,6 @@
   "console.website.widgets.usage.how.noCookies": "Sin cookies, sin identificadores de visitantes, nada guardado en el dispositivo del visitante",
   "console.website.widgets.usage.how.perSite": "Solo totales por dirección de sitio, nunca una lista de visitantes",
   "console.website.widgets.usage.how.title": "Cómo se cuenta",
-  "console.website.widgets.usage.how.uae": "Se cuenta y se guarda en nuestros servidores en los EAU",
   "console.website.widgets.usage.how.under10": "Por debajo de 10 escribimos “menos de 10”, para que ninguna familia destaque",
   "console.website.widgets.usage.linkShown": "Enlace mostrado {count} veces",
   "console.website.widgets.usage.linkShownFew": "Enlace mostrado menos de 10 veces",

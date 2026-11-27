@@ -11416,7 +11416,7 @@
   "console.website.widgets.usage.how.noCookies": "No cookies, no visitor ids, nothing kept on the visitor's device",
   "console.website.widgets.usage.how.perSite": "Totals per site address only, never a list of visitors",
   "console.website.widgets.usage.how.title": "How this is counted",
-  "console.website.widgets.usage.how.uae": "Counted and kept on our servers in the UAE",
+  "console.website.widgets.usage.how.hosting": "Counted and kept with the academy's data, hosted on {region}",
   "console.website.widgets.usage.how.under10": "Below 10 we write \"under 10\", so no family stands out",
   "console.website.widgets.usage.linkShown": "Link shown {count} times",
   "console.website.widgets.usage.linkShownFew": "Link shown fewer than 10 times",

@@ -11417,7 +11417,7 @@
   "console.website.widgets.usage.how.noCookies": "Никаких файлов cookie, идентификаторов посетителей и ничего на устройстве посетителя",
   "console.website.widgets.usage.how.perSite": "Только итоги по адресу сайта, никогда не список посетителей",
   "console.website.widgets.usage.how.title": "Как это считается",
-  "console.website.widgets.usage.how.uae": "Считается и хранится на наших серверах в ОАЭ",
+  "console.website.widgets.usage.how.hosting": "Считается и хранится вместе с данными академии, размещёнными в {region}",
   "console.website.widgets.usage.how.under10": "Если меньше 10, мы пишем «меньше 10», чтобы ни одна семья не выделялась",
   "console.website.widgets.usage.linkShown": "Ссылка показана {count} раз",
   "console.website.widgets.usage.linkShownFew": "Ссылка показана меньше 10 раз",

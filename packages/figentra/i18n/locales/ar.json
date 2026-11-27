@@ -11416,7 +11416,7 @@
   "console.website.widgets.usage.how.noCookies": "لا ملفات تعريف ارتباط، ولا معرّفات للزوار، ولا شيء يُحفظ على جهاز الزائر",
   "console.website.widgets.usage.how.perSite": "إجماليات لكل عنوان موقع فقط، وليس قائمة بالزوار أبدًا",
   "console.website.widgets.usage.how.title": "كيف نحسب هذا",
-  "console.website.widgets.usage.how.uae": "يُحسب ويُحفظ على خوادمنا في الإمارات",
+  "console.website.widgets.usage.how.hosting": "يُحسب ويُحفظ مع بيانات الأكاديمية المستضافة على {region}",
   "console.website.widgets.usage.how.under10": "نكتب «أقل من 10» للأعداد الصغيرة، حتى لا تبرز أي عائلة",
   "console.website.widgets.usage.linkShown": "عُرض الرابط {count} مرة",
   "console.website.widgets.usage.linkShownFew": "عُرض الرابط أقل من 10 مرات",

@@ -51,13 +51,11 @@ const STAGING_ONLY = new Set([
   "video.highlights",
   "video.trialDay",
   "video.skillsChallenges",
-]);
-/** What the owner kept off in every environment. */
-const KEPT_OFF_EVERYWHERE = new Set([
-  "ai.credits.tokenPriced",
-  "ai.publicHelp",
+  // The Coach Studio redesign: production after the v1/v2 board-parity check (ACA-1439).
   "studio.layout.v2",
 ]);
+/** What the owner kept off in every environment. */
+const KEPT_OFF_EVERYWHERE = new Set(["ai.credits.tokenPriced", "ai.publicHelp"]);
 /** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
 const PILOT_OFF_SET = [
   "awards",
@@ -563,9 +561,12 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
-      "studio.layout.v2",
     ])
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+    // ACA-1439: the Coach Studio redesign is on in staging only (the AI Live Board participant
+    // renders only in v2), and the Live Board participant follows the same environments.
+    expect(ENVS.map((e) => at(e, "studio.layout.v2"))).toEqual([false, true, false]);
+    expect(ENVS.map((e) => at(e, "ai.studio.liveParticipant"))).toEqual([false, true, false]);
     expect(ENVS.map((e) => at(e, "verification.provider.didit"))).toEqual([true, true, false]);
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {

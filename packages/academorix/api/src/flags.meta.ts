@@ -541,7 +541,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.publicHelp": {
     owner: "ai",
     expires: "2027-03-31",
-    reason: "off everywhere; the public help chat is not launched",
+    reason: "off everywhere; the public help chat is not launched (owner 25 Nov, ACA-1439)",
   },
   "billing.catalogue.fromRecord": {
     owner: "billing",
@@ -564,7 +564,9 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "studio.layout.v2": {
     owner: "design-lane",
     expires: "2027-03-31",
-    reason: "the Coach Studio redesign is not shipped",
+    reason:
+      "on in staging (ACA-1439): the AI Live Board participant renders only in v2; production after the v1/v2 board-parity check",
+    removal: "the v1/v2 board-parity check (ACA-1439), then onFromLaunch",
   },
   "ai.studio.liveParticipant": {
     owner: "owner",
@@ -714,7 +716,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "branding.import.contextDev": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "waits for the owner's signature on the DPIA and the context.dev key",
+    reason:
+      "off until the owner signs the DPIA in the ACA-1419 pack and sets the context.dev key (ACA-1439)",
     removal: "docs/policies/dpia-brand-import-context-dev.md",
   },
   "ai.provider.bedrock": {

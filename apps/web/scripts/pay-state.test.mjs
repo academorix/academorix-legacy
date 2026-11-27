@@ -78,7 +78,8 @@ test("the card form never sticks: any load throw ends in the retry, a throwing c
     /catch \{[\s\S]*setError\(labels\.confirmUnknown\)[\s\S]*\} finally \{\s*setPending\(false\)/,
   );
   assert.equal(/catch \{[^}]*labels\.failed/.test(pay), false, "the catch does not guess");
-  // The pay button is disabled until the card form is mounted, and only pending while it confirms.
-  assert.match(form, /isDisabled=\{step !== "ready"\}/);
+  // The pay button is disabled until the card form is mounted (and after a confirmation that threw,
+  // ACA-1469), and only pending while it confirms.
+  assert.match(form, /isDisabled=\{step !== "ready" \|\| unknown\}/);
   assert.match(form, /isPending=\{pending\}/);
 });

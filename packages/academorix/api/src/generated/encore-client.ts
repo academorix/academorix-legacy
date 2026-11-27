@@ -3268,7 +3268,8 @@ export namespace facilities {
         provider: "esri"
 
         /**
-         * The MapLibre style address to load, key included; only when `available`.
+         * The MapLibre style address to load, only when `available`: on an Academorix host Esri's own (key included); on the academy's
+         * custom domain this service's same-origin proxy style (no key, no token).
          */
         styleUrl?: string
 
@@ -3470,6 +3471,10 @@ export namespace facilities {
             this.updateFacility = this.updateFacility.bind(this)
             this.updateHireExtra = this.updateHireExtra.bind(this)
             this.venueImagery = this.venueImagery.bind(this)
+            this.venueImageryGlyphs = this.venueImageryGlyphs.bind(this)
+            this.venueImagerySprite = this.venueImagerySprite.bind(this)
+            this.venueImageryStyle = this.venueImageryStyle.bind(this)
+            this.venueImageryTile = this.venueImageryTile.bind(this)
             this.venueLive = this.venueLive.bind(this)
             this.venueModel = this.venueModel.bind(this)
             this.venueVersions = this.venueVersions.bind(this)
@@ -4337,16 +4342,46 @@ export namespace facilities {
         public async venueImagery(params: {
     origin?: string
     referer?: string
+    customHost?: string
 }): Promise<VenueImageryWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
-                origin:  params.origin,
-                referer: params.referer,
+                origin:                     params.origin,
+                referer:                    params.referer,
+                "x-academorix-custom-host": params.customHost,
             })
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/facilities/map/imagery`, undefined, {headers})
             return await resp.json() as VenueImageryWire
+        }
+
+        /**
+         * One glyph range (`<from>-<to>.pbf`) of a font stack through the proxy.
+         */
+        public async venueImageryGlyphs(method: "GET", fontstack: string, range: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/facilities/map/imagery/glyphs/${encodeURIComponent(fontstack)}/${encodeURIComponent(range)}`, body, options)
+        }
+
+        /**
+         * The style's sprite sheet (`sprite.json`, `sprite.png`, `@2x`) through the proxy.
+         */
+        public async venueImagerySprite(method: "GET", id: string, file: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/facilities/map/imagery/sprite/${encodeURIComponent(id)}/${encodeURIComponent(file)}`, body, options)
+        }
+
+        /**
+         * The proxied Esri imagery style for the academy's custom domain: every address rewritten to the routes below, no token.
+         */
+        public async venueImageryStyle(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/facilities/map/imagery/style`, body, options)
+        }
+
+        /**
+         * One imagery tile through the proxy (coordinates only; the upstream address comes from Esri's style, never the request).
+         */
+        public async venueImageryTile(method: "GET", source: string, z: string, x: string, y: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/facilities/map/imagery/tiles/${encodeURIComponent(source)}/${encodeURIComponent(z)}/${encodeURIComponent(x)}/${encodeURIComponent(y)}`, body, options)
         }
 
         public async venueLive(venueId: string, params: {

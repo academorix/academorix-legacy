@@ -97,6 +97,14 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "purgeSample", file: "./demo-purge" },
       // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
       { export: "venueImagery", file: "./map-imagery" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "venueImageryStyle", file: "./map-imagery" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "venueImageryTile", file: "./map-imagery" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "venueImagerySprite", file: "./map-imagery" },
+      // raw or unauthenticated (auth: false); the generator writes authenticated endpoints only
+      { export: "venueImageryGlyphs", file: "./map-imagery" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): withScope
       { export: "facilityHireSeries", file: "./series" },
       // a POST/PUT/PATCH/DELETE with no idempotency key and no audit: neither a query nor an action (a POST that is a read stays a POST)

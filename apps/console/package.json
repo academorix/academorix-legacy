@@ -36,6 +36,7 @@
     "@academorix/audit": "workspace:^",
     "@academorix/brand": "workspace:^",
     "@academorix/collaboration": "workspace:^",
+    "@academorix/console-kit": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/forms": "workspace:^",
     "@academorix/i18n": "workspace:^",
@@ -45,6 +46,8 @@
     "@academorix/tenancy": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@academorix/ui": "workspace:^",
+    "@academorix/venue": "workspace:^",
+    "@academorix/web-ui": "workspace:^",
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
     "@dnd-kit/utilities": "catalog:",
@@ -91,7 +94,6 @@
     "react-stately": "catalog:",
     "recharts": "catalog:",
     "tailwind-merge": "catalog:",
-    "@academorix/venue": "workspace:^",
     "three": "catalog:"
   },
   "devDependencies": {

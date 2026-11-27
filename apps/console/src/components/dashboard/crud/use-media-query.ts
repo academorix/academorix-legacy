@@ -1,17 +1,2 @@
-import { useSyncExternalStore } from "react";
-
-/** Live `matchMedia` result; `false` during SSR. */
-export function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mql = window.matchMedia(query);
-      mql.addEventListener("change", onChange);
-      return () => mql.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(query).matches,
-    () => false,
-  );
-}
-
-/** md breakpoint (768px): tables above, stacked cards below. */
-export const useIsDesktopTable = () => useMediaQuery("(min-width: 768px)");
+// The media queries live in the console kit (ACA-1292); this path stays for the console's imports.
+export { useIsDesktopTable, useMediaQuery } from "@academorix/console-kit";

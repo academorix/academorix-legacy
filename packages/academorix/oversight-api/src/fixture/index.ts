@@ -1,6 +1,7 @@
 import type { CallOptions, OversightApi } from "../contracts/api";
 import { academiesFixture } from "./academies";
 import { academySideFixture } from "./academy-side";
+import { officialPhotoFixture } from "./official-photo";
 import { academyRecordFixture } from "./academy-record";
 import { accessFixture } from "./access";
 import { alertRulesFixture } from "./alertrules";
@@ -122,6 +123,7 @@ export function createFixtureOversightApi(options: FixtureOptions = {}): Oversig
     ...gisRulesFixture(rt),
     ...onboardingFixture(rt),
     ...academySideFixture(rt),
+    ...officialPhotoFixture(rt),
     demo: demoFixture(rt),
     buildSignInRedirect: null,
   };

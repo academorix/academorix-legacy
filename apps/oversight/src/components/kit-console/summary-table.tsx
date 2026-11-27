@@ -7,7 +7,7 @@ import { LoadMoreFoot } from "./load-more-foot";
 import type { CursorPaging } from "./use-cursor-list";
 
 import { CardRow } from "@/components/card-row";
-import { useIsDesktopTable } from "@/components/kit-console/use-media-query";
+import { useIsDesktopTable } from "@academorix/console-kit";
 
 /*
  * `SummaryTable`, the console's name and props (docs/standards/ui.md §3 "fixed tables are

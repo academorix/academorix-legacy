@@ -25,6 +25,7 @@ import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { InspectorAtTheDoor } from "@/components/settings/official-photo";
 import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -456,7 +457,8 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
       </Panel>
 
       <Panel title={t("oversight.academySide.visits.real.title")}>
-        <p className="text-sm">
+        <InspectorAtTheDoor visitId={visit.id} />
+        <p className="mt-3 text-sm">
           {t("oversight.academySide.visits.real.body", {
             name: text(visit.inspector.name),
             authority,

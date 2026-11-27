@@ -1,5 +1,6 @@
 import { isApiError, type WebsiteLocale } from "@academorix/api";
 import { needsReload, writeFailureOf } from "@academorix/logic";
+import { notify } from "@academorix/ui/web";
 import {
   ArrowRotateRight,
   ChevronRight,
@@ -17,7 +18,6 @@ import { Link } from "react-router";
 import { OpsDialogFrame } from "@/components/ops-dialog";
 import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip } from "@/components/tone-chip";
-import { notify } from "@/lib/notify";
 import {
   isRtlLocale,
   LANGUAGE_STATE,

@@ -65,3 +65,36 @@ describe("check-no-fixtures still reads the network rule as before", () => {
     assert.deepEqual(lineFindings(SCREEN, "// never fetch(url) here"), []);
   });
 });
+
+describe("check-no-fixtures sees every spelling of the demo-grade proofs", () => {
+  for (const line of [
+    'import { handshakeCodeOf } from "@academorix/oversight-api/demo-proofs";',
+    "export * from '@academorix/oversight-api/demo-proofs';",
+    "const p = await import(`../../../packages/academorix/oversight-api/src/fixture/demo-proofs.ts`);",
+    'const p = require("@academorix/oversight-api/demo-proofs");',
+  ])
+    it(line, () => {
+      assert.ok(
+        lineFindings(SCREEN, line).some((f) => /demo-grade proofs/.test(f)),
+        line,
+      );
+    });
+
+  it("lets the demo's device proofs import the entry, and main.tsx load them by import()", () => {
+    assert.deepEqual(
+      lineFindings(
+        "src/demo/device-proofs.ts",
+        'import { handshakeCodeOf } from "@academorix/oversight-api/demo-proofs";',
+      ),
+      [],
+    );
+    assert.deepEqual(
+      lineFindings("src/main.tsx", 'const proofs = await import("./demo/device-proofs");'),
+      [],
+    );
+    assert.match(
+      lineFindings(SCREEN, 'import { proofs } from "@/demo/device-proofs";')[0] ?? "",
+      /device proofs/,
+    );
+  });
+});

@@ -91,6 +91,9 @@ function uploaderFor(rt: FixtureRuntime, purpose: UploadPurpose): Uploader {
       return academy();
     case "portal_import":
       return { kind: "portal" };
+    case "official_photo":
+      // Every member sends their own photo.
+      return official(() => true);
   }
 }
 
@@ -139,6 +142,9 @@ function staffMayRead(rt: FixtureRuntime, purpose: UploadPurpose): boolean {
     case "portal_import":
     case "directory_metadata":
       return can.manageSettings;
+    case "official_photo":
+      // The administrators who decide it open it (`createDownload`, recorded).
+      return can.manageAccess;
   }
 }
 

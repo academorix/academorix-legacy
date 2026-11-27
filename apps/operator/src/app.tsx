@@ -1,5 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { ApiProvider, useSupportSession } from "@academorix/api/react";
+import { notify, NotifyRegion } from "@academorix/ui/web";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -22,7 +23,6 @@ import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
-import { notify, NotifyRegion } from "./lib/notify";
 import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";

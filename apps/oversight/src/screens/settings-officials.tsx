@@ -33,6 +33,7 @@ import { OverlayConfirm } from "@/components/overlay";
 import { ActionLink } from "@/components/pressable";
 import { useReachText } from "@/components/reach-picker";
 import { EditOfficialSheet, InviteSheet } from "@/components/settings/official-sheets";
+import { OfficialPhotoReviewsBlock } from "@/components/settings/official-photo";
 import {
   Block,
   Ltr,
@@ -493,6 +494,7 @@ function OfficialsBody({ session, view }: { session: OversightSession; view: Acc
       <Notice title={t("oversight.access.directoryRule")}>
         {t("oversight.access.directoryRuleWhy")}
       </Notice>
+      <OfficialPhotoReviewsBlock administrator={administrator} ownId={session.official.id} />
       {attention ? (
         <Notice
           kind="warning"

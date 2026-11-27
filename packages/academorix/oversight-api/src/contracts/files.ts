@@ -33,6 +33,7 @@ export const UPLOAD_PURPOSES = [
   "boundary_import",
   "portal_import",
   "directory_metadata",
+  "official_photo",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 
@@ -113,6 +114,16 @@ export const UPLOAD_LIMITS: Readonly<Record<UploadPurpose, UploadLimit>> = {
     maxBytes: 2 * MIB,
     contentTypes: ["application/xml", "text/xml"],
     extensions: [".xml"],
+    facilityOnly: false,
+  },
+  /**
+   * An authority member's official photo (`submitOfficialPhoto`): a person on purpose, so not facility-only.
+   * Private; shown to a visited academy only by a link signed per read (`getVisitInspectorPhoto`).
+   */
+  official_photo: {
+    maxBytes: 5 * MIB,
+    contentTypes: ["image/jpeg", "image/png"],
+    extensions: [".jpg", ".jpeg", ".png"],
     facilityOnly: false,
   },
 };

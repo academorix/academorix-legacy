@@ -22,6 +22,16 @@ export const DEEP = new RegExp(`${QUOTE}${BODY}oversight-api/src/`);
 export const NETWORK =
   /\bfetch\s*\(|\bXMLHttpRequest\b|\bnew\s+WebSocket\b|\bnew\s+EventSource\b|\bsendBeacon\s*\(/;
 
+/*
+ * The demo-grade device proofs (a signature anyone can write, a keyless handshake code): the package's
+ * `demo-proofs` entry may be imported only by `src/demo/device-proofs.ts`, and that file only by `src/main.tsx`,
+ * by `import()`, behind `isDemo`, so a production build cannot hold them (`--dist` checks the result too).
+ * Any way of naming the entry or the file: a package or a relative path, any quote, import, export-from,
+ * import() or require.
+ */
+export const DEMO_PROOFS = new RegExp(`${LEAD}${QUOTE}${BODY}demo-proofs${BODY}${QUOTE}`);
+export const DEVICE_PROOFS = new RegExp(`${LEAD}${QUOTE}${BODY}device-proofs${BODY}${QUOTE}`);
+
 /** A line that starts as a comment: a network word there is prose (imports are checked on every line). */
 const COMMENT = /^\s*(\/\/|\*|\/\*)/;
 
@@ -35,5 +45,15 @@ export function lineFindings(rel, line, allowed = new Set(["src/lib/backend.ts"]
   if (DEEP.test(line)) out.push("deep import into the package's src/; import it by its exports.");
   if (NETWORK.test(line) && !COMMENT.test(line))
     out.push("calls the network; a screen reads and writes through the hooks only.");
+  if (!COMMENT.test(line)) {
+    if (DEMO_PROOFS.test(line) && rel !== "src/demo/device-proofs.ts")
+      out.push(
+        "imports the demo-grade proofs; only src/demo/device-proofs.ts may, so a production build cannot.",
+      );
+    if (DEVICE_PROOFS.test(line) && !(rel === "src/main.tsx" && /import\(/.test(line)))
+      out.push(
+        "names the demo's device proofs; only src/main.tsx loads them, by import(), behind isDemo.",
+      );
+  }
   return out;
 }

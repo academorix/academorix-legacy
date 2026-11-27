@@ -1,11 +1,17 @@
 import { ACADEMORIX_FONT_BASELINE } from "@academorix/brand/theme-definitions";
+import { clsx } from "clsx";
 
-/*
- * The Academorix lockup, as in the console: the A mark in `--brand-mark` and the name in the
- * ambient foreground, drawn inline so the display face loads (an <img> SVG cannot).
+/**
+ * The Academorix lockup: the A mark in `--brand-mark` (grass volt on paper, volt on night)
+ * and the name in the ambient foreground, set in Barlow Condensed 900 italic.
+ * The product logo never takes an academy's brand (row 20.4): `--mark` and `--font-display`
+ * are tenant-owned, so the lockup reads the fixed `--brand-mark` (src/styles.css) and the
+ * baseline display stack instead. The console's and Ops's one lockup (ACA-1252).
+ * Drawn inline rather than via /brand/wordmark.*.svg — those set the name as SVG
+ * <text>, which can't load the web font inside an <img> and falls back to a wider face.
  */
 export function Wordmark({
-  className = "",
+  className,
   markOnly = false,
 }: {
   className?: string;
@@ -15,7 +21,7 @@ export function Wordmark({
   return (
     <span
       aria-label="Academorix"
-      className={`inline-flex items-center gap-[0.3em] text-foreground ${className}`}
+      className={clsx("inline-flex items-center gap-[0.3em] text-foreground", className)}
       role="img"
     >
       <svg
@@ -32,7 +38,7 @@ export function Wordmark({
       {markOnly ? null : (
         <span
           aria-hidden
-          className="leading-none font-black tracking-[-0.005em] uppercase italic"
+          className="font-display leading-none font-black tracking-[-0.005em] uppercase italic"
           style={{ fontSize: "0.95em", fontFamily: ACADEMORIX_FONT_BASELINE.display }}
         >
           Academorix

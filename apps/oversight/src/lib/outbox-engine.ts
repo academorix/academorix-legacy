@@ -365,6 +365,9 @@ export function createOutboxEngine(deps: EngineDeps): OutboxEngine {
       if (gone.size === 0) return;
       commit(applyGone(items, gone));
     },
+    storageLost() {
+      if (!storageFailed) storageError();
+    },
     async purgeDevice() {
       if (unsentCount(items) > 0) return false;
       const ids = items.map((i) => i.id);

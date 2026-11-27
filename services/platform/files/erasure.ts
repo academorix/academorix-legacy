@@ -16,7 +16,12 @@ import { getOrm } from "./orm";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
 import { careFilesOps, removePrefix, type PrefixBucket } from "./video-job-files";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
+import {
+  isVideoStorageRefusal,
+  MATCH_VIDEO_PURPOSE,
+  videoDeletionStorage,
+  type MatchVideoStorage,
+} from "./video-storage";
 
 /*
  * files' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, the erased
@@ -25,6 +30,14 @@ import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-stor
  * bucket — then the academy's whole exact `<tenant uuid>/` prefix is listed in both buckets and
  * whatever is left goes too (objects with no row: Batch video job outputs under
  * `<tenant uuid>/video-jobs/` (video-job-files.ts), video parts, orphans of earlier failures).
+ * With the real video bucket (video-storage.ts) the academy's whole `<tenant uuid>/video/` and
+ * `<tenant uuid>/skills/` prefixes are removed there too, in-flight multipart uploads included
+ * (`removeTenantObjects`); deletion needs the bucket and keys but not the privacy switch; with no
+ * bucket there is nothing of the academy to erase, so that refusal is logged and the pass goes on.
+ * The final listing covers the real video bucket too (`countTenantObjects`, the same two prefixes
+ * and in-flight uploads): a video object that survived the removal (a listing not yet consistent,
+ * a truncated page, an upload completed meanwhile) counts as left, so the receipt, which the
+ * certificate of erasure lists (ACA-854), is never published while video of the academy remains.
  * Only after the final listing is empty do the tenant-owned rows and the global `scan_queue` and
  * `object_cleanup` keys go and the receipt is published. The one folder the sweep leaves is
  * `<tenant uuid>/erasure-certificate/`: the certificate of erasure is made after this run and kept
@@ -122,16 +135,20 @@ async function removeObjects(tenantId: string): Promise<number> {
     return found;
   });
   const failed: string[] = [];
+  let storage: MatchVideoStorage | null = null;
   for (const row of rows) {
     const key = row.object_key;
     // A match video (video analysis) is stored in parts (the prefix pass below removes any part
-    // left behind and the final listing proves it).
-    if (row.purpose === MATCH_VIDEO_PURPOSE || row.purpose === SKILL_CLIP_PURPOSE)
-      await withStorageRetry(() =>
-        videoStorage().remove(key, Number(row.size_bytes), FAKE_PART_BYTES),
-      ).catch((e: unknown) => {
+    // left behind and the final listing proves it), each storage with its own part layout (K10).
+    if (row.purpose === MATCH_VIDEO_PURPOSE || row.purpose === SKILL_CLIP_PURPOSE) {
+      const size = Number(row.size_bytes);
+      await withStorageRetry(async () => {
+        const s = (storage ??= await videoDeletionStorage());
+        await s.remove(key, size, s.partSizeFor(size));
+      }).catch((e: unknown) => {
         failed.push(errorClass(e));
       });
+    }
     await removeKey(careFilesOps, key, failed);
     for (const v of VARIANTS) await removeKey(careFilesOps, variantKey(key, v), failed);
     // A promoted brand logo is copied under the same key in the public bucket (brand-assets.ts).
@@ -139,6 +156,21 @@ async function removeObjects(tenantId: string): Promise<number> {
       await removeKey(brandAssetsOps, key, failed);
       for (const v of VARIANTS) await removeKey(brandAssetsOps, variantKey(key, v), failed);
     }
+  }
+  // The real video bucket: everything under the academy's video prefixes, rows or not. Only the
+  // closed bucket's refusal is skipped (nothing of the academy is there); a real storage error
+  // fails the pass for the redelivery.
+  let videoSkipped = false;
+  const videoRefused = () => {
+    if (!videoSkipped)
+      warn("files: video bucket erasure skipped (the video bucket is not configured)");
+    videoSkipped = true;
+  };
+  try {
+    await (storage ??= await videoDeletionStorage()).removeTenantObjects(uuid);
+  } catch (e) {
+    if (isVideoStorageRefusal(e)) videoRefused();
+    else failed.push(errorClass(e));
   }
   // Everything else under the academy's exact prefix has no row (video job outputs, parts,
   // orphans): list and remove it, in both buckets.
@@ -158,6 +190,15 @@ async function removeObjects(tenantId: string): Promise<number> {
     } catch (e) {
       failed.push(errorClass(e));
     }
+  }
+  // And in the real video bucket: a fresh count of the academy's video prefixes, in-flight uploads
+  // included. A survivor keeps the receipt (and so the certificate of erasure) waiting for the
+  // redelivery; a count that fails proves nothing and fails the pass. Not configured: skipped.
+  try {
+    left += await (storage ??= await videoDeletionStorage()).countTenantObjects(uuid);
+  } catch (e) {
+    if (isVideoStorageRefusal(e)) videoRefused();
+    else failed.push(errorClass(e));
   }
   if (failed.length || left > 0) {
     // Counts only: no key, name or person.

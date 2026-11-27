@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
+export const SETTINGS_REGISTRY_FINGERPRINT = "xwn9ca";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -365,6 +365,7 @@ export type SettingKey =
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
   | "units.system"
+  | "video.teamAccess.ownerAdminView"
   | "workforce.clock.earlyMinutes"
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
@@ -730,6 +731,7 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
   "workforce.clock.earlyMinutes": number;
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
@@ -14393,6 +14395,54 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "video.teamAccess.ownerAdminView": {
+    "key": "video.teamAccess.ownerAdminView",
+    "module": "video-analysis",
+    "type": "enum",
+    "default": "owner_admin_logged",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.teamAccess.ownerAdminView",
+    "description": "setting.video.teamAccess.ownerAdminView.description",
+    "keywords": [
+      "video",
+      "owner",
+      "admin",
+      "access",
+      "privacy",
+      "team",
+      "log"
+    ],
+    "page": "privacy",
+    "group": "video",
+    "order": 1,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "owner_admin_logged",
+        "i18n": "setting.option.videoTeamAccess.owner_admin_logged"
+      },
+      {
+        "id": "coaches_and_families_only",
+        "i18n": "setting.option.videoTeamAccess.coaches_and_families_only"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "workforce.clock.earlyMinutes": {
     "key": "workforce.clock.earlyMinutes",
     "module": "workforce",
@@ -15560,6 +15610,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "video",
+        "keys": [
+          "video.teamAccess.ownerAdminView"
+        ]
+      },
+      {
         "id": "websiteForms",
         "keys": [
           "sites.forms.botCheck"
@@ -16358,6 +16414,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.timeFormat.locale",
   "setting.option.units.imperial",
   "setting.option.units.metric",
+  "setting.option.videoTeamAccess.coaches_and_families_only",
+  "setting.option.videoTeamAccess.owner_admin_logged",
   "setting.option.visibility.academy",
   "setting.option.visibility.private",
   "setting.option.visibility.team",
@@ -16587,6 +16645,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description",
+  "setting.video.teamAccess.ownerAdminView",
+  "setting.video.teamAccess.ownerAdminView.description",
   "setting.workforce.clock.earlyMinutes",
   "setting.workforce.clock.earlyMinutes.description",
   "setting.workforce.clock.graceMinutes",

@@ -1,10 +1,12 @@
 import type { EffectiveSettingEntry } from "@academorix/api";
 import { useEffectiveSettings, useFlag } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { TEXT_SIZES, type AppearancePreference, type TextSize } from "@academorix/theming";
 import {
   Calendar,
   Clock,
   Compass,
+  Font,
   Globe,
   Hashtag,
   Keyboard,
@@ -27,7 +29,7 @@ import {
   type SVGProps,
 } from "react";
 
-import { AppearanceDialog } from "@/components/appearance/appearance-editor";
+import { ColourSwatches } from "@/components/appearance/colour-swatches";
 import { deviceZone, getAcademyZone, previewDate } from "@/components/dashboard/datetime";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { EnumCombobox } from "@/components/dashboard/pickers";
@@ -39,6 +41,7 @@ import { useTheme } from "@/lib/theme";
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
+import { appearanceChoice, type AppearanceField } from "./appearance-rows";
 import { AudienceNote } from "./audience-note";
 import {
   ChoiceCards,
@@ -89,15 +92,20 @@ const DesktopShellPreferences = lazy(() =>
  * and whether single-key shortcuts work, each section with its own icon. It also opens from the command palette and the shortcut
  * (they open the account drawer on this view). Choices apply at once; there is nothing to save. Visual choices (mode, density, sidebar)
  * are illustrated choice cards (row 20.34). Language and the light/dark choice live here only.
+ * Appearance is one page (ACA-2469): the mode once, then the colours and the text size inline, then
+ * density and sidebar (`APPEARANCE_ROWS`); there is no "Edit appearance" dialog.
  */
 
 function Row({
+  row,
   label,
   hint,
   icon: Icon,
   badges,
   children,
 }: {
+  /** The row's id on the page (`data-row`), for the page's order and its tests. */
+  row?: string;
   label: string;
   hint?: string;
   /** The academy's default and lock for this key (inherited / overridden / locked). */
@@ -106,7 +114,7 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2 py-3">
+    <div className="flex flex-col gap-2 py-3" data-row={row}>
       <div className="flex min-w-0 items-start gap-2.5">
         {Icon ? (
           <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted rtl:-scale-x-100" />
@@ -177,9 +185,17 @@ export function PreferencesView({
   const { prefs } = usePreferences();
   const pictures = useSettingsPictures();
   const setPreference = useUndoablePreference();
-  const { setAppearance, modeLocked, output, theme } = useTheme();
+  const { appearance, setAppearance, modeLocked, output, theme } = useTheme();
   const undoCopy = useUndoCopy();
-  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  // One appearance choice: applied at once (live), saved through ThemeSync's useSaveMyAppearance, Undo in the toast.
+  const choose = <F extends AppearanceField>(
+    field: F,
+    next: AppearancePreference[F],
+    current: AppearancePreference[F] = appearance[field],
+  ) => {
+    const c = appearanceChoice(field, current, next);
+    if (c) saveWithUndo(setAppearance, c.previous, c.next, undoCopy);
+  };
   // Phones always get the full-height sheet, so the choice is not offered there.
   const sidePanelFits = useMediaQuery("(min-width: 900px)");
   const toursOn = useFlag("walkthroughs");
@@ -209,7 +225,6 @@ export function PreferencesView({
 
   return (
     <>
-      <AppearanceDialog isOpen={appearanceOpen} onOpenChange={setAppearanceOpen} />
       <SupportConfirmDialog
         confirmLabel={t("tours.reset.confirm")}
         isOpen={resetOpen}
@@ -245,6 +260,7 @@ export function PreferencesView({
           hint={modeLocked ? t("theming.mode.locked") : undefined}
           icon={Sun}
           label={t("theming.mode.label")}
+          row="mode"
         >
           <ChoiceCards<"light" | "dark" | "system">
             ariaLabel={t("theming.mode.label")}
@@ -258,23 +274,41 @@ export function PreferencesView({
               preview: <ModePreview mode={id} />,
             }))}
             value={output.mode}
-            onChange={(mode) =>
-              mode === output.mode
-                ? undefined
-                : saveWithUndo((m) => setAppearance({ mode: m }), output.mode, mode, undoCopy)
-            }
+            onChange={(v) => choose("mode", v, output.mode)}
           />
         </Row>
-        <Row icon={Palette} label={t("console.prefs.appearance")}>
-          <Button size="sm" variant="secondary" onPress={() => setAppearanceOpen(true)}>
-            <Palette aria-hidden className="size-4" />
-            {t("console.prefs.appearanceOpen")}
-          </Button>
+        <Row
+          hint={t("theming.appearance.description")}
+          icon={Palette}
+          label={t("theming.preset.label")}
+          row="colours"
+        >
+          <ColourSwatches
+            ariaLabel={t("theming.preset.label")}
+            value={appearance.preset}
+            onChange={(v) => choose("preset", v)}
+          />
+        </Row>
+        <Row icon={Font} label={t("theming.textSize.label")} row="textSize">
+          <div className="flex flex-col gap-2">
+            <ViewSegment<TextSize>
+              ariaLabel={t("theming.textSize.label")}
+              options={TEXT_SIZES.map((s) => ({ id: s, label: t(`theming.textSize.${s}`) }))}
+              size="sm"
+              value={appearance.textSize}
+              onChange={(v) => choose("textSize", v)}
+            />
+            {/* ui.md "picture choices": a setting on a scale keeps its segment and gains one live preview strip. */}
+            <p aria-hidden className="rounded-surface border border-separator px-3 py-2 type-body">
+              {t("theming.textSize.preview")}
+            </p>
+          </div>
         </Row>
         <Row
           hint={t("setting.appearance.density.description")}
           icon={LayoutRows}
           label={t("setting.appearance.density")}
+          row="density"
         >
           <ChoiceCards<Density>
             ariaLabel={t("setting.appearance.density")}
@@ -292,6 +326,7 @@ export function PreferencesView({
           // rtl-mirrored: Row flips the icon in RTL
           icon={LayoutSideContentLeft}
           label={t("setting.appearance.sidebar")}
+          row="sidebar"
         >
           <ChoiceCards<SidebarMode>
             ariaLabel={t("setting.appearance.sidebar")}

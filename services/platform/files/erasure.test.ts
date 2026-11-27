@@ -5,7 +5,14 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { tenantErasureHandled, type TenantErasureRequestedV1 } from "../../platform/tenancy/events";
 import { brandAssets, careFiles } from "./bucket";
 import { ErasureStorageIncomplete, onTenantErasure } from "./erasure";
+import { FakeS3 } from "./fake-s3";
 import { getOrm } from "./orm";
+import { VIDEO_BUCKET_REGION } from "./video-bucket";
+import {
+  S3MultipartVideoStorage,
+  setVideoStorageForTests,
+  type VideoS3Source,
+} from "./video-storage";
 
 /*
  * files' tenant-erasure handler: `due` removes the academy's objects (a missing key is ignored),
@@ -302,5 +309,122 @@ describe("files tenant erasure keeps storage out of transactions (ACA-1700)", ()
     expect(seen.length).toBeGreaterThan(0);
     for (const s of seen) expect(s).toEqual(["removing"]);
     expect(await count(D)).toBe(0);
+  });
+});
+
+/*
+ * The real video bucket is proven empty before the receipt (ACA-1646, ACA-854): the certificate of
+ * erasure lists the services' receipts, so files must not report while a video object of the
+ * academy is still in the video bucket. The bucket is an in-memory S3 (fake-s3.ts), made-up keys.
+ */
+describe("files tenant erasure proves the video bucket empty before the receipt", () => {
+  const TARGET = {
+    bucket: "academorix-video-erasure-test",
+    region: VIDEO_BUCKET_REGION,
+    accessKeyId: "fake-erasure-test-key-id",
+    secretAccessKey: "fake-erasure-test-not-a-secret",
+  };
+  const sourceOver = (s3: FakeS3) => async (): Promise<VideoS3Source> => ({
+    privacySigned: true,
+    target: TARGET,
+    fetch: s3.fetch,
+    now: () => new Date(s3.clock),
+  });
+  const videoKey = (tenantId: string, area: "video" | "skills" = "video") =>
+    `${fromPublicId("tenant", tenantId)}/${area}/${fromPublicId("file", newPublicId("file"))}`;
+
+  afterEach(() => {
+    setVideoStorageForTests(null);
+    vi.restoreAllMocks();
+  });
+
+  it("a video object left after the removal throws, writes no receipt, and the redelivery completes", async () => {
+    const T = newPublicId("tenant");
+    await seed(T);
+    const s3 = new FakeS3(TARGET);
+    const video = videoKey(T);
+    const late = videoKey(T, "skills");
+    const theirs = videoKey(newPublicId("tenant"));
+    for (const k of [video, theirs]) s3.objects.set(k, { size: 1, etag: "x" });
+    // An upload that completes while the erasure runs: it lands after the prefix removal.
+    let landLate = true;
+    class LateUpload extends S3MultipartVideoStorage {
+      override async removeTenantObjects(tenantUuid: string) {
+        const n = await super.removeTenantObjects(tenantUuid);
+        if (landLate) s3.objects.set(late, { size: 1, etag: "x" });
+        landLate = false;
+        return n;
+      }
+    }
+    setVideoStorageForTests(new LateUpload(sourceOver(s3)));
+    const publish = vi.spyOn(tenantErasureHandled, "publish");
+    const err = await onTenantErasure(msg(T, "due")).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(ErasureStorageIncomplete);
+    expect((err as ErasureStorageIncomplete).left).toBe(1);
+    expect((err as ErasureStorageIncomplete).failed).toBe(0);
+    // Counts only: no key of the academy in the message.
+    expect((err as Error).message).not.toContain(fromPublicId("tenant", T));
+    expect(publish).not.toHaveBeenCalled();
+    expect(await statuses(T)).toEqual(["removing"]);
+    expect(await queued(T)).toBe(1);
+    expect(s3.objects.has(video)).toBe(false);
+    expect(s3.objects.has(late)).toBe(true);
+    // The redelivery removes it, proves the bucket empty and reports once.
+    await onTenantErasure(msg(T, "due"));
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(await count(T)).toBe(0);
+    expect(s3.objects.has(late)).toBe(false);
+    expect(s3.objects.has(theirs)).toBe(true);
+  });
+
+  it("an in-flight upload left, or a video count that fails, also holds the receipt", async () => {
+    const T = newPublicId("tenant");
+    await seed(T);
+    const s3 = new FakeS3(TARGET);
+    // A multipart upload started while the erasure runs: in flight after the prefix removal.
+    let startLate = true;
+    class LateStart extends S3MultipartVideoStorage {
+      override async removeTenantObjects(tenantUuid: string) {
+        const n = await super.removeTenantObjects(tenantUuid);
+        if (startLate)
+          await this.createUpload({ objectKey: videoKey(T), mime: "video/mp4", sizeBytes: 10 });
+        startLate = false;
+        return n;
+      }
+    }
+    setVideoStorageForTests(new LateStart(sourceOver(s3)));
+    const publish = vi.spyOn(tenantErasureHandled, "publish");
+    const first = await onTenantErasure(msg(T, "due")).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(first).toBeInstanceOf(ErasureStorageIncomplete);
+    expect((first as ErasureStorageIncomplete).left).toBe(1);
+    expect(s3.uploads.size).toBe(1);
+    // The video bucket's listing fails: nothing is proven, so the pass fails as well.
+    class Unlisted extends S3MultipartVideoStorage {
+      override async countTenantObjects(): Promise<number> {
+        throw new Error("video listing unavailable sentinel-video-list-0c1d-never-printed");
+      }
+    }
+    setVideoStorageForTests(new Unlisted(sourceOver(s3)));
+    const second = await onTenantErasure(msg(T, "due")).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(second).toBeInstanceOf(ErasureStorageIncomplete);
+    expect((second as ErasureStorageIncomplete).failed).toBe(1);
+    expect((second as Error).message).not.toContain("sentinel-");
+    expect(publish).not.toHaveBeenCalled();
+    expect(await count(T)).toBe(1);
+    // The upload was aborted by that pass's removal; the next redelivery proves it and reports.
+    expect(s3.uploads.size).toBe(0);
+    setVideoStorageForTests(new S3MultipartVideoStorage(sourceOver(s3)));
+    await onTenantErasure(msg(T, "due"));
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(await count(T)).toBe(0);
   });
 });

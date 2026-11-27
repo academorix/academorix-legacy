@@ -170,6 +170,8 @@ export async function paymentsOf(
       chargesEnabled: r?.connect.chargesEnabled ?? false,
       payoutsEnabled: r?.connect.payoutsEnabled ?? false,
       currentlyDueCount: r?.connect.currentlyDueCount ?? 0,
+      currentlyDue: r?.currentlyDue ?? [],
+      connectUpdatedAt: r?.connect.updatedAt ?? null,
       fees30d: r?.fees30d ?? [],
       openDisputes: r?.openDisputes ?? 0,
       nextEvidenceDueBy: r?.nextEvidenceDueBy ?? null,

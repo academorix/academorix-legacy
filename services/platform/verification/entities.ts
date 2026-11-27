@@ -139,4 +139,57 @@ export const WebhookEventRow = defineEntity({
   },
 });
 
+/**
+ * The academy requirement register (ACA-2444): a document an academy sent for a requester. The
+ * document is a file id in platform/files (private bucket), never bytes or a URL; the reference is
+ * shown masked and revealed in full only through an audited reveal.
+ */
+export const RequirementRow = defineEntity({
+  name: "RequirementRow",
+  tableName: "requirements",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("requirement"),
+    ...tenantColumns(),
+    rootPath: p.text(),
+    kind: p.text(),
+    requester: p.text(),
+    state: p.text(),
+    documentFileId: publicIdRef("file").nullable(),
+    reference: p.text().nullable(),
+    sentBy: publicIdRef("user").nullable(),
+    sentAt: ts().nullable(),
+    caseId: publicIdRef("verificationCase").nullable(),
+    academyReason: p.text().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    decidedAt: ts().nullable(),
+    escalatedAt: ts().nullable(),
+  },
+});
+
+/** One entry in a requirement's history (append-only): a submission or a reviewer decision. */
+export const RequirementDecisionRow = defineEntity({
+  name: "RequirementDecisionRow",
+  tableName: "requirement_decisions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("requirementDecision"),
+    ...tenantColumns(),
+    requirementId: publicIdRef("requirement"),
+    actorUserId: publicIdRef("user"),
+    actorKind: p.text(),
+    action: p.text(),
+    fileId: publicIdRef("file").nullable(),
+    academyReason: p.text().nullable(),
+    /** The reviewer's typed reason: reviewers only, never the academy. */
+    operatorReason: p.text().nullable(),
+    stateBefore: p.text().nullable(),
+    stateAfter: p.text(),
+    decidedAt: ts(),
+  },
+});
+
 export type VerificationCaseEntity = InferEntity<typeof VerificationCaseRow>;
+export type RequirementEntity = InferEntity<typeof RequirementRow>;

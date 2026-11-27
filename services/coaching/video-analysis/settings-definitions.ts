@@ -15,7 +15,41 @@ import { defineSettings } from "@academorix/settings";
 
 const EDIT = { tenant: "settings.tenant.edit" } as const;
 
+/** Who besides a team's coaches may open the team's match video (the owner's ruling, 18 Nov). */
+export const TEAM_ACCESS_KEY = "video.teamAccess.ownerAdminView";
+export const TEAM_ACCESS_VALUES = ["owner_admin_logged", "coaches_and_families_only"] as const;
+
 export default defineSettings("video-analysis", {
+  /**
+   * `video.teamAccess.ownerAdminView`: who may open a team's match video. The platform default is
+   * "owner_admin_logged": the academy's owners and admins may, EACH VIEW LOGGED (audit
+   * `record.viewed`) and shown in the family's access log like a medical read. An academy may
+   * choose the stricter "coaches_and_families_only" (nobody but the team's coaches and the
+   * families); Ops may set it for the whole platform and enforce it, and an academy can only move
+   * towards the stricter value (never loosen a platform value that is enforced).
+   */
+  [TEAM_ACCESS_KEY]: {
+    type: "enum",
+    default: "owner_admin_logged",
+    scopes: ["platform", "tenant"],
+    permission: EDIT,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.video.teamAccess.ownerAdminView",
+      description: "setting.video.teamAccess.ownerAdminView.description",
+    },
+    keywords: ["video", "owner", "admin", "access", "privacy", "team", "log"],
+    page: "privacy",
+    group: "video",
+    order: 1,
+    ui: {
+      options: TEAM_ACCESS_VALUES.map((id) => ({
+        id,
+        i18n: `setting.option.videoTeamAccess.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
   "skills.leaderboard.showNames": {
     type: "boolean",
     default: false,

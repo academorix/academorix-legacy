@@ -189,20 +189,24 @@ export function isSealedEntry(value: unknown): value is SealedEntry {
 
 /**
  * Sorts stored entries for the signed-in official: entries another official sealed more than
- * `OTHER_OFFICIAL_MAX_AGE_DAYS` ago are dropped, as is anything that is not an entry. The
- * official's own entries are never dropped by age (they are the visit's record until sent).
+ * `maxAgeDays` ago are dropped (never more than `OTHER_OFFICIAL_MAX_AGE_DAYS`; `0` drops every
+ * entry of another official), as is anything that is not an entry. The official's own entries are
+ * never dropped by age (they are the visit's record until sent).
  */
 export function sweepEntries(
   entries: readonly unknown[],
   officialId: string,
   now: Date = new Date(),
+  maxAgeDays: number = OTHER_OFFICIAL_MAX_AGE_DAYS,
 ): { kept: SealedEntry[]; dropped: number } {
-  const cutoff = now.getTime() - OTHER_OFFICIAL_MAX_AGE_DAYS * DAY_MS;
+  const days = Math.min(OTHER_OFFICIAL_MAX_AGE_DAYS, Math.max(0, maxAgeDays));
+  const cutoff = now.getTime() - days * DAY_MS;
   const kept: SealedEntry[] = [];
   let dropped = 0;
   for (const e of entries) {
     if (!isSealedEntry(e)) dropped += 1;
-    else if (e.officialId !== officialId && Date.parse(e.sealedAt) < cutoff) dropped += 1;
+    else if (e.officialId !== officialId && (days === 0 || Date.parse(e.sealedAt) < cutoff))
+      dropped += 1;
     else kept.push(e);
   }
   return { kept, dropped };
@@ -265,8 +269,18 @@ export interface DeviceOutbox {
   put(id: string, value: unknown): Promise<void>;
   /** The official's own entries, opened, oldest first. An entry that will not open is dropped. */
   list<T = unknown>(): Promise<{ id: string; sealedAt: string; value: T }[]>;
+  /** One of the official's own entries, opened, or `undefined`. An entry that will not open is dropped. */
+  get<T = unknown>(id: string): Promise<T | undefined>;
+  /** The ids of the official's own entries, without opening them. */
+  ids(): string[];
   /** Removes an entry once the server has it. */
   remove(id: string): void;
+  /**
+   * Drops another official's entries sealed more than `maxAgeDays` ago (an authority's limit, never
+   * longer than `OTHER_OFFICIAL_MAX_AGE_DAYS`; `0` drops them all). The same rule as the sweep on
+   * open, with a shorter limit: no step-up, since it only ever deletes sooner. Answers how many went.
+   */
+  sweepOthers(maxAgeDays: number): number;
   /** How many entries of another official wait sealed on this device. */
   othersWaiting(): number;
   /** What the official is told about them: count, how many officials, when they are deleted. */
@@ -285,16 +299,18 @@ export interface DeviceOutbox {
 
 /**
  * Opens the outbox kept in `storage` with the session's key. Each open sweeps entries of another
- * official past the age limit. With no storage (or blocked storage) entries live in memory only;
- * nothing is ever written unencrypted.
+ * official past the age limit; with `keepOthers: false` (a store of facts nobody waits for, such as
+ * a kept day or visit pack) every entry of another official goes at once. With no storage (or
+ * blocked storage) entries live in memory only; nothing is ever written unencrypted.
  */
 export function openDeviceOutbox(
   storage: VaultStorage | null,
   key: DeviceKey,
-  options: { now?: () => Date; storageKey?: string } = {},
+  options: { now?: () => Date; storageKey?: string; keepOthers?: boolean } = {},
 ): DeviceOutbox {
   const now = options.now ?? (() => new Date());
   const storageKey = options.storageKey ?? DEVICE_OUTBOX_STORAGE_KEY;
+  const othersDays = options.keepOthers === false ? 0 : OTHER_OFFICIAL_MAX_AGE_DAYS;
   let persisted = storage !== null;
   let memory: SealedEntry[] = [];
 
@@ -303,10 +319,21 @@ export function openDeviceOutbox(
     try {
       const raw = storage!.getItem(storageKey);
       const parsed: unknown = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? sweepEntries(parsed, key.officialId, now()).kept : [];
+      return Array.isArray(parsed)
+        ? sweepEntries(parsed, key.officialId, now(), othersDays).kept
+        : [];
     } catch {
       return [];
     }
+  };
+  const same = (a: SealedEntry, b: SealedEntry) =>
+    a.id === b.id &&
+    a.officialId === b.officialId &&
+    a.keyId === b.keyId &&
+    a.sealedAt === b.sealedAt;
+  /** Drops entries that would not open, from what storage holds NOW (a write made meanwhile stays). */
+  const dropBroken = (broken: readonly SealedEntry[]) => {
+    if (broken.length) write(read().filter((e) => !broken.some((b) => same(b, e))));
   };
   const write = (entries: SealedEntry[]) => {
     memory = entries;
@@ -329,21 +356,41 @@ export function openDeviceOutbox(
     },
     async list<T>() {
       const out: { id: string; sealedAt: string; value: T }[] = [];
-      const broken = new Set<SealedEntry>();
-      const all = read();
-      for (const e of all) {
+      const broken: SealedEntry[] = [];
+      for (const e of read()) {
         if (!isOwnEntry(key, e)) continue;
         try {
           out.push({ id: e.id, sealedAt: e.sealedAt, value: await openEntry<T>(key, e) });
         } catch {
-          broken.add(e);
+          broken.push(e);
         }
       }
-      if (broken.size) write(all.filter((e) => !broken.has(e)));
+      dropBroken(broken);
       return out.sort((a, b) => a.sealedAt.localeCompare(b.sealedAt));
+    },
+    async get<T>(id: string) {
+      const e = read().find((x) => x.id === id && isOwnEntry(key, x));
+      if (!e) return undefined;
+      try {
+        return await openEntry<T>(key, e);
+      } catch {
+        dropBroken([e]);
+        return undefined;
+      }
+    },
+    ids() {
+      return read()
+        .filter((e) => isOwnEntry(key, e))
+        .map((e) => e.id);
     },
     remove(id) {
       write(read().filter((e) => !(e.id === id && isOwnEntry(key, e))));
+    },
+    sweepOthers(maxAgeDays) {
+      const all = read();
+      const { kept } = sweepEntries(all, key.officialId, now(), Math.min(othersDays, maxAgeDays));
+      if (kept.length !== all.length) write(kept);
+      return all.length - kept.length;
     },
     othersWaiting() {
       return read().filter((e) => !isOwnEntry(key, e)).length;

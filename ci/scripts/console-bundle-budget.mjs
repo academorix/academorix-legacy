@@ -10,9 +10,25 @@
 // the service worker and workbox runtime excluded). Three numbers:
 //   - initial: what the first page load downloads, i.e. the entry script, its modulepreloads
 //     and the stylesheets that dist/index.html references. This is the budget users feel.
-//   - total: every JS + CSS asset, including route chunks that load on demand. A growth
-//     tripwire only: route-level lazy() cannot lower it, so it does not ratchet.
+//   - total: every JS + CSS asset, including route chunks that load on demand, with ONE
+//     translation (see "Language catalogues" below). A growth tripwire only: route-level lazy()
+//     cannot lower it, so it does not ratchet.
 //   - largest: the single biggest JS chunk.
+//
+// Language catalogues (27 Nov 2026). The console speaks fifteen languages and a member reads ONE:
+// the total counts one language's download, the largest, and leaves the other languages out. A
+// language's download is its own strings (main catalogue, help, stories and lazy parts together)
+// plus English's: English is every key's fallback, and a translation's chunk imports English's
+// (its values are laid out in English's key order; vite.config.ts indexedCatalogs). So the total
+// counts English and the largest other language, never the thirteen others. Adding a language
+// does not move the total; a translation that outgrows the largest one does. Which chunk is which
+// language's strings comes from the build itself, never from a file name:
+// apps/console/build/bundle-meta.ts writes every chunk's imports and, when all of a chunk's modules
+// are one language's catalogue modules, that language (CHUNK_META below; outside dist/, never
+// deployed). No metadata, or metadata from another build: the check fails. Separately, every
+// catalogue chunk, English's included, must load on demand: none may be in the first load
+// (dist/index.html) or reachable from the entry by static imports (lib/i18n.tsx loads the active
+// language and English, behind the boot splash).
 // The numbers live in console-bundle-budget.json (with their history). Owner decision 2026-10-18
 // (row 3.8): the initial budget is locked at the current size and goes down 5% per console release.
 // `pnpm version-packages` runs --ratchet, so the "Version Packages" PR carries the new, lower
@@ -76,6 +92,95 @@ export function lock(budget, measuredInitialGzip, date) {
   };
 }
 
+/** The language every key falls back to: every member downloads it with their own language. */
+export const SOURCE_LANGUAGE = "en";
+
+/** The chunk metadata apps/console/build/bundle-meta.ts writes after each build (repo-relative). */
+export const CHUNK_META = "apps/console/node_modules/.cache/console-bundle/chunks.json";
+
+/** `assets/x.js` (the bundle's name) and `x.js` (dist/assets) name the same file. */
+const bare = (file) => file.replace(/^assets\//, "");
+
+/** The chunks the entry reaches by static imports (the first-load graph), as dist/assets names. */
+export function staticGraph(meta) {
+  const seen = new Set();
+  const stack = [meta.entry];
+  while (stack.length) {
+    const file = stack.pop();
+    if (!file || seen.has(bare(file))) continue;
+    seen.add(bare(file));
+    stack.push(...(meta.chunks[file]?.imports ?? []));
+  }
+  return seen;
+}
+
+/**
+ * The catalogue chunks by language, and which the total counts: the source language's and the
+ * largest other language's (gzip of all its chunks together). `gzipOf(name)` is a chunk's gzip size.
+ */
+export function catalogAccount(meta, gzipOf) {
+  const byLang = new Map();
+  for (const [file, chunk] of Object.entries(meta.chunks)) {
+    if (!chunk.catalog) continue;
+    const group = byLang.get(chunk.catalog.lang) ?? {
+      lang: chunk.catalog.lang,
+      gzip: 0,
+      files: [],
+    };
+    group.gzip += gzipOf(bare(file));
+    group.files.push(bare(file));
+    byLang.set(chunk.catalog.lang, group);
+  }
+  const groups = [...byLang.values()].sort(
+    (a, b) => b.gzip - a.gzip || a.lang.localeCompare(b.lang),
+  );
+  const source = byLang.get(SOURCE_LANGUAGE) ?? null;
+  const largest = groups.find((g) => g.lang !== SOURCE_LANGUAGE) ?? null;
+  const left = groups.filter((g) => g !== source && g !== largest);
+  return {
+    groups,
+    source,
+    largest,
+    leftOut: left,
+    leftOutFiles: new Set(left.flatMap((g) => g.files)),
+    leftOutGzip: left.reduce((s, g) => s + g.gzip, 0),
+  };
+}
+
+/**
+ * Catalogue chunks in the first load. Every language's strings load on demand, English's too.
+ * Also fails when the metadata names no catalogue at all (bundle-meta.ts no longer recognises them).
+ */
+export function catalogProblems(meta, initialNames) {
+  const graph = staticGraph(meta);
+  const problems = [];
+  const catalogs = Object.entries(meta.chunks).filter(([, c]) => c.catalog);
+  if (catalogs.length === 0)
+    problems.push(
+      "no language catalogue chunk found in the bundle metadata (build/bundle-meta.ts)",
+    );
+  for (const [file, { catalog }] of catalogs) {
+    const name = bare(file);
+    if (initialNames.has(name) || graph.has(name))
+      problems.push(`${name} (${catalog.lang} ${catalog.kinds.join("+")}) is in the first load`);
+  }
+  return problems;
+}
+
+/** Why `meta` cannot describe this dist/ (another build's, or none): null when it does. */
+export function metaProblem(meta, files, initialNames) {
+  if (!meta)
+    return `no bundle metadata at ${CHUNK_META}: run the console build (vite.config.ts writes it)`;
+  if (meta.version !== 1 || !meta.entry || !meta.chunks) return "unreadable bundle metadata";
+  if (!initialNames.has(bare(meta.entry)))
+    return `bundle metadata is from another build (entry ${bare(meta.entry)} is not in dist/index.html)`;
+  const present = new Set(files);
+  const missing = Object.keys(meta.chunks).filter((f) => !present.has(bare(f)));
+  if (missing.length)
+    return `bundle metadata names ${missing.length} chunk(s) dist/assets lacks (${bare(missing[0])})`;
+  return null;
+}
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const budgetFile = join(root, "ci", "scripts", "console-bundle-budget.json");
 const today = () => new Date().toISOString().slice(0, 10);
@@ -94,15 +199,29 @@ function measure() {
   );
   const m = { files: files.length, initialNames, totalRaw: 0, totalGzip: 0, initialGzip: 0 };
   m.largest = { name: "", gzip: 0 };
+  m.sizes = new Map();
   for (const name of files) {
     const buf = readFileSync(join(assets, name));
     const gz = gzipSync(buf, { level: 9 }).length;
+    m.sizes.set(name, gz);
     m.totalRaw += buf.length;
     m.totalGzip += gz;
     if (initialNames.has(name)) m.initialGzip += gz;
     if (name.endsWith(".js") && gz > m.largest.gzip) m.largest = { name, gzip: gz };
   }
   m.routeSections = routeSectionProblems(assets, files, initialNames);
+  const metaFile = join(root, CHUNK_META);
+  let meta = null;
+  try {
+    meta = existsSync(metaFile) ? JSON.parse(readFileSync(metaFile, "utf8")) : null;
+  } catch {
+    meta = { version: 0 };
+  }
+  m.metaProblem = metaProblem(meta, files, initialNames);
+  // Without metadata for this build nothing is left out: the total counts every language.
+  m.catalogs = m.metaProblem ? null : catalogAccount(meta, (name) => m.sizes.get(name) ?? 0);
+  m.catalogProblems = m.metaProblem ? [] : catalogProblems(meta, initialNames);
+  m.countedGzip = m.totalGzip - (m.catalogs?.leftOutGzip ?? 0);
   return m;
 }
 
@@ -146,11 +265,25 @@ function main() {
   console.log(`console bundle: ${m.files} files (${m.initialNames.size} in the first load)`);
   console.log(`  initial    gzip ${kib(m.initialGzip)}  (budget ${kib(BUDGET.initialGzip)})`);
   console.log(
-    `  total      raw ${kib(m.totalRaw)}  gzip ${kib(m.totalGzip)}  (budget ${kib(BUDGET.totalGzip)})`,
+    `  total      gzip ${kib(m.countedGzip)}  (budget ${kib(BUDGET.totalGzip)}; every file: raw ${kib(m.totalRaw)}, gzip ${kib(m.totalGzip)})`,
   );
+  if (m.catalogs) {
+    const c = m.catalogs;
+    const one = (g) => (g ? `${g.lang} ${kib(g.gzip)} in ${g.files.length} files` : "none");
+    console.log(
+      `  languages  ${c.groups.length}: counted ${one(c.source)} + largest other ${one(c.largest)}; ` +
+        `${c.leftOut.length} left out (${kib(c.leftOutGzip)}: ${c.leftOut.map((g) => g.lang).join(", ")})`,
+    );
+  } else console.log(`  languages  every catalogue counted: ${m.metaProblem}`);
   console.log(
     `  largest    ${m.largest.name}  gzip ${kib(m.largest.gzip)}  (budget ${kib(BUDGET.largestChunkGzip)})`,
   );
+  const top = [...m.sizes].sort((a, b) => b[1] - a[1]).slice(0, 12);
+  console.log("  biggest files (I = first load, - = translation left out of the total):");
+  for (const [name, gz] of top) {
+    const flag = m.initialNames.has(name) ? "I" : m.catalogs?.leftOutFiles.has(name) ? "-" : " ";
+    console.log(`    ${kib(gz).padStart(11)} ${flag} ${name}`);
+  }
 
   if (process.argv.includes("--report")) return 0;
   if (process.argv.includes("--lock")) {
@@ -167,10 +300,12 @@ function main() {
   const failures = [];
   if (m.initialNames.size === 0) failures.push("found no entry assets in dist/index.html");
   for (const p of m.routeSections) failures.push(`route sections: ${p}`);
+  if (m.metaProblem) failures.push(`language catalogues: ${m.metaProblem}`);
+  for (const p of m.catalogProblems) failures.push(`language catalogues: ${p}`);
   if (m.initialGzip > BUDGET.initialGzip)
     failures.push(`initial load gzip ${kib(m.initialGzip)} > ${kib(BUDGET.initialGzip)}`);
-  if (m.totalGzip > BUDGET.totalGzip)
-    failures.push(`total gzip ${kib(m.totalGzip)} > ${kib(BUDGET.totalGzip)}`);
+  if (m.countedGzip > BUDGET.totalGzip)
+    failures.push(`total gzip ${kib(m.countedGzip)} > ${kib(BUDGET.totalGzip)}`);
   if (m.largest.gzip > BUDGET.largestChunkGzip)
     failures.push(
       `largest chunk ${m.largest.name} ${kib(m.largest.gzip)} > ${kib(BUDGET.largestChunkGzip)}`,
@@ -179,7 +314,9 @@ function main() {
     console.error(`Over budget:\n  - ${failures.join("\n  - ")}`);
     return 1;
   }
-  console.log("Within budget; route sections hold (none loads first, none imports another).");
+  console.log(
+    "Within budget; route sections hold (none loads first, none imports another); every translation loads on demand.",
+  );
   return 0;
 }
 

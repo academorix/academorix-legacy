@@ -2,7 +2,9 @@ import type { OutboxItem } from "./outbox.ts";
 
 /*
  * What another official's sign-in forgets on a shared phone. A pure plan over the rows the device holds, so
- * the node test checks it and both stores (`outbox-store.ts`, `outbox-idb.ts`) carry it out the same way.
+ * the node test checks it and the in-memory store (`outbox-store.ts`) carries it out. The device's own store
+ * (`outbox-vault.ts`) holds every row sealed under its owner's key, so another official cannot even tell a sent
+ * item from an unsent one: there their facts go at once and their items and photos at the age limit below.
  *
  *   forgotten   every pack and small fact (the day, the academies' contacts) of anyone else, their items the
  *               server already has, and the photo bytes nothing refers to any more
@@ -10,9 +12,9 @@ import type { OutboxItem } from "./outbox.ts";
  *               they were never sent, so they are not dropped at once; they go when that official signs in again and
  *               the queue sends them, or when they are older than the limit (a shared phone must not hold another
  *               person's notes and photos for ever; assumed limit, owner / DPO to confirm)
- *   not built   encryption at rest (it needs a key the server gives the signed-in official, see
- *               `docs/oversight/BACKEND-BRIEF.md` section 12): until then the rows are readable by anyone with the
- *               phone's browser profile, which is why the limit exists
+ *   sealed      on the device every row is encrypted at rest under the key the server gives its official (the
+ *               device vault, IN-7, `outbox-vault.ts`); the limit still applies, so a shared phone does not
+ *               carry another person's sealed work for ever
  */
 
 /**

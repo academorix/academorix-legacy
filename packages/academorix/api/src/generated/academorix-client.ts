@@ -72,6 +72,7 @@ import type { WebsiteAsksApi } from "../website-asks";
 import type { WebsiteContentApi } from "../website-content";
 import type { WebsiteWordsApi } from "../website-words";
 import type { WorkflowsApi } from "../workflows";
+import type { WorkforceBoardApi } from "../workforce-board";
 
 /*
  * The contract every adapter implements: the HTTP adapter (`../http`), the unavailable
@@ -152,7 +153,8 @@ export interface AcademorixClient
     WebsiteAsksApi,
     WebsiteContentApi,
     WebsiteWordsApi,
-    WorkflowsApi {}
+    WorkflowsApi,
+    WorkforceBoardApi {}
 
 export type ContractMethodName = keyof AcademorixClient;
 
@@ -175,7 +177,7 @@ export interface ContractMethod {
 }
 
 /** The contract interfaces the client is composed from. */
-export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi"] as const;
+export const CONTRACT_PARTS = ["CoreApi", "AcademyAdminApi", "AccessApi", "ActivityApi", "ArchiveApi", "AssistantApi", "AuditApi", "CoachNotesApi", "CommerceApi", "CommunityApi", "CompetitionApi", "ConfigApi", "ConsolePagesApi", "DevelopmentApi", "DocumentsApi", "EnrollmentApi", "FacilitiesApi", "FamilyInviteeApi", "FamilyInvitesApi", "FilesApi", "FinanceApi", "FormsApi", "FrontDeskApi", "GateCredentialsApi", "GoalsApi", "HeldInvitesApi", "HighlightsApi", "HireApi", "HistoryImportApi", "HouseholdsApi", "MarketingApi", "MatchApi", "MedicalApi", "MessagingApi", "NotificationsApi", "OcrApi", "OnboardingApi", "OpsWebsiteApi", "PersonLinksApi", "PlayerCardApi", "PoliciesApi", "ReportsApi", "SafetyApi", "SavedClipsApi", "SearchApi", "SecurityApi", "SessionUnitsApi", "SettingsApi", "SettingsFrameworkApi", "SharesApi", "SignupApi", "SiteOffersApi", "SiteRevampApi", "SiteTeamsApi", "SkillsApi", "StoriesApi", "StudioApi", "SupportApi", "TenancyApi", "ThemingApi", "TrialVideoApi", "VerificationApi", "VideoAnalysisApi", "WalletPassesApi", "WearablesClient", "WebhooksApi", "WebsiteApi", "WebsiteAsksApi", "WebsiteContentApi", "WebsiteWordsApi", "WorkflowsApi", "WorkforceBoardApi"] as const;
 
 /** Adapter-local session plumbing: these never have an endpoint of their own. */
 export const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts", "devSeedSignIn"] as const satisfies readonly ContractMethodName[];
@@ -480,6 +482,7 @@ export const CONTRACT_METHODS = {
   connectorConsent: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/connectors/consent", encore: ["assistant.connectorConsent"], idempotent: false, resource: null, sensitive: false },
   connectorGrants: { part: "AssistantApi", service: "assistant", endpoint: "GET /assistant/connectors/grants", encore: ["assistant.connectorGrants"], idempotent: false, resource: null, sensitive: false },
   connectPayouts: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/connect/payouts", encore: ["commerce.connectPayouts"], idempotent: false, resource: null, sensitive: false },
+  connectPayoutsCsv: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/connect/payouts/csv", encore: ["commerce.connectPayoutsCsv"], idempotent: false, resource: null, sensitive: false },
   connectStatus: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/connect", encore: ["commerce.connectStatus"], idempotent: false, resource: null, sensitive: false },
   consentCenter: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/consents/:athleteId", encore: ["safety.consentCenter"], idempotent: false, resource: null, sensitive: false },
   consentReport: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/admin/consents", encore: ["safety.consentReport"], idempotent: false, resource: null, sensitive: false },
@@ -1245,6 +1248,7 @@ export const CONTRACT_METHODS = {
   sessionBookings: { part: "CommerceApi", service: "commerce", endpoint: "GET /events/:id/bookings", encore: ["scheduling.sessionBookings"], idempotent: false, resource: null, sensitive: false },
   sessionFillForecast: { part: "CommerceApi", service: "scheduling", endpoint: "GET /scheduling/admin/fill-forecast", encore: ["scheduling.sessionFillForecast"], idempotent: false, resource: null, sensitive: false },
   sessionReport: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/reports/sessions", encore: ["commerce.sessionReport"], idempotent: false, resource: null, sensitive: false },
+  sessionReportCsv: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/reports/sessions/csv", encore: ["commerce.sessionReportCsvExport"], idempotent: false, resource: null, sensitive: false },
   sessionSafety: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/sessions/:eventId", encore: ["safety.sessionSafety"], idempotent: false, resource: null, sensitive: false },
   sessionStudio: { part: "StudioApi", service: "studio", endpoint: "GET /studio/sessions/:eventId", encore: ["studio.sessionStudio"], idempotent: false, resource: null, sensitive: false },
   sessionTracker: { part: "SafetyApi", service: "safety", endpoint: "GET /safety/tracker/:athleteId", encore: ["safety.sessionTracker"], idempotent: false, resource: null, sensitive: false },
@@ -1557,6 +1561,8 @@ export const CONTRACT_METHODS = {
   withdrawOffer: { part: "EnrollmentApi", service: "people", endpoint: "PUT /people/offers/:offerId/withdraw", encore: ["people.withdrawOffer"], idempotent: true, resource: "enrollment", sensitive: false },
   withdrawPersonLink: { part: "PersonLinksApi", service: "person-registry", endpoint: "POST /person-registry/link-requests/:id/end + GET /person-registry/overview", encore: ["person_registry.endLinkRequest", "person_registry.linksOverview"], idempotent: true, resource: null, sensitive: false },
   withdrawQuoteAsk: { part: "WebsiteAsksApi", service: "marketing", endpoint: "POST /marketing/me/quote-asks/:id/withdraw", encore: ["marketing.withdrawQuoteAsk"], idempotent: true, resource: null, sensitive: false },
+  workforcePeriod: { part: "WorkforceBoardApi", service: "workforce", endpoint: "GET /workforce/insight/period", encore: ["workforce.insightPeriod"], idempotent: false, resource: "workforceBoard", sensitive: false },
+  workforceToday: { part: "WorkforceBoardApi", service: "workforce", endpoint: "GET /workforce/insight/today", encore: ["workforce.insightToday"], idempotent: false, resource: "workforceBoard", sensitive: false },
   workspaceSlugAvailability: { part: "SignupApi", service: "tenancy", endpoint: "GET /signup/slug-availability", encore: ["tenancy.workspaceSlugAvailability"], idempotent: false, resource: null, sensitive: false },
   zatcaPreview: { part: "CommerceApi", service: "commerce", endpoint: "GET /commerce/admin/zatca/preview", encore: ["commerce.zatcaPreview"], idempotent: false, resource: null, sensitive: false },
   zatcaSandboxCheck: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/zatca/sandbox/:entityId", encore: ["commerce.zatcaSandboxCheck"], idempotent: false, resource: null, sensitive: false },

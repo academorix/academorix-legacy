@@ -9660,6 +9660,11 @@ export namespace scheduling {
         resourceIds: string[]
         coachStaffIds: string[]
         version: number
+        /**
+         * The session's picture (ACA-706), for everyone who may see the session; null = none.
+         */
+        picture: EventPictureWire | null
+
         event: ScheduledEventWire
         team: TeamRefWire
         branchName: string
@@ -9695,6 +9700,29 @@ export namespace scheduling {
          * Staff only (families never see conflicts).
          */
         conflicts?: ConflictWire[]
+    }
+
+    export interface EventPictureResult {
+        eventId: string
+        picture: EventPictureWire | null
+        version: number
+    }
+
+    /**
+     * A session's picture (ACA-706): the derived copy, signed for this read (5 min).
+     */
+    export interface EventPictureWire {
+        /**
+         * fil_…
+         */
+        fileId: string
+
+        /**
+         * null while the scan runs or the derived copy isn't made yet.
+         */
+        url: string | null
+
+        expiresAt: string | null
     }
 
     export interface EventSummaryWire {
@@ -10322,6 +10350,19 @@ export namespace scheduling {
         entries: SessionWaitlistEntryWire[]
     }
 
+    export interface SetEventPictureRequest {
+        idempotencyKey: string
+        /**
+         * fil_… of the caller's own `event_picture` image upload; null clears the picture.
+         */
+        fileId: string | null
+
+        /**
+         * Optimistic lock: the session's `version` the screen showed.
+         */
+        expectedVersion?: number
+    }
+
     export interface TeamRefWire {
         id: string
         name: string
@@ -10376,6 +10417,7 @@ export namespace scheduling {
             this.sessionBookings = this.sessionBookings.bind(this)
             this.sessionFillForecast = this.sessionFillForecast.bind(this)
             this.sessionWaitlist = this.sessionWaitlist.bind(this)
+            this.setEventPicture = this.setEventPicture.bind(this)
             this.setScheduleCalendar = this.setScheduleCalendar.bind(this)
             this.setSessionBooking = this.setSessionBooking.bind(this)
         }
@@ -11177,6 +11219,28 @@ export namespace scheduling {
         }
 
         /**
+         * `PUT /events/:id/picture` — set, replace or clear a session's picture. `events.manage` on the
+         * session (staff who only see it: permission_denied; anyone else: not_found). Not on a cancelled
+         * or completed session. Audited as `session.picture_saved` with ids only.
+         */
+        public async setEventPicture(id: string, params: SetEventPictureRequest): Promise<EventPictureResult> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                expectedVersion: params.expectedVersion,
+                fileId:          params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/events/${encodeURIComponent(id)}/picture`, JSON.stringify(body), {headers})
+            return await resp.json() as EventPictureResult
+        }
+
+        /**
          * Set the zone, season window and term breaks / holidays. `events.manage` academy-wide.
          */
         public async setScheduleCalendar(params: CalendarRequest): Promise<{
@@ -11601,6 +11665,8 @@ export namespace workforce {
 
     export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
 
+    export type CoverGap = "first_aider" | "safeguarding_lead"
+
     export interface CreateShiftRequest {
         idempotencyKey: string
         /**
@@ -11696,6 +11762,46 @@ export namespace workforce {
          */
         staffId?: string
     }
+
+    export interface InsightPeriodWire {
+        from: string
+        to: string
+        timeZone: string
+        coverChecked: boolean
+        /**
+         * True when the period held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: PeriodBoard
+    }
+
+    export interface InsightTodayWire {
+        /**
+         * The academy-local date the board is for.
+         */
+        date: string
+
+        timeZone: string
+        /**
+         * The instant the board was worked out at.
+         */
+        asOf: string
+
+        /**
+         * False when safety did not answer: the cover answers are null.
+         */
+        coverChecked: boolean
+
+        /**
+         * True when the day held more shifts or events than the read cap, so the figures are partial.
+         */
+        truncated: boolean
+
+        board: TodayBoard
+    }
+
+    export type LapsingStatus = "expiring" | "expired"
 
     /**
      * An entitlement with the days used (approved requests of that year and kind) and what is left.
@@ -11920,6 +12026,55 @@ export namespace workforce {
         limit?: number
     }
 
+    export interface PeriodBoard {
+        plannedMinutes: number
+        workedMinutes: number
+        /**
+         * Worked against planned, whole per-mille (null when nothing was planned).
+         */
+        workedShare: number | null
+
+        byVenue: PeriodVenue[]
+        arrivals: number
+        lateArrivals: number
+        earlyArrivals: number
+        /**
+         * Arrivals that were not late, whole per-mille (null with no arrivals).
+         */
+        onTimeShare: number | null
+
+        flaggedEvents: number
+        manualEvents: number
+        openIns: number
+        strayOuts: number
+        emptyShifts: number
+        swapsAsked: number
+        swapsFilled: number
+        /**
+         * Cover and swaps asked that were approved, whole per-mille.
+         */
+        filledShare: number | null
+
+        lapsing: PeriodLapsing[]
+    }
+
+    export interface PeriodLapsing {
+        staffId: string
+        kind: string
+        status: LapsingStatus
+        expiresOn: string
+    }
+
+    export interface PeriodVenue {
+        /**
+         * null: hours clocked with no shift attached.
+         */
+        venueId: string | null
+
+        plannedMinutes: number
+        workedMinutes: number
+    }
+
     export interface RequestLeaveRequest {
         idempotencyKey: string
         /**
@@ -12012,6 +12167,87 @@ export namespace workforce {
         updatedAt: string
     }
 
+    export interface TodayBoard {
+        venues: TodayVenue[]
+        totals: {
+            expected: number
+            inCount: number
+            lateCount: number
+            emptyShifts: number
+            liveShifts: number
+            plannedMinutes: number
+            workedMinutes: number
+            /**
+             * Worked so far against the day's plan, whole per-mille (null when nothing is planned).
+             */
+            workedShare: number | null
+
+            /**
+             * Venues with a live shift and a cover gap, by gap (null when safety was not asked).
+             */
+            venuesWithoutFirstAider: number | null
+
+            venuesWithoutSafeguardingLead: number | null
+        }
+    }
+
+    export interface TodayVenue {
+        venueId: string
+        /**
+         * People on a live or coming shift today.
+         */
+        expected: number
+
+        /**
+         * People whose last clock event today is an `in`, at this venue.
+         */
+        inCount: number
+
+        inStaffIds: string[]
+        /**
+         * People on a live shift with no clock event after the grace.
+         */
+        lateCount: number
+
+        lateStaffIds: string[]
+        /**
+         * People who clocked in with the `late` flag today.
+         */
+        arrivedLate: number
+
+        liveShifts: number
+        /**
+         * Shifts not cancelled, not over, that nobody holds.
+         */
+        emptyShiftIds: string[]
+
+        /**
+         * null = not asked (safety did not answer); else whether anyone in here has it.
+         */
+        firstAiderOnSite: boolean | null
+
+        /**
+         * The people in here who hold a valid first-aid credential (ids only; empty when not asked).
+         */
+        firstAiderStaffIds: string[]
+
+        safeguardingLeadOnSite: boolean | null
+        /**
+         * Closed words: a live shift here with nobody in who holds the cover.
+         */
+        coverGaps: CoverGap[]
+
+        /**
+         * The day's held shift minutes here (each person on a shift counts its length).
+         */
+        plannedMinutes: number
+
+        /**
+         * Minutes clocked here so far today: closed pairs, plus an open `in` up to now.
+         */
+        workedMinutes: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -12032,6 +12268,8 @@ export namespace workforce {
             this.declineLeave = this.declineLeave.bind(this)
             this.declineSwap = this.declineSwap.bind(this)
             this.getAvailability = this.getAvailability.bind(this)
+            this.insightPeriod = this.insightPeriod.bind(this)
+            this.insightToday = this.insightToday.bind(this)
             this.listClock = this.listClock.bind(this)
             this.listLeave = this.listLeave.bind(this)
             this.listLeaveBalances = this.listLeaveBalances.bind(this)
@@ -12291,6 +12529,34 @@ export namespace workforce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/workforce/availability`, undefined, {query})
             return await resp.json() as AvailabilityList
+        }
+
+        public async insightPeriod(params: {
+    from: string
+    to: string
+}): Promise<InsightPeriodWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from: params.from,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/insight/period`, undefined, {query})
+            return await resp.json() as InsightPeriodWire
+        }
+
+        public async insightToday(params: {
+    date?: string
+}): Promise<InsightTodayWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/workforce/insight/today`, undefined, {query})
+            return await resp.json() as InsightTodayWire
         }
 
         public async listClock(params: ListClockRequest): Promise<{
@@ -20360,6 +20626,12 @@ export namespace video_analysis {
             matchId: string
             sportKey: string
             approvedAt: string
+            /**
+             * The display name of the staff member who approved and shared the numbers (identity's
+             * directory, name only); null when that account is gone or the directory did not answer.
+             */
+            sharedBy: string | null
+
             athletes: VideoSummaryAthleteWire[]
         }[]
     }
@@ -29943,7 +30215,8 @@ export namespace messaging {
         }
 
         /**
-         * Archived threads leave the inbox (still searchable, still notified unless muted).
+         * Archived threads leave the inbox (still searchable, still notified unless muted). A new message
+         * in the thread brings it back for every member who archived it (`unarchiveForNewMessage`).
          */
         public async archiveThread(threadId: string, params: {
     idempotencyKey: string
@@ -33791,6 +34064,15 @@ export namespace commerce {
         bankReference: string | null
     }
 
+    export interface ConnectPayoutsCsvWire {
+        filename: string
+        csv: string
+        /**
+         * Data rows, header excluded.
+         */
+        rows: number
+    }
+
     export interface ConnectStatusWire {
         connected: boolean
         /**
@@ -35801,6 +36083,7 @@ export namespace commerce {
             this.connectOAuthReturn = this.connectOAuthReturn.bind(this)
             this.connectPayoutPayments = this.connectPayoutPayments.bind(this)
             this.connectPayouts = this.connectPayouts.bind(this)
+            this.connectPayoutsCsv = this.connectPayoutsCsv.bind(this)
             this.connectStatus = this.connectStatus.bind(this)
             this.createCardSetup = this.createCardSetup.bind(this)
             this.createCase = this.createCase.bind(this)
@@ -35886,6 +36169,7 @@ export namespace commerce {
             this.searchCommerce = this.searchCommerce.bind(this)
             this.seedCommerce = this.seedCommerce.bind(this)
             this.sessionReport = this.sessionReport.bind(this)
+            this.sessionReportCsvExport = this.sessionReportCsvExport.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
@@ -36741,6 +37025,17 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/connect/payouts/csv` — the recent payouts as a CSV file (spec 058 E.41).
+         * `finance.manage` and an enrolled second factor to read them, `reports.export` to take them away,
+         * audited as `report.exported` with the row count only (never a row).
+         */
+        public async connectPayoutsCsv(): Promise<ConnectPayoutsCsvWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/payouts/csv`)
+            return await resp.json() as ConnectPayoutsCsvWire
+        }
+
+        /**
          * `GET /commerce/admin/connect` — the academy's Connect status, refreshed from Stripe when connected.
          */
         public async connectStatus(): Promise<ConnectStatusWire> {
@@ -37589,18 +37884,16 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/memberships/:id/pause-suggestion` — whether to suggest an injury pause:
-         * only the medical status word ("injured") is read, never a diagnosis or note, and only for a
-         * running membership. The desk decides.
+         * `GET /commerce/admin/memberships/:id/pause-suggestion` — what the desk needs before a pause:
+         * whether to suggest an injury pause (only the medical status word "injured" is read, never a
+         * diagnosis or note, and only for a running membership) and the freeze days the membership already
+         * used this year, so the review can say what is left of the yearly allowance (ACA-671). The desk
+         * decides.
          */
-        public async membershipPauseSuggestion(id: string): Promise<{
-    suggestInjuryPause: boolean
-}> {
+        public async membershipPauseSuggestion(id: string): Promise<entitlements.PauseSuggestion> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause-suggestion`)
-            return await resp.json() as {
-    suggestInjuryPause: boolean
-}
+            return await resp.json() as entitlements.PauseSuggestion
         }
 
         /**
@@ -38537,6 +38830,25 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions`, undefined, {query})
             return await resp.json() as entitlements.SessionReportWire
+        }
+
+        /**
+         * `GET /commerce/admin/reports/sessions/csv?from=&to=&by=&part=` — the session report as a CSV file (spec 058
+         * E.41). `entitlements.view` to read it and `reports.export` to take it away, audited as `report.exported`
+         * with the part and the row count only (never a row). `truncated` says the sessions part was cut at 5,000.
+         */
+        public async sessionReportCsvExport(params: entitlements.ReportCsvRequest): Promise<entitlements.SessionReportCsvWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                by:   params.by,
+                from: params.from,
+                part: params.part,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/reports/sessions/csv`, undefined, {query})
+            return await resp.json() as entitlements.SessionReportCsvWire
         }
 
         /**
@@ -41011,6 +41323,40 @@ export namespace ai {
         }[]
     }
 
+    /**
+     * A literal union (not `typeof …[number]`): it is part of the API's wire types.
+     */
+    export type AcademyKeyProvider = "anthropic"
+
+    export interface AcademyKeyStatusWire {
+        provider: AcademyKeyProvider
+        set: boolean
+        setAt: string | null
+        /**
+         * The member who set it, by name (null when unknown or set by a system move).
+         */
+        setByName: string | null
+    }
+
+    /**
+     * What a test found (as the operator's model check says it, plus `not_set`).
+     */
+    export type AcademyKeyTestStatus = "callable" | "key_rejected" | "no_credit" | "not_callable" | "not_set" | "failed"
+
+    export interface AcademyKeyTestWire {
+        provider: AcademyKeyProvider
+        model: string
+        status: AcademyKeyTestStatus
+    }
+
+    export interface AcademyKeyViewWire {
+        keys: AcademyKeyStatusWire[]
+        /**
+         * The caller may store, test and remove keys (settings.tenant.edit).
+         */
+        canEdit: boolean
+    }
+
     export interface AiAllowancesWire {
         /**
          * YYYY-MM (UTC).
@@ -41158,6 +41504,71 @@ export namespace ai {
         } | null
     }
 
+    /**
+     * One line of the usage breakdown (ACA-2268, A1 piece 5): every academy's calls added up per
+     * month, who the calls served, provider, model and capability. Never a tenant, member or text.
+     */
+    export interface AiSpendBreakdownWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Who the calls served: `academy` (any academy), `operator` (Ops assist) or `public` (site help).
+         */
+        bucket: string
+
+        provider: string
+        /**
+         * The model; null for months already folded into monthly totals (the fold keeps no model).
+         */
+        model: string | null
+
+        capability: string
+        calls: number
+        /**
+         * Credits charged (academy calls that answered; 0 for operator and public calls).
+         */
+        credits: number
+
+        /**
+         * Provider cost in micro-US$, every outcome.
+         */
+        costMicros: number
+
+        inputTokens: number
+        outputTokens: number
+    }
+
+    /**
+     * One month across every academy, for the operator's meters (ACA-2268, A1 piece 5).
+     */
+    export interface AiSpendMonthWire {
+        /**
+         * YYYY-MM (UTC).
+         */
+        month: string
+
+        /**
+         * Academy calls, credits and provider cost (micro-US$, every outcome).
+         */
+        calls: number
+
+        credits: number
+        costMicros: number
+        /**
+         * What one credit cost the platform: the academies' provider cost (errors included, they are
+         * spent too) over the credits charged, micro-US$ rounded; null when no credit was charged.
+         */
+        costPerCreditMicros: number | null
+
+        /**
+         * Provider cost of calls made for no academy (Ops assist, public help), micro-US$.
+         */
+        platformCostMicros: number
+    }
+
     export interface AiSpendRowWire {
         tenantId: string
         /**
@@ -41189,6 +41600,15 @@ export namespace ai {
     export interface AiSpendWire {
         months: string[]
         rows: AiSpendRowWire[]
+        /**
+         * Every month in `months`, newest first.
+         */
+        totals: AiSpendMonthWire[]
+
+        /**
+         * By month, bucket, provider, model and capability; costliest first within a month.
+         */
+        breakdown: AiSpendBreakdownWire[]
     }
 
     export interface MemberCapWire {
@@ -41319,6 +41739,16 @@ export namespace ai {
         providers: ProviderHealthLine[]
     }
 
+    export interface SetAcademyKeyRequest {
+        provider: string
+        /**
+         * The key itself: write-only, sealed by the settings service, never returned.
+         */
+        key: string
+
+        idempotencyKey: string
+    }
+
     export interface SetMemberCapRequest {
         idempotencyKey: string
         /**
@@ -41428,13 +41858,17 @@ export namespace ai {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.academyAiCredits = this.academyAiCredits.bind(this)
+            this.academyKey = this.academyKey.bind(this)
             this.aiAllowances = this.aiAllowances.bind(this)
             this.aiSettings = this.aiSettings.bind(this)
             this.checkAiProvider = this.checkAiProvider.bind(this)
             this.checkModels = this.checkModels.bind(this)
             this.myAiCredits = this.myAiCredits.bind(this)
             this.providerHealthLines = this.providerHealthLines.bind(this)
+            this.removeAcademyKey = this.removeAcademyKey.bind(this)
+            this.setAcademyKey = this.setAcademyKey.bind(this)
             this.setMemberAiCap = this.setMemberAiCap.bind(this)
+            this.testAcademyKey = this.testAcademyKey.bind(this)
             this.updateAiSettings = this.updateAiSettings.bind(this)
         }
 
@@ -41442,6 +41876,15 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/ai/credits/academy`)
             return await resp.json() as AcademyAiCreditsWire
+        }
+
+        /**
+         * `GET /ai/academy-key` — which of the academy's keys are set (never a value).
+         */
+        public async academyKey(): Promise<AcademyKeyViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ai/academy-key`)
+            return await resp.json() as AcademyKeyViewWire
         }
 
         public async aiAllowances(): Promise<AiAllowancesWire> {
@@ -41508,6 +41951,43 @@ export namespace ai {
             return await resp.json() as ProviderHealthWire
         }
 
+        /**
+         * `DELETE /ai/academy-key/:provider` — remove the key; calls go back to Academorix credits.
+         */
+        public async removeAcademyKey(provider: string, params: {
+    idempotencyKey: string
+}): Promise<AcademyKeyViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/ai/academy-key/${encodeURIComponent(provider)}`, undefined, {headers})
+            return await resp.json() as AcademyKeyViewWire
+        }
+
+        /**
+         * `PUT /ai/academy-key` — store or replace the academy's key. `sensitive` keeps the request out
+         * of traces; the response and the audit event carry no value (field name only).
+         */
+        public async setAcademyKey(params: SetAcademyKeyRequest): Promise<AcademyKeyViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                key:      params.key,
+                provider: params.provider,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/ai/academy-key`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyKeyViewWire
+        }
+
         public async setMemberAiCap(userId: string, params: SetMemberCapRequest): Promise<MemberCapWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -41522,6 +42002,26 @@ export namespace ai {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/ai/credits/member-caps/${encodeURIComponent(userId)}`, JSON.stringify(body), {headers})
             return await resp.json() as MemberCapWire
+        }
+
+        /**
+         * `POST /ai/academy-key/:provider/test` — one tiny real call on the academy's key with the model
+         * calls use now and one fixed word (no academy data, no `ai_usage` row, no credit). The outcome
+         * is the academy's alone: it never changes the platform's remembered model status. Under
+         * `encore test` the fake answers, so nothing reaches a provider. The academy's AI switch may be
+         * off: testing comes before turning on.
+         */
+        public async testAcademyKey(provider: string, params: {
+    idempotencyKey: string
+}): Promise<AcademyKeyTestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ai/academy-key/${encodeURIComponent(provider)}/test`, undefined, {headers})
+            return await resp.json() as AcademyKeyTestWire
         }
 
         public async updateAiSettings(params: UpdateAiSettingsRequest): Promise<AiSettingsWire> {
@@ -62313,6 +62813,23 @@ export namespace entitlements {
         priceVersionId: string | null
     }
 
+    export interface PauseSuggestion {
+        /**
+         * Suggest an injury pause (from the medical status word only).
+         */
+        suggestInjuryPause: boolean
+
+        /**
+         * The calendar year `daysUsedThisYear` counts (today's).
+         */
+        year: number
+
+        /**
+         * Freeze days this membership already used in `year`; injury pauses not counted (ACA-671).
+         */
+        daysUsedThisYear: number
+    }
+
     export interface PlanOfferWire {
         /**
          * pln_…
@@ -62368,6 +62885,17 @@ export namespace entitlements {
         extrasThisMonth: number
     }
 
+    export interface ReportCsvRequest {
+        /**
+         * utilisation | rollforward | sessions (default utilisation).
+         */
+        part?: string
+
+        from: string
+        to: string
+        by?: string
+    }
+
     export interface ReportRequest {
         from: string
         to: string
@@ -62419,6 +62947,13 @@ export namespace entitlements {
     export interface SessionMoneyWire {
         currency: string
         amountMinor: number
+    }
+
+    export interface SessionReportCsvWire {
+        filename: string
+        csv: string
+        rows: number
+        truncated: boolean
     }
 
     export type SessionReportGroup = "programme" | "coach" | "venue" | "kind"

@@ -24,7 +24,7 @@
 | `/athlete/schedule` | Events | — | — |
 | `/athlete` | Announcements, Athlete, CommunityHome, CommunityStories, Events, LiveSessions, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | — |
 | `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, StaffPhoto, Team | attendance | SaveAttendance |
-| `/avatar` | Athlete | — | SaveAthleteAvatar, SaveMyAvatar |
+| `/avatar` | Athlete, StaffPhoto | — | SaveAthleteAvatar, SaveMyAvatar |
 | `/calendar-subscribe` | CalendarFeeds | schedule | CreateCalendarFeed, RevokeCalendarFeed |
 | `/cases/[id]` | FileDownloadUrl, FileUpload, ResolutionCase, StaffPhoto | financeOps | ReplyToCase |
 | `/cases/new` | Family, MyOrders | financeOps | OpenCase |
@@ -104,7 +104,7 @@
 | `/help/grant` | — | — | CreateSupportGrant, RevokeSupportGrant |
 | `/help` | HelpForRoute, SupportGrants | — | — |
 | `/invite-friend` | MyReferral | — | — |
-| `/invoices/[id]` | Athlete, Family, Invoice, StaffPhoto, Wallet | invoices | CreateMyInvoicePayLink, InvoicePdf |
+| `/invoices/[id]` | Athlete, Family, Invoice, LoadedMemberConfig, StaffPhoto, Wallet | invoices | CreateMyInvoicePayLink, InvoicePdf |
 | `/join/[token]` | FamilyInvitePreview | — | AcceptFamilyInvite, DeclineFamilyInvite |
 | `/magic-link` | — | — | — |
 | `/match/[fixtureId]/highlights` | FixtureHighlights, Flag | competition | PlayHighlight |
@@ -126,11 +126,11 @@
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | AiHints, AssistantAvailability, NotificationPreferences, Notifications | announcements | ActOnNotification, AiHintPress, MarkNotifications |
 | `/official-photo` | FileUpload, MyStaffPhoto | — | RemoveMyStaffPhoto, SubmitMyStaffPhoto |
-| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
+| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveAthleteAvatar, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
 | `/packs` | Family, PackCatalogue | — | BuyPack |
-| `/pay-split` | Flag, PaymentQuote | — | CreateMyInvoicePayLink, PayWithSplit |
+| `/pay-split` | Flag, LoadedMemberConfig, PaymentQuote | — | CreateMyInvoicePayLink, PayWithSplit |
 | `/pay/[invoiceId]` | — | invoices | — |
 | `/payment-methods/new` | — | invoices | CreateCardSetup |
 | `/payment-methods` | SavedPaymentMethods | invoices | RemovePaymentMethod, SetAutopay, SetDefaultPaymentMethod |

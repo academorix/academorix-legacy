@@ -3120,6 +3120,24 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  workforceBoard: {
+    /** `GET /workforce/insight/period` (workforce.insightPeriod) */
+    workforcePeriod: {
+      resource: "workforceBoard",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceBoard", "period"],
+    },
+    /** `GET /workforce/insight/today` (workforce.insightToday) */
+    workforceToday: {
+      resource: "workforceBoard",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["workforceBoard", "today"],
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -3320,6 +3338,10 @@ export const endpointKeys = {
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
+  workforceBoard: {
+    workforcePeriod: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforcePeriod, params),
+    workforceToday: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforceToday, params),
+  },
 } as const;
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
@@ -3377,4 +3399,5 @@ export const resourceRoots = {
   websiteRedirects: ["websiteRedirects"],
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
+  workforceBoard: ["workforceBoard"],
 } as const;

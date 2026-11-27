@@ -28,7 +28,7 @@ import {
   type DomainRow,
 } from "./domains";
 import { actingIn, rootPathOf } from "./org-access";
-import { academiesOf, membership } from "./org-site-hub";
+import { academiesOf, membership, requireOrgPermission } from "./org-guard";
 import { getOrm } from "./orm";
 import { planOf } from "./plans";
 
@@ -54,6 +54,11 @@ import { planOf } from "./plans";
  * organisation's academies, or a plan that still includes own domains. The caller's organisation
  * role comes from `account_members` by their own user id, never from input. Audited on the acting
  * academy with the host only. The public read (`orgHubForHost`) finds a verified hub domain.
+ *
+ * Every write opens with the organization guard (org-guard.ts `requireOrgPermission(id, "rename")`,
+ * owners / admins: the catalogue's `org:rename`) before any read, and acts only on a domain stored
+ * in an academy the caller reaches: one stored elsewhere is not found (adding asks for the hub's
+ * academy to be in reach).
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -70,16 +75,12 @@ export interface HubDomainList {
 
 const NOT_FOUND = "domain not found";
 
-async function hubOrg(a: AuthData, id: string, write: boolean) {
+/** The reads: any organisation role sees the hub's domains. */
+async function hubOrg(a: AuthData, id: string) {
   const { org, me } = await membership(a, id);
   const role = me.role as OrgRole;
   if (!orgCan(role, "view"))
     throw coded.permissionDenied("tenancy_permission_denied", "you can't open this organization");
-  if (write && !orgCan(role, "rename"))
-    throw coded.permissionDenied(
-      "tenancy_permission_denied",
-      "your role in this organization can't do that — ask an owner",
-    );
   const academies = await academiesOf(id);
   return { org, me, academies, canManage: orgCan(role, "rename") };
 }
@@ -128,7 +129,7 @@ async function addOnOf(academies: { id: string }[]) {
 }
 
 async function list(a: AuthData, id: string): Promise<HubDomainList> {
-  const { academies, canManage } = await hubOrg(a, id, false);
+  const { academies, canManage } = await hubOrg(a, id);
   const siteTarget = envConfig().sites.domainTarget;
   const rows = await hubRows(a, id, academies);
   return {
@@ -158,8 +159,7 @@ export const addOrgHubDomain = api(
     },
   ): Promise<CustomDomainView> =>
     guard(async () => {
-      const a = caller();
-      const { academies } = await hubOrg(a, req.id, true);
+      const { a, academies, reach } = await requireOrgPermission(req.id, "rename");
       if (!targetOf("hub"))
         throw coded.failedPrecondition(
           "tenancy_website_domains_are_not_available_yet",
@@ -180,6 +180,12 @@ export const addOrgHubDomain = api(
             throw coded.failedPrecondition(
               "tenancy_hub_not_saved",
               "Save the hub first, then add its domain",
+            );
+          // The domain row is stored in the hub's academy: a member who doesn't reach it can't add one.
+          if (!reach.has(tenantId))
+            throw coded.permissionDenied(
+              "tenancy_permission_denied",
+              "the hub's academy is outside your reach in this organization — ask an owner",
             );
           let addOn = false;
           for (const t of academies) if (!addOn) addOn = await hasAddOn(t.id, "own_domain");
@@ -229,6 +235,10 @@ export const addOrgHubDomain = api(
     }),
 );
 
+/** The academies of `academies` the caller reaches (the organization guard's `reach`). */
+const inReach = <T extends { id: string }>(academies: T[], reach: ReadonlySet<string>): T[] =>
+  academies.filter((t) => reach.has(t.id));
+
 /** The hub's row by public id, with the academy it is stored in, or `not_found`. */
 async function ownRow(a: AuthData, id: string, domainId: string, academies: { id: string }[]) {
   const uuid = domainUuid(domainId);
@@ -250,9 +260,8 @@ export const verifyOrgHubDomain = api(
   },
   async (req: Idem & { id: string; domainId: string }): Promise<CustomDomainView> =>
     guard(async () => {
-      const a = caller();
-      const { academies } = await hubOrg(a, req.id, true);
-      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
+      const { a, academies, reach } = await requireOrgPermission(req.id, "rename");
+      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, inReach(academies, reach));
       let result: Awaited<ReturnType<typeof refreshDomain>>;
       try {
         result = await refreshDomain({ tenantID: tenantId }, uuid, undefined, { manual: true });
@@ -291,9 +300,8 @@ export const setOrgHubDomainMain = api(
   },
   async (req: Idem & { id: string; domainId: string; main: boolean }): Promise<CustomDomainView> =>
     guard(async () => {
-      const a = caller();
-      const { academies } = await hubOrg(a, req.id, true);
-      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
+      const { a, academies, reach } = await requireOrgPermission(req.id, "rename");
+      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, inReach(academies, reach));
       return idempotent(
         idempotencyStore,
         {
@@ -344,9 +352,8 @@ export const emailOrgHubDomainSteps = api(
   },
   async (req: Idem & { id: string; domainId: string; to?: string }): Promise<{ sentTo: string }> =>
     guard(async () => {
-      const a = caller();
-      const { academies } = await hubOrg(a, req.id, true);
-      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, academies);
+      const { a, academies, reach } = await requireOrgPermission(req.id, "rename");
+      const { uuid, tenantId } = await ownRow(a, req.id, req.domainId, inReach(academies, reach));
       return sendSteps(
         { ...actingIn(a, tenantId), tenantID: tenantId },
         uuid,
@@ -366,11 +373,10 @@ export const removeOrgHubDomain = api(
   },
   async (req: Idem & { id: string; domainId: string }): Promise<{ removed: boolean }> =>
     guard(async () => {
-      const a = caller();
-      const { academies } = await hubOrg(a, req.id, true);
+      const { a, academies, reach } = await requireOrgPermission(req.id, "rename");
       let found: { uuid: string; tenantId: string };
       try {
-        found = await ownRow(a, req.id, req.domainId, academies);
+        found = await ownRow(a, req.id, req.domainId, inReach(academies, reach));
       } catch {
         return { removed: false };
       }

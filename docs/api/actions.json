@@ -11,9 +11,10 @@
    "dynamic": 3,
    "helper": 217,
    "literal": 216,
-   "none": 361
+   "none": 355,
+   "org": 6
   },
-  "exposedWritesWithPermission": 445,
+  "exposedWritesWithPermission": 451,
   "exposedWritesWithGuardOnly": 193,
   "exposedWritesWithAudit": 471,
   "exposedWritesIdempotent": 801,
@@ -82784,10 +82785,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "org:rename"
+   ],
+   "permissionSource": "org",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOrgPermission"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -85739,10 +85744,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "org:rename"
+   ],
+   "permissionSource": "org",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOrgPermission"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [],
@@ -88957,10 +88966,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "org:rename"
+   ],
+   "permissionSource": "org",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOrgPermission"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -90110,10 +90123,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "org:rename"
+   ],
+   "permissionSource": "org",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOrgPermission"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -91128,10 +91145,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "org:rename"
+   ],
+   "permissionSource": "org",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOrgPermission"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -93909,10 +93930,14 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "org:rename"
+   ],
+   "permissionSource": "org",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireOrgPermission"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [

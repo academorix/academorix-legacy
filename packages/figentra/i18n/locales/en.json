@@ -20440,6 +20440,7 @@
   "mobile.pay.split.cardForRest": "Card for the rest",
   "mobile.pay.split.cardsOffBody": "This app build can't take card payments yet. Use wallet credit for the full amount, or pay the academy directly (bank transfer or cash) and ask them to record it.",
   "mobile.pay.split.cardsOffTitle": "Card payments aren't set up",
+  "mobile.pay.split.checkingCards": "Checking how you can pay by card…",
   "mobile.pay.split.confirmPayment": "Confirm payment: {breakdown}",
   "mobile.pay.split.couldntConfirm": "Couldn't confirm it's you",
   "mobile.pay.split.enterAmount": "Enter an amount like 25.00",

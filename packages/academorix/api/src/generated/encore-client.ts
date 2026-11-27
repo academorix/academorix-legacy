@@ -32249,6 +32249,12 @@ export namespace finance {
     export interface FinanceSettings {
         approvalThresholdMinor: number
         receiptRequiredOverMinor: number
+        /**
+         * MS-3 (ACA-814): naming a vendor on a claim needs expenses.view, and a branch manager names
+         * only staff in their grants. Off by default; Ops sets the default, the academy may override.
+         */
+        vendorClaimsNeedView: boolean
+
         wpsEmployerId: string | null
         wpsEmployerRoutingCode: string | null
     }
@@ -33581,6 +33587,7 @@ export namespace finance {
     patch: {
         approvalThresholdMinor?: number
         receiptRequiredOverMinor?: number
+        vendorClaimsNeedView?: boolean
         wpsEmployerId?: string | null
         wpsEmployerRoutingCode?: string | null
     }

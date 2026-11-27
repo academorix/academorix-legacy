@@ -60,6 +60,22 @@ export default defineSettings("finance", {
     group: "expenses",
     order: 2,
   },
+  // MS-3 (ACA-814): Ops sets the platform default, an academy may override it (PATCH
+  // /finance/settings). Off keeps the earlier behaviour; on, naming a vendor needs expenses.view
+  // and a branch manager names only staff in their grants (./claim-payees.ts).
+  "finance.expenses.vendorClaimsNeedView": {
+    ...OWNED,
+    scopes: ["platform", "tenant"],
+    type: "boolean",
+    default: false,
+    i18n: {
+      label: "setting.finance.expenses.vendorClaimsNeedView",
+      description: "setting.finance.expenses.vendorClaimsNeedView.description",
+    },
+    keywords: ["expense", "vendor", "claim", "branch", "staff"],
+    group: "expenses",
+    order: 3,
+  },
   "finance.payroll.wpsEmployerId": {
     ...OWNED,
     type: "string",

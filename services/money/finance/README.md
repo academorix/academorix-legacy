@@ -12,7 +12,7 @@ an approval never exists without its accrual reaching the ledger, and a retry ne
 
 | Endpoint                                    | Method      | Path                                | Gate                                                                           |
 | ------------------------------------------- | ----------- | ----------------------------------- | ------------------------------------------------------------------------------ |
-| `financeSettings` / `updateFinanceSettings` | GET / PATCH | `/finance/settings`                 | expenses.manage (policy, WPS employer ids)                                     |
+| `financeSettings` / `updateFinanceSettings` | GET / PATCH | `/finance/settings`                 | expenses.manage (policy, vendor rule, WPS ids)                                 |
 | `financeSetup`                              | GET         | `/finance/setup`                    | expenses.submit, payroll.view or finance.manage; pickers + the caller's `can`  |
 | `categories` / `saveCategory`               | GET / POST  | `/finance/categories`               | expenses.submit / expenses.manage                                              |
 | `vendors` / `saveVendor`                    | GET / POST  | `/finance/vendors`                  | expenses.submit / expenses.manage                                              |

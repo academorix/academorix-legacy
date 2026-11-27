@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "270m1j";
+export const SETTINGS_REGISTRY_FINGERPRINT = "11wawh4";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -112,6 +112,7 @@ export type SettingKey =
   | "facilities.publicBooking.enabled"
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
+  | "finance.expenses.vendorClaimsNeedView"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
   | "frontDesk.defaultBranch"
@@ -439,6 +440,7 @@ export interface SettingValues {
   "facilities.publicBooking.enabled": boolean;
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
+  "finance.expenses.vendorClaimsNeedView": boolean;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
   "frontDesk.defaultBranch": string;
@@ -4624,6 +4626,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "finance",
     "group": "expenses",
     "order": 2,
+    "control": "custom",
+    "customPage": "finance",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "finance.expenses.vendorClaimsNeedView": {
+    "key": "finance.expenses.vendorClaimsNeedView",
+    "module": "finance",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.expenses.vendorClaimsNeedView",
+    "description": "setting.finance.expenses.vendorClaimsNeedView.description",
+    "keywords": [
+      "expense",
+      "vendor",
+      "claim",
+      "branch",
+      "staff"
+    ],
+    "page": "finance",
+    "group": "expenses",
+    "order": 3,
     "control": "custom",
     "customPage": "finance",
     "options": [],
@@ -13295,7 +13334,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "expenses",
         "keys": [
           "finance.expenses.approvalThresholdMinor",
-          "finance.expenses.receiptRequiredOverMinor"
+          "finance.expenses.receiptRequiredOverMinor",
+          "finance.expenses.vendorClaimsNeedView"
         ]
       },
       {
@@ -14269,6 +14309,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.expenses.approvalThresholdMinor.description",
   "setting.finance.expenses.receiptRequiredOverMinor",
   "setting.finance.expenses.receiptRequiredOverMinor.description",
+  "setting.finance.expenses.vendorClaimsNeedView",
+  "setting.finance.expenses.vendorClaimsNeedView.description",
   "setting.finance.payroll.wpsEmployerId",
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",

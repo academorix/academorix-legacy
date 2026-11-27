@@ -1226,7 +1226,6 @@
     "Anthropic (Claude API)": "Anthropic (Claude API)",
     "Website form security check (only when an academy turns Cloudflare Turnstile on)": "فحص الأمان على نماذج الموقع (فقط عندما تفعّل الأكاديمية Cloudflare Turnstile)",
     "Visitor IP address and browser signals on the academy website’s form pages": "عنوان IP للزائر وبيانات متصفحه في صفحات النماذج على موقع الأكاديمية",
-    "Cloudflare’s global network": "شبكة Cloudflare العالمية",
     "AI in the Academorix console and apps that turns what your academy already records into briefs, summaries and suggestions a person checks. Editable drafts that name the record they used; people decide.": "ذكاء اصطناعي في لوحة التحكم وتطبيقات Academorix يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها شخص. مسوّدات قابلة للتعديل تذكر السجل الذي استُخدم، والقرار للبشر.",
     "Only data your academy already holds: sessions, attendance, assessments and, for billing questions, balances and invoices, plus what you type": "البيانات التي تملكها أكاديميتك فقط: الحصص والحضور والتقييمات، والأرصدة والفواتير عند الأسئلة المتعلقة بالفوترة، إضافةً إلى ما تكتبه",
     "The record on screen, named beside the answer": "السجل المعروض على الشاشة، مذكور بجانب الإجابة",

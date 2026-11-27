@@ -500,11 +500,22 @@ export default defineConfig(({ mode }) => {
         /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
-          // Two groups, in order: the vendor chunks above, then the small lazy route modules by
-          // section (build/route-sections.ts). `codeSplitting` replaces `manualChunks`.
+          // Three groups, in order: the vendor chunks above, the shared icons, then the small
+          // lazy route modules by section (build/route-sections.ts). `codeSplitting` replaces
+          // `manualChunks`.
           codeSplitting: {
             groups: [
               { name: (id: string) => vendorChunk(id) ?? null, debugName: "vendor" },
+              // The icons two or more chunks share, in one chunk (27 Nov: 57 files of a few
+              // hundred bytes each became one; the total fell ~42 KiB gzip, the first load ~13).
+              // An icon one chunk uses stays in that chunk. Only icon modules move (no React).
+              {
+                name: "icons",
+                test: /[\\/]node_modules[\\/]@gravity-ui[\\/]icons[\\/]/,
+                minShareCount: 2,
+                includeDependenciesRecursively: false,
+                debugName: "shared-icons",
+              },
               {
                 name: (id: string, ctx: { getModuleInfo: ModuleGraph }) =>
                   sectionChunk(id, (other) => ctx.getModuleInfo(other)),

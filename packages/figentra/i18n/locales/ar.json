@@ -30403,5 +30403,9 @@
   "console.pricing.allowance.bad.sessionsPerCycle": "أدخل عدد الحصص في كل دورة (1 أو أكثر).",
   "console.pricing.terms.planWeek": "{sessions} حصة في الأسبوع",
   "console.pricing.allowance.extrasUnknown": "كما هو محدد في سياسات الحجز",
-  "console.pricing.allowance.graceDays": "أيام السماح عند عدم الدفع"
+  "console.pricing.allowance.graceDays": "أيام السماح عند عدم الدفع",
+  "console.home.today.brief.preparing": "يجري إعداد موجزك الصباحي.",
+  "console.home.today.area.reports": "التقارير",
+  "console.home.today.kind.family_weekly": "الملخص الأسبوعي",
+  "console.studio.moreActions": "إجراءات أخرى للوحة المعلومات"
 }

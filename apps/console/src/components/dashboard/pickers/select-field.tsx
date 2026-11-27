@@ -190,9 +190,10 @@ export function SelectField(props: SelectFieldProps) {
     valueText === null ? (
       defaultChildren
     ) : (
-      <span className="flex min-w-0 items-center gap-2">
+      // `title` gives the full words back to a pointer when a narrow field cuts them short.
+      <span className="flex min-w-0 items-center gap-2" title={valueText}>
         {!props.multiple && selected[0] ? renderStart?.(selected[0]) : null}
-        <span className="truncate">{valueText}</span>
+        <span className="min-w-0 truncate">{valueText}</span>
       </span>
     );
 
@@ -260,7 +261,9 @@ export function SelectField(props: SelectFieldProps) {
       {labelEl}
       <Autocomplete.Trigger>
         {startAdornment}
-        <Autocomplete.Value>
+        {/* `min-w-0`: HeroUI's value is `flex-1` with the default auto minimum, so a long label
+            grew under the absolutely placed chevron instead of ending in an ellipsis before it. */}
+        <Autocomplete.Value className="min-w-0 truncate">
           {({ defaultChildren }) => shownValue(defaultChildren)}
         </Autocomplete.Value>
         {isLoading ? <Spinner className="shrink-0" size="sm" /> : null}

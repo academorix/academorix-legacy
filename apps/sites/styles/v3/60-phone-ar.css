@@ -248,8 +248,13 @@
     text-underline-offset: 3px;
   }
 }
-/* selected: the header page keeps its tint as well as its bar */
-.ax .st-nav a[aria-current="page"] {
+/* where you are (ACA-998, ui.md "Current place"): the header link to the page shown
+   (aria-current="page") or to the section it sits under ("true") takes the accent tint and the
+   strong weight, never colour alone and never the hover look; written once, after the pressed rule
+   above, so a press keeps the tint */
+.ax .st-nav a[aria-current] {
+  font-weight: 600;
+  color: var(--foreground);
   background: var(--accent-soft);
 }
 /* the ring stays visible on the dark bands (announcement, footer, the sticky bar in dark) */

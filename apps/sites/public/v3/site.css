@@ -260,7 +260,6 @@
 .ax .st-onbrand .st-crest-bg,.ax .st-hero-brand .st-crest-bg{fill:var(--st-on-brand)}
 .ax .st-nav{display:flex;align-items:center;gap:2px;min-width:0}
 .ax .st-nav a{display:inline-flex;align-items:center;height:40px;padding:0 12px;border-radius:var(--st-radius-c);color:var(--foreground);text-decoration:none;font:500 var(--st-fs-small)/1 var(--font-sans);white-space:nowrap;position:relative}
-.ax .st-nav a[aria-current="page"]{font-weight:600}
 .ax .st-headtools{display:flex;align-items:center;gap:8px;margin-inline-start:auto;flex:none}
 .ax .st-branchsw{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:var(--st-radius-c);background:transparent;color:var(--foreground);border:1px solid var(--field-border);font:500 var(--st-fs-small)/1 var(--font-sans);white-space:nowrap}
 .ax .st-branchsw .ic{width:16px;height:16px}
@@ -494,7 +493,6 @@ html.ax{scroll-padding-top:16px}
 .ax a.st-card:active,.ax a.st-sport:active,.ax .st-daycard:active,.ax a.chip:active,.ax button.chip:active{transform:scale(var(--press-scale,0.97))}
 .ax .st-btn:active{filter:brightness(0.92)}
 @media (hover: hover){.ax .st-btn:hover{filter:brightness(0.94)}.ax .st-btn-ghost:hover,.ax .st-btn-quiet:hover,.ax .st-branchsw:hover,.ax .st-menubtn:hover{background:var(--st-ground-2);filter:none}.ax :is(.st-hero-brand,.st-hero-photo,.st-sec-brand,.st-sec-second,.st-sec-ink,.st-onbrand) .st-btn-ghost:hover{background:color-mix(in oklab,currentColor 14%,transparent)}.ax .st-link:hover{text-decoration:underline;text-underline-offset:3px}.ax .st-lang:hover{background:var(--st-ground-2)}.ax .st-nav a:not([aria-current]):hover{background:var(--st-glow)}.ax .st-foot-links a:hover,.ax .st-crumbs a:hover{color:var(--foreground);text-decoration:underline;text-underline-offset:3px}.ax a.chip:not(.on,[data-selected="true"]):hover,.ax button.chip:not(.on,[data-selected="true"]):hover,.ax .st-langs a:not([aria-current]):hover{background:var(--st-glow)}.ax a.st-card:hover,.ax a.st-sport:hover,.ax .st-daycard:not(.on,.st-off,:has(input:checked)):hover{background-image:linear-gradient(var(--st-glow),var(--st-glow))}.ax .st-daypick>a:not(.on,[data-selected="true"]):hover{background:var(--st-glow)}.ax .st-q>summary:hover{background:var(--st-ground-2)}}
-.ax .st-nav a[aria-current="page"]{color:var(--foreground)}
 .ax .st-btn[disabled],.ax .st-btn[aria-disabled="true"],.ax .st-btn.st-off,.ax .st-daycard.st-off,.ax button[disabled],.ax [aria-disabled="true"]{opacity:0.5;cursor:not-allowed;transform:none;filter:none;pointer-events:none}
 .ax .input[aria-invalid="true"],.ax input[aria-invalid="true"],.ax textarea[aria-invalid="true"],.ax select[aria-invalid="true"]{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
 .ax .st-btn[aria-busy="true"]{pointer-events:none;cursor:progress}
@@ -716,7 +714,7 @@ html.ax{scroll-padding-top:16px}
 .ax .st-btn-ghost:active,.ax .st-btn-quiet:active,.ax .st-nav a:active,.ax .st-lang:active,.ax .st-menu a:active,.ax .st-menubtn:active,.ax .st-q>summary:active,.ax .st-daypick>a:active,.ax a.chip:not(.on):active,.ax a.st-slot:active{background:color-mix(in oklab,var(--foreground) 10%,var(--st-ground))}
 .ax .st-foot-links a:active,.ax .st-langs a:active,.ax .st-crumbs a:active,.ax a.st-link:active{text-decoration:underline;text-underline-offset:3px}
 @media (hover: hover){.ax .st-menu .st-menu-langs>a:hover{background:var(--st-ground-2)}.ax .st-menu a[aria-current]:hover{background:var(--accent-soft)}.ax .st-phone .st-lweek a.st-slot:hover{background:var(--st-ground-2)}.ax .st-menu a:hover,.ax .st-menu .st-menu-i:hover{background:var(--st-ground-2)}.ax .st-foot-bottom a:hover,.ax .w9-lb a:hover{text-decoration:underline;text-underline-offset:3px}.ax .w9-gal a:hover{box-shadow:0 0 0 2px var(--link)}.ax .st-logo:hover b{text-decoration:underline;text-underline-offset:3px}}
-.ax .st-nav a[aria-current="page"]{background:var(--accent-soft)}
+.ax .st-nav a[aria-current]{font-weight:600;color:var(--foreground);background:var(--accent-soft)}
 .ax .st-announce :focus-visible,.ax .st-foot :focus-visible{outline-color:var(--link)}
 .ax .st-hero-photo :focus-visible{outline-color:var(--white)}
 .ax:has(.st-menuwrap[open]) .st-stickybar{display:none}

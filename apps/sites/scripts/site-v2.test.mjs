@@ -31,6 +31,7 @@ import {
   tx,
   weekOrder,
   whenLine,
+  wherePage,
 } from "../lib/v2-view.ts";
 import {
   contrast,
@@ -588,5 +589,43 @@ test("one frame (ACA-967): the announcement's words share the edges of the heade
   assert.match(
     kit,
     /\.ax \.st-menu a,\n\.ax \.st-menu \.st-menu-i \{[^}]*padding-inline: calc\(var\(--st-gut\) - 6px\);/,
+  );
+});
+
+test("header navigation shows where you are (ACA-998): the page, or the section it sits under", () => {
+  // The page shown is "page"; a page it sits under is "true"; anchors, outside links and home as a
+  // parent mark nothing.
+  assert.equal(wherePage("/programmes", "/programmes"), "page");
+  assert.equal(wherePage("/programmes/", "/programmes"), "page");
+  assert.equal(wherePage("/programmes?branch=north", "/programmes"), "page");
+  assert.equal(wherePage("/programmes", "/programmes/u10"), "true");
+  assert.equal(wherePage("/programmes", "/programmes-extra"), undefined);
+  assert.equal(wherePage("/", "/programmes/u10"), undefined);
+  assert.equal(wherePage("/", "/"), "page");
+  assert.equal(wherePage("/#trials", "/"), undefined);
+  assert.equal(wherePage("/programmes#fees", "/programmes"), undefined);
+  assert.equal(wherePage("https://x.example/programmes", "/programmes"), undefined);
+  // The header and the phone menu mark their links with it; the not-found view marks nothing.
+  const frame = read("components", "site", "frame.tsx");
+  assert.match(frame, /ctx\.missing \? undefined : wherePage\(href, ctx\.page\.path\)/);
+  assert.equal(frame.match(/current=\{whereIn\(ctx, l\.href\)\}/g)?.length, 2);
+  // The link carries the value as aria-current, a native link.
+  const kit = read("components", "site", "kit.tsx");
+  assert.match(kit, /current\?: "page" \| "true";/);
+  assert.match(kit, /aria-current=\{current\}/);
+  // The mark is the accent tint with the strong weight on either value (never colour alone), written
+  // once, after the pressed rule; hover never touches the current link.
+  const css = sourceCss().join("\n");
+  assert.equal(css.match(/\.ax \.st-nav a\[aria-current[^\]]*\] \{/g)?.length, 1);
+  const at = css.indexOf(".ax .st-nav a[aria-current] {");
+  const mark = css.slice(at, css.indexOf("}", at));
+  assert.match(mark, /font-weight: 600;/);
+  assert.match(mark, /background: var\(--accent-soft\);/);
+  assert.ok(at > css.indexOf(".ax .st-nav a:active,"), "after the pressed rule");
+  assert.match(css, /\.ax \.st-nav a:not\(\[aria-current\]\):hover/);
+  // The phone menu draws both values the same way.
+  assert.match(
+    css,
+    /\.ax \.st-menu a\[aria-current="page"\],\n\.ax \.st-menu a\[aria-current="true"\] \{/,
   );
 });

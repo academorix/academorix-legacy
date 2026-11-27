@@ -7,7 +7,7 @@ import { announcementLink } from "@/lib/offers";
 import { themeSwitchOn } from "@/lib/site-theme";
 import { fill, LANGUAGE_NAMES } from "@/lib/words";
 import { commaOf } from "@/lib/locales";
-import { timeText } from "@/lib/v2-view";
+import { timeText, wherePage } from "@/lib/v2-view";
 
 import { REGISTER_BASE, TRIAL_BASE } from "./booking/model";
 import { BranchRow, BranchSwitch } from "./branch-switch";
@@ -45,6 +45,14 @@ const MENU_PREFETCH: boolean | undefined = true;
 
 const isCurrent = (ctx: SiteCtx, href: string) =>
   !ctx.missing && !href.includes("#") && href.split("?")[0] === ctx.page.path;
+
+/**
+ * Where you are, for a menu link (ACA-998): the page shown ("page") or the section it sits under
+ * ("true"), so a visitor deep in a section still sees where they are. The not-found view marks
+ * nothing.
+ */
+const whereIn = (ctx: SiteCtx, href: string) =>
+  ctx.missing ? undefined : wherePage(href, ctx.page.path);
 
 /** The language link written in itself, to the same page in that language. */
 function LangLink({
@@ -226,7 +234,7 @@ export function SiteHeader({ ctx }: { ctx: SiteCtx }) {
             {links.map((l, i) => (
               <SiteLink
                 ctx={ctx}
-                current={isCurrent(ctx, l.href)}
+                current={whereIn(ctx, l.href)}
                 key={i}
                 link={l}
                 prefetch={MENU_PREFETCH}
@@ -303,7 +311,7 @@ function PhoneMenu({ ctx }: { ctx: SiteCtx }) {
                 </li>
                 {links.map((l, i) => (
                   <li key={i}>
-                    <SiteLink ctx={ctx} current={isCurrent(ctx, l.href)} link={l}>
+                    <SiteLink ctx={ctx} current={whereIn(ctx, l.href)} link={l}>
                       {isOutbound(hrefIn(ctx, l.href)) ? undefined : (
                         <>
                           {t(ctx, l.label)}

@@ -711,9 +711,7 @@
   white-space: nowrap;
   position: relative;
 }
-.ax .st-nav a[aria-current="page"] {
-  font-weight: 600;
-}
+/* the current link's look (where you are, ACA-998): 60-phone-ar.css, after the pressed rule */
 .ax .st-headtools {
   display: flex;
   align-items: center;

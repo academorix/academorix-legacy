@@ -125,10 +125,8 @@
     background: var(--st-ground-2);
   }
 }
-/* selected / current: the tint all over and the strong weight; never the hover look */
-.ax .st-nav a[aria-current="page"] {
-  color: var(--foreground);
-}
+/* selected / current: the tint all over and the strong weight; never the hover look (the header's
+   current link: 60-phone-ar.css) */
 /* the visited language in the footer is marked by its globe and the strong weight (canvas SiteHome) */
 /* disabled: 50 %, no hover or press */
 .ax .st-btn[disabled],

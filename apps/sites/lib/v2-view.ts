@@ -44,6 +44,20 @@ export const anchorHref = (href: string): string =>
     ? href.replace(/#([a-z0-9-]+)$/, (_m, a: string) => `#s-${a}`)
     : href;
 
+/**
+ * Where you are (ui.md "Current place", ACA-998): a menu link to the page shown is the current page
+ * ("page"); a link to a page the shown one sits under (`/programmes` on `/programmes/u10`) marks the
+ * section ("true"). A link to a place on a page, a link that leaves the site and the home page as a
+ * parent mark nothing. `href` is the link as the academy typed it, `path` the page's own path.
+ */
+export function wherePage(href: string, path: string): "page" | "true" | undefined {
+  const at = href.split("?")[0] ?? "";
+  if (at.includes("#") || !at.startsWith("/")) return undefined;
+  const to = at.length > 1 ? at.replace(/\/+$/, "") : at;
+  if (to === path) return "page";
+  return to !== "/" && path.startsWith(`${to}/`) ? "true" : undefined;
+}
+
 /** The weekday's name in the visited language (0 = Sunday). */
 export function weekdayName(
   day: number,

@@ -53,7 +53,8 @@ export function SiteLink({
   link: SiteLinkValue | null | undefined;
   ctx: SiteCtx;
   className?: string;
-  current?: boolean;
+  /** Where you are (ACA-998): "page" is the page shown, "true" the section it sits under. */
+  current?: "page" | "true";
   /** The main menu's links ask to be prefetched (SiteNavLink). */
   prefetch?: boolean;
   /** An icon before the words. */
@@ -79,7 +80,7 @@ export function SiteLink({
     );
   return (
     <SiteNavLink
-      aria-current={current ? "page" : undefined}
+      aria-current={current}
       className={className}
       ctx={ctx}
       href={href}

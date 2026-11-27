@@ -13,7 +13,7 @@ import {
   useOperatorTenant,
 } from "@academorix/api/react";
 import { TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Chip, Skeleton } from "@heroui/react";
+import { Button, buttonVariants, Chip, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
@@ -357,7 +357,10 @@ export function WorkbenchScreen() {
             <Button size="sm" variant="secondary" onPress={copy}>
               {t("ops.workbench.copy")}
             </Button>
-            <Link className="button button--secondary button--sm" to={`/tenants/${id}`}>
+            <Link
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+              to={`/tenants/${id}`}
+            >
               {t("ops.workbench.back")}
             </Link>
           </>

@@ -5,8 +5,12 @@
  * the second currency on its own line, wires down to its three academies side by side (wide) or a
  * tree of academy rows (phones), and a caption. Under it, who the page is for as three cards.
  *
- * The roll-up is a drawing of sample data, one picture for assistive technology (its `label`).
- * Both layouts are in the markup and CSS picks one, so nothing moves after the first paint.
+ * The roll-up is a drawing of sample data that answers a press (ui.md "Frames"; `kit/example-picture`,
+ * a group named by its `label`): each academy, a card on wide screens and a row of the tree on
+ * phones, opens its detail (status, place, athletes, currency and its note) in a drawer over the
+ * roll-up; Escape or Close shuts it and the focus goes back to the academy; an open detail closes
+ * after 20 s untouched. Local state only. Both layouts are in the markup and CSS picks one (the
+ * other is `display: none`, out of the focus order), so nothing moves after the first paint.
  */
 import { ArrowRotateRight, CircleCheck, Pencil } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -14,6 +18,7 @@ import type { CSSProperties } from "react";
 
 import { Icon } from "../../brand/icon";
 import { Actions, Cta } from "../../kit/cta";
+import { ExamplePicture, PictureOpen } from "../../kit/example-picture";
 import type { EntHeroSection, EntRollAcademy, EntRollup } from "@/lib/marketing/content";
 
 import type { SectionProps } from "../types";
@@ -50,10 +55,40 @@ function Cur({ a }: { a: EntRollAcademy }) {
   return <span className={cn("en-cur", a.currency.kind)}>{a.currency.code}</span>;
 }
 
-/** Wide screens: one academy card under the wires. */
+/** An academy's detail, in the roll-up's drawer: its status, place, athletes, money and note. */
+function AcDetail({ a, word }: { a: EntRollAcademy; word: string }) {
+  return (
+    <span className="flex flex-col items-start gap-2.5">
+      <AcStatus a={a} />
+      <span className="en-ac-m">
+        <EntFlag country={a.country} />
+        {a.place}
+      </span>
+      <span className="en-ac-v">
+        <b>{a.athletes}</b>
+        {word}
+      </span>
+      <span className="en-ac-c">
+        <span className="en-ac-row">
+          <Cur a={a} />
+          {a.money ? (
+            <span className={a.currency.kind === "none" ? "en-ac-q" : "en-num"}>{a.money}</span>
+          ) : null}
+        </span>
+        <small>{a.note}</small>
+      </span>
+    </span>
+  );
+}
+
+/** Wide screens: one academy card under the wires; a press opens its detail. */
 function AcCard({ a, word }: { a: EntRollAcademy; word: string }) {
   return (
-    <article className={cn("en-ac", a.status === "setup" && "setup")}>
+    <PictureOpen
+      className={cn("en-ac text-start", a.status === "setup" && "setup")}
+      detail={<AcDetail a={a} word={word} />}
+      title={a.name}
+    >
       <span className="en-ac-top">
         <EntCrest />
         <AcStatus a={a} />
@@ -76,39 +111,45 @@ function AcCard({ a, word }: { a: EntRollAcademy; word: string }) {
         </span>
         <small>{a.note}</small>
       </span>
-    </article>
+    </PictureOpen>
   );
 }
 
-/** Phones: one academy row on the tree. */
+/** Phones: one academy row on the tree; a press opens its detail. */
 function AcRow({ a, word }: { a: EntRollAcademy; word: string }) {
   return (
-    <li className={cn("en-ac en-tw", a.status === "setup" && "setup")}>
-      <i className="en-tw-v" />
-      <i className="en-tw-h" />
-      {a.status === "live" ? <i className="en-tw-n" /> : null}
-      <span className="en-ac-t">
-        <EntCrest size="s" />
-        <b className="en-ac-n">{a.name}</b>
-        <AcStatus a={a} />
-      </span>
-      <span className="en-ac-r">
-        <span className="en-ac-m">
-          <EntFlag country={a.country} />
-          {a.place}
+    <li className="flex min-w-0 flex-col">
+      <PictureOpen
+        className={cn("en-ac en-tw text-start", a.status === "setup" && "setup")}
+        detail={<AcDetail a={a} word={word} />}
+        title={a.name}
+      >
+        <i aria-hidden="true" className="en-tw-v" />
+        <i aria-hidden="true" className="en-tw-h" />
+        {a.status === "live" ? <i aria-hidden="true" className="en-tw-n" /> : null}
+        <span className="en-ac-t">
+          <EntCrest size="s" />
+          <b className="en-ac-n">{a.name}</b>
+          <AcStatus a={a} />
         </span>
-        <span className="en-ac-v">
-          <b>{a.athletes}</b>
-          {word}
+        <span className="en-ac-r">
+          <span className="en-ac-m">
+            <EntFlag country={a.country} />
+            {a.place}
+          </span>
+          <span className="en-ac-v">
+            <b>{a.athletes}</b>
+            {word}
+          </span>
         </span>
-      </span>
-      <span className="en-ac-c">
-        <Cur a={a} />
-        {a.money && a.currency.kind !== "none" ? <span className="en-num">{a.money}</span> : null}
-        <small className={a.currency.kind === "none" ? "en-ac-q" : undefined}>
-          {a.notePhone ?? a.note}
-        </small>
-      </span>
+        <span className="en-ac-c">
+          <Cur a={a} />
+          {a.money && a.currency.kind !== "none" ? <span className="en-num">{a.money}</span> : null}
+          <small className={a.currency.kind === "none" ? "en-ac-q" : undefined}>
+            {a.notePhone ?? a.note}
+          </small>
+        </span>
+      </PictureOpen>
     </li>
   );
 }
@@ -156,8 +197,8 @@ function Wires({ academies }: { academies: EntRollAcademy[] }) {
 function Rollup({ r }: { r: EntRollup }) {
   const [f1, f2] = r.group.figures;
   return (
-    <figure aria-label={r.label} className="en-roll" role="img">
-      <div aria-hidden="true" className="en-grp">
+    <ExamplePicture className="en-roll" label={r.label}>
+      <div className="en-grp">
         <div className="en-grp-h">
           <EntCrest size="l" />
           <span className="en-grp-name">
@@ -167,7 +208,7 @@ function Rollup({ r }: { r: EntRollup }) {
           </span>
           <span className="en-asof">
             {/* rtl-physical: a refresh arrow is a rotation, not a direction */}
-            <ArrowRotateRight />
+            <ArrowRotateRight aria-hidden="true" />
             {r.group.asOf}
           </span>
         </div>
@@ -190,7 +231,7 @@ function Rollup({ r }: { r: EntRollup }) {
       </div>
 
       {/* wide screens: wires down to the academies side by side */}
-      <div aria-hidden="true" className="en-roll-wide">
+      <div className="en-roll-wide">
         <Wires academies={r.academies} />
         <div className="en-acs">
           {r.academies.map((a) => (
@@ -200,17 +241,17 @@ function Rollup({ r }: { r: EntRollup }) {
       </div>
 
       {/* phones: the academies as a tree */}
-      <ul aria-hidden="true" className="en-tree">
+      <ul className="en-tree">
         {r.academies.map((a) => (
           <AcRow key={a.name} a={a} word={r.athletesWord} />
         ))}
       </ul>
 
-      <figcaption aria-hidden="true" className="fr-cap en-roll-cap">
+      <p className="fr-cap en-roll-cap">
         <span className="en-wide">{r.caption}</span>
         <span className="en-narrow">{r.captionPhone ?? r.caption}</span>
-      </figcaption>
-    </figure>
+      </p>
+    </ExamplePicture>
   );
 }
 

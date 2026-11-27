@@ -179,6 +179,8 @@ export const SERVICE_ERROR_CODES = [
   "commerce_pick_case_category_from_list",
   "commerce_pick_return_reason_from_list",
   "commerce_plan_not_found",
+  "commerce_policy_scope_invalid",
+  "commerce_policy_scope_outside_academy",
   "commerce_policy_version_not_found",
   "commerce_price_book_invalid_input",
   "commerce_price_is_whole_minor_units",
@@ -547,6 +549,13 @@ export const SERVICE_ERROR_CODES = [
   "marketing_site_schema_unsupported",
   "marketing_no_classic_website_to_go_back_to",
   "marketing_website_is_edited_in_website_editor",
+  // A/B tests and contact import (spec 048, rows 2.74 / 2.75)
+  "marketing_single_send_cannot_be_ab_test",
+  "marketing_ab_test_is_sent_once",
+  "marketing_import_evidence_5_to_200_characters",
+  "marketing_import_file_too_large",
+  "marketing_import_file_has_no_rows",
+  "marketing_import_too_many_rows",
   // messaging
   "messaging_api_invalid_input",
   "messaging_api_not_allowed_now",

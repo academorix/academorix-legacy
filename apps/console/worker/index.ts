@@ -11,6 +11,7 @@ import {
   appHostRedirect,
   assetCachePolicy,
   hostRedirect,
+  nothingHerePage,
   referrerPolicyFor,
   SECURITY_HEADERS,
   slugMoveRedirect,
@@ -87,14 +88,19 @@ export default {
     const retired = appHostRedirect(url, (env.APEX ?? APEX).toLowerCase());
     if (retired) return secured(Response.redirect(retired.location, retired.status));
     // A reserved host whose own app is not attached yet (help., oversight-demo., …) is not an
-    // academy: answer 404 instead of the sign-in page (ACA-2032).
-    if (reservedHost(url, (env.APEX ?? APEX).toLowerCase()))
+    // academy: answer a 404 "Nothing here" page instead of the sign-in (ACA-2032, ACA-1603).
+    if (reservedHost(url, (env.APEX ?? APEX).toLowerCase())) {
+      const nothing = nothingHerePage((env.APEX ?? APEX).toLowerCase());
       return secured(
-        new Response("Not found", {
-          status: 404,
-          headers: { "Content-Type": "text/plain", "Cache-Control": "public, max-age=300" },
+        new Response(nothing.html, {
+          status: nothing.status,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "public, max-age=300",
+          },
         }),
       );
+    }
     if (sameOriginApiOn(env.API_PROXY)) {
       const proxied = await sameOriginApi(req, url, env.API_ORIGIN, env.EDGE_WORKER_SHARED_SECRET);
       // A WebSocket upgrade can't be re-wrapped; it passes through untouched.

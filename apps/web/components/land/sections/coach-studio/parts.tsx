@@ -1,8 +1,11 @@
 /**
  * Small parts of the Coach Studio page, drawn as the boards draw them: layer chips, shirt numbers in
  * a line of words, and the product pieces beside a lifted layer (a row of chips, a card, the
- * Assistant's draft card). These are pictures of the product in words, not controls: chips and the
- * card's buttons are plain text with the product's look and never take a press.
+ * Assistant's draft card). These are pictures of the product in words: drawn, chips and the card's
+ * buttons are plain text with the product's look and never take a press. With `live` (a row inside a
+ * `kit/example-picture` box, ./row) they answer a press through ./parts-client: a chip with a state
+ * flips, the step chips switch, the rest shows the example note (ui.md "Frames"); a drill of a plan
+ * and a day of a week are rows that open their detail in the box's drawer (./session).
  */
 import {
   ArrowShapeTurnUpRight,
@@ -24,7 +27,9 @@ import type { Locale } from "@/lib/i18n/locale";
 import type { StudioBlock, StudioChip, StudioLayerWords } from "@/lib/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";
+import { ExampleRow } from "../../kit/example-controls";
 import { Photo } from "../../kit/photo";
+import { ActionLive, ChipLive, StepsLive } from "./parts-client";
 
 /** A line of words where `{n}` paints a shirt number and `[[words]]` an attached chip. */
 export function Shirts({ text }: { text: string }) {
@@ -85,6 +90,7 @@ export function LayerChips({
   title,
   words,
   className,
+  live,
 }: {
   chips: readonly StudioChip[];
   icon?: "check" | "eye";
@@ -94,12 +100,18 @@ export function LayerChips({
   title?: string;
   words?: StudioLayerWords;
   className?: string;
+  /** The chips answer a press (inside an example picture). */
+  live?: boolean;
 }) {
   const list = (
     <ul aria-label={title ? undefined : label} className={cn("csl-chips", !title && className)}>
-      {chips.map((c) => (
-        <Chip key={c.label} chip={c} icon={icon} words={words} />
-      ))}
+      {chips.map((c) =>
+        live ? (
+          <ChipLive key={c.label} chip={c} icon={icon} words={words} />
+        ) : (
+          <Chip key={c.label} chip={c} icon={icon} words={words} />
+        ),
+      )}
     </ul>
   );
   if (!title) return list;
@@ -137,10 +149,12 @@ function CardBody({
   block,
   locale,
   words,
+  live,
 }: {
   block: StudioBlock;
   locale: Locale;
   words?: StudioLayerWords;
+  live?: boolean;
 }) {
   const Icon = block.icon && block.icon !== "ai" ? HEAD_ICON[block.icon] : null;
   const head: ReactNode =
@@ -173,9 +187,12 @@ function CardBody({
         </dl>
       ) : null}
       {block.chips?.length ? (
-        <LayerChips chips={block.chips} icon={block.chipIcon} words={words} />
+        <LayerChips chips={block.chips} icon={block.chipIcon} live={live} words={words} />
       ) : null}
-      {block.steps?.length ? (
+      {block.steps?.length && live ? (
+        <StepsLive label={block.title ?? ""} step={block.step ?? 0} steps={block.steps} />
+      ) : null}
+      {block.steps?.length && !live ? (
         <div aria-hidden="true" className="csl-tl">
           <span className="csl-playb">
             <Play />
@@ -197,31 +214,80 @@ function CardBody({
       ) : null}
       {block.runs?.length ? (
         <ol className="csl-runs">
-          {block.runs.map((r, i) => (
-            <li key={r}>
-              <i aria-hidden="true">{i + 1}</i>
-              <span>
-                <Shirts text={r} />
-              </span>
-            </li>
-          ))}
+          {block.runs.map((r, i) =>
+            live ? (
+              <li key={r}>
+                <ExampleRow
+                  className="flex min-h-10 w-full items-center gap-3 rounded-(--radius) text-start"
+                  detail={
+                    <>
+                      {block.title ? <span className="text-muted">{block.title}</span> : null}
+                      <span className="leading-[1.8]">
+                        <Shirts text={r} />
+                      </span>
+                    </>
+                  }
+                  title={`${i + 1}. ${r.replace(/\{(\d+)\}/g, "$1").replace(/\[\[([^\]]+)\]\]/g, "$1")}`}
+                >
+                  <i aria-hidden="true">{i + 1}</i>
+                  <span className="leading-[1.8]">
+                    <Shirts text={r} />
+                  </span>
+                </ExampleRow>
+              </li>
+            ) : (
+              <li key={r}>
+                <i aria-hidden="true">{i + 1}</i>
+                <span>
+                  <Shirts text={r} />
+                </span>
+              </li>
+            ),
+          )}
         </ol>
       ) : null}
       {block.week?.length ? (
         <ul className="csl-week">
-          {block.week.map((w) => (
-            <li key={w.day + w.title} className="csl-wk">
-              <span className="d">{w.day}</span>
-              <span className="w">
-                <b>{w.title}</b>
-                <small>{w.meta}</small>
-              </span>
-              <span className="csl-lchip on">
-                <Check aria-hidden="true" />
-                {w.chip}
-              </span>
-            </li>
-          ))}
+          {block.week.map((w) => {
+            const row = (
+              <>
+                <span className="d">{w.day}</span>
+                <span className="w">
+                  <b>{w.title}</b>
+                  <small>{w.meta}</small>
+                </span>
+                <span className="csl-lchip on">
+                  <Check aria-hidden="true" />
+                  {w.chip}
+                </span>
+              </>
+            );
+            // a live row is a button with the row's look; the line between rows moves to its item
+            return live ? (
+              <li key={w.day + w.title} className="border-t border-(--separator) first:border-t-0">
+                <ExampleRow
+                  className="csl-wk w-full rounded-(--radius) text-start"
+                  detail={
+                    <>
+                      <span className="text-muted">{w.day}</span>
+                      <span>{w.meta}</span>
+                      <span className="csl-lchip on self-start">
+                        <Check aria-hidden="true" />
+                        {w.chip}
+                      </span>
+                    </>
+                  }
+                  title={w.title}
+                >
+                  {row}
+                </ExampleRow>
+              </li>
+            ) : (
+              <li key={w.day + w.title} className="csl-wk">
+                {row}
+              </li>
+            );
+          })}
         </ul>
       ) : null}
       {block.messages?.map((m) => (
@@ -254,14 +320,18 @@ function CardBody({
       {block.body ? <p className="m-0">{block.body}</p> : null}
       {block.actions?.length ? (
         <p className="m-0 flex flex-wrap gap-2">
-          {block.actions.map((a, i) => (
-            <span
-              key={a}
-              className={cn("csl-mbtn", i === block.actions!.length - 1 && "csl-mbtn-main")}
-            >
-              {a}
-            </span>
-          ))}
+          {block.actions.map((a, i) =>
+            live ? (
+              <ActionLive key={a} main={i === block.actions!.length - 1} text={a} />
+            ) : (
+              <span
+                key={a}
+                className={cn("csl-mbtn", i === block.actions!.length - 1 && "csl-mbtn-main")}
+              >
+                {a}
+              </span>
+            ),
+          )}
         </p>
       ) : null}
       {block.cap ? <p className="ld-fine m-0 text-muted">{block.cap}</p> : null}
@@ -270,15 +340,17 @@ function CardBody({
   );
 }
 
-/** One block beside a lifted layer. */
+/** One block beside a lifted layer (`live`: it answers a press, inside an example picture). */
 export function Block({
   block,
   locale,
   words,
+  live,
 }: {
   block: StudioBlock;
   locale: Locale;
   words?: StudioLayerWords;
+  live?: boolean;
 }) {
   // A phone shows every block desktop shows (ACA-2291): a desktop block draws at every width, and the
   // shorter copy a phone board drew (`only: "phone"`) is never drawn.
@@ -288,13 +360,14 @@ export function Block({
       <LayerChips
         chips={block.chips ?? []}
         icon={block.chipIcon}
+        live={live}
         title={block.title}
         words={words}
       />
     );
   return (
     <div className={block.kind === "draft" ? "csl-draft" : "csl-card"}>
-      <CardBody block={block} locale={locale} words={words} />
+      <CardBody block={block} live={live} locale={locale} words={words} />
     </div>
   );
 }

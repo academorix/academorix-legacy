@@ -75,7 +75,7 @@ describe("crediting the unpaid balance of a part-paid invoice", () => {
     const refundable = (await commerce.adminOrder({ id: o.id }, { authData: W.owner })).refundable;
     expect(refundable.amountMinor).toBe(50_000);
     // Dunning takes no step on a closed invoice.
-    await commerce.runDunning({ day: "2099-01-01" });
+    await commerce.runDunning({ day: "2099-01-01", tenantIds: [W.tenantId] });
     const steps = await withTenant(await getOrm(), W.owner, (em) =>
       em.execute<{ n: string }[]>(
         `SELECT count(*)::text AS n FROM dunning_steps WHERE invoice_id = (SELECT id FROM invoices WHERE number = ?)`,

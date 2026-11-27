@@ -6,6 +6,10 @@
  * phone; the site's address is the invented sample academy's. Server component; the run-once island
  * (`./run-client`) only adds `data-run`.
  *
+ * The phone answers a press (ui.md "Frames"; `kit/example-picture`): its tabs switch, its button shows
+ * the example note; a change goes back after 20 s untouched. The site beside it is a captured screen
+ * and stays as it is; the cards under it are links.
+ *
  * Motion (5g.11): ONCE on view, a mark-colour dot runs from the site's trial form across the gap to
  * the phone side (mirrored right to left by logical insets), then the count rolls. Nothing loops.
  * Reduced motion and phone width: no dot, the outcome line is already there in words.
@@ -13,6 +17,7 @@
 import type { PlatformDuoSection } from "@/lib/marketing/content";
 
 import { Section } from "../../kit/base";
+import { ExamplePicture } from "../../kit/example-picture";
 import { BrowserFrame, PhoneFrame } from "../../kit/frames";
 import { Roll } from "../../kit/motion";
 import { ShotScreen } from "../home/shot-parts";
@@ -20,6 +25,7 @@ import type { SectionProps } from "../types";
 import { SplitHead } from "./overview";
 import { CardRow, Pill } from "./parts";
 import { PhoneScreen } from "./phone-screen";
+import { PhoneButton, PhoneTabs } from "./phone-screen-client";
 import { RunOnView } from "./run-client";
 
 export function PlatformDuo({ section }: SectionProps<PlatformDuoSection>) {
@@ -29,13 +35,17 @@ export function PlatformDuo({ section }: SectionProps<PlatformDuoSection>) {
     <Section bare head={false} id={id} kind="pf-sec" labelledBy={`${id}-heading`}>
       <SplitHead eyebrow={section.eyebrow} id={id} lede={section.lede} title={section.title} />
       <RunOnView className="pf-duo">
-        <div aria-label={section.phoneLabel} className="pf-duo-phone" role="group">
+        <ExamplePicture className="pf-duo-phone" label={section.phoneLabel}>
           <PhoneFrame>
             <span className="pf-duo-screen">
-              <PhoneScreen screen={section.phone} />
+              <PhoneScreen
+                button={section.phone.button ? <PhoneButton text={section.phone.button} /> : null}
+                screen={section.phone}
+                tabs={section.phone.tabs?.length ? <PhoneTabs tabs={section.phone.tabs} /> : null}
+              />
             </span>
           </PhoneFrame>
-        </div>
+        </ExamplePicture>
         <span aria-hidden="true" className="pf-duo-run">
           <i />
         </span>

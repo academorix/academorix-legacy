@@ -56,7 +56,7 @@ function memoryCounter(opts: { broken?: boolean } = {}) {
 }
 
 const RULE: RateLimitRule = { bucket: "test-ip", max: 3, windowMs: 60_000 };
-const T0 = 1_700_000_040_000; // 40 s into a minute window
+const T0 = 1_700_000_040_000; // opens a minute window (T0 % 60 s === 0)
 
 describe("clientIpFrom", () => {
   const PROOF = "sentinel-edge-proof-0a1b2c3d-never-printed";
@@ -201,8 +201,10 @@ describe("consume / hit", () => {
 
 describe("sliding rules (two-window check, ACA-2136)", () => {
   const SLIDING: RateLimitRule = { ...RULE, sliding: true };
-  /** The start of the window after T0's (T0 is 40 s into a minute window). */
-  const BOUNDARY = T0 + 20_000;
+  /** 40 s into the minute window T0 opens. */
+  const MID = T0 + 40_000;
+  /** The start of the window after MID's. */
+  const BOUNDARY = MID + 20_000;
 
   it("a fixed rule admits max again just after the boundary: the burst a sliding rule refuses", async () => {
     const { counter } = memoryCounter();
@@ -235,9 +237,9 @@ describe("sliding rules (two-window check, ACA-2136)", () => {
   it("behaves like a fixed rule inside one window when the previous window was quiet", async () => {
     const { counter } = memoryCounter();
     for (let i = 0; i < SLIDING.max; i++)
-      expect((await consume(counter, SLIDING, "q", T0)).allowed).toBe(true);
+      expect((await consume(counter, SLIDING, "q", MID)).allowed).toBe(true);
     // The 20 s left in this window, then 60 s / 3 = 20 s into the next.
-    expect(await consume(counter, SLIDING, "q", T0)).toEqual({ allowed: false, retryAfter: 40 });
+    expect(await consume(counter, SLIDING, "q", MID)).toEqual({ allowed: false, retryAfter: 40 });
   });
 
   it("spent() weighs the previous window in too; a broken cache still fails open", async () => {

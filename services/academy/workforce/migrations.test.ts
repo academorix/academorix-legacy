@@ -175,7 +175,13 @@ describe("workforce migrations", () => {
     });
 
     it("deleting a shift takes its assignments and swaps and keeps its clock events unlinked", async () => {
-      const own = await seedAcademy(orm, { staff, manager, colleague: userUuid() }, tenantId);
+      // A staff member of its own: the beforeAll above already seeded staff, and the second seed
+      // would repeat the 2026 annual balance (workforce_leave_balances_uq).
+      const own = await seedAcademy(
+        orm,
+        { staff: userUuid(), manager, colleague: userUuid() },
+        tenantId,
+      );
       await inA(`DELETE FROM workforce_shifts WHERE id = ?::uuid`, [own.pastShiftId]);
       const [left] = await withTenant(orm, { tenantID: tenantId }, (em) =>
         em.execute<{ shift_id: string | null }[]>(

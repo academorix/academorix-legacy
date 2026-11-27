@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, withGlobal } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { settings } from "~encore/clients";
 
 import { auditRecorded } from "../audit/events";
 import { brandAssets, careFiles } from "./bucket";
@@ -213,5 +214,46 @@ describe("sweepObjectCleanup", () => {
     await sweepObjectCleanup(new Date(new Date(e.next_attempt_at).getTime() + 1000));
     expect(await entry(key)).toBeNull();
     expect(await careFiles.exists(key)).toBe(false);
+  });
+
+  it("the stuck threshold is the platform's files.cleanup.stuckAttempts; out of range keeps 5", async () => {
+    const failing = async () => {
+      const key = await seed();
+      const real = careFiles.remove.bind(careFiles);
+      vi.spyOn(careFiles, "remove").mockImplementation(async (k: string) => {
+        if (k === key) throw accessDenied();
+        return real(k);
+      });
+      return key;
+    };
+    const platform = (value: unknown) =>
+      vi
+        .spyOn(settings, "platformValues")
+        .mockResolvedValue({ values: { "files.cleanup.stuckAttempts": value } });
+    const publish = vi.spyOn(auditRecorded, "publish");
+
+    // Ops set 2: the stuck audit comes at the second failed attempt.
+    platform(2);
+    const key = await failing();
+    let now = new Date(Date.now() + 1000);
+    await sweepObjectCleanup(now);
+    expect((await entry(key))!.stuck_audited).toBe(false);
+    now = new Date(new Date((await entry(key))!.next_attempt_at).getTime() + 1000);
+    await sweepObjectCleanup(now);
+    expect((await entry(key))!).toMatchObject({ attempts: 2, stuck_audited: true });
+    expect(stuckAudits(publish, key)).toHaveLength(1);
+
+    // A value outside 2..20 is not used: the default 5 applies, so attempt 2 is not stuck yet.
+    vi.restoreAllMocks();
+    platform(1);
+    const other = await failing();
+    const publish2 = vi.spyOn(auditRecorded, "publish");
+    let at = new Date(now.getTime() + 1000);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await sweepObjectCleanup(at);
+      at = new Date(new Date((await entry(other))!.next_attempt_at).getTime() + 1000);
+    }
+    expect((await entry(other))!).toMatchObject({ attempts: 2, stuck_audited: false });
+    expect(stuckAudits(publish2, other)).toHaveLength(0);
   });
 });

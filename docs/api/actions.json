@@ -15321,9 +15321,9 @@
     "default": false
    },
    "input": {
-    "type": "{ day?: string }",
-    "fields": 1,
-    "hash": "80ad640971ac"
+    "type": "{ day?: string; tenantIds?: string[] }",
+    "fields": 2,
+    "hash": "15439666a525"
    },
    "output": {
     "type": null,

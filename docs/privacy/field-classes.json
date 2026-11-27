@@ -12,7 +12,7 @@
   "services": 42,
   "servicesWithClasses": 5,
   "entities": 365,
-  "fields": 4247,
+  "fields": 4248,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -678,7 +678,7 @@
   "care/safety": {
    "file": null,
    "entities": 19,
-   "fields": 205
+   "fields": 206
   },
   "coaching/development": {
    "file": null,

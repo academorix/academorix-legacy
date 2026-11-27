@@ -1,3 +1,18 @@
+output "uri" {
+  description = "The web service's Cloud Run address, or null while Chatwoot does not serve."
+  value       = one(module.web[*].uri)
+}
+
+output "worker_pool" {
+  description = "The Sidekiq worker pool, or null while Chatwoot does not serve."
+  value       = one(module.worker[*].name)
+}
+
+output "retention_job" {
+  description = "The daily retention job, or null while Chatwoot does not serve."
+  value       = one(google_cloud_run_v2_job.retention[*].name)
+}
+
 output "database" {
   value = module.base.database
 }
@@ -12,16 +27,4 @@ output "bucket" {
 
 output "secrets" {
   value = module.base.secrets
-}
-
-output "runtime" {
-  description = "What the web and worker services are built from (no secret values: names and addresses only)."
-  value = {
-    image        = var.image
-    database_url = module.base.database_url
-    redis_url    = var.redis_url
-    bucket       = module.base.bucket
-    cloud_sql    = var.cloud_sql
-    vpc_egress   = var.vpc_egress
-  }
 }

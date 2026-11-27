@@ -49,6 +49,31 @@ variable "public_ingestion" {
   type        = bool
 }
 
+variable "chatwoot_public_url" {
+  description = "The https address Chatwoot's agents use (FRONTEND_URL): support.academorix.com in production."
+  type        = string
+  validation {
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.chatwoot_public_url))
+    error_message = "chatwoot_public_url must be an https origin with no path."
+  }
+}
+
+variable "chatwoot_public_access" {
+  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. A CTO decision (docs/runbooks/gcp-chatwoot.md section 2): null until decided, and Chatwoot cannot serve while it is null."
+  type        = bool
+  default     = null
+  validation {
+    condition     = var.chatwoot_public_access != null || !lookup(var.serve, "chatwoot", false)
+    error_message = "serve.chatwoot needs chatwoot_public_access set to true or false (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)."
+  }
+}
+
+variable "chatwoot_retention_days" {
+  description = "Chatwoot keeps a conversation this many days after its last activity (privacy policy v1.0 section 11: up to 24 months after our last contact). Shorter only with the owner's and legal's yes."
+  type        = number
+  default     = 730
+}
+
 variable "db_tier" {
   description = "Cloud SQL machine tier of the shared instance (production larger, staging smaller)."
   type        = string

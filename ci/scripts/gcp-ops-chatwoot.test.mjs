@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+/* ACA-2119: Chatwoot in the ops Terraform root (infra/gcp-ops/chatwoot), CTO ruling 3 (27 Nov), read from the
+   files: Cloud Run web + a Sidekiq worker pool with min instances 1, telemetry and hub push off, Resend SMTP
+   only, sign-up closed, two-step sign-in (MFA encryption keys as secret names), Arabic and English, retention
+   per privacy policy v1.0, nothing public or serving by accident, and support.chat.provider still `none`.
+   The shared platform (Cloud SQL, Redis, buckets, secrets, images) is checked in gcp-ops-root.test.mjs. */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const read = (p) => readFileSync(join(repo, p), "utf8");
+const stripComments = (t) =>
+  t
+    .split("\n")
+    .filter((l) => !/^\s*#/.test(l))
+    .map((l) => l.replace(/\s#\s.*$/, ""))
+    .join("\n");
+const block = (text, start) => {
+  const from = text.indexOf(start);
+  assert.ok(from >= 0, start);
+  let depth = 0;
+  for (let i = text.indexOf("{", from); i < text.length; i++) {
+    if (text[i] === "{") depth++;
+    if (text[i] === "}" && --depth === 0) return text.slice(from, i + 1);
+  }
+  throw new Error(`unclosed ${start}`);
+};
+
+const main = stripComments(read("infra/gcp-ops/chatwoot/main.tf"));
+const cvars = read("infra/gcp-ops/chatwoot/variables.tf");
+const rootMain = stripComments(read("infra/gcp-ops/main.tf"));
+const rootVars = read("infra/gcp-ops/variables.tf");
+const pool = stripComments(read("infra/gcp-modules/cloud-run-worker-pool/main.tf"));
+const poolVars = read("infra/gcp-modules/cloud-run-worker-pool/variables.tf");
+const web = block(main, 'module "web"');
+const worker = block(main, 'module "worker"');
+const env = block(main, "\n  env = {");
+const secretEnv = block(main, "\n  secret_env = {");
+const job = block(main, 'resource "google_cloud_run_v2_job" "retention"');
+const scheduler = block(main, 'resource "google_cloud_scheduler_job" "retention"');
+
+test("web is the shared cloud-run-service module, the worker the shared worker-pool module, both only when serving", () => {
+  assert.match(web, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-service"/);
+  assert.match(worker, /source\s*=\s*"\.\.\/\.\.\/gcp-modules\/cloud-run-worker-pool"/);
+  for (const [name, b] of [
+    ["web", web],
+    ["worker", worker],
+    ["job", job],
+    ["scheduler", scheduler],
+  ])
+    assert.match(b, /count\s*=\s*var\.serve \? 1 : 0/, name);
+  assert.match(rootMain, /serve\s*=\s*lookup\(var\.serve, "chatwoot", false\)/);
+  assert.doesNotMatch(main, /resource "google_cloud_run_v2_(service|worker_pool)"/);
+  for (const f of ["production", "staging"])
+    assert.match(read(`infra/gcp-ops/envs/${f}.tfvars`), /^serve\s*=\s*\{\}$/m, f);
+});
+
+test("the Sidekiq worker: min instances 1, a fixed count that never reaches zero, nobody can call it", () => {
+  assert.match(worker, /instance_count\s*=\s*1\b/);
+  assert.match(worker, /args\s*=\s*\["bundle", "exec", "sidekiq", "-C", "config\/sidekiq\.yml"\]/);
+  assert.match(pool, /scaling_mode\s*=\s*"MANUAL"/);
+  assert.match(pool, /manual_instance_count\s*=\s*var\.instance_count/);
+  assert.match(block(poolVars, 'variable "instance_count"'), /var\.instance_count >= 1/);
+  assert.doesNotMatch(pool, /iam_(binding|member|policy)|allUsers/);
+  assert.match(pool, /"--private-ip"/);
+  assert.match(pool, /"--auto-iam-authn"/);
+  assert.match(block(poolVars, 'variable "image"'), /@sha256:\[0-9a-f\]\{64\}\$/);
+});
+
+test("web: at least one warm instance; Rails prepares the database before it serves", () => {
+  assert.match(web, /min_instances\s*=\s*1\b/);
+  assert.match(web, /db:chatwoot_prepare && exec bundle exec rails s -p 3000/);
+  assert.match(web, /health_path\s*=\s*"\/api"/);
+  const failures = Number(web.match(/startup_failure_threshold\s*=\s*(\d+)/)?.[1]);
+  assert.ok(failures * 10 <= 240, `${failures} x 10 s`);
+  for (const b of [web, worker]) {
+    assert.match(b, /cloud_sql_proxy\s*=\s*local\.cloud_sql_proxy/);
+    assert.match(b, /vpc_egress\s*=\s*var\.vpc_egress/);
+    assert.match(b, /gcs_volumes\s*=\s*local\.storage/);
+  }
+});
+
+test("public only by an explicit CTO decision, and never serving without one", () => {
+  assert.doesNotMatch(main, /allUsers|allAuthenticatedUsers/);
+  assert.match(web, /invoker_members\s*=\s*\[\]/);
+  assert.match(web, /public_invoker\s*=\s*var\.public_access == true/);
+  const decision = block(rootVars, 'variable "chatwoot_public_access"');
+  assert.match(decision, /default\s*=\s*null/);
+  assert.match(
+    decision,
+    /var\.chatwoot_public_access != null \|\| !lookup\(var\.serve, "chatwoot", false\)/,
+  );
+  for (const f of ["production", "staging"])
+    assert.doesNotMatch(
+      stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`)),
+      /chatwoot_public_access/,
+      f,
+    );
+});
+
+test("telemetry and hub push off, sign-up closed, Rack::Attack on", () => {
+  assert.match(env, /DISABLE_TELEMETRY\s*=\s*"true"/);
+  assert.match(env, /ENABLE_PUSH_RELAY_SERVER\s*=\s*"false"/);
+  assert.match(env, /ENABLE_ACCOUNT_SIGNUP\s*=\s*"false"/);
+  assert.match(env, /ENABLE_RACK_ATTACK\s*=\s*"true"/);
+  assert.match(env, /FORCE_SSL\s*=\s*"true"/);
+  assert.match(env, /FRONTEND_URL\s*=\s*var\.public_url/);
+  assert.match(
+    read("infra/gcp-ops/envs/production.tfvars"),
+    /^chatwoot_public_url\s*=\s*"https:\/\/support\.academorix\.com"$/m,
+  );
+  assert.match(
+    read("infra/gcp-ops/envs/staging.tfvars"),
+    /^chatwoot_public_url\s*=\s*"https:\/\/support-staging\.academorix\.com"$/m,
+  );
+});
+
+test("mail through Resend SMTP only, its key from the shared secret", () => {
+  assert.match(env, /SMTP_ADDRESS\s*=\s*"smtp\.resend\.com"/);
+  assert.match(env, /SMTP_PORT\s*=\s*"587"/);
+  assert.match(env, /SMTP_ENABLE_STARTTLS_AUTO\s*=\s*"true"/);
+  assert.match(env, /MAILER_SENDER_EMAIL\s*=\s*"Academorix Support <support@academorix\.com>"/);
+  assert.match(secretEnv, /SMTP_PASSWORD\s*=\s*\{\s*secret\s*=\s*var\.smtp_secret_id\s*\}/);
+  assert.doesNotMatch(
+    main,
+    /sendgrid|mailgun|postmark|amazonses|MAILER_INBOUND_EMAIL_DOMAIN|RAILS_INBOUND_EMAIL/i,
+  );
+  assert.match(rootMain, /smtp_secret_id\s*=\s*google_secret_manager_secret\.smtp\.id/);
+});
+
+test("two-step sign-in: the MFA encryption keys come from secret names, never values", () => {
+  for (const k of [
+    "ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY",
+    "ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY",
+    "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT",
+    "SECRET_KEY_BASE",
+  ])
+    assert.match(
+      secretEnv,
+      new RegExp(`${k}\\s*=\\s*\\{\\s*secret\\s*=\\s*module\\.base\\.secrets\\[`),
+      k,
+    );
+  assert.doesNotMatch(env, /ACTIVE_RECORD_ENCRYPTION|SECRET_KEY_BASE|PASSWORD/);
+});
+
+test("Arabic and English: English before sign-in, Arabic per account and agent", () => {
+  assert.match(env, /DEFAULT_LOCALE\s*=\s*"en"/);
+  assert.match(read("docs/runbooks/gcp-chatwoot.md"), /Arabic/);
+});
+
+test("files: the private bucket mounted with the runtime identity; no storage key or HMAC key anywhere", () => {
+  assert.match(env, /ACTIVE_STORAGE_SERVICE\s*=\s*"local"/);
+  assert.match(block(main, "storage = {"), /mount_path\s*=\s*"\/app\/storage"/);
+  assert.doesNotMatch(
+    main,
+    /GCS_CREDENTIALS|google_service_account_key|google_storage_hmac_key|STORAGE_SECRET_ACCESS_KEY/,
+  );
+  assert.doesNotMatch(env, /DATABASE_URL|POSTGRES_PASSWORD/);
+});
+
+test("retention per privacy policy v1.0: at most 24 months after the last contact, run daily", () => {
+  const policy = read("docs/legal/v1.0/privacy.en.md");
+  assert.match(policy, /support data: your messages, call notes and anything you attach/);
+  assert.match(policy, /demo and contact requests: up to 24 months after our last contact/);
+  assert.match(block(rootVars, 'variable "chatwoot_retention_days"'), /default\s*=\s*730\b/);
+  assert.match(block(cvars, 'variable "retention_days"'), /var\.retention_days <= 730/);
+  assert.match(rootMain, /retention_days\s*=\s*var\.chatwoot_retention_days/);
+  const script = read("infra/gcp-ops/chatwoot/main.tf").match(/<<-RUBY\n([\s\S]*?)\n\s*RUBY/)?.[1];
+  assert.ok(script, "retention script");
+  assert.match(script, /Conversation\.where\("COALESCE\(conversations\.last_activity_at/);
+  assert.match(script, /Contact\.where\("COALESCE\(contacts\.last_activity_at/);
+  assert.match(script, /destroy!/);
+  assert.match(script, /days\.between\?\(30, 730\)/);
+  assert.match(job, /RETENTION_DAYS\s*=\s*tostring\(var\.retention_days\)/);
+  assert.match(job, /"--quitquitquit"/);
+  assert.match(job, /"--auto-iam-authn"/);
+  assert.match(scheduler, /schedule\s*=\s*"30 3 \* \* \*"/);
+  assert.match(scheduler, /jobs\/\$\{google_cloud_run_v2_job\.retention\[0\]\.name\}:run/);
+  assert.match(scheduler, /service_account_email\s*=\s*var\.service_account_email/);
+  const runner = block(main, 'resource "google_cloud_run_v2_job_iam_member" "retention_runner"');
+  assert.match(runner, /role\s*=\s*"roles\/run\.invoker"/);
+  assert.match(runner, /name\s*=\s*google_cloud_run_v2_job\.retention\[0\]\.name/);
+});
+
+test("support.chat.provider stays none: the platform default is unchanged", () => {
+  const settings = read("services/platform/support/settings.ts");
+  const entry = settings.slice(settings.indexOf('"support.chat.provider"'));
+  assert.match(entry.slice(0, 600), /default:\s*"none"/);
+  assert.doesNotMatch(main, /support\.chat\.provider/);
+});

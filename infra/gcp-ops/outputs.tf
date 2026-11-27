@@ -3,6 +3,11 @@ output "glitchtip_url" {
   value       = module.glitchtip.uri
 }
 
+output "chatwoot_url" {
+  description = "Chatwoot's web service address (support.academorix.com points here: docs/runbooks/gcp-chatwoot.md); null until Chatwoot serves."
+  value       = module.chatwoot.uri
+}
+
 output "database_instance" {
   description = "The shared Cloud SQL instance."
   value       = google_sql_database_instance.ops.name

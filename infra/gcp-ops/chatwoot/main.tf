@@ -1,11 +1,30 @@
-# Chatwoot (ACA-2119) on the shared ops platform: its database on the shared Cloud SQL instance (IAM
-# sign-in through the Auth Proxy sidecar, no password), Redis database index 1 on the shared Memorystore,
-# one private bucket for Active Storage, and its secret NAMES (SECRET_KEY_BASE and the identity-validation
-# HMAC token; the values are set in Infisical by the owner), plus read access to the shared Resend SMTP key.
+# Chatwoot (ACA-2119) on the shared ops platform, CTO ruling 3 (27 Nov):
 #
-# The Cloud Run web service and the Sidekiq worker (CTO ruling 3: telemetry and hub push off, Resend SMTP
-# only, sign-up closed, two-step sign-in, Arabic and English, retention per privacy policy v1.0) are built
-# on infra/gcp-modules/cloud-run-service from these outputs; support.chat.provider stays `none`.
+#   web        Cloud Run service academorix-chatwoot (infra/gcp-modules/cloud-run-service): Rails + Action Cable,
+#              runs db:chatwoot_prepare before it serves, at least one instance;
+#   worker     Cloud Run worker pool academorix-chatwoot-worker (infra/gcp-modules/cloud-run-worker-pool):
+#              Sidekiq, always one instance (min instances 1), no URL, nobody can call it;
+#   retention  Cloud Run job academorix-chatwoot-retention, started daily by Cloud Scheduler: deletes what
+#              privacy policy v1.0 section 11 says we no longer keep (see local.retention_script).
+#
+# All three exist only when var.serve is true (the owner's cost yes for Chatwoot, its secret values set in
+# Infisical, and the public-access decision made: var.public_access).
+#
+# Data: its database on the shared Cloud SQL instance (IAM sign-in through the Auth Proxy sidecar, no
+# password), Redis database index 1 on the shared Memorystore, and one private bucket mounted at
+# /app/storage with Cloud Storage FUSE for Active Storage (ACTIVE_STORAGE_SERVICE=local). Chatwoot's own
+# Google Cloud Storage service needs a service-account key (GCS_CREDENTIALS, no IAM option in its
+# config/storage.yml at v4.19.1); the mount uses the runtime account's own identity, so no key exists.
+#
+# Settings (ruling 3), the same for web, worker and the retention job:
+#   - telemetry off: DISABLE_TELEMETRY (no instance metrics, no events to the Chatwoot hub);
+#   - hub push off: ENABLE_PUSH_RELAY_SERVER=false (no push relayed through Chatwoot's servers);
+#   - mail through Resend SMTP only (smtp.resend.com:587, STARTTLS, the shared ops-resend-smtp-key);
+#   - sign-up closed: ENABLE_ACCOUNT_SIGNUP=false (also Chatwoot's installation default);
+#   - two-step sign-in: Chatwoot's MFA needs the three Active Record encryption keys (secret names only);
+#     each agent then turns it on (docs/runbooks/gcp-chatwoot.md section 3);
+#   - Arabic and English: English is the default for pages before sign-in; Arabic per account and agent;
+#   - support.chat.provider stays `none` (ADR 0055): nothing here changes the platform setting.
 
 module "base" {
   source = "../app-base"
@@ -17,6 +36,346 @@ module "base" {
   service_account_email = var.service_account_email
   sql_instance          = var.cloud_sql.instance
   bucket_suffix         = "storage"
-  secret_ids            = ["chatwoot-secret-key-base", "chatwoot-hmac-token"]
-  shared_secret_ids     = { smtp = var.smtp_secret_id }
+  # No age-based deletion on the bucket: an attachment goes when its conversation is deleted (the retention
+  # job, then Sidekiq purges the file); a deleted or replaced object's old version goes after 7 days.
+  secret_ids = [
+    "chatwoot-secret-key-base",
+    "chatwoot-hmac-token",
+    "chatwoot-ar-encryption-primary-key",
+    "chatwoot-ar-encryption-deterministic-key",
+    "chatwoot-ar-encryption-key-derivation-salt"
+  ]
+  shared_secret_ids = { smtp = var.smtp_secret_id }
+}
+
+locals {
+  labels = {
+    app         = "academorix-chatwoot"
+    environment = var.environment
+    managed-by  = "terraform"
+  }
+
+  env = {
+    RAILS_ENV           = "production"
+    NODE_ENV            = "production"
+    INSTALLATION_ENV    = "docker"
+    RAILS_LOG_TO_STDOUT = "true"
+    LOG_LEVEL           = "info"
+    FRONTEND_URL        = var.public_url
+    # Cloud Run ends TLS and sends X-Forwarded-Proto https: Rails redirects plain http and marks cookies secure.
+    FORCE_SSL = "true"
+
+    ENABLE_ACCOUNT_SIGNUP    = "false"
+    DISABLE_TELEMETRY        = "true"
+    ENABLE_PUSH_RELAY_SERVER = "false"
+    # Rate limits on sign-in, password reset and the super-admin login (per IP and per email).
+    ENABLE_RACK_ATTACK = "true"
+    DEFAULT_LOCALE     = "en"
+
+    # The Auth Proxy sidecar on 127.0.0.1 signs in as the service account's IAM database user: no password.
+    POSTGRES_HOST     = "127.0.0.1"
+    POSTGRES_PORT     = "5432"
+    POSTGRES_DATABASE = module.base.database
+    POSTGRES_USERNAME = module.base.database_user
+    REDIS_URL         = var.redis_url
+
+    RAILS_MAX_THREADS   = "5"
+    SIDEKIQ_CONCURRENCY = "10"
+
+    MAILER_SENDER_EMAIL       = "Academorix Support <support@academorix.com>"
+    SMTP_DOMAIN               = "academorix.com"
+    SMTP_ADDRESS              = "smtp.resend.com"
+    SMTP_PORT                 = "587"
+    SMTP_USERNAME             = "resend"
+    SMTP_AUTHENTICATION       = "login"
+    SMTP_ENABLE_STARTTLS_AUTO = "true"
+
+    # Active Storage on the bucket mounted at /app/storage (Rails.root/storage).
+    ACTIVE_STORAGE_SERVICE = "local"
+  }
+
+  secret_env = {
+    SECRET_KEY_BASE                              = { secret = module.base.secrets["chatwoot-secret-key-base"] }
+    SMTP_PASSWORD                                = { secret = var.smtp_secret_id }
+    ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY         = { secret = module.base.secrets["chatwoot-ar-encryption-primary-key"] }
+    ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY   = { secret = module.base.secrets["chatwoot-ar-encryption-deterministic-key"] }
+    ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT = { secret = module.base.secrets["chatwoot-ar-encryption-key-derivation-salt"] }
+  }
+
+  storage = {
+    storage = {
+      bucket     = module.base.bucket
+      mount_path = "/app/storage"
+      # Objects restored from a backup copy carry no folder placeholders; implicit-dirs still lists them.
+      mount_options = ["implicit-dirs"]
+    }
+  }
+
+  cloud_sql_proxy = {
+    image                    = var.cloud_sql.proxy_image
+    instance_connection_name = var.cloud_sql.instance_connection_name
+  }
+
+  # The image's entrypoint waits for the database (pg_isready on POSTGRES_HOST) before it runs anything.
+  entrypoint = ["docker/entrypoints/rails.sh"]
+
+  # Privacy policy v1.0, section 11: support conversations are kept "up to 24 months after our last
+  # contact" (the demo and contact requests line; section 4 lists support data as messages, call notes and
+  # attachments). A conversation whose last activity is older than var.retention_days is deleted with its
+  # messages and attachments; a contact with no conversation left and no activity for as long goes too.
+  # Destroying runs Chatwoot's own callbacks, so attachments are purged from the bucket by Sidekiq.
+  retention_script = <<-RUBY
+    days = Integer(ENV.fetch("RETENTION_DAYS"))
+    raise "RETENTION_DAYS must be between 30 and 730" unless days.between?(30, 730)
+    cutoff = days.days.ago
+    conversations = 0
+    Conversation.where("COALESCE(conversations.last_activity_at, conversations.updated_at) < ?", cutoff)
+                .find_each(batch_size: 100) { |c| c.destroy!; conversations += 1 }
+    contacts = 0
+    Contact.where("COALESCE(contacts.last_activity_at, contacts.updated_at) < ?", cutoff)
+           .where.not(id: Conversation.where.not(contact_id: nil).select(:contact_id))
+           .find_each(batch_size: 100) { |c| c.destroy!; contacts += 1 }
+    puts({ job: "chatwoot-retention", days: days, cutoff: cutoff.utc.iso8601,
+           conversations_deleted: conversations, contacts_deleted: contacts }.to_json)
+  RUBY
+}
+
+# --- web ----------------------------------------------------------------------------------------------
+
+module "web" {
+  source = "../../gcp-modules/cloud-run-service"
+  count  = var.serve ? 1 : 0
+
+  project               = var.project
+  region                = var.region
+  name                  = "academorix-chatwoot"
+  image                 = var.image
+  service_account_email = var.service_account_email
+  ingress               = "INGRESS_TRAFFIC_ALL"
+  invoker_members       = []
+  # Agents sign in from browsers with no Google identity, so a usable Chatwoot is public; Chatwoot's own
+  # sign-in (two-step, sign-up closed) is then the gate. A CTO decision with no default (the root refuses
+  # to serve without it): docs/runbooks/gcp-chatwoot.md section 2.
+  public_invoker = var.public_access == true
+
+  command = local.entrypoint
+  args    = ["sh", "-c", "bundle exec rails db:chatwoot_prepare && exec bundle exec rails s -p 3000 -b 0.0.0.0"]
+
+  # One instance always warm (a Rails cold start is slow for an agent), a second under load. Several
+  # instances are safe: sessions and Action Cable live in Redis, files in the bucket.
+  min_instances = 1
+  max_instances = 2
+  concurrency   = 80
+  cpu           = "1"
+  memory        = "2Gi"
+  # An open Action Cable websocket is a request, so CPU is allocated while agents are connected.
+  cpu_idle        = true
+  timeout_seconds = 3600 # websockets live as long as a request may
+  port            = 3000
+  health_path     = "/api"
+  # 24 x 10 s = 240 s, Cloud Run's ceiling: the first start loads the schema (db:chatwoot_prepare).
+  startup_failure_threshold = 24
+
+  vpc_egress      = var.vpc_egress
+  cloud_sql_proxy = local.cloud_sql_proxy
+  gcs_volumes     = local.storage
+
+  env        = local.env
+  secret_env = local.secret_env
+  labels     = local.labels
+
+  depends_on = [module.base]
+}
+
+# --- worker (Sidekiq) -----------------------------------------------------------------------------------
+
+module "worker" {
+  source = "../../gcp-modules/cloud-run-worker-pool"
+  count  = var.serve ? 1 : 0
+
+  project               = var.project
+  region                = var.region
+  name                  = "academorix-chatwoot-worker"
+  image                 = var.image
+  service_account_email = var.service_account_email
+
+  # Min instances 1 (ruling 3): mail, notifications, file purges and Chatwoot's scheduled jobs run here.
+  instance_count = 1
+  command        = local.entrypoint
+  args           = ["bundle", "exec", "sidekiq", "-C", "config/sidekiq.yml"]
+  cpu            = "1"
+  memory         = "2Gi"
+
+  vpc_egress      = var.vpc_egress
+  cloud_sql_proxy = local.cloud_sql_proxy
+  gcs_volumes     = local.storage
+
+  env        = local.env
+  secret_env = local.secret_env
+  labels     = local.labels
+
+  depends_on = [module.base, module.web]
+}
+
+# --- retention (privacy policy v1.0) ------------------------------------------------------------------
+
+resource "google_cloud_run_v2_job" "retention" {
+  count               = var.serve ? 1 : 0
+  project             = var.project
+  location            = var.region
+  name                = "academorix-chatwoot-retention"
+  deletion_protection = true
+  labels              = local.labels
+
+  template {
+    labels      = local.labels
+    task_count  = 1
+    parallelism = 1
+
+    template {
+      service_account       = var.service_account_email
+      execution_environment = "EXECUTION_ENVIRONMENT_GEN2"
+      timeout               = "3600s"
+      max_retries           = 1
+
+      vpc_access {
+        egress = var.vpc_egress.egress
+        network_interfaces {
+          network    = var.vpc_egress.network
+          subnetwork = var.vpc_egress.subnetwork
+        }
+      }
+
+      volumes {
+        name = "storage"
+        gcs {
+          bucket        = module.base.bucket
+          mount_options = ["implicit-dirs"]
+        }
+      }
+
+      containers {
+        name       = "app"
+        image      = var.image
+        depends_on = ["cloud-sql-proxy"]
+        command    = local.entrypoint
+        # When the runner ends, it stops the proxy (quitquitquit) so the task can finish, and keeps the
+        # runner's exit code.
+        args = [
+          "sh",
+          "-c",
+          "bundle exec rails runner \"$RETENTION_SCRIPT\"; rc=$?; wget -q -O /dev/null --post-data='' http://127.0.0.1:9091/quitquitquit || true; exit $rc",
+        ]
+
+        resources {
+          limits = {
+            cpu    = "1"
+            memory = "2Gi"
+          }
+        }
+
+        dynamic "env" {
+          for_each = merge(local.env, {
+            RETENTION_DAYS   = tostring(var.retention_days)
+            RETENTION_SCRIPT = local.retention_script
+          })
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
+
+        dynamic "env" {
+          for_each = local.secret_env
+          content {
+            name = env.key
+            value_source {
+              secret_key_ref {
+                secret  = env.value.secret
+                version = "latest"
+              }
+            }
+          }
+        }
+
+        volume_mounts {
+          name       = "storage"
+          mount_path = "/app/storage"
+        }
+      }
+
+      containers {
+        name  = "cloud-sql-proxy"
+        image = var.cloud_sql.proxy_image
+        args = [
+          "--private-ip",
+          "--auto-iam-authn",
+          "--structured-logs",
+          "--address=127.0.0.1",
+          "--port=5432",
+          "--health-check",
+          "--http-address=0.0.0.0",
+          "--http-port=9801",
+          "--quitquitquit",
+          "--admin-port=9091",
+          var.cloud_sql.instance_connection_name,
+        ]
+
+        resources {
+          limits = {
+            cpu    = "1"
+            memory = "256Mi"
+          }
+        }
+
+        startup_probe {
+          period_seconds    = 2
+          timeout_seconds   = 1
+          failure_threshold = 30
+          http_get {
+            path = "/startup"
+            port = 9801
+          }
+        }
+      }
+    }
+  }
+
+  depends_on = [module.base, module.web]
+}
+
+# Cloud Scheduler starts the job with the runtime account's own token: that account may run this job and
+# nothing else in Cloud Run.
+resource "google_cloud_run_v2_job_iam_member" "retention_runner" {
+  count    = var.serve ? 1 : 0
+  project  = var.project
+  location = var.region
+  name     = google_cloud_run_v2_job.retention[0].name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${var.service_account_email}"
+}
+
+resource "google_cloud_scheduler_job" "retention" {
+  count       = var.serve ? 1 : 0
+  project     = var.project
+  region      = var.region
+  name        = "academorix-chatwoot-retention"
+  description = "Daily: delete Chatwoot conversations and contacts past privacy policy v1.0 retention (ACA-2119)."
+  schedule    = "30 3 * * *"
+  time_zone   = "Asia/Dubai"
+
+  retry_config {
+    retry_count = 1
+  }
+
+  http_target {
+    http_method = "POST"
+    uri         = "https://run.googleapis.com/v2/projects/${var.project}/locations/${var.region}/jobs/${google_cloud_run_v2_job.retention[0].name}:run"
+    oauth_token {
+      service_account_email = var.service_account_email
+      scope                 = "https://www.googleapis.com/auth/cloud-platform"
+    }
+  }
+
+  depends_on = [google_cloud_run_v2_job_iam_member.retention_runner]
 }

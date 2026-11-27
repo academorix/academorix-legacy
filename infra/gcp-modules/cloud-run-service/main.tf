@@ -9,7 +9,9 @@
 #     outside Terraform, never in a file or in state);
 #   - vpc_egress: Direct VPC egress (no connector) to reach private addresses (Cloud SQL, Memorystore);
 #   - cloud_sql_proxy: a Cloud SQL Auth Proxy sidecar with automatic IAM database authentication, so
-#     the app connects to 127.0.0.1:5432 with its service account's database user and no password.
+#     the app connects to 127.0.0.1:5432 with its service account's database user and no password;
+#   - gcs_volumes: a private bucket mounted into the app container (Cloud Storage FUSE, gen2), read and
+#     written with the service account's own identity, so no storage key exists.
 locals {
   invokers   = concat(var.invoker_members, var.public_invoker ? ["allUsers"] : [])
   with_proxy = var.cloud_sql_proxy != null
@@ -43,6 +45,18 @@ resource "google_cloud_run_v2_service" "this" {
         network_interfaces {
           network    = vpc_access.value.network
           subnetwork = vpc_access.value.subnetwork
+        }
+      }
+    }
+
+    dynamic "volumes" {
+      for_each = var.gcs_volumes
+      content {
+        name = volumes.key
+        gcs {
+          bucket        = volumes.value.bucket
+          read_only     = volumes.value.read_only
+          mount_options = volumes.value.mount_options
         }
       }
     }
@@ -86,6 +100,14 @@ resource "google_cloud_run_v2_service" "this" {
               version = env.value.version
             }
           }
+        }
+      }
+
+      dynamic "volume_mounts" {
+        for_each = var.gcs_volumes
+        content {
+          name       = volume_mounts.key
+          mount_path = volume_mounts.value.mount_path
         }
       }
 

@@ -154,7 +154,13 @@ test("Secret Manager holds names only: no version, no value, no generated passwo
   }
   const names = {
     glitchtip: ["glitchtip-secret-key"],
-    chatwoot: ["chatwoot-secret-key-base", "chatwoot-hmac-token"],
+    chatwoot: [
+      "chatwoot-secret-key-base",
+      "chatwoot-hmac-token",
+      "chatwoot-ar-encryption-primary-key",
+      "chatwoot-ar-encryption-deterministic-key",
+      "chatwoot-ar-encryption-key-derivation-salt",
+    ],
     twenty: ["twenty-app-secret"],
   };
   for (const app of apps) {

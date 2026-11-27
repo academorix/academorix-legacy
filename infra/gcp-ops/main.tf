@@ -96,6 +96,10 @@ module "chatwoot" {
   project               = var.project
   region                = var.region
   environment           = var.environment
+  serve                 = lookup(var.serve, "chatwoot", false)
+  public_url            = var.chatwoot_public_url
+  public_access         = var.chatwoot_public_access
+  retention_days        = var.chatwoot_retention_days
   image                 = local.images["chatwoot"]
   service_account_email = local.service_accounts["chatwoot"]
   cloud_sql             = local.cloud_sql

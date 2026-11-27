@@ -76,6 +76,21 @@ variable "cloud_sql_proxy" {
   }
 }
 
+variable "gcs_volumes" {
+  description = "Private buckets mounted into the app container with Cloud Storage FUSE: { <volume name> = { bucket, mount_path, read_only, mount_options } }. The service account's own identity reads and writes them (no storage key). Empty: no volume."
+  type = map(object({
+    bucket        = string
+    mount_path    = string
+    read_only     = optional(bool, false)
+    mount_options = optional(list(string), [])
+  }))
+  default = {}
+  validation {
+    condition     = alltrue([for v in values(var.gcs_volumes) : startswith(v.mount_path, "/")])
+    error_message = "gcs_volumes mount_path must be absolute."
+  }
+}
+
 variable "command" {
   description = "Container entrypoint override (null: the image's own)."
   type        = list(string)

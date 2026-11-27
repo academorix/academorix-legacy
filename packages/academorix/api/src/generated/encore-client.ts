@@ -11551,7 +11551,11 @@ export namespace workforce {
         atVenue: boolean | null
 
         distanceM: number | null
-        flags: ClockFlag[]
+        /**
+         * The closed words of `CLOCK_WORDS`: the stored flags plus duplicate_in, no_open_in, weak_location.
+         */
+        flags: ClockWord[]
+
         reason: string | null
         enteredBy: string | null
         createdAt: string
@@ -11594,6 +11598,8 @@ export namespace workforce {
          */
         phoneSeenAt?: string
     }
+
+    export type ClockWord = ClockFlag | "duplicate_in" | "no_open_in" | "weak_location"
 
     export interface CreateShiftRequest {
         idempotencyKey: string
@@ -37125,7 +37131,7 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/pricing/policies` — every version, newest first, and today's settings.
+         * `GET /commerce/admin/pricing/policies` — the versions the caller may manage, newest first, and today's settings.
          */
         public async listPolicyVersions(): Promise<{
     versions: pricing.PolicyVersionWire[]
@@ -37574,7 +37580,7 @@ export namespace commerce {
         }
 
         /**
-         * `POST /commerce/admin/pricing/policies` — publish (or schedule) a new academy-wide version.
+         * `POST /commerce/admin/pricing/policies` — publish (or schedule) an academy-wide or programme version.
          */
         public async publishPolicyVersion(params: pricing.PublishPolicyRequest): Promise<pricing.PolicyVersionWire> {
             // Convert our params into the objects we need for the request
@@ -37585,6 +37591,7 @@ export namespace commerce {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 effectiveFrom: params.effectiveFrom,
+                scopePath:     params.scopePath,
                 terms:         params.terms,
             }
 
@@ -38738,12 +38745,12 @@ export namespace finance {
         status: string
         submittedByName: string
         /**
-         * The submitter's public user id (`usr_…`): who raised the claim, never matched by name.
+         * The submitter's public user id (`usr_…`): who raised the claim, never matched by name; with `mine`, a screen can tell the caller's own claims apart.
          */
         submittedById: string
 
         /**
-         * True when the caller submitted this claim (the server's answer, ACA-763).
+         * True when the caller submitted this claim (the server's answer, ACA-763: the screen never compares ids itself).
          */
         mine: boolean
 
@@ -38826,6 +38833,12 @@ export namespace finance {
     export interface FinanceSettings {
         approvalThresholdMinor: number
         receiptRequiredOverMinor: number
+        /**
+         * MS-3 (ACA-814): naming a vendor on a claim needs expenses.view, and a branch manager names
+         * only staff in their grants. Off by default; Ops sets the default, the academy may override.
+         */
+        vendorClaimsNeedView: boolean
+
         wpsEmployerId: string | null
         wpsEmployerRoutingCode: string | null
     }
@@ -40158,6 +40171,7 @@ export namespace finance {
     patch: {
         approvalThresholdMinor?: number
         receiptRequiredOverMinor?: number
+        vendorClaimsNeedView?: boolean
         wpsEmployerId?: string | null
         wpsEmployerRoutingCode?: string | null
     }
@@ -47236,6 +47250,22 @@ export namespace support {
         until: string | null
     }
 
+    export interface ApproveWrite {
+        /**
+         * The draft version the operator was looking at.
+         */
+        version: number
+
+        /**
+         * The text's etag the operator was looking at: an edit since is refused.
+         */
+        etag: string
+
+        counselName: string
+        counselReference: string
+        idempotencyKey: string
+    }
+
     /**
      * Spelled out (not `(typeof …)[number]`): the Encore parser reads it on wire types.
      */
@@ -47362,6 +47392,21 @@ export namespace support {
          * A platform/files id (`fil_…`) the member attached; omitted = no screenshot.
          */
         screenshotRef?: string | null
+    }
+
+    export interface DiscardWrite {
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface DraftWrite {
+        body: string
+        /**
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         */
+        changeNote: string
+
+        idempotencyKey: string
     }
 
     /**
@@ -48178,6 +48223,44 @@ export namespace support {
         emailVerified: boolean
     }
 
+    export interface OperatorStarterKindWire {
+        kind: "terms" | "refund" | "privacy"
+        seed: string
+        draft: OperatorStarterVersionWire | null
+        active: OperatorStarterVersionWire | null
+        history: OperatorStarterVersionWire[]
+    }
+
+    export interface OperatorStarterPoliciesWire {
+        notice: string
+        placeholders: string[]
+        kinds: OperatorStarterKindWire[]
+        /**
+         * The caller may write (roster `platform_config`); presentation only, the server re-checks.
+         */
+        canEdit: boolean
+    }
+
+    export interface OperatorStarterVersionWire {
+        version: number
+        /**
+         * Names the exact text; send it back with an approval.
+         */
+        etag: string
+
+        status: "draft" | "approved"
+        body: string
+        changeNote: string
+        draftedBy: string
+        draftedByName: string
+        draftedAt: string
+        approvedBy: string | null
+        approvedByName: string
+        approvedAt: string | null
+        counselName: string | null
+        counselReference: string | null
+    }
+
     /**
      * One academy's plan + Stripe Billing state for the ops console (ADR-0015). No person, no Stripe id.
      */
@@ -48818,12 +48901,14 @@ export namespace support {
             this.addOperatorNote = this.addOperatorNote.bind(this)
             this.applyTenantCoupon = this.applyTenantCoupon.bind(this)
             this.applyTenantCredit = this.applyTenantCredit.bind(this)
+            this.approveOperatorStarterVersion = this.approveOperatorStarterVersion.bind(this)
             this.changeTenantPlan = this.changeTenantPlan.bind(this)
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
+            this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
             this.enterGrant = this.enterGrant.bind(this)
             this.exitSession = this.exitSession.bind(this)
             this.extendTrial = this.extendTrial.bind(this)
@@ -48863,6 +48948,7 @@ export namespace support {
             this.operatorResolveTicket = this.operatorResolveTicket.bind(this)
             this.operatorRetryDeadLetter = this.operatorRetryDeadLetter.bind(this)
             this.operatorRoster = this.operatorRoster.bind(this)
+            this.operatorStarterPolicies = this.operatorStarterPolicies.bind(this)
             this.operatorSubscriptions = this.operatorSubscriptions.bind(this)
             this.operatorTenant = this.operatorTenant.bind(this)
             this.operatorTenantPayments = this.operatorTenantPayments.bind(this)
@@ -48883,6 +48969,7 @@ export namespace support {
             this.resolveCountryReview = this.resolveCountryReview.bind(this)
             this.revokeAcademyInvite = this.revokeAcademyInvite.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
+            this.saveOperatorStarterDraft = this.saveOperatorStarterDraft.bind(this)
             this.setAnnouncement = this.setAnnouncement.bind(this)
             this.setGlobalFlag = this.setGlobalFlag.bind(this)
             this.setOperatorRelease = this.setOperatorRelease.bind(this)
@@ -48980,6 +49067,25 @@ export namespace support {
     amountMinor: number
     currency: string
 }
+        }
+
+        public async approveOperatorStarterVersion(kind: string, params: ApproveWrite): Promise<OperatorStarterVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                counselName:      params.counselName,
+                counselReference: params.counselReference,
+                etag:             params.etag,
+                version:          params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorStarterVersionWire
         }
 
         public async changeTenantPlan(id: string, params: {
@@ -49105,6 +49211,26 @@ export namespace support {
             return await resp.json() as {
     userId: string
     capabilities: string[]
+}
+        }
+
+        public async discardOperatorStarterDraft(kind: string, params: DiscardWrite): Promise<{
+    discarded: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/starter-policies/${encodeURIComponent(kind)}/discard`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    discarded: boolean
 }
         }
 
@@ -49683,6 +49809,12 @@ export namespace support {
 }
         }
 
+        public async operatorStarterPolicies(): Promise<OperatorStarterPoliciesWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/starter-policies`)
+            return await resp.json() as OperatorStarterPoliciesWire
+        }
+
         /**
          * * The ops console's Subscriptions module (ADR-0015): every customer academy's plan and Stripe
          * * Billing state, plus the revenue tiles. Same gate as the academy list; demo academies excluded.
@@ -50039,6 +50171,23 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/support/grants/${encodeURIComponent(id)}/revoke`, undefined, {headers})
             return await resp.json() as SupportGrantWire
+        }
+
+        public async saveOperatorStarterDraft(kind: string, params: DraftWrite): Promise<OperatorStarterVersionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:       params.body,
+                changeNote: params.changeNote,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/starter-policies/${encodeURIComponent(kind)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorStarterVersionWire
         }
 
         /**
@@ -51005,10 +51154,35 @@ export namespace tenancy {
         academyName: string
     }
 
+    export interface ClosureReceiptWire {
+        service: string
+        handledAt: string
+        /**
+         * Tables the service kept as statutory carve-outs (names only).
+         */
+        retained: string[]
+    }
+
     export interface ClosureWire {
         status: string
         closingAt: string | null
         eraseAfter: string | null
+        /**
+         * Each service's erasure receipt so far (`erasing` / `erased`); empty before.
+         */
+        receipts: ClosureReceiptWire[]
+
+        /**
+         * How many services report a receipt.
+         */
+        expectedServices: number
+
+        /**
+         * The certificate of erasure, for the owner recorded at closing only (ACA-854).
+         */
+        certificateFileId: string | null
+
+        certificateIssuedAt: string | null
     }
 
     export type CoachVerificationReason = "background_check_missing" | "background_check_expired" | "academy_not_verified"
@@ -52906,6 +53080,7 @@ export namespace tenancy {
             this.changeWorkspaceSlug = this.changeWorkspaceSlug.bind(this)
             this.choosePlan = this.choosePlan.bind(this)
             this.closeAcademy = this.closeAcademy.bind(this)
+            this.closureCertificate = this.closureCertificate.bind(this)
             this.closureStatus = this.closureStatus.bind(this)
             this.confirmReplyTo = this.confirmReplyTo.bind(this)
             this.context = this.context.bind(this)
@@ -53933,6 +54108,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/close`, JSON.stringify(body), {headers})
             return await resp.json() as ClosureWire
+        }
+
+        /**
+         * `GET /tenancy/close/certificate`: a five-minute download link for the certificate, for the
+         * owner recorded at closing only. Anyone else, or an academy with no certificate, gets not found.
+         */
+        public async closureCertificate(): Promise<{
+    url: string
+    expiresAt: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/close/certificate`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+}
         }
 
         /**
@@ -57264,6 +57455,16 @@ export namespace website {
         ru?: string
     }
 
+    /**
+     * What Ops shows next to a provider's location: its source, only while the row still says the read value.
+     */
+    export interface LocationSourceWire {
+        sources: string[]
+        readOn: string
+        regionChoice: string | null
+        followUp: string | null
+    }
+
     export interface PackWire {
         id: string
         meter: string
@@ -57478,6 +57679,12 @@ export namespace website {
         subprocessorEvidence: string | null
 
         processingLocation: string | null
+        /**
+         * Where `processingLocation` was read (ACA-1088): the provider's pages and the day they were read, while
+         * the row still says exactly that text. Null for a location an operator wrote, or none at all.
+         */
+        locationSource: LocationSourceWire | null
+
         purpose: LocaleText
         changedBy: string | null
         changedAt: string | null
@@ -61927,6 +62134,16 @@ export namespace pricing {
 
     export interface PolicyVersionWire {
         id: string
+        /**
+         * The tenant root (academy-wide) or a programme scope path.
+         */
+        scopePath: string
+
+        /**
+         * True for the academy-wide version line (the tenant root path).
+         */
+        academyWide: boolean
+
         version: number
         effectiveFrom: string
         effectiveUntil: string | null
@@ -61961,6 +62178,11 @@ export namespace pricing {
          * Overrides on top of the academy's settings; omitted fields take the settings value.
          */
         terms?: PolicyTermsInput
+
+        /**
+         * A programme scope path (inside your grant) for a programme version; omitted = academy-wide.
+         */
+        scopePath?: string
     }
 
     export interface PublishPriceRequest {

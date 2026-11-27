@@ -22,7 +22,11 @@ import { checkMap } from "./check-maps.mjs";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MAX_ROUNDS = 6;
 
-/** The services this lane may not edit until the product move window (the lead's list of fourteen, 17 Nov). */
+/**
+ * The services this lane may not edit until the product move window (the lead's list of fourteen, 17 Nov).
+ * Lead ruling A (18 Nov, MS-CARVE-OUT-LIFT): a move may rewrite an import specifier inside one of them, nothing else
+ * (see carveOutEdits); attendance, front-desk and documents are off the list as units to move.
+ */
 export const CARVE_OUT = [
   "platform/tenancy",
   "platform/identity",
@@ -31,22 +35,44 @@ export const CARVE_OUT = [
   "money/commerce",
   "money/finance",
   "comms/marketing",
-  "academy/attendance",
-  "academy/front-desk",
   "academy/scheduling",
   "academy/structure",
   "coaching/development",
   "coaching/video-analysis",
-  "care/documents",
 ];
 
-/** Files, outside the unit being moved, that a plan would edit inside a carve-out service. */
+/** True when a planned change is the rewrite of one relative import specifier and nothing else. */
+function isSpecifierRewrite(change) {
+  return (
+    typeof change?.spec === "string" &&
+    typeof change?.next === "string" &&
+    change.spec.startsWith(".") &&
+    change.next.startsWith(".")
+  );
+}
+
+/**
+ * Files, outside the unit being moved, that a plan would edit inside a carve-out service in a way that is not an
+ * import-specifier rewrite: a change without a relative `spec` and `next`, or a string path found by findStringPaths
+ * (a path written in a test's expectation or a label is not an import). An import-specifier rewrite alone passes.
+ */
 export function carveOutEdits(plan, unit) {
-  return plan.edits
-    .map((e) => relative(repo, e.file).split("\\").join("/"))
-    .filter(
-      (f) => !f.startsWith(`${unit}/`) && CARVE_OUT.some((c) => f.startsWith(`services/${c}/`)),
-    );
+  const rel = (file) => relative(repo, file).split("\\").join("/");
+  const inCarveOut = (f) =>
+    !f.startsWith(`${unit}/`) && CARVE_OUT.some((c) => f.startsWith(`services/${c}/`));
+  const refused = new Set();
+  for (const e of plan.edits) {
+    const f = rel(e.file);
+    if (!inCarveOut(f)) continue;
+    const changes = e.changes;
+    if (!Array.isArray(changes) || !changes.length || !changes.every(isSpecifierRewrite))
+      refused.add(f);
+  }
+  for (const sp of plan.stringPaths ?? []) {
+    const f = rel(sp.file);
+    if (inCarveOut(f)) refused.add(f);
+  }
+  return [...refused];
 }
 
 /** Runs a command in the repository; returns status and output without throwing. */

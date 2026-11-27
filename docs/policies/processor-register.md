@@ -8,6 +8,8 @@ change the catalogue first, then this table, in the same commit.
 The list we publish to academies and families is DPA v1.0 Annex C and Privacy §8 (`docs/legal/v1.0/`, English and
 Arabic). A row here that is not in those texts is not a published sub-processor until legal adds it, with the notice
 the DPA sets out (§7). Services that were looked at and receive nothing are in `NOT_PROCESSORS` in the same file.
+The draft list for DPA v1.1 Annex C (ACA-105, for the DPO's review) is a separate file,
+`docs/policies/sub-processors.md`.
 
 ## UAE PASS
 

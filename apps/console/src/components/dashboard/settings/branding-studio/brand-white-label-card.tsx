@@ -100,7 +100,7 @@ export function BrandDomainStates() {
                     {row.hostname}
                   </span>
                   <span className="type-caption block text-muted">
-                    {t(`console.brand.r148.domains.purpose.${row.purpose}`)}
+                    {t.dynamic(`console.brand.r148.domains.purpose.${row.purpose}`, row.purpose)}
                     {row.problem
                       ? ` · ${t(`console.brand.r148.domains.problem.${row.problem}`)}`
                       : ""}

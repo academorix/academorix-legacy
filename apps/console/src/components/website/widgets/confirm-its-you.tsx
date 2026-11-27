@@ -233,10 +233,9 @@ export function ConfirmItsYou({
   const slots = (disabled: boolean) => (
     <CodeField
       autoFocus={!disabled}
-      disabled={disabled || (busy && !accepted)}
-      invalid={wrong}
+      isDisabled={disabled || (busy && !accepted)}
       label={w("console.website.widgets.confirm.codeLabel")}
-      success={accepted}
+      status={accepted ? "valid" : wrong ? "invalid" : "idle"}
       value={code}
       onChange={(v) => {
         setWrong(false);

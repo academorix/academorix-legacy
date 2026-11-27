@@ -181,7 +181,7 @@ function useSignedOutRedirect() {
   const { status, me, ended } = useConsoleSession();
   useEffect(() => {
     if (status !== "signed_out") return;
-    // An expired / revoked session keeps the way back; a sign-out ends on the signed-out screen.
+    // An expired / revoked session keeps the way back; a sign-out ends on sign-in (ui.md 5g.8).
     void navigate(signedOutTarget(ended, pathname, search), { replace: true });
   }, [status, ended, pathname, search, navigate]);
   return { status, me };

@@ -264,7 +264,7 @@ export default function AccountMenuBody({ onClose }: { onClose: () => void }) {
           label={t("console.shell.signOut")}
           testId="account-row-sign-out"
           onPress={() =>
-            leave(() => void signOut().then(() => navigate("/signed-out", { replace: true })))
+            leave(() => void signOut().then(() => navigate("/sign-in", { replace: true })))
           }
         />
       </ul>

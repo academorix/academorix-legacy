@@ -109,7 +109,13 @@
     "mobile.ai.allowances.sidekick",
     "console.brand.r148.pass.apple",
     "console.brand.r148.pass.google",
-    "console.money.r119.zatca.col"
+    "console.money.r119.zatca.col",
+    "setting.option.locale.de",
+    "setting.option.locale.es",
+    "setting.option.locale.fil",
+    "setting.option.locale.fr",
+    "setting.option.locale.pt-BR",
+    "setting.option.locale.tr"
   ],
   "allow": [
     "Academorix",

@@ -68,14 +68,21 @@ describe("signup.inviteOnly (the Ops setting)", () => {
     expect(values).toEqual({ [K]: false });
     forgetSignupPolicy();
     expect(await identity.signupPolicy()).toEqual({ inviteOnly: false });
-    expect(await identity.signupAvailability()).toEqual({ open: true });
+    // ACA-2170 added `captcha` (Turnstile) to the availability answer; this file pins `open` only.
+    expect(await identity.signupAvailability()).toEqual({
+      open: true,
+      captcha: expect.any(Boolean),
+    });
     await expect(register("open")).resolves.toMatchObject({ status: "verification_sent" });
   });
 
   it("ON closes sign-up with the existing closed message; OFF opens it again", async () => {
     await put(true);
     expect(await identity.signupPolicy()).toEqual({ inviteOnly: true });
-    expect(await identity.signupAvailability()).toEqual({ open: false });
+    expect(await identity.signupAvailability()).toEqual({
+      open: false,
+      captcha: expect.any(Boolean),
+    });
     await expect(register("shut")).rejects.toMatchObject({
       code: "failed_precondition",
       message: SIGNUP_CLOSED_MESSAGE,
@@ -85,11 +92,17 @@ describe("signup.inviteOnly (the Ops setting)", () => {
 
     // The sandbox (local / `encore test`) stays open whatever the setting says.
     env.sandbox = true;
-    expect(await identity.signupAvailability()).toEqual({ open: true });
+    expect(await identity.signupAvailability()).toEqual({
+      open: true,
+      captcha: expect.any(Boolean),
+    });
     env.sandbox = false;
 
     await put(false);
-    expect(await identity.signupAvailability()).toEqual({ open: true });
+    expect(await identity.signupAvailability()).toEqual({
+      open: true,
+      captcha: expect.any(Boolean),
+    });
     expect((await websiteCatalogue()).signup).toEqual({ inviteOnly: false });
     await expect(register("again")).resolves.toMatchObject({ status: "verification_sent" });
   });

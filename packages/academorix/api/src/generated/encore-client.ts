@@ -26954,6 +26954,8 @@ export namespace marketing {
         /**
          * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
          * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
+         * Fail-closed (ACA-2463, `endMemberPreview`): ok only once the stored grant and every cache entry
+         * are gone; otherwise `unavailable` (`marketing_preview_could_not_be_ended`) or the store's error.
          */
         public async endSitePreview(): Promise<void> {
             await this.baseClient.callTypedAPI("DELETE", `/marketing/site/v2/preview`)

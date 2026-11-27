@@ -77,6 +77,8 @@ display name does (edit `NAME:` in the flow).
 - **GitHub (fallback):** `.github/workflows/mobile-e2e.yml`, manual, `macos-15`, suite `smoke` or
   `full`; the plain names from Infisical `/ci` (OIDC; repository secrets of the same names only
   while the vault is not wired) are passed with `-e`. Reports, screenshots and diffs are uploaded.
+  Suite `account-deletion` runs `../release/account-deletion-staging.yaml` instead (ACA-278: a
+  throwaway account on staging is deleted and its sign-in refused; runbook §4c).
 - **Release gate:** `production.yml` stops unless an `e2e.yml` run on the same commit is green,
   and a release also needs a signed [`docs/standards/device-checklist.md`](../../../../docs/standards/device-checklist.md).
   A local release build has no workflow to stop it, so the runbook's gate step

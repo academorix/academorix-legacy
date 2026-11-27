@@ -244,7 +244,8 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
     demo account until finished.
 - **Export compliance.** `usesNonExemptEncryption: false`; no questionnaire needed.
 - **Pricing and availability.** Free, no IAP; start with UAE, then SA, QA, KW, BH, OM; no pre-orders.
-- **Account deletion (guideline 5.1.1(v), rows 19.1 and 4.5): built; verify on a device before submit.**
+- **Account deletion (guideline 5.1.1(v), rows 19.1 and 4.5): built; verified before submit by the
+  staging run in §4c (ACA-278), which replaces the device test with a throwaway account.**
   Me tab, Settings, bottom row "Delete account" opens the sheet `app/account-deletion.tsx`. It shows the
   approved words word for word in English, Arabic and Russian (`accountDeletion.explanation` "...Your data is
   erased after 30 days." and `accountDeletion.retention`; `components/security/account-deletion-wording.test.ts`
@@ -254,7 +255,8 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   the sheet: offline (the button is off and says "This needs a connection"), in progress (spinner, fields off),
   failure (toast: approved failure line plus the server's message; an `aborted` answer says it changed
   meanwhile) and the academy-owner refusal (`failed_precondition`, "transfer ownership first": a notice with a
-  link to the console's users settings; nothing is deleted). Device checks for the human, on a Release build:
+  link to the console's users settings; nothing is deleted). Check (1) below is the automated staging run
+  of §4c; (2) to (4) are part of the non-blocking acceptance pass on a Release build:
   (1) a guardian account with no owner role deletes, lands on sign-in, and can no longer sign in; (2) the
   owner account on staging (for example the owner of the Elite academy: the review academy has no owner
   sign-in) shows the owner notice; (3) aeroplane mode shows the offline notice and no request is
@@ -284,7 +286,9 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
    - Values the runs need, set by a human only: EAS `preview` environment secrets
      `MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA`; Infisical `/ci`
      (staging) `DEMO_PASSWORD`, `EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA`, `HEROUI_AUTH_TOKEN`,
-     `UNIWIND_AUTH_TOKEN`.
+     `UNIWIND_AUTH_TOKEN`, and for the account-deletion run `E2E_INBOX_DOMAIN`, `E2E_INBOX_API_KEY`.
+   - Before an App Store submit: a green `mobile-e2e` run with suite `account-deletion` on the same
+     commit (§4c, ACA-278).
 3. **Build.**
    - Cloud: `eas workflow:run .eas/workflows/production.yml` (builds iOS and Android, TestFlight job, Android submit job).
    - Local iOS (used for builds 12 to 14): `export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 && eas build -p ios --profile production --local --output ./dist/academorix.ipa` (needs Xcode 26, CocoaPods, fastlane 2.241; answer the Apple login prompts, regenerate the profile, reuse the certificate).
@@ -408,6 +412,51 @@ welcome or sign-in screen (vc37, 25 Nov: welcome "Take the register in seconds")
 coach, family (guardian) and athlete, plus staff where the build ships it. Each persona's tab
 layout opens its header toolbar (assistant mark and avatar), so a toolbar or header crash shows
 up here and not at the sign-in screen. Open the profile switcher from the avatar once per persona.
+
+### 4c. Account deletion on staging, with a throwaway account (ACA-278, before every App Store submit)
+
+CTO decision 26 Nov: an iOS simulator run against **staging** replaces the device test of account
+deletion (guideline 5.1.1(v)). The flow is `apps/mobile/.maestro/release/account-deletion-staging.yaml`;
+it is not part of the journeys (it needs the e2e inbox) and runs as the `account-deletion` suite of
+`.github/workflows/mobile-e2e.yml`.
+
+What it does, on a Release simulator build for staging (iPhone 17, English):
+
+1. Signs up a throwaway family account the way an academy does it (there is no open sign-up in the
+   app): the front desk (`EMAIL_HESSA`, `guardians.manage`) adds a new guardian with a fresh address
+   on the e2e inbox domain to one athlete (`scripts/throwaway-provision.js`), and the first emailed
+   link and the family invite are accepted (`scripts/throwaway-accept.js`).
+2. Signs that account in on the app with an emailed link, as a person would.
+3. Deletes it: Settings → Delete account → type `DELETE` → confirm → back on sign-in.
+4. Checks the server ended every session (`scripts/throwaway-sessions-ended.js`), asks for a new link
+   and asserts the sign-in is refused (`magicLink.error`, the app stays signed out).
+
+On completion the front desk's link is removed again (`scripts/throwaway-cleanup.js`); the account
+stays marked for deletion and is erased after 30 days. Every address is new and on the catch-all e2e
+domain, so no real person is touched; the demo review account is never used.
+
+**Run it:** Actions → `mobile-e2e` → suite `account-deletion`, on the commit you submit. Green means
+the four steps passed; the report and the four `account-delete-staging-*` screenshots are in the
+run's artefact. Note the run link in the release record. A red run is a blocker: do not submit.
+
+**Values (names only; a human sets them in Infisical `/ci`, env `staging`):** `EMAIL_HESSA`,
+`DEMO_PASSWORD` (the front desk on staging, with no second factor), `E2E_INBOX_DOMAIN` (the catch-all
+receiving domain) and `E2E_INBOX_API_KEY` (the key the run reads that inbox with, Resend Receiving).
+Repository secrets of the same names fill only a name the vault left empty. None is written in a
+file; the run masks them.
+
+**By hand** (a Release simulator build for staging; values from your shell or Infisical `/ci`):
+
+```bash
+maestro --device <udid> test -e API_URL=https://staging.api.academorix.com \
+  -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
+  -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
+  apps/mobile/.maestro/release/account-deletion-staging.yaml
+```
+
+The review notes keep the sentence about the demo account (`store.config.json`,
+`apple.review.notes`, "WHAT TO TRY": the Delete account path and "please do not run this on the demo
+account unless you have finished reviewing"). The metadata push rides with ACA-966 / ACA-288.
 
 ## 5. Problems we hit and fixes
 

@@ -8,25 +8,32 @@
 #   Infisical vault `/ci`, env `staging`, via GitHub OIDC (.github/actions/vault-secrets, needs the
 #   repository variables INFISICAL_IDENTITY_ID + INFISICAL_PROJECT_SLUG): HEROUI_AUTH_TOKEN,
 #   UNIWIND_AUTH_TOKEN (licensed installs), DEMO_PASSWORD, EMAIL_SARA, EMAIL_LINA, EMAIL_ZAIN,
-#   EMAIL_HESSA (staging persona sign-in). Masked in every log line, never echoed.
+#   EMAIL_HESSA (staging persona sign-in); E2E_INBOX_DOMAIN, E2E_INBOX_API_KEY (the e2e inbox the
+#   `account-deletion` suite reads its emailed links from). Masked in every log line, never echoed.
 #   Fallback while the vault is not wired: repository / environment secrets of the same names. A
 #   vault value always wins; the fallback only fills a name the vault left empty.
 # A green run here does not open production.yml's gate (that reads EAS runs); for a local release
 # build the runbook (docs/runbooks/mobile-release.md §4 step 2) accepts a green run of this workflow.
 #
+# Suite `account-deletion` (ACA-278, CTO decision 26 Nov; runbook §4c): on the iPhone only, signs a
+# throwaway family account up on staging, deletes it in the app and checks sign-in is refused
+# (apps/mobile/.maestro/release/account-deletion-staging.yaml). It replaces the device test of
+# account deletion before an App Store submit.
+#
 # External dependencies of this run (a slow or changed one fails or flakes it, which is not a bug in
 # the app): the STAGING API the app signs in to at test time (EXPO_PUBLIC_APP_ENV: staging), the
 # CocoaPods CDN (`pod install`), and the Maestro installer. Maestro is PINNED by the repository
-# variable CI_MAESTRO_VERSION (a human sets it; the install step refuses to run unpinned).
+# variable CI_MAESTRO_VERSION (a human sets it; the install step refuses to run unpinned). The
+# `account-deletion` suite also needs the e2e inbox provider (Resend Receiving) to deliver the mail.
 name: mobile-e2e
 
 on:
   workflow_dispatch:
     inputs:
       suite:
-        description: "smoke (the `smoke` tag) or full (every journey, en then ar)"
+        description: "smoke (the `smoke` tag), full (every journey, en then ar) or account-deletion (throwaway account on staging, ACA-278)"
         type: choice
-        options: [smoke, full]
+        options: [smoke, full, account-deletion]
         default: smoke
 
 concurrency:
@@ -52,6 +59,9 @@ jobs:
       APP_ID: app.academorix.mobile
       OUT: ${{ github.workspace }}/e2e-out
       SUITE: ${{ inputs.suite }}
+      # The API the staging build talks to (apps/mobile/README.md); the account-deletion suite's
+      # scripts call it directly to sign the throwaway account up.
+      STAGING_API_URL: https://staging.api.academorix.com
     steps:
       - uses: actions/checkout@v7
       # Infisical /ci (staging) over OIDC: exports the licence tokens and the sign-in values to the
@@ -69,8 +79,10 @@ jobs:
           FALLBACK_EMAIL_LINA: ${{ secrets.EMAIL_LINA }}
           FALLBACK_EMAIL_ZAIN: ${{ secrets.EMAIL_ZAIN }}
           FALLBACK_EMAIL_HESSA: ${{ secrets.EMAIL_HESSA }}
+          FALLBACK_E2E_INBOX_DOMAIN: ${{ secrets.E2E_INBOX_DOMAIN }}
+          FALLBACK_E2E_INBOX_API_KEY: ${{ secrets.E2E_INBOX_API_KEY }}
         run: |
-          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA; do
+          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY; do
             fallback="FALLBACK_$name"
             if [ -z "${!name:-}" ] && [ -n "${!fallback:-}" ]; then
               echo "::add-mask::${!fallback}"
@@ -80,7 +92,13 @@ jobs:
           done
       - name: Sign-in secrets present
         run: |
-          for name in DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN; do
+          if [ "$SUITE" = "account-deletion" ]; then
+            # The front desk (Hessa) adds the throwaway guardian; the inbox delivers its links.
+            names="DEMO_PASSWORD EMAIL_HESSA E2E_INBOX_DOMAIN E2E_INBOX_API_KEY"
+          else
+            names="DEMO_PASSWORD EMAIL_SARA EMAIL_LINA EMAIL_ZAIN"
+          fi
+          for name in $names; do
             test -n "${!name:-}" || { echo "::error::$name is in neither the Infisical vault /ci (staging) nor the repository secrets"; exit 1; }
           done
       - uses: ./.github/actions/setup
@@ -114,7 +132,10 @@ jobs:
 
       - name: Boot simulators and install the app
         run: |
-          for device in "$IPHONE" "$IPAD"; do
+          # The account-deletion suite runs on the iPhone only.
+          devices=("$IPHONE")
+          [ "$SUITE" = "account-deletion" ] || devices+=("$IPAD")
+          for device in "${devices[@]}"; do
             udid=$(xcrun simctl create "e2e $device" "$device")
             xcrun simctl boot "$udid"
             xcrun simctl bootstatus "$udid" -b
@@ -124,6 +145,7 @@ jobs:
           done
 
       - name: Run journeys
+        if: env.SUITE == 'smoke' || env.SUITE == 'full'
         run: |
           tags=$([ "$SUITE" = "smoke" ] && echo "--include-tags=smoke" || echo "--exclude-tags=android,dev-only")
           locales=$([ "$SUITE" = "smoke" ] && echo "en" || echo "en ar")
@@ -145,10 +167,24 @@ jobs:
           done
           exit $status
 
+      # ACA-278: delete a throwaway account on staging and check sign-in is refused. English, iPhone
+      # only. The values go to Maestro with -e (masked in the log); the flow's onFlowComplete removes
+      # the front desk's guardian link again, the account is erased after 30 days.
+      - name: Account deletion (throwaway account on staging)
+        if: env.SUITE == 'account-deletion'
+        run: |
+          dir="$OUT/account-deletion/$IPHONE_UDID"
+          mkdir -p "$dir"
+          maestro --device "$IPHONE_UDID" test \
+            -e API_URL="$STAGING_API_URL" -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
+            -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
+            --format junit --output "$dir/report.xml" --test-output-dir "$dir" \
+            apps/mobile/.maestro/release/account-deletion-staging.yaml
+
       # Spec 050 task 16.14: launch → first content of Today, Roster and Home on the iPhone,
       # reported in the run summary with a warning above 1.5 s (an alert, never a failure).
       - name: First-content timing
-        if: always()
+        if: always() && env.SUITE != 'account-deletion'
         continue-on-error: true
         run: |
           xcrun simctl spawn "$IPHONE_UDID" defaults write -g AppleLanguages -array en
@@ -162,7 +198,7 @@ jobs:
 
       # Spec 050 task 9.1 adds the comparer and the reviewed baselines; until then this only notes it.
       - name: Compare screenshots
-        if: always()
+        if: always() && env.SUITE != 'account-deletion'
         run: |
           if [ -f apps/mobile/scripts/compare-screenshots.mjs ] && [ -d apps/mobile/.maestro/baselines ]; then
             node apps/mobile/scripts/compare-screenshots.mjs --screenshots "$OUT" --diffs "$OUT/diffs"

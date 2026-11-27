@@ -42,7 +42,8 @@ const RECENT_RUNS = 50;
 const DEFAULT_DAYS = 30;
 const MAX_DAYS = 90;
 
-function operatorOnly(): void {
+/** A platform operator with a second factor, outside a support session (also the sample purge). */
+export function operatorOnly(): void {
   const a = getAuthData() as AuthData | null;
   if (!a?.operator || a.actingFor)
     throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
@@ -50,7 +51,8 @@ function operatorOnly(): void {
     throw coded.permissionDenied("ai_operator_factor_required", OPERATOR_FACTOR_REQUIRED);
 }
 
-async function knownTenants(): Promise<string[]> {
+/** Every academy video-analysis has rows for (`known_tenants`). */
+export async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
   const rows = await orm.em
     .fork()

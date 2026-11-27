@@ -28,6 +28,7 @@ import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { SuccessTick } from "@/components/ui/success-tick";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
@@ -267,6 +268,8 @@ function ResultCard({
           scored ? <SuccessTick size={24} label={skillStatusLabel(t, x.status)} /> : undefined
         }
       >
+        {/* The server marks a score the demo engine made. */}
+        <SampleResultNotice sample={x.sample} />
         {/* A whole count counts up once; a time keeps its unit and its decimals. */}
         {unit === "count" && x.value !== null ? (
           <CountUp

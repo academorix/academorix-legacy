@@ -223,6 +223,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
 | MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -1792,6 +1793,27 @@ goes to Activity. All of them are `Notice`.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
 
+### Sample results
+
+Results made by the demo engine (the video analysis fake runner, before a real one exists) look exactly like
+real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
+
+- **MUST** Every read that returns analysis output carries the server's `sample` mark; a screen shows the label
+  when it is true and never works it out from a runner name (AGENTS.md rule 5).
+- **MUST** The label is `SampleResultNotice` (console `components/dashboard/video/sample-result-notice.tsx`,
+  mobile `components/video/sample-result-notice.tsx`): the neutral `Notice` (info) with the flask the sandbox
+  uses for test data, the title "Sample result" and one line "Made by the demo engine, not from your video."
+  It cannot be dismissed while the mark stands.
+- **MUST** It follows "one notice per level": a page notice when the whole page is one result (match review,
+  a skills challenge), a section notice first in each card when a page lists several (highlight reels, the
+  family's per-child cards), the drawer or sheet notice under its header. Coach, family and athlete screens alike.
+- **MUST** An assistant answer that used a sample shows the same notice first in the answer, from the server's
+  `sample` block (never the model's words); the model is told in the facts to say the numbers are a sample.
+- **MUST** A sample never leaves the video screens: it is not added to progress, readings, PlayerCard suggestions
+  or skills progress, and it does not open as a Coach Studio board. The action says so where it happens: the share
+  toast and a line under "Review and share", the accept toast of a skills score, and a line under a disabled "Open
+  in Coach Studio" (the server refuses the open too).
+
 ### Tabs or segments
 
 - Tabs (`PageTabs`) move between parts of a page or record, change the address and may carry counts.
@@ -3064,6 +3086,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
+| 27 Nov 2026 | Sample results: the notice in assistant answers from the server's `sample` block; a sample never reaches progress, cards or Coach Studio, and the action says so (5e "Sample results") |
+| 27 Nov 2026 | Sample results: the "Sample result" notice on every surface that shows video analysis output the server marks `sample` (5e "Sample results") |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |

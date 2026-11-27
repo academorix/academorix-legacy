@@ -1,6 +1,8 @@
 import { VIDEO_EVENT_KINDS, videoClipRange, videoClock } from "@academorix/domain";
 import { z } from "zod";
 
+import { sampleFacts } from "./sample-facts";
+
 /*
  * "Ask about this match" (AI scope wave 2, `ai.video.ask`): the model's view of one analysed
  * match, pure so the tests and the eval harness use the same rules. From video-analysis' event
@@ -15,7 +17,8 @@ import { z } from "zod";
  * consent is "a player of ours" and only counted; an unconfirmed track (possibly a child whose
  * guardian said no, whom a coach could tell from the roster by number) is "a player of ours"; an
  * opponent (another club's child, no consent here) is "an opponent". No record id reaches the
- * model.
+ * model. A match the demo engine made carries its `sample` mark on, with the instruction to say so
+ * (`sample-facts.ts`).
  */
 
 /** The most events one answer reads (after the tool's filters), earliest first. */
@@ -52,6 +55,8 @@ export interface VideoAskRead {
     events: { kind: string; tMs: number; trackId: string | null; confidence: number }[];
     metrics: { trackId: string; metric: string; value: number; confidence: number }[];
     eventsLeftOut: number;
+    /** Made by the demo engine, not from the video (server-set). */
+    sample?: boolean;
   } | null;
 }
 
@@ -143,6 +148,7 @@ export function videoAskFacts(
   return {
     facts: {
       analysed: true,
+      ...sampleFacts(m.sample === true),
       sportKey: m.sportKey,
       reviewed: m.status === "approved",
       length: videoClock(m.durationS * 1000),

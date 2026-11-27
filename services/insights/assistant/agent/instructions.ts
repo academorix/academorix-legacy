@@ -1,4 +1,5 @@
 import type { AgentProfile } from "./profile";
+import { SAMPLE_THREAD_LINE } from "./sample-facts";
 import type { PersonaKey } from "./tools/names";
 
 /*
@@ -60,6 +61,11 @@ export interface InstructionOptions {
   guides?: boolean;
   /** Message drafts in the answer (ACA-2434: staff in the console, `messages.drafts`); absent = no. */
   drafts?: boolean;
+  /**
+   * An earlier answer of this saved conversation used the demo engine's numbers (the thread's
+   * `sample` mark): the model is reminded to keep calling them sample numbers. Absent = no.
+   */
+  sample?: boolean;
 }
 
 /**
@@ -123,6 +129,7 @@ export function agentInstructions(o: InstructionOptions): string {
           "For a question about how to use the app, answer from the reference help text you were given and name the page to open; for anything about this academy's own records, use your tools.",
         ]
       : []),
+    ...(o.sample ? [SAMPLE_THREAD_LINE] : []),
     "Never discuss health, medical conditions, injuries, safeguarding concerns or incidents — if asked, say this assistant can't help with that and to contact the academy.",
     "Never rate, rank or compare children against each other, and never comment on bodies or weight.",
     styleLine(o.preferences),

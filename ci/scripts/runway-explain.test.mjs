@@ -438,16 +438,16 @@ test("real tree: the CDK stacks and the external units are equivalent to their w
       [],
       `infra ${env}`,
     );
-  const video = realUnit("video-analysis");
-  for (const env of ["staging", "production"])
-    assert.deepEqual(
-      cdk.verifyEquivalence({ root: repo, unit: "video-analysis", doc: video, env }).problems,
-      [],
-      `video ${env}`,
-    );
   const desktop = realUnit("desktop");
   assert.deepEqual(
     none.verifyEquivalence({ root: repo, unit: "desktop", doc: desktop, env: "staging" }).problems,
+    [],
+  );
+  // The worker alone since the AWS GPU stack was retired (27 Nov 2026): an external unit nothing here deploys.
+  const video = realUnit("video-analysis");
+  assert.deepEqual(
+    none.verifyEquivalence({ root: repo, unit: "video-analysis", doc: video, env: "production" })
+      .problems,
     [],
   );
 });

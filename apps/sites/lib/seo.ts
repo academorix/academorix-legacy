@@ -447,6 +447,11 @@ export function llmsTxt(o: {
   /** A redesigned site's public document: its languages, branches and programmes. */
   v2?: PublicSiteDocument | null;
   live?: SiteLiveData | null;
+  /**
+   * Whether the sport registry knows a key (the route passes `isRegistrySport`): a key it doesn't
+   * know is left out, as on the page and in the JSON-LD, never written raw.
+   */
+  knows?: (key: string) => boolean;
 }): string | null {
   if (
     !siteOpen({ primaryHost: o.primaryHost, noIndex: !!o.site.seo.noIndex, indexable: o.indexable })
@@ -467,14 +472,19 @@ export function llmsTxt(o: {
       ...languages.map((l) => `- ${l}: ${pageUrl(origin, "/", l, d)}`),
       "",
     );
-  const sports: string[] = [];
+  const knows = o.knows ?? (() => true);
+  /** An item's sports the registry knows, each as a word (`track_and_field` → "track and field"). */
+  const sportWords = (keys: readonly unknown[] | null | undefined): string[] => {
+    const words: string[] = [];
+    for (const s of keys ?? []) {
+      const word = typeof s === "string" && knows(s) ? s.replace(/[_-]+/g, " ").trim() : "";
+      if (word && !words.includes(word)) words.push(word);
+    }
+    return words;
+  };
   const branches = o.v2 ? sectionItems(o.v2, o.live ?? null, "branches") : [];
   const programmes = o.v2 ? sectionItems(o.v2, o.live ?? null, "programmes") : [];
-  for (const item of [...branches, ...programmes])
-    for (const s of item.sports ?? []) {
-      const word = typeof s === "string" ? s.replace(/[_-]+/g, " ").trim() : "";
-      if (word && !sports.includes(word)) sports.push(word);
-    }
+  const sports = sportWords([...branches, ...programmes].flatMap((item) => item.sports ?? []));
   if (sports.length) lines.push("## Sports", ...sports.map((s) => `- ${s}`), "");
   const listed = (
     heading: string,
@@ -495,9 +505,7 @@ export function llmsTxt(o: {
   };
   listed("## Branches", branches, "branch", (i) => [
     shorten(textOf(i.address, d, d), 160),
-    ...(i.sports?.length
-      ? [`sports: ${i.sports.map((s) => s.replace(/[_-]+/g, " ")).join(", ")}`]
-      : []),
+    ...(sportWords(i.sports).length ? [`sports: ${sportWords(i.sports).join(", ")}`] : []),
   ]);
   listed("## Programmes", programmes, "programme", (i) => [
     agesLine(i),

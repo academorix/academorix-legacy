@@ -357,6 +357,28 @@ const llms = (over = {}) =>
     ...over,
   });
 
+test("llms.txt leaves out a sport key the registry doesn't know, as the page and JSON-LD do", () => {
+  const known = new Set(["football", "track_and_field"]);
+  const withUnknown = {
+    ...LIVE,
+    sections: LIVE.sections.map((section) => ({
+      ...section,
+      items: section.items.map((item) =>
+        item.sports ? { ...item, sports: [...item.sports, "curling"] } : item,
+      ),
+    })),
+  };
+  const out = llms({ live: withUnknown, knows: (k) => known.has(k) });
+  assert.doesNotMatch(out, /curling/);
+  assert.match(out, /## Sports\n- football\n- track and field\n/);
+  assert.match(out, /; sports: football\n/);
+  // Without the filter the key would show: the route must pass the registry's own check.
+  assert.match(llms({ live: withUnknown }), /curling/);
+  const route = read("app", "llms.txt", "route.ts");
+  assert.match(route, /import \{ isRegistrySport \} from "@\/lib\/registry-sport";/);
+  assert.match(route, /knows: isRegistrySport,/);
+});
+
 test("llms.txt is closed by the same switch as robots.txt (A10)", () => {
   assert.equal(llms({ indexable: false }), null);
   assert.equal(llms({ primaryHost: null }), null);

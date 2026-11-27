@@ -1,5 +1,4 @@
 import {
-  REGISTRY_SPORTS,
   sitePage,
   siteSeoFor,
   siteText,
@@ -47,6 +46,7 @@ import {
   siteOrigin,
 } from "@/lib/seo";
 import { getLiveData } from "@/lib/live";
+import { isRegistrySport } from "@/lib/registry-sport";
 import { currentSite, requestHost, siteIndexable, type PublicSite } from "@/lib/site";
 import {
   DEFAULT_SEGMENT,
@@ -155,10 +155,6 @@ async function notFoundMetadata(params: Props["params"]): Promise<Metadata> {
   const labels = wordsFor(found.words, locale ?? found.site.defaultLocale).labels;
   return { title: `${labels.notFoundTitle} · ${found.academy.name}`, robots };
 }
-
-/** A sport key the registry knows; any other key stays out of the JSON-LD, as off the page. */
-const isRegistrySport = (key: string): boolean =>
-  (REGISTRY_SPORTS as readonly string[]).includes(key);
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const view = await notFoundView(params, searchParams);

@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { answers, runWorkerSmoke } from "../../../tools/scripts/worker-smoke.mjs";
+import { V3_STYLESHEET_GZIP_BUDGET } from "./budgets.mjs";
 import { normalizeDocument, oneChunkTag } from "./classic-snapshot.mjs";
 import { CONTENT_SECURITY_POLICY, responseHeaders } from "../security-headers.mjs";
 import { LOCALE_CODES } from "../locale-codes.mjs";
@@ -333,7 +334,8 @@ const onlyOurScripts = (res) => {
 
 /**
  * The revamp's stylesheet and fonts (public/v3, built by scripts/build-css.mjs from styles/v3), in
- * the budgets scripts/site-v2.test.mjs holds the stylesheet to (100 KB raw, 17 KB gzipped): every
+ * the budgets scripts/site-v2.test.mjs holds the stylesheet to (100 KB raw; gzipped, the shared
+ * `V3_STYLESHEET_GZIP_BUDGET` of scripts/budgets.mjs): every
  * font file a sheet names exists beside it, and the declared files stay within a budget per
  * script (a page loads only the files its glyphs need: unicode-range, and only its own script's sheet).
  *
@@ -389,8 +391,8 @@ const fontBudget = () => {
     );
   const families = new Set(faces.map((f) => f.family));
   if (css.length > 100_000) return `the stylesheet is ${css.length} bytes (budget 100000)`;
-  if (gzipSync(css).length > 17_000)
-    return `the stylesheet is ${gzipSync(css).length} bytes gzipped (budget 17000)`;
+  if (gzipSync(css).length > V3_STYLESHEET_GZIP_BUDGET)
+    return `the stylesheet is ${gzipSync(css).length} bytes gzipped (budget ${V3_STYLESHEET_GZIP_BUDGET})`;
   if (families.size > 8) return `${families.size} font families declared (budget 8)`;
   if (bytes("latin") > 190_000) return `Latin fonts are ${bytes("latin")} bytes (budget 190000)`;
   if (bytes("arabic") > 40_000) return `Arabic fonts are ${bytes("arabic")} bytes (budget 40000)`;

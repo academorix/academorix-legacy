@@ -360,21 +360,13 @@ test("a sport key the registry doesn't know stays out of the JSON-LD, as it stay
     ],
   };
   assert.deepEqual(academyFacts(live, (k) => known.has(k)).sports, ["football", "track and field"]);
-  // The page passes the sport registry's own list.
-  const page = readFileSync(
-    join(
-      dirname(fileURLToPath(import.meta.url)),
-      "..",
-      "app",
-      "[locale]",
-      "[[...path]]",
-      "page.tsx",
-    ),
-    "utf8",
-  );
+  // The page passes the sport registry's own list (lib/registry-sport.ts).
+  const sites = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const page = readFileSync(join(sites, "app", "[locale]", "[[...path]]", "page.tsx"), "utf8");
+  assert.match(page, /import \{ isRegistrySport \} from "@\/lib\/registry-sport";/);
   assert.match(page, /academyFacts\(live, isRegistrySport\)/);
   assert.match(
-    page,
+    readFileSync(join(sites, "lib", "registry-sport.ts"), "utf8"),
     /isRegistrySport = \(key: string\): boolean =>\s*\(REGISTRY_SPORTS as readonly string\[\]\)\.includes\(key\)/,
   );
 });

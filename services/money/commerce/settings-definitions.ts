@@ -756,6 +756,25 @@ export default defineSettings("commerce", {
     keywords: ["grace", "renewal", "pay by", "suspend", "dunning", "overdue"],
     ui: { customPage: "commerce-settings", min: 0, max: 60, unit: "setting.unit.days" },
   },
+  // V21 (venue hire, owner YES 19 Nov): how long a guest pay link, sent to an outside hirer with no account, stays
+  // valid. A policy choice, so a setting with a default, never a constant; the academy may shorten or lengthen it.
+  "commerce.guestPayLinkDays": {
+    ...former(40, "hire"),
+    type: "integer",
+    default: 14,
+    i18n: label("commerce.guestPayLinkDays"),
+    keywords: ["guest", "pay link", "hire", "hirer", "link", "expire"],
+    ui: { min: 1, max: 90, unit: "setting.unit.days" },
+  },
+  // V21: how long the hirer's email, kept only for the receipt, stays after the guest invoice was written.
+  "commerce.guestContactRetentionDays": {
+    ...former(41, "hire"),
+    type: "integer",
+    default: 90,
+    i18n: label("commerce.guestContactRetentionDays"),
+    keywords: ["guest", "hirer", "email", "retention", "receipt", "privacy"],
+    ui: { min: 1, max: 1095, unit: "setting.unit.days" },
+  },
   // Billing day 1 (item 9): per business entity, whether families see prices with VAT included
   // (and the VAT part shown). An entity not listed follows its country: UAE and Saudi entities
   // include VAT (a ZATCA issuer's documents keep their own rules), others don't.

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "xls3gx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "79nrqz";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -82,6 +82,8 @@ export type SettingKey =
   | "coach.session.defaultMinutes"
   | "coach.session.reminderMinutes"
   | "commerce.dunning.graceDays"
+  | "commerce.guestContactRetentionDays"
+  | "commerce.guestPayLinkDays"
   | "commerce.invoices.raiseWhilePaused"
   | "commerce.prices.vatIncluded"
   | "community.blockedWords"
@@ -472,6 +474,8 @@ export interface SettingValues {
   "coach.session.defaultMinutes": number;
   "coach.session.reminderMinutes": "0" | "15" | "30" | "60" | "120";
   "commerce.dunning.graceDays": number;
+  "commerce.guestContactRetentionDays": number;
+  "commerce.guestPayLinkDays": number;
   "commerce.invoices.raiseWhilePaused": boolean;
   "commerce.prices.vatIncluded": unknown;
   "community.blockedWords": string;
@@ -3713,6 +3717,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "options": [],
     "min": 0,
     "max": 60,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "commerce.guestContactRetentionDays": {
+    "key": "commerce.guestContactRetentionDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.commerce.guestContactRetentionDays",
+    "description": "setting.commerce.guestContactRetentionDays.description",
+    "keywords": [
+      "guest",
+      "hirer",
+      "email",
+      "retention",
+      "receipt",
+      "privacy"
+    ],
+    "page": "payments",
+    "group": "hire",
+    "order": 41,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1095,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "commerce.guestPayLinkDays": {
+    "key": "commerce.guestPayLinkDays",
+    "module": "commerce",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.commerce.guestPayLinkDays",
+    "description": "setting.commerce.guestPayLinkDays.description",
+    "keywords": [
+      "guest",
+      "pay link",
+      "hire",
+      "hirer",
+      "link",
+      "expire"
+    ],
+    "page": "payments",
+    "group": "hire",
+    "order": 40,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 90,
     "unit": "setting.unit.days",
     "surfaces": [
       "console"
@@ -16401,6 +16479,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "hire",
+        "keys": [
+          "commerce.guestPayLinkDays",
+          "commerce.guestContactRetentionDays"
+        ]
+      },
+      {
         "id": "methods",
         "keys": [
           "payments.methods"
@@ -17080,6 +17165,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.coach.session.reminderMinutes.description",
   "setting.commerce.dunning.graceDays",
   "setting.commerce.dunning.graceDays.description",
+  "setting.commerce.guestContactRetentionDays",
+  "setting.commerce.guestContactRetentionDays.description",
+  "setting.commerce.guestPayLinkDays",
+  "setting.commerce.guestPayLinkDays.description",
   "setting.commerce.invoices.raiseWhilePaused",
   "setting.commerce.invoices.raiseWhilePaused.description",
   "setting.commerce.prices.vatIncluded",

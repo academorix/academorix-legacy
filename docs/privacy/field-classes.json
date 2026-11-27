@@ -11,8 +11,8 @@
  "summary": {
   "services": 42,
   "servicesWithClasses": 5,
-  "entities": 366,
-  "fields": 4261,
+  "entities": 367,
+  "fields": 4265,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -866,8 +866,8 @@
   },
   "money/commerce": {
    "file": null,
-   "entities": 17,
-   "fields": 280
+   "entities": 18,
+   "fields": 284
   },
   "money/finance": {
    "file": null,

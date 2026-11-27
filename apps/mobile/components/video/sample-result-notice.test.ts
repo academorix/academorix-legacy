@@ -30,6 +30,11 @@ const SURFACES: readonly (readonly [string, RegExp])[] = [
   ],
   // Family and athlete: the score just recorded.
   ["../../app/development/skills/record.tsx", /<SampleResultNotice sample=\{x\.sample\} \/>/],
+  // Everyone: an assistant answer that used the demo engine's output (the server's sample block).
+  [
+    "../ai/chat/answer-blocks.tsx",
+    /const sample = hasSampleBlock\(blocks\);[\s\S]*<SampleResultNotice sample=\{sample\} \/>/,
+  ],
 ];
 
 describe("SampleResultNotice", () => {
@@ -82,5 +87,35 @@ describe("the label's words", () => {
         expect(c[k], `${lang}: ${k}`).not.toBe(en[k]);
       }
     }
+  });
+});
+
+describe("a sample never leaves video-analysis (G-15 follow-up)", () => {
+  it("a sample moment previews but never opens in Coach Studio, and says why", () => {
+    const src = read("./match-moment.tsx");
+    expect(src).toMatch(/isDisabled=\{!d \|\| !d\.surfaceId \|\| d\.sample \|\|/);
+    expect(src).toMatch(/d\?\.sample \? \([\s\S]*t\("mobile\.video\.moment\.sampleRefused"\)/);
+  });
+
+  it("accepting a sample skills score says it stays off progress", () => {
+    const src = read("../../app/development/skills/[challengeId].tsx");
+    expect(src).toMatch(/done\.sample\s*\? t\("mobile\.skills\.acceptedSample"\)/);
+  });
+
+  it("the words are in English and every full catalogue", () => {
+    const catalogue = (lang: string) =>
+      JSON.parse(read(`../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+        string,
+        string
+      >;
+    const keys = ["mobile.video.moment.sampleRefused", "mobile.skills.acceptedSample"];
+    const en = catalogue("en");
+    for (const k of keys) expect(en[k], k).toMatch(/sample/i);
+    for (const lang of ["ar", "ru", "fr", "es", "pt-BR"])
+      for (const k of keys) {
+        const c = catalogue(lang);
+        expect(c[k], `${lang}: ${k}`).toBeTruthy();
+        expect(c[k], `${lang}: ${k}`).not.toBe(en[k]);
+      }
   });
 });

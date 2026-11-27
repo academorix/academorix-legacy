@@ -82,3 +82,59 @@ describe("the label's words", () => {
     }
   });
 });
+
+describe("the assistant's answer (G-15 follow-up)", () => {
+  it("shows the notice from the server's sample block, first", () => {
+    const src = read("../assistant/answer-blocks.tsx");
+    assert.match(
+      src,
+      /import \{ SampleResultNotice \} from "@\/components\/dashboard\/video\/sample-result-notice";/,
+    );
+    assert.match(src, /const sample = blocks\.some\(\(x\) => x\.kind === "sample"\);/);
+    assert.match(
+      src,
+      /data-testid="assistant-blocks">\s*<SampleResultNotice sample=\{sample\} \/>/,
+    );
+    assert.doesNotMatch(src, /runner === "fake"/);
+  });
+});
+
+describe("a sample never leaves video-analysis (G-15 follow-up)", () => {
+  it("sharing a sample says it isn't added to progress", () => {
+    const src = read("./match-review.tsx");
+    assert.match(src, /done\.sample \? t\("console\.video\.sharedSample"\)/);
+    assert.match(src, /m\.sample \? \([\s\S]*t\("console\.video\.sampleNotOnProgress"\)/);
+  });
+
+  it("a sample moment previews but never opens in Coach Studio, and says why", () => {
+    const src = read("./moment.tsx");
+    assert.match(src, /isDisabled=\{!q\.data \|\| !q\.data\.surfaceId \|\| q\.data\.sample\}/);
+    assert.match(src, /q\.data\?\.sample \? \([\s\S]*t\("console\.video\.moment\.sampleRefused"\)/);
+  });
+
+  it("accepting a sample skills score says it stays off progress", () => {
+    assert.match(read("./skills.tsx"), /done\.sample\s*\? t\("console\.skills\.acceptedSample"\)/);
+  });
+
+  it("the words are in English and every full catalogue", () => {
+    const catalogue = (lang: string) =>
+      JSON.parse(read(`../../../../../../packages/figentra/i18n/locales/${lang}.json`)) as Record<
+        string,
+        string
+      >;
+    const keys = [
+      "console.video.sharedSample",
+      "console.video.sampleNotOnProgress",
+      "console.video.moment.sampleRefused",
+      "console.skills.acceptedSample",
+    ];
+    const en = catalogue("en");
+    for (const k of keys) assert.match(en[k] ?? "", /sample/i, k);
+    for (const lang of ["ar", "ru", "fr", "es", "pt-BR"])
+      for (const k of keys) {
+        const c = catalogue(lang);
+        assert.ok(c[k], `${lang}: ${k}`);
+        assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
+      }
+  });
+});

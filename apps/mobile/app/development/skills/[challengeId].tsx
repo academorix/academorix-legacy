@@ -350,10 +350,15 @@ function ReviewCard({
     review.mutate(
       { id: x.id, decision },
       {
-        onSuccess: () =>
+        // A sample score (the server's mark) counts on the board only, never on progress.
+        onSuccess: (done) =>
           toastSuccess(
             toast,
-            decision === "accept" ? t("mobile.skills.accepted") : t("mobile.skills.rejected"),
+            decision === "reject"
+              ? t("mobile.skills.rejected")
+              : done.sample
+                ? t("mobile.skills.acceptedSample")
+                : t("mobile.skills.accepted"),
           ),
         onError: (e) => toastFailure(toast, t("mobile.skills.reviewFailed"), e),
       },

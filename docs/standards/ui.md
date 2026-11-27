@@ -1772,6 +1772,12 @@ real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
 - **MUST** It follows "one notice per level": a page notice when the whole page is one result (match review,
   a skills challenge), a section notice first in each card when a page lists several (highlight reels, the
   family's per-child cards), the drawer or sheet notice under its header. Coach, family and athlete screens alike.
+- **MUST** An assistant answer that used a sample shows the same notice first in the answer, from the server's
+  `sample` block (never the model's words); the model is told in the facts to say the numbers are a sample.
+- **MUST** A sample never leaves the video screens: it is not added to progress, readings, PlayerCard suggestions
+  or skills progress, and it does not open as a Coach Studio board. The action says so where it happens: the share
+  toast and a line under "Review and share", the accept toast of a skills score, and a line under a disabled "Open
+  in Coach Studio" (the server refuses the open too).
 
 ### Tabs or segments
 
@@ -3001,6 +3007,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Sample results: the notice in assistant answers from the server's `sample` block; a sample never reaches progress, cards or Coach Studio, and the action says so (5e "Sample results") |
 | 27 Nov 2026 | Sample results: the "Sample result" notice on every surface that shows video analysis output the server marks `sample` (5e "Sample results") |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |

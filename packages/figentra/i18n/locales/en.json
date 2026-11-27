@@ -30411,5 +30411,11 @@
   "console.video.sampleResult.body": "Made by the demo engine, not from your video.",
   "console.video.sampleResult.title": "Sample result",
   "mobile.video.sampleResult.body": "Made by the demo engine, not from your video.",
-  "mobile.video.sampleResult.title": "Sample result"
+  "mobile.video.sampleResult.title": "Sample result",
+  "console.video.sharedSample": "Shared with families, labelled as a sample. Sample results aren't added to players' progress.",
+  "console.video.sampleNotOnProgress": "Families see this sample result labelled. It isn't added to players' progress or cards.",
+  "console.video.moment.sampleRefused": "A sample result can't be opened in Coach Studio: the board would show demo positions as a real moment.",
+  "mobile.video.moment.sampleRefused": "A sample result can't be opened in Coach Studio: the board would show demo positions as a real moment.",
+  "console.skills.acceptedSample": "Result counted on the board. Sample scores aren't added to progress.",
+  "mobile.skills.acceptedSample": "Result counted on the board. Sample scores aren't added to progress."
 }

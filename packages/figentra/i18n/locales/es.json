@@ -30409,5 +30409,11 @@
   "console.video.sampleResult.body": "Generado por el motor de demostración, no a partir de tu vídeo.",
   "console.video.sampleResult.title": "Resultado de muestra",
   "mobile.video.sampleResult.body": "Generado por el motor de demostración, no a partir de tu video.",
-  "mobile.video.sampleResult.title": "Resultado de muestra"
+  "mobile.video.sampleResult.title": "Resultado de muestra",
+  "console.video.sharedSample": "Compartido con las familias, marcado como muestra. Los resultados de muestra no se añaden al progreso de los jugadores.",
+  "console.video.sampleNotOnProgress": "Las familias ven este resultado de muestra marcado. No se añade al progreso ni a las fichas de los jugadores.",
+  "console.video.moment.sampleRefused": "Un resultado de muestra no se puede abrir en Coach Studio: la pizarra mostraría posiciones de demostración como un momento real.",
+  "mobile.video.moment.sampleRefused": "Un resultado de muestra no se puede abrir en Coach Studio: la pizarra mostraría posiciones de demostración como un momento real.",
+  "console.skills.acceptedSample": "Resultado contado en la clasificación. Las puntuaciones de muestra no se añaden al progreso.",
+  "mobile.skills.acceptedSample": "Resultado contado en la clasificación. Las puntuaciones de muestra no se añaden al progreso."
 }

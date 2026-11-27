@@ -451,9 +451,14 @@ function ReviewRow({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
   const review = useReviewSkillAttempt();
   const decide = async (decision: "accept" | "reject") => {
     try {
-      await review.mutateAsync({ id: x.id, decision });
+      const done = await review.mutateAsync({ id: x.id, decision });
+      // A sample score (the server's mark) counts on the board only, never on progress: say so.
       notify.success(
-        decision === "accept" ? t("console.skills.accepted") : t("console.skills.rejected"),
+        decision === "reject"
+          ? t("console.skills.rejected")
+          : done.sample
+            ? t("console.skills.acceptedSample")
+            : t("console.skills.accepted"),
       );
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.skills.reviewFailed"));

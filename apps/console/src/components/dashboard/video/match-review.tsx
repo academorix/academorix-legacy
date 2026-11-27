@@ -381,8 +381,9 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
   const toConfirm = ours.filter((x) => !x.confirmed && x.shirtNumber !== null);
   const share = async () => {
     try {
-      await approve.mutateAsync({ id: m.id });
-      notify.success(t("console.video.shared"));
+      const done = await approve.mutateAsync({ id: m.id });
+      // A sample (the server's mark) is shared labelled and never added to progress: say so.
+      notify.success(done.sample ? t("console.video.sharedSample") : t("console.video.shared"));
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.video.shareFailed"));
     }
@@ -429,6 +430,11 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
         title={t("console.video.shareTitle")}
       >
         <p className="type-small text-muted">{t("console.video.shareBody")}</p>
+        {m.sample ? (
+          <p className="type-small mt-2 text-muted" data-testid="video.sampleNotOnProgress">
+            {t("console.video.sampleNotOnProgress")}
+          </p>
+        ) : null}
       </Panel>
     </>
   );

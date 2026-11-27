@@ -9,7 +9,7 @@ import { testEnvAllowed, testEnvKind, testEnvOnly, type TestEnvDeps } from "./te
  * The test-environment guard (lib/test-env-only.ts): Encore's environment first, then — outside a
  * local run — a Cloudflare Access token checked for signature, issuer, audience and expiry. Keys
  * here are made in the test (no network, nothing real); the config is passed in, so the shipped
- * `cfAccess.*` values (empty until Idris / the owner fill them) are checked separately.
+ * `cfAccess.*` values (set 27 Nov: team, staging and preview AUDs; dev empty) are checked separately.
  */
 
 const TEAM = "figentra-test";
@@ -23,6 +23,8 @@ const PREVIEW = { name: "pr1234", type: "ephemeral", cloud: "gcp" };
 const DEV = { name: "dev", type: "development", cloud: "encore" };
 
 let deps: TestEnvDeps;
+/** The test key set only: the shipped `cfAccess.*` config (no `config` override). */
+let shippedKeys: TestEnvDeps;
 let sign: (
   claims: Record<string, unknown>,
   o?: { exp?: string | number; kid?: string; aud?: string; iss?: string },
@@ -34,6 +36,7 @@ beforeAll(async () => {
   const other = await generateKeyPair("RS256");
   const jwk: JWK = { ...(await exportJWK(publicKey)), kid: "k1", alg: "RS256", use: "sig" };
   deps = { config: CONFIG, keys: createLocalJWKSet({ keys: [jwk] }) };
+  shippedKeys = { keys: createLocalJWKSet({ keys: [jwk] }) };
   sign = (claims, o = {}) =>
     new SignJWT(claims)
       .setProtectedHeader({ alg: "RS256", kid: o.kid ?? "k1" })
@@ -154,6 +157,8 @@ describe("testEnvOnly: the Access token outside a local run", () => {
       { teamDomain: TEAM, audiences: [] },
       { teamDomain: TEAM, audiences: ["  "] },
       { teamDomain: "evil.example/x", audiences: [AUD] },
+      // The shipped dev config: a team, but no Access app yet (an empty list).
+      cfAccessConfig("dev"),
     ])
       expect(await testEnvOnly(STAGING, token, { ...deps, config })).toBeNull();
   });
@@ -177,12 +182,68 @@ describe("cfAccessIssuer / shipped config", () => {
   });
 
   it("the shipped values are config, not secrets: a team label and AUD tags, or unset", () => {
-    expect(CF_ACCESS_TEAM_DOMAIN === "" || cfAccessIssuer(CF_ACCESS_TEAM_DOMAIN) !== null).toBe(
-      true,
-    );
+    expect(cfAccessIssuer(CF_ACCESS_TEAM_DOMAIN)).toBe("https://academorix.cloudflareaccess.com");
     for (const key of ["dev", "preview", "staging"] as const) {
       for (const aud of CF_ACCESS_AUDIENCES[key]) expect(aud).toMatch(/^[a-f0-9]{64}$/);
       expect(cfAccessConfig(key).audiences.every((a) => a.trim() !== "")).toBe(true);
     }
+    // Each test environment has its own Access app: no AUD is shared between two of them.
+    const all = Object.values(CF_ACCESS_AUDIENCES).flat();
+    expect(new Set(all).size).toBe(all.length);
+    expect(cfAccessConfig("staging").audiences).toEqual([
+      "4d0495d8462c3f90da96c761e2d2c4e9b32056fcbf3480144c28e14d100ab668",
+    ]);
+    expect(cfAccessConfig("preview").audiences).toEqual([
+      "c2433b15c2b5db576cf523c3140c6b586bb95a2033a655dac85fcde112c14207",
+    ]);
+    expect(cfAccessConfig("dev").audiences).toEqual([]);
+  });
+
+  it("both staging environments resolve to the staging Access app", () => {
+    expect(testEnvKind({ name: "staging-gcp", type: "development", cloud: "gcp" })).toBe("staging");
+    expect(testEnvKind({ name: "staging-aws", type: "production", cloud: "aws" })).toBe("staging");
+    expect(testEnvKind({ name: "staging-aws", type: "development", cloud: "aws" })).toBe("staging");
+  });
+});
+
+describe("testEnvOnly with the shipped cfAccess.* config", () => {
+  const ISSUER_SHIPPED = "https://academorix.cloudflareaccess.com";
+  const STAGING_AUD = CF_ACCESS_AUDIENCES.staging[0]!;
+  const PREVIEW_AUD = CF_ACCESS_AUDIENCES.preview[0]!;
+  const STAGING_AWS = { name: "staging-aws", type: "production", cloud: "aws" };
+  const forAud = (aud: string) => sign({ email: "dev@figentra.com" }, { aud, iss: ISSUER_SHIPPED });
+
+  it("a staging token passes on staging-gcp and staging-aws and is refused on a preview", async () => {
+    const token = await forAud(STAGING_AUD);
+    for (const env of [STAGING, STAGING_AWS])
+      expect(await testEnvOnly(env, token, shippedKeys), env.name).toEqual({
+        kind: "staging",
+        accessIdentity: "dev@figentra.com",
+      });
+    expect(await testEnvOnly(PREVIEW, token, shippedKeys)).toBeNull();
+  });
+
+  it("a preview token passes on a preview and is refused on staging", async () => {
+    const token = await forAud(PREVIEW_AUD);
+    expect(await testEnvOnly(PREVIEW, token, shippedKeys)).toEqual({
+      kind: "preview",
+      accessIdentity: "dev@figentra.com",
+    });
+    for (const env of [STAGING, STAGING_AWS])
+      expect(await testEnvOnly(env, token, shippedKeys), env.name).toBeNull();
+  });
+
+  it("dev has no Access app yet: it fails closed whatever token is shown", async () => {
+    expect(cfAccessConfig("dev").audiences).toEqual([]);
+    for (const aud of [STAGING_AUD, PREVIEW_AUD])
+      expect(await testEnvOnly(DEV, await forAud(aud), shippedKeys)).toBeNull();
+  });
+
+  it("a token of another team is refused even with the right AUD", async () => {
+    const token = await sign(
+      { email: "dev@figentra.com" },
+      { aud: STAGING_AUD, iss: "https://other.cloudflareaccess.com" },
+    );
+    expect(await testEnvOnly(STAGING, token, shippedKeys)).toBeNull();
   });
 });

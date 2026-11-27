@@ -196,6 +196,18 @@ test("the API proxy sets x-real-ip from cf-connecting-ip and drops a visitor-sen
   assert.equal(seen.get("x-real-ip"), null);
 });
 
+test("the API proxy names this host in x-academorix-custom-host, never a visitor-sent one", async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = new Headers(init.headers);
+    return new Response("{}");
+  };
+  await route("https://Portal.Example.com/api/facilities/map/imagery/style", {
+    headers: { "x-academorix-custom-host": "other-academy.example.com" },
+  });
+  assert.equal(seen.get("x-academorix-custom-host"), "portal.example.com");
+});
+
 test("the API proxy refuses a write from another origin", async () => {
   globalThis.fetch = async () => assert.fail("must not reach the API");
   const res = await route("https://portal.example.com/api/identity/switch-tenant", {

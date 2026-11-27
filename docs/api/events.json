@@ -4,7 +4,7 @@
  "totals": {
   "topics": 122,
   "subscriptions": 263,
-  "cronJobs": 94,
+  "cronJobs": 95,
   "services": 45
  },
  "topics": [
@@ -3251,6 +3251,13 @@
    "schedule": null,
    "every": "1h",
    "source": "services/platform/files/exports.ts"
+  },
+  {
+   "name": "files-object-cleanup",
+   "service": "files",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/files/object-cleanup.ts"
   },
   {
    "name": "files-scan-sweep",

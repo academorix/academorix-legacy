@@ -94,7 +94,7 @@ describe("mobileChatAttributes (criterion 6.9)", () => {
 
 describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
   const identity = {
-    baseUrl: "https://support.academorix.com",
+    baseUrl: "https://desk.figentra.com",
     websiteToken: "AbCdEf123456",
     identifier: "usr_1",
     identifierHash: "b".repeat(64),
@@ -106,7 +106,7 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
       locale: "ar",
     },
   };
-  const config = { baseUrl: "https://support.academorix.com", websiteToken: "AbCdEf123456" };
+  const config = { baseUrl: "https://desk.figentra.com", websiteToken: "AbCdEf123456" };
   const gate = {
     guardianConsent: true,
     persona: "family" as const,
@@ -135,13 +135,20 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
 
   it("the inbox comes from EXPO_PUBLIC_CHATWOOT_* first, else the server; pinned origins only", () => {
     const env = {
-      baseUrl: "https://support.staging.academorix.online/",
+      baseUrl: "https://desk.figentra.com/",
       websiteToken: "EnvToken1234",
     };
     expect(mobileChatwootConfig(env, identity)).toEqual({
-      baseUrl: "https://support.staging.academorix.online",
+      baseUrl: "https://desk.figentra.com",
       websiteToken: "EnvToken1234",
     });
+    // The old staging host is no longer pinned (Figentra Desk, owner decision 27 Nov).
+    expect(
+      mobileChatwootConfig(
+        { baseUrl: "https://support.staging.academorix.online", websiteToken: "EnvToken1234" },
+        null,
+      ),
+    ).toBeNull();
     // Any other host is refused, from the build or from the server.
     expect(
       mobileChatwootConfig(
@@ -161,7 +168,7 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
 
   it("the widget URL carries the public token and language only", () => {
     expect(chatwootWidgetUrl(config, "ar")).toBe(
-      "https://support.academorix.com/widget?website_token=AbCdEf123456&locale=ar",
+      "https://desk.figentra.com/widget?website_token=AbCdEf123456&locale=ar",
     );
   });
 
@@ -173,7 +180,7 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
       },
       "ar",
       true,
-      "https://support.academorix.com",
+      "https://desk.figentra.com",
     );
     expect(script).toContain(identity.identifierHash);
     expect(script).toContain("guardian · Falcons");
@@ -192,13 +199,13 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
       { ...identity, attributes: { ...identity.attributes, academy_name: '");alert(1);("' } },
       "en",
       false,
-      "https://support.academorix.com",
+      "https://desk.figentra.com",
     );
     expect(() => new Function(hostile)).not.toThrow();
   });
 
   it("the identity script does nothing on any page but the Chatwoot origin, and posts only to it", () => {
-    const script = chatwootIdentityScript(identity, "en", false, "https://support.academorix.com");
+    const script = chatwootIdentityScript(identity, "en", false, "https://desk.figentra.com");
     const run = (origin: string) => {
       const posted: unknown[] = [];
       const window = {
@@ -209,13 +216,13 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
       return posted;
     };
     expect(run("https://evil.example")).toEqual([]);
-    const sent = run("https://support.academorix.com");
+    const sent = run("https://desk.figentra.com");
     expect(sent).toHaveLength(4);
-    expect(sent.every((p) => (p as unknown[])[1] === "https://support.academorix.com")).toBe(true);
+    expect(sent.every((p) => (p as unknown[])[1] === "https://desk.figentra.com")).toBe(true);
   });
 
   it("navigation: only the Chatwoot origin loads inside; other links open outside the app", () => {
-    const o = "https://support.academorix.com";
+    const o = "https://desk.figentra.com";
     expect(chatwootNavigation(`${o}/widget?website_token=x`, o, true)).toBe("load");
     expect(chatwootNavigation("about:blank", o, true)).toBe("load");
     expect(chatwootNavigation("https://example.com/help", o, true)).toBe("external");
@@ -223,9 +230,7 @@ describe("Chatwoot on mobile (same gate, server-signed identity)", () => {
     expect(chatwootNavigation("https://example.com/frame", o, false)).toBe("block");
     expect(chatwootNavigation("javascript:alert(1)", o, true)).toBe("block");
     expect(chatwootNavigation("intent://x", o, true)).toBe("block");
-    expect(chatwootNavigation("https://support.academorix.com.evil.example/", o, true)).toBe(
-      "external",
-    );
+    expect(chatwootNavigation("https://desk.figentra.com.evil.example/", o, true)).toBe("external");
   });
 
   it('a timer that fires before the page loads never stops "loaded" from identifying', () => {

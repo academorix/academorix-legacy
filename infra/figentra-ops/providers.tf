@@ -3,6 +3,6 @@ provider "google" {
   region  = var.region
   default_labels = {
     managed-by = "terraform"
-    root       = "gcp-ops"
+    root       = "figentra-ops"
   }
 }

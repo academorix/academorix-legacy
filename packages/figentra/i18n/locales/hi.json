@@ -22067,7 +22067,7 @@
   "setting.option.chatProvider.none": "कोई नहीं",
   "setting.option.chatProvider.intercom": "Intercom (बाहरी सेवा)",
   "setting.support.chatwoot.baseUrl": "Chatwoot का पता",
-  "setting.support.chatwoot.baseUrl.description": "खुद होस्ट किया गया Chatwoot, जैसे https://support.academorix.com।",
+  "setting.support.chatwoot.baseUrl.description": "खुद होस्ट किया गया Chatwoot, जैसे https://desk.figentra.com।",
   "setting.support.chatwoot.websiteToken": "Chatwoot वेबसाइट टोकन",
   "setting.support.chatwoot.websiteToken.description": "वेबसाइट इनबॉक्स का सार्वजनिक टोकन, Chatwoot › Settings › Inboxes › Configuration से।",
   "support.mobile.chat.title": "सपोर्ट चैट",

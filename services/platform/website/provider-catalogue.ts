@@ -151,9 +151,21 @@ export interface SubprocessorFact {
 }
 
 export const SUBPROCESSOR_FROM_CODE: Readonly<Record<string, SubprocessorFact>> = {
-  chatwoot: { value: false, lock: "never", evidence: "Self-hosted (support.academorix.com, Doha)" },
-  twenty: { value: false, lock: "never", evidence: "Self-hosted (crm.academorix.com, UAE)" },
-  glitchtip: { value: false, lock: "never", evidence: "Self-hosted (errors.academorix.com, UAE)" },
+  chatwoot: {
+    value: false,
+    lock: "never",
+    evidence: "Self-hosted (Figentra Desk, desk.figentra.com, Doha)",
+  },
+  twenty: {
+    value: false,
+    lock: "never",
+    evidence: "Self-hosted (Figentra CRM, crm.figentra.com, UAE)",
+  },
+  glitchtip: {
+    value: false,
+    lock: "never",
+    evidence: "Self-hosted (Figentra Errors, errors.figentra.com, UAE)",
+  },
   unifonic: {
     value: true,
     lock: "from_code",

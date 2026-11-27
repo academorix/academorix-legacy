@@ -33,28 +33,31 @@ Only with `serve = { chatwoot = true }` (the owner's cost yes, the secret values
 identity validation) and its copy for the backend lives in Infisical `/services/backend`
 (`ChatwootIdentityValidationToken`). The secret name is kept so the ops project holds a copy beside the app.
 
-## 2. Decision for the CTO: public access
+## 2. Access (CTO ruling 1, 27 Nov): public, sign-up closed, two-step for every agent
 
-Agents use Chatwoot in a browser with no Google identity, so a usable Chatwoot must accept unauthenticated
-calls (`roles/run.invoker` for `allUsers`, the module's separate `public_invoker` switch). The root variable
-`chatwoot_public_access` has no value in the committed tfvars, and the root **refuses to serve Chatwoot while
-it is unset** (a validation on the variable), so the decision is made before the first serve, not after.
+**Decided.** `chatwoot_public_access = true` in both `envs/*.tfvars`: customers reach the website widget and
+Chatwoot's API, and agents' browsers have no Google identity (`roles/run.invoker` for `allUsers`, the
+module's separate `public_invoker` switch). Chatwoot's own sign-in is the gate: sign-up closed, two-step
+sign-in for every agent (section 3), Rack::Attack rate limits, and the edge rate-limit rule on
+`support.academorix.com` as for the AWS stack (`chatwoot-sign-in`, `docs/runbooks/infra-platform.md`). No
+Cloudflare Access on this host: the widget and its API are for customers.
 
-Recommendation: **yes, with the order below.**
+**The first serve is still private.** Chatwoot gives the first super admin to whoever opens the installation
+screen first. The root therefore refuses a public Chatwoot until `chatwoot_super_admin_made = true` (a
+validation in `variables.tf`). The order, each step a tfvars pull request applied by CI:
 
-1. First serve with `chatwoot_public_access = false`. Nobody but the project's owners (who hold
-   `run.routes.invoke` through `roles/owner`) can reach the service. The owner opens it through
-   `gcloud run services proxy academorix-chatwoot --region <region> --project <project>` and creates the
-   super admin on the installation screen. Chatwoot gives the first admin to whoever arrives first; this
-   order means that is always the owner.
-2. The owner turns on two-step sign-in for that account (section 3) and checks sign-up is closed.
-3. Then `chatwoot_public_access = true`. From here Chatwoot's own sign-in (two-step, sign-up closed,
-   Rack::Attack rate limits) is the gate, as on AWS behind Cloudflare.
-4. Cloudflare in front of `support.academorix.com` with the same edge rate-limit rule as the AWS stack
-   (`chatwoot-sign-in`, `docs/runbooks/infra-platform.md`) and, while no customer widget is on, Cloudflare
-   Access on the whole host. The generated `*.run.app` address stays reachable and bypasses Cloudflare
-   until the domain step closes it (the same window as GlitchTip, `docs/runbooks/gcp-glitchtip.md`
-   section 2); Chatwoot's own sign-in covers that window.
+1. `serve.chatwoot = true` with `chatwoot_public_access = false` for this one apply. Nobody but the
+   project's owners (who hold `run.routes.invoke` through `roles/owner`) can reach the service. The owner
+   opens it through `gcloud run services proxy academorix-chatwoot --region <region> --project <project>`
+   and creates the super admin on the installation screen.
+2. The owner turns on two-step sign-in for that account (section 3) and checks that sign-up is closed
+   (Super Admin → Settings → `ENABLE_ACCOUNT_SIGNUP` is `false`).
+3. `chatwoot_public_access = true` again and `chatwoot_super_admin_made = true`. From here the gate is
+   Chatwoot's own sign-in.
+
+The generated `*.run.app` address is reachable too and does not pass through Cloudflare (the edge rate
+limit does not cover it) until the domain step closes it (the same window as GlitchTip,
+`docs/runbooks/gcp-glitchtip.md` section 2); Chatwoot's own sign-in and Rack::Attack cover that address.
 
 ## 3. Settings (CTO ruling 3)
 
@@ -65,12 +68,28 @@ Set as environment variables on web, worker and the retention job (`local.env` i
 | Telemetry off | `DISABLE_TELEMETRY=true` | no instance metrics and no events to Chatwoot's hub. The daily version check still sends the install's id, version and host name (no metrics, no personal data): Chatwoot has no switch for it at v4.19.1 (`lib/chatwoot_hub.rb`). Stopping it needs an egress block on `hub.2.chatwoot.com`, an open question below |
 | Hub push off | `ENABLE_PUSH_RELAY_SERVER=false` | no mobile push is relayed through Chatwoot's servers. Agents get mail and browser notifications only |
 | Resend SMTP only | `SMTP_ADDRESS=smtp.resend.com`, port 587, STARTTLS, user `resend`, `SMTP_PASSWORD` from `ops-resend-smtp-key` | sender `Academorix Support <support@academorix.com>`; no other mail provider is configured |
-| Sign-up closed | `ENABLE_ACCOUNT_SIGNUP=false` | also Chatwoot's installation default; check Super Admin → Settings after the first start (an admin can change it there) |
-| Two-step sign-in | `ACTIVE_RECORD_ENCRYPTION_*` from the three `chatwoot-ar-encryption-*` secrets | Chatwoot's MFA needs these keys. Each agent turns it on in Profile settings → Two-factor authentication; Chatwoot has no switch that forces it, so the owner checks every agent at onboarding and at the quarterly access review |
+| Sign-up closed | `ENABLE_ACCOUNT_SIGNUP=false` | also Chatwoot's installation default (`.env.example` at v4.19.1). The variable only seeds the installation setting; a super admin can change it in Super Admin → Settings, so the daily check below reports it |
+| Two-step sign-in, required for every agent (ruling 1) | `ACTIVE_RECORD_ENCRYPTION_*` from the three `chatwoot-ar-encryption-*` secrets | Chatwoot's MFA needs these keys. Chatwoot v4.19.1 has **no setting that forces two-step** (its self-hosted MFA guide covers opt-in only: Profile settings → Security), so it is required by policy and checked, below |
 | Arabic and English | `DEFAULT_LOCALE=en` | English for pages before sign-in; each account's language and each agent's interface language can be Arabic or English (Chatwoot ships both) |
 | Retention per privacy policy v1.0 | the retention job | section 5 |
 
 Also on: `FORCE_SSL=true` (Cloud Run ends TLS and sends `X-Forwarded-Proto`), `ENABLE_RACK_ATTACK=true`.
+
+**Two-step for every agent: the policy and its check.**
+
+- Onboarding: the owner invites the agent; the agent's first task is Profile settings → Security → two-factor
+  authentication. The owner confirms it before giving the agent an inbox. Super admins the same.
+- Daily check: after the retention run, the job `academorix-chatwoot-retention` prints one more JSON line,
+  `{"job":"chatwoot-access-check","account_signup":"false","users":N,"without_two_step":M}` (counts only,
+  never a name: `local.retention_script`). It counts every user who belongs to an account or is a super admin
+  and has `otp_required_for_login = false` (the `users` column at v4.19.1). In Cloud Logging, filter
+  `jsonPayload.job="chatwoot-access-check"` or the text `chatwoot-access-check`.
+- If `without_two_step` is above 0 or `account_signup` is not `false`: the owner finds the agent (Super Admin
+  → Users), has two-step turned on the same day or suspends the agent, and closes sign-up again in Super Admin
+  → Settings. The same check runs at the quarterly access review. A log-based alert on that line is a
+  follow-up (no Monitoring alert exists yet, open question 9).
+- Lost device: `rake mfa:reset[agent@example]` on a one-off run of the image (Chatwoot's MFA guide), then the
+  agent sets two-step up again before working.
 
 The three encryption keys are made once by the owner, 32 random characters each, for example
 `LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 32`, one per secret, different per environment. They
@@ -121,6 +140,8 @@ cycle, as the policy says. Each run prints one JSON line with the counts to Clou
 8. The in-app chat pin (`services/platform/support/settings.ts`) accepts `support.academorix.com` but not
    `support-staging.academorix.com` (the known gap G11 in `docs/runbooks/uae-environment-checklist.md`);
    only relevant when `support.chat.provider` is turned on.
+9. Alerting: no Monitoring alert exists on the services, the retention job or the daily access-check line
+   (section 3). A log-based alert on `without_two_step > 0` or `account_signup != "false"` is the follow-up.
 
 ## 7. What the apply needs first
 

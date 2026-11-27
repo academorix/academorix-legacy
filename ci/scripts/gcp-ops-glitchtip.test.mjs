@@ -83,15 +83,29 @@ test("attachments live in the app's private bucket and expire with the events", 
   assert.match(service, /GLITCHTIP_MAX_EVENT_LIFE_DAYS\s*=\s*tostring\(var\.event_life_days\)/);
 });
 
-test("public_ingestion has no default and is not committed: nothing is public by accident", () => {
+test("public_ingestion has no default; the CTO's yes (ruling 1, 27 Nov) is written in both tfvars", () => {
   const v = block(vars, 'variable "public_ingestion"');
   assert.doesNotMatch(v, /default\s*=/);
   for (const f of ["production", "staging"])
-    assert.doesNotMatch(
-      read(`envs/${f}.tfvars`),
-      /^\s*public_ingestion\s*=/m,
-      `${f}: the decision is not committed`,
-    );
+    assert.match(read(`envs/${f}.tfvars`), /^public_ingestion\s*=\s*true$/m, f);
+});
+
+test("the web UI goes behind Cloudflare Access with every ingest path left out (runbook section 2)", () => {
+  const runbook = readFileSync(join(repo, "docs/runbooks/gcp-glitchtip.md"), "utf8");
+  const section = runbook.slice(runbook.indexOf("## 2."), runbook.indexOf("## 3."));
+  for (const path of [
+    "/api/*/store/",
+    "/api/*/envelope/",
+    "/api/*/security/",
+    "/api/*/minidump/",
+    "/api/embed/error-page/",
+    "/v1/logs",
+    "/_health/",
+  ])
+    assert.ok(section.includes(`\`errors.academorix.com${path}\``), path);
+  assert.match(section, /@figentra\.com/);
+  assert.match(section, /@academorix\.com/);
+  assert.match(section, /Bypass/);
 });
 
 test("the image is the digest-pinned copy in this project's academorix-glitchtip registry", () => {

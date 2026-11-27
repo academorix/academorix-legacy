@@ -330,8 +330,11 @@ Cloud Scheduler are available in the region; `academorixOpsCreate` covers every 
 | `drift` (nightly) | matrix `gcp-ops` × staging / production, read-only; a difference opens the `infra-drift` issue |
 
 Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or its tfvars lack a decision
-(today: GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
-`infra/gcp-ops/scripts/ci.sh ready <env>` prints why.
+(GlitchTip's `public_ingestion`), its plan, apply and drift steps are skipped with a notice.
+`infra/gcp-ops/scripts/ci.sh ready <env>` prints why. Since the CTO's access rulings (27 Nov) both committed
+tfvars carry every decision (`public_ingestion = true`, `chatwoot_public_access = true`,
+`twenty_public_access = false` with `twenty_setup_window = true`), so a bootstrapped environment plans and
+applies its data layer; nothing serves until `serve` names an app.
 
 ### 13.3 Owner checklist (about 15 minutes; staging first, then ops)
 
@@ -349,5 +352,8 @@ Until an environment is bootstrapped (its `GCP_OPS_<ENV>_*` variables unset) or 
    `ENCRYPTION_KEY`, the Resend SMTP key); the cost yes per app (`gcp-ops-cost.md` §7); then
    `gh variable set GCP_OPS_PRODUCTION_APPLY_OK --body true`. DNS for `errors.`, `support.` and
    `crm.academorix.com` once each app serves.
+6. **Cloudflare Access** (CTO ruling 1; 5 min per host, Zero Trust dashboard, not in code): GlitchTip's web
+   UI with the ingest paths bypassed (`gcp-glitchtip.md` §2) before the first DSN; Twenty's whole host before
+   `twenty_public_access = true` (`gcp-twenty.md` §2). Chatwoot gets none (customers use its widget).
 
 Rollback, drift and the hold work as for gcp-app (§9, §10, §5a); never apply, import or delete by hand.

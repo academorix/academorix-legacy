@@ -45,7 +45,7 @@ variable "glitchtip_public_url" {
 }
 
 variable "public_ingestion" {
-  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: this is a security decision for the CTO (docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
+  description = "True lets the internet reach GlitchTip (roles/run.invoker for allUsers): error SDKs cannot sign in. No default: a security decision, made by the CTO on 27 Nov (true in both tfvars; the web UI goes behind Cloudflare Access with the ingest paths left out, docs/runbooks/gcp-glitchtip.md section 2). False leaves nobody able to call it."
   type        = bool
 }
 
@@ -59,12 +59,22 @@ variable "chatwoot_public_url" {
 }
 
 variable "chatwoot_public_access" {
-  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. A CTO decision (docs/runbooks/gcp-chatwoot.md section 2): null until decided, and Chatwoot cannot serve while it is null."
+  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO ruling 1 (27 Nov): true in both tfvars (customers reach the widget and the API). Chatwoot cannot serve while it is null."
   type        = bool
   default     = null
   validation {
     condition     = var.chatwoot_public_access != null || !lookup(var.serve, "chatwoot", false)
     error_message = "serve.chatwoot needs chatwoot_public_access set to true or false (a CTO decision: docs/runbooks/gcp-chatwoot.md section 2)."
+  }
+}
+
+variable "chatwoot_super_admin_made" {
+  description = "True once the owner has made Chatwoot's super admin through the private proxy (docs/runbooks/gcp-chatwoot.md section 2). Chatwoot gives the first super admin to whoever opens the installation screen first, so a public Chatwoot never serves before it: the first serve runs with chatwoot_public_access = false."
+  type        = bool
+  default     = false
+  validation {
+    condition     = var.chatwoot_super_admin_made || var.chatwoot_public_access != true || !lookup(var.serve, "chatwoot", false)
+    error_message = "a public Chatwoot serves only after the owner has made the super admin privately: serve it first with chatwoot_public_access = false, then set chatwoot_super_admin_made = true (docs/runbooks/gcp-chatwoot.md section 2)."
   }
 }
 
@@ -84,12 +94,22 @@ variable "twenty_public_url" {
 }
 
 variable "twenty_public_access" {
-  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. A CTO decision (docs/runbooks/gcp-twenty.md section 2): null until decided, and Twenty cannot serve while it is null."
+  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO ruling 1 (27 Nov): false at first (both tfvars), and true only once crm.<domain> is behind Cloudflare Access (twenty_behind_cloudflare_access). Twenty cannot serve while it is null."
   type        = bool
   default     = null
   validation {
     condition     = var.twenty_public_access != null || !lookup(var.serve, "twenty", false)
     error_message = "serve.twenty needs twenty_public_access set to true or false (a CTO decision: docs/runbooks/gcp-twenty.md section 2)."
+  }
+}
+
+variable "twenty_behind_cloudflare_access" {
+  description = "True once the owner has put Twenty's host behind Cloudflare Access (@figentra.com and @academorix.com only; docs/runbooks/gcp-twenty.md section 2). CTO ruling 1: Twenty is public ONLY behind Access, so twenty_public_access = true needs it."
+  type        = bool
+  default     = false
+  validation {
+    condition     = var.twenty_behind_cloudflare_access || var.twenty_public_access != true
+    error_message = "twenty_public_access = true needs twenty_behind_cloudflare_access = true: Twenty is public only behind Cloudflare Access (docs/runbooks/gcp-twenty.md section 2)."
   }
 }
 

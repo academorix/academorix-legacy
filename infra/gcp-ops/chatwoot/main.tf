@@ -21,8 +21,9 @@
 #   - hub push off: ENABLE_PUSH_RELAY_SERVER=false (no push relayed through Chatwoot's servers);
 #   - mail through Resend SMTP only (smtp.resend.com:587, STARTTLS, the shared ops-resend-smtp-key);
 #   - sign-up closed: ENABLE_ACCOUNT_SIGNUP=false (also Chatwoot's installation default);
-#   - two-step sign-in: Chatwoot's MFA needs the three Active Record encryption keys (secret names only);
-#     each agent then turns it on (docs/runbooks/gcp-chatwoot.md section 3);
+#   - two-step sign-in required for every agent (CTO ruling 1, 27 Nov): Chatwoot's MFA needs the three
+#     Active Record encryption keys (secret names only); Chatwoot cannot force it, so each agent turns it
+#     on at onboarding and the daily job logs how many have not (docs/runbooks/gcp-chatwoot.md section 3);
 #   - Arabic and English: English is the default for pages before sign-in; Arabic per account and agent;
 #   - support.chat.provider stays `none` (ADR 0055): nothing here changes the platform setting.
 
@@ -137,6 +138,18 @@ locals {
            .find_each(batch_size: 100) { |c| c.destroy!; contacts += 1 }
     puts({ job: "chatwoot-retention", days: days, cutoff: cutoff.utc.iso8601,
            conversations_deleted: conversations, contacts_deleted: contacts }.to_json)
+    # Access check (CTO ruling 1): sign-up stays closed and every agent and super admin has two-step
+    # sign-in on. Chatwoot v4.19.1 cannot force two-step, so this daily line is the check
+    # (docs/runbooks/gcp-chatwoot.md section 3). Counts only, never a name or an email.
+    begin
+      people = User.where(id: AccountUser.select(:user_id)).or(User.where(type: "SuperAdmin"))
+      puts({ job: "chatwoot-access-check",
+             account_signup: GlobalConfigService.load("ENABLE_ACCOUNT_SIGNUP", "false").to_s,
+             users: people.count,
+             without_two_step: people.where(otp_required_for_login: false).count }.to_json)
+    rescue StandardError => e
+      puts({ job: "chatwoot-access-check", error: e.class.name }.to_json)
+    end
   RUBY
 }
 

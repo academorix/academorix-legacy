@@ -85,7 +85,7 @@ test("web: at least one warm instance; Rails prepares the database before it ser
   }
 });
 
-test("public only by an explicit CTO decision, and never serving without one", () => {
+test("public by the CTO's ruling 1 (27 Nov), never serving without the decision", () => {
   assert.doesNotMatch(main, /allUsers|allAuthenticatedUsers/);
   assert.match(web, /invoker_members\s*=\s*\[\]/);
   assert.match(web, /public_invoker\s*=\s*var\.public_access == true/);
@@ -96,11 +96,39 @@ test("public only by an explicit CTO decision, and never serving without one", (
     /var\.chatwoot_public_access != null \|\| !lookup\(var\.serve, "chatwoot", false\)/,
   );
   for (const f of ["production", "staging"])
-    assert.doesNotMatch(
+    assert.match(
       stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`)),
-      /chatwoot_public_access/,
+      /^chatwoot_public_access\s*=\s*true$/m,
       f,
     );
+});
+
+test("a public Chatwoot never serves before the owner has made the super admin privately", () => {
+  const made = block(rootVars, 'variable "chatwoot_super_admin_made"');
+  assert.match(made, /default\s*=\s*false/);
+  assert.match(
+    made,
+    /var\.chatwoot_super_admin_made \|\| var\.chatwoot_public_access != true \|\| !lookup\(var\.serve, "chatwoot", false\)/,
+  );
+  for (const f of ["production", "staging"])
+    assert.doesNotMatch(
+      stripComments(read(`infra/gcp-ops/envs/${f}.tfvars`)),
+      /chatwoot_super_admin_made/,
+      f,
+    );
+});
+
+test("two-step for every agent: policy plus a daily count of who has not (no names in logs)", () => {
+  const script = read("infra/gcp-ops/chatwoot/main.tf").match(/<<-RUBY\n([\s\S]*?)\n\s*RUBY/)?.[1];
+  assert.match(script, /job: "chatwoot-access-check"/);
+  assert.match(script, /otp_required_for_login: false/);
+  assert.match(script, /GlobalConfigService\.load\("ENABLE_ACCOUNT_SIGNUP", "false"\)/);
+  const check = script.slice(script.indexOf("chatwoot-access-check"));
+  assert.doesNotMatch(check, /email|display_name|full_name|pluck/);
+  assert.match(script, /rescue StandardError/);
+  const runbook = read("docs/runbooks/gcp-chatwoot.md");
+  assert.match(runbook, /no setting that forces two-step/);
+  assert.match(runbook, /without_two_step/);
 });
 
 test("telemetry and hub push off, sign-up closed, Rack::Attack on", () => {

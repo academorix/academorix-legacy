@@ -195,16 +195,18 @@ function ops(cmd, env, tfvars, vars = {}) {
   }
 }
 const committed = (env) => readFileSync(join(repo, "infra/gcp-ops/envs", `${env}.tfvars`), "utf8");
-const decided = (env) => `${committed(env)}\npublic_ingestion = false\n`;
+// The committed files carry the CTO's access rulings (27 Nov); `undecided` drops GlitchTip's decision again.
+const decided = (env) => committed(env);
+const undecided = (env) => committed(env).replace(/^public_ingestion\s*=.*$/m, "");
 
-test("ops ci.sh ready: the committed files are not ready (GlitchTip's public_ingestion is undecided) and say why", () => {
+test("ops ci.sh ready: the committed files are ready (CTO ruling 1); without public_ingestion they say why", () => {
   for (const env of ["staging", "production"]) {
     const r = ops("ready", env);
-    assert.equal(r.status, 1, r.out);
-    assert.match(r.out, /public_ingestion is not decided/);
+    assert.equal(r.status, 0, r.out);
+    const u = ops("ready", env, undecided(env));
+    assert.equal(u.status, 1, u.out);
+    assert.match(u.out, /public_ingestion is not decided/);
   }
-  for (const env of ["staging", "production"])
-    assert.equal(ops("ready", env, decided(env)).status, 0);
 });
 
 test("ops ci.sh ready refuses a project or region outside the ruling (never academorix-prod)", () => {
@@ -235,7 +237,7 @@ test("ops ci.sh ready-apply: production is held until the owner sets GCP_OPS_PRO
   });
   assert.equal(ok.status, 0, ok.out);
   // the hold does not hide the other reasons
-  const both = ops("ready-apply", "production", undefined, {});
+  const both = ops("ready-apply", "production", undecided("production"), {});
   assert.match(both.out, /public_ingestion/);
   assert.match(both.out, /GCP_OPS_PRODUCTION_APPLY_OK/);
   assert.equal(ops("ready-apply", "staging", decided("staging")).status, 0);

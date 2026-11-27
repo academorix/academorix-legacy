@@ -33,32 +33,45 @@ decided):
 | Cloud Run worker pool `academorix-twenty-worker` | `infra/gcp-modules/cloud-run-worker-pool`; `yarn worker:prod`, exactly one instance at all times, 1 vCPU / 2 GiB plus the proxy sidecar; never migrates or registers cron jobs; no URL, no invoker |
 | `roles/run.invoker` for `allUsers` on the server | only when `twenty_public_access = true` (section 2) |
 
-## 2. Decision for the CTO: public access, and the first account
+## 2. Access (CTO ruling 1, 27 Nov): private first, public only behind Cloudflare Access
 
-Staff use Twenty in a browser with no Google identity, so a usable Twenty must accept unauthenticated calls
-(`roles/run.invoker` for `allUsers`, the module's separate `public_invoker` switch). The root variable
-`twenty_public_access` has no value in the committed tfvars, and the root **refuses to serve Twenty while it
-is unset**.
+Staff use Twenty in a browser with no Google identity, so a public Twenty means `roles/run.invoker` for
+`allUsers` (the module's separate `public_invoker` switch). Sign-up is closed (`IS_SIGN_UP_DISABLED=true`,
+workspace creation limited to server admins, one workspace). The first account, which becomes the server
+admin and makes the one workspace, is made in a **setup window** only the owner can reach:
+`twenty_setup_window = true` opens sign-up and points `SERVER_URL` at the owner's local proxy.
 
-Sign-up is closed (`IS_SIGN_UP_DISABLED=true`, workspace creation limited to server admins, one workspace).
-The first account, which becomes the server admin and makes the one workspace, is made in a **setup window**
-that only the owner can reach. `twenty_setup_window = true` opens sign-up and points `SERVER_URL` at the
-owner's local proxy; the root refuses it unless `twenty_public_access = false`.
+**The safe default is in both `envs/*.tfvars`:** `twenty_public_access = false` and `twenty_setup_window =
+true` (nothing serves until `serve.twenty`). Three validations in `variables.tf` hold the order:
 
-Recommendation: **yes to public access, with this order** (each step is a tfvars change in a pull request,
-applied by CI; no hand applies):
+- `twenty_setup_window` is refused unless `twenty_public_access = false` (sign-up is never open on a public
+  Twenty);
+- `twenty_public_access = true` is refused unless `twenty_behind_cloudflare_access = true` (public **only**
+  behind Access);
+- `serve.twenty` is refused while `twenty_public_access` is unset.
 
-1. `serve.twenty = true`, `twenty_public_access = false`, `twenty_setup_window = true`.
+The order (each step a tfvars pull request applied by CI; no hand applies):
+
+1. `serve.twenty = true`. Twenty serves privately with the setup window open.
 2. The owner runs `gcloud run services proxy academorix-twenty --region <region> --project <project>
    --port 8080`, opens `http://localhost:8080`, makes the first account and the workspace (name
    "Academorix"), and turns on two-step sign-in for it if the version offers it.
-3. `twenty_setup_window` removed (false): sign-up closes, `SERVER_URL` is the public address again.
-4. `twenty_public_access = true`. From here Twenty's own sign-in is the gate; staff join only by an
-   invitation from the admin.
-5. Cloudflare in front of `crm.academorix.com` and, since Twenty has no customer-facing part, Cloudflare
-   Access on the whole host (`@academorix.com`, `@figentra.com`). The generated `*.run.app` address stays
-   reachable and bypasses Cloudflare until the domain step closes it (the same window as GlitchTip,
-   `docs/runbooks/gcp-glitchtip.md` section 2); Twenty's own sign-in covers that window.
+3. `twenty_setup_window = false`: sign-up closes, `SERVER_URL` is the public address again. Twenty stays
+   private (owners through the proxy only).
+4. The owner puts the host behind Cloudflare Access (Zero Trust → Access → Applications → Self-hosted,
+   domain `crm.academorix.com`, the whole host, no bypass path; policy **Allow**, include *Emails ending in*
+   `@figentra.com` and `@academorix.com`, the same identity provider as the Ops hosts,
+   `docs/runbooks/ops-access.md`; staging: `crm-staging.academorix.com`). The repository does not manage
+   Access in code, so this is an owner step. Check: an anonymous request to `https://crm.academorix.com/`
+   is sent to the Access sign-in.
+5. `twenty_behind_cloudflare_access = true` and `twenty_public_access = true` in one pull request. From here
+   Access is the first gate and Twenty's own sign-in (invitation only) the second.
+
+The generated `*.run.app` address does not pass through Cloudflare, so once Twenty is public it is reachable
+there without Access until the domain step closes it (the same open item as GlitchTip,
+`docs/runbooks/gcp-glitchtip.md` section 2 and section 3 question 9). Until then Twenty's own sign-in
+(sign-up closed, invitation only) is the only gate on that address; the CTO decides whether step 5 waits for
+the domain step.
 
 ## 3. Settings (CTO ruling 4)
 

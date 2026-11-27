@@ -15,7 +15,8 @@ redis_memory_gb      = 1
 
 serve = {}
 
-# public_ingestion = true
-# chatwoot_public_access = true
-# twenty_public_access = true
-# twenty_setup_window = true
+# Access, CTO ruling 1 (27 Nov), the same as production (docs/runbooks/gcp-*.md section 2).
+public_ingestion       = true
+chatwoot_public_access = true
+twenty_public_access   = false
+twenty_setup_window    = true

@@ -41,29 +41,58 @@ a new value in Infisical and a new revision (the service reads `latest`).
 `infra/gcp-ops/.terraform.lock.hcl` is committed (linux and macOS, amd64 and arm64) so the provider
 versions are the ones validated here; update it only in a pull request.
 
-## 2. Decision for the CTO: public ingestion
+## 2. Access (CTO ruling 1, 27 Nov): public ingestion, the web UI behind Cloudflare Access
 
-Browsers and phones send events to the DSN host with no Google identity, so the service must accept
-unauthenticated calls. `infra/gcp-modules/cloud-run-service` never takes `allUsers` in its invoker
-list; public calls are its separate `public_invoker` switch, which GlitchTip sets from the variable
-`public_ingestion`, which has no default and is not set in the committed tfvars. Recommendation:
+**Decided.** `public_ingestion = true` in both `envs/*.tfvars`: the field apps (browsers and phones, with no
+Google identity) must post errors. `infra/gcp-modules/cloud-run-service` never takes `allUsers` in its
+invoker list; public calls are its separate `public_invoker` switch, which GlitchTip sets from
+`public_ingestion` (no default in `variables.tf`, so a tfvars without it does not plan).
 
-- yes, public ingestion, because there is no alternative for a browser SDK; the paths that matter are
-  the ingest endpoints (`/api/<project>/envelope/`), protected by the project key in the DSN, while
-  sign-in is the application's own (registration is off);
-- Cloudflare in front of the custom domain (as for the AWS stack): rate limiting on the ingest
-  paths and Access on the admin paths (`/admin`, `/api/0/`). Cloud Run custom domains are not offered
-  in every region: check `me-central1` before the domain step, otherwise a Cloud Run behind an
-  external load balancer is the alternative and costs more;
-- the grant makes the **whole service** public on its generated `*.run.app` address (ingress is
-  `INGRESS_TRAFFIC_ALL`; with `public_ingestion = false` nobody can call it, because no one holds the
-  invoker role). Cloudflare Access and the rate limits on the custom domain are therefore bypassed by
-  anyone who calls the `run.app` address directly. Until the domain step closes that address
-  (`default_uri_disabled = true` on the service with the load balancer or the Cloud Run domain
-  mapping in front, or ingress `INTERNAL_AND_CLOUD_LOAD_BALANCING`), the application's own sign-in
-  (registration off) and the project keys in the DSNs are the only gate. The CTO's yes covers that
-  window, or the domain step comes before the first public DSN;
-- the DPA note stays as in ADR 0008: no user, IP, screenshots or replay are sent by the SDKs.
+**The web UI goes behind Cloudflare Access; the ingest paths stay outside it.** The repository does not
+manage Cloudflare Access in code (no `cloudflare_zero_trust_access_application` anywhere; the Ops hosts'
+Access is an owner step too, `docs/runbooks/ops-access.md`), so this is an owner step in the Zero Trust
+dashboard, done before the first DSN points at `errors.academorix.com` (staging: the same on
+`errors-staging.academorix.com`). Access picks the application with the most specific matching path, so
+the UI application covers the whole host and one **Bypass** application covers the ingest paths.
+
+1. Zero Trust → Access → Applications → Add an application → Self-hosted, name `GlitchTip (web UI)`,
+   domain `errors.academorix.com` (no path: the whole host). Policy `GlitchTip staff`, action **Allow**,
+   include *Emails ending in* `@figentra.com` and `@academorix.com` (the same identity provider as the Ops
+   hosts, `ops-access.md` step 1). Session duration 24 hours. No service token.
+2. Add an application → Self-hosted, name `GlitchTip (SDK ingest)`, with one public hostname per path below,
+   policy `SDK ingest`, action **Bypass**, include *Everyone*. These are every path GlitchTip 6.2.6 takes
+   events on (`glitchtip/urls.py`, `apps/event_ingest/api.py`, `apps/event_ingest/embed_api.py`), all
+   authenticated by the project key in the DSN, never by a person:
+
+   | Path | What posts there |
+   | --- | --- |
+   | `errors.academorix.com/api/*/store/` | legacy Sentry SDKs (`event_ingest` router `/{project_id}/store/`) |
+   | `errors.academorix.com/api/*/envelope/` | current Sentry SDKs: errors, sessions, attachments |
+   | `errors.academorix.com/api/*/security/` | CSP and other browser security reports |
+   | `errors.academorix.com/api/*/minidump/` | native crash minidumps |
+   | `errors.academorix.com/api/embed/error-page/` | the browser SDK's user feedback dialog (GET and POST) |
+   | `errors.academorix.com/v1/logs` | OTLP/HTTP log export (`otlp_logs_view`) |
+   | `errors.academorix.com/_health/` | the health check an outside uptime monitor may call |
+
+   Not bypassed: `/api/0/` (the REST API, including release and source-map uploads), `/admin/`,
+   `/accounts/`, `/_allauth/`, `/oauth/` and the web app. A source-map upload from CI (`sentry-cli`,
+   `SENTRY_AUTH_TOKEN`, `apps/mobile/app.config.ts`) therefore needs an Access service token sent as the
+   `CF-Access-Client-Id` / `CF-Access-Client-Secret` headers, added to the UI application's policy as a
+   **Service Auth** rule; the owner makes it when the first upload is wired (none is wired today).
+3. Check: an anonymous `curl -s -o /dev/null -w '%{http_code}' https://errors.academorix.com/api/0/` answers
+   302 to the Access sign-in, `https://errors.academorix.com/_health/` answers 200, and one test event from
+   the console's SDK arrives (section 4).
+
+**The `run.app` address.** The `allUsers` grant makes the whole service public on its generated `*.run.app`
+address too (ingress `INGRESS_TRAFFIC_ALL`), and that address does not pass through Cloudflare, so Access and
+the edge rate limits do not cover it. Until the domain step closes it (`default_uri_disabled = true` with a
+Cloud Run domain mapping or a load balancer in front, or ingress `INTERNAL_AND_CLOUD_LOAD_BALANCING`; Cloud
+Run domain mappings are not offered in every region, so check `me-central1` first), GlitchTip's own sign-in
+(registration and organization creation off) is the UI's gate on that address. That is an open item for the
+CTO (section 3, question 9), not something this step can close.
+
+Also kept: Cloudflare rate limiting on the ingest paths (as for the AWS stack), and the DPA note as in ADR
+0008: no user, IP, screenshots or replay are sent by the SDKs.
 
 ## 3. Open questions (each needs an answer before an apply)
 
@@ -88,6 +117,9 @@ list; public calls are its separate `public_invoker` switch, which GlitchTip set
    owner of its own database only is a follow-up SQL step on the shared instance.
 8. The proxy sidecar takes 1 vCPU / 256 MiB next to the app; confirm on staging whether a smaller CPU
    limit is accepted for a sidecar (it changes the cost line, not the design).
+9. The `*.run.app` address bypasses Cloudflare Access (section 2). Closing it needs the domain step
+   (domain mapping or load balancer, then `default_uri_disabled`); until then the UI on that address is
+   gated by GlitchTip's own sign-in only. CTO: accept that window, or make the domain step come first.
 
 ## 4. What the apply needs first (none of it exists yet)
 

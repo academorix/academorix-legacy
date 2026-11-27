@@ -107,7 +107,11 @@ test("sign-up closed; open only in a private setup window for the first account"
   assert.match(window, /default\s*=\s*false/);
   assert.match(window, /!var\.twenty_setup_window \|\| var\.twenty_public_access == false/);
   assert.match(twentyModule, /setup_window\s*=\s*var\.twenty_setup_window/);
-  for (const [f, t] of tfvars) assert.doesNotMatch(stripComments(t), /twenty_setup_window/, f);
+  // CTO ruling 1 (27 Nov): the safe default is committed, private with the setup window on
+  for (const [f, t] of tfvars) {
+    assert.match(stripComments(t), /^twenty_setup_window\s*=\s*true$/m, f);
+    assert.match(stripComments(t), /^twenty_public_access\s*=\s*false$/m, f);
+  }
 });
 
 test("LOGIC_FUNCTION_TYPE per the 17 Nov demo findings: LOCAL by default, never LAMBDA", () => {
@@ -122,7 +126,7 @@ test("LOGIC_FUNCTION_TYPE per the 17 Nov demo findings: LOCAL by default, never 
   assert.match(env, /CODE_INTERPRETER_TYPE\s*=\s*"DISABLED"/);
 });
 
-test("public only by an explicit CTO decision, and never serving without one", () => {
+test("public only behind Cloudflare Access (CTO ruling 1), and never serving without the decision", () => {
   assert.doesNotMatch(main, /allUsers|allAuthenticatedUsers/);
   assert.match(server, /invoker_members\s*=\s*\[\]/);
   assert.match(server, /public_invoker\s*=\s*var\.public_access == true/);
@@ -132,7 +136,16 @@ test("public only by an explicit CTO decision, and never serving without one", (
     decision,
     /var\.twenty_public_access != null \|\| !lookup\(var\.serve, "twenty", false\)/,
   );
-  for (const [f, t] of tfvars) assert.doesNotMatch(stripComments(t), /twenty_public_access/, f);
+  const access = block(rootVars, 'variable "twenty_behind_cloudflare_access"');
+  assert.match(access, /default\s*=\s*false/);
+  assert.match(
+    access,
+    /var\.twenty_behind_cloudflare_access \|\| var\.twenty_public_access != true/,
+  );
+  for (const [f, t] of tfvars)
+    assert.doesNotMatch(stripComments(t), /^twenty_(public_access\s*=\s*true|behind_)/m, f);
+  const runbook = read("docs/runbooks/gcp-twenty.md");
+  assert.match(runbook, /`@figentra\.com` and `@academorix\.com`/);
 });
 
 test("telemetry off, no AI provider and no outside processor configured", () => {

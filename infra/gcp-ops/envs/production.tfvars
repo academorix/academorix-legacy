@@ -19,8 +19,14 @@ redis_memory_gb      = 1
 # Nothing serves yet: each app is added after the owner's yes and its secret values in Infisical.
 serve = {}
 
-# Deliberately unset until decided (a plan refuses without it, on purpose):
-# public_ingestion = true   # DECISION (CTO): GlitchTip must take SDK events from the internet; see docs/runbooks/gcp-glitchtip.md section 2
-# chatwoot_public_access = true   # DECISION (CTO), needed before serve.chatwoot; see docs/runbooks/gcp-chatwoot.md section 2
-# twenty_public_access = true     # DECISION (CTO), needed before serve.twenty; see docs/runbooks/gcp-twenty.md section 2
-# twenty_setup_window = true      # first account only, with twenty_public_access = false; docs/runbooks/gcp-twenty.md section 2
+# Access, CTO ruling 1 (27 Nov):
+# GlitchTip takes SDK events from the internet; its web UI goes behind Cloudflare Access with the ingest
+# paths left out (docs/runbooks/gcp-glitchtip.md section 2).
+public_ingestion = true
+# Customers reach Chatwoot's widget and API; sign-up closed, two-step for every agent. The first serve
+# still makes the super admin first (docs/runbooks/gcp-chatwoot.md section 2).
+chatwoot_public_access = true
+# Twenty starts private with the setup window on: the owner makes the first account through the proxy,
+# then the window closes, then public only behind Cloudflare Access (docs/runbooks/gcp-twenty.md section 2).
+twenty_public_access = false
+twenty_setup_window  = true

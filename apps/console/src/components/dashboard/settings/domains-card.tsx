@@ -134,7 +134,7 @@ function DailyCheck({
   format,
 }: {
   d: CustomDomainView;
-  day: Intl.DateTimeFormat;
+  day: (iso: string) => string;
   format: (iso: string) => string;
 }) {
   const { t } = useI18n();
@@ -152,7 +152,7 @@ function DailyCheck({
     h.certificate === "valid"
       ? d.certificateValidUntil
         ? t("console.settings.domains.health.certValidUntil", {
-            date: day.format(new Date(d.certificateValidUntil)),
+            date: day(d.certificateValidUntil),
           })
         : t("console.settings.domains.health.certValid")
       : t("console.settings.domains.health.certFailed");
@@ -176,7 +176,7 @@ function DailyCheck({
       {h.opensUntil ? (
         <p className="type-caption text-muted">
           {t("console.settings.domains.health.opensUntil", {
-            date: day.format(new Date(h.opensUntil)),
+            date: day(h.opensUntil),
           })}
         </p>
       ) : null}
@@ -185,7 +185,7 @@ function DailyCheck({
 }
 
 export function CustomDomainsBody() {
-  const { t, formatLocale } = useI18n();
+  const { t, format: formatters } = useI18n();
   const list = useCustomDomains();
   const add = useAddCustomDomain();
   const verify = useVerifyCustomDomain();
@@ -196,9 +196,8 @@ export function CustomDomainsBody() {
   const [hostError, setHostError] = useState<string | null>(null);
   const [idem, setIdem] = useState(newIdempotencyKey);
   const [confirm, setConfirm] = useState<CustomDomainView | null>(null);
-  const time = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium", timeStyle: "short" });
-  const format = (iso: string) => time.format(new Date(iso));
-  const day = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
+  const format = (iso: string) => formatters.dateTime(iso);
+  const day = (iso: string) => formatters.date(iso, "medium");
 
   if (list.isPending)
     return (
@@ -289,7 +288,7 @@ export function CustomDomainsBody() {
             {d.stage === "live" && d.liveAt ? (
               <p className="type-small -mt-2 text-muted">
                 {t("console.settings.domains.activeSince", {
-                  date: day.format(new Date(d.liveAt)),
+                  date: day(d.liveAt),
                 })}
               </p>
             ) : null}
@@ -384,7 +383,7 @@ export function CustomDomainsBody() {
                       : d.checkingUntil
                         ? t("console.settings.domains.checkEvery", {
                             minutes: d.checkEveryMinutes,
-                            until: day.format(new Date(d.checkingUntil)),
+                            until: day(d.checkingUntil),
                           })
                         : t("console.settings.domains.checkNow")}
                   </p>

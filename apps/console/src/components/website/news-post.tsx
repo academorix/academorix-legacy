@@ -9,7 +9,12 @@ import {
   type SiteText,
 } from "@academorix/domain";
 import { Button, DateField, Description, Label, Modal } from "@heroui/react";
-import { parseDateTime, toZoned, type CalendarDateTime } from "@internationalized/date";
+import {
+  fromDate,
+  toCalendarDateTime,
+  toZoned,
+  type CalendarDateTime,
+} from "@internationalized/date";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { EnumCombobox } from "@/components/dashboard/pickers";
@@ -285,17 +290,10 @@ function ScheduleBody({
 /** An instant as the academy's wall time (the field's value). */
 function wallOf(iso: string, timeZone: string): CalendarDateTime | null {
   try {
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(new Date(iso));
-    const v = (k: string) => parts.find((p) => p.type === k)?.value ?? "00";
-    return parseDateTime(`${v("year")}-${v("month")}-${v("day")}T${v("hour")}:${v("minute")}`);
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return null;
+    // The wall clock in the zone, to the minute (@internationalized/date, no hand-read Intl parts).
+    return toCalendarDateTime(fromDate(d, timeZone)).set({ second: 0, millisecond: 0 });
   } catch {
     return null;
   }

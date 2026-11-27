@@ -31,14 +31,12 @@ export function ShownOnWebsite({
   where?: boolean;
 }) {
   const t = useT();
-  const { locale } = useI18n();
+  const { format } = useI18n();
   const q = useSiteReference(kind, id);
   const ref = q.data;
   if (!ref) return null;
   const pages = ref.pages.map((p) => p.title || p.path);
-  const list = pages.length
-    ? new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(pages)
-    : null;
+  const list = pages.length ? format.list(pages) : null;
   const line =
     where && list
       ? ref.label

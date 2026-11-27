@@ -1,5 +1,7 @@
 import type { SiteDocumentV2, SiteLocale } from "@academorix/domain";
 
+import { createFormatters } from "@academorix/i18n";
+
 import { useT } from "@/lib/i18n";
 
 import type { ChangeLine } from "./publish-model";
@@ -23,7 +25,8 @@ export function ChangeList({
   lang: SiteLocale;
 }) {
   const t = useT();
-  const list = new Intl.ListFormat(lang, { style: "long", type: "conjunction" });
+  // Lists in the site's language (the change is to its words), through the shared formatters.
+  const { list } = createFormatters({ locale: lang });
   const pageName = (id: string) => {
     const p = doc.pages.find((x) => x.id === id) ?? published?.pages.find((x) => x.id === id);
     return p ? p.title[lang] || p.title[doc.defaultLocale] || p.path : id;
@@ -50,15 +53,15 @@ export function ChangeList({
               });
         const value =
           l.type === "settings"
-            ? list.format(l.keys.map((k) => t.dynamic(`console.website.setting.${k}`, k)))
+            ? list(l.keys.map((k) => t.dynamic(`console.website.setting.${k}`, k)))
             : l.type === "page"
-              ? list.format(l.ids.map(pageName))
+              ? list(l.ids.map(pageName))
               : l.pageId
                 ? t("console.website.publish.onPage", {
-                    names: list.format(l.ids.map(sectionName)),
+                    names: list(l.ids.map(sectionName)),
                     page: pageName(l.pageId),
                   })
-                : list.format(l.ids.map(sectionName));
+                : list(l.ids.map(sectionName));
         return (
           <li key={`${l.type}-${i}`} className="type-small flex flex-wrap gap-x-1.5">
             <span className="font-semibold">{label}</span>

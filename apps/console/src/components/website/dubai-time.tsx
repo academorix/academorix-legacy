@@ -1,6 +1,11 @@
 import { SITE_DUBAI_OFFSET_HOURS } from "@academorix/domain";
 import { Button, DateField, Description, Label } from "@heroui/react";
-import { parseDateTime, toZoned, type CalendarDateTime } from "@internationalized/date";
+import {
+  fromDate,
+  toCalendarDateTime,
+  toZoned,
+  type CalendarDateTime,
+} from "@internationalized/date";
 import { type ReactNode } from "react";
 
 import { formatInZone } from "@/components/dashboard/format";
@@ -18,21 +23,8 @@ export const DUBAI_ZONE = "Asia/Dubai";
 /** An instant as the Dubai wall clock (the field's value), or null when it is not a date. */
 export function dubaiWall(iso: string | null | undefined): CalendarDateTime | null {
   if (!iso || Number.isNaN(Date.parse(iso))) return null;
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: DUBAI_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-  const v = (k: string) => parts.find((p) => p.type === k)?.value ?? "00";
-  try {
-    return parseDateTime(`${v("year")}-${v("month")}-${v("day")}T${v("hour")}:${v("minute")}`);
-  } catch {
-    return null;
-  }
+  // The Dubai wall clock, to the minute (@internationalized/date, no hand-read Intl parts).
+  return toCalendarDateTime(fromDate(new Date(iso), DUBAI_ZONE)).set({ second: 0, millisecond: 0 });
 }
 
 /** The instant a Dubai wall-clock value stands for, as an ISO string in UTC. */

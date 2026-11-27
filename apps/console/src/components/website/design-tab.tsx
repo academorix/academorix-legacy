@@ -47,7 +47,7 @@ export function useDesignTemplate(
   lang: SiteLocale,
 ): DesignTemplate | null {
   const t = useT();
-  const { locale } = useI18n();
+  const { format } = useI18n();
   const structure = useAdminStructure();
   const sports = useAdminSports();
   // Which shape the academy has decides what the server suggests; the card names the template the
@@ -71,7 +71,7 @@ export function useDesignTemplate(
     if (p.path === "/branches" && doc.generated?.branch)
       pages.push(t("console.website.design.eachBranch"));
   }
-  const list = new Intl.ListFormat(locale, { style: "narrow", type: "unit" }).format(pages);
+  const list = format.list(pages);
   const suggested = !!structure.data && templates.data?.suggested === known.key;
   const why = suggested
     ? t.dynamic(`console.website.design.suggestedWhy.${known.layout}`, "", shape)

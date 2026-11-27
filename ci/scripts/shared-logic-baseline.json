@@ -27,7 +27,6 @@
     "apps/console/src/components/dashboard/settings/billing-cards.tsx": 4,
     "apps/console/src/components/dashboard/settings/connect-card.tsx": 2,
     "apps/console/src/components/dashboard/settings/connectors/webhooks-page.tsx": 2,
-    "apps/console/src/components/dashboard/settings/domains-card.tsx": 1,
     "apps/console/src/components/dashboard/settings/forms/forms-page.tsx": 1,
     "apps/console/src/components/dashboard/settings/invites-card.tsx": 1,
     "apps/console/src/components/dashboard/settings/modules/model.ts": 1,

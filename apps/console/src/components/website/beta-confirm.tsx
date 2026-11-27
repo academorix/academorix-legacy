@@ -28,9 +28,8 @@ export function BetaConfirm({
 }) {
   const t = useT();
   const name = useLanguageName();
-  const { definition } = useI18n();
-  const list = (items: string[]) =>
-    new Intl.ListFormat(definition.catalog, { style: "long", type: "conjunction" }).format(items);
+  const { format } = useI18n();
+  const list = (items: string[]) => format.list(items);
   const language = list(languages.map((l) => name(l)));
   return (
     <PublishConfirm

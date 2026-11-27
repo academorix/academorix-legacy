@@ -727,7 +727,7 @@ function TemplateStep({
   children: ReactNode;
 }) {
   const t = useT();
-  const { locale: uiLocale } = useI18n();
+  const { locale: uiLocale, format } = useI18n();
   const { tenant, branding } = useTenant();
   const { branches, sports } = records.shape;
   const words = (x: SiteText): string =>
@@ -735,8 +735,7 @@ function TemplateStep({
   const suggestedLayout = templates.find((c) => c.key === suggested)?.layout ?? "one";
   const others = locales.filter((l) => l !== defaultLocale);
   const langName = useLanguageName();
-  const list = (xs: string[]) =>
-    new Intl.ListFormat(uiLocale, { style: "long", type: "conjunction" }).format(xs);
+  const list = (xs: string[]) => format.list(xs);
   return (
     <div className="grid gap-5">
       {defaultLocale === "en" ? (
@@ -1078,11 +1077,10 @@ function RecordsStep({
   defaultLocale: SiteLocale;
 }) {
   const t = useT();
-  const { locale: uiLocale } = useI18n();
+  const { format } = useI18n();
   const { branding } = useTenant();
   const price = useOwnDomainPrice();
-  const list = (xs: string[]) =>
-    new Intl.ListFormat(uiLocale, { style: "long", type: "conjunction" }).format(xs);
+  const list = (xs: string[]) => format.list(xs);
   const unpinned = records.branches.filter((b) => !b.hasLocation);
   const others = locales.filter((l) => l !== defaultLocale);
   const off = SITE_CORE_LOCALES.filter((l) => !locales.includes(l));

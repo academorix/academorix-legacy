@@ -75,10 +75,10 @@ function useScheduleDialog() {
 
 /** "Mon 16 Nov, 08:00" (short) or "Mon 16 Nov 2026, 08:00" (long), always in Dubai time. */
 export function useScheduleTime() {
-  // `formatLocale` carries the member's digits choice (Latin by default), never the bare language.
-  const { formatLocale } = useI18n();
+  // The shared formatters carry the member's digits choice (Latin by default), never the bare language.
+  const { format } = useI18n();
   return (iso: string, long = false) =>
-    new Intl.DateTimeFormat(formatLocale, {
+    format.date(iso, {
       timeZone: SITE_SCHEDULE_ZONE,
       weekday: "short",
       day: "numeric",
@@ -87,7 +87,7 @@ export function useScheduleTime() {
       hour: "2-digit",
       minute: "2-digit",
       hourCycle: "h23",
-    }).format(new Date(iso));
+    });
 }
 
 /** "08:00" in Dubai time. */

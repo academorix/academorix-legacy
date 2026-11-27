@@ -298,15 +298,13 @@ function BrandSummary({ b }: { b: BrandDraft }) {
 /** Who is looking, so they know why it is read only and whom to ask. */
 function SignedInAs() {
   const t = useT();
-  const { locale } = useI18n();
+  const { format } = useI18n();
   const me = useMe().data;
   // The editor's own read (cached): up to three people who can publish the brand, by name.
   const publishers = useSiteEditorV2().data?.brandPublishers ?? [];
   if (!me) return null;
   const name = me.user.preferredName || `${me.user.firstName} ${me.user.lastName}`.trim();
-  const names = publishers.length
-    ? new Intl.ListFormat(locale, { style: "long", type: "disjunction" }).format(publishers)
-    : null;
+  const names = publishers.length ? format.list(publishers, "disjunction") : null;
   return (
     <p className="type-caption text-muted">
       {names

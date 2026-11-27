@@ -413,13 +413,11 @@ function Exchange({
 /** "Assistant credits · 148 of 500 left · resets 1 Dec", the meter, and what the last draft used. */
 function Credits({ used }: { used: number | undefined }) {
   const t = useT();
-  const { formatLocale } = useI18n();
+  const { format } = useI18n();
   const credits = useMyAiCredits();
   const c = credits.data;
   if (!c) return null;
-  const resets = new Intl.DateTimeFormat(formatLocale, { day: "numeric", month: "short" }).format(
-    new Date(c.resetsAt),
-  );
+  const resets = format.date(c.resetsAt, { day: "numeric", month: "short" });
   const of = c.allowance ?? null;
   const left = c.remaining;
   return (

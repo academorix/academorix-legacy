@@ -74,7 +74,7 @@ export function WebsiteHistory({
   beforeRestore?: () => Promise<() => void>;
 }) {
   const t = useT();
-  const { locale: uiLocale } = useI18n();
+  const { format } = useI18n();
   const editor = useSiteEditorV2({ enabled: open });
   const versions = useSiteVersions({ enabled: open });
   const [pick, setPick] = useState<Chosen | null>(null);
@@ -95,7 +95,7 @@ export function WebsiteHistory({
   const view = editor.data;
   const draftChanges = view ? changeCount(siteChanges(view.published, view.draft)) : 0;
   // "by you and Dalia Ghanem": who saved the draft since it last went live (names read per request).
-  const editors = editorNames(view?.editedBy ?? [], t("console.website.history.you"), uiLocale);
+  const editors = editorNames(view?.editedBy ?? [], t("console.website.history.you"), format.list);
 
   const doRestore = async () => {
     if (!view || !chosenVersion) return;
@@ -572,9 +572,9 @@ function compareColumns({
 function editorNames(
   by: readonly { name: string | null; you: boolean }[],
   you: string,
-  locale: string,
+  list: (items: readonly string[]) => string,
 ): string | null {
   const names = by.map((e) => (e.you ? you : e.name)).filter((n): n is string => !!n);
   if (names.length === 0) return null;
-  return new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(names);
+  return list(names);
 }

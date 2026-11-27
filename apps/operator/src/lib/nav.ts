@@ -30,7 +30,6 @@ export type NavIcon =
   | "history"
   | "words"
   | "templates"
-  | "policies"
   | "ai"
   | "website";
 

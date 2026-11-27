@@ -80,7 +80,13 @@ export const createTrialVideo = api(
 
 /** A signed multipart upload of the trial footage into private storage. */
 export const requestTrialVideoUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/video/trials/sessions/:id/upload" },
+  {
+    expose: true,
+    auth: true,
+    sensitive: true,
+    method: "POST",
+    path: "/video/trials/sessions/:id/upload",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

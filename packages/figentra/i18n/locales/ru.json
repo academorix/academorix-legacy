@@ -9462,7 +9462,7 @@
   "console.video.unit.km/h": "км/ч",
   "console.video.unit.m": "м",
   "console.video.uploadFailed": "Загрузка не прошла. Попробуйте ещё раз.",
-  "console.video.uploadHelp": "MP4 или MOV, до 8 ГБ. Видео сразу попадает в закрытое хранилище.",
+  "console.video.uploadHelp": "MP4 или MOV, до 2 ГБ. Видео сразу попадает в закрытое хранилище.",
   "console.video.uploadPick": "Выбрать видео",
   "console.video.uploadProgress": "Ход загрузки",
   "console.video.uploadTitle": "Загрузите матч",

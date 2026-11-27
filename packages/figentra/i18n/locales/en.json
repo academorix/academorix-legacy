@@ -9461,7 +9461,7 @@
   "console.video.unit.km/h": "km/h",
   "console.video.unit.m": "m",
   "console.video.uploadFailed": "The upload didn't go through. Try again.",
-  "console.video.uploadHelp": "MP4 or MOV, up to 8 GB. The video goes straight to private storage.",
+  "console.video.uploadHelp": "MP4 or MOV, up to 2 GB. The video goes straight to private storage.",
   "console.video.uploadPick": "Choose video",
   "console.video.uploadProgress": "Upload progress",
   "console.video.uploadTitle": "Upload the match",

@@ -189,7 +189,7 @@ export const videoMatch = api(
 
 /** A signed multipart upload into the private `match_video` slot (bytes never pass our API). */
 export const requestMatchUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/upload" },
+  { expose: true, auth: true, sensitive: true, method: "POST", path: "/video/matches/:id/upload" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

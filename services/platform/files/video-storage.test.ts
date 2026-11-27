@@ -24,6 +24,7 @@ import {
   s3PartSizeFor,
   setVideoStorageForTests,
   VIDEO_STORAGE_NOT_CONFIGURED,
+  videoDeletionStorage,
   videoStorage,
   withRealBucketDeletion,
   type VideoS3Source,
@@ -198,6 +199,16 @@ describe("the real video bucket refuses until it may run", () => {
     expect(s.name).toBe("fake");
     expect(s).toBeInstanceOf(LocalFakeVideoStorage);
     expect(s.partSizeFor(1)).toBe(8 * MIB);
+  });
+
+  it("the deletion storage works with no override too: the fake as the primary, the unmapped real bucket skipped", async () => {
+    setVideoStorageForTests(null);
+    const s = await videoDeletionStorage();
+    expect(s.name).toBe("fake");
+    const key = keyFor(tenantUuid());
+    await expect(s.remove(key, 10, 8 * MIB)).resolves.toBeUndefined();
+    expect(await s.removeTenantObjects(tenantUuid())).toBe(0);
+    // The flag's unreadable branch (a failing read) needs an injected config client: testbed only.
   });
 });
 

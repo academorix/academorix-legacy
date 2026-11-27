@@ -59,6 +59,7 @@ export const requestSkillClipUpload = api(
     auth: true,
     method: "POST",
     path: "/internal/files/skill-clips",
+    sensitive: true, // the response carries signed links to a child's clip
     tags: ["writes-as-caller"],
   },
   async (req: {

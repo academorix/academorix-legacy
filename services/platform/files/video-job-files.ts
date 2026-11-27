@@ -58,7 +58,7 @@ export interface VideoJobPartUrl {
 }
 
 export const videoJobInputUrls = api(
-  { expose: false, method: "POST", path: "/internal/files/video-jobs/input" },
+  { expose: false, sensitive: true, method: "POST", path: "/internal/files/video-jobs/input" },
   async (req: {
     tenantId: string;
     ownerId: string;
@@ -91,7 +91,7 @@ export const videoJobInputUrls = api(
 );
 
 export const videoJobOutputUrls = api(
-  { expose: false, method: "POST", path: "/internal/files/video-jobs/outputs" },
+  { expose: false, sensitive: true, method: "POST", path: "/internal/files/video-jobs/outputs" },
   async (req: {
     tenantId: string;
     jobId: string;

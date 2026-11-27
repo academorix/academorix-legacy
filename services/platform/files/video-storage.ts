@@ -456,8 +456,18 @@ export async function videoStorage(): Promise<MatchVideoStorage> {
  * (its refusal is skipped); a real storage error is not (the caller retries).
  */
 export async function videoDeletionStorage(): Promise<MatchVideoStorage> {
-  const primary = await videoStorage();
-  if (testStorage) return primary;
+  if (testStorage) return testStorage;
+  // Deletion never depends on the flag being readable or valid: if it is not, delete through both
+  // storages (the fake as the primary, the real bucket as its sweep) rather than stall a purge.
+  let primary: MatchVideoStorage;
+  try {
+    primary = await videoStorage();
+  } catch (e) {
+    warn("files: the video provider flag is unreadable; deleting through both storages", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    primary = fake ??= new LocalFakeVideoStorage();
+  }
   // Whichever one the flag picks, deletion reaches the other too: rolling the flag either way must
   // never leave a part (the fake's, in the private bucket) or an object (the real one) behind.
   return withRealBucketDeletion(

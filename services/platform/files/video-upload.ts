@@ -255,6 +255,7 @@ export const requestVideoUpload = api(
     auth: true,
     method: "POST",
     path: "/internal/files/video-uploads",
+    sensitive: true, // the response carries signed links to a child's match video
     tags: ["writes-as-caller"],
   },
   async (req: {
@@ -273,14 +274,10 @@ export const requestVideoUpload = api(
           "files_sizebytes_must_be_positive_whole_number",
           "sizeBytes must be a positive whole number",
         );
-      if (req.sizeBytes > VIDEO_MAX_UPLOAD_BYTES)
-        throw coded.invalidArgument(
-          "files_video_is_larger_than_8_gb",
-          "The video is larger than 8 GB",
-        );
       // `files.size_bytes` is a 32-bit column: a bigger video would fail inside the database.
-      // Refused plainly until the column is widened (HIGH RISK migration, the lead's word).
-      if (req.sizeBytes > FILES_SIZE_COLUMN_MAX)
+      // Refused plainly until the column is widened (HIGH RISK migration, the lead's word); the
+      // shared `VIDEO_MAX_UPLOAD_BYTES` says the same number to the console.
+      if (req.sizeBytes > Math.min(VIDEO_MAX_UPLOAD_BYTES, FILES_SIZE_COLUMN_MAX))
         throw coded.invalidArgument(
           "files_video_is_larger_than_8_gb",
           "Videos larger than 2 GB can't be uploaded yet",
@@ -344,6 +341,7 @@ export const resignVideoUpload = api(
     auth: true,
     method: "POST",
     path: "/internal/files/video-uploads/resign",
+    sensitive: true, // the response carries signed links to a child's match video
     tags: ["writes-as-caller"],
   },
   async (req: {

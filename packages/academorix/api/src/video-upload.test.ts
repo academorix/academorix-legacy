@@ -21,7 +21,6 @@ import {
 } from "./video-upload";
 
 const MIB = 1024 * 1024;
-const GIB = 1024 * MIB;
 
 /** A file that is only a size and a `slice`: nothing is allocated, so 3 GB costs nothing. */
 type FakeBlob = Blob & { start: number; end: number };
@@ -71,9 +70,9 @@ const input = (file: MatchUploadInput["file"], over: Partial<MatchUploadInput> =
   ({ id: "vm_1", file, idempotencyKey: "key-1", ...over }) as MatchUploadInput;
 const instant = { backoffMs: () => 0, sleep: async () => undefined };
 
-describe("uploadMatchVideo — a 3 GB match", () => {
-  it("sends 48 parts of 64 MiB, at most 3 at once, then completes", async () => {
-    const size = 3 * GIB;
+describe("uploadMatchVideo — a match near the 2 GB limit", () => {
+  it("sends 31 parts of 64 MiB, at most 3 at once, then completes", async () => {
+    const size = 31 * 64 * MIB;
     const server = fakeServer(size, 64 * MIB);
     const file = fakeFile(size);
     let inFlight = 0;
@@ -100,13 +99,13 @@ describe("uploadMatchVideo — a 3 GB match", () => {
       input(file, { onProgress: (f) => fractions.push(f), onStatus: (s) => statuses.push(s) }),
       { put, ...instant },
     );
-    expect(sent).toHaveLength(48);
-    expect(new Set(sent).size).toBe(48);
+    expect(sent).toHaveLength(31);
+    expect(new Set(sent).size).toBe(31);
     expect(peak).toBe(3);
     expect(fractions.at(-1)).toBe(1);
     for (let i = 1; i < fractions.length; i++)
       expect(fractions[i]).toBeGreaterThan(fractions[i - 1]!);
-    expect(statuses.at(-1)).toMatchObject({ partsDone: 48, partsTotal: 48, retrying: false });
+    expect(statuses.at(-1)).toMatchObject({ partsDone: 31, partsTotal: 31, retrying: false });
     expect(server.requestMatchUpload).toHaveBeenCalledTimes(1);
     expect(server.matchUploaded).toHaveBeenCalledWith({
       idempotencyKey: "key-1.uploaded",

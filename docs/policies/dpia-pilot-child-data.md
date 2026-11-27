@@ -78,7 +78,7 @@ The assessment covers what a Founding Academy uses in the pilot (pilot agreement
 | 21 Nov 2026 | When a guardian's account is erased, safety revokes that guardian's own pickup authorisation (`revoked_at`, audit reason "account erased"); other people's rows stay | ACA-2018; `REMAINING-TASKS.md` row 0.17 |
 | 21 Nov 2026 | Medical handles `account-erased`: a guardian's ids on the child's card, profile and prompt are anonymised and the child's data kept; an adult athlete's own card, profile and prompt are erased; clinical notes, injuries and clearances stay under a recorded legal hold (`LEGAL_HOLD_CLINICAL`) | ACA-2018; `REMAINING-TASKS.md` row 0.17 |
 | 23 Nov 2026 | Interim hosting in Doha, with notice before a move to AWS UAE | Pilot agreement 6.6 to 6.11; DPA v1.0 section 8 |
-| 26 Nov 2026 | Apply all recommendations: this pack; backups 14 daily copies plus 7 days of point-in-time recovery; provider locations from ACA-1088 | This pack |
+| 26 Nov 2026 | Apply all recommendations: this pack; backups 14 daily copies plus 7 days of point-in-time recovery; provider locations from ACA-1088 | This pack. Backups: on 27 Nov this pack states the 30 daily backups production keeps (section 7), as the setting was not lowered to 14 |
 
 ## 6. Hosting and transfers
 
@@ -107,7 +107,7 @@ addendum §1). Bedrock GLM-5 in Stockholm is off (`ai.provider.bedrock`).
 
 | Data | Period | Source |
 |---|---|---|
-| Database backups | **14 daily backups** (kept by count), in the hosting region | Owner decision 26 Nov. **Check in production:** on 24 Nov the instance kept 30 (runbook §1); the Encore/Cloud SQL setting must be lowered to 14 |
+| Database backups | **30 daily backups** (kept by count, so 30 days), in the hosting region | Runbook §1: the production setting, checked 24 Nov. The owner's 26 Nov target was 14; until the Encore/Cloud SQL setting is lowered, this assessment and DPA v1.1 state 30 |
 | Point-in-time recovery logs | **7 days** | Runbook §1 |
 | Messages (only if two-way messaging is activated) | 7 years when a minor is involved, 2 years for adults | `services/comms/messaging` |
 | Financial records | 5 years from the end of the VAT period (floor; academy may lengthen) | `tenant-erasure.md` |
@@ -117,7 +117,7 @@ addendum §1). Bedrock GLM-5 in Stockholm is off (`ai.provider.bedrock`).
 | Security events | 2 years | AGENTS.md |
 | Queued import or export files | 1 day | AGENTS.md |
 | Academy closure | 30-day grace with export, then erasure by every service | `tenant-erasure.md` |
-| End of contract | Export for 30 days, deletion within 90 days, backups roll off on their cycle (14 days with the setting above) | DPA section 11 |
+| End of contract | Export for 30 days, deletion within 90 days, backups roll off on their cycle (30 days with the setting above) | DPA section 11 |
 
 ## 8. Risks and measures
 
@@ -133,7 +133,7 @@ Likelihood and severity: L = low, M = medium, H = high. "Residual" is after the 
 | R6 | Data stored outside the UAE (Doha) | Region pinned to `me-central1`, backups included; academy instruction and acknowledgement; notice before a move; deletion after it. **Open:** transfer basis for KSA academies (section 6) | M |
 | R7 | AI request carries a child's data to the US | Opt-in at three levels (academy, notice, child consent); denylist and redaction; kill switch; no training | M |
 | R8 | Sign-in takeover of a staff account | Passkeys, second factor (academies can require it for admins), one-time email codes bound to the asking browser, step-up for erasure; see threat model ACA-106 for open HIGH items due 3 Dec | M until ACA-106 HIGH items close |
-| R9 | Backups keep erased data longer than promised | 14-backup count plus 7-day PITR; erasure confirmation after the cycle. **Check in production:** retention is 30 today | M until set to 14 |
+| R9 | Backups keep erased data longer than promised | 30-backup count (30 days) plus 7-day PITR, the same figures DPA v1.1 §11 promises; erasure confirmation after the cycle | L |
 | R10 | Support staff see academy data | Support access needs a grant from the academy, time-bound, every request logged; special-category routes redacted without `audit.reveal_special` | L |
 | R11 | Restore not proven | Runbook §6 restore rehearsal is still to run (DPA Annex B promises "restores rehearsed") | M until rehearsed |
 
@@ -144,7 +144,7 @@ Likelihood and severity: L = low, M = medium, H = high. "Residual" is after the 
    children processed as a core activity). This assessment recommends appointing one before the first KSA academy.
 3. Confirm Anthropic's retention period and record it in the privacy policy.
 4. Fill the four provider locations still open in `sub-processors.md` (ACA-1088).
-5. Production checks: backup count 14, PITR 7 days, location `me-central1`; restore rehearsal done.
+5. Production checks: backup count 30, PITR 7 days, location `me-central1`; restore rehearsal done.
 6. Close the HIGH findings of the pilot threat model (ACA-106) before the pilot starts.
 
 ## 10. Sign-off

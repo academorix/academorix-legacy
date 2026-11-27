@@ -138509,7 +138509,7 @@
     ],
     "name": "SignupOutboxResponse"
    },
-   "source": "services/platform/identity/signup.ts:517"
+   "source": "services/platform/identity/signup.ts:553"
   },
   {
    "service": "identity",
@@ -142496,7 +142496,7 @@
     ],
     "name": "ForgotPasswordResponse"
    },
-   "source": "services/platform/identity/password-reset.ts:56"
+   "source": "services/platform/identity/password-reset.ts:57"
   },
   {
    "service": "identity",
@@ -142596,7 +142596,7 @@
     ],
     "name": "ResetPasswordResponse"
    },
-   "source": "services/platform/identity/password-reset.ts:101"
+   "source": "services/platform/identity/password-reset.ts:104"
   },
   {
    "service": "identity",
@@ -143297,7 +143297,7 @@
     ],
     "name": "AccountStatus"
    },
-   "source": "services/platform/identity/signup.ts:549"
+   "source": "services/platform/identity/signup.ts:585"
   },
   {
    "service": "identity",
@@ -147691,7 +147691,7 @@
     ],
     "name": "RegisterAccountResponse"
    },
-   "source": "services/platform/identity/signup.ts:304"
+   "source": "services/platform/identity/signup.ts:305"
   },
   {
    "service": "identity",
@@ -147724,7 +147724,7 @@
     ],
     "name": "SignupAvailabilityResponse"
    },
-   "source": "services/platform/identity/signup.ts:238"
+   "source": "services/platform/identity/signup.ts:239"
   },
   {
    "service": "identity",
@@ -147774,7 +147774,7 @@
      "status"
     ]
    },
-   "source": "services/platform/identity/signup.ts:488"
+   "source": "services/platform/identity/signup.ts:510"
   },
   {
    "service": "identity",
@@ -147814,7 +147814,7 @@
     ],
     "name": "SignupStatusResponse"
    },
-   "source": "services/platform/identity/signup.ts:471"
+   "source": "services/platform/identity/signup.ts:493"
   },
   {
    "service": "live",

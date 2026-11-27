@@ -3453,6 +3453,66 @@
     "$ref": "#/$defs/AccessOfficial"
    }
   },
+  "getMyOfficialPhoto": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/OfficialPhotoStatus"
+   }
+  },
+  "submitOfficialPhoto": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "fileId": true,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/SubmitOfficialPhotoInput"
+   },
+   "output": {
+    "$ref": "#/$defs/OfficialPhotoStatus"
+   }
+  },
+  "listOfficialPhotoReviews": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/$defs/OfficialPhotoReview"
+      }
+     }
+    },
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "decideOfficialPhoto": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "officialId": true,
+    "decision": true,
+    "reason": false,
+    "idempotencyKey": true
+   },
+   "input": {
+    "$ref": "#/$defs/DecideOfficialPhotoInput"
+   },
+   "output": {
+    "$ref": "#/$defs/OfficialPhotoStatus"
+   }
+  },
   "getReachOptions": {
    "deprecated": false,
    "inputOptional": false,
@@ -5317,6 +5377,28 @@
    "input": null,
    "output": {
     "$ref": "#/$defs/AcademyVisits"
+   }
+  },
+  "getVisitInspectorPhoto": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": {
+    "visitId": true
+   },
+   "input": {
+    "type": "object",
+    "properties": {
+     "visitId": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "visitId"
+    ],
+    "additionalProperties": false
+   },
+   "output": {
+    "$ref": "#/$defs/VisitInspectorPhoto"
    }
   },
   "confirmVisit": {
@@ -24893,7 +24975,8 @@
       "quick_note_photo",
       "boundary_import",
       "portal_import",
-      "directory_metadata"
+      "directory_metadata",
+      "official_photo"
      ]
     },
     "fileName": {
@@ -25359,6 +25442,30 @@
     "caseId",
     "outcome",
     "reason",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
+  "DecideOfficialPhotoInput": {
+   "type": "object",
+   "properties": {
+    "officialId": {
+     "type": "string"
+    },
+    "decision": {
+     "$ref": "#/$defs/OfficialPhotoDecision"
+    },
+    "reason": {
+     "type": "string",
+     "description": "Needed to refuse: 10 to 300 characters, shown to the member."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "officialId",
+    "decision",
     "idempotencyKey"
    ],
    "additionalProperties": false
@@ -28616,7 +28723,8 @@
       "quick_note_photo",
       "boundary_import",
       "portal_import",
-      "directory_metadata"
+      "directory_metadata",
+      "official_photo"
      ]
     }
    },
@@ -35707,6 +35815,92 @@
    ],
    "additionalProperties": false,
    "description": "A unit of the authority's own organisation. It covers areas, and an authority may reorganise\nits offices without the geography changing."
+  },
+  "OfficialPhotoDecision": {
+   "type": "string",
+   "enum": [
+    "approve",
+    "refuse"
+   ]
+  },
+  "OfficialPhotoReview": {
+   "type": "object",
+   "properties": {
+    "official": {
+     "$ref": "#/$defs/OfficialRef"
+    },
+    "submittedAt": {
+     "type": "string"
+    },
+    "fileId": {
+     "type": "string",
+     "description": "The private file (purpose `official_photo`); opened with `createDownload`."
+    }
+   },
+   "required": [
+    "official",
+    "submittedAt",
+    "fileId"
+   ],
+   "additionalProperties": false,
+   "description": "A photo waiting for an administrator."
+  },
+  "OfficialPhotoState": {
+   "type": "string",
+   "enum": [
+    "none",
+    "refused",
+    "approved",
+    "pending"
+   ]
+  },
+  "OfficialPhotoStatus": {
+   "type": "object",
+   "properties": {
+    "officialId": {
+     "type": "string"
+    },
+    "state": {
+     "$ref": "#/$defs/OfficialPhotoState"
+    },
+    "approvedInUse": {
+     "type": "boolean",
+     "description": "An approved photo is in use (also while a newer one waits)."
+    },
+    "submittedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "decidedAt": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "refusedReason": {
+     "type": "string",
+     "description": "The administrator's reason (`refused` only), 10 to 300 characters."
+    }
+   },
+   "required": [
+    "officialId",
+    "state",
+    "approvedInUse",
+    "submittedAt",
+    "decidedAt"
+   ],
+   "additionalProperties": false,
+   "description": "The member's own photo, as they and the administrators see its standing."
   },
   "OfficialRef": {
    "type": "object",
@@ -56985,6 +57179,23 @@
    ],
    "additionalProperties": false
   },
+  "SubmitOfficialPhotoInput": {
+   "type": "object",
+   "properties": {
+    "fileId": {
+     "type": "string",
+     "description": "An uploaded file of the caller's own, purpose `official_photo`, `clean`."
+    },
+    "idempotencyKey": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "fileId",
+    "idempotencyKey"
+   ],
+   "additionalProperties": false
+  },
   "SubmitPortalReportInput": {
    "type": "object",
    "properties": {
@@ -58463,6 +58674,82 @@
     "photoList"
    ],
    "additionalProperties": false
+  },
+  "VisitInspectorPhoto": {
+   "type": "object",
+   "properties": {
+    "visitId": {
+     "type": "string"
+    },
+    "inspector": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "$ref": "#/$defs/LocalizedText"
+      },
+      "initials": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "initials"
+     ],
+     "additionalProperties": false
+    },
+    "authority": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "$ref": "#/$defs/LocalizedText"
+      },
+      "shortName": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "name",
+      "shortName"
+     ],
+     "additionalProperties": false
+    },
+    "photo": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "url": {
+         "type": "string"
+        },
+        "expiresAt": {
+         "type": "string"
+        },
+        "lastsSeconds": {
+         "type": "number"
+        }
+       },
+       "required": [
+        "url",
+        "expiresAt",
+        "lastsSeconds"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "The approved photo, signed for this read only; `null` while none is approved."
+    }
+   },
+   "required": [
+    "visitId",
+    "inspector",
+    "authority",
+    "photo"
+   ],
+   "additionalProperties": false,
+   "description": "What the visited academy sees of the inspector coming to it."
   },
   "VisitKindOption": {
    "type": "object",

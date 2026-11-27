@@ -964,6 +964,34 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
     }),
   },
   getReachOptions: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  getMyOfficialPhoto: { as: [{ kind: "official", role: "inspector" }] },
+  submitOfficialPhoto: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => ({
+      fileId: (await upload(w, "official_photo", "me.jpg", "image/jpeg", "an official photo", key))
+        .fileId,
+      idempotencyKey: key,
+    }),
+  },
+  listOfficialPhotoReviews: { as: [{ kind: "official", role: "head_of_licensing" }] },
+  decideOfficialPhoto: {
+    as: [{ kind: "official", role: "head_of_licensing" }],
+    input: async (w, key) => {
+      const officialId = await asOfficial(w, "inspector", async (api) => {
+        const file = await upload(
+          w,
+          "official_photo",
+          "me.jpg",
+          "image/jpeg",
+          "a photo",
+          `${key}-up`,
+        );
+        await api.submitOfficialPhoto({ fileId: file.fileId, idempotencyKey: `${key}-send` });
+        return (await api.getMyOfficialPhoto()).officialId;
+      });
+      return { officialId, decision: "approve", idempotencyKey: key };
+    },
+  },
   resendInvitation: {
     as: [{ kind: "official", role: "head_of_licensing" }],
     input: async (w, key) => {
@@ -1679,6 +1707,9 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
       const optional = (await w.api.getAuthorityLinks()).links.find((l: Api) => !l.required);
       return { linkId: optional?.id ?? "lnk_federation", idempotencyKey: key };
     },
+  },
+  getVisitInspectorPhoto: {
+    input: async (w) => ({ visitId: (await w.api.getAcademyVisits()).visits[0].id }),
   },
   confirmVisit: {
     input: async (w, key) => ({

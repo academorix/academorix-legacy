@@ -149,6 +149,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   notice_too_short: ["invalid_argument"],
   out_of_period: ["invalid_argument"],
   own_account: ["failed_precondition"],
+  own_photo: ["permission_denied"],
   own_request: ["failed_precondition"],
   owner_not_allowed: ["failed_precondition"],
   owner_only: ["permission_denied"],

@@ -1,12 +1,18 @@
 """Make a predictions file by running one set of weights over local frames (opt-in, local only).
 
-    # A consented clip (frames keyed by index at --fps, the same rate the labels were made at):
+    # A synthetic or licensed adult clip (frames keyed by index at --fps, the labels' rate):
     ~/.cache/academorix/video-venv/bin/python -m worker.evaluation.predict --model coco \\
         --weights ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth \\
-        --video ~/academorix-eval/oryx-clip-1.mp4 --fps 1 --set-id oryx-clip-1 --out v1-oryx-1.json
+        --video ~/academorix-eval/adult-clip-1.mp4 --source licensed_adult --fps 1 \\
+        --set-id adult-clip-1 --out coco-adult-1.json
 
     # The supplier test set (a folder of images; frames keyed by file name, as from_coco does):
-    ... --images ~/academorix-eval/supplier-test/ --set-id supplier --out v1-supplier.json
+    ... --images ~/academorix-eval/supplier-test/ --source supplier_test --set-id supplier \\
+        --out coco-supplier.json
+
+``--source`` says where the footage came from (``footage_gate``) and is checked before anything is
+read: academy footage (``consented_clip``) is refused in every case in this phase, because evaluating
+on it needs its own consent purpose and DPIA row (ADR 0073 decision 5).
 
 ``--weights-key`` names the register record (``detectors/weights.py``: class map, thresholds,
 SHA-256; default the generic COCO weights). A record that is not shipped (the football fine-tune)
@@ -16,8 +22,10 @@ It needs the local ML venv and the weights (README "Real pipeline on this machin
 downloaded and nothing leaves the machine. Boxes are written at a low score floor (``--floor``) so
 ``compare`` can sweep thresholds; tracking (ByteTrack, the pipeline's settings) and shirt reads
 (PaddleOCR on the shirt area about once a second per track) run on the boxes that pass the model's
-operating thresholds, exactly as the worker does. The output holds boxes, scores, track numbers and
-shirt numbers only: never a frame, a crop, a face or an athlete.
+operating thresholds, exactly as the worker does; each track's shirt confidence is computed as the
+identity stage does it (the winner's share of the read weight times the mean read confidence). The
+output holds boxes, scores, track numbers and shirt numbers only: never a frame, a crop, a face or
+an athlete.
 """
 
 from __future__ import annotations
@@ -28,7 +36,8 @@ import os
 from collections import Counter, defaultdict
 from typing import Optional, Sequence
 
-from .sets import PEOPLE, Box, Predictions, predictions_to_dict
+from .footage_gate import check_source
+from .sets import PEOPLE, SET_KINDS, Box, Predictions, predictions_to_dict
 
 IMAGE_EXT = (".jpg", ".jpeg", ".png")
 
@@ -47,8 +56,16 @@ def _boxes(dets) -> list[Box]:
 
 
 def predict_images(
-    model: str, weights: str, folder: str, set_id: str, floor: float, weights_key: Optional[str] = None
+    model: str,
+    weights: str,
+    folder: str,
+    set_id: str,
+    floor: float,
+    weights_key: Optional[str] = None,
+    *,
+    source: str,
 ) -> Predictions:
+    check_source(source)
     import cv2
 
     from ..detectors.base import Frame
@@ -76,7 +93,11 @@ def predict_video(
     floor: float,
     thresholds: Optional[dict[str, float]] = None,
     weights_key: Optional[str] = None,
+    *,
+    source: str,
 ) -> Predictions:
+    # Before any import or read: academy footage is refused in every case (footage_gate).
+    check_source(source)
     import supervision as sv
 
     from ..detectors.ocr import PaddleShirtReader, number_crop
@@ -96,6 +117,7 @@ def predict_video(
     )
     frames: dict[str, list[Box]] = {}
     votes: dict[int, Counter] = defaultdict(Counter)
+    read_confs: dict[int, list[float]] = defaultdict(list)
     last_ocr: dict[int, int] = {}
     for frame in ffmpeg_frames(video, fps, probe_video(video)):
         dets = list(det.detect(frame))
@@ -118,10 +140,27 @@ def predict_video(
             last_ocr[tid] = frame.index
             if num is not None:
                 votes[tid][num] += conf
+                read_confs[tid].append(conf)
         frames[str(frame.index)] = out
         del frame
     shirts = {t: c.most_common(1)[0][0] for t, c in votes.items() if c}
-    return Predictions(model=model, set_id=set_id, frames=frames, track_shirts=shirts)
+    return Predictions(
+        model=model, set_id=set_id, frames=frames, track_shirts=shirts, track_confidence=shirt_confidence(votes, read_confs)
+    )
+
+
+def shirt_confidence(votes: dict[int, Counter], read_confs: dict[int, list[float]]) -> dict[int, float]:
+    """Per track: the winning number's share of the read weight times the mean read confidence
+    (``worker/stages/identity.py``), clamped to 0-1."""
+    out: dict[int, float] = {}
+    for t, c in votes.items():
+        total = sum(c.values())
+        confs = read_confs.get(t) or []
+        if not c or total <= 0 or not confs:
+            continue
+        share = c.most_common(1)[0][1] / total
+        out[t] = min(1.0, max(0.0, share * (sum(confs) / len(confs))))
+    return out
 
 
 def cli(argv: Optional[Sequence[str]] = None) -> int:
@@ -132,20 +171,27 @@ def cli(argv: Optional[Sequence[str]] = None) -> int:
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--video")
     src.add_argument("--images")
+    ap.add_argument(
+        "--source",
+        required=True,
+        choices=SET_KINDS,
+        help="where the footage came from; consented_clip (academy footage) is refused in this phase",
+    )
     ap.add_argument("--fps", type=float, default=1.0)
     ap.add_argument("--floor", type=float, default=0.05)
     ap.add_argument("--set-id", required=True)
     ap.add_argument("--thresholds", default=None, help="JSON file of per-class operating thresholds")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    check_source(a.source)
     th = None
     if a.thresholds:
         with open(a.thresholds, encoding="utf-8") as fh:
             th = {k: float(v) for k, v in json.load(fh).items()}
     if a.video:
-        p = predict_video(a.model, a.weights, a.video, a.set_id, a.fps, a.floor, th, a.weights_key)
+        p = predict_video(a.model, a.weights, a.video, a.set_id, a.fps, a.floor, th, a.weights_key, source=a.source)
     else:
-        p = predict_images(a.model, a.weights, a.images, a.set_id, a.floor, a.weights_key)
+        p = predict_images(a.model, a.weights, a.images, a.set_id, a.floor, a.weights_key, source=a.source)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(predictions_to_dict(p), fh)
     return 0

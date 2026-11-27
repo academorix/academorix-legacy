@@ -630,6 +630,11 @@ The risk table of section 10 stands. These follow from sections 12 to 16:
    catalogs, text version `2026-11-23.1`) still carry the earlier wording that video may be processed
    outside Doha. The Doha-only wording (consent texts part B and B12) needs a new text version, so
    every earlier yes is asked again; that code step comes before any real runner.
+7. Evaluating the detector on academy clips (item 3) is its own purpose: it needs its own consent
+   kind (B9 is the starting text; B12 and `video_analysis` don't cover it) and its own row in this
+   DPIA, signed by the owner. Until both exist the evaluation code refuses academy footage in every
+   case and runs on synthetic and licensed adult clips only, in me-central1
+   (`docs/plans/video-eval-doha-2026-11-27.md`, ACA-850).
 
 ### 17.8 Residual risk
 

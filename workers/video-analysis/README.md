@@ -174,6 +174,14 @@ python -m worker.evaluation.compare --coco supplier=<export>/_annotations.coco.j
   --pred v1:supplier=v1.json --pred v2:supplier=v2.json --markdown report.md
 ```
 
+**In Doha (design, ADR 0073):** `doha_job.py` is the in-region evaluation job (a CPU Cloud Run job in
+me-central1 over the evaluation bucket, numbers-only report): the generic COCO weights are the
+baseline and a later v3 is compared with them on the same clips. `footage_gate.py` refuses academy
+footage (`consented_clip`) everywhere, `predict.py --source` included: evaluating on academy clips
+needs its own consent purpose and DPIA row first. `family_bar.py` adds the 0.7 family bar and label
+agreement. Tests: `tests/test_eval_doha.py` (synthetic only). Design:
+`docs/plans/video-eval-doha-2026-11-27.md`.
+
 ## AWS Batch (ADR 0045)
 
 `worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`

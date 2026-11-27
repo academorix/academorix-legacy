@@ -5,6 +5,7 @@ import { guard } from "../../lib/errors";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot } from "./op";
 import { getOrm } from "./orm";
+import { loadSettings } from "./settings";
 
 /*
  * What the academy website's VAT note may say (sites revamp wave 3g, board SitePolicies "Prices
@@ -15,7 +16,8 @@ import { getOrm } from "./orm";
  *   status    `unconfirmed`: the academy has not answered "are you registered for VAT?", or has no
  *             invoicing entity; the website then says nothing about VAT
  *   rateBps   the entity's country rate in basis points while `registered` (500 = 5%), else null
- *   currency  the entity's invoicing currency, for a trial price typed without one
+ *   currency  the academy's invoicing currency: the entity's country currency (AE/SA/BH/OM), else the
+ *             academy's own settings currency, the same rule as its invoices
  */
 export interface SiteVatFacts {
   status: "unconfirmed" | "not_registered" | "registered";
@@ -28,10 +30,15 @@ export const siteVatFacts = api(
   async (req: { tenantId: string }): Promise<SiteVatFacts> =>
     guard(async () => {
       const actor = { tenantID: req.tenantId, auth: null, system: "Website" };
-      const root = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
-        tenantRoot({ em, actor }),
+      const { root, currency } = await withTenant(
+        await getOrm(),
+        { tenantID: req.tenantId },
+        async (em) => ({
+          root: await tenantRoot({ em, actor }),
+          currency: (await loadSettings(em)).currency,
+        }),
       );
-      const issuer = await resolveIssuer(actor, { path: root }, "AED");
+      const issuer = await resolveIssuer(actor, { path: root }, currency);
       const status = issuer.entity
         ? ((issuer.entity.vatStatus as SiteVatFacts["status"] | undefined) ?? "unconfirmed")
         : "unconfirmed";

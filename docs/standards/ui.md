@@ -392,6 +392,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
 | Screen embedded in Shopify's admin (`integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
@@ -2489,7 +2490,7 @@ a later decision differ, the later one is written there.
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
   tel, one-time-code).
 - **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
-- **Academy websites** (`apps/sites`, server-rendered, no component library). **MUST** A select is the phone's own
+- **Academy websites** (`apps/sites`, server-rendered, library-free: the look from `@academorix/theming/site`). **MUST** A select is the phone's own
   picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
   inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
   forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
@@ -2966,9 +2967,15 @@ Native on mobile. These are the only written exceptions; anything else is added 
   accessible labels, the privacy rules, and the one main action per view (decision 6). The exception covers
   that embedded screen only: the connect hand-off page on our own site, the Website editor's widget pages
   and everything else keep the stack above.
+- **Public academy sites: library-free** (CTO 27 Nov 2026; ACA-972 closed as superseded). The sites
+  (`apps/sites`, the v3 renderer) use no HeroUI and no Tailwind: page weight and no extra hydration. They
+  still meet rule 11, because their look comes only from the brand package's theming:
+  `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
+  added there, never drawn sites-local.
 - **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
   menu and the filter chips stay plain links in plain markup (they must work without script and be read by
-  search engines), styled by the C look; controls that change state use the library where it has one.
+  search engines), styled by the C look; controls that change state are plain elements drawn by the
+  `@academorix/theming/site` compounds, never a component library.
 
 ## 6. Copy
 

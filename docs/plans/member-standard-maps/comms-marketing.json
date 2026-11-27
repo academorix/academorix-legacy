@@ -711,6 +711,10 @@
       "from": "widget-events-list.test.ts",
       "to": "src/__tests__/widget-events-list.test.ts",
       "purpose": "Pins the widget count events listed in the domain to the table's CHECK list in the migrations."
+    },
+    {
+      "from": "job-inputs.ts",
+      "to": "src/modules/campaigns/actions/job-inputs.action.ts"
     }
   ],
   "keep": [
@@ -761,12 +765,22 @@
     "migrations/9_campaign_job.up.sql",
     "seed/site-policy-templates.json",
     "seed/site-templates.json",
-    "seed/site-words.json"
+    "seed/site-words.json",
+    "migrations/45_job_inputs.up.sql"
   ],
   "stubs": [],
   "updated": {
     "on": "2026-11-27",
     "issue": "ACA-1904",
     "note": "Brought up to date with the base: the files added since the review (the site revamp endpoints, listeners and helpers, the contact import, the visitor check driver and their tests) get a destination; every migration and the seed JSON stay at the root."
+  },
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/45_job_inputs.up.sql kept (migration)",
+      "job-inputs.ts -> src/modules/campaigns/actions/job-inputs.action.ts"
+    ]
   }
 }

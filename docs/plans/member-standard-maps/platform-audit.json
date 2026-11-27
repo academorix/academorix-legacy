@@ -86,6 +86,22 @@
       "from": "wiring.test.ts",
       "to": "src/modules/audit/listeners/__tests__/audit-append.listener.test.ts",
       "purpose": "Tests that a published audit-recorded event is sealed onto the tenant chain through the audit-append subscription."
+    },
+    {
+      "from": "safeguarding.ts",
+      "to": "src/modules/audit/functions/safeguarding.function.ts"
+    },
+    {
+      "from": "safeguarding-visibility.test.ts",
+      "to": "src/__tests__/safeguarding-visibility.test.ts"
+    },
+    {
+      "from": "safeguarding-writers.test.ts",
+      "to": "src/__tests__/safeguarding-writers.test.ts"
+    },
+    {
+      "from": "safeguarding.test.ts",
+      "to": "src/modules/audit/functions/__tests__/safeguarding.function.test.ts"
     }
   ],
   "keep": [
@@ -98,5 +114,16 @@
     "support-recorder.ts",
     "migrations/1_audit_log.up.sql",
     "migrations/2_retention_purge.up.sql"
-  ]
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "safeguarding.ts -> src/modules/audit/functions/safeguarding.function.ts",
+      "safeguarding-visibility.test.ts -> src/__tests__/safeguarding-visibility.test.ts",
+      "safeguarding-writers.test.ts -> src/__tests__/safeguarding-writers.test.ts",
+      "safeguarding.test.ts -> src/modules/audit/functions/__tests__/safeguarding.function.test.ts"
+    ]
+  }
 }

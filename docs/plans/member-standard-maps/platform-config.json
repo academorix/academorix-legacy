@@ -141,6 +141,10 @@
       "from": "erasure.test.ts",
       "to": "src/__tests__/erasure.test.ts",
       "purpose": "Tests that tenant erasure deletes the academy's overrides and leaves platform tables."
+    },
+    {
+      "from": "scheduler-heartbeat.ts",
+      "to": "src/modules/bootstrap/actions/scheduler-heartbeat.action.ts"
     }
   ],
   "keep": [
@@ -158,5 +162,13 @@
     "migrations/1_config.up.sql",
     "migrations/2_platform_change_history.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "scheduler-heartbeat.ts -> src/modules/bootstrap/actions/scheduler-heartbeat.action.ts"
+    ]
+  }
 }

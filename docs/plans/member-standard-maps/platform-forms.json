@@ -1,6 +1,9 @@
 {
   "service": "platform/forms",
-  "reviewed": { "by": "second-agent review", "on": "2026-11-17" },
+  "reviewed": {
+    "by": "second-agent review",
+    "on": "2026-11-17"
+  },
   "modules": [
     {
       "name": "forms",
@@ -58,6 +61,18 @@
       "from": "order.test.ts",
       "to": "src/__tests__/order.test.ts",
       "purpose": "Pins the order of permission, input check, replay, writes and audit for the four writes, including the root-scope rule and an unassign that changes nothing."
+    },
+    {
+      "from": "bot-check.ts",
+      "to": "src/modules/forms/functions/bot-check.function.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/forms/functions/settings-definitions.function.ts"
+    },
+    {
+      "from": "bot-check.test.ts",
+      "to": "src/modules/forms/functions/__tests__/bot-check.function.test.ts"
     }
   ],
   "keep": [
@@ -72,5 +87,15 @@
     "orm.ts",
     "service.declaration.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "bot-check.ts -> src/modules/forms/functions/bot-check.function.ts",
+      "settings-definitions.ts -> src/modules/forms/functions/settings-definitions.function.ts",
+      "bot-check.test.ts -> src/modules/forms/functions/__tests__/bot-check.function.test.ts"
+    ]
+  }
 }

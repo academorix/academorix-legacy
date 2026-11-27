@@ -182,6 +182,38 @@
       "from": "erasure.test.ts",
       "to": "src/__tests__/erasure.test.ts",
       "purpose": "Tests that tenant erasure deletes only the erased academy's rows, that requested and cancelled delete nothing, and that a redelivery is a no-op."
+    },
+    {
+      "from": "endpoints.ts",
+      "to": "src/modules/digests/actions/endpoints.action.ts"
+    },
+    {
+      "from": "job-inputs.ts",
+      "to": "src/modules/digests/actions/job-inputs.action.ts"
+    },
+    {
+      "from": "queries/report-schedules.query.ts",
+      "to": "src/modules/digests/queries/report-schedules.query.ts"
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/reports/listeners/member-erasure.listener.ts"
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts"
+    },
+    {
+      "from": "member-erasure.test.ts",
+      "to": "src/modules/reports/listeners/__tests__/member-erasure.listener.test.ts"
+    },
+    {
+      "from": "part-payments.test.ts",
+      "to": "src/__tests__/part-payments.test.ts"
+    },
+    {
+      "from": "people-directory.test.ts",
+      "to": "src/__tests__/people-directory.test.ts"
     }
   ],
   "keep": [
@@ -196,7 +228,28 @@
     "migrations/4_reporting_fx.up.sql",
     "migrations/5_payment_attempts.up.sql",
     "orm.ts",
-    "support-recorder.ts"
+    "support-recorder.ts",
+    "migrations/6_member_erasure.up.sql",
+    "migrations/7_job_inputs.up.sql",
+    "service.declaration.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/6_member_erasure.up.sql kept (migration)",
+      "migrations/7_job_inputs.up.sql kept (migration)",
+      "service.declaration.ts kept (declared service root: generated or read by gen-service)",
+      "endpoints.ts -> src/modules/digests/actions/endpoints.action.ts",
+      "job-inputs.ts -> src/modules/digests/actions/job-inputs.action.ts",
+      "queries/report-schedules.query.ts -> src/modules/digests/queries/report-schedules.query.ts",
+      "member-erasure.ts -> src/modules/reports/listeners/member-erasure.listener.ts",
+      "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts",
+      "member-erasure.test.ts -> src/modules/reports/listeners/__tests__/member-erasure.listener.test.ts",
+      "part-payments.test.ts -> src/__tests__/part-payments.test.ts",
+      "people-directory.test.ts -> src/__tests__/people-directory.test.ts"
+    ]
+  }
 }

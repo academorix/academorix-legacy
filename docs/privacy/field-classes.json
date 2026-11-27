@@ -12,7 +12,7 @@
   "services": 42,
   "servicesWithClasses": 5,
   "entities": 363,
-  "fields": 4210,
+  "fields": 4214,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -708,7 +708,7 @@
   "comms/marketing": {
    "file": null,
    "entities": 21,
-   "fields": 217
+   "fields": 219
   },
   "comms/messaging": {
    "file": "services/comms/messaging/field-classes.ts",
@@ -897,7 +897,7 @@
   "platform/files": {
    "file": null,
    "entities": 1,
-   "fields": 18
+   "fields": 20
   },
   "platform/forms": {
    "file": null,

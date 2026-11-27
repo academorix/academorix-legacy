@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "qy6lau";
+export const SETTINGS_REGISTRY_FINGERPRINT = "fccyi1";
 
 export type SettingKey =
   | "ai.academy.features"
@@ -134,6 +134,7 @@ export type SettingKey =
   | "frontDesk.sharedDesk.unlock"
   | "frontDesk.till.varianceReviewMinor"
   | "funding.parentOverride"
+  | "identity.stepUp.codeMinutes"
   | "invoicing.dueDays"
   | "invoicing.family.consolidate"
   | "invoicing.lateFee.amountMinor"
@@ -166,6 +167,8 @@ export type SettingKey =
   | "marketing.referralRewardMonths"
   | "marketing.referralsEnabled"
   | "marketing.timezone"
+  | "marketing.website.connect.maxPendingPerShop"
+  | "marketing.website.showMe"
   | "memberships.cancel.effective"
   | "memberships.cancel.noticeDays"
   | "memberships.freeze.policy"
@@ -269,6 +272,7 @@ export type SettingKey =
   | "payments.instalments.max"
   | "payments.methods"
   | "payments.receipts.email"
+  | "people.leads.retentionMonths"
   | "platform.legacySettings.delete.enabled"
   | "platform.release.policy"
   | "platform.status"
@@ -348,6 +352,9 @@ export type SettingKey =
   | "tax.rounding"
   | "tax.showTaxNumber"
   | "tax.vat.period"
+  | "tenancy.domains.graceDays"
+  | "tenancy.domains.unknownFlagDays"
+  | "tenancy.domains.watchDays"
   | "tours.autoplay"
   | "tours.seen"
   | "trial.sessions"
@@ -355,6 +362,7 @@ export type SettingKey =
   | "ui.onboardingChecklist.dismissed"
   | "ui.supportNotice.dismissed"
   | "units.system"
+  | "website.editor.panels"
   | "workforce.clock.earlyMinutes"
   | "workforce.clock.graceMinutes"
   | "workforce.clock.missingLocation"
@@ -489,6 +497,7 @@ export interface SettingValues {
   "frontDesk.sharedDesk.unlock": "biometricOrPasscode" | "biometricOnly";
   "frontDesk.till.varianceReviewMinor": number;
   "funding.parentOverride": boolean;
+  "identity.stepUp.codeMinutes": number;
   "invoicing.dueDays": number;
   "invoicing.family.consolidate": boolean;
   "invoicing.lateFee.amountMinor": number;
@@ -521,6 +530,8 @@ export interface SettingValues {
   "marketing.referralRewardMonths": number;
   "marketing.referralsEnabled": boolean;
   "marketing.timezone": string;
+  "marketing.website.connect.maxPendingPerShop": number;
+  "marketing.website.showMe": boolean;
   "memberships.cancel.effective": "periodEnd" | "immediate";
   "memberships.cancel.noticeDays": number;
   "memberships.freeze.policy": unknown;
@@ -624,6 +635,7 @@ export interface SettingValues {
   "payments.instalments.max": number;
   "payments.methods": ("card" | "applePay" | "cash" | "terminal" | "payLink" | "bankTransfer" | "wallet")[];
   "payments.receipts.email": boolean;
+  "people.leads.retentionMonths": number;
   "platform.legacySettings.delete.enabled": boolean;
   "platform.release.policy": unknown;
   "platform.status": "operational" | "maintenance";
@@ -703,6 +715,9 @@ export interface SettingValues {
   "tax.rounding": "line" | "document";
   "tax.showTaxNumber": boolean;
   "tax.vat.period": "quarterly" | "monthly";
+  "tenancy.domains.graceDays": number;
+  "tenancy.domains.unknownFlagDays": number;
+  "tenancy.domains.watchDays": number;
   "tours.autoplay": boolean;
   "tours.seen": unknown;
   "trial.sessions": unknown;
@@ -710,6 +725,7 @@ export interface SettingValues {
   "ui.onboardingChecklist.dismissed": boolean;
   "ui.supportNotice.dismissed": string[];
   "units.system": "metric" | "imperial";
+  "website.editor.panels": string;
   "workforce.clock.earlyMinutes": number;
   "workforce.clock.graceMinutes": number;
   "workforce.clock.missingLocation": "refuse" | "flag";
@@ -5545,6 +5561,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "identity.stepUp.codeMinutes": {
+    "key": "identity.stepUp.codeMinutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.identity.stepUp.codeMinutes",
+    "description": "setting.identity.stepUp.codeMinutes.description",
+    "keywords": [
+      "step-up",
+      "code",
+      "email",
+      "second factor",
+      "expiry",
+      "security"
+    ],
+    "page": "platform",
+    "group": "security",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 15,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "invoicing.dueDays": {
     "key": "invoicing.dueDays",
     "module": "commerce",
@@ -6748,6 +6801,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "marketing.website.connect.maxPendingPerShop": {
+    "key": "marketing.website.connect.maxPendingPerShop",
+    "module": "marketing",
+    "type": "integer",
+    "default": 5,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.marketing.website.connect.maxPendingPerShop",
+    "description": "setting.marketing.website.connect.maxPendingPerShop.description",
+    "keywords": [
+      "connect",
+      "shop",
+      "widget",
+      "request",
+      "limit",
+      "wordpress",
+      "shopify"
+    ],
+    "page": "platform",
+    "group": "websites",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 20,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "marketing.website.showMe": {
+    "key": "marketing.website.showMe",
+    "module": "marketing",
+    "type": "boolean",
+    "default": false,
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.marketing.website.showMe",
+    "description": "setting.marketing.website.showMe.description",
+    "keywords": [
+      "website",
+      "coach",
+      "public",
+      "profile",
+      "privacy"
+    ],
+    "page": "privacy",
+    "group": "website",
+    "order": 1,
+    "control": "custom",
+    "customPage": "profile",
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": true,
+    "operatorOnly": false
   },
   "memberships.cancel.effective": {
     "key": "memberships.cancel.effective",
@@ -10636,6 +10763,43 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": false
   },
+  "people.leads.retentionMonths": {
+    "key": "people.leads.retentionMonths",
+    "module": "people",
+    "type": "integer",
+    "default": 12,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.people.leads.retentionMonths",
+    "description": "setting.people.leads.retentionMonths.description",
+    "keywords": [
+      "lead",
+      "website lead",
+      "retention",
+      "privacy",
+      "purge",
+      "months"
+    ],
+    "page": "platform",
+    "group": "retention",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 12,
+    "unit": "setting.unit.months",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "platform.legacySettings.delete.enabled": {
     "key": "platform.legacySettings.delete.enabled",
     "module": "config",
@@ -13642,6 +13806,114 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "tenancy.domains.graceDays": {
+    "key": "tenancy.domains.graceDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tenancy.domains.graceDays",
+    "description": "setting.tenancy.domains.graceDays.description",
+    "keywords": [
+      "domain",
+      "custom domain",
+      "grace",
+      "hostname",
+      "dns"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 14,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "tenancy.domains.unknownFlagDays": {
+    "key": "tenancy.domains.unknownFlagDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 3,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tenancy.domains.unknownFlagDays",
+    "description": "setting.tenancy.domains.unknownFlagDays.description",
+    "keywords": [
+      "domain",
+      "custom domain",
+      "unknown",
+      "health check",
+      "flag"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 14,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "tenancy.domains.watchDays": {
+    "key": "tenancy.domains.watchDays",
+    "module": "tenancy",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.tenancy.domains.watchDays",
+    "description": "setting.tenancy.domains.watchDays.description",
+    "keywords": [
+      "domain",
+      "custom domain",
+      "watch",
+      "health",
+      "dns"
+    ],
+    "page": "platform",
+    "group": "domains",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 7,
+    "max": 30,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "tours.autoplay": {
     "key": "tours.autoplay",
     "module": "identity",
@@ -13876,6 +14148,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.units.imperial"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "website.editor.panels": {
+    "key": "website.editor.panels",
+    "module": "marketing",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.website.editor.panels",
+    "description": "setting.website.editor.panels.description",
+    "keywords": [
+      "website",
+      "editor",
+      "panels",
+      "layout",
+      "sidebar"
+    ],
+    "page": "website",
+    "group": "editorLayout",
+    "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -14884,7 +15192,10 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "domains",
         "keys": [
-          "domains.connect.providers"
+          "domains.connect.providers",
+          "tenancy.domains.graceDays",
+          "tenancy.domains.watchDays",
+          "tenancy.domains.unknownFlagDays"
         ]
       },
       {
@@ -14930,6 +15241,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "platform.legacySettings.delete.enabled",
           "retention.purge.enabled",
           "studio.eventMaps.purge.enabled",
+          "people.leads.retentionMonths",
           "retention.account.deletionGraceDays",
           "retention.academy.erasureGraceDays",
           "retention.ai.workingCopyDays",
@@ -14938,6 +15250,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "retention.ocr.fieldDays",
           "retention.verification.evidenceDays",
           "retention.leads.days"
+        ]
+      },
+      {
+        "id": "security",
+        "keys": [
+          "identity.stepUp.codeMinutes"
         ]
       },
       {
@@ -14951,6 +15269,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "platform.status",
           "platform.status.message"
+        ]
+      },
+      {
+        "id": "websites",
+        "keys": [
+          "marketing.website.connect.maxPendingPerShop"
         ]
       }
     ]
@@ -15017,6 +15341,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "skills.leaderboard.showNames",
           "skills.clips.retentionDays"
+        ]
+      },
+      {
+        "id": "website",
+        "keys": [
+          "marketing.website.showMe"
         ]
       },
       {
@@ -15195,6 +15525,17 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "ui.onboardingChecklist.dismissed",
           "ui.supportNotice.dismissed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "website",
+    "groups": [
+      {
+        "id": "editorLayout",
+        "keys": [
+          "website.editor.panels"
         ]
       }
     ]
@@ -15494,6 +15835,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.frontDesk.till.varianceReviewMinor.description",
   "setting.funding.parentOverride",
   "setting.funding.parentOverride.description",
+  "setting.identity.stepUp.codeMinutes",
+  "setting.identity.stepUp.codeMinutes.description",
   "setting.invoicing.dueDays",
   "setting.invoicing.dueDays.description",
   "setting.invoicing.family.consolidate",
@@ -15534,6 +15877,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.locale.timezone.description",
   "setting.locale.weekStart",
   "setting.locale.weekStart.description",
+  "setting.marketing.website.connect.maxPendingPerShop",
+  "setting.marketing.website.connect.maxPendingPerShop.description",
+  "setting.marketing.website.showMe",
+  "setting.marketing.website.showMe.description",
   "setting.memberships.cancel.effective",
   "setting.memberships.cancel.effective.description",
   "setting.memberships.cancel.noticeDays",
@@ -15836,6 +16183,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.payments.methods.description",
   "setting.payments.receipts.email",
   "setting.payments.receipts.email.description",
+  "setting.people.leads.retentionMonths",
+  "setting.people.leads.retentionMonths.description",
   "setting.platform.legacySettings.delete.enabled",
   "setting.platform.legacySettings.delete.enabled.description",
   "setting.platform.release.policy",
@@ -15981,6 +16330,12 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.tax.showTaxNumber.description",
   "setting.tax.vat.period",
   "setting.tax.vat.period.description",
+  "setting.tenancy.domains.graceDays",
+  "setting.tenancy.domains.graceDays.description",
+  "setting.tenancy.domains.unknownFlagDays",
+  "setting.tenancy.domains.unknownFlagDays.description",
+  "setting.tenancy.domains.watchDays",
+  "setting.tenancy.domains.watchDays.description",
   "setting.tours.autoplay",
   "setting.tours.autoplay.description",
   "setting.tours.seen",
@@ -16001,6 +16356,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.unit.years",
   "setting.units.system",
   "setting.units.system.description",
+  "setting.website.editor.panels",
+  "setting.website.editor.panels.description",
   "setting.workforce.clock.earlyMinutes",
   "setting.workforce.clock.earlyMinutes.description",
   "setting.workforce.clock.graceMinutes",

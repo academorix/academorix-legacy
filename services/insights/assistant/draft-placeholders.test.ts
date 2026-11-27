@@ -74,7 +74,8 @@ describe("every square-bracketed span is a gap", () => {
       "[time]",
       "[U12]",
     ]);
-    expect(findPlaceholders("[[date]]")).toEqual(["[date]"]);
+    // Nested brackets are one gap, reported whole.
+    expect(findPlaceholders("[[date]]")).toEqual(["[[date]]"]);
     expect(findPlaceholders("No brackets here.")).toEqual([]);
   });
 
@@ -100,6 +101,153 @@ describe("every square-bracketed span is a gap", () => {
   });
 });
 
+/** Every square-bracket lookalike pair (Unicode Ps / Pe), as the model might write it. */
+const LOOKALIKES: [string, string][] = [
+  ["［", "］"], // full-width: NFKC folds to []
+  ["﹇", "﹈"], // vertical presentation form: NFKC folds to []
+  ["【", "】"],
+  ["︻", "︼"], // vertical form of 【】
+  ["⟦", "⟧"],
+  ["〔", "〕"],
+  ["﹝", "﹞"], // small form of 〔〕
+  ["︹", "︺"], // vertical form of 〔〕
+  ["〖", "〗"],
+  ["︗", "︘"], // vertical form of 〖〗
+  ["〘", "〙"],
+  ["〚", "〛"],
+  ["⁅", "⁆"],
+  ["⦋", "⦌"],
+  ["⦍", "⦎"],
+  ["⦏", "⦐"],
+  ["⦗", "⦘"],
+  ["⟬", "⟭"],
+  ["⸢", "⸣"],
+  ["⸤", "⸥"],
+];
+
+describe("normalised text and bracket lookalikes", () => {
+  it("NFKC first: a full-width span is the same gap, in canonical form", () => {
+    expect(findPlaceholders("Hello ［Child’s name］, see you.")).toEqual(["[Child’s name]"]);
+    expect(cleanDraftText("Welcome to ［Academy name］!", ACADEMY)).toEqual({
+      text: "Welcome to Hawks Academy!",
+      remaining: [],
+    });
+  });
+
+  it("every lookalike pair is a gap in a sentence, and a line of only one goes", () => {
+    for (const [o, c] of LOOKALIKES) {
+      const pair = `${o}${c}`;
+      expect(findPlaceholders(`Meet at ${o}Venue${c} at 9.`), pair).toEqual(["[Venue]"]);
+      expect(cleanDraftText(`Meet at ${o}Venue${c} at 9.`, ACADEMY).remaining, pair).toEqual([
+        "[Venue]",
+      ]);
+      expect(
+        cleanDraftText(`Dear families,\n- ${o}Add reminders here${c}\nSee you.`, NO_ACADEMY),
+        pair,
+      ).toEqual({ text: "Dear families,\nSee you.", remaining: [] });
+      expect(cleanDraftText(`Thanks,\n${o}Your Academy Team${c}`, ACADEMY).text, pair).toBe(
+        "Thanks,\nHawks Academy",
+      );
+    }
+  });
+
+  it("mixed and nested lookalikes are one gap", () => {
+    expect(findPlaceholders("On 【[date]】 we train.")).toEqual(["[[date]]"]);
+    expect(findPlaceholders("On [date】 we train.")).toEqual(["[date]"]);
+  });
+
+  it("the academy name never carries a lookalike bracket", () => {
+    expect(draftAcademyName("Hawks 【Elite】 ⟦Academy⟧")).toBe("Hawks Elite Academy");
+    expect(draftAcademyName("Hawks ［Elite］")).toBe("Hawks Elite");
+  });
+});
+
+describe("a lone bracket is a gap", () => {
+  it("an [ never closed is reported with what follows it on its line", () => {
+    expect(findPlaceholders("Hello [name, see you soon.\nThanks")).toEqual([
+      "[name, see you soon.",
+    ]);
+    expect(cleanDraftText("Training at [time on Saturday.", ACADEMY)).toEqual({
+      text: "Training at [time on Saturday.",
+      remaining: ["[time on Saturday."],
+    });
+  });
+
+  it("a ] never opened is reported with what comes before it on its line", () => {
+    expect(findPlaceholders("See you\nat the venue] on Saturday.")).toEqual(["at the venue]"]);
+    expect(cleanDraftText("Kick-off 17:00]", NO_ACADEMY).remaining).toEqual(["Kick-off 17:00]"]);
+  });
+
+  it("a lone lookalike, a bracket alone on a line and a long tail are gaps too", () => {
+    expect(findPlaceholders("Meet at 【Venue on Saturday")).toEqual(["[Venue on Saturday"]);
+    expect(findPlaceholders("Meet at Venue〕 on Saturday")).toEqual(["Meet at Venue]"]);
+    expect(cleanDraftText("Dear families,\n[\nSee you.", NO_ACADEMY).remaining).toEqual(["["]);
+    expect(cleanDraftText("Dear families,\n- ]\nSee you.", NO_ACADEMY).remaining).toEqual(["- ]"]);
+    const long = `[${"x".repeat(100)}`;
+    expect(findPlaceholders(long)).toEqual([long.slice(0, 40)]);
+  });
+
+  it("a span closed and an orphan on one line: the line stays, both are reported", () => {
+    expect(cleanDraftText("[Update] see [date", ACADEMY).remaining).toEqual(["[Update]", "[date"]);
+    expect(cleanDraftText("Dear all,\n[Note] ]\nBye.", NO_ACADEMY).remaining).toEqual([
+      "[Note]",
+      "[Note] ]",
+    ]);
+  });
+});
+
+describe("a dangling closing goes when there is no academy name", () => {
+  const BODY = "Dear families,\n\nTraining is on Saturday at 9:00.";
+
+  it("a closing alone at the end, with or without its comma, is dropped", () => {
+    for (const closing of [
+      "Best regards,",
+      "Kind regards,",
+      "Warm regards",
+      "Regards,",
+      "Best wishes,",
+      "All the best,",
+      "Yours sincerely,",
+      "Sincerely,",
+      "Cheers,",
+      "Thanks,",
+      "Many thanks,",
+      "Thank you,",
+      "مع أطيب التحيات،",
+      "مع خالص التحية",
+      "شكراً،",
+      "С уважением,",
+      "Спасибо,",
+      "Cordialement,",
+      "Saludos cordiales,",
+      "Mit freundlichen Grüßen",
+    ]) {
+      expect(cleanDraftText(`${BODY}\n\n${closing}\n`, NO_ACADEMY), closing).toEqual({
+        text: BODY,
+        remaining: [],
+      });
+      // With an academy name nothing is dropped: the closing is the draft's own.
+      expect(cleanDraftText(`${BODY}\n\n${closing}`, ACADEMY).text, closing).toBe(
+        `${BODY}\n\n${closing}`,
+      );
+    }
+  });
+
+  it("a closing that is a sentence, or not at the end, stays", () => {
+    for (const end of ["Thank you.", "Thanks for your support!", "Best regards from the coaches."])
+      expect(cleanDraftText(`${BODY}\n\n${end}`, NO_ACADEMY).text, end).toBe(`${BODY}\n\n${end}`);
+    const mid = "Best regards,\nSee you Saturday.";
+    expect(cleanDraftText(mid, NO_ACADEMY).text).toBe(mid);
+  });
+
+  it("a filler under the closing goes first, then the closing it leaves dangling", () => {
+    expect(cleanDraftText(`${BODY}\n\nKind regards,\n[Coach's name]`, NO_ACADEMY)).toEqual({
+      text: BODY,
+      remaining: [],
+    });
+  });
+});
+
 describe("the academy's name fills academy and sign-off fillers", () => {
   it("the screenshot: the optional line goes and the sign-off is the tenant's academy", () => {
     const r = cleanDraftText(SCREENSHOT, ACADEMY);
@@ -111,11 +259,13 @@ describe("the academy's name fills academy and sign-off fillers", () => {
     expect(r.text).not.toMatch(/\n{3,}/);
   });
 
-  it("without an academy name the sign-off line is dropped, never shipped", () => {
+  it("without an academy name the sign-off line is dropped, its dangling closing with it", () => {
     const r = cleanDraftText(SCREENSHOT, NO_ACADEMY);
     expect(r.remaining).toEqual([]);
     expect(r.text).not.toContain("[");
-    expect(r.text.endsWith("Best regards,")).toBe(true);
+    // CTO, 27 Nov: no "Best regards," left hanging with nobody after it.
+    expect(r.text).not.toContain("Best regards");
+    expect(r.text.endsWith("Thank you for your support.")).toBe(true);
   });
 
   it("[Academy Team] and its kin: filled with a name; with none, dropped alone or a gap mid-text", () => {
@@ -130,13 +280,13 @@ describe("the academy's name fills academy and sign-off fillers", () => {
       "[اسم الأكاديمية]",
       "[Название академии]",
     ]) {
-      const signOff = `Thanks,\n${filler}`;
+      const signOff = `See you Saturday.\nThanks,\n${filler}`;
       expect(cleanDraftText(signOff, ACADEMY), filler).toEqual({
-        text: "Thanks,\nHawks Academy",
+        text: "See you Saturday.\nThanks,\nHawks Academy",
         remaining: [],
       });
       expect(cleanDraftText(signOff, NO_ACADEMY), filler).toEqual({
-        text: "Thanks,",
+        text: "See you Saturday.",
         remaining: [],
       });
       const mid = `Welcome to ${filler} this season!`;

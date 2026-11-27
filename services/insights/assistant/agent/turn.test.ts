@@ -650,12 +650,14 @@ describe("message drafts never carry a gap to fill (owner screenshot, 27 Nov)", 
     expect(m.used()).toBe(1);
   });
 
-  it("without the academy's name a sign-off gap is dropped, never shipped", async () => {
+  it("without the academy's name a sign-off gap is dropped with its dangling closing", async () => {
     const m = scripted([{ text: "Here is a draft.", calls: [show(SCREENSHOT)] }]);
     const { d } = deps(m.model, []);
     const body = bodyOf(await advance(d, draftTurn()));
     expect(body).not.toContain("[");
-    expect(body.endsWith("Best regards,")).toBe(true);
+    // CTO, 27 Nov: no "Best regards," left hanging with nobody after it.
+    expect(body).not.toContain("Best regards");
+    expect(body.endsWith("great passing work.")).toBe(true);
   });
 });
 

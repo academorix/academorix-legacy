@@ -18,7 +18,7 @@
   "exposedWritesWithAudit": 439,
   "exposedWritesIdempotent": 718,
   "withRisk": 685,
-  "withResource": 273,
+  "withResource": 288,
   "withApp": 19,
   "live": 235,
   "sensitive": 85,
@@ -91276,8 +91276,12 @@
    "audit": [
     "workforce_task_template.applied"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTaskTemplates",
+   "invalidates": [
+    "workforceTasks",
+    "workforceChecklists",
+    "workforceInsight"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -91524,8 +91528,10 @@
    "audit": [
     "workforce_task_template.archived"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTaskTemplates",
+   "invalidates": [
+    "workforceTaskTemplates"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -91913,8 +91919,12 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTasks",
+   "invalidates": [
+    "workforceTasks",
+    "workforceChecklists",
+    "workforceInsight"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -92059,8 +92069,12 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTasks",
+   "invalidates": [
+    "workforceTasks",
+    "workforceChecklists",
+    "workforceInsight"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -92208,8 +92222,12 @@
    "audit": [
     "workforce_task.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTasks",
+   "invalidates": [
+    "workforceTasks",
+    "workforceChecklists",
+    "workforceInsight"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -92259,8 +92277,10 @@
    "audit": [
     "workforce_task_template.created"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTaskTemplates",
+   "invalidates": [
+    "workforceTaskTemplates"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -92503,7 +92523,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceInsight",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -92552,7 +92572,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceChecklists",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -92844,7 +92864,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceShifts",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -92941,7 +92961,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceTaskTemplates",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -92990,7 +93010,7 @@
    "risk": "L1",
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceTasks",
    "invalidates": [],
    "app": null,
    "live": false,
@@ -93415,8 +93435,12 @@
    "risk": "L1",
    "idempotency": "required",
    "audit": [],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTasks",
+   "invalidates": [
+    "workforceTasks",
+    "workforceChecklists",
+    "workforceInsight"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -93705,8 +93729,12 @@
    "audit": [
     "workforce_task.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTasks",
+   "invalidates": [
+    "workforceTasks",
+    "workforceChecklists",
+    "workforceInsight"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -93756,8 +93784,10 @@
    "audit": [
     "workforce_task_template.updated"
    ],
-   "resource": null,
-   "invalidates": [],
+   "resource": "workforceTaskTemplates",
+   "invalidates": [
+    "workforceTaskTemplates"
+   ],
    "app": null,
    "live": false,
    "sensitive": false,
@@ -93853,7 +93883,7 @@
    "risk": null,
    "idempotency": "none",
    "audit": [],
-   "resource": null,
+   "resource": "workforceInsight",
    "invalidates": [],
    "app": null,
    "live": false,

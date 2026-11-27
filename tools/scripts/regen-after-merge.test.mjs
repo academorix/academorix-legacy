@@ -20,6 +20,8 @@ test("the steps cover the generators named in the goal 1 order, in dependency or
     assert.ok(ids.includes(id), id);
   const before = (a, b) => assert.ok(ids.indexOf(a) < ids.indexOf(b), `${a} before ${b}`);
   before("settings", "encore-client");
+  before("service-declarations", "encore-client");
+  before("service-declarations", "api-inventory");
   before("encore-client", "contract-client");
   before("contract-client", "hooks");
   before("api-inventory", "api-catalogue");
@@ -58,6 +60,7 @@ test("a step runs only when its generator and its check exist on the branch", ()
 const FULL_CHECKS_GENERATED = [
   "catalog:check",
   "settings:gen:check",
+  "gen:service:check",
   "gen:client:check",
   "gen:contract:check",
   "gen:hooks:check",

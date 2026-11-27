@@ -61,6 +61,9 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "staff.website_profile_asked": IP,
   "staff.website_quote_answered": I,
   "documents.quote_permission_asked": IP,
+  // "Analysis ready": in-app only (the coach is usually looking at the match page); a failure also pushes.
+  "staff.video_analysis_ready": I,
+  "staff.video_analysis_failed": IP,
   "account.trial_ended": IE,
   "account.subscription_payment_failed": IE,
   "account.operator_action": IE,
@@ -69,6 +72,7 @@ export const KIND_CHANNELS: Readonly<Partial<Record<NotificationKindKey, Channel
   "account.invite_accepted": I,
   "account.invite_expiring": I,
   "account.organization_member_changed": IE,
+  "account.requirement_requested": IE,
 };
 
 /** New kinds that carry special-category facts (a status word at most): never an email. */
@@ -248,6 +252,8 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "staff.message_reported": NONE,
   "staff.website_profile_asked": NONE,
   "staff.website_quote_answered": NONE,
+  "staff.video_analysis_ready": NONE, // capped to in-app
+  "staff.video_analysis_failed": NONE, // capped to in-app + push
   "staff.incident_reported_staff": SAFETY, // incident to the welfare lead
   "safeguarding.pickup_notice": SAFETY, // pickup release
   "safeguarding.pickup_blocked": SAFETY,
@@ -273,6 +279,7 @@ export const TEXT_POLICY: Readonly<Record<NotificationKindKey, TextPolicy>> = {
   "account.invite_accepted": NONE,
   "account.invite_expiring": NONE,
   "account.organization_member_changed": NONE,
+  "account.requirement_requested": NONE,
   // Academorix AI credits (ADR 0038): owners / admins, in-app and email only.
   "account.ai_credits_low": NONE,
   "account.ai_credits_used_up": NONE,

@@ -11,8 +11,8 @@
  "summary": {
   "services": 42,
   "servicesWithClasses": 5,
-  "entities": 363,
-  "fields": 4218,
+  "entities": 365,
+  "fields": 4252,
   "classed": 451,
   "missing": 0,
   "unknown": 0,
@@ -693,7 +693,7 @@
   "coaching/video-analysis": {
    "file": null,
    "entities": 8,
-   "fields": 97
+   "fields": 102
   },
   "coaching/wearables": {
    "file": null,
@@ -946,8 +946,8 @@
   },
   "platform/verification": {
    "file": null,
-   "entities": 7,
-   "fields": 71
+   "entities": 9,
+   "fields": 100
   },
   "platform/wallet": {
    "file": null,

@@ -401,6 +401,14 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: "event-notice",
   },
   {
+    key: "account.requirement_requested",
+    category: "account",
+    name: "Document asked for",
+    description: "Owners and admins: Academorix asked the academy for a document (the kind only)",
+    channels: ["in_app", "email"],
+    emailTemplate: "event-notice",
+  },
+  {
     key: "staff.approval_requested",
     category: "staff",
     name: "Approval requested",
@@ -473,10 +481,26 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "staff.video_analysis_ready",
+    category: "staff",
+    name: "Video analysis ready",
+    description: "The coach who started it: a match analysis is ready for review. No names",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "documents.quote_permission_asked",
     category: "documents",
     name: "Quote permission asked",
     description: "A guardian: the academy asks to quote their words on its website. No child named",
+    channels: ["in_app", "push"],
+    emailTemplate: null,
+  },
+  {
+    key: "staff.video_analysis_failed",
+    category: "staff",
+    name: "Video analysis not finished",
+    description: "The coach who started it: the analysis could not finish. No detail",
     channels: ["in_app", "push"],
     emailTemplate: null,
   },
@@ -648,6 +672,14 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
       title: "اقتباس على الموقع",
       body: "ردّ أحد أولياء الأمور على طلبك اقتباس كلماته على الموقع.",
     },
+    video_analysis_ready: {
+      title: "تحليل الفيديو جاهز",
+      body: "تحليل المباراة جاهز لمراجعتك.",
+    },
+    video_analysis_failed: {
+      title: "لم يكتمل تحليل الفيديو",
+      body: "تعذّر إكمال التحليل. افتح المباراة وحاول مرة أخرى.",
+    },
   },
   ru: {
     approval_requested: { title: "Нужно одобрение", body: "Запрос ожидает вашего решения." },
@@ -688,6 +720,14 @@ export const STAFF_TEMPLATE_COPY: EmailCopy<
     website_quote_answered: {
       title: "Цитата на сайте",
       body: "Родитель ответил на вашу просьбу процитировать его на сайте.",
+    },
+    video_analysis_ready: {
+      title: "Видеоанализ готов",
+      body: "Анализ матча готов к вашей проверке.",
+    },
+    video_analysis_failed: {
+      title: "Видеоанализ не завершён",
+      body: "Не удалось завершить анализ. Откройте матч и повторите попытку.",
     },
   },
 };

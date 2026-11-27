@@ -5,6 +5,7 @@ import { Button, Description, Input, Label, TextField } from "@heroui/react";
 import { useId, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { useLogoSlotBusy } from "@/components/platform/logo-slot-busy";
 import { useT } from "@/lib/i18n";
 import {
   analyseLogo,
@@ -69,7 +70,6 @@ export function BrandLogoSlots({
 }) {
   const t = useT();
   const headingId = useId();
-  const [busy, setBusy] = useState<Record<LogoSlot, boolean>>({ light: false, dark: false });
   const [looks, setLooks] = useState<Record<LogoSlot, LogoLook | null>>({
     light: null,
     dark: null,
@@ -77,11 +77,8 @@ export function BrandLogoSlots({
   // The slot the first upload was placed in because of its pixels (so the note can say so).
   const [placed, setPlaced] = useState<LogoSlot | null>(null);
 
-  const setSlotBusy = (slot: LogoSlot, b: boolean) => {
-    const next = { ...busy, [slot]: b };
-    setBusy(next);
-    onBusyChange?.(next.light || next.dark);
-  };
+  // A dropzone's repeated report sets nothing (ACA-2468): see useLogoSlotBusy.
+  const setSlotBusy = useLogoSlotBusy(onBusyChange);
 
   function uploaded(slot: LogoSlot, id: string) {
     const first = !value.light && !value.dark;

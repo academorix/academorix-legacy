@@ -580,6 +580,12 @@ export interface NotificationPayloads {
      * them, or took their yes back. To the member who asked; ids and the answer word only.
      */
     website_quote_answered: { askId: string; answer: "yes" | "no" | "withdrawn" };
+    /**
+     * Video analysis settled for the coach who started it: ready for review, or could not finish.
+     * Ids only; the copy names no child, team, opponent or error.
+     */
+    video_analysis_ready: { matchId: string; fixtureId: string };
+    video_analysis_failed: { matchId: string; fixtureId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -667,6 +673,12 @@ export interface NotificationPayloads {
     invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
+     * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
+     * reason.
+     */
+    requirement_requested: { requirementId: string; kind: string };
     /**
      * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
      * credits. To owners / admins who can edit academy settings or billing; in-app and email,
@@ -857,6 +869,14 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   website_quote_answered: {
     title: "Website quote",
     body: "A guardian answered your request to quote them on the website.",
+  },
+  video_analysis_ready: {
+    title: "Video analysis ready",
+    body: "A match analysis is ready for your review.",
+  },
+  video_analysis_failed: {
+    title: "Video analysis not finished",
+    body: "The analysis could not finish. Open the match to try again.",
   },
 };
 
@@ -1540,6 +1560,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/development/performance",
   }),
+  "staff.video_analysis_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
+  "staff.video_analysis_failed": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({
     mobile: `/messages/${s(d.threadId)}`,
@@ -1595,6 +1623,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.job_failed": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.file_quarantined": () => ({ mobile: "/notifications", console: "/settings/audit" }),
+  "account.requirement_requested": () => ({
+    mobile: "/notifications",
+    console: "/settings/requirements",
+  }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
     mobile: "/notifications/preferences",
@@ -1640,9 +1672,17 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
 };
 
 /** The persona whose screens a notification's mobile link opens; null = any persona. */
-export function notificationPersona(category: NotificationCategory): "staff" | null {
+export function notificationPersona(category: NotificationCategory, kind?: string): "staff" | null {
+  // A video analysis notice goes to the coach who started it, who may hold no staff persona: the
+  // route is a top-level screen, so the tap stays in the persona the person is in.
+  if (kind !== undefined && PERSONA_FREE_STAFF_KINDS.includes(kind)) return null;
   return category === "staff" ? "staff" : null;
 }
+
+const PERSONA_FREE_STAFF_KINDS: readonly string[] = [
+  "video_analysis_ready",
+  "video_analysis_failed",
+];
 
 export function deepLinkFor(n: {
   category: NotificationCategory;
@@ -1804,6 +1844,8 @@ export const NEEDS_YOU: {
     message_reported: true,
     website_profile_asked: true, // the academy asks the member to show their profile
     website_quote_answered: false,
+    video_analysis_ready: false,
+    video_analysis_failed: true, // Retry or delete the upload
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge
@@ -1832,6 +1874,7 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
+    requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
     ai_credits_used_up: false,
     ai_video_low: false,

@@ -8,7 +8,7 @@ export {
   type ContractMethodName,
 } from "./generated/academorix-client";
 export * from "./errors";
-export { newIdempotencyKey, type Idempotent } from "./idempotency";
+export { newIdempotencyKey, savedIdempotencyKey, type Idempotent } from "./idempotency";
 export * from "./endpoint-registry";
 export * from "./notifications";
 export * from "./tenancy";
@@ -71,6 +71,7 @@ export * from "./messaging";
 export * from "./community";
 export * from "./documents";
 export * from "./files";
+export * from "./video-upload";
 export * from "./search";
 export * from "./medical";
 export * from "./player-card";

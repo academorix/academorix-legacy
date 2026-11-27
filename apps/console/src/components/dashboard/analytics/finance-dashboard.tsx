@@ -1,7 +1,6 @@
 import { useCreditForecast, useFinanceStats } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import { Kpi } from "@/components/platform/kpi";
 import { SummaryTable } from "@/components/platform/summary-table";
@@ -29,8 +28,6 @@ import { SessionReportsPanel } from "./session-reports";
  * 2.48); money converted at a frozen rate shows as billed beside its converted amount. Every
  * block is a widget on Dashboard Studio (spec 051 §7).
  */
-
-const link = "type-small text-link underline-offset-4 hover:underline";
 
 /** Finance opens on money in and out: the figures, the next payout, what is overdue and for how long. */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
@@ -128,18 +125,12 @@ export function FinanceDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to="/finance/overview">
-                {t("console.analytics.finance.pnl")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.analytics.finance.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.analytics.finance.pnl"), to: "/finance/overview" }]}
       widgets={widgets}
     >
       <GetAppsCard />

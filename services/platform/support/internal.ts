@@ -18,6 +18,7 @@ import {
   ImpersonationSessionRow,
   OperatorRosterChangeRow,
   OperatorRosterRow,
+  OperatorTenantLogRow,
   SupportGrantRow,
 } from "./entities";
 import { endGrant, endSessionsOf } from "./lifecycle";
@@ -508,6 +509,33 @@ export const recordOperatorAction = api(
         req.key ? { key: req.key, before: req.before, after: req.after } : undefined,
       );
       return { recorded: true };
+    }),
+);
+
+/**
+ * How many trail rows of one action the CALLER wrote since a time: verification's "Your openings
+ * today" on the requirement reviews board (ACA-2444) counts `requirement.document_opened` since
+ * 00:00 UTC. The caller's own rows only (their AuthData is the operator), never another
+ * operator's; the same operator authority as writing a row.
+ */
+export const operatorActionCount = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/support/trail/count" },
+  async (req: { action: string; since: string }): Promise<{ count: number }> =>
+    guard(async () => {
+      const a = caller();
+      requireOperatorFlag(a);
+      const since = Date.parse(req.since);
+      if (!/^[a-z][a-z0-9_.]{2,80}$/.test(req.action) || !Number.isFinite(since))
+        throw coded.invalidArgument("support_trail_entry_invalid", "not a trail entry");
+      const count = await withGlobal(await getOrm(), (em) =>
+        em.count(OperatorTenantLogRow, {
+          kind: "action",
+          action: req.action,
+          operatorUserId: a.userID as never,
+          createdAt: { $gte: new Date(since) },
+        }),
+      );
+      return { count };
     }),
 );
 

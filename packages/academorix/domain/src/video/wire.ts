@@ -35,7 +35,11 @@ export type VideoJobStatus = (typeof VIDEO_JOB_STATUSES)[number];
 /** Raw video is purged this many days after upload (owner default, ADR 0041 rule 5). */
 export const VIDEO_RAW_RETENTION_DAYS = 30;
 
-/** The largest recorded match a coach may upload (bytes): 8 GB (about 2 h at 1080p). */
+/**
+ * The largest recorded match a coach may upload (bytes): 8 GB (about 2 h at 1080p). The files
+ * service's `size_bytes` is a 64-bit column since its migration 9; the upload path is built for
+ * this size (64 MiB parts, at most 9000 of them).
+ */
 export const VIDEO_MAX_UPLOAD_BYTES = 8 * 1024 * 1024 * 1024;
 
 /** Video types accepted for upload. */

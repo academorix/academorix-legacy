@@ -6,7 +6,10 @@
  * pixels differ. Diff images go to `--diffs` (uploaded as a CI artefact).
  *
  *   node scripts/compare-screenshots.mjs --device phone-s --locale en --theme light \
- *     [--shots .maestro/screenshots] [--diffs .maestro/diffs] [--update]
+ *     [--text-size default|largest] [--shots .maestro/screenshots] [--diffs .maestro/diffs] [--update]
+ *
+ * `--text-size largest` (the device QA pass, ACA-75) compares shots taken at the largest
+ * accessibility text size against `<device>/<locale>/<theme>/largest/` (scripts/lib/baseline-dir.mjs).
  *
  * `--update` copies the run over the baselines. It is for a human reviewing the run, never CI
  * (refused when CI is set). A screenshot with no baseline fails the check.
@@ -23,6 +26,7 @@ import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { baselineDir, TEXT_SIZES } from "./lib/baseline-dir.mjs";
 import { compareImages, decodePng, encodePng, maskedAt } from "./lib/png-diff.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -36,6 +40,7 @@ const { values } = parseArgs({
     device: { type: "string" },
     locale: { type: "string" },
     theme: { type: "string" },
+    "text-size": { type: "string", default: "default" },
     shots: { type: "string", default: join(root, ".maestro/screenshots") },
     diffs: { type: "string", default: join(root, ".maestro/diffs") },
     update: { type: "boolean", default: false },
@@ -49,10 +54,17 @@ const fail = (msg) => {
 if (!DEVICES.includes(values.device)) fail(`--device must be one of ${DEVICES.join(", ")}`);
 if (!LOCALES.includes(values.locale)) fail(`--locale must be one of ${LOCALES.join(", ")}`);
 if (!THEMES.includes(values.theme)) fail(`--theme must be one of ${THEMES.join(", ")}`);
+const textSize = values["text-size"];
+if (!TEXT_SIZES.includes(textSize)) fail(`--text-size must be one of ${TEXT_SIZES.join(", ")}`);
 if (values.update && process.env.CI) fail("--update is for a human reviewing the run, never CI");
 if (!existsSync(values.shots)) fail(`no screenshots at ${values.shots}`);
 
-const baselines = join(root, ".maestro/baselines", values.device, values.locale, values.theme);
+const baselines = baselineDir(join(root, ".maestro/baselines"), {
+  device: values.device,
+  locale: values.locale,
+  theme: values.theme,
+  textSize,
+});
 const masksFile = join(root, ".maestro/baselines/masks.json");
 const masks = existsSync(masksFile) ? JSON.parse(readFileSync(masksFile, "utf8")) : {};
 const shots = readdirSync(values.shots)
@@ -97,6 +109,6 @@ for (const f of shots) {
   }
 }
 console.log(
-  `${shots.length - failed}/${shots.length} match (${values.device} ${values.locale} ${values.theme})`,
+  `${shots.length - failed}/${shots.length} match (${values.device} ${values.locale} ${values.theme} ${textSize})`,
 );
 process.exit(failed ? 1 : 0);

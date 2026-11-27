@@ -1,8 +1,13 @@
 # Device checklist
 
-Manual checks the Maestro suite cannot do (spec 050 groups M1-M6). A release candidate needs the
-`e2e` workflow green and every row below signed. Copy this file per release into
-`docs/release/` and fill the table columns; never record a password or token.
+Manual checks the Maestro suite cannot do (spec 050 groups M1-M6). **Not a release gate since
+ACA-75** (CTO decision 26 Nov): the gate is the `e2e` workflow green plus a green `mobile-e2e` run
+with suite `device-qa` on the same commit (runbook `docs/runbooks/mobile-release.md` §4d), which
+covers the personas, the accessibility audits (XCUITest and Android ATF), the largest text size
+with a screenshot diff, the Arabic restart check and simulated Face ID re-auth after 30 s. This
+checklist is Qossai's acceptance QA on real devices: it does not block a release, and what it
+finds is filed in Linear. Copy this file per release into `docs/releases/` when the pass is done
+and fill the table columns; never record a password or token.
 
 Columns for every row: **who** / **device** / **OS** / **build** / **result** (pass, fail + issue) / **date**.
 

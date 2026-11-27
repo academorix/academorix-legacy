@@ -34,6 +34,10 @@ import {
  * `<tenant uuid>/skills/` prefixes are removed there too, in-flight multipart uploads included
  * (`removeTenantObjects`); deletion needs the bucket and keys but not the privacy switch; with no
  * bucket there is nothing of the academy to erase, so that refusal is logged and the pass goes on.
+ * The final listing covers the real video bucket too (`countTenantObjects`, the same two prefixes
+ * and in-flight uploads): a video object that survived the removal (a listing not yet consistent,
+ * a truncated page, an upload completed meanwhile) counts as left, so the receipt, which the
+ * certificate of erasure lists (ACA-854), is never published while video of the academy remains.
  * Only after the final listing is empty do the tenant-owned rows and the global `scan_queue` and
  * `object_cleanup` keys go and the receipt is published. The one folder the sweep leaves is
  * `<tenant uuid>/erasure-certificate/`: the certificate of erasure is made after this run and kept
@@ -156,11 +160,16 @@ async function removeObjects(tenantId: string): Promise<number> {
   // The real video bucket: everything under the academy's video prefixes, rows or not. Only the
   // closed bucket's refusal is skipped (nothing of the academy is there); a real storage error
   // fails the pass for the redelivery.
-  try {
-    await (storage ?? (await videoDeletionStorage())).removeTenantObjects(uuid);
-  } catch (e) {
-    if (isVideoStorageRefusal(e))
+  let videoSkipped = false;
+  const videoRefused = () => {
+    if (!videoSkipped)
       warn("files: video bucket erasure skipped (the video bucket is not configured)");
+    videoSkipped = true;
+  };
+  try {
+    await (storage ??= await videoDeletionStorage()).removeTenantObjects(uuid);
+  } catch (e) {
+    if (isVideoStorageRefusal(e)) videoRefused();
     else failed.push(errorClass(e));
   }
   // Everything else under the academy's exact prefix has no row (video job outputs, parts,
@@ -181,6 +190,15 @@ async function removeObjects(tenantId: string): Promise<number> {
     } catch (e) {
       failed.push(errorClass(e));
     }
+  }
+  // And in the real video bucket: a fresh count of the academy's video prefixes, in-flight uploads
+  // included. A survivor keeps the receipt (and so the certificate of erasure) waiting for the
+  // redelivery; a count that fails proves nothing and fails the pass. Not configured: skipped.
+  try {
+    left += await (storage ??= await videoDeletionStorage()).countTenantObjects(uuid);
+  } catch (e) {
+    if (isVideoStorageRefusal(e)) videoRefused();
+    else failed.push(errorClass(e));
   }
   if (failed.length || left > 0) {
     // Counts only: no key, name or person.

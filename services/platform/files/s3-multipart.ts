@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: the S3 REST calls and presigning the real video bucket needs: multipart create, list, complete, abort, head, delete, presigned part and read URLs.
+// Purpose: the S3 REST calls and presigning the real video bucket needs: multipart create, list, complete, abort, head, delete, count by prefix, presigned part and read URLs.
 // Boundary: no SDK; every fetch is injectable; takes its target (bucket, region, keys) from the caller and holds no secret itself.
 // Runtime: encore service (files)
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
@@ -17,7 +17,7 @@ import { s3Host, type S3Target } from "./s3";
 /*
  * The S3 calls the match video bucket needs (video-storage.ts `S3MultipartVideoStorage`, ADR 0041;
  * docs/runbooks/video-storage.md): multipart upload (create, list in-flight uploads, list parts,
- * complete, abort), head, delete, delete by prefix (tenant erasure), and query-string presigning
+ * complete, abort), head, delete, delete and count by prefix (tenant erasure), and presigning
  * for the browser's UploadPart links and the GPU worker's one GET link. AWS Signature V4 over
  * `fetch` (lib/sigv4.ts); no SDK, no dependency. Every request goes through the injectable `fetch`
  * of `S3Env`, so tests run these against an in-memory S3 (fake-s3.ts) and never reach AWS.
@@ -285,6 +285,36 @@ export async function deletePrefix(env: S3Env, prefix: string): Promise<number> 
         ? unescapeXml(xmlText(xml, "NextContinuationToken") ?? "")
         : "";
     if (!token) return removed;
+  }
+}
+
+/**
+ * How many objects and in-flight multipart uploads are under `prefix` (every page), exactly what
+ * `deletePrefix` removes: tenant erasure's proof that nothing is left. A count only, never a key.
+ */
+export async function countPrefix(env: S3Env, prefix: string): Promise<number> {
+  if (!prefix.endsWith("/") || prefix === "/")
+    throw new Error("countPrefix needs a prefix ending in /");
+  let left = (await listMultipartUploads(env, prefix)).length;
+  let token = "";
+  for (;;) {
+    const r = await call(env, "GET", "", {
+      query: {
+        "list-type": "2",
+        prefix,
+        "max-keys": "1000",
+        ...(token ? { "continuation-token": token } : {}),
+      },
+    });
+    if (!r.ok) throw await fail("list-objects", r);
+    const xml = await r.text();
+    for (const m of xml.matchAll(/<Contents>([\s\S]*?)<\/Contents>/g))
+      if (xmlText(m[1]!, "Key") !== undefined) left++;
+    token =
+      xmlText(xml, "IsTruncated") === "true"
+        ? unescapeXml(xmlText(xml, "NextContinuationToken") ?? "")
+        : "";
+    if (!token) return left;
   }
 }
 

@@ -14,6 +14,7 @@ import { coded } from "../../lib/errors";
 import {
   abortMultipartUpload,
   completeMultipartUpload,
+  countPrefix,
   createMultipartUpload,
   deleteObject,
   deletePrefix,
@@ -125,6 +126,14 @@ export interface MatchVideoStorage {
    * Returns how many objects and in-flight uploads went.
    */
   removeTenantObjects(tenantUuid: string): Promise<number>;
+  /**
+   * How many video objects and in-flight uploads of one academy are still under
+   * `<tenant uuid>/video/` and `<tenant uuid>/skills/`, exactly what `removeTenantObjects` removes:
+   * tenant erasure's proof that the video bucket is empty before the files receipt (the certificate
+   * of erasure, ACA-854, lists the receipts). Refuses and fails as `removeTenantObjects` does. The
+   * local fake keeps nothing there and answers 0.
+   */
+  countTenantObjects(tenantUuid: string): Promise<number>;
 }
 
 const partCount = (sizeBytes: number, partSize: number) => Math.ceil(sizeBytes / partSize);
@@ -238,6 +247,14 @@ export class LocalFakeVideoStorage implements MatchVideoStorage {
 
   /** The fake's parts are removed row by row (`remove`); there is no academy prefix to sweep. */
   async removeTenantObjects(): Promise<number> {
+    return 0;
+  }
+
+  /**
+   * Nothing here either, like `removeTenantObjects`: the fake's parts are `care-files` objects under
+   * the academy prefix, which tenant erasure's own final listing of that bucket counts.
+   */
+  async countTenantObjects(): Promise<number> {
     return 0;
   }
 }
@@ -424,6 +441,15 @@ export class S3MultipartVideoStorage implements MatchVideoStorage {
     for (const p of VIDEO_PREFIXES) removed += await deletePrefix(env, `${tenantUuid}/${p}/`);
     return removed;
   }
+
+  async countTenantObjects(tenantUuid: string) {
+    const env = await this.env(true);
+    // The same prefixes `removeTenantObjects` removes, never a wider one.
+    if (!TENANT_UUID.test(tenantUuid)) throw new Error("countTenantObjects needs a tenant uuid");
+    let left = 0;
+    for (const p of VIDEO_PREFIXES) left += await countPrefix(env, `${tenantUuid}/${p}/`);
+    return left;
+  }
 }
 
 let testStorage: MatchVideoStorage | null = null;
@@ -514,6 +540,10 @@ export function withRealBucketDeletion(
     async removeTenantObjects(tenantUuid) {
       const a = await primary.removeTenantObjects(tenantUuid);
       return a + ((await alsoReal(() => real.removeTenantObjects(tenantUuid))) ?? 0);
+    },
+    async countTenantObjects(tenantUuid) {
+      const a = await primary.countTenantObjects(tenantUuid);
+      return a + ((await alsoReal(() => real.countTenantObjects(tenantUuid))) ?? 0);
     },
   };
 }

@@ -190,7 +190,10 @@ export function SelectField(props: SelectFieldProps) {
     valueText === null ? (
       defaultChildren
     ) : (
-      // `title` gives the full words back to a pointer when a narrow field cuts them short.
+      // `title` gives the full words back to a pointer when a narrow field cuts them short. The
+      // full text stays in the DOM (the "…" is CSS only): React Aria names the trigger button by
+      // this value element plus the label (`aria-labelledby`), so a screen reader hears both in
+      // full. Never aria-hide it or add an aria-label here (select-field-a11y.test.mjs).
       <span className="flex min-w-0 items-center gap-2" title={valueText}>
         {!props.multiple && selected[0] ? renderStart?.(selected[0]) : null}
         <span className="min-w-0 truncate">{valueText}</span>

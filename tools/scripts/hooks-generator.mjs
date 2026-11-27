@@ -1269,7 +1269,7 @@ function main(argv) {
     for (const f of drift) console.error(`hooks-generator: ${label(f.file)} is out of date`);
     for (const p of orphans) console.error(`hooks-generator: ${label(p)} is no longer generated`);
     if (drift.length || orphans.length) {
-      console.error("hooks-generator: run `pnpm gen:hooks` and commit the result");
+      console.error("hooks-generator: run `pnpm gen` and commit the result");
       process.exit(1);
     }
     console.log(`hooks-generator: ok (${files.length} files up to date)`);

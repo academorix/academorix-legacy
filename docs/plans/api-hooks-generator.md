@@ -4,14 +4,22 @@ Status: proposed. Backlog section 14. Not for launch week. **Revised 2026-10-14:
 endpoint registry emitted by encore-compose from `defineEndpoint()` (`docs/plans/define-app.md`), not a
 hand-written `resources.ts`; generation is a stage of `figentra encore compose` with its single `--check`.
 
-**Step 1 landed (row 14.1):** `tools/scripts/hooks-generator.mjs` (`pnpm gen:hooks`, `--check` in the api
-package's `lint`) writes `generated/hooks/athletes.ts`, `generated/fixtures/athletes.ts` and
+**Generation is one pipeline (ACA-181, 27 Nov 2026):** ACA-201 rules out compose and ADR 0050 keeps
+hand-written Encore, so the stages run from one root command: `pnpm gen` runs the Encore client, then the
+contract, then hooks + the console's Refine map (`tools/scripts/gen.mjs`); `pnpm gen:check` runs every
+stage's check, keeps going, and names each stage that drifted (CI: `tools/scripts/full-checks.sh`;
+`pnpm regen:after-merge`). It is not a pre-commit check (`encore gen client` is too slow).
+`settings:gen` stays a generator of its own.
+
+**Step 1 landed (row 14.1):** `tools/scripts/hooks-generator.mjs` (the hooks stage of `pnpm gen`) writes `generated/hooks/athletes.ts`, `generated/fixtures/athletes.ts` and
 `generated/query-keys.ts`; `react/athletes.tsx` re-exports them under the old names. Until compose emits the
 registry (14.22), `services/endpoints.json` is a committed athletes-only file that compose will overwrite.
 Two things are transitional and live in `packages/academorix/api/hooks.config.json`: a read keeps its old
 query-key root (`key`, e.g. `["admin", "athletePage"]`) because hand-written hooks of other domains still
 invalidate that root, and a write lists the hand-written roots it still refreshes (`legacyInvalidates`).
-Both go as domains move (14.4); the Refine provider is 14.5.
+Both go as domains move (14.4). The Refine provider (14.5) landed with ACA-184: the `refine` section of
+`hooks.config.json` generates `apps/console/src/components/dashboard/refine/generated/data-map.ts`, and the
+data provider dispatches over it, keeping its special cases in `resource-handlers.ts` with a reason each.
 
 **Step 2 in progress (row 14.4):** domains move one per commit, smallest first (wallet passes, memberships,
 search, trials, registers, invites, regions, rosters, custom attributes, OCR, forms, gate credentials,
@@ -50,7 +58,7 @@ one source and keep Refine as a console-only adapter.
 Encore app metadata ──► encore-client.ts (exists)
         +                      │
 endpoints.json (registry) ─────┼──► generated/hooks/<domain>.ts     (TanStack Query, web + mobile)
-                               ├──► generated/refine-provider.ts    (console)
+                               ├──► refine/generated/data-map.ts     (console)
                                ├──► generated/fixtures/<domain>.ts  (typed fake responses for tests)
                                └──► generated/query-keys.ts
 ```
@@ -58,7 +66,7 @@ endpoints.json (registry) ─────┼──► generated/hooks/<domain>.t
 ## Inputs
 
 1. **Encore metadata** — endpoint name, service, method, path, request/response types, `auth`, streaming. Read
-   from the generated client (already deterministic, already checked in CI by `gen:client:check`), not by
+   from the generated client (already deterministic, already checked in CI by `pnpm gen:check`), not by
    re-parsing services.
 2. **The endpoint registry** `services/endpoints.json`, emitted by encore-compose from each endpoint's
    `defineEndpoint()` options (`docs/plans/define-app.md`): `resource`, `invalidates`, `idempotent`, `sensitive`,
@@ -95,8 +103,8 @@ endpoints.json (registry) ─────┼──► generated/hooks/<domain>.t
   (`packages/academorix/api/scripts/gen-contract.mjs` → `src/generated/academorix-client.ts`): it composes the
   parts and emits `CONTRACT_METHODS` (service, endpoint, the Encore client functions, idempotent write, and the
   registry's `resource` / `sensitive` once `services/endpoints.json` exists) plus the fixture-adapter skeleton
-  (`src/generated/fixture-client.ts`, `@academorix/api/fixture-client`). `gen:contract:check` reports drift; it moves
-  under the single `figentra encore compose --check` with row 14.2.
+  (`src/generated/fixture-client.ts`, `@academorix/api/fixture-client`). `pnpm gen:check` reports its drift as the
+  contract stage (ACA-181: one pipeline, no compose).
 
 ## Migration (no screen changes)
 

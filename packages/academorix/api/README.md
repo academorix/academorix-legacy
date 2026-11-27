@@ -49,9 +49,14 @@ cache (`useSwitchTenant`), one that composes another hook or client state (`useE
 `why`. `services/endpoints.json` holds the moved domains' entries until encore-compose emits the whole
 registry (row 14.22).
 
-To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen:hooks`,
+To move a domain: add its registry entries, add the domain to `hooks.config.json`, run `pnpm gen`,
 replace the hand-written hooks with a re-export, and lower the query-key baseline
 (`node ci/scripts/check-query-keys.mjs packages/academorix/api/src --write`).
+
+The same stage writes the console's Refine map (`refine` in `hooks.config.json` →
+`apps/console/src/components/dashboard/refine/generated/data-map.ts`): per data resource, the registry
+endpoint and client method behind getList, getOne, create, update and deleteOne. The console's data
+provider dispatches over it; what one endpoint call cannot serve stays in `refine/resource-handlers.ts`.
 
 ## The contract is generated
 
@@ -64,23 +69,21 @@ generated client functions behind it and whether it is an idempotent write. The 
 
 The parts keep the signatures because they narrow the wire types (branded ids, closed unions, read
 models shaped for a screen); the generated Encore client only has the widened ones. To add a method:
-declare it in its domain's `*Api` interface, add its route, then run `gen:contract`. A new domain
+declare it in its domain's `*Api` interface, add its route, then run `pnpm gen`. A new domain
 file needs nothing else: an exported interface whose name ends in `Api` is picked up.
 
-`gen:contract:check` fails when a committed file is stale; it runs as part of `lint`. The generator
+`pnpm gen:check` fails when a committed file is stale and names the stage. The generator
 also refuses a routed method that no part declares, a method declared by two parts, an optional or
 generic member, and a route table that is not spread into `HTTP_ROUTES`.
 
 ## Scripts
 
 ```bash
-pnpm --filter @academorix/api gen:contract        # write the generated contract and fixture skeleton
-pnpm --filter @academorix/api gen:contract:check  # fail if they are stale (no Encore CLI needed)
+pnpm gen                                    # from the repo root: Encore client, contract, hooks + Refine map (commit them)
+pnpm gen:check                              # names each stage whose committed output is stale (CI: full-checks)
 pnpm --filter @academorix/api test          # unit tests (vitest)
 pnpm --filter @academorix/api coverage      # API coverage report (scripts/api-coverage.ts)
 pnpm --filter @academorix/api smoke:http    # HTTP smoke run (scripts/smoke-http.ts)
-pnpm gen:hooks                              # regenerate hooks, query keys and fixtures (commit them)
-pnpm gen:hooks:check                        # fails when the committed files are stale (part of `lint`)
 ```
 
 ## Test

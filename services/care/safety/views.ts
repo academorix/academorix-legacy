@@ -18,6 +18,7 @@ import {
   timelineSteps,
   triageDueAt,
   unversionedPhotoGraceUntil,
+  type ConsentCenterKind,
   type ConsentEntry,
   type CredentialKind,
   type PickupAuthorisation,
@@ -243,6 +244,7 @@ export async function consentView(
   em: Em,
   x: Athlete,
   photo: UnversionedPhotoPolicy,
+  visible: readonly ConsentCenterKind[],
 ): Promise<ConsentCenterWire> {
   const athleteId = x.id as string;
   const entries = await consentEntries(em, [athleteId]);
@@ -250,8 +252,9 @@ export async function consentView(
     athleteId,
     athleteName: fullName(x),
     current: consentSet(entries, athleteId, x, photo),
+    visibleKinds: [...visible],
     history: entries
-      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind))
+      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && visible.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
   };
 }

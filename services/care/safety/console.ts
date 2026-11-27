@@ -85,6 +85,7 @@ import {
   StaffRow,
   type Case,
 } from "./entities";
+import { visibleKindsFor } from "./consent-features";
 import { accessEntries, incidentOr404, incidentViews } from "./family";
 import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
@@ -853,6 +854,7 @@ export const consentReport = api(
     guard(async () => {
       const a = tenantCaller();
       requireConsole(a);
+      const visibleKinds = await visibleKindsFor(a);
       return withTenant(await getOrm(), a, async (em) => {
         const athletes = (await em.find(AthleteRow, { status: "active" })).filter((x) =>
           consoleCovers(a, x.scopePath),
@@ -878,7 +880,7 @@ export const consentReport = api(
             granted: rows.filter((r) => r.current[k].granted && !r.current[k].askAgain).length,
             total: rows.length,
           };
-        return { rows, totals };
+        return { visibleKinds, rows, totals };
       });
     }),
 );

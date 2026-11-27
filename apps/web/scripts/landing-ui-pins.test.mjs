@@ -11,11 +11,16 @@
  *   - the header's lit state and focus ring (51, 52, 60, 61), the theme switch (54, 55), button corners (58);
  *   - the share buttons' 44 floor (K7) and the tray's own rounding (32, 62);
  *   - the picker sheets close on the chosen row (24, 40), the estimator applies a typed count (16);
- *   - the three guard tests are wired into `test` (19, 38) and the audit names its residual risk (20, 21).
+ *   - the three guard tests are wired into `test` (19, 38) and the audit names its residual risk (20, 21);
+ *   - the landing's library fields carry no overrides (WEB-B20, C-list 22): no landing rule sets a fill,
+ *     edge, ring, ink or field token on a field part, a field part wears layout classes only, and the
+ *     field's own tokens read in light and in both dark selectors (text and hint 4.5:1, edges 3:1).
+ *   - the founding picker's icon-only search clear button is named from the dictionary, in en, ar and ru
+ *     (WEB-T23, ACA-1322).
  * No network, no browser. Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
@@ -31,6 +36,7 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(WEB, "../..");
 const read = (...p) => readFileSync(resolve(WEB, ...p), "utf8");
 const css = (name) => read("styles", "land", name);
+const { contrast, oklchToRgb } = await import("../lib/marketing/brand-palette.ts");
 
 /** The text of the first rule (or media block) whose header contains `needle`, braces balanced. */
 function block(text, needle, from = 0) {
@@ -393,5 +399,353 @@ describe("wiring and the audit", () => {
     // The audit states the number of it() calls; it must be the real one.
     const its = (read("scripts/analytics-rules.test.mjs").match(/^\s+it\(/gm) ?? []).length;
     assert.match(doc, new RegExp(`\\(${its} \`it\\(\\)\` checks at the time of writing`));
+  });
+});
+
+/* ------------------------------------------- 6. library fields, no overrides, both themes (WEB-B20) */
+
+/**
+ * Every rule of a stylesheet as { selector, parents, body }: comments blanked, nested blocks (a
+ * `@layer`, an `@media`, a nested rule) read as their own rules, `body` only the rule's own
+ * declarations.
+ */
+function cssRules(text) {
+  const src = text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "));
+  const out = [];
+  const stack = [];
+  let start = 0;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (c === "{") {
+      stack.push({ selector: src.slice(start, i).trim(), body: "" });
+      start = i + 1;
+    } else if (c === "}") {
+      const top = stack.pop();
+      if (top) {
+        top.body += src.slice(start, i);
+        out.push({ ...top, parents: stack.map((s) => s.selector) });
+      }
+      start = i + 1;
+    } else if (c === ";") {
+      if (stack.length) stack[stack.length - 1].body += src.slice(start, i + 1);
+      start = i + 1;
+    }
+  }
+  return out;
+}
+
+/** The landing's own stylesheets: land.css, globals.css and every styles/land/*.css. */
+const LAND_SHEETS = [
+  "land.css",
+  "globals.css",
+  ...readdirSync(resolve(WEB, "styles", "land"))
+    .filter((f) => f.endsWith(".css"))
+    .sort()
+    .map((f) => `land/${f}`),
+];
+
+/** A part the library draws for a field: its class (any variant) or the bare input / textarea. */
+const FIELD_PART =
+  /(?:^|[\s>+~(,])(?:\.(?:input|textarea|text-field|input-group|search-field|select__trigger|number-field)(?:__[a-z-]+|--[a-z-]+)?(?![\w-])|(?:input|textarea)(?![\w-]))/;
+/** What makes a field's look: its fill, edge, ring, ink, corner, or one of the library's field tokens. */
+const LOOK =
+  /^(?:background(?:-color)?|border(?:-(?!collapse|spacing)[a-z-]+)?|box-shadow|color|outline(?:-[a-z-]+)?|--(?:input|textarea|field|search-field|select-trigger|number-field)[a-z-]*)\s*:/;
+/** Pictures of the product (live shots) draw their own fake fields: they are not library fields. */
+const PICTURE = /\.axl\b/;
+
+/** The landing rules that set a look on a library field part, as "file :: selector :: props". */
+function fieldOverrides() {
+  const found = [];
+  for (const f of LAND_SHEETS) {
+    for (const r of cssRules(read("styles", f))) {
+      if (r.selector.startsWith("@")) continue;
+      const hit = r.selector
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => FIELD_PART.test(s) && !PICTURE.test(s));
+      if (!hit.length) continue;
+      const props = r.body
+        .split(";")
+        .map((d) => d.trim())
+        .filter((d) => LOOK.test(d))
+        .map((d) => d.slice(0, d.indexOf(":")).trim());
+      if (props.length) found.push(`${f} :: ${hit.join(", ")} :: ${props.join(" ")}`);
+    }
+  }
+  return found;
+}
+
+/**
+ * Overrides other areas still hold, each with the fix that removes it. This list only shrinks: a
+ * new override fails the test, and a fixed one must leave the list.
+ *   - company.css: the contact message maps `.textarea--secondary` to the field well because the
+ *     theming C4 rule (controls-rows.css) maps only `.input--secondary` and the Select trigger; once
+ *     C4 maps the TextArea too, the company rule goes.
+ */
+const PENDING_CSS = [
+  "land/company.css :: .co-form .textarea--secondary :: --textarea-bg --textarea-bg-hover --textarea-bg-focus",
+];
+
+/** Every .tsx under components/land. */
+function landSources(dir = resolve(WEB, "components", "land")) {
+  const out = [];
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = resolve(dir, e.name);
+    if (e.isDirectory()) out.push(...landSources(p));
+    else if (e.name.endsWith(".tsx")) out.push(p);
+  }
+  return out;
+}
+
+/** The opening tags of `<Name ...>` in a source, read past a `>` inside `{...}`, a string or a template. */
+function openTags(src, name) {
+  const tags = [];
+  const re = new RegExp(`<${name.replace(".", "\\.")}(?=[\\s/>])`, "g");
+  let m;
+  while ((m = re.exec(src))) {
+    let i = m.index + name.length + 1;
+    let depth = 0;
+    let quote = "";
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (quote) {
+        if (c === "\\") i++;
+        else if (c === quote) quote = "";
+        continue;
+      }
+      if (c === '"' || c === "'" || c === "`") quote = c;
+      else if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    tags.push(src.slice(m.index, i + 1));
+  }
+  return tags;
+}
+
+const FIELD_TAGS = [
+  "TextField",
+  "Input",
+  "TextArea",
+  "InputGroup",
+  "InputGroup.Input",
+  "SearchField",
+  "SearchField.Group",
+  "SearchField.Input",
+  "Select",
+  "Select.Trigger",
+  "NumberField",
+  "NumberField.Group",
+  "NumberField.Input",
+];
+
+/**
+ * The class words a field part may carry: where it sits and how big it is (layout, width, the one
+ * control height, the 16 px text that stops a phone zooming), never a fill, edge, ring, corner or ink.
+ */
+const LAYOUT_WORD =
+  /^(?:(?:sm|md|lg|max-md|max-sm):)?(?:flex|flex-col|flex-1|flex-wrap|grid|min-w-0|w-full|w-auto|w-\d+|shrink-0|grow|col-span-full|relative|gap-[\d.]+|h-\d+|min-h-\d+|text-(?:base|sm|center))$/;
+/** Own classes on a field part whose rules are layout only (checked below). */
+const LAYOUT_CLASS = ["rs-find", "rs-field"];
+/**
+ * Own classes on a field part that still restyle it, with the fix that removes each (shrinks only):
+ *   - ld-cert-input (flows/certificate-form.tsx, styles/land/certificate-check.css): re-states the
+ *     fill (--surface), the corner (--radius) and a focus outline the library field already draws;
+ *     the certificate area drops the class and keeps only its 48 px height and tabular figures.
+ */
+const PENDING_CLASS = ["ld-cert-input"];
+
+/** The class words a tag's className gives, with a same-file `const fieldCls = "..."` resolved. */
+function classWords(tag, src) {
+  const attr = /className=(\{(?:[^{}]|\{[^{}]*\})*\}|"[^"]*")/.exec(tag)?.[1];
+  if (!attr) return [];
+  let text = attr;
+  for (const [, name, value] of src.matchAll(/const (\w+Cls) = "([^"]*)";/g))
+    text = text.replaceAll(name, ` "${value}" `);
+  const words = [];
+  for (const [, lit] of text.matchAll(/"([^"]*)"|`([^`]*)`/g)) if (lit) words.push(lit);
+  for (const [, tpl] of text.matchAll(/`([^`]*)`/g))
+    words.push(tpl.replace(/\$\{[^}]*\}/g, (m) => /"([^"]*)"/.exec(m)?.[1] ?? " "));
+  return [...new Set(words.join(" ").split(/\s+/).filter(Boolean))];
+}
+
+/** The landing's field tokens as the cascade sets them in one theme (unlayered root rules, in order). */
+const THEME_SHEETS = [
+  resolve(ROOT, "packages/academorix/brand/tokens.css"),
+  resolve(ROOT, "packages/figentra/theming/css/theme.css"),
+  resolve(ROOT, "packages/figentra/theming/css/roles.css"),
+  resolve(WEB, "styles/land.css"),
+];
+function themeTokens(darkSelector) {
+  const vars = {};
+  for (const f of THEME_SHEETS) {
+    for (const r of cssRules(readFileSync(f, "utf8"))) {
+      if (r.parents.length || r.selector.startsWith("@")) continue;
+      const sels = r.selector.split(",").map((s) => s.trim());
+      const light = [":root", ".light", '[data-theme="light"]'];
+      const applies = darkSelector
+        ? sels.includes(":root") || sels.includes(darkSelector)
+        : sels.some((s) => light.includes(s));
+      if (!applies) continue;
+      for (const [, k, v] of r.body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g))
+        vars[k] = v.replace(/\s+/g, " ").trim();
+    }
+  }
+  const get = (name, seen = new Set()) => {
+    assert.ok(!seen.has(name), `${name} refers to itself`);
+    seen.add(name);
+    const v = vars[name];
+    const ref = v && /^var\((--[\w-]+)(?:,\s*(.+))?\)$/.exec(v);
+    return ref ? (get(ref[1], seen) ?? ref[2]) : v;
+  };
+  return get;
+}
+
+describe("library fields with no overrides, proven in both themes (WEB-B20, C-list 22)", () => {
+  it("the rule reader sees nested rules and only a rule's own declarations", () => {
+    const rules = cssRules(
+      "@layer c { .a { color: red; .b { color: blue; } } } /* .c { x: y; } */",
+    );
+    assert.deepEqual(
+      rules.map((r) => [r.selector, r.body.trim(), r.parents.length]),
+      [
+        [".b", "color: blue;", 2],
+        [".a", "color: red;", 1],
+        ["@layer c", "", 0],
+      ],
+    );
+    assert.ok(FIELD_PART.test(".co-form .textarea--secondary"));
+    assert.ok(FIELD_PART.test(".x :where(input:not([type='radio']))"));
+    assert.ok(FIELD_PART.test(".search-field__group"));
+    assert.ok(!FIELD_PART.test(".ld-input-ish"), "a word that starts like a part is not one");
+    assert.ok(!FIELD_PART.test(".inputs"));
+    assert.ok(LOOK.test("--input-bg: red") && LOOK.test("border-color: red"));
+    assert.ok(!LOOK.test("min-height: 48px") && !LOOK.test("border-collapse: collapse"));
+  });
+
+  it("no landing stylesheet sets a fill, edge, ring, ink or field token on a library field part", () => {
+    const found = fieldOverrides();
+    const extra = found.filter((f) => !PENDING_CSS.includes(f));
+    assert.deepEqual(extra, [], "a landing rule restyles a library field; use the theme's field");
+    for (const p of PENDING_CSS)
+      assert.ok(found.includes(p), `fixed: remove "${p}" from PENDING_CSS`);
+  });
+
+  it("a field part in a landing component carries layout classes only, never a look", () => {
+    const own = new Map();
+    for (const file of landSources()) {
+      const src = readFileSync(file, "utf8");
+      if (!/from "@heroui(?:-pro)?\/react"/.test(src)) continue;
+      for (const name of FIELD_TAGS)
+        for (const tag of openTags(src, name)) {
+          assert.doesNotMatch(tag, /\bstyle=\{/, `${file}: an inline style on <${name}>`);
+          for (const w of classWords(tag, src)) {
+            if (LAYOUT_WORD.test(w)) continue;
+            assert.ok(
+              LAYOUT_CLASS.includes(w) || PENDING_CLASS.includes(w),
+              `${file}: <${name}> wears "${w}" (layout words only: ${LAYOUT_WORD})`,
+            );
+            own.set(w, file);
+          }
+        }
+    }
+    for (const c of [...LAYOUT_CLASS, ...PENDING_CLASS])
+      assert.ok(own.has(c), `no field wears "${c}" any more: remove it from the list`);
+  });
+
+  it("the own classes a field wears set layout only: no fill, edge, ring or ink", () => {
+    const re = new RegExp(`\\.(?:${LAYOUT_CLASS.join("|")})(?![\\w-])`);
+    let seen = 0;
+    for (const f of LAND_SHEETS)
+      for (const r of cssRules(read("styles", f))) {
+        if (!re.test(r.selector)) continue;
+        seen++;
+        const look = r.body
+          .split(";")
+          .map((d) => d.trim())
+          .filter((d) => LOOK.test(d));
+        assert.deepEqual(look, [], `${f}: ${r.selector}`);
+      }
+    assert.ok(seen >= LAYOUT_CLASS.length, "the layout classes have their rules");
+  });
+
+  describe("the field's tokens read in light and in dark, on the field and on the page", () => {
+    const themes = {
+      light: themeTokens(null),
+      "dark (.dark)": themeTokens(".dark"),
+      'dark ([data-theme="dark"])': themeTokens('[data-theme="dark"]'),
+    };
+    const rgb = (theme, name) => {
+      const v = themes[theme](name);
+      assert.ok(v, `${theme}: ${name} has a value`);
+      return oklchToRgb(v);
+    };
+
+    it("both dark selectors give the same field, and the field flips with the theme", () => {
+      for (const n of [
+        "--field-background",
+        "--field-foreground",
+        "--field-placeholder",
+        "--field-border",
+      ])
+        assert.deepEqual(
+          rgb("dark (.dark)", n),
+          rgb('dark ([data-theme="dark"])', n),
+          `${n}: .dark and [data-theme="dark"] agree`,
+        );
+      assert.notDeepEqual(
+        rgb("light", "--field-background"),
+        rgb("dark (.dark)", "--field-background"),
+      );
+      assert.notDeepEqual(
+        rgb("light", "--field-foreground"),
+        rgb("dark (.dark)", "--field-foreground"),
+      );
+    });
+
+    for (const theme of Object.keys(themes))
+      it(`${theme}: typed text and the hint 4.5:1; the edge, the invalid edge and the focus ring 3:1`, () => {
+        for (const ground of ["--field-background", "--background"]) {
+          const bg = rgb(theme, ground);
+          const at = (n, min) => {
+            const r = contrast(rgb(theme, n), bg);
+            assert.ok(r >= min, `${theme}: ${n} on ${ground} is ${r.toFixed(2)}:1, under ${min}:1`);
+          };
+          at("--field-foreground", 4.5);
+          at("--field-placeholder", 4.5);
+          at("--field-border", 3);
+          at("--danger", 3);
+          at("--focus", 3);
+        }
+      });
+  });
+});
+
+describe("the founding picker's icon-only search clear button has a localised name (WEB-T23, ACA-1322)", () => {
+  const src = read("components", "land", "sections", "founding", "picker.tsx");
+
+  it("every clear button carries the dictionary's name, none falls back to the library's English one", () => {
+    const all = src.match(/<SearchField\.ClearButton\b[^>]*\/>/g) ?? [];
+    assert.ok(all.length >= 2, "the sheet and the popover each have a clear button");
+    for (const b of all) assert.match(b, /aria-label=\{clearSearchLabel\}/, b);
+  });
+
+  it("the application form passes the founding form's clearSearch word", () => {
+    const form = read("components", "land", "sections", "founding", "apply-form.tsx");
+    assert.match(form, /clearSearchLabel=\{form\.clearSearch\}/);
+  });
+
+  it("the word is in the English content and translated in Arabic and Russian", () => {
+    assert.match(
+      read("lib", "marketing", "content", "docs", "land", "founding.ts"),
+      /clearSearch: "Clear search"/,
+    );
+    for (const lang of ["ar", "ru"]) {
+      const dir = resolve(WEB, "lib", "marketing", "content", lang, "land");
+      const found = readdirSync(dir).some((f) =>
+        /"Clear search":\s*"[^"]+"/.test(readFileSync(resolve(dir, f), "utf8")),
+      );
+      assert.ok(found, `${lang}: "Clear search" has a translation`);
+    }
   });
 });

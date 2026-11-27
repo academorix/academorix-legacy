@@ -20622,6 +20622,8 @@
   "setting.staff.officialPhoto.missing.description": "Warn: staff lists show \"Photo needed\". Block: staff without an approved official photo also can't be put on a team, a session or a private session. Nobody already assigned is removed.",
   "setting.studio.eventMaps.purge.enabled": "Delete old shot and event maps",
   "setting.studio.eventMaps.purge.enabled.description": "Lets the nightly sweep delete shot and event map events older than each academy's retention window for good. Off by default: while it is off nothing is deleted.",
+  "setting.files.cleanup.stuckAttempts": "Failed deletes before a file is flagged",
+  "setting.files.cleanup.stuckAttempts.description": "A file that should be deleted is retried for as long as it takes. After this many failed tries it is recorded in the audit log and flagged to operators, once. From 2 to 20.",
   "setting.studio.eventMaps.retentionMonths": "Keep shot and event maps for",
   "setting.studio.eventMaps.retentionMonths.description": "Tagged shots and events are performance data of a minor. Events older than this are deleted for good each night, including ones a coach undid.",
   "setting.tax.vat.period": "VAT period",

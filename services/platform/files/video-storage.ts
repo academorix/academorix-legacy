@@ -55,6 +55,10 @@ export interface MatchVideoStorage {
 const partCount = (sizeBytes: number, partSize: number) => Math.ceil(sizeBytes / partSize);
 const partKey = (objectKey: string, n: number) => `${objectKey}/p/${n}`;
 
+/** The bucket keys of every part of a stored video (what `remove` deletes), for the cleanup outbox. */
+export const videoPartKeys = (objectKey: string, sizeBytes: number, partSize: number): string[] =>
+  Array.from({ length: partCount(sizeBytes, partSize) }, (_, i) => partKey(objectKey, i + 1));
+
 export class LocalFakeVideoStorage implements MatchVideoStorage {
   readonly name = "fake" as const;
 

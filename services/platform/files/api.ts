@@ -15,13 +15,19 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
-import { brandAssetUrl, publishBrandAsset, SITE_SHARE_IMAGE_PURPOSE } from "./brand-assets";
+import {
+  brandAssetUrl,
+  isBrandAsset,
+  publishBrandAsset,
+  SITE_SHARE_IMAGE_PURPOSE,
+} from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
 import { isDerivable, isVariant } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
 import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
+import { cleanupRows, recordCleanup, tryRemoveObjects, type CleanupKey } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
@@ -29,7 +35,7 @@ import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
+import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoPartKeys } from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
@@ -749,27 +755,43 @@ const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Remove one file's objects (the original, its derived variants, a video's parts) and its scan
- * queue entry. Runs with no transaction open; each delete is retried (storage-retry.ts) and an
- * object already gone counts as removed. A strict purpose (and a video's parts) throws when a
- * delete still fails; every other purpose logs it and carries on (best-effort, unchanged).
+ * Remove a strict purpose's objects (the original and its derived variants) and its scan queue
+ * entry. Runs with no transaction open; each delete is retried (storage-retry.ts) and an object
+ * already gone counts as removed. A delete that still fails throws, so the rows stay `removing`
+ * for the owner's retry (review 2026-11-14, H4).
  */
-async function removeStoredFile(f: FileEntity): Promise<void> {
-  // A match video or a skills clip is stored in parts (video-storage.ts).
-  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
-    await withStorageRetry(() => videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES));
-  const keys = [
+async function removeStrictFile(f: FileEntity): Promise<void> {
+  for (const key of [
     f.objectKey,
     ...f.variants.filter(isVariant).map((v) => variantKey(f.objectKey, v)),
-  ];
-  for (const key of keys) {
-    if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await withStorageRetry(() => careFiles.remove(key));
-    else
-      await withStorageRetry(() => careFiles.remove(key)).catch((e) =>
-        warn("files: remove failed", { fileId: f.id, error: String(e) }),
-      );
-  }
+  ])
+    await withStorageRetry(() => careFiles.remove(key));
   await dequeueScan(f.objectKey);
+}
+
+/**
+ * Every bucket object a file row stands for, so `removeOwnedFiles` can record the ones whose
+ * removal failed before the row goes (C-12): the original (a video is stored only as parts under
+ * it, `video-storage.ts`), the derived variants, and, for an academy logo or the site's share
+ * image, the public `brand-assets` copy (the original unless it is an SVG, which is never
+ * published, and its variants: `brand-assets.ts`). A key that was never published counts as gone.
+ */
+export function fileObjectKeys(
+  f: Pick<FileEntity, "purpose" | "ownerId" | "objectKey" | "mime" | "sizeBytes" | "variants">,
+): CleanupKey[] {
+  const keys: CleanupKey[] = [];
+  const care = (objectKey: string) => keys.push({ bucket: "care-files", objectKey });
+  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+    for (const k of videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES)) care(k);
+  else care(f.objectKey);
+  const variants = f.variants.filter(isVariant);
+  for (const v of variants) care(variantKey(f.objectKey, v));
+  if (isBrandAsset(f)) {
+    const brand = (objectKey: string) => keys.push({ bucket: "brand-assets", objectKey });
+    if (f.mime !== SVG_MIME) brand(f.objectKey);
+    for (const v of variants) brand(variantKey(f.objectKey, v));
+  }
+  return keys;
 }
 
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
@@ -877,7 +899,9 @@ export const grantReaders = api(
  * leave the bucket, each delete retried; (3) a second short transaction drops the rows. A strict
  * purpose whose delete still fails throws and its rows stay `removing` (never served), so the
  * owner keeps its record of the deletion and retries; an object already gone counts as removed,
- * so the retry finishes.
+ * so the retry finishes. Every other purpose records the keys whose delete still failed in
+ * `object_cleanup` in the transaction that drops the rows (C-12, ACA-1779), so the hourly sweep
+ * retries them instead of the objects being lost; its answer does not change.
  */
 export const removeOwnedFiles = api(
   {
@@ -914,13 +938,23 @@ export const removeOwnedFiles = api(
       });
       if (!rows.length) return { removed: 0 };
       // (2) The bucket, with no transaction open. A strict failure throws here: the rows stay
-      // `removing` for the owner's retry (review 2026-11-14, H4).
-      for (const f of rows) await removeStoredFile(f);
-      // (3) Drop the rows in a second short transaction. If it fails, the rows stay `removing`
-      // and the retry finds their objects already gone.
-      await withTenant(orm, a, (em) =>
-        em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } }),
-      );
+      // `removing` for the owner's retry (review 2026-11-14, H4). Any other purpose keeps the
+      // keys whose delete still failed, for the sweep (C-12).
+      const left: CleanupKey[] = [];
+      for (const f of rows) {
+        if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
+        else {
+          left.push(...(await tryRemoveObjects(fileObjectKeys(f))));
+          await dequeueScan(f.objectKey);
+        }
+      }
+      // (3) Drop the rows and record what is left in a second short transaction, so the row
+      // delete and the record of its leftover objects commit together. If it fails, the rows
+      // stay `removing` and the retry finds their objects already gone.
+      await withTenant(orm, a, async (em) => {
+        await recordCleanup(em, cleanupRows(a.tenantID, "removed_owned", left));
+        await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
+      });
       return { removed: rows.length };
     }),
 );

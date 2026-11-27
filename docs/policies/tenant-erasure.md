@@ -35,6 +35,8 @@ Periods are set in the console (Settings → Data & privacy). Platform defaults 
 
 3. **`erased`.** Tenancy records a receipt per service (`tenant_erasure_receipts`, against the list in `erasure-services.ts`). When every service has reported, the tenant row flips `erasing` → `erased` (audited as `tenant.erased`, idempotent on redelivery; the hourly sweep also finishes an academy whose receipts are all in). `GET /tenancy/close` reports `erased`. The carve-outs below stay until their periods end.
 
+   **Files are confirmed gone first (C-12).** An academy reaches `erased` only after its stored files are confirmed gone from both buckets: the files service removes every object of the academy (each file's keys, then whatever is left under the academy's own prefix, except the certificate of erasure below) and reports its receipt only when the final listing is empty. A failed deletion keeps the academy `erasing`; the event is retried, and an operator sees it (`docs/runbooks/file-cleanup.md`). A deletion that fails outside erasure is retried by the hourly cleanup sweep until it succeeds.
+
 ## Certificate of erasure (ACA-854)
 
 Once an academy is `erased`, tenancy issues one **certificate of erasure**: a factual PDF that states the academy name,

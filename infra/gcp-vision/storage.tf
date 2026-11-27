@@ -1,0 +1,264 @@
+# The buckets. All three: in me-central1, CMEK, uniform bucket-level access, public access prevention
+# enforced (no allUsers / allAuthenticatedUsers can ever be granted, no public URL), force_destroy off.
+#
+# The two buckets that may hold children's footage (video, eval) keep no deleted copy: versioning off
+# and soft delete 0, so a deletion (retention, consent withdrawal, academy erasure) is final the moment
+# it happens. Their lifecycle rules delete everything at the stated retention whatever the app did.
+
+# --- match video --------------------------------------------------------------------------------------
+
+resource "google_storage_bucket" "video" {
+  count                       = var.enable_video_store ? 1 : 0
+  project                     = var.project
+  name                        = local.names.video
+  location                    = var.region
+  storage_class               = "STANDARD"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+  labels                      = merge(local.labels, { data = "children-video" })
+
+  encryption {
+    default_kms_key_name = google_kms_crypto_key.video[0].id
+  }
+
+  versioning {
+    enabled = false
+  }
+
+  soft_delete_policy {
+    retention_duration_seconds = 0
+  }
+
+  # Uploaded match video: deleted raw_retention_days after upload (the app's 30-day timer is first).
+  lifecycle_rule {
+    condition {
+      age            = var.raw_retention_days
+      matches_prefix = [local.prefixes.raw]
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  # A job's outputs: deleted derived_retention_days after they were written (ADR 0045: outputs never
+  # outlive the job; the app deletes them when the job settles).
+  lifecycle_rule {
+    condition {
+      age            = var.derived_retention_days
+      matches_prefix = [local.prefixes.derived]
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  # Anything else that ever lands here is gone at the same age as the video itself.
+  lifecycle_rule {
+    condition {
+      age = var.raw_retention_days
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  lifecycle_rule {
+    condition {
+      age = 1
+    }
+    action {
+      type = "AbortIncompleteMultipartUpload"
+    }
+  }
+
+  # Resumable uploads straight from the browser to a session the API opened (phase-1 report G-1). PUT
+  # only; Range is exposed so the client can resume at the stored offset.
+  cors {
+    origin          = var.upload_origins
+    method          = ["PUT"]
+    response_header = ["Content-Type", "Content-Range", "Range"]
+    max_age_seconds = 3600
+  }
+
+  # Children's footage: never removed by a switch or a refactor (a reviewed state removal only, runbook
+  # section 8).
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  depends_on = [google_kms_crypto_key_iam_policy.bucket_key]
+}
+
+# Who may touch match video, and nothing more (authoritative: the whole policy of the bucket):
+#   - the API (Encore's runtime account): open upload sessions, read, delete and list under raw/
+#     (listing is checked on the bucket itself, so the bucket name is in the condition too); read and
+#     delete its jobs' outputs under derived/ (the cleanup when a job settles, ADR 0045 section 2).
+#   - the worker (only while the job exists): read under raw/, create under derived/. Create only: an
+#     attempt writes under its own attempt prefix and can never overwrite or delete anything.
+locals {
+  video_bindings = concat(
+    [
+      {
+        role       = local.roles.api_uploads
+        member     = local.api_member
+        title      = "raw uploads only"
+        expression = "resource.name == \"${local.video_bucket_name}\" || ${local.under.raw}"
+      },
+      {
+        role       = local.roles.api_results
+        member     = local.api_member
+        title      = "job outputs only"
+        expression = local.under.derived
+      },
+    ],
+    var.enable_worker_job ? [
+      {
+        role       = "roles/storage.objectViewer"
+        member     = local.worker_member
+        title      = "worker reads raw uploads only"
+        expression = local.under.raw
+      },
+      {
+        role       = "roles/storage.objectCreator"
+        member     = local.worker_member
+        title      = "worker writes job outputs only"
+        expression = local.under.derived
+      },
+    ] : [],
+  )
+}
+
+data "google_iam_policy" "video" {
+  count = var.enable_video_store ? 1 : 0
+  dynamic "binding" {
+    for_each = local.video_bindings
+    content {
+      role    = binding.value.role
+      members = [binding.value.member]
+      condition {
+        title      = binding.value.title
+        expression = binding.value.expression
+      }
+    }
+  }
+}
+
+resource "google_storage_bucket_iam_policy" "video" {
+  count       = var.enable_video_store ? 1 : 0
+  bucket      = google_storage_bucket.video[0].name
+  policy_data = data.google_iam_policy.video[0].policy_data
+}
+
+# --- evaluation (consented clips for the in-region detector evaluation) -------------------------------
+
+resource "google_storage_bucket" "eval" {
+  count                       = var.enable_eval_bucket ? 1 : 0
+  project                     = var.project
+  name                        = local.names.eval
+  location                    = var.region
+  storage_class               = "STANDARD"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+  labels                      = merge(local.labels, { data = "children-video-eval" })
+
+  encryption {
+    default_kms_key_name = google_kms_crypto_key.eval[0].id
+  }
+
+  versioning {
+    enabled = false
+  }
+
+  soft_delete_policy {
+    retention_duration_seconds = 0
+  }
+
+  # Every clip, label file and report is deleted eval_retention_days after upload (30 days).
+  lifecycle_rule {
+    condition {
+      age = var.eval_retention_days
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  lifecycle_rule {
+    condition {
+      age = 1
+    }
+    action {
+      type = "AbortIncompleteMultipartUpload"
+    }
+  }
+
+  depends_on = [google_kms_crypto_key_iam_policy.bucket_key]
+}
+
+# Nobody yet (authoritative, empty): the evaluation job, its upload sessions and the labelling tool each
+# get their binding in the change that builds them (phase-1 report G-12), not before.
+data "google_iam_policy" "eval" {
+  count = var.enable_eval_bucket ? 1 : 0
+}
+
+resource "google_storage_bucket_iam_policy" "eval" {
+  count       = var.enable_eval_bucket ? 1 : 0
+  bucket      = google_storage_bucket.eval[0].name
+  policy_data = data.google_iam_policy.eval[0].policy_data
+}
+
+# --- detector weights ---------------------------------------------------------------------------------
+
+resource "google_storage_bucket" "models" {
+  count                       = var.enable_models_bucket ? 1 : 0
+  project                     = var.project
+  name                        = local.names.models
+  location                    = var.region
+  storage_class               = "STANDARD"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+  labels                      = merge(local.labels, { data = "model-weights" })
+
+  encryption {
+    default_kms_key_name = google_kms_crypto_key.models[0].id
+  }
+
+  # Weights are not personal data: keep earlier versions so a swap can be rolled back.
+  versioning {
+    enabled = true
+  }
+
+  lifecycle_rule {
+    condition {
+      num_newer_versions = 3
+      with_state         = "ARCHIVED"
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  depends_on = [google_kms_crypto_key_iam_policy.bucket_key]
+}
+
+# The worker reads the weights (only while the job exists); nobody else is bound. The owner uploads the
+# file with their own project rights (runbook section 6).
+data "google_iam_policy" "models" {
+  count = var.enable_models_bucket ? 1 : 0
+  dynamic "binding" {
+    for_each = var.enable_worker_job ? [local.worker_member] : []
+    content {
+      role    = "roles/storage.objectViewer"
+      members = [binding.value]
+    }
+  }
+}
+
+resource "google_storage_bucket_iam_policy" "models" {
+  count       = var.enable_models_bucket ? 1 : 0
+  bucket      = google_storage_bucket.models[0].name
+  policy_data = data.google_iam_policy.models[0].policy_data
+}

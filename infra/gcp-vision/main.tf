@@ -1,0 +1,162 @@
+# infra/gcp-vision: the video store and the CPU analysis job in Doha (me-central1), phase 2 of the vision
+# engine (CTO ruling, 27 Nov; phase-1 report gaps G-1, G-2, G-12; ACA-841, ACA-847).
+#
+# One state per environment (envs/<env>.gcs.tfbackend + envs/<env>.tfvars), applied by CI only
+# (.github/workflows/infra-gcp-vision.yml) and only while the repository variable GCP_VISION_APPLY is
+# 'true'. Runbook: docs/runbooks/gcp-vision.md.
+#
+# Rules kept here and checked by ci/scripts/infra-gcp-vision.test.mjs:
+#   - me-central1 only, staging included (variables.tf refuses any other region).
+#   - Every resource sits behind an enable_* switch, false by default and in both tfvars; production
+#     creates nothing before assessment_signed (the owner's signed video DPIA).
+#   - Buckets: CMEK (a key per bucket, rotated), uniform access, public access prevention enforced,
+#     lifecycle deletion; the bucket IAM policies are AUTHORITATIVE (exactly the members below; a member
+#     added by hand is removed on the next apply and shows as drift in the plan).
+#   - No project-wide role anywhere (no google_project_iam_*): every grant is on one bucket, one prefix,
+#     one key or one job. The custom roles referred to here are made by the owner's bootstrap
+#     (infra/gcp-vision/scripts/bootstrap.sh), with exact permission lists.
+#   - No secret value: the worker's only secret is the per-job enrol token the API passes when it starts
+#     an execution (ADR 0045 section 3). VideoWorkerCallbackSecret never leaves Encore.
+#   - The detector weights are a setting (weights_key / weights_sha256): generic licensed RF-DETR Small
+#     only; the football fine-tunes are refused by validation (CTO ruling, 27 Nov).
+
+locals {
+  labels = {
+    root        = "gcp-vision"
+    environment = var.environment
+    managed-by  = "terraform"
+  }
+
+  names = {
+    video  = "${var.project}-vision-video"
+    eval   = "${var.project}-vision-eval"
+    models = "${var.project}-vision-models"
+  }
+
+  any_bucket = var.enable_video_store || var.enable_eval_bucket || var.enable_models_bucket
+
+  # The object layout of the video bucket (the GCS adapter, phase-1 report G-1, writes to it):
+  #   raw/<academy>/<match>/<file>                 uploaded match video (resumable session)
+  #   derived/<academy>/<job>/<attempt>/<file>     a job attempt's outputs (result.json only, ADR 0045)
+  prefixes = {
+    raw     = "raw/"
+    derived = "derived/"
+  }
+  video_bucket_name = "projects/_/buckets/${local.names.video}"
+  under = {
+    for k, p in local.prefixes : k => "resource.name.startsWith(\"${local.video_bucket_name}/objects/${p}\")"
+  }
+
+  # Identities. The worker's runtime account is made by the owner's bootstrap, with no role anywhere:
+  # every permission it has is granted below, on one bucket prefix or the models bucket.
+  worker_sa     = "academorix-vision-worker@${var.project}.iam.gserviceaccount.com"
+  worker_member = "serviceAccount:${local.worker_sa}"
+  api_member    = "serviceAccount:${var.encore_service_account}"
+
+  # Custom roles made by the bootstrap (exact permission lists; runbook section 3).
+  roles = {
+    # run.jobs.runWithOverrides, run.executions.get, run.executions.list
+    job_runner = "projects/${var.project}/roles/academorixVisionJobRunner"
+    # storage.objects.create, storage.objects.get, storage.objects.delete, storage.objects.list
+    api_uploads = "projects/${var.project}/roles/academorixVisionApiUploads"
+    # storage.objects.get, storage.objects.delete
+    api_results = "projects/${var.project}/roles/academorixVisionApiResults"
+  }
+
+  # The Cloud Run job's fixed shape (phase-1 report section 2): 8 vCPU / 32 GiB, the Cloud Run jobs maximum.
+  job_name   = "academorix-vision-worker"
+  job_cpu    = "8"
+  job_memory = "32Gi"
+
+  rotation_period = "${var.kms_rotation_days * 86400}s"
+}
+
+# --- keys ---------------------------------------------------------------------------------------------
+# One key ring in Doha; one key per bucket, used by Cloud Storage only (the key policies below are
+# authoritative: the project's Cloud Storage service agent and nobody else). A key ring cannot be deleted
+# in Google Cloud; turning every bucket off only drops it from the state.
+
+resource "google_kms_key_ring" "vision" {
+  count    = local.any_bucket ? 1 : 0
+  project  = var.project
+  name     = "academorix-vision"
+  location = var.region
+}
+
+resource "google_kms_crypto_key" "video" {
+  count                      = var.enable_video_store ? 1 : 0
+  name                       = "vision-video"
+  key_ring                   = google_kms_key_ring.vision[0].id
+  purpose                    = "ENCRYPT_DECRYPT"
+  rotation_period            = local.rotation_period
+  destroy_scheduled_duration = "2592000s"
+  labels                     = local.labels
+
+  version_template {
+    algorithm        = "GOOGLE_SYMMETRIC_ENCRYPTION"
+    protection_level = var.kms_protection_level
+  }
+
+  # Destroying this key makes every stored match video unreadable: never by a switch or a refactor.
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "google_kms_crypto_key" "eval" {
+  count                      = var.enable_eval_bucket ? 1 : 0
+  name                       = "vision-eval"
+  key_ring                   = google_kms_key_ring.vision[0].id
+  purpose                    = "ENCRYPT_DECRYPT"
+  rotation_period            = local.rotation_period
+  destroy_scheduled_duration = "2592000s"
+  labels                     = local.labels
+
+  version_template {
+    algorithm        = "GOOGLE_SYMMETRIC_ENCRYPTION"
+    protection_level = var.kms_protection_level
+  }
+}
+
+resource "google_kms_crypto_key" "models" {
+  count                      = var.enable_models_bucket ? 1 : 0
+  name                       = "vision-models"
+  key_ring                   = google_kms_key_ring.vision[0].id
+  purpose                    = "ENCRYPT_DECRYPT"
+  rotation_period            = local.rotation_period
+  destroy_scheduled_duration = "2592000s"
+  labels                     = local.labels
+
+  version_template {
+    algorithm        = "GOOGLE_SYMMETRIC_ENCRYPTION"
+    protection_level = var.kms_protection_level
+  }
+}
+
+# The project's Cloud Storage service agent encrypts and decrypts objects with the bucket's key.
+data "google_storage_project_service_account" "gcs" {
+  count   = local.any_bucket ? 1 : 0
+  project = var.project
+}
+
+locals {
+  bucket_keys = merge(
+    var.enable_video_store ? { video = google_kms_crypto_key.video[0].id } : {},
+    var.enable_eval_bucket ? { eval = google_kms_crypto_key.eval[0].id } : {},
+    var.enable_models_bucket ? { models = google_kms_crypto_key.models[0].id } : {},
+  )
+}
+
+data "google_iam_policy" "key" {
+  count = local.any_bucket ? 1 : 0
+  binding {
+    role    = "roles/cloudkms.cryptoKeyEncrypterDecrypter"
+    members = ["serviceAccount:${data.google_storage_project_service_account.gcs[0].email_address}"]
+  }
+}
+
+resource "google_kms_crypto_key_iam_policy" "bucket_key" {
+  for_each      = local.bucket_keys
+  crypto_key_id = each.value
+  policy_data   = data.google_iam_policy.key[0].policy_data
+}

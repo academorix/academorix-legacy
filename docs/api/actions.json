@@ -31653,7 +31653,7 @@
    },
    "output": {
     "type": "FinanceSettings",
-    "hash": "0fec70d86c9c"
+    "hash": "f91147857a01"
    },
    "source": "services/money/finance/api.ts"
   },
@@ -32838,7 +32838,9 @@
     "expenses.approve_large",
     "expenses.pay"
    ],
-   "guards": [],
+   "guards": [
+    "assertClaimPayeeAllowed"
+   ],
    "risk": "L2",
    "idempotency": "required",
    "audit": [],
@@ -32898,11 +32900,11 @@
    "input": {
     "type": "Idem & { patch: Partial<FinanceSettings> }",
     "fields": 2,
-    "hash": "1a12fcfa3d2e"
+    "hash": "c218eaaba0fd"
    },
    "output": {
     "type": "FinanceSettings",
-    "hash": "0fec70d86c9c"
+    "hash": "f91147857a01"
    },
    "source": "services/money/finance/api.ts"
   },

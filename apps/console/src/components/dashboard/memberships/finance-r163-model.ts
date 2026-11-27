@@ -46,13 +46,34 @@ export interface FreezeRules {
   noticeDays: number;
 }
 
+/** The freeze days the server says a membership already used in a calendar year (ACA-671). */
+export interface FreezeDaysUsed {
+  year: number;
+  days: number;
+}
+
 /**
- * The freeze rules the academy set, checked against the dates picked. These are warnings the
- * review shows: the server decides, and the desk may be allowed past the policy.
+ * The days already used in the year the freeze starts, or null when that is not known: the server
+ * did not answer, or it counted another year than the one the dates fall in (CN-18).
+ */
+export function usedInFreezeYear(
+  from: string,
+  used: FreezeDaysUsed | null | undefined,
+): number | null {
+  if (!used || !from || !Number.isFinite(used.days)) return null;
+  return from.slice(0, 4) === String(used.year) ? Math.max(0, used.days) : null;
+}
+
+/**
+ * The freeze rules the academy set, checked against the dates picked and, for the yearly cap, the
+ * freeze days the server says were already used that year (ACA-671, CN-18: they were ignored).
+ * These are warnings the review shows: the server decides, and the desk may be allowed past the
+ * policy. When the days used are not known, only this freeze is checked against the cap.
  */
 export function freezeIssues(
   rules: FreezeRules | null | undefined,
   pick: { from: string; until: string; today: string },
+  used?: FreezeDaysUsed | null,
 ): Sentence[] {
   if (!rules) return [];
   const days = inclusiveDays(pick.from, pick.until);
@@ -61,8 +82,16 @@ export function freezeIssues(
     out.push({ key: `${P}freeze.issue.min`, params: { days: rules.minDays } });
   if (days > 0 && rules.maxDays > 0 && days > rules.maxDays)
     out.push({ key: `${P}freeze.issue.max`, params: { days: rules.maxDays } });
-  if (days > 0 && rules.maxDaysPerYear > 0 && days > rules.maxDaysPerYear)
-    out.push({ key: `${P}freeze.issue.year`, params: { days: rules.maxDaysPerYear } });
+  const before = usedInFreezeYear(pick.from, used);
+  if (days > 0 && rules.maxDaysPerYear > 0) {
+    if (before !== null && before + days > rules.maxDaysPerYear)
+      out.push({
+        key: `${P}freeze.issue.yearLeft`,
+        params: { left: Math.max(0, rules.maxDaysPerYear - before), days: rules.maxDaysPerYear },
+      });
+    else if (before === null && days > rules.maxDaysPerYear)
+      out.push({ key: `${P}freeze.issue.year`, params: { days: rules.maxDaysPerYear } });
+  }
   if (rules.noticeDays > 0 && pick.from) {
     const lead = Math.round((parse(pick.from) - parse(pick.today)) / DAY_MS);
     if (lead < rules.noticeDays)

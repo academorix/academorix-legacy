@@ -26216,13 +26216,22 @@
     "properties": {
      "suggestInjuryPause": {
       "type": "boolean"
+     },
+     "year": {
+      "type": "number"
+     },
+     "daysUsedThisYear": {
+      "type": "number"
      }
     },
     "required": [
-     "suggestInjuryPause"
-    ]
+     "suggestInjuryPause",
+     "year",
+     "daysUsedThisYear"
+    ],
+    "name": "PauseSuggestion"
    },
-   "source": "services/money/commerce/entitlements/freeze.ts:287"
+   "source": "services/money/commerce/entitlements/freeze.ts:353"
   },
   {
    "service": "commerce",
@@ -26333,7 +26342,7 @@
     ],
     "name": "AdminPauseResult"
    },
-   "source": "services/money/commerce/entitlements/freeze.ts:174"
+   "source": "services/money/commerce/entitlements/freeze.ts:229"
   },
   {
    "service": "commerce",

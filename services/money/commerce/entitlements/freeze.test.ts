@@ -19,6 +19,14 @@ import { grantUnits } from "./units";
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 const today = () => new Date().toISOString().slice(0, 10);
+const thisYear = () => Number(today().slice(0, 4));
+/** The days of `from`…`until` (both included) inside this calendar year. */
+const daysInThisYear = (from: string, until: string) => {
+  const y = thisYear();
+  const a = from < `${y}-01-01` ? `${y}-01-01` : from;
+  const b = until > `${y}-12-31` ? `${y}-12-31` : until;
+  return a > b ? 0 : Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1;
+};
 
 let W: World;
 let planId = "";
@@ -169,6 +177,60 @@ describe("E.37 freeze / injury pause on units", () => {
     const m = await membership(W.athleteId);
     expect(await commerce.membershipPauseSuggestion({ id: m.id }, { authData: W.admin })).toEqual({
       suggestInjuryPause: false,
+      year: thisYear(),
+      daysUsedThisYear: 0,
     });
+  });
+
+  it("counts the freeze days already used this year, once per pause; injury pauses don't (ACA-671)", async () => {
+    const m = await membership(W.athlete2Id);
+    const freeze = {
+      idempotencyKey: idem(),
+      id: m.id,
+      from: addDaysIso(today(), 3),
+      until: addDaysIso(today(), 9),
+      kind: "freeze" as const,
+      reason: "Family travel",
+    };
+    await commerce.adminPauseMembership(freeze, { authData: W.admin });
+    // The same request again (same key) records nothing twice.
+    await commerce.adminPauseMembership(freeze, { authData: W.admin });
+    await commerce.adminPauseMembership(
+      {
+        idempotencyKey: idem(),
+        id: m.id,
+        from: addDaysIso(today(), 20),
+        until: addDaysIso(today(), 24),
+        kind: "injury",
+        reason: "Injured at training",
+      },
+      { authData: W.admin },
+    );
+    const rows = await sql<{ kind: string; days: number }>(
+      `SELECT kind, days FROM membership_freezes
+        WHERE tenant_id = ${T} AND membership_id = ? ORDER BY from_on`,
+      [fromPublicId("membership", m.id)],
+    );
+    expect(rows).toEqual([
+      { kind: "freeze", days: 7 },
+      { kind: "injury", days: 5 },
+    ]);
+    expect(await commerce.membershipPauseSuggestion({ id: m.id }, { authData: W.admin })).toEqual({
+      suggestInjuryPause: false,
+      year: thisYear(),
+      daysUsedThisYear: daysInThisYear(freeze.from, freeze.until),
+    });
+    // Another membership's count is its own.
+    const other = await membership(W.athlete2Id);
+    expect(
+      (await commerce.membershipPauseSuggestion({ id: other.id }, { authData: W.admin }))
+        .daysUsedThisYear,
+    ).toBe(0);
+    // The record is append-only.
+    await expect(
+      sql(`DELETE FROM membership_freezes WHERE tenant_id = ${T} AND membership_id = ?`, [
+        fromPublicId("membership", m.id),
+      ]),
+    ).rejects.toThrow(/append-only/);
   });
 });

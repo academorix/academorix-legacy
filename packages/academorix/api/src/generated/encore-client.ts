@@ -32900,18 +32900,16 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/memberships/:id/pause-suggestion` — whether to suggest an injury pause:
-         * only the medical status word ("injured") is read, never a diagnosis or note, and only for a
-         * running membership. The desk decides.
+         * `GET /commerce/admin/memberships/:id/pause-suggestion` — what the desk needs before a pause:
+         * whether to suggest an injury pause (only the medical status word "injured" is read, never a
+         * diagnosis or note, and only for a running membership) and the freeze days the membership already
+         * used this year, so the review can say what is left of the yearly allowance (ACA-671). The desk
+         * decides.
          */
-        public async membershipPauseSuggestion(id: string): Promise<{
-    suggestInjuryPause: boolean
-}> {
+        public async membershipPauseSuggestion(id: string): Promise<entitlements.PauseSuggestion> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/memberships/${encodeURIComponent(id)}/pause-suggestion`)
-            return await resp.json() as {
-    suggestInjuryPause: boolean
-}
+            return await resp.json() as entitlements.PauseSuggestion
         }
 
         /**
@@ -56655,6 +56653,23 @@ export namespace entitlements {
          * The price version it sells at (null = the product's own price).
          */
         priceVersionId: string | null
+    }
+
+    export interface PauseSuggestion {
+        /**
+         * Suggest an injury pause (from the medical status word only).
+         */
+        suggestInjuryPause: boolean
+
+        /**
+         * The calendar year `daysUsedThisYear` counts (today's).
+         */
+        year: number
+
+        /**
+         * Freeze days this membership already used in `year`; injury pauses not counted (ACA-671).
+         */
+        daysUsedThisYear: number
     }
 
     export interface PlanOfferWire {

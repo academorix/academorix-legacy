@@ -162,6 +162,7 @@
 | Deferred revenue lots + postings (spec 058 E.17) | `deferred_revenue_lots`, `deferred_revenue_postings` | internal | ids and integer minor units; append-only |
 | Family invoice links (invoice ↔ membership ↔ athlete) | `invoice_memberships` | internal | ids only (spec 058 E.34) |
 | Session-lot expiry extensions (freeze / injury pause) | `entitlement_extensions` | internal | reason is a code (`freeze` / `injury`), never a diagnosis; the staff reason text lives in the audit record (spec 058 E.37) |
+| Membership freezes (freeze / injury pause per membership and dates) | `membership_freezes` | internal | ids, dates, day count and a kind code (`freeze` / `injury`), never a diagnosis or reason text; append-only; counted for the yearly freeze allowance (ACA-671) |
 | ZATCA EGS private key + CSID secret              | `zatca_credentials`                           | secret (sealed AES-256-GCM) | `ZatcaCredentialKey`; never leaves the service unsealed      |
 | Signed / cleared invoice XML (seller + payer-free lines) | `zatca_submissions`                    | internal                   | the tax document ZATCA receives; no payer name on B2C        |
 | Attendance read model (athlete id × session × month, attended yes/no) | `attendance_marks` | internal | from `attendance.attendance-submitted`; statuses only, no names or notes; feeds plan recommendations (spec 058 E.44, off by default) whose reasons are numbers only |

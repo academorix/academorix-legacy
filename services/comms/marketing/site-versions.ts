@@ -19,7 +19,15 @@ import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { siteImageLookup } from "./site-images";
-import { saveSiteV2, type SiteEditorV2Wire } from "./site-v2";
+import { dayIn } from "./site-offers";
+import { resultsRefsOf } from "./site-results";
+import {
+  feeRefsOf,
+  saveSiteV2,
+  sectionOwnRefs,
+  type FeesChoices,
+  type SiteEditorV2Wire,
+} from "./site-v2";
 import { SITE_VERSIONS_KEPT, SITE_VERSIONS_MAX_AGE_DAYS } from "./site-version-store";
 import { tid } from "./tenant-sql";
 
@@ -187,9 +195,16 @@ const isLive = (s: SiteSectionV2): s is ChoiceSection =>
   (SITE_LIVE_KINDS as readonly string[]).includes(s.kind);
 
 /**
- * The refs of `doc` the caller may still choose, asked of the owning services as the caller (the
- * same calls the save makes). Fees are not decided here: a version that shows fees to someone who
- * may not is refused by the save with its own reason.
+ * The refs of `doc` the caller may still choose, asked of the owning services as the caller: the
+ * same questions the save's `recheckChoices` asks (teams, branches, results teams, an open day's
+ * place and a form's branch and programmes in tenancy; trials in scheduling; coaches' own website
+ * answer; plans, offers and camps in commerce, with an ended offer or a camp no longer sold
+ * counted as gone).
+ *
+ * Fees are finance staff's to change, not to keep. When commerce says the caller may not show
+ * fees, the fee refs are not decided here: they are left for the save's own rule, so a plan, offer
+ * or camp the current draft already shows stays, and a version with different fees is refused with
+ * `marketing_only_pricing_or_finance_staff_show_fees`, as the save promises.
  */
 async function stillAllowed(doc: SiteDocumentV2): Promise<Set<string>> {
   const sections = doc.pages.flatMap((p) => p.sections.filter(isLive));
@@ -200,36 +215,94 @@ async function stillAllowed(doc: SiteDocumentV2): Promise<Set<string>> {
         .flatMap((s) => (Array.isArray(s.items) ? s.items : []).map((c) => c.ref)),
     ),
   ];
-  const structural = refs(["programmes", "schedule", "branches"]);
+  const structural = [
+    ...new Set([
+      ...refs(["programmes", "schedule", "branches"]),
+      ...resultsRefsOf(doc),
+      ...sectionOwnRefs(doc),
+    ]),
+  ];
   const trials = refs(["trials"]);
-  const plans = refs(["fees"]);
   const staff = refs(["coaches"]);
+  const fees = [...feeRefsOf(doc)];
+  const today = fees.length
+    ? dayIn((await tenancy.academyProfile({ tenantId: me().tenantID })).academy?.timezone ?? "UTC")
+    : undefined;
   const [t, sch, com, stf] = await Promise.all([
     structural.length ? tenancy.siteChoicesAllowed({ refs: structural }) : { allowed: [] },
     trials.length ? scheduling.siteChoicesAllowed({ refs: trials }) : { allowed: [] },
-    plans.length ? commerce.siteChoicesAllowed({ refs: plans }) : { allowed: [] },
+    fees.length
+      ? commerce.siteChoicesAllowed({ refs: fees, today })
+      : { allowed: [], fees: true, unavailable: undefined },
     staff.length ? tenancy.siteStaffChoicesAllowed({ refs: staff }) : { allowed: [] },
   ]);
-  return new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
+  const unavailable = new Set((com.unavailable ?? []).map((u) => u.ref));
+  const feeOk = com.fees ? com.allowed.filter((r) => !unavailable.has(r)) : fees;
+  return new Set([...t.allowed, ...sch.allowed, ...stf.allowed, ...feeOk]);
 }
 
 /**
  * The version as a draft the save accepts today: chosen records that are gone or no longer the
- * caller's to choose (an archived group, a coach whose own website answer is now no) are left out.
- * Pure apart from the allowed set; exported for tests.
+ * caller's to choose (a deleted or other academy's group, branch or team, an offer that has ended
+ * or is switched off, a camp no longer sold, a coach whose own website answer is now no) are left
+ * out; an archived group is still choosable and stays. A form whose chosen programmes are all gone
+ * becomes a hidden form for every programme to fix (an empty list is refused, and no list at all
+ * would silently widen it). Pure apart from the allowed set; exported for tests.
  */
 export function withoutGone(
   doc: SiteDocumentV2,
   allowed: ReadonlySet<string>,
 ): { doc: SiteDocumentV2; leftOut: number } {
   let leftOut = 0;
+  const keep = (list: SiteChoice[]): SiteChoice[] => {
+    const kept = list.filter((c) => allowed.has(c.ref));
+    leftOut += list.length - kept.length;
+    return kept;
+  };
+  const branchOf = (b: SiteChoice | null | undefined): SiteChoice | null | undefined => {
+    if (!b || allowed.has(b.ref)) return b;
+    leftOut += 1;
+    return null;
+  };
   const pages = doc.pages.map((p) => ({
     ...p,
-    sections: p.sections.map((s) => {
-      if (!isLive(s) || !Array.isArray(s.items)) return s;
-      const items = s.items.filter((c) => allowed.has(c.ref));
-      leftOut += s.items.length - items.length;
-      return { ...s, items } as SiteSectionV2;
+    sections: p.sections.map((s): SiteSectionV2 => {
+      if (isLive(s)) {
+        if (!Array.isArray(s.items)) return s;
+        const own = s as unknown as FeesChoices;
+        const fees = s.kind === "fees";
+        return {
+          ...s,
+          items: keep(s.items),
+          ...(fees && Array.isArray(own.offers) ? { offers: keep(own.offers) } : {}),
+          ...(fees && Array.isArray(own.camps) ? { camps: keep(own.camps) } : {}),
+        } as SiteSectionV2;
+      }
+      if ((s.kind as string) === "results") {
+        const items = (s as unknown as { items?: SiteChoice[] }).items;
+        return Array.isArray(items)
+          ? ({ ...s, items: keep(items) } as unknown as SiteSectionV2)
+          : s;
+      }
+      if (s.kind === "openday") {
+        if (!s.branch || allowed.has(s.branch.ref)) return s;
+        return { ...s, branch: branchOf(s.branch) } as SiteSectionV2;
+      }
+      if (s.kind === "form") {
+        const branchGone = !!s.branch && !allowed.has(s.branch.ref);
+        const chosen = Array.isArray(s.programmes) && s.programmes.length > 0 ? s.programmes : null;
+        const programmes = chosen ? keep(chosen) : null;
+        const programmesGone = !!chosen && programmes!.length < chosen.length;
+        if (!branchGone && !programmesGone) return s;
+        const allGone = programmesGone && programmes!.length === 0;
+        return {
+          ...s,
+          ...(branchGone ? { branch: branchOf(s.branch) } : {}),
+          ...(programmesGone ? { programmes: allGone ? null : programmes } : {}),
+          ...(allGone ? { hidden: true } : {}),
+        } as SiteSectionV2;
+      }
+      return s;
     }),
   }));
   return { doc: { ...doc, pages }, leftOut };
@@ -245,7 +318,7 @@ interface RestoreRequest {
 export interface SiteRestoreWire extends SiteEditorV2Wire {
   restored: {
     number: number;
-    /** Chosen records the version had that can't come back (archived, or not yours to choose). */
+    /** Chosen records the version had that can't come back (deleted, not yours to choose, an ended or switched-off offer, a camp no longer sold). */
     leftOutRecords: number;
     /** Pictures the version had that the public site won't show now (withdrawn, removed). */
     hiddenPictures: number;

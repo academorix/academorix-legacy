@@ -1,3 +1,4 @@
+import { fromPublicId, withTenant } from "@academorix/db";
 import type { PublicSiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, marketing, tenancy } from "~encore/clients";
@@ -5,6 +6,8 @@ import { commerce, marketing, tenancy } from "~encore/clients";
 import { authAs, grant, idem } from "../../lib/testing";
 import { dayFromNow, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { chosenFees, dayIn, offerItems, publicOffer, scopeOf } from "./site-offers";
+import { getOrm } from "./orm";
+import { recordSiteVersion } from "./site-version-store";
 import { dropSiteData } from "./site-v2";
 import { publishSiteV2 } from "./test-fixtures";
 
@@ -673,5 +676,88 @@ describe("the visitor's light and dark switch", () => {
     expect(
       await publish({ preset: "bold", mode: "system", visitorThemeSwitch: false }),
     ).toMatchObject({ mode: "system", visitorThemeSwitch: false });
+  });
+});
+
+describe("restoring a version (offers and camps)", () => {
+  const recordVersion = async (w: World, d: SiteDocumentV2) =>
+    withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      recordSiteVersion(em, {
+        document: d,
+        previous: null,
+        draftVersion: 1,
+        publishedBy: fromPublicId("user", w.owner.userID),
+      }),
+    );
+
+  const fresh = async (tag: string) => {
+    const w = await world(tag);
+    await save(w, doc(w));
+    return w;
+  };
+
+  const restore = async (w: World, as = w.owner) => {
+    const top = (await marketing.siteVersions({ authData: as })).versions[0]!;
+    const v = await marketing.siteEditorV2({ authData: as });
+    return marketing.restoreSiteVersion(
+      { idempotencyKey: idem(), id: top.id, version: v.version },
+      { authData: as },
+    );
+  };
+
+  it("a restored version leaves out an ended offer and a camp no longer sold", async () => {
+    const C = await fresh("sofr");
+    await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        id: C.camp,
+        kind: "camp",
+        name: `Camp ${SENTINEL}`,
+        description: "",
+        priceMinor: 60_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: false,
+      },
+      { authData: C.owner },
+    );
+    await recordVersion(
+      C,
+      doc(
+        C,
+        {},
+        {
+          offers: [
+            { ref: "sibling", label: { en: "Sibling offer" } },
+            { ref: C.term, label: { en: "Pay by term" } },
+            { ref: C.ended, label: { en: "Ended" } },
+          ],
+          camps: [{ ref: C.camp, label: { en: "Winter camp" } }],
+        },
+      ),
+    );
+    // At the tip this was a 400 (marketing_that_offer_cannot_be_shown).
+    const r = await restore(C);
+    expect(r.restored.leftOutRecords).toBe(2);
+    const fees = r.draft.pages[0]!.sections.find((s) => s.kind === "fees") as unknown as {
+      offers: { ref: string }[];
+      camps: { ref: string }[];
+    };
+    expect(fees.offers.map((o) => o.ref)).not.toContain(C.ended);
+    expect(fees.camps).toEqual([]);
+  });
+
+  it("website-only staff keep the plans the draft already shows when they restore", async () => {
+    const C = await fresh("sofw");
+    await recordVersion(C, doc(C));
+    const r = await restore(C, C.web);
+    expect(r.restored.leftOutRecords).toBe(0);
+    const fees = r.draft.pages[0]!.sections.find((s) => s.kind === "fees") as unknown as {
+      items: { ref: string }[];
+    };
+    // At the tip every fees plan was stripped for a caller without fee rights.
+    expect(fees.items.map((i) => i.ref)).toEqual([C.plan]);
   });
 });

@@ -303,10 +303,10 @@ const liveSections = (doc: SiteDocumentV2) =>
     ),
   );
 
-type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
+export type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
 
 /** The plan, offer and camp refs a document's fees sections choose (pure). */
-const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
+export const feeRefsOf = (doc: SiteDocumentV2): Set<string> =>
   new Set(
     liveSections(doc)
       .filter((x) => x.s.kind === "fees")
@@ -338,7 +338,7 @@ const allSectionsOf = (doc: SiteDocumentV2) =>
   );
 
 /** The records an open day (its branch) or a form section (its branch, its programmes) chose. */
-function sectionOwnChoices(s: SiteSectionV2): [string, SiteChoice][] {
+export function sectionOwnChoices(s: SiteSectionV2): [string, SiteChoice][] {
   if (s.kind === "openday") return s.branch ? [["branch", s.branch]] : [];
   if (s.kind === "form")
     return [
@@ -348,7 +348,7 @@ function sectionOwnChoices(s: SiteSectionV2): [string, SiteChoice][] {
   return [];
 }
 
-const sectionOwnRefs = (doc: SiteDocumentV2): string[] => [
+export const sectionOwnRefs = (doc: SiteDocumentV2): string[] => [
   ...new Set(allSectionsOf(doc).flatMap((x) => sectionOwnChoices(x.s).map(([, c]) => c.ref))),
 ];
 

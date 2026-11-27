@@ -1,5 +1,10 @@
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
-import type { PublicSiteDocument, SiteDocumentV2, SiteSectionV2 } from "@academorix/domain";
+import {
+  siteSafetyProblems,
+  type PublicSiteDocument,
+  type SiteDocumentV2,
+  type SiteSectionV2,
+} from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, tenancy } from "~encore/clients";
 
@@ -159,6 +164,53 @@ describe("published versions", () => {
     expect(progs.items).toEqual([]);
   });
 
+  it("restores a version whose results team, open-day branch and form choices are no longer choosable", async () => {
+    const D = await world("svd");
+    const other = await world("sve");
+    // Another academy's branch and teams: not D's to choose now.
+    const gone = (r: string) => ({ ref: r, label: { en: "Gone" } });
+    const mine = { ref: D.u10.id, label: { en: "Mine" } };
+    const version = doc([
+      hero("Old"),
+      { id: "res", kind: "results", items: [gone(other.u10.id)] } as unknown as SiteSectionV2,
+      {
+        id: "open",
+        kind: "openday",
+        title: { en: "Open day" },
+        branch: gone(other.branch.id),
+      } as unknown as SiteSectionV2,
+      {
+        id: "form",
+        kind: "form",
+        variant: "trial",
+        branch: gone(other.branch.id),
+        programmes: [gone(other.u10.id), mine],
+      } as unknown as SiteSectionV2,
+    ]);
+    await withTenant(await getOrm(), { tenantID: D.tenantId }, (em) =>
+      recordSiteVersion(em, {
+        document: version,
+        previous: null,
+        draftVersion: 1,
+        publishedBy: fromPublicId("user", D.owner.userID),
+      }),
+    );
+    const top = (await marketing.siteVersions({ authData: D.owner })).versions[0]!;
+    const v = await marketing.siteEditorV2({ authData: D.owner });
+    // At the tip this was a 403 (marketing_you_cannot_choose_that_record).
+    const r = await marketing.restoreSiteVersion(
+      { idempotencyKey: idem(), id: top.id, version: v.version },
+      { authData: D.owner },
+    );
+    expect(r.restored.leftOutRecords).toBe(4);
+    const form = r.draft.pages[0]!.sections.find((x) => x.id === "form") as {
+      programmes: { ref: string }[];
+      branch: unknown;
+    };
+    expect(form.branch).toBeNull();
+    expect(form.programmes.map((c) => c.ref)).toEqual([D.u10.id]);
+  });
+
   it("keeps the last 50", async () => {
     const C = await world("svc");
     const orm = await getOrm();
@@ -238,5 +290,80 @@ describe("withoutGone (pure)", () => {
       { ref: "a", label: { en: "A" } },
     ]);
     expect(r.doc.pages[0]!.sections[0]).toBe(d.pages[0]!.sections[0]);
+  });
+
+  const allow = (...refs: string[]) => new Set(refs);
+  const choice = (ref: string) => ({ ref, label: { en: ref } });
+  const only = (d: SiteDocumentV2) => d.pages[0]!.sections[0] as unknown as Record<string, unknown>;
+
+  it("drops a results team that is gone", () => {
+    const d = doc([{ id: "r", kind: "results", items: [choice("a"), choice("x")] } as never]);
+    const r = withoutGone(d, allow("a"));
+    expect(r.leftOut).toBe(1);
+    expect(only(r.doc).items).toEqual([choice("a")]);
+  });
+
+  it("clears an open day's branch that is gone, and keeps one that is allowed", () => {
+    const gone = doc([{ id: "o", kind: "openday", branch: choice("x") } as never]);
+    const r = withoutGone(gone, allow("a"));
+    expect(only(r.doc).branch).toBeNull();
+    expect(r.leftOut).toBe(1);
+    const fine = doc([{ id: "o", kind: "openday", branch: choice("a") } as never]);
+    const same = withoutGone(fine, allow("a"));
+    expect(same.leftOut).toBe(0);
+    expect(same.doc.pages[0]!.sections[0]).toBe(fine.pages[0]!.sections[0]);
+  });
+
+  it("clears a form's branch and drops its programmes that are gone", () => {
+    const d = doc([
+      {
+        id: "f",
+        kind: "form",
+        variant: "trial",
+        branch: choice("x"),
+        programmes: [choice("a"), choice("x")],
+      } as never,
+    ]);
+    const r = withoutGone(d, allow("a"));
+    expect(r.leftOut).toBe(2);
+    expect(only(r.doc).branch).toBeNull();
+    expect(only(r.doc).programmes).toEqual([choice("a")]);
+    expect(only(r.doc).hidden).toBeUndefined();
+  });
+
+  it("hides a form whose chosen programmes are all gone instead of widening it", () => {
+    const d = doc([
+      {
+        id: "f",
+        kind: "form",
+        variant: "trial",
+        title: { en: "Book" },
+        programmes: [choice("x"), choice("y")],
+      } as never,
+    ]);
+    const r = withoutGone(d, allow("a"));
+    expect(r.leftOut).toBe(2);
+    expect(only(r.doc).programmes).toBeNull();
+    expect(only(r.doc).hidden).toBe(true);
+    expect(siteSafetyProblems(r.doc).some((p) => /tick at least one programme/.test(p))).toBe(
+      false,
+    );
+  });
+
+  it("drops a fees section's offers and camps that are gone, not just its plans", () => {
+    const d = doc([
+      {
+        id: "fees",
+        kind: "fees",
+        items: [choice("p")],
+        offers: [choice("sibling"), choice("o1")],
+        camps: [choice("c1")],
+      } as never,
+    ]);
+    const r = withoutGone(d, allow("p", "sibling"));
+    expect(r.leftOut).toBe(2);
+    expect(only(r.doc).items).toEqual([choice("p")]);
+    expect(only(r.doc).offers).toEqual([choice("sibling")]);
+    expect(only(r.doc).camps).toEqual([]);
   });
 });

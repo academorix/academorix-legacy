@@ -7676,7 +7676,7 @@
   "console.video.unit.km/h": "किमी/घंटा",
   "console.video.unit.m": "मी",
   "console.video.uploadFailed": "अपलोड पूरा नहीं हुआ। फिर से कोशिश करें।",
-  "console.video.uploadHelp": "MP4 या MOV, 8 GB तक। वीडियो सीधे निजी स्टोरेज में जाता है।",
+  "console.video.uploadHelp": "MP4 या MOV, 8 GB तक (1080p में पूरा मैच लगभग 3 GB का होता है)। वीडियो सीधे निजी स्टोरेज में जाता है।",
   "console.video.uploadPick": "वीडियो चुनें",
   "console.video.uploadProgress": "अपलोड की प्रगति",
   "console.video.uploadTitle": "मैच अपलोड करें",

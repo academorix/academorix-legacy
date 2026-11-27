@@ -14280,7 +14280,7 @@
   "console.video.unit.m": "m",
   "console.video.unit.min": "min",
   "console.video.uploadFailed": "L'import n'a pas abouti. Réessayez.",
-  "console.video.uploadHelp": "MP4 ou MOV, jusqu'à 8 Go. La vidéo est envoyée directement vers un stockage privé.",
+  "console.video.uploadHelp": "MP4 ou MOV, jusqu'à 8 Go (un match complet en 1080p fait environ 3 Go). La vidéo est envoyée directement vers un stockage privé.",
   "console.video.uploadPick": "Choisir la vidéo",
   "console.video.uploadProgress": "Progression de l'import",
   "console.video.uploadTitle": "Importer le match",

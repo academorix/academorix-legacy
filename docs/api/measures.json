@@ -6,7 +6,7 @@
   "sourceFiles": 1940,
   "sourceLines": 404416,
   "testFiles": 1097,
-  "testLines": 241966,
+  "testLines": 241970,
   "endpoints": 2338
  },
  "casts": {
@@ -858,7 +858,7 @@
   },
   "identity": {
    "sourceLines": 20149,
-   "testLines": 16025,
+   "testLines": 16029,
    "casts": {
     "asAny": 0,
     "asNever": 12,

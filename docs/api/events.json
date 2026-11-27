@@ -4,7 +4,7 @@
  "totals": {
   "topics": 124,
   "subscriptions": 279,
-  "cronJobs": 108,
+  "cronJobs": 115,
   "services": 47
  },
  "topics": [
@@ -3270,6 +3270,13 @@
    "source": "services/money/commerce/internal.ts"
   },
   {
+   "name": "commerce-job-inputs-sweep",
+   "service": "commerce",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/money/commerce/job-inputs.ts"
+  },
+  {
    "name": "commerce-outbox-relay",
    "service": "commerce",
    "schedule": null,
@@ -3389,6 +3396,13 @@
    "source": "services/money/finance/op.ts"
   },
   {
+   "name": "finance-job-inputs-sweep",
+   "service": "finance",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/money/finance/job-inputs.ts"
+  },
+  {
    "name": "finance-retention-sweep",
    "service": "finance",
    "schedule": null,
@@ -3408,6 +3422,13 @@
    "schedule": null,
    "every": "1h",
    "source": "services/platform/iam/invite-reminders.ts"
+  },
+  {
+   "name": "iam-job-inputs-sweep",
+   "service": "iam",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/iam/job-inputs.ts"
   },
   {
    "name": "identity-breach-recheck",
@@ -3478,6 +3499,13 @@
    "schedule": null,
    "every": "1m",
    "source": "services/comms/marketing/api-campaigns.ts"
+  },
+  {
+   "name": "marketing-job-inputs-sweep",
+   "service": "marketing",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/comms/marketing/job-inputs.ts"
   },
   {
    "name": "marketing-site-downloads-sweep",
@@ -3627,6 +3655,13 @@
    "source": "services/academy/people/facts-sweep.ts"
   },
   {
+   "name": "people-job-inputs-sweep",
+   "service": "people",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/academy/people/job-inputs.ts"
+  },
+  {
    "name": "people-website-leads-purge",
    "service": "people",
    "schedule": "30 2 * * *",
@@ -3646,6 +3681,13 @@
    "schedule": null,
    "every": "15m",
    "source": "services/insights/reports/cron.ts"
+  },
+  {
+   "name": "reports-job-inputs-sweep",
+   "service": "reports",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/insights/reports/job-inputs.ts"
   },
   {
    "name": "reports-weekly-digests",
@@ -3793,6 +3835,13 @@
    "schedule": null,
    "every": "1h",
    "source": "services/platform/tenancy/jobs.ts"
+  },
+  {
+   "name": "tenancy-job-inputs-sweep",
+   "service": "tenancy",
+   "schedule": null,
+   "every": "1h",
+   "source": "services/platform/tenancy/job-inputs.ts"
   },
   {
    "name": "tenancy-org-owner-backfill",

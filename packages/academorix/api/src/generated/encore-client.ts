@@ -45238,6 +45238,10 @@ export namespace notifications {
         recipientName: string
     }
 
+    export interface DiscardJobRequest {
+        idempotencyKey: string
+    }
+
     export interface EmailBrandingPreviewWire {
         template: string
         locale: string
@@ -45548,6 +45552,7 @@ export namespace notifications {
             this.backgroundJobs = this.backgroundJobs.bind(this)
             this.cancelWorkflowRun = this.cancelWorkflowRun.bind(this)
             this.createShortLink = this.createShortLink.bind(this)
+            this.discardBackgroundJob = this.discardBackgroundJob.bind(this)
             this.emailBrandingPreview = this.emailBrandingPreview.bind(this)
             this.goRedirect = this.goRedirect.bind(this)
             this.markAnnouncementRead = this.markAnnouncementRead.bind(this)
@@ -45729,6 +45734,24 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/short-links`, JSON.stringify(body), {headers})
             return await resp.json() as ShortLinkWire
+        }
+
+        /**
+         * Discard a failed queued job (ACA-2467): its service deletes the input and checkpoint it kept for
+         * "Try again" (an import's rows may hold athletes' and guardians' personal data), and the job
+         * can no longer be retried. The same rule as retry: only the member who started it, only while
+         * "Try again" is offered. The service is told through `background-job-resume` with `discard`
+         * (each producer already subscribes); the audit line carries the job id only.
+         */
+        public async discardBackgroundJob(id: string, params: DiscardJobRequest): Promise<src.BackgroundJob> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/jobs/${encodeURIComponent(id)}/discard`, undefined, {headers})
+            return await resp.json() as src.BackgroundJob
         }
 
         /**

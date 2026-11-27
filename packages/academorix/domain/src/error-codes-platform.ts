@@ -264,6 +264,7 @@ export const PLATFORM_ERROR_CODES = [
   "notifications_enter_your_number_as_971501234567",
   "notifications_idempotency_key_reused",
   "notifications_invalid_argument",
+  "notifications_job_not_discardable",
   "notifications_job_not_found",
   "notifications_job_not_retryable",
   "notifications_lost_recipient_cannot_be_retried",

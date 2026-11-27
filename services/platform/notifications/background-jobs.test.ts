@@ -256,6 +256,78 @@ describe("V2: the member's retry", () => {
   });
 });
 
+describe("ACA-2467: the member's discard", () => {
+  it("closes a failed queued job for good, under the same rule as retry", async () => {
+    const job = await start({ dedupeKey: key() });
+    await notifications.updateBackgroundJob(
+      { jobId: job.jobId, status: "failed", error: "Stopped at line 14", attempt: 1 },
+      { authData: W.owner },
+    );
+    // Only the member who started it (retry's rule).
+    await expect(
+      notifications.discardBackgroundJob(
+        { id: job.jobId, idempotencyKey: idem() },
+        { authData: W.frontDesk },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    const k = idem();
+    const discarded = await notifications.discardBackgroundJob(
+      { id: job.jobId, idempotencyKey: k },
+      { authData: W.owner },
+    );
+    expect(discarded).toMatchObject({ status: "failed", attempts: 1, retryable: false });
+    expect(await row(W.tenantId, job.jobId)).toMatchObject({ resumable: false });
+    // The same key answers the same result; a new press finds nothing left to discard.
+    expect(
+      await notifications.discardBackgroundJob(
+        { id: job.jobId, idempotencyKey: k },
+        { authData: W.owner },
+      ),
+    ).toMatchObject({ retryable: false });
+    await expect(
+      notifications.discardBackgroundJob(
+        { id: job.jobId, idempotencyKey: idem() },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    // And "Try again" is gone with it.
+    await expect(
+      notifications.retryBackgroundJob(
+        { id: job.jobId, idempotencyKey: idem() },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  it("refuses a running job, one that ran in a request, and another academy's job", async () => {
+    const running = await start();
+    await expect(
+      notifications.discardBackgroundJob(
+        { id: running.jobId, idempotencyKey: idem() },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    const inline = await start({ service: null });
+    await notifications.updateBackgroundJob(
+      { jobId: inline.jobId, status: "failed", error: "x" },
+      { authData: W.owner },
+    );
+    await expect(
+      notifications.discardBackgroundJob(
+        { id: inline.jobId, idempotencyKey: idem() },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+    const B = await makeWorld("bgj-discard-b");
+    await expect(
+      notifications.discardBackgroundJob(
+        { id: running.jobId, idempotencyKey: idem() },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+});
+
 describe("an idempotency key is one job, until its queueing fails", () => {
   it("answers the first job for a repeated key, and a released key opens a new one", async () => {
     const k = key();

@@ -57,6 +57,8 @@ export const OPS_ROUTE_SERVES = {
     fits<Serves<Wire<"notifications", "backgroundJobs">, Out<"backgroundJobs">>>(true),
   retryBackgroundJob:
     fits<Serves<Wire<"notifications", "retryBackgroundJob">, Out<"retryBackgroundJob">>>(true),
+  discardBackgroundJob:
+    fits<Serves<Wire<"notifications", "discardBackgroundJob">, Out<"discardBackgroundJob">>>(true),
   markNotifications:
     fits<Serves<Wire<"notifications", "markNotifications">, Out<"markNotifications">>>(true),
   actOnNotification:

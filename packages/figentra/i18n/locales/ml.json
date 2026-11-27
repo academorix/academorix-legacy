@@ -539,6 +539,7 @@
   "error.code.no_active_tenant": "ആദ്യം ഒരു അക്കാദമി തിരഞ്ഞെടുക്കുക.",
   "error.code.notifications_job_not_found": "ആ ജോലി കണ്ടെത്തിയില്ല.",
   "error.code.notifications_job_not_retryable": "ഈ ജോബ് വീണ്ടും പ്രവർത്തിപ്പിക്കാൻ കഴിയില്ല. അതിന്റെ പേജിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.",
+  "error.code.notifications_job_not_discardable": "ഈ ജോലിക്ക് ഉപേക്ഷിക്കാൻ ഒന്നും സൂക്ഷിച്ചിട്ടില്ല.",
   "error.code.notifications_sms_settings_changed_reload_and_try": "SMS ക്രമീകരണങ്ങൾ മാറി. റീലോഡ് ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.",
   "error.code.operator_capability_required": "നിങ്ങളുടെ ഓപ്പറേറ്റർ ആക്സസിൽ ഈ മാറ്റം ഉൾപ്പെടുന്നില്ല.",
   "error.code.operator_reason_must_be_characters": "10 മുതൽ 500 വരെ അക്ഷരങ്ങളിൽ ഒരു കാരണം നൽകുക.",
@@ -6128,5 +6129,12 @@
   "whatsNew.mobile.share.body": "ഷെയർ ഷീറ്റിൽ നിന്ന് കാർഡുകൾ, അവാർഡുകൾ, ലക്ഷ്യങ്ങൾ, ഫലങ്ങൾ എന്നിവ പങ്കിടുക.",
   "whatsNew.mobile.share.title": "നിമിഷങ്ങൾ പങ്കിടുക",
   "whatsNew.subtitle": "പതിപ്പ് {version}",
-  "whatsNew.title": "പുതിയതെന്താണ്"
+  "whatsNew.title": "പുതിയതെന്താണ്",
+  "console.jobs.retry": "വീണ്ടും ശ്രമിക്കുക (24 മണിക്കൂർ ലഭ്യം)",
+  "console.jobs.discard": "ഉപേക്ഷിക്കുക",
+  "console.jobs.discardLabel": "{label} ഉപേക്ഷിക്കുക",
+  "console.jobs.discardTitle": "{label} ഉപേക്ഷിക്കണോ?",
+  "console.jobs.discardBody": "വീണ്ടും ശ്രമിക്കാനായി ഈ ജോലി സൂക്ഷിച്ചിരുന്നവ, നിങ്ങൾ അപ്‌ലോഡ് ചെയ്ത ഫയൽ പോലുള്ളവ, ഇപ്പോൾ ഇല്ലാതാക്കും. ഇനി ഇത് വീണ്ടും ശ്രമിക്കാനാവില്ല; ആവശ്യമെങ്കിൽ ഇതിന്റെ പേജിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.",
+  "console.jobs.discardConfirm": "ജോലി ഉപേക്ഷിക്കുക",
+  "console.jobs.discarded": "{label} ഉപേക്ഷിച്ചു. സൂക്ഷിച്ചിരുന്നവ ഇല്ലാതാക്കി."
 }

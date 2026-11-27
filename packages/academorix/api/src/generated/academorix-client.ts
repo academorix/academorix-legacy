@@ -588,6 +588,7 @@ export const CONTRACT_METHODS = {
   developmentOverview: { part: "DevelopmentApi", service: "development", endpoint: "GET /development/overview", encore: ["development.developmentOverview"], idempotent: false, resource: null, sensitive: false },
   developmentStats: { part: "AnalyticsApi", service: "development", endpoint: "GET /development/goals-overview", encore: ["development.teamGoals"], idempotent: false, resource: "goals", sensitive: false },
   devSeedSignIn: { part: "CoreApi", service: null, endpoint: null, encore: [], idempotent: false, resource: null, sensitive: false },
+  discardBackgroundJob: { part: "NotificationsApi", service: "notifications", endpoint: "POST /notifications/jobs/:id/discard", encore: ["notifications.discardBackgroundJob"], idempotent: true, resource: null, sensitive: false },
   discardEmergencyBroadcast: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/emergency-broadcasts/:id/discard", encore: ["safety.discardEmergencyBroadcast"], idempotent: true, resource: null, sensitive: false },
   discardFormDraft: { part: "FormsApi", service: "forms", endpoint: "DELETE /forms/:key/draft", encore: ["forms.discardDraft"], idempotent: true, resource: "forms", sensitive: false },
   discardMatchReport: { part: "MatchApi", service: "assistant", endpoint: "POST /assistant/match-reports/:id/discard", encore: ["assistant.discardMatchReport"], idempotent: true, resource: null, sensitive: false },

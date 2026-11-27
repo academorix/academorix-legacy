@@ -43,6 +43,8 @@ describe("tenancy migrations", () => {
       "workflow_runs",
       "workflow_steps",
       "workflow_outbox",
+      // queued jobs' input (ACA-2467, migration 66)
+      "job_inputs",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

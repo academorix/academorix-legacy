@@ -191,6 +191,8 @@ export type AuditTargetType =
   | "site_forms"
   | "site_schedule"
   | "workflow_run"
+  // notifications' background jobs: a failed job the member discarded (ACA-2467)
+  | "background_job"
   | "webhook_endpoint"
   | "form_definition"
   // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
@@ -364,6 +366,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   site_forms: "Website forms",
   site_schedule: "Scheduled publish",
   workflow_run: "Background workflow",
+  background_job: "Background job",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   workforce_shift: "Duty shift",
@@ -2425,6 +2428,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Background workflow cancelled",
     "settings",
     "workflow_run",
+    "transition",
+  ),
+  // services/platform/notifications/jobs.ts: the member discards a failed queued job, deleting
+  // the input kept for "Try again" (ACA-2467). Ids only.
+  "background_job.discarded": a(
+    "Failed background job discarded",
+    "settings",
+    "background_job",
     "transition",
   ),
   "verification_case.appealed": a(

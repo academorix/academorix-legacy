@@ -69,6 +69,8 @@ describe("marketing migrations", () => {
       "site_demo_marks",
       "site_staff_declarations",
       "site_preview_grants",
+      // queued jobs' input (ACA-2467, migration 45)
+      "job_inputs",
     ];
     for (const t of tenantOwned)
       expect(s.get(t), t).toMatchObject({

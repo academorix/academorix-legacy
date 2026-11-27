@@ -303,6 +303,12 @@ export interface NotificationsApi {
    * `job_scope_locked` (with the running job's id in `details`) while another job holds its key.
    */
   retryBackgroundJob(input: Idempotent & { id: string }): Promise<BackgroundJob>;
+  /**
+   * Discard a failed queued job (ACA-2467): the input kept for "Try again" is deleted and the job
+   * can no longer be retried. Same rule as retry (the member's own job, while `retryable`);
+   * `failed_precondition` when there is nothing to discard.
+   */
+  discardBackgroundJob(input: Idempotent & { id: string }): Promise<BackgroundJob>;
   markNotifications(
     input: Idempotent & { ids: readonly string[] | "all"; action: MarkAction },
   ): Promise<{ updated: number }>;

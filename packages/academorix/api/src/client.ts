@@ -154,6 +154,13 @@ export interface EventPicture {
   expiresAt: string | null;
 }
 
+/** The picture of the venue a session is held at (ACA-706), signed the same way. */
+export interface VenuePicture extends EventPicture {
+  /** res_… of the venue. */
+  resourceId: string;
+  venueName: string;
+}
+
 export interface EventDetail extends EventSummary {
   coaches: readonly (Staff & { role: CoachRole })[];
   /** Full invitation list — present for coaches; for families only their own children. */
@@ -165,6 +172,8 @@ export interface EventDetail extends EventSummary {
   lastChasedAt: string | null;
   /** The session's picture (ACA-706), for everyone who may see the session; absent or null = none. */
   picture?: EventPicture | null;
+  /** The session's venue's picture (ACA-706), shown when the session has none of its own. */
+  venuePicture?: VenuePicture | null;
 }
 
 export interface TeamSummary {

@@ -137,6 +137,15 @@ const pageKeys = Object.fromEntries(
   ]),
 );
 
+export const GRACE_DAYS_RANGE = { min: 1, max: 14 } as const;
+export const WATCH_DAYS_RANGE = { min: 7, max: 30 } as const;
+export const UNKNOWN_FLAG_DAYS_RANGE = { min: 1, max: 14 } as const;
+
+const days = (range: { min: number; max: number }) => (v: unknown) =>
+  Number.isInteger(v) && Number(v) >= range.min && Number(v) <= range.max
+    ? null
+    : `Choose a whole number of days from ${range.min} to ${range.max}`;
+
 export default defineSettings("tenancy", {
   ...pageKeys,
   "units.system": {
@@ -739,6 +748,79 @@ export default defineSettings("tenancy", {
   // day purges) an operator can set. Defaults, bounds and what each one covers: `RETENTION_WINDOWS`
   // in @academorix/domain, which the services' fallback and the privacy notice read too.
   ...Object.fromEntries(RETENTION_WINDOW_KEYS.map((key, i) => [key, retentionWindow(key, 10 + i)])),
+
+  "tenancy.domains.graceDays": {
+    type: "integer",
+    default: 7,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: days(GRACE_DAYS_RANGE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.domains.graceDays",
+      description: "setting.tenancy.domains.graceDays.description",
+    },
+    keywords: ["domain", "custom domain", "grace", "hostname", "dns"],
+    page: "platform",
+    group: "domains",
+    order: 1,
+    ui: {
+      control: "number",
+      min: GRACE_DAYS_RANGE.min,
+      max: GRACE_DAYS_RANGE.max,
+      unit: "setting.unit.days",
+    },
+    surfaces: ["console"],
+  },
+  "tenancy.domains.watchDays": {
+    type: "integer",
+    default: 14,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: days(WATCH_DAYS_RANGE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.domains.watchDays",
+      description: "setting.tenancy.domains.watchDays.description",
+    },
+    keywords: ["domain", "custom domain", "watch", "health", "dns"],
+    page: "platform",
+    group: "domains",
+    order: 2,
+    ui: {
+      control: "number",
+      min: WATCH_DAYS_RANGE.min,
+      max: WATCH_DAYS_RANGE.max,
+      unit: "setting.unit.days",
+    },
+    surfaces: ["console"],
+  },
+  "tenancy.domains.unknownFlagDays": {
+    type: "integer",
+    default: 3,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: days(UNKNOWN_FLAG_DAYS_RANGE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.domains.unknownFlagDays",
+      description: "setting.tenancy.domains.unknownFlagDays.description",
+    },
+    keywords: ["domain", "custom domain", "unknown", "health check", "flag"],
+    page: "platform",
+    group: "domains",
+    order: 3,
+    ui: {
+      control: "number",
+      min: UNKNOWN_FLAG_DAYS_RANGE.min,
+      max: UNKNOWN_FLAG_DAYS_RANGE.max,
+      unit: "setting.unit.days",
+    },
+    surfaces: ["console"],
+  },
 });
 
 function retentionWindow(key: RetentionWindowKey, order: number) {

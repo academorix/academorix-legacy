@@ -282,4 +282,29 @@ export default defineSettings("marketing", {
     surfaces: ["console"],
     validate: editorPanelsError,
   },
+  // ACA-929 / ACA-1104: how many "connect my shop" requests of ONE shop address may wait for an
+  // academy's yes at the same time (`site-widget-connect.ts`, read through `lib/platform-settings.ts`).
+  // Platform scope, operators only: no academy override.
+  "marketing.website.connect.maxPendingPerShop": {
+    type: "integer",
+    default: 5,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 20
+        ? null
+        : "Choose a whole number from 1 to 20",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.marketing.website.connect.maxPendingPerShop",
+      description: "setting.marketing.website.connect.maxPendingPerShop.description",
+    },
+    keywords: ["connect", "shop", "widget", "request", "limit", "wordpress", "shopify"],
+    page: "platform",
+    group: "websites",
+    order: 1,
+    ui: { control: "number", min: 1, max: 20 },
+    surfaces: ["console"],
+  },
 });

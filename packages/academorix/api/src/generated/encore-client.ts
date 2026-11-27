@@ -43422,6 +43422,19 @@ export namespace support {
         failedAt: string
     }
 
+    /**
+     * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 65).
+     * `version` is "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded
+     * (`preRecord`; then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member's
+     * name, the same detail the page already shows for owners; null when the account no longer exists.
+     */
+    export interface OperatorDpaAcceptanceWire {
+        version: string
+        preRecord: boolean
+        acceptedAt: string | null
+        acceptedByName: string | null
+    }
+
     export interface OperatorErasureStartWire {
         /**
          * Clause 9.3: the day erasure must be complete by (90 days after `endedAt`); null without it.
@@ -44036,6 +44049,11 @@ export namespace support {
          * The founding offer the academy holds (L13), or null without one.
          */
         offer: OperatorFoundingOfferWire | null
+
+        /**
+         * The data processing agreement the academy accepted (read-only), or null when none is recorded.
+         */
+        dpa: OperatorDpaAcceptanceWire | null
     }
 
     /**

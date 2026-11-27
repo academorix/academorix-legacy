@@ -58,14 +58,14 @@ const STAFF_IDS_MAX = 500;
 
 type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
 
-interface SheetData {
+export interface SheetData {
   events: SheetEvent[];
   shifts: Map<string, SheetShift & { venueId: string }>;
   assignments: SheetAssignment[];
 }
 
 /** The clock events, shifts and live assignments a range needs (people limited to `staff` when given). */
-async function loadSheetData(
+export async function loadSheetData(
   em: Em,
   window: { start: Date; end: Date },
   staff: readonly string[] | null,
@@ -131,7 +131,7 @@ async function loadSheetData(
 }
 
 /** Keeps what a narrowed venue reach may see: own rows always; others by their shift's venue. */
-function narrow(data: SheetData, reach: VenueReach, self: string): SheetData {
+export function narrowSheetData(data: SheetData, reach: VenueReach, self: string): SheetData {
   if (reach === null) return data;
   const venueOf = (shiftId: string | null): string | null =>
     shiftId ? (data.shifts.get(shiftId)?.venueId ?? null) : null;
@@ -181,7 +181,7 @@ export const readTimesheet = api(
       const data = await withTenant(await getOrm(), a, (em) =>
         loadSheetData(em, readWindow(range.from, range.to), staff ? [staff] : null),
       );
-      const seen = narrow(data, reach, self);
+      const seen = narrowSheetData(data, reach, self);
       return {
         timeZone,
         sheets: buildTimesheets({

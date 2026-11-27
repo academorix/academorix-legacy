@@ -527,6 +527,8 @@ export const ID_PREFIX = {
   workforceTemplate: "wtp",
   /** Workforce: one slot of a shift template. */
   workforceTemplateSlot: "wts",
+  /** Workforce: one task template (a named list of task lines; an opening or closing checklist). */
+  workforceTaskTemplate: "wtt",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

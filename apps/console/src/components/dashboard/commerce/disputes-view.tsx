@@ -18,12 +18,13 @@ import { useNavigate, useParams } from "react-router";
 import { useT } from "@/lib/i18n";
 
 import {
+  type BulkAction,
   ConfirmDialog,
+  recordRouteGate,
+  type ResourceColumn,
   ResourcePageHeader,
   ResourceTable,
   useResource,
-  type BulkAction,
-  type ResourceColumn,
 } from "../crud";
 import {
   DrawerFacts,
@@ -33,7 +34,6 @@ import {
   RouteOverlayForm,
 } from "../drawer";
 import { RowsSkeleton } from "../ui";
-import { recordRouteGate } from "../crud/record-route";
 import {
   Bound,
   DeadlineStrip,

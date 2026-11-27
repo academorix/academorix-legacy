@@ -94,6 +94,15 @@ European region** (open question 6).
   passkey (an e-mailed link or code only enrols or recovers a passkey, on the authority's sign-in host), plus a
   second factor; the realm session is a host-only cookie and never mints a JWT; an idle and an absolute lifetime, a device list and
   sign-out everywhere, rate limits on every sign-in step.
+- **A lost or shared inspection device** (IN-7). What an inspector's device keeps while offline (answers,
+  findings, notes, the visit report) is encrypted at rest: AES-256-GCM per entry under a key the server gives
+  the signed-in official only (`getInspectorDeviceKey`, `no-store`), held in memory and dropped at sign-out,
+  never written to the device. Storage holds ciphertext plus the entry's id, key id, official id and sealing
+  time. Another official's sealed entries on a shared device are deleted 14 days after sealing. The app
+  stays on sample data until its own outbox uses this vault and `services/oversight` issues the key.
+  On a shared phone (IN-6) the signed-in official is told how many sealed items of another official wait and
+  the day they are deleted, never whose they are or what they hold; they can discard them sooner, unread, only
+  after a step-up (`security_setting`), and their own items stay.
 - **The authority as a cross-tenant way in** (ADR 0030). An authority principal has no tenant. It reads only
   what academies report as aggregates and what an academy shares for an approved request; it never reads an
   academy's own database, and an academy never sees another academy's data.

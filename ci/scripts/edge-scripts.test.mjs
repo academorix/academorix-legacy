@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 
 import { planRoutes, zoneLookupPath } from "../../tools/scripts/cf-edge-routes.mjs";
-import { judge, statusOk } from "../../tools/scripts/edge-host-check.mjs";
+import { judge, percentile, statusOk } from "../../tools/scripts/edge-host-check.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -111,7 +111,7 @@ test("host check: statuses per expectation", () => {
 });
 
 test("host check: fails on errors, on answers not from the edge, and over the latency budget", () => {
-  const limits = { budgetMs: 800, maxMs: 3000 };
+  const limits = { budgetMs: 1500, maxMs: 6000 };
   const ok = Array.from({ length: 10 }, () => ({ status: 200, ms: 120, edge: "docs" }));
   assert.deepEqual(judge(ok, "2xx-3xx", limits), []);
   assert.equal(
@@ -124,16 +124,36 @@ test("host check: fails on errors, on answers not from the edge, and over the la
   );
   assert.match(
     judge(
-      ok.map((s) => ({ ...s, ms: 900 })),
+      ok.map((s) => ({ ...s, ms: 1600 })),
       "2xx-3xx",
       limits,
     )[0],
-    /median 900 ms/,
+    /p90 1600 ms/,
+  );
+  // ACA-2183: one slow request in ten is tolerated by the p90 while under the max ...
+  assert.deepEqual(
+    judge([...ok.slice(1), { status: 200, ms: 3500, edge: "docs" }], "2xx-3xx", limits),
+    [],
+  );
+  // ... two are not, and a single hang over the max still fails.
+  assert.match(
+    judge(
+      [
+        ...ok.slice(2),
+        ...Array.from({ length: 2 }, () => ({ status: 200, ms: 3500, edge: "docs" })),
+      ],
+      "2xx-3xx",
+      limits,
+    )[0],
+    /p90 3500 ms/,
   );
   assert.match(
-    judge([...ok.slice(1), { status: 200, ms: 3500, edge: "docs" }], "2xx-3xx", limits)[0],
-    /slowest 3500 ms/,
+    judge([...ok.slice(1), { status: 200, ms: 6500, edge: "docs" }], "2xx-3xx", limits)[0],
+    /slowest 6500 ms/,
   );
+  assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 90), 9);
+  assert.equal(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 50), 5);
+  assert.equal(percentile([7], 90), 7);
 });
 
 test("frontends.yml: the edge job deploys staging on main and production only behind approve-production", () => {

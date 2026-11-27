@@ -18,7 +18,7 @@ import { useState } from "react";
 
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound, errorText, fieldErrors } from "../commerce/kit";
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { ErrorNote, Panel } from "../ui";
 import { timeOf, useDeskCan } from "./kit";

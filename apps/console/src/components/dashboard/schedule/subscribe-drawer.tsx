@@ -11,7 +11,7 @@ import { useState } from "react";
 
 import { useT } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { useFeeds, useScheduleCommand } from "./data";
 import { EntityCombobox } from "../pickers";

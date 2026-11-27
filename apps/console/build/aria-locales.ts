@@ -2,14 +2,34 @@
 //
 // Every React Aria hook that says something ("Dismiss", "Select all", a date field's placeholders)
 // ships its strings in 34 locales: `…/intlStrings.mjs` imports one module per locale and maps
-// `"de-DE": strings`. The console speaks English, Arabic and Russian, and React Aria picks a
+// `"de-DE": strings`. The console speaks the fifteen languages below, and React Aria picks a
 // table by exact locale, then by language, then falls back to en-US
 // (`LocalizedStringDictionary.getStringsForLocale`), so for every locale the console can be in it
 // reads the same table with or without the other 31. The build drops their imports and map entries.
 // This is what Adobe's `@react-aria/optimize-locales-plugin` does, without adding a dependency.
 
 /** The languages the console's catalogues and React Aria provider can be in. */
-export const CONSOLE_LANGUAGES = ["en", "ar", "ru"] as const;
+export const CONSOLE_LANGUAGES = [
+  "en",
+  "ar",
+  "hi",
+  "ur",
+  "bn",
+  "ml",
+  "fil",
+  "fa",
+  "ru",
+  "zh-Hans",
+  "fr",
+  "es",
+  "pt-BR",
+  "de",
+  "tr",
+] as const;
+
+/** The languages as a regex alternation (`en|ar|…`), and without English (the ones that hold translations). */
+export const LANGUAGE_ALT = CONSOLE_LANGUAGES.join("|");
+export const TRANSLATED_ALT = CONSOLE_LANGUAGES.filter((l) => l !== "en").join("|");
 
 const IMPORT_LINE =
   /^import (\$[\w$]+) from "(?:\.{1,2}\/[^"]*\/)?([a-z]{2}-[A-Z]{2})\.mjs";\r?\n/gm;
@@ -34,7 +54,8 @@ export function keepLocales(
   if (imported.size === 0) return null;
   const mapped = [...code.matchAll(MAP_ENTRY)].filter((m) => imported.get(m[2]!) === m[1]);
   if (mapped.length === 0) return null;
-  const keep = (locale: string) => languages.includes(locale.slice(0, 2));
+  const languageOf = (tag: string) => tag.split("-")[0];
+  const keep = (locale: string) => languages.some((l) => languageOf(l) === languageOf(locale));
   // Never leave a map without its en-US fallback.
   if (!mapped.some((m) => m[1] === "en-US")) return null;
   const drop = new Set([...imported].filter(([, l]) => !keep(l)).map(([id]) => id));

@@ -169,7 +169,8 @@ describe("codegen", () => {
  */
 describe("literal-free package", () => {
   const FORBIDDEN = [
-    /academorix/i,
+    // The product's name, built from parts so this test is itself literal-free.
+    new RegExp(["acade", "morix"].join(""), "i"),
     /figentra/i,
     /\b(starter|business|enterprise)\b/,
     /["'](en|ar|ru)["']/,

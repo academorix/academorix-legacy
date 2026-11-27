@@ -5,6 +5,11 @@
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
   `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
   confirmed against the tenant-owned `custom_domains` row under withTenant.
+- Custom domains are a platform mechanism and stay here when the products separate (lead ruling
+  19 Nov, move-window decision 7, PL-8k / ACA-1026): `domains.ts`, `domain-connect.ts`, the health
+  and erasure jobs and both tables. A product that serves hosts (Sites today) is a client: it calls
+  `domain-lookup.ts` (`verifiedDomainTenant`, `verifiedDomainsOf`) and never reads the tables;
+  `site-host.test.ts` holds that line for `site-host.ts`.
   `tenants.previous_slug` (old slug, 90 days after a workspace address change) is routing data
   too: the console Worker 301s the old host via `GET /public/tenancy/slug-moves/:slug`.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
@@ -62,6 +67,23 @@
   `staff_not_cleared`, reason "<name> can't be assigned: official photo not approved", joined to any
   credential reason with "; "). It fails closed. Ratios and existing assignments are untouched.
 
+- Self-service requirements (ACA-2165, `requirements*.ts`, migration 49): the rules are
+  `@academorix/domain` requirements.ts (kinds, rows, statuses, `goLiveGate`, `isVerified`,
+  `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/legal/v1.0`). The server
+  answers the gate; readiness steps `verification`, `agreements` and `safeguardingLead` are fed by
+  it, so Go live waits for them. An acceptance is append-only (trigger), unique per (academy, kind,
+  version), and records the hash the signer was shown: a different hash or a non-current version is
+  `tenancy_requirements_document_changed`. The founding agreement (order form) is accepted only
+  while a founding offer applies and only once the platform settings
+  `legal.foundingAgreement.version|sha256|path` are set (else
+  `tenancy_requirements_agreement_unavailable`). Acceptances are RETAINED by academy erasure (the
+  contract's retention period); a signer's account erasure replaces only the typed name with
+  `erased`. Documents are `requirement_document` files owned by the item, read only through signed
+  links. The Ops queue (`requirements-ops.ts`, internal) is reached only through support's
+  `/support/operator/requirements*` (Operator Flag + second factor + roster `verification_review`;
+  step-up to decide). A decision sets or clears `tenants.verified_at` in the same transaction.
+  Didit stays off until the owner says yes; a person decides every item.
+
 ## PII
 
 | Data                                            | Table                                                       | Class                                                                 | Notes                                                                        |
@@ -82,6 +104,8 @@
 | Brand import preview (plan 2026-11-11 item 12, `brand-import.ts`, flag `branding.import.contextDev` off everywhere): the academy website's domain, and the brand proposal context.dev answers (site title, logo URLs, colours, font names) | not stored: the domain goes to context.dev only; the proposal goes back to the caller; audit `branding.import_previewed` names the domain only; per-academy rate counter in cache `tenancy/brand-import/…` (hashed key) | public | owners / admins (`settings.tenant.edit`); only a public hostname is accepted and only the bare domain is sent (never a path, id or person); every answer field re-checked (`brand-import-rule.ts`); `ContextDevApiKey` read through `readAppSecret`, value set by a human; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
 | Academy data region (row 20.35, ADR 0046 Phase 0): a region id from the registry (`DATA_REGION_REGISTRY` in `@academorix/domain`; `uae` today) | `tenants.data_region` (CHECK = the registry ids, migration 43); returned as `dataRegion` on the tenancy snapshot, memberships, the organization's academy rows and roll-up, and the operator directory; named in the account and athlete data exports | public | set at creation only (`assertDataRegionServed`: this cell's own live region, anything else `tenancy_data_region_not_served`); never editable; no personal data |
 | Academy policy texts (row E10): terms, refund, privacy drafts and published versions; the author's display name and `usr_…` id per save / publish | `policy_drafts`, `policy_versions` (RLS ENABLE + FORCE; raw tables, policies.ts) | public (the published text) / internal (drafts, author name) | owners / admins (`settings.tenant.view` / `.edit`) read and write; the author name is a snapshot at write time; the audit records the kind and version number, never the text; starter texts are built from academy name, country, currency and contact email only, and served only while platform `policies.starterTemplates` is on (off until Figentra's counsel approves) |
+| Agreement acceptances (ACA-2165): kind, version, locale, document SHA-256, signer user id, typed name, role, time, order form flag | `agreement_acceptances` (append-only) | pii (the typed name) / internal | owners / admins (`settings.tenant.view`); audit names kind, version and hash only; retained after academy erasure for the contract's retention period; the typed name becomes `erased` on the signer's account erasure |
+| Requirement items + review trail (ACA-2165): document file ids, identity number last 4, SMS sender / signatory name, status, reviewer's reason, submitter / reviewer ids | `requirement_items`, `requirement_reviews` (append-only), `tenants.verified_at` | pii | owners / admins and the Ops reviewer (`verification_review`); documents through signed links only (5 minutes); never a full number or document content; the reason is shown to the academy and never audited; cleared on the submitter's account erasure, deleted with the academy |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Staff official photos (status, reviewer, reason; file ids) | `staff_official_photos` | pii | signed per read through ownedFileUrls; ids and words only in audit; purged 30 days after the last staff role |

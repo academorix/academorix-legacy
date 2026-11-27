@@ -12,6 +12,7 @@ import {
   useReducedMotion,
 } from "./media-query";
 import { createWebSafeStore, webStorageBackend } from "./storage";
+import { tickEvery, useNow } from "./use-now";
 import { settleAfter, useDebounced } from "./use-debounced";
 
 afterEach(() => {
@@ -200,5 +201,40 @@ describe("web storage", () => {
     data.set("other", "keep");
     expect(store.clear()).toBe(true);
     expect([...data.keys()]).toEqual(["a", "other"]);
+  });
+});
+
+describe("useNow", () => {
+  it("starts with the current time as a Date", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-17T10:00:00.000Z"));
+    expect(ssr(() => useNow().toISOString())).toBe("2026-11-17T10:00:00.000Z");
+    expect(ssr(() => useNow() instanceof Date)).toBe("true");
+  });
+
+  it("tickEvery calls on the interval and can be stopped", () => {
+    vi.useFakeTimers();
+    const onTick = vi.fn();
+    const stop = tickEvery(1000, onTick);
+    vi.advanceTimersByTime(3500);
+    expect(onTick).toHaveBeenCalledTimes(3);
+    stop();
+    vi.advanceTimersByTime(5000);
+    expect(onTick).toHaveBeenCalledTimes(3);
+  });
+
+  it("tickEvery hands the schedule and the cancel the same id", () => {
+    const calls: unknown[] = [];
+    const stop = tickEvery(
+      50,
+      () => {},
+      (_fn, ms) => (calls.push(["schedule", ms]), "id-1"),
+      (id) => calls.push(["cancel", id]),
+    );
+    stop();
+    expect(calls).toEqual([
+      ["schedule", 50],
+      ["cancel", "id-1"],
+    ]);
   });
 });

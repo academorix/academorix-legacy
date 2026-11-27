@@ -20,7 +20,7 @@ import { useMemo } from "react";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { CreateFlow, defineCreateFlow, type FlowStep } from "../flows";
 import { useDebounced } from "../filters";
 import { Bound, money, MoneyText, useCommerceLabels } from "./kit";

@@ -1,6 +1,7 @@
 # 0051 — Service and package structure as built; ADR 0048 amended
 
-- Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane)
+- Status: Accepted for path A (owner, 16 Nov 2026, relayed by the design lane). Decision 1 superseded by
+  [ADR 0072, One layout for every repo](0072-one-layout-for-every-repo.md) (owner, 19 Nov 2026).
 - Date: 2026-11-16
 - Deciders: the owner; Claude (design)
 - Supersedes: ADR 0010 decisions 2, 3 and 6 and its 2026-10-14 amendment. Amends ADR 0048 (two changes below)

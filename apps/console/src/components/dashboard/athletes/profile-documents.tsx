@@ -44,7 +44,7 @@ import { useSearchParams } from "react-router";
 import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { useStackedOverlay } from "../drawer";
 import { FileScanChip, fileScanHelpKey, useFileScan } from "@/components/platform/files/file-scan";
 import { CreateFlow } from "../flows/create-flow";

@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { useT } from "@/lib/i18n";
 
 import { EnumCombobox } from "../pickers";
-import { describeError } from "../refine/http-error";
+import { describeError } from "../refine";
 import { ErrorNote, Panel } from "../ui";
 
 /*

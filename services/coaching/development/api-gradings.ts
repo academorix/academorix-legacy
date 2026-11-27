@@ -60,6 +60,7 @@ import type {
   GradingSessionDetailWire,
   GradingSessionRowWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Gradings (row 2.34). A grading session tests a team's students for their next grade (belts
@@ -263,176 +264,153 @@ const changed = (a: Caller, scopePath: string, id: string, kind: "create" | "upd
 
 // --- reads ---------------------------------------------------------------------------------------
 
-/** Gradings the caller can read (staff over the team), newest first. */
-export const gradings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/gradings" },
-  async (q: {
+/** The body of `gradings`: the generated wrapper does the session, the permission, the transaction. */
+export async function gradingsHandler(
+  { a, em }: ActionContext,
+  q: {
     teamId?: Query<"teamId">;
     status?: Query<"status">;
-  }): Promise<{ sessions: GradingSessionRowWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const where: Record<string, unknown> = {};
-        if (q.teamId) where.teamId = q.teamId;
-        if (q.status) where.status = q.status;
-        const rows = await em.find(GradingSessionRow, where, {
-          orderBy: { heldOn: "desc", createdAt: "desc" },
-          limit: 300,
-        });
-        const teams = await teamsById(
-          em,
-          rows.map((s) => s.teamId),
-        );
-        const visible = rows.filter((s) => {
-          const t = teams.get(s.teamId);
-          return !!t && canReadTeam(a, t);
-        });
-        const candidates = visible.length
-          ? await em.find(GradingCandidateRow, {
-              sessionId: { $in: visible.map((s) => s.id) as never[] },
-            })
-          : [];
-        return {
-          sessions: visible.map((s) =>
-            sessionRow(
-              a,
-              s,
-              teams.get(s.teamId),
-              candidates.filter((c) => c.sessionId === s.id),
-            ),
-          ),
-        };
-      });
-    }),
-);
-
-export const grading = api(
-  { expose: true, auth: true, method: "GET", path: "/development/gradings/:id" },
-  async ({ id }: { id: string }): Promise<GradingSessionDetailWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const { s, team, candidates } = await loadSession(em, a, id);
-        return detail(em, a, s, team, candidates);
-      });
-    }),
-);
-
-/** A graded team's students and where each stands — "ready to grade" first. */
-export const gradingReadiness = api(
-  {
-    expose: true,
-    auth: true,
-    method: "GET",
-    path: "/development/teams/:teamId/grading-readiness",
   },
-  async ({ teamId }: { teamId: string }): Promise<GradingReadinessListWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const team = await teamOr404(em, teamId);
-        if (!canReadTeam(a, team))
-          throw coded.notFound("development_team_not_found", "team not found");
-        const ladder = gradeLadder(team.sportKey);
-        if (!ladder) return { teamId: team.id, ladder: null, students: [] };
-        const roster = await rosterOf(em, team.id);
-        const ids = roster.map((r) => r.enrollment.id as string);
-        const cards = ids.length
-          ? await em.find(CardRow, { enrollmentId: { $in: ids as never[] } })
-          : [];
-        const planned = await em.find(GradingSessionRow, {
-          teamId: team.id as never,
-          status: "planned",
-        });
-        const entered = planned.length
-          ? await em.find(GradingCandidateRow, {
-              sessionId: { $in: planned.map((s) => s.id) as never[] },
-              outcome: "pending",
-            })
-          : [];
-        const students = roster.map(({ athlete, enrollment }) => {
-          const values = (cards.find((c) => c.enrollmentId === enrollment.id)?.values ??
-            {}) as AttributeValues;
-          const p = gradeProgress(ladder, values);
-          return {
-            enrollmentId: enrollment.id as string,
-            athleteId: athlete.id as string,
-            athleteName: nameOf(athlete),
-            grade: p.belt,
-            stripes: p.stripes,
-            maxStripes: p.maxStripes,
-            next: p.next,
-            readyToGrade: p.readyToGrade,
-            blocker: gradingEntryBlocker(ladder, values),
-            inSessionId:
-              (entered.find((c) => c.enrollmentId === enrollment.id)?.sessionId as
-                | string
-                | undefined) ?? null,
-          };
-        });
-        students.sort(
-          (x, y) =>
-            Number(y.readyToGrade) - Number(x.readyToGrade) ||
-            x.athleteName.localeCompare(y.athleteName),
-        );
-        return { teamId: team.id, ladder: ladderWire(ladder), students };
-      });
-    }),
-);
+): Promise<{ sessions: GradingSessionRowWire[] }> {
+  const where: Record<string, unknown> = {};
+  if (q.teamId) where.teamId = q.teamId;
+  if (q.status) where.status = q.status;
+  const rows = await em.find(GradingSessionRow, where, {
+    orderBy: { heldOn: "desc", createdAt: "desc" },
+    limit: 300,
+  });
+  const teams = await teamsById(
+    em,
+    rows.map((s) => s.teamId),
+  );
+  const visible = rows.filter((s) => {
+    const t = teams.get(s.teamId);
+    return !!t && canReadTeam(a, t);
+  });
+  const candidates = visible.length
+    ? await em.find(GradingCandidateRow, {
+        sessionId: { $in: visible.map((s) => s.id) as never[] },
+      })
+    : [];
+  return {
+    sessions: visible.map((s) =>
+      sessionRow(
+        a,
+        s,
+        teams.get(s.teamId),
+        candidates.filter((c) => c.sessionId === s.id),
+      ),
+    ),
+  };
+}
 
-/** An athlete's gradings (passed, not yet, absent), newest first: staff and the family. */
-export const athleteGradings = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/gradings" },
-  async ({ athleteId }: { athleteId: string }): Promise<{ entries: GradingHistoryEntryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const v = await loadViewer(em, a);
-        // Load the athlete first: an unknown or other-tenant id is not_found for every role.
-        await visibleAthleteOr404(em, v, athleteId);
-        const rows = await em.find(GradingCandidateRow, {
-          athleteId: athleteId as never,
-          outcome: { $ne: "pending" },
-        });
-        const sessions = rows.length
-          ? await em.find(GradingSessionRow, {
-              id: { $in: [...new Set(rows.map((c) => c.sessionId))] as never[] },
-              status: { $ne: "cancelled" },
-            })
-          : [];
-        const teams = await teamsById(
-          em,
-          sessions.map((s) => s.teamId),
-        );
-        const entries = rows.flatMap((c) => {
-          const s = sessions.find((x) => x.id === c.sessionId);
-          if (!s) return [];
-          return [
-            {
-              candidateId: c.id as string,
-              sessionId: s.id as string,
-              title: s.title,
-              heldOn: s.heldOn,
-              teamName: teams.get(s.teamId)?.name ?? "",
-              fromGrade: c.fromGrade,
-              toGrade: c.toGrade ?? null,
-              outcome: c.outcome,
-              // A coach's note is for staff; the family sees the result only.
-              note: v.staff ? (c.note ?? null) : null,
-              awardId: c.awardId ?? null,
-            },
-          ];
-        });
-        entries.sort((x, y) => y.heldOn.localeCompare(x.heldOn));
-        return { entries };
-      });
-    }),
-);
+/** The body of `grading`: the generated wrapper does the session, the permission, the transaction. */
+export async function gradingHandler(
+  { a, em }: ActionContext,
+  req: { id: string },
+): Promise<GradingSessionDetailWire> {
+  const { id } = req;
+
+  const { s, team, candidates } = await loadSession(em, a, id);
+  return detail(em, a, s, team, candidates);
+}
+
+/** The body of `gradingReadiness`: the generated wrapper does the session, the permission, the transaction. */
+export async function gradingReadinessHandler(
+  { a, em }: ActionContext,
+  req: { teamId: string },
+): Promise<GradingReadinessListWire> {
+  const { teamId } = req;
+
+  const team = await teamOr404(em, teamId);
+  if (!canReadTeam(a, team)) throw coded.notFound("development_team_not_found", "team not found");
+  const ladder = gradeLadder(team.sportKey);
+  if (!ladder) return { teamId: team.id, ladder: null, students: [] };
+  const roster = await rosterOf(em, team.id);
+  const ids = roster.map((r) => r.enrollment.id as string);
+  const cards = ids.length ? await em.find(CardRow, { enrollmentId: { $in: ids as never[] } }) : [];
+  const planned = await em.find(GradingSessionRow, {
+    teamId: team.id as never,
+    status: "planned",
+  });
+  const entered = planned.length
+    ? await em.find(GradingCandidateRow, {
+        sessionId: { $in: planned.map((s) => s.id) as never[] },
+        outcome: "pending",
+      })
+    : [];
+  const students = roster.map(({ athlete, enrollment }) => {
+    const values = (cards.find((c) => c.enrollmentId === enrollment.id)?.values ??
+      {}) as AttributeValues;
+    const p = gradeProgress(ladder, values);
+    return {
+      enrollmentId: enrollment.id as string,
+      athleteId: athlete.id as string,
+      athleteName: nameOf(athlete),
+      grade: p.belt,
+      stripes: p.stripes,
+      maxStripes: p.maxStripes,
+      next: p.next,
+      readyToGrade: p.readyToGrade,
+      blocker: gradingEntryBlocker(ladder, values),
+      inSessionId:
+        (entered.find((c) => c.enrollmentId === enrollment.id)?.sessionId as string | undefined) ??
+        null,
+    };
+  });
+  students.sort(
+    (x, y) =>
+      Number(y.readyToGrade) - Number(x.readyToGrade) || x.athleteName.localeCompare(y.athleteName),
+  );
+  return { teamId: team.id, ladder: ladderWire(ladder), students };
+}
+
+/** The body of `athleteGradings`: the generated wrapper does the session, the permission, the transaction. */
+export async function athleteGradingsHandler(
+  { a, em }: ActionContext,
+  req: { athleteId: string },
+): Promise<{ entries: GradingHistoryEntryWire[] }> {
+  const { athleteId } = req;
+
+  const v = await loadViewer(em, a);
+  // Load the athlete first: an unknown or other-tenant id is not_found for every role.
+  await visibleAthleteOr404(em, v, athleteId);
+  const rows = await em.find(GradingCandidateRow, {
+    athleteId: athleteId as never,
+    outcome: { $ne: "pending" },
+  });
+  const sessions = rows.length
+    ? await em.find(GradingSessionRow, {
+        id: { $in: [...new Set(rows.map((c) => c.sessionId))] as never[] },
+        status: { $ne: "cancelled" },
+      })
+    : [];
+  const teams = await teamsById(
+    em,
+    sessions.map((s) => s.teamId),
+  );
+  const entries = rows.flatMap((c) => {
+    const s = sessions.find((x) => x.id === c.sessionId);
+    if (!s) return [];
+    return [
+      {
+        candidateId: c.id as string,
+        sessionId: s.id as string,
+        title: s.title,
+        heldOn: s.heldOn,
+        teamName: teams.get(s.teamId)?.name ?? "",
+        fromGrade: c.fromGrade,
+        toGrade: c.toGrade ?? null,
+        outcome: c.outcome,
+        // A coach's note is for staff; the family sees the result only.
+        note: v.staff ? (c.note ?? null) : null,
+        awardId: c.awardId ?? null,
+      },
+    ];
+  });
+  entries.sort((x, y) => y.heldOn.localeCompare(x.heldOn));
+  return { entries };
+}
 
 // --- writes --------------------------------------------------------------------------------------
 

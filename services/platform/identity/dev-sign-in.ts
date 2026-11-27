@@ -8,6 +8,7 @@ import { getAuth } from "./better-auth";
 import { DEMO_ACCOUNTS } from "../../lib/seed/demo-accounts";
 import { db } from "./db";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
+import { requestAccessJwt, testEnvOnly } from "../../lib/test-env-only";
 import { coded } from "../../lib/errors";
 
 /*
@@ -95,10 +96,13 @@ export const devSignIn = api(
 );
 
 /*
- * `GET /dev/demo-accounts` — the dev seed's demo accounts (`POST /dev/seed`), for the sign-in
- * screens' "demo accounts" list against a local backend. Same guard as `/dev/sign-in`: outside
- * Encore's local cloud (development / test) it answers `not_found`. Only accounts the seed
- * actually created in this database are listed, so a fresh database answers an empty list.
+ * `GET /dev/demo-accounts` — the seed's demo accounts, for the Dev tools drawer's seed account
+ * list on a local backend AND on the test environments (dev, previews, staging-gcp /
+ * staging-aws; owner, 26 Nov). Guard: `testEnvOnly` (lib/test-env-only.ts) — Encore's own
+ * environment, and outside a local run a valid Cloudflare Access token
+ * (`Cf-Access-Jwt-Assertion`, read from the request header, never a body field). Production and
+ * a missing / invalid token answer `not_found`. Only accounts the seed actually created in this
+ * database are listed, so a fresh database answers an empty list.
  */
 
 interface DemoAccountWire {
@@ -115,11 +119,12 @@ interface DemoAccountsResponse {
 }
 
 export const demoAccounts = api(
-  // Public on purpose: the sign-in screen reads it before anyone is signed in. Outside local it is a 404.
+  // Public on purpose: the sign-in screen reads it before anyone is signed in. Behind Access
+  // outside local; production and anything without a valid Access token get a 404.
   { expose: true, auth: false, method: "GET", path: "/dev/demo-accounts" },
   async (): Promise<DemoAccountsResponse> => {
-    if (!devSignInAllowed(appMeta().environment))
-      throw coded.notFound("identity_not_found", "not found");
+    const access = await testEnvOnly(appMeta().environment, requestAccessJwt());
+    if (!access) throw coded.notFound("identity_not_found", "not found");
     const seeded = DEMO_ACCOUNTS;
     const emails = seeded.map((a) => normalizeEmail(a.email));
     const rows = await db.rawQueryAll<{ email: string }>(

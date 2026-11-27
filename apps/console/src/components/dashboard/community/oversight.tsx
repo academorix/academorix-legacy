@@ -111,6 +111,7 @@ export function OversightTab() {
         ]}
         getRowId={(p) => p.id}
         resource={resource}
+        // No selection (ACA-1221): oversight is a safeguarding read, one post at a time.
         selectable={false}
         onView={(p) => setOpenId(p.id)}
       />

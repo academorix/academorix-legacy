@@ -1,5 +1,4 @@
 import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "./academy-plans";
-import { FOUNDING_OFFERS, type FoundingOffer } from "./founding-offers";
 import { PRICE_BOOK_VERSIONS, type PlanPriceList, type PriceBookVersion } from "./price-books";
 import {
   CODE_CATALOGUE_BOOK,
@@ -10,9 +9,10 @@ import {
 /*
  * What billing reads (ACA-1543, move 1). Billing never reads the stored catalogue directly: it reads
  * a `BillingCatalogue`, made here from the approved versions of the stored catalogue (`website`
- * service) laid over the code's own price books, founding offers and trial. The code stays the seed
- * and the fallback: with no stored version, an unreadable one, or the flag off, `CODE_BILLING_CATALOGUE`
- * is what is charged, exactly as before.
+ * service) laid over the code's own price books and trial. The code stays the seed and the fallback:
+ * with no stored version, an unreadable one, or the flag off, `CODE_BILLING_CATALOGUE` is what is
+ * charged, exactly as before. The founding offer is not part of it: its terms are Ops-global
+ * settings (ACA-2135, tenancy `founding-terms.ts`), whatever a stored version says about it.
  *
  * Grandfathering stays intact. A subscription pins (book, version, currency); the code's versions keep
  * their numbers and a stored version never rewrites one. A stored version whose plan prices differ
@@ -51,8 +51,6 @@ export interface BillingCatalogue {
   source: "code" | "record";
   /** The code's price-book versions, then one per stored version that changed a plan price. */
   versions: readonly PriceBookVersion[];
-  /** The code's offers, each replaced by the stored one of the same key in force `at`. */
-  foundingOffers: Readonly<Record<string, FoundingOffer>>;
   trial: { days: number; plan: AcademyPlanId };
   /** Stored versions that could not be laid over, with the reason (the caller logs these). */
   skipped: readonly { version: number; reason: string }[];
@@ -61,7 +59,6 @@ export interface BillingCatalogue {
 export const CODE_BILLING_CATALOGUE: BillingCatalogue = {
   source: "code",
   versions: PRICE_BOOK_VERSIONS,
-  foundingOffers: FOUNDING_OFFERS,
   trial: { days: CODE_CATALOGUE_BOOK.trial.days, plan: CODE_CATALOGUE_BOOK.trial.plan },
   skipped: [],
 };
@@ -135,8 +132,8 @@ function overlay(
 
 /**
  * The billing catalogue made of the stored versions. Pure: the caller passes the approved, scheduled
- * versions it read and the instant to evaluate at (the offers and the trial are those of the version
- * in force at `at`; price-book versions are all kept, so a pin can still find its own).
+ * versions it read and the instant to evaluate at (the trial is that of the version in force at
+ * `at`; price-book versions are all kept, so a pin can still find its own).
  */
 export function billingCatalogueFrom(
   stored: readonly StoredCatalogueVersion[],
@@ -170,9 +167,6 @@ export function billingCatalogueFrom(
   return {
     source: inForce ? "record" : "code",
     versions,
-    // The code's offers stay (an academy that holds one never loses it to a version without it);
-    // a stored offer of the same key replaces the code's.
-    foundingOffers: { ...FOUNDING_OFFERS, ...inForce?.book.foundingOffers },
     trial: inForce
       ? { days: inForce.book.trial.days, plan: inForce.book.trial.plan }
       : CODE_BILLING_CATALOGUE.trial,

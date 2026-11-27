@@ -17,6 +17,13 @@ export const useSendRouteToPhone = () => useOversightWrite("sendRouteToPhone", [
 export const useInspectorHome = (enabled = true) =>
   useOversightRead("inspections", "getInspectorHome", undefined, { enabled });
 
+/**
+ * The key the caller's device seals its outbox with (IN-7). Never kept after the screen that asked
+ * goes (`gcTime: 0`); hand it to `openDeviceOutbox` from `@academorix/oversight-api/device-vault`.
+ */
+export const useInspectorDeviceKey = (enabled = true) =>
+  useOversightRead("inspections", "getInspectorDeviceKey", undefined, { enabled, gcTime: 0 });
+
 /** A visit's checklist. */
 export const useVisitChecklist = (inspectionId: string | null) =>
   useOversightRead(

@@ -31,6 +31,7 @@ const SUBJECT: Record<FormKind, string> = {
   enterprise: "Enterprise enquiry",
   contact: "Contact message",
   newsletter: "Newsletter sign-up",
+  oversight: "Oversight briefing request",
 };
 
 /** The visitor's fields as label/value rows (honeypot and consent flag dropped). */

@@ -1,3 +1,4 @@
+import { FOUNDING_OFFER_DEFAULTS } from "@academorix/domain";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
@@ -5,12 +6,20 @@ import type * as EnvConfigModule from "../../lib/env-config";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { db } from "./db";
 import { overrideOfferClock } from "./founding-grants";
+import { overrideFoundingTerms } from "./founding-terms";
 import { RULES } from "./signup";
 
 // The offer's rules are judged on the offer clock, fixed inside the offer window (as the
 // founding-offer sign-up tests do), so these tests run the same on any date.
 beforeAll(() => overrideOfferClock(() => new Date("2026-11-20T09:00:00Z")));
 afterAll(() => overrideOfferClock(null));
+
+// ACA-2135: founding is automatic while places remain (founding-offer-signup.test.ts covers it).
+// These tests are about the sign-up gate and the standard trial, so the offer has no places here,
+// except where a test gives it its default places back.
+const NO_PLACES = { ...FOUNDING_OFFER_DEFAULTS, maxGrants: 0 };
+beforeEach(() => overrideFoundingTerms(NO_PLACES));
+afterAll(() => overrideFoundingTerms(null));
 
 const KEY = "founding_2026";
 
@@ -25,10 +34,12 @@ afterEach(() => vi.restoreAllMocks());
 afterAll(freeAllOfferPlaces);
 
 /*
- * Self-serve sign-up is open in every environment (ACA-2170, owner decision 23 Nov). These tests
- * run the academy half with envConfig() set to the real staging-shaped and production-shaped
+ * Self-serve sign-up is open in every environment (ACA-2170, owner decision 23 Nov; since ACA-2135
+ * the Ops setting `signup.inviteOnly`, OFF by default, decides outside a sandbox). These tests run
+ * the academy half with envConfig() set to the real staging-shaped and production-shaped
  * configurations: a verified account founds an academy with no invite code, on the standard
- * 15-day trial; an operator invite still issues; and the academy rate limits keep their values.
+ * 15-day trial once the founding places are taken; an operator invite still issues; and the
+ * academy rate limits keep their values.
  * Needs the Encore runtime (`encore test`).
  */
 
@@ -104,6 +115,7 @@ describe("an invite code given while sign-up is open", () => {
 
   it("is redeemed: the founding grant it carries reaches the academy, and the invite is used", async () => {
     env.name = "production";
+    overrideFoundingTerms(FOUNDING_OFFER_DEFAULTS);
     const f = await account("open-offer");
     const { invite, code } = await tenancy.opsIssueAcademyInvite({
       operatorId: "usr_op",
@@ -114,7 +126,7 @@ describe("an invite code given while sign-up is open", () => {
     expect(code.length).toBeGreaterThanOrEqual(22);
     expect(await redeemedAt(invite.id)).toBeNull();
     const created = await found(f, code);
-    expect(created.plan).toMatchObject({ plan: "pro", status: "trialing", daysLeft: 15 });
+    expect(created.plan).toMatchObject({ plan: "pro", status: "trialing" });
     expect(created.plan.offer).toMatchObject({ key: KEY, applies: true });
     expect(await redeemedAt(invite.id)).not.toBeNull();
     const g = await db.queryRow<{ tenant_id: string | null }>`

@@ -1432,6 +1432,15 @@
     "$ref": "#/$defs/InspectorHome"
    }
   },
+  "getInspectorDeviceKey": {
+   "deprecated": false,
+   "inputOptional": false,
+   "inputFields": null,
+   "input": null,
+   "output": {
+    "$ref": "#/$defs/InspectorDeviceKey"
+   }
+  },
   "getVisitChecklist": {
    "deprecated": false,
    "inputOptional": false,
@@ -31636,6 +31645,39 @@
     "canPlan"
    ],
    "additionalProperties": false
+  },
+  "InspectorDeviceKey": {
+   "type": "object",
+   "properties": {
+    "keyId": {
+     "type": "string",
+     "description": "Names the key: a sealed entry carries it, so a later key can tell the entry is not its own."
+    },
+    "key": {
+     "type": "string",
+     "description": "32 random bytes as base64url (AES-256-GCM). Never kept on the device."
+    },
+    "officialId": {
+     "type": "string",
+     "description": "The official it was given to: every sealed entry is bound to this id."
+    },
+    "issuedAt": {
+     "type": "string"
+    },
+    "expiresAt": {
+     "type": "string",
+     "description": "After it the device asks again; the same `keyId` is answered while the key is not rotated."
+    }
+   },
+   "required": [
+    "keyId",
+    "key",
+    "officialId",
+    "issuedAt",
+    "expiresAt"
+   ],
+   "additionalProperties": false,
+   "description": "The key the signed-in inspector's device seals its outbox with (IN-7). The server keeps one key\nper official and gives it only to that official's own session; the device holds it in memory\nonly (never in storage, a cache, a log or the outbox itself) and asks again after a reload.\nEvery entry the device keeps is AES-256-GCM sealed under it and bound to the official, so an\noutbox read without the session is ciphertext (`@academorix/oversight-api/device-vault`)."
   },
   "InspectorHome": {
    "type": "object",

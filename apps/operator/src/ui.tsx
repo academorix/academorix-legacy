@@ -1,23 +1,12 @@
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
-import {
-  Alert,
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Label,
-  SearchField,
-  Separator,
-  Skeleton,
-  Table,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Alert, Button, Label, SearchField, Separator, Skeleton, Table } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
 import { FitSegment } from "./components/fit-segment";
+import { OpsDialogFrame, OpsReasonField } from "./components/ops-dialog";
+import { Panel } from "./components/panel";
 import { PageActions } from "./components/page-actions";
 import { MultiPicker } from "./components/picker";
 import { useReasonRule } from "./components/reason-rule";
@@ -280,16 +269,13 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-label={title}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>
         {actions}
       </div>
       {children}
-    </section>
+    </Panel>
   );
 }
 
@@ -502,48 +488,24 @@ export function ReasonDialog({
     onClose();
   };
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[520px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>{title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            {body ? <p className="text-sm text-muted">{body}</p> : null}
-            {children}
-            <TextField
-              isInvalid={tried && !reasonOk}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea maxLength={rule.max} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
-            </TextField>
-            <ActionError error={error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={!canConfirm}
-              isPending={isPending}
-              variant={danger ? "danger" : "primary"}
-              onPress={() => {
-                setTried(true);
-                if (reasonOk) onConfirm(reason.trim());
-              }}
-            >
-              {confirmLabel}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      canConfirm={canConfirm}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={confirmLabel}
+      danger={danger}
+      isOpen={isOpen}
+      isPending={isPending}
+      title={title}
+      onClose={close}
+      onConfirm={() => {
+        setTried(true);
+        if (reasonOk) onConfirm(reason.trim());
+      }}
+    >
+      {body ? <p className="text-sm text-muted">{body}</p> : null}
+      {children}
+      <OpsReasonField invalid={tried && !reasonOk} value={reason} onChange={setReason} />
+      <ActionError error={error} />
+    </OpsDialogFrame>
   );
 }

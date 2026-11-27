@@ -26,7 +26,7 @@ import { useNavigate } from "react-router";
 
 import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { ALL, FilterSelect } from "@/components/dashboard/filters";
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
 import { useHolds } from "@/lib/access";

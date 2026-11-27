@@ -52,13 +52,19 @@ type Edit =
   | { kind: "edit"; op: OperatorRosterEntry }
   | { kind: "remove"; op: OperatorRosterEntry };
 
-export function OperatorsScreen() {
-  const { t, format } = useI18n();
-  const q = useOperatorRoster();
-  const [edit, setEdit] = useState<Edit | null>(null);
-  const cap = (c: string) => t(`ops.operators.cap.${c as OperatorCapability}`);
+type I18n = ReturnType<typeof useI18n>;
 
-  const columns: DataGridColumn<OperatorRosterEntry>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function rosterColumns({
+  t,
+  format,
+  cap,
+  setEdit,
+}: Pick<I18n, "t" | "format"> & {
+  cap: (c: string) => string;
+  setEdit: (e: Edit) => void;
+}): DataGridColumn<OperatorRosterEntry>[] {
+  return [
     {
       id: "name",
       header: t("ops.operators.col.name"),
@@ -111,6 +117,15 @@ export function OperatorsScreen() {
       ),
     },
   ];
+}
+
+export function OperatorsScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorRoster();
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const cap = (c: string) => t(`ops.operators.cap.${c as OperatorCapability}`);
+
+  const columns = rosterColumns({ t, format, cap, setEdit });
 
   return (
     <div className="space-y-6">
@@ -342,7 +357,7 @@ function InviteOperatorDialog({ onClose }: { onClose: () => void }) {
               </Button>
             ) : (
               <>
-                <Button slot="close" variant="tertiary">
+                <Button slot="close" variant="secondary">
                   {t("ops.tenants.cancel")}
                 </Button>
                 <Button isPending={invite.isPending} variant="primary" onPress={send}>

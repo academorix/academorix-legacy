@@ -19,6 +19,54 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The other scripts of LANGUAGES-15.md: the Noto family of the script first, then the system's own face for it,
+   so a language with no self-hosted font yet still reads in a real face and never falls to a boxed glyph. */
+:root:lang(ur) {
+  --font-sans:
+    "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+:root:lang(fa) {
+  --font-sans:
+    "Vazirmatn", "Noto Sans Arabic", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Vazirmatn", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui,
+    sans-serif;
+}
+:root:lang(hi) {
+  --font-sans:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(bn) {
+  --font-sans:
+    "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(ml) {
+  --font-sans:
+    "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-display:
+    "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow Condensed", ui-sans-serif,
+    system-ui, sans-serif;
+}
+:root:lang(zh) {
+  --font-sans:
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed", ui-sans-serif, system-ui,
+    sans-serif;
+}
+
 /* The screens' `font-heading` titles use the display face (the families themselves are declared once,
    in @academorix/theming/roles.css: fonts, the product mark, cursors, density). */
 @theme inline {

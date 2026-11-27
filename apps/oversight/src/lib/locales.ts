@@ -4,7 +4,7 @@
  * imports, so the app, the before-paint script check and the tests all read the same table.
  *
  * - A language is shown in its own script, never with a flag.
- * - Every language but English and Arabic is Beta until a native reader has read it.
+ * - No language is marked Beta (owner, 19 Nov 2026); `beta` stays for a future language.
  * - Direction comes from here, never from `locale === "ar"` in a screen.
  * - A language is OFFERED in a picker when the authority's profile lists it AND its catalogue
  *   covers at least 90% of the English one (`offeredLocales`); English and Arabic always.
@@ -92,7 +92,7 @@ const info = (
   nativeLabel,
   dir: options.dir ?? "ltr",
   script,
-  beta: code !== "en" && code !== "ar",
+  beta: false,
   font,
   lowerInSentence: options.lower ?? false,
   plurals,

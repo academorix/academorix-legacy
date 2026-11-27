@@ -5815,6 +5815,65 @@
     }
    }
   },
+  "/oversight/inspector/device/key": {
+   "get": {
+    "operationId": "getInspectorDeviceKey",
+    "tags": [
+     "inspections"
+    ],
+    "summary": "The key the caller's device seals its outbox with.",
+    "description": "the key the caller's device seals its outbox with (AES-256-GCM, 32 bytes base64url): the caller's own only, one per official, `keyId` stable until the server rotates it, `expiresAt` when the device asks again. `Cache-Control: no-store`; never logged or audited by value; the device holds it in memory only and drops it at sign-out\n\nContract: The key the caller's device seals its outbox with. Needs `can.conductInspections`; the caller's own key only. Never cached on the client (`gcTime: 0`).\n\nWho: `can.conductInspections`. Levels: B.",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/RequestId"
+     },
+     {
+      "$ref": "#/components/parameters/AcceptLanguage"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The call's result, no envelope.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InspectorDeviceKey"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Error400"
+     },
+     "401": {
+      "$ref": "#/components/responses/Error401"
+     },
+     "403": {
+      "$ref": "#/components/responses/Error403"
+     },
+     "404": {
+      "$ref": "#/components/responses/Error404"
+     },
+     "5XX": {
+      "$ref": "#/components/responses/Error5XX"
+     }
+    },
+    "security": [
+     {
+      "officialSession": []
+     }
+    ],
+    "x-oversight": {
+     "level": "B",
+     "levels": "B",
+     "who": "`can.conductInspections`",
+     "session": "official",
+     "idempotent": false,
+     "stepUp": null,
+     "service": "oversight"
+    }
+   }
+  },
   "/oversight/inspections/{inspectionId}/checklist": {
    "get": {
     "operationId": "getVisitChecklist",
@@ -57591,6 +57650,39 @@
      "canPlan"
     ],
     "additionalProperties": false
+   },
+   "InspectorDeviceKey": {
+    "type": "object",
+    "properties": {
+     "keyId": {
+      "type": "string",
+      "description": "Names the key: a sealed entry carries it, so a later key can tell the entry is not its own."
+     },
+     "key": {
+      "type": "string",
+      "description": "32 random bytes as base64url (AES-256-GCM). Never kept on the device."
+     },
+     "officialId": {
+      "type": "string",
+      "description": "The official it was given to: every sealed entry is bound to this id."
+     },
+     "issuedAt": {
+      "type": "string"
+     },
+     "expiresAt": {
+      "type": "string",
+      "description": "After it the device asks again; the same `keyId` is answered while the key is not rotated."
+     }
+    },
+    "required": [
+     "keyId",
+     "key",
+     "officialId",
+     "issuedAt",
+     "expiresAt"
+    ],
+    "additionalProperties": false,
+    "description": "The key the signed-in inspector's device seals its outbox with (IN-7). The server keeps one key\nper official and gives it only to that official's own session; the device holds it in memory\nonly (never in storage, a cache, a log or the outbox itself) and asks again after a reload.\nEvery entry the device keeps is AES-256-GCM sealed under it and bound to the official, so an\noutbox read without the session is ciphertext (`@academorix/oversight-api/device-vault`)."
    },
    "InspectorHome": {
     "type": "object",

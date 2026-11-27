@@ -98,7 +98,6 @@ describe("pin and archive (MSG-4, MSG-5)", () => {
   });
 
   it("an edit gives the half-typed draft back and is offered only where the composer shows (review)", () => {
-    const thread = read("app/messages/[id].tsx");
     expect(thread).toContain("draftBeforeEdit.current = { body, files }");
     expect(thread).toContain("const endEdit = () => {");
     expect(thread).toContain("m.canEdit && canWrite && !t.oversight && !reporting");

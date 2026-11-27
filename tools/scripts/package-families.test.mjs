@@ -9,7 +9,8 @@ assert.equal(familyOf("packages/academorix/brand"), "academorix");
 assert.equal(familyOf("apps/web"), null);
 assert.equal(isAcademorixSpecifier("@academorix/domain"), true);
 assert.equal(isAcademorixSpecifier("@academorix/domain-care"), true);
-assert.equal(isAcademorixSpecifier("@academorix/iam"), false);
+assert.equal(isAcademorixSpecifier("@academorix/iam"), true);
+assert.equal(isAcademorixSpecifier("@academorix/iam-core"), false);
 assert.deepEqual(productLiterals(`import x from "@academorix/db"`), []);
 assert.deepEqual(productLiterals(`const u = "https://academorix.com"; // Academorix`), [
   "academorix.com",

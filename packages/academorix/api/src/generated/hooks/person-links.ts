@@ -3,7 +3,7 @@
 // Regenerate with `pnpm gen:hooks`; `pnpm gen:hooks:check` fails on drift.
 
 import type { AcademorixClient } from "../../client";
-import { useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
+import { type EndpointMutationOptions, useEndpointMutation, useEndpointQuery } from "../../react/endpoint-hooks";
 import { endpointSpecs } from "../query-keys";
 
 /*
@@ -15,16 +15,16 @@ type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: 
 const E = endpointSpecs.personLinks;
 
 /** `POST /person-registry/link-requests/:id/decide` (person-registry.decideLinkRequest); the idempotency key is added here. Refreshes: personLinks, audit. */
-export const useDecidePersonLinkMutation = () =>
-  useEndpointMutation(E.decidePersonLink, (api, input: In<"decidePersonLink">) => api.decidePersonLink(input));
+export const useDecidePersonLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.decidePersonLink, (api, input: In<"decidePersonLink">) => api.decidePersonLink(input), options);
 
 /** `POST /person-registry/link-requests/:id/end` (person-registry.endLinkRequest); the idempotency key is added here. Refreshes: personLinks, audit. */
-export const useWithdrawPersonLinkMutation = () =>
-  useEndpointMutation(E.withdrawPersonLink, (api, input: In<"withdrawPersonLink">) => api.withdrawPersonLink(input));
+export const useWithdrawPersonLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.withdrawPersonLink, (api, input: In<"withdrawPersonLink">) => api.withdrawPersonLink(input), options);
 
 /** `POST /person-registry/link-requests/:id/end` (person-registry.endLinkRequest); the idempotency key is added here. Refreshes: personLinks, audit. */
-export const useRevokePersonLinkMutation = () =>
-  useEndpointMutation(E.revokePersonLink, (api, input: In<"revokePersonLink">) => api.revokePersonLink(input));
+export const useRevokePersonLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.revokePersonLink, (api, input: In<"revokePersonLink">) => api.revokePersonLink(input), options);
 
 /** `GET /person-registry/overview` (person-registry.linksOverview). */
 export const usePersonLinks = () =>
@@ -35,8 +35,8 @@ export const useMyAcademorixIds = (enabled = true) =>
   useEndpointQuery(E.myAcademorixIds, {}, (api) => api.myAcademorixIds(), { enabled });
 
 /** `POST /person-registry/link-requests` (person-registry.requestLink); the idempotency key is added here. Refreshes: personLinks, audit. */
-export const useRequestPersonLinkMutation = () =>
-  useEndpointMutation(E.requestPersonLink, (api, input: In<"requestPersonLink">) => api.requestPersonLink(input));
+export const useRequestPersonLinkMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.requestPersonLink, (api, input: In<"requestPersonLink">) => api.requestPersonLink(input), options);
 
 /** `GET /person-registry/link-requests/:id/shared` (person-registry.sharedRecord). Pass null (or undefined) until ready. */
 export const useSharedPersonRecord = (id: In<"sharedPersonRecord"> | null | undefined) =>

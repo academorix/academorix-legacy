@@ -10,6 +10,7 @@ import type {
   CorrectiveEntry,
   CorrectiveStatus,
   FieldApi,
+  InspectorDeviceKey,
   InspectorHome,
   RouteLeg,
   RouteStop,
@@ -21,6 +22,7 @@ import type {
 } from "../contracts/field";
 import { ApiError } from "../core/errors";
 import { severityRaises, visitKindOf } from "../checklist";
+import { sha256Hex } from "../core/sha256";
 import { decodeCursor, encodeCursor } from "./paging";
 import { bumpRevision } from "./revisions";
 import { attachFiles, claimFile, fileRef, officialUploader } from "./files";
@@ -83,6 +85,14 @@ import type { Caller, FixtureRuntime } from "./runtime";
  */
 
 const NOW_TIME = LOCAL_NOW.slice(11, 16);
+/** Hex to base64url, for the demo's device key. */
+function hexToBase64Url(hex: string): string {
+  const bytes = hex.match(/../g)!.map((h) => Number.parseInt(h, 16));
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
 const SEVERITIES = ["critical", "major", "minor"] as const;
 const ANSWERS: readonly ChecklistAnswer[] = ["met", "not_met", "not_seen", "not_applicable"];
 const ACADEMY_ROLES: readonly string[] = [
@@ -844,6 +854,26 @@ export function fieldFixture(rt: FixtureRuntime): FieldApi {
         const sentAt = world.now;
         rt.state.routesSent = { ...rt.state.routesSent, [`${inspector.id}:${input.date}`]: sentAt };
         return { sentAt };
+      }),
+
+    getInspectorDeviceKey: () =>
+      rt.read("getInspectorDeviceKey", (): InspectorDeviceKey => {
+        const { world, official } = rt.caller("inspections");
+        if (!official.can.conductInspections)
+          throw new ApiError("permission_denied", "Your role does not carry out visits.");
+        // The demo's key is worked out from the official's id so a reload gets the same one; the
+        // server draws 32 random bytes per official and keeps them sealed (never this).
+        const offset = world.now.slice(19);
+        return {
+          keyId: `dk_${sha256Hex(new TextEncoder().encode(`id:${official.id}`)).slice(0, 12)}`,
+          key: hexToBase64Url(
+            sha256Hex(new TextEncoder().encode(`demo-device-key:${official.id}`)),
+          ),
+          officialId: official.id,
+          issuedAt: world.now,
+          // The sample day's 16:40 plus the twelve hours a key is given for.
+          expiresAt: `${addDays(LOCAL_TODAY, 1)}T04:40:00${offset}`,
+        };
       }),
 
     getInspectorHome: () =>

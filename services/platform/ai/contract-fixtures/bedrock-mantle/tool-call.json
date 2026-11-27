@@ -1,0 +1,148 @@
+{
+  "description": "One client-side tool call with JSON arguments (finish_reason tool_calls); the stream sends the arguments in fragments.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording",
+  "status": 200,
+  "completion": {
+    "id": "chatcmpl-0b7e",
+    "object": "chat.completion",
+    "created": 1795700000,
+    "model": "zai.glm-5",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_7f3a",
+              "type": "function",
+              "function": {
+                "name": "propose_plan",
+                "arguments": "{\"minutes\": 15, \"focus\": \"rondos\"}"
+              }
+            }
+          ]
+        },
+        "finish_reason": "tool_calls"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 40,
+      "completion_tokens": 31,
+      "total_tokens": 71
+    }
+  },
+  "events": [
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "role": "assistant",
+            "content": null
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "id": "call_7f3a",
+                "type": "function",
+                "function": {
+                  "name": "propose_plan",
+                  "arguments": ""
+                }
+              }
+            ]
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "{\"minutes\": 15, "
+                }
+              }
+            ]
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {
+            "tool_calls": [
+              {
+                "index": 0,
+                "function": {
+                  "arguments": "\"focus\": \"rondos\"}"
+                }
+              }
+            ]
+          },
+          "finish_reason": null
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [
+        {
+          "index": 0,
+          "delta": {},
+          "finish_reason": "tool_calls"
+        }
+      ]
+    },
+    {
+      "id": "chatcmpl-0b7e",
+      "object": "chat.completion.chunk",
+      "created": 1795700000,
+      "model": "zai.glm-5",
+      "choices": [],
+      "usage": {
+        "prompt_tokens": 40,
+        "completion_tokens": 31,
+        "total_tokens": 71
+      }
+    }
+  ]
+}

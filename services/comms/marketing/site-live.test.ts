@@ -83,7 +83,8 @@ async function world(tag: string, coedit = true): Promise<World> {
   const admin = await member(w, "Sara Admin");
   const admin2 = await member(w, "Nour Admin");
   await flag(w.tenantId, "sites.builder", true);
-  if (coedit) await flag(w.tenantId, "sites.coedit", true);
+  // sites.coedit is on by default from day 1 (owner, 15 Nov): "off" is an explicit override.
+  await flag(w.tenantId, "sites.coedit", coedit);
   return { ...w, admin, admin2 };
 }
 

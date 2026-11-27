@@ -11,6 +11,7 @@ import type { MikroORM } from "@mikro-orm/postgresql";
 
 /** Every workforce table, children before parents (the order a count or a cleanup reads them). */
 export const WORKFORCE_TABLES = [
+  "workforce_devices",
   "workforce_tasks",
   "workforce_clock_events",
   "workforce_swaps",

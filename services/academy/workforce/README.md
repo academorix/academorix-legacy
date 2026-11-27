@@ -71,6 +71,10 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `planCheck` (api-plan)           | GET    | `/workforce/plan/check`                 | view               | the period's findings, each `block` or `warn`, the rule modes, `publish: ready \| needs_override \| blocked` and the kinds an override would cover |
 | `listOpenShifts` (api-plan)      | GET    | `/workforce/open-shifts`                | view / self        | shifts nobody holds; self sees the published ones it could take |
 | `publishRota` (api-plan)         | POST   | `/workforce/shifts/publish`             | manage             | publishes the period's drafts and tells the people on them; a block refuses it, warnings need `force` + a reason (audited) |
+| devices (api-devices)            | POST   | `/workforce/devices`                    | self               | W5: ask to bind this phone (label, platform, the PUBLIC half of its key); one open request per person |
+|                                  | GET    | `/workforce/devices`                    | view / self        | phones with fingerprint and status (never the key); `canDecide` / `canRevoke` come from the server |
+|                                  | POST   | `/workforce/devices/:id/approve`, `/reject` | manage         | approval makes it the person's one active phone and the earlier one `replaced`; never one's own unless the only manager |
+|                                  | POST   | `/workforce/devices/:id/revoke`         | manage / self (own) | lost phone or leaver; someone else's phone is `not_found` for a person |
 
 ## Files
 

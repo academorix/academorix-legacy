@@ -11,8 +11,8 @@ import { getOrm } from "./orm";
  * One member's account erased (`identity.account-erased`, DPIA C8), in every academy that holds
  * workforce records about them (`workforce_tenants_of_user`, migration 1: tenant ids only):
  *
- *   DELETED    availability windows and leave entitlements (a person's own preferences and
- *              allowances: no history worth keeping once the person is gone).
+ *   DELETED    availability windows, leave entitlements and bound phones (a person's own preferences,
+ *              allowances and keys: no history worth keeping once the person is gone).
  *   RELEASED   a live assignment: status `released`, person link cleared; a future shift left
  *              with nobody on it goes back to `open` (past shifts keep their status).
  *   CANCELLED  an unfinished swap or cover offer the person asked or was named in.
@@ -46,6 +46,7 @@ export interface WorkforceErasureCounts {
   tasksDeleted: number;
   tasksCancelled: number;
   tasksCleared: number;
+  devicesDeleted: number;
 }
 
 export const totalOf = (c: WorkforceErasureCounts): number =>
@@ -123,6 +124,12 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
       WHERE ${TENANT} AND staff_id = ?::uuid`,
     [u],
   );
+  // The person's phones go with them (the public key is theirs); a phone another manager decided keeps no link to the erased person.
+  const devicesDeleted = await count(
+    em,
+    `DELETE FROM workforce_devices WHERE ${TENANT} AND staff_id = ?::uuid`,
+    [u],
+  );
   const clockEventsCleared = await count(
     em,
     `UPDATE workforce_clock_events
@@ -183,6 +190,12 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
       `UPDATE workforce_clock_events SET entered_by = NULL
         WHERE ${TENANT} AND entered_by = ?::uuid`,
       [u],
+    )) +
+    (await count(
+      em,
+      `UPDATE workforce_devices SET decided_by = NULL, updated_at = now()
+        WHERE ${TENANT} AND decided_by = ?::uuid`,
+      [u],
     ));
   return {
     availabilityDeleted,
@@ -198,6 +211,7 @@ export async function eraseMemberIn(em: EntityManager, u: string): Promise<Workf
     tasksDeleted,
     tasksCancelled,
     tasksCleared,
+    devicesDeleted,
   };
 }
 
@@ -239,6 +253,7 @@ export async function onAccountErased(
               { field: "tasksDeleted", after: done.tasksDeleted, class: "internal" },
               { field: "tasksCancelled", after: done.tasksCancelled, class: "internal" },
               { field: "tasksCleared", after: done.tasksCleared, class: "internal" },
+              { field: "devicesDeleted", after: done.devicesDeleted, class: "internal" },
             ],
             dedupeKey: `workforce.erased:${tenantID}:${msg.userId}`,
           });

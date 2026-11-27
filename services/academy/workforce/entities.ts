@@ -256,6 +256,34 @@ export const TaskRow = defineEntity({
   },
 });
 
+/**
+ * One staff phone bound, or asked to be bound, to a staff account (W5). Only the PUBLIC half of the phone's key is kept, with a
+ * short fingerprint; no biometric value. One active phone per person; a manager decides.
+ */
+export const DeviceRow = defineEntity({
+  name: "DeviceRow",
+  tableName: "workforce_devices",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("workforceDevice"),
+    ...tenantColumns(),
+    staffId: publicIdRef("user"),
+    label: p.text(),
+    /** ios | android */
+    platform: p.text(),
+    publicKey: p.text(),
+    fingerprint: p.text(),
+    /** requested | active | rejected | revoked | replaced */
+    status: p.text(),
+    requestedAt: ts(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedAt: ts().nullable(),
+    decisionNote: p.text().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   ShiftRow,
   TemplateRow,
@@ -267,6 +295,7 @@ export const ENTITIES = [
   LeaveBalanceRow,
   ClockEventRow,
   TaskRow,
+  DeviceRow,
 ];
 export type ShiftEntity = InferEntity<typeof ShiftRow>;
 export type TemplateEntity = InferEntity<typeof TemplateRow>;
@@ -278,3 +307,4 @@ export type LeaveRequestEntity = InferEntity<typeof LeaveRequestRow>;
 export type LeaveBalanceEntity = InferEntity<typeof LeaveBalanceRow>;
 export type ClockEventEntity = InferEntity<typeof ClockEventRow>;
 export type TaskEntity = InferEntity<typeof TaskRow>;
+export type DeviceEntity = InferEntity<typeof DeviceRow>;

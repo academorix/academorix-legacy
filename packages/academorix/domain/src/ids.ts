@@ -488,6 +488,8 @@ export const ID_PREFIX = {
   workforceClockEvent: "wck",
   /** Workforce: one duty task (a checklist item on a shift or for one staff member on a day). */
   workforceTask: "wtk",
+  /** Workforce: one staff phone bound (or asked to be bound) to a staff account. */
+  workforceDevice: "wdv",
   /** Workforce: one shift template (a named weekly pattern for a venue). */
   workforceTemplate: "wtp",
   /** Workforce: one slot of a shift template. */

@@ -26,6 +26,7 @@ import {
   siteOrigin,
   sitemapEntries,
 } from "../lib/seo.ts";
+import { withResponseHeaders } from "../security-headers.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -65,6 +66,53 @@ test("robots.txt is closed outside production, for an unknown host and a noindex
       false,
     );
   }
+});
+
+test("staging sites <slug>-sites-staging.academorix.com are never indexed; production unchanged (ACA-2171)", () => {
+  const host = "falcons-sites-staging.academorix.com";
+  // The staging Worker (reached through the staging edge) runs as staging.
+  const wrangler = read("wrangler.jsonc");
+  const staging = wrangler.slice(
+    wrangler.indexOf('"staging": {'),
+    wrangler.indexOf('"staging-aws"'),
+  );
+  assert.match(staging, /"ACADEMORIX_APP_ENV":\s*"staging"/);
+  assert.equal(indexableEnv("staging"), false);
+  // robots.txt: `User-agent: *` / `Disallow: /`, no sitemap, even for a site that asks to be listed.
+  const r = robotsFile({ primaryHost: host, noIndex: false, indexable: indexableEnv("staging") });
+  assert.deepEqual(r.rules[0], { userAgent: "*", disallow: "/" });
+  assert.equal(r.sitemap, undefined);
+  assert.equal(
+    r.rules.some((rule) => rule.allow),
+    false,
+  );
+  // The route closes it without asking the API outside production.
+  assert.match(
+    read("app", "robots.ts"),
+    /const found = indexable \? await currentSite\(\) : null;/,
+  );
+  // X-Robots-Tag: noindex on every answer: a page, robots.txt, a redirect from a retiring host, a 404.
+  for (const res of [
+    new Response("<html></html>", { headers: { "content-type": "text/html" } }),
+    new Response("User-Agent: *\nDisallow: /\n", { headers: { "content-type": "text/plain" } }),
+    new Response(null, { status: 308, headers: { location: `https://${host}/` } }),
+    new Response("not found", { status: 404 }),
+  ])
+    assert.match(
+      withResponseHeaders(res, "staging").headers.get("x-robots-tag") ?? "",
+      /\bnoindex\b/,
+    );
+  // Production is unchanged: no header, and an open site is open.
+  assert.equal(
+    withResponseHeaders(new Response("ok"), "production").headers.get("x-robots-tag"),
+    null,
+  );
+  const open = robotsFile({
+    primaryHost: "falcons.academorix.site",
+    noIndex: false,
+    indexable: indexableEnv("production"),
+  });
+  assert.deepEqual(open.rules[0], { userAgent: "*", allow: "/" });
 });
 
 test("an open production site allows search and AI crawlers and lists the primary sitemap", () => {

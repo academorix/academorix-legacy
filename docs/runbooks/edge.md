@@ -180,6 +180,16 @@ wildcard already covers the new hosts). Owner step, optional, Cloudflare dashboa
 `academorix.com` → **Workers Routes**, delete `*.sites-staging.academorix.com/*`, and delete the
 proxied `*.sites-staging` DNS record if one exists.
 
+**Primary host (CTO ruling 27 Nov).** `<slug>-sites-staging.academorix.com` is staging's primary
+academy site host: the staging API resolves it (`envConfig().sites.apex` is the join apex
+`-sites-staging.academorix.com`), and every staging site link, canonical and sitemap names it.
+There is no redirect to `<slug>.academorix.online`: the `.online` previews and the two-level hosts
+are former hosts that answer a permanent redirect to the primary host until they retire. Staging
+site answers are never indexed (`X-Robots-Tag: noindex`, `robots.txt` `Disallow: /`). To check
+after a staging deploy: `https://<slug>-sites-staging.academorix.com/` shows the academy's site, its
+`robots.txt` disallows everything, and `https://<slug>.academorix.online/` answers 308/301 with
+`Location: https://<slug>-sites-staging.academorix.com/`.
+
 ### One host, one owner (ACA-2177)
 
 A host the edge owns must not also be a Custom Domain, or a second route, of another Worker. Two

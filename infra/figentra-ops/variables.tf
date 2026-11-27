@@ -59,7 +59,7 @@ variable "chatwoot_public_url" {
 }
 
 variable "chatwoot_public_access" {
-  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO (27 Nov, replacing ruling 1's \"public for the widget and the API\"): false in the tfvars, and true only once desk.figentra.com is behind Cloudflare Access (chatwoot_behind_cloudflare_access). Chatwoot cannot serve while it is null."
+  description = "True lets the internet reach Chatwoot's web service (roles/run.invoker for allUsers; agents' and customers' browsers have no Google identity). False: nobody can reach it (no allUsers invoker, and LB-only ingress closes the *.run.app address; there is no proxy path, CTO 27 Nov). CTO (27 Nov, replacing ruling 1's \"public for the widget and the API\"): false in the tfvars, and true only once desk.figentra.com is behind Cloudflare Access (chatwoot_behind_cloudflare_access), whose super-admin application (named admins, MFA, 1h) guards the first-run super-admin step. Chatwoot cannot serve while it is null."
   type        = bool
   default     = null
   validation {
@@ -74,16 +74,6 @@ variable "chatwoot_behind_cloudflare_access" {
   validation {
     condition     = var.chatwoot_behind_cloudflare_access || var.chatwoot_public_access != true
     error_message = "chatwoot_public_access = true needs chatwoot_behind_cloudflare_access = true: Chatwoot is public only behind Cloudflare Access (docs/runbooks/gcp-chatwoot.md section 2)."
-  }
-}
-
-variable "chatwoot_super_admin_made" {
-  description = "True once the owner has made Chatwoot's super admin through the private proxy (docs/runbooks/gcp-chatwoot.md section 2). Chatwoot gives the first super admin to whoever opens the installation screen first, so a public Chatwoot never serves before it: the first serve runs with chatwoot_public_access = false."
-  type        = bool
-  default     = false
-  validation {
-    condition     = var.chatwoot_super_admin_made || var.chatwoot_public_access != true || !lookup(var.serve, "chatwoot", false)
-    error_message = "a public Chatwoot serves only after the owner has made the super admin privately: serve it first with chatwoot_public_access = false, then set chatwoot_super_admin_made = true (docs/runbooks/gcp-chatwoot.md section 2)."
   }
 }
 
@@ -106,7 +96,7 @@ variable "twenty_public_url" {
 }
 
 variable "twenty_public_access" {
-  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: only the project's owners, through `gcloud run services proxy`. CTO ruling 1 (27 Nov): false at first (the tfvars), and true only once crm.figentra.com is behind Cloudflare Access (twenty_behind_cloudflare_access). Twenty cannot serve while it is null."
+  description = "True lets the internet reach Twenty's server (roles/run.invoker for allUsers; staff browsers have no Google identity). False: nobody can reach it (no allUsers invoker, and LB-only ingress closes the *.run.app address; there is no proxy path, CTO 27 Nov). CTO ruling 1 (27 Nov): false at first (the tfvars), and true only once crm.figentra.com is behind Cloudflare Access (twenty_behind_cloudflare_access). Twenty cannot serve while it is null."
   type        = bool
   default     = null
   validation {
@@ -126,12 +116,12 @@ variable "twenty_behind_cloudflare_access" {
 }
 
 variable "twenty_setup_window" {
-  description = "True only while the owner makes Twenty's first account (docs/runbooks/gcp-twenty.md section 2): sign-up open and SERVER_URL on the owner's local proxy. Allowed only with twenty_public_access = false, so nobody else can reach the open sign-up."
+  description = "True only while a named admin makes Twenty's first account (docs/runbooks/gcp-twenty.md section 2): sign-up open (IS_SIGN_UP_DISABLED=false), reached through the load balancer behind the admin-only Access application (named admins, MFA, 1h; CTO 27 Nov). Allowed only with twenty_public_access and twenty_behind_cloudflare_access both true; set back to false once the first workspace exists, which closes sign-up."
   type        = bool
   default     = false
   validation {
-    condition     = !var.twenty_setup_window || var.twenty_public_access == false
-    error_message = "twenty_setup_window needs twenty_public_access = false: sign-up is never open on a public Twenty."
+    condition     = !var.twenty_setup_window || (var.twenty_public_access == true && var.twenty_behind_cloudflare_access)
+    error_message = "twenty_setup_window needs twenty_public_access = true and twenty_behind_cloudflare_access = true: sign-up is open only behind the admin-only Access application (docs/runbooks/gcp-twenty.md section 2)."
   }
 }
 

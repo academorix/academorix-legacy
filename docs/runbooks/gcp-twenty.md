@@ -38,45 +38,50 @@ not serve yet (cost lever 2: no Redis while neither serves); the secret values s
 | Cloud Run worker pool `figentra-twenty-worker` | `infra/gcp-modules/cloud-run-worker-pool`; `yarn worker:prod`, exactly one instance at all times, 1 vCPU / 2 GiB plus the proxy sidecar; never migrates or registers cron jobs; no URL, no invoker |
 | `roles/run.invoker` for `allUsers` on the server | only when `twenty_public_access = true` (section 2) |
 
-## 2. Access (CTO ruling 1, 27 Nov): private first, public only behind Cloudflare Access
+## 2. Access (CTO rulings, 27 Nov): public only behind Cloudflare Access; the first run through the same load balancer
 
 Staff use Twenty in a browser with no Google identity, so a public Twenty means `roles/run.invoker` for
 `allUsers` (the module's separate `public_invoker` switch). Sign-up is closed (`IS_SIGN_UP_DISABLED=true`,
 workspace creation limited to server admins, one workspace). The first account, which becomes the server
-admin and makes the one workspace, is made in a **setup window** only the owner can reach:
-`twenty_setup_window = true` opens sign-up and points `SERVER_URL` at the owner's local proxy.
+admin and makes the one workspace, is made in a **setup window**: `twenty_setup_window = true` opens sign-up,
+and nothing else changes (`SERVER_URL` is always the public address). There is no second ingress and no
+`gcloud run services proxy` (CTO, 27 Nov; LB-only ingress closes that path anyway): the window is reached
+through `crm.figentra.com`, behind its own Access application `Figentra CRM (setup)`, whose policy is **named
+admins only, session 1h, MFA required**, stricter than the staff policy of the host
+(`figentra-ops-cloudflare-access.md` sections 1 to 3).
 
-**The safe default is in `envs/production.tfvars`:** `twenty_public_access = false` and `twenty_setup_window =
-true` (nothing serves until `serve.twenty`). Three validations in `variables.tf` hold the order:
+**Sign-up is closed again once the first workspace exists.** `twenty_setup_window = false` sets
+`IS_SIGN_UP_DISABLED=true` (the variable already exists in Twenty's configuration; section 3) and the setup
+application is deleted. The committed default in `envs/production.tfvars` is `twenty_public_access = false`
+and `twenty_setup_window = false`: sign-up is closed and nothing serves until `serve.twenty`. Three
+validations in `variables.tf` hold the order:
 
-- `twenty_setup_window` is refused unless `twenty_public_access = false` (sign-up is never open on a public
-  Twenty);
+- `twenty_setup_window` is refused unless `twenty_public_access = true` **and**
+  `twenty_behind_cloudflare_access = true` (sign-up is never open on a Twenty that is not behind Access);
 - `twenty_public_access = true` is refused unless `twenty_behind_cloudflare_access = true` (public **only**
   behind Access);
 - `serve.twenty` is refused while `twenty_public_access` is unset.
 
 The order (each step a tfvars pull request applied by CI; no hand applies):
 
-1. `serve.twenty = true`. Twenty serves privately with the setup window open.
-2. The owner runs `gcloud run services proxy figentra-twenty --region <region> --project <project>
-   --port 8080`, opens `http://localhost:8080`, makes the first account and the workspace (name
-   "Academorix"), and turns on two-step sign-in for it if the version offers it.
-   **Open (CTO), before the first serve:** LB-only ingress (CTO 27 Nov) closes this path: `gcloud run
-   services proxy` calls the `*.run.app` address from the owner's machine, which ingress now refuses. The
-   step needs a ruling on its private path first (`figentra-ops-cloudflare-access.md` §5, "Private setup
-   steps").
-3. `twenty_setup_window = false`: sign-up closes, `SERVER_URL` is the public address again. Twenty stays
-   private (owners through the proxy only).
-4. The owner puts the host behind Cloudflare Access (Zero Trust → Access → Applications → Self-hosted,
-   domain `crm.figentra.com`, the whole host, no bypass path; policy **Allow**, include *Emails ending in*
+1. Idris creates `Figentra CRM` (the whole host; policy **Allow**, *Emails ending in*
    `@figentra.com` and `@academorix.com`, the same identity provider as the Ops hosts,
-   `docs/runbooks/ops-access.md`; there is no staging host). The repository does not manage
-   Access in code, so this is an owner step: Idris creates `Figentra CRM` through the
-   Cloudflare API with the bodies in `docs/runbooks/figentra-ops-cloudflare-access.md` (section 3; DNS in
-   section 5). Check: an anonymous request to `https://crm.figentra.com/`
-   is sent to the Access sign-in.
-5. `twenty_behind_cloudflare_access = true` and `twenty_public_access = true` in one pull request. From here
-   Access is the first gate and Twenty's own sign-in (invitation only) the second.
+   `docs/runbooks/ops-access.md`; there is no staging host), `Figentra CRM (setup)` and the DNS records, including the certificate CNAME, through the
+   Cloudflare API (the repository does not manage Access in code; the bodies and records are in
+   `figentra-ops-cloudflare-access.md` sections 2, 3 and 5). Before the setup application, he confirms its
+   route list against Twenty v2.57.1 (that section says how: the routes are named there, not read from the
+   pinned source). Check: an anonymous request to `https://crm.figentra.com/` and to
+   `https://crm.figentra.com/welcome` is sent to the Access sign-in.
+2. One pull request: `serve.twenty = true`, `twenty_behind_cloudflare_access = true`,
+   `twenty_public_access = true` and `twenty_setup_window = true`. Twenty serves through the load balancer,
+   behind Access, with sign-up open.
+3. A named admin opens `https://crm.figentra.com` (MFA, one-hour session), makes the first account and the
+   workspace (name "Academorix"), and turns on two-step sign-in for it if the version offers it.
+4. `twenty_setup_window = false` in the next pull request: sign-up closes again, now that the first
+   workspace exists. Check from a browser with no session on Twenty: a sign-up attempt is refused ("sign-up
+   disabled"), and `IS_SIGN_UP_DISABLED` is `true` in the service's environment (the plan shows it).
+5. Idris **deletes** `Figentra CRM (setup)`. From here Access (staff policy, the whole host) is the first gate
+   and Twenty's own sign-in (invitation only) the second.
 
 The generated `*.run.app` address is **closed** (CTO, 27 Nov): ingress is `INGRESS_TRAFFIC_INTERNAL_LOAD_BALANCER`,
 so `crm.figentra.com` through Cloudflare, Access and the load balancer (Cloud Armor: Cloudflare's ranges only)
@@ -88,7 +93,7 @@ is the only way in (`infra/figentra-ops/lb.tf`).
 | --- | --- | --- |
 | `IS_CONFIG_VARIABLES_IN_DB_ENABLED` | `false` | Terraform is the only place settings change: the admin panel shows them but cannot set a paid key, telemetry or an AI provider |
 | `IS_MULTIWORKSPACE_ENABLED` | `false` | one workspace |
-| `IS_SIGN_UP_DISABLED` | `true` (`false` only in the setup window) | sign-up closed |
+| `IS_SIGN_UP_DISABLED` | `true` (`false` only in the setup window, behind the admin-only Access application) | sign-up closed; closed again as soon as the first workspace exists |
 | `IS_WORKSPACE_CREATION_LIMITED_TO_SERVER_ADMINS` | `true` | nobody else can make a workspace |
 | `LOGIC_FUNCTION_TYPE` | `LOCAL` (`twenty_logic_function_type`) | see below |
 | `CODE_INTERPRETER_TYPE` | `DISABLED` | the AI data-analysis sandbox; no AI provider is configured |
@@ -128,7 +133,7 @@ identity, with `uid=1000,gid=1000` because the image runs as uid 1000. No key ex
 ## 5. Checks on the first serve (production; there is no staging ops infra)
 
 There is no staging Twenty (owner decision 27 Nov: production only). The checks below run on the first
-production serve, while Twenty is still private (`twenty_public_access = false`, the setup window).
+production serve, with the setup window open behind the admin-only Access application (section 2).
 
 Check:
 

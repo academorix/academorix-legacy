@@ -38,15 +38,17 @@ db_ownership_done = false
 # paths left out (docs/runbooks/gcp-glitchtip.md section 2).
 public_ingestion = true
 # Chatwoot (CTO 27 Nov, replacing "public for the widget and API"): the whole of desk.figentra.com sits
-# behind a Cloudflare Access Allow application; private until it exists. The first serve makes the super admin
-# through the proxy (docs/runbooks/gcp-chatwoot.md section 2; the Access definitions in
+# behind a Cloudflare Access Allow application; nothing is reachable until it exists. The super admin is made
+# through the same load balancer behind its own admin-only Access application (named admins, MFA, 1h), no
+# proxy (docs/runbooks/gcp-chatwoot.md section 2; the Access definitions in
 # docs/runbooks/figentra-ops-cloudflare-access.md).
 chatwoot_public_access            = false
 chatwoot_behind_cloudflare_access = false
-# Twenty starts private with the setup window on: the owner makes the first account through the proxy,
-# then the window closes, then public only behind Cloudflare Access (docs/runbooks/gcp-twenty.md section 2).
+# Twenty starts closed: sign-up closed and nothing reachable. The setup window (sign-up open) is opened by a
+# pull request only once Twenty is public behind Cloudflare Access with the admin-only setup application, and
+# closed again when the first workspace exists (docs/runbooks/gcp-twenty.md section 2).
 twenty_public_access = false
-twenty_setup_window  = true
+twenty_setup_window  = false
 
 # Chatwoot keeps a support conversation this many days after its last activity (CTO ruling 6). 730 follows
 # privacy policy v1.0 section 11's contact line; no clause names support conversations, so the owner and

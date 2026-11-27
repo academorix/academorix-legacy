@@ -12,6 +12,12 @@ application for `@figentra.com` and `@academorix.com`; only GlitchTip's SDK inge
 is switched on, Chatwoot's widget paths get a **Bypass** application. This replaces "Chatwoot public for the
 widget and the API" (ruling 1).
 
+CTO, 27 Nov (private setup steps): there is **no second ingress and no `gcloud run services proxy`**. Chatwoot's
+super-admin surface (`desk.figentra.com/super_admin`) and Twenty's first-run setup go through the same load
+balancer as everything else, behind their **own** Access applications with a stricter policy than the host's:
+**named admins only, session 1h, MFA required** (sections 1 to 3). Twenty's sign-up stays closed once the first
+workspace exists (`gcp-twenty.md` §2).
+
 **Who does it.** The CTO (Idris) creates the policies, the applications and the DNS records himself, in the
 Figentra account, through the Cloudflare API with the bodies below, after the first ops apply. Agents never call Cloudflare. The repository
 does not manage Access in code (no `cloudflare_zero_trust_access_application` anywhere), as for the Ops hosts
@@ -31,16 +37,25 @@ subpaths; a wildcard in a path does not cover the parent path; query strings are
 | `Figentra Errors (SDK ingest)` | `self_hosted` | `errors.figentra.com` | the seven ingest paths of `gcp-glitchtip.md` §2 | `24h` | Bypass: everyone | with the web UI application |
 | `Figentra Desk (agents)` | `self_hosted` | `desk.figentra.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | now: before `chatwoot_public_access = true` |
 | `Figentra Desk (widget)` | `self_hosted` | `desk.figentra.com` | the widget paths of section 4 | `24h` | Bypass: everyone | **later**: only when `support.chat.provider` turns to `chatwoot` (a CTO yes) |
+| `Figentra Desk (super admin)` | `self_hosted` | `desk.figentra.com` | `/super_admin`, `/installation`, `/monitoring/sidekiq` (each covers everything under it) | `1h` | Allow: **named admins only**, MFA required (`ADMIN_POLICY_ID`, section 2) | with `Figentra Desk (agents)`, before `chatwoot_public_access = true`; stays |
 | `Figentra CRM` | `self_hosted` | `crm.figentra.com` | the whole host | `24h` | Allow: emails ending `@figentra.com`, `@academorix.com` | before `twenty_public_access = true` |
+| `Figentra CRM (setup)` | `self_hosted` | `crm.figentra.com` | the setup and sign-up routes of section 3 | `1h` | Allow: **named admins only**, MFA required (`ADMIN_POLICY_ID`) | before `twenty_setup_window = true`; **deleted** when the window closes |
+
+The two path-scoped applications are the most specific match on their paths, so they win over the whole-host
+Allow: a staff member who is not a named admin gets Access's block page on `/super_admin`, not Chatwoot's
+sign-in. Chatwoot's `/installation` (the onboarding screen that makes the first super admin to whoever opens
+it) and Sidekiq's `/monitoring/sidekiq` (a super-admin-only view) are in the same application: they are the
+same kind of surface (to confirm with the CTO: the ruling named `/super_admin` only).
 
 There are **no staging applications and no staging hosts** (owner decision 27 Nov: the ops tools run in
 production only). Staging apps use the production hosts: they send errors to GlitchTip's staging project's DSN,
 and the staging support widget, when switched on, uses a separate Chatwoot test inbox on the same instance.
 
-## 2. The two policies (made once, shared by every application)
+## 2. The three policies (made once, shared by the applications)
 
 `POST https://api.cloudflare.com/client/v4/accounts/{account_id}/access/policies`, one call per body. Keep each
-answer's `result.id`: it is `STAFF_POLICY_ID` and `BYPASS_POLICY_ID` in the application bodies.
+answer's `result.id`: it is `STAFF_POLICY_ID`, `ADMIN_POLICY_ID` and `BYPASS_POLICY_ID` in the application
+bodies.
 
 `STAFF_POLICY_ID`:
 
@@ -56,6 +71,32 @@ answer's `result.id`: it is `STAFF_POLICY_ID` and `BYPASS_POLICY_ID` in the appl
 }
 ```
 
+`ADMIN_POLICY_ID` (stricter than the staff policy: named admins, MFA, one hour). Idris replaces
+`ADMIN_EMAIL_1` and `ADMIN_EMAIL_2` with the owner's and his own addresses when he sends the call; the list
+is those named people and nobody else, and changing it is a CTO decision:
+
+```json
+{
+  "name": "Figentra ops admins (named, MFA, 1h)",
+  "decision": "allow",
+  "include": [
+    { "email": { "email": "ADMIN_EMAIL_1" } },
+    { "email": { "email": "ADMIN_EMAIL_2" } }
+  ],
+  "require": [{ "auth_method": { "auth_method": "mfa" } }],
+  "session_duration": "1h"
+}
+```
+
+**MFA, to confirm before first use.** The `auth_method` = `mfa` rule passes only when the identity provider
+reports a second factor (the `amr` claim of an OIDC or SAML login). The one-time PIN login reports none, so
+these two applications must be reached through an identity provider that does (Zoho with its own two-factor
+sign-in on, `docs/runbooks/ops-access.md`). Idris checks this with a named admin before the first serve: an
+admin who signs in with a one-time PIN only must be refused. If the provider does not report it, the
+fallback is Cloudflare's own per-policy MFA setting (allowed authenticators: authenticator app, security
+key) on this same policy, with the session still `1h`; the body above is then adjusted in this runbook in
+the same pull request.
+
 `BYPASS_POLICY_ID`:
 
 ```json
@@ -69,7 +110,7 @@ answer's `result.id`: it is `STAFF_POLICY_ID` and `BYPASS_POLICY_ID` in the appl
 ## 3. The applications, as sent
 
 `POST https://api.cloudflare.com/client/v4/accounts/{account_id}/access/apps`, one call per body, with the two
-ids from section 2 in place of `STAFF_POLICY_ID` / `BYPASS_POLICY_ID`. `destinations` replaces the old
+ids from section 2 in place of `STAFF_POLICY_ID`, `ADMIN_POLICY_ID` and `BYPASS_POLICY_ID`. `destinations` replaces the old
 `self_hosted_domains`; `domain` repeats the first destination.
 
 ### Figentra Errors (GlitchTip)
@@ -120,6 +161,30 @@ ids from section 2 in place of `STAFF_POLICY_ID` / `BYPASS_POLICY_ID`. `destinat
 }
 ```
 
+### Figentra Desk super admin (Chatwoot): named admins only, always on
+
+Chatwoot's super-admin console (`/super_admin`, routes `config/routes.rb:777-831` at the pinned v4.19.1),
+the installation screen that makes the first super admin (`/installation`, `:832`) and Sidekiq
+(`/monitoring/sidekiq`, `:828`). A path covers its subpaths, so no wildcard is needed. This application is
+created **with** `Figentra Desk (agents)`, before Chatwoot first serves, and is never removed: the super
+admin is made through it (`gcp-chatwoot.md` §2) and every later super-admin visit goes through it too.
+
+```json
+{
+  "name": "Figentra Desk (super admin)",
+  "type": "self_hosted",
+  "domain": "desk.figentra.com/super_admin",
+  "destinations": [
+    { "type": "public", "uri": "desk.figentra.com/super_admin" },
+    { "type": "public", "uri": "desk.figentra.com/installation" },
+    { "type": "public", "uri": "desk.figentra.com/monitoring/sidekiq" }
+  ],
+  "session_duration": "1h",
+  "app_launcher_visible": false,
+  "policies": [{ "id": "ADMIN_POLICY_ID", "precedence": 1 }]
+}
+```
+
 ### Figentra CRM (Twenty)
 
 ```json
@@ -131,6 +196,38 @@ ids from section 2 in place of `STAFF_POLICY_ID` / `BYPASS_POLICY_ID`. `destinat
   "session_duration": "24h",
   "app_launcher_visible": true,
   "policies": [{ "id": "STAFF_POLICY_ID", "precedence": 1 }]
+}
+```
+
+### Figentra CRM setup (Twenty): named admins only, only while the setup window is open
+
+Twenty's first-run routes: the sign-in / sign-up page (`/welcome`), the workspace and profile steps
+(`/create/workspace`, `/create/profile`; `/create` covers both), the invite step (`/invite-team`), and the
+GraphQL endpoint the sign-up mutation is sent to (`/graphql`).
+
+**To confirm, not read from the pinned source.** Twenty's documentation is not cited anywhere in this
+repository for these routes, and they are named here from Twenty's front-end route names and its GraphQL
+sign-up call, not read at v2.57.1. Idris confirms them on the first run, **before** `twenty_setup_window =
+true` (open the app on a throwaway window in a browser's network panel, or read `AppPath` in the
+`twenty-front` source at tag `v2.57.1`) and corrects this list in the same pull request. Because `/graphql`
+also carries signed-in traffic, this application makes the whole CRM admin-only while it exists: nobody else
+has an account then, so nothing is lost, and the application is **deleted** as soon as the window closes
+(`gcp-twenty.md` §2, step 5).
+
+```json
+{
+  "name": "Figentra CRM (setup)",
+  "type": "self_hosted",
+  "domain": "crm.figentra.com/welcome",
+  "destinations": [
+    { "type": "public", "uri": "crm.figentra.com/welcome" },
+    { "type": "public", "uri": "crm.figentra.com/create" },
+    { "type": "public", "uri": "crm.figentra.com/invite-team" },
+    { "type": "public", "uri": "crm.figentra.com/graphql" }
+  ],
+  "session_duration": "1h",
+  "app_launcher_visible": false,
+  "policies": [{ "id": "ADMIN_POLICY_ID", "precedence": 1 }]
 }
 ```
 
@@ -161,9 +258,10 @@ created 2026-10-24). The source is the `v4.19.1` tag of github.com/chatwoot/chat
 | `/audio/widget/ding.mp3` | the new-message sound, fetched by the SDK on the host page | `app/javascript/sdk/IFrameHelper.js:142-143`; `app/javascript/shared/helpers/AudioNotificationHelper.js:30` |
 | `/brand-assets/logo_thumbnail.svg` | the "Powered by" logo in the widget footer | `app/javascript/shared/components/Branding.vue:68`; `config/installation_config.yml:21-22` (`LOGO_THUMBNAIL`) |
 
-**Stay behind the Allow application** (agents and owners only): `/` and `/app/*` (the dashboard,
-`config/routes.rb:17-36`), `/auth/*` (sign-in, `:3`), `/super_admin/*` (`:777-831`, Sidekiq at
-`/monitoring/sidekiq` `:828`), `/installation/*` (`:832`), `/api/v1/accounts/*` and `/api/v1/profile`
+**Stay behind an Allow application** (agents and owners only; `/super_admin`, `/installation` and
+`/monitoring/sidekiq` are behind the stricter `Figentra Desk (super admin)` application of section 3):
+`/` and `/app/*` (the dashboard,
+`config/routes.rb:17-36`), `/auth/*` (sign-in, `:3`), `/api/v1/accounts/*` and `/api/v1/profile`
 (`:52`, `:520`), `/api/v2/*` (`:577`), `/platform/api/v1/*` (`:646`), `/public/api/v1/inboxes/*` (the API
 channel for custom clients, `:672-689`; the website widget does not use it), `/survey/responses/*` and
 `/public/api/v1/csat_survey/*` (e-mailed CSAT links, `:39-41`, `:691`), `/hc/*` (Chatwoot's help-centre
@@ -238,16 +336,15 @@ non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check agai
   updates the tfvars and the list in `ci/scripts/figentra-ops-root.test.mjs` together; CI plans it, the
   production approval applies it. A request from anywhere else (including the `*.run.app` address, which
   ingress closes first) never reaches an app.
-- **Private setup steps (open, a CTO ruling).** LB-only ingress also closes `gcloud run services proxy`, which
-  calls the `*.run.app` address from the owner's machine. Chatwoot's super-admin step and Twenty's setup
-  window (`gcp-chatwoot.md` §2, `gcp-twenty.md` §2) used it while the app was private (no `allUsers`
-  invoker), and a private app cannot be reached through the load balancer either, since a browser carries no
-  Google identity. So before Chatwoot or Twenty first serves, the CTO rules on their private path.
-  Recommendation: for that one step, make the app reachable through the load balancer (`*_public_access =
-  true` with `*_behind_cloudflare_access = true`) while its Access application allows **the owner's email
-  only**, then widen the policy to the staff domains once the step is done. That needs a change to the
-  validations that keep a public Chatwoot from serving before its super admin exists, so it is not made here.
-  GlitchTip needs no such step.
+- **Private setup steps (CTO ruling, 27 Nov): the same load balancer, behind their own Access applications.**
+  LB-only ingress closes `gcloud run services proxy` (it calls the `*.run.app` address, which ingress refuses),
+  and no second ingress is made. Chatwoot's super-admin step and Twenty's setup window
+  (`gcp-chatwoot.md` §2, `gcp-twenty.md` §2) therefore go through `desk.figentra.com` and `crm.figentra.com`
+  like everything else: the app is public to Cloud Run (`*_public_access = true`, which needs
+  `*_behind_cloudflare_access = true`) and Cloudflare Access is the only way to it. The first-run paths sit in
+  `Figentra Desk (super admin)` and `Figentra CRM (setup)` (section 3), whose policy is the named admins with
+  MFA and a one-hour session, stricter than the staff policy of the rest of the host. Both applications and
+  the DNS records exist **before** the app first serves. GlitchTip needs no such step.
 
 ## 6. Checks (anonymous, after the DNS records exist)
 
@@ -256,14 +353,24 @@ non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check agai
 - `https://desk.figentra.com/app` and `https://desk.figentra.com/api/v1/profile` → `302`; while the
   widget Bypass does not exist, `https://desk.figentra.com/packs/js/sdk.js` → `302` too. Once it exists:
   `sdk.js` → `200`, `/app` still `302`.
-- `https://crm.figentra.com/` → `302`.
+- `https://desk.figentra.com/super_admin`, `/super_admin/settings`, `/installation/onboarding` and
+  `/monitoring/sidekiq` → `302` to the Access sign-in, and a signed-in **staff** member who is not a named
+  admin is refused there (Access's block page, not Chatwoot's), while `/app` still opens for them. A named
+  admin who signs in without a second factor (one-time PIN only) is refused too.
+- `https://crm.figentra.com/` → `302`. While `Figentra CRM (setup)` exists, `/welcome`, `/create/workspace`
+  and `/graphql` → `302` and refuse a non-admin staff member; after it is deleted, `/welcome` is behind the
+  staff policy only, and Twenty answers a sign-up attempt with "sign-up disabled" (`gcp-twenty.md` §2).
 - The `*.run.app` addresses (outputs `glitchtip_url`, `chatwoot_url`, `twenty_url`) answer `404` or `403` from
   Google's front end (ingress closed); a request straight to `load_balancer_ip` with a `Host` header, from
   outside Cloudflare, gets `403` from Cloud Armor.
 
 ## 7. Then the tfvars (each a pull request, applied by CI)
 
-- Chatwoot: `chatwoot_behind_cloudflare_access = true`, `chatwoot_public_access = true` and
-  `chatwoot_super_admin_made = true` together, after the super admin step (`gcp-chatwoot.md` §2).
-- Twenty: `twenty_behind_cloudflare_access = true` and `twenty_public_access = true` (`gcp-twenty.md` §2).
+- Chatwoot: `chatwoot_behind_cloudflare_access = true` and `chatwoot_public_access = true` together with
+  `serve.chatwoot = true`, once `Figentra Desk (agents)`, `Figentra Desk (super admin)` and the DNS records
+  exist; the super admin is then made through the super-admin application (`gcp-chatwoot.md` §2).
+- Twenty: `twenty_behind_cloudflare_access = true`, `twenty_public_access = true` and `twenty_setup_window =
+  true` together with `serve.twenty = true`, once `Figentra CRM`, `Figentra CRM (setup)` and the DNS records
+  exist; then `twenty_setup_window = false` after the first workspace, and `Figentra CRM (setup)` deleted
+  (`gcp-twenty.md` §2).
 - GlitchTip: nothing (`public_ingestion = true` already; its UI is behind Access before the first DSN).

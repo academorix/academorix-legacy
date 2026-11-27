@@ -55,6 +55,7 @@ import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
+import { WORKFORCE_ROUTES } from "./routes-workforce";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 
@@ -208,6 +209,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "ocr",
   // Wallet passes (row 2.21): list / issue / revoke (routes-wallet.ts).
   "wallet",
+  // Workforce (ACA-937): duty tasks, task templates, checklists, shifts, insight, hours to pay
+  // (routes-workforce.ts). The console shows the area behind the `workforce` module flag.
+  "workforce",
   // Outbound webhooks (20.29 + 2.35): endpoints, catalog, delivery log, replay (routes-webhooks.ts).
   "webhooks",
   // Custom fields (row 2.52b): list / create / update / archive (routes-structure.ts).
@@ -1859,6 +1863,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFLOW_ROUTES,
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
+  ...WORKFORCE_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
 };

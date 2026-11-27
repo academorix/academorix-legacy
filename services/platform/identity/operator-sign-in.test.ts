@@ -257,6 +257,31 @@ describe("passwordless Ops sign-in", () => {
     expect(await issue("nobody@example.test", browser().challenge)).toBeNull();
   });
 
+  it("a wrong typed code answers alike after the same floor for a roster member with a live request, one without, a member and a stranger (ACA-1042, follow-up 129)", async () => {
+    const b = browser();
+    const sent = (await issue(op.email, b.challenge))!;
+    const wrong = sent.code === "000001" ? "000002" : "000001";
+    const answers: { status: number; body: string; ms: number }[] = [];
+    for (const [email, verifier] of [
+      [op.email, b.verifier], // a live row: the miss is counted
+      [op.email, browser().verifier], // the roster member, another browser: no row matches
+      [member.email, b.verifier], // an account off the roster
+      [`${testSlug("nobody2")}@example.test`, b.verifier], // no account
+    ] as const) {
+      const started = Date.now();
+      const r = await call("operatorSignInWithCode", { email, code: wrong, verifier });
+      answers.push({ status: r.status, body: await r.text(), ms: Date.now() - started });
+    }
+    expect(new Set(answers.map((a) => `${a.status}:${a.body}`)).size).toBe(1);
+    expect(answers[0]!.status).toBe(403);
+    // The floor is the property; the ceiling is loose for a loaded 4-core runner and only catches an answer that
+    // never comes back.
+    for (const a of answers) {
+      expect(a.ms).toBeGreaterThanOrEqual(650);
+      expect(a.ms).toBeLessThan(8_000);
+    }
+  });
+
   // --- the link -----------------------------------------------------------------------------
 
   it("the link works once, only in the browser that asked, and a new request voids it", async () => {

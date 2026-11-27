@@ -24,6 +24,7 @@ import {
   type RateLimitRule,
 } from "../../lib/rate-limit";
 import { db } from "./db";
+import { failureCode, holdToFloor, raceToFloor } from "./equal-timing";
 import { sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
 import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
@@ -124,8 +125,8 @@ import { codeHash, same, sha256, verifyEmailCode } from "./verify-email-code";
 export const OPERATOR_LINK_TTL_MS = 10 * 60_000;
 export const OPERATOR_RESEND_SECONDS = 45;
 export const OPERATOR_CODE_MAX_ATTEMPTS = 5;
-/** Every request answers no sooner than this, whoever the address belongs to. */
-const REQUEST_FLOOR_MS = 700;
+// Every request and every typed-code attempt answers no sooner than ANSWER_FLOOR_MS (equal-timing.ts), whoever the
+// address belongs to.
 /** Live (unused, unexpired) requests kept per account: the newest ones; older ones are voided. */
 export const OPERATOR_LIVE_ROWS = 20;
 
@@ -795,15 +796,14 @@ export function operatorSignInPlugin(opts: {
           }).catch((e: unknown) => {
             warn("operator sign-in: request not issued", {
               emailDomain: email.split("@")[1] ?? "",
-              error: e instanceof Error ? e.message : String(e),
+              // A value-free code only: a mail provider's error text can carry the address (ACA-1042).
+              code: failureCode(e),
             });
             return null;
           });
           // The same answer after the same time for every address: the work (a row and an
           // email, for a roster member only) is not waited for past the floor.
-          await Promise.race([work, new Promise((r) => setTimeout(r, REQUEST_FLOOR_MS))]);
-          const left = REQUEST_FLOOR_MS - (Date.now() - started);
-          if (left > 0) await new Promise((r) => setTimeout(r, left));
+          await raceToFloor(work, started);
           return c.json({
             ok: true,
             expiresInSeconds: OPERATOR_LINK_TTL_MS / 1000,
@@ -836,6 +836,7 @@ export function operatorSignInPlugin(opts: {
         },
         async (c) => {
           if (!(await operatorSignInEnabled())) throw notThere();
+          const started = Date.now();
           const email = normalizeEmail(c.body.email);
           const code = c.body.code.replace(/\s+/g, "");
           const ip = opts.clientIp(c.headers);
@@ -843,8 +844,13 @@ export function operatorSignInPlugin(opts: {
           // Per address AND network: a stranger's wrong codes do not lock the operator out (the code itself still
           // counts its own wrong tries, OPERATOR_CODE_MAX_ATTEMPTS, wherever they come from).
           await take(OPERATOR_SIGN_IN_LIMITS.attemptEmail, operatorLimitKey(email, ip));
-          if (!/^\d{6}$/.test(code)) throw refused("invalid");
-          return signIn(c, await redeemOperatorCode(email, code, c.body.verifier));
+          // An address with a live request does a row update on a wrong code and one without does not, and a right
+          // code asks the roster: the answer, a refusal or a sign-in, is held to the floor so none of it shows
+          // (ACA-1042, equal-timing.ts).
+          return holdToFloor(async () => {
+            if (!/^\d{6}$/.test(code)) throw refused("invalid");
+            return signIn(c, await redeemOperatorCode(email, code, c.body.verifier));
+          }, started);
         },
       ),
     },

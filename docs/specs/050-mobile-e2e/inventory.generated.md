@@ -24,7 +24,7 @@
 | `/athlete/schedule` | Events | — | — |
 | `/athlete` | Announcements, Athlete, CommunityHome, CommunityStories, Events, LiveSessions, LogoUrl, MyRoles, NotificationCounts, NotificationPreferences, OnboardingSummary, StaffPhoto | — | — |
 | `/attendance/[eventId]` | Attendance, EffectiveSettings, Event, StaffPhoto, Team | attendance | SaveAttendance |
-| `/avatar` | Athlete | — | SaveAthleteAvatar, SaveMyAvatar |
+| `/avatar` | Athlete, StaffPhoto | — | SaveAthleteAvatar, SaveMyAvatar |
 | `/calendar-subscribe` | CalendarFeeds | schedule | CreateCalendarFeed, RevokeCalendarFeed |
 | `/cases/[id]` | FileDownloadUrl, FileUpload, ResolutionCase, StaffPhoto | financeOps | ReplyToCase |
 | `/cases/new` | Family, MyOrders | financeOps | OpenCase |
@@ -125,7 +125,7 @@
 | `/notifications/push` | NotificationPreferences | announcements | RegisterPushDevice |
 | `/notifications` | AiHints, AssistantAvailability, NotificationPreferences, Notifications | announcements | ActOnNotification, AiHintPress, MarkNotifications |
 | `/official-photo` | FileUpload, MyStaffPhoto | — | SubmitMyStaffPhoto |
-| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
+| `/onboarding` | Athlete, CoachToday, Family, FootbarStatus, Journey, MySecurity, MyStaffPhoto, MyTeams, NotificationPreferences, OnboardingSummary, PrivateSessions, StaffPhoto | — | DisconnectFootbar, RegisterPushDevice, SaveAthleteAvatar, SaveMyProfile, SavePrivateAvailability, UpdateNotificationPreferences |
 | `/orders/[id]` | Order, Wallet | payments | — |
 | `/orders` | MyOrders | payments | — |
 | `/packs` | Family, PackCatalogue | — | BuyPack |

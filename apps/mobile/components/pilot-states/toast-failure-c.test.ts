@@ -21,7 +21,7 @@ const CONVERTED = [
   "components/ai/chat/use-chat-turns.ts",
   "components/shared/ocr-read.tsx",
   "lib/desk-check-in.ts",
-  "components/onboarding/character-step.tsx",
+  "components/onboarding/use-character-pick.ts",
 ] as const;
 
 /** Files that keep a literal `variant: "danger"`: how many, and why. */

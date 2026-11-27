@@ -4,12 +4,14 @@ import {
   type AvatarBadge,
   type AvatarSeason,
 } from "@academorix/brand/avatars";
+import type { CharacterId } from "@academorix/brand/characters";
 import { SPORT_PATTERNS } from "@academorix/brand/sport-patterns";
 import {
   DEFAULT_AVATAR_GEOMETRY,
   DEFAULT_AVATAR_PATTERN,
   ROLE_AVATAR_BOX,
   ROLE_AVATAR_RADIUS,
+  athleteFace,
   avatarToday,
   defaultAvatar,
   defaultAvatarSlash,
@@ -34,6 +36,10 @@ import Svg, {
 
 import { programmeTone } from "@/components/brand/programme-tone";
 import { useAvatarPage } from "@/lib/avatar-page";
+import { characterImage } from "@/lib/character-art";
+import { athletePortrait } from "@/lib/character-pack";
+
+import { Image } from "./styled";
 
 const BOX = ROLE_AVATAR_BOX;
 /** Clip ids are scoped to their own `Svg`, so one constant serves every initials tile. */
@@ -57,6 +63,11 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
   dateOfBirth?: string | null;
   /** The day the athlete joined: the new-joiner badge. */
   joinedOn?: string | null;
+  /**
+   * Athletes: draw this library character instead of the stored one (the picker's previews);
+   * null previews the initials. Leave out to show what is stored.
+   */
+  character?: CharacterId | null;
 }
 
 /**
@@ -66,6 +77,10 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
  * simplified drawing is used. A row that is not one person passes `initials` and gets the
  * lettered tile. The art is decorative; the image is named by the person. Same props as the
  * console's `RoleAvatar`.
+ *
+ * An athlete is never a drawn character (AC-8): their library pick (AC-1, `avatar.character`)
+ * drawn from the brand pack (AC-3) on the kit tile ground, else their initials on the kit tile.
+ * Without the pack, or when its picture fails to load, the initials tile stands in.
  */
 export function RoleAvatar({
   name,
@@ -83,14 +98,35 @@ export function RoleAvatar({
   badge,
   dateOfBirth,
   joinedOn,
+  character,
 }: RoleAvatarProps) {
-  const a = defaultAvatar({ role, seed, sportKey, initials, avatar, choice });
+  const input = {
+    role,
+    seed,
+    sportKey,
+    initials,
+    avatar: character === undefined ? avatar : character ? { character } : null,
+    choice,
+  };
+  const base = defaultAvatar(input);
+  const face = athleteFace(input);
+  const [failedArt, setFailedArt] = useState<number | null>(null);
   const g = DEFAULT_AVATAR_GEOMETRY[shape];
   const border = useThemeColor("border");
   const page = useAvatarPage();
   const id = `av${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [measured, setMeasured] = useState<number | null>(null);
   const px = size ?? measured;
+  const picked = face.kind === "library" && !base.initials ? face.id : null;
+  const source = picked ? characterImage(picked, px ?? 64) : null;
+  const portrait = athletePortrait({
+    photo: false,
+    picked,
+    drawable: source !== null && source !== failedArt,
+  });
+  // A person who is not drawn (an athlete without a drawable pick) wears their initials.
+  const a =
+    face.kind !== "character" && !base.initials ? { ...base, initials: initialsOf(name) } : base;
   const theme = a.seasonOff ? null : season === undefined ? page.season : season;
   const earned =
     badge !== undefined
@@ -101,7 +137,7 @@ export function RoleAvatar({
   const key = JSON.stringify(a.character);
   const xml = useMemo(
     () =>
-      a.initials
+      a.initials || portrait === "character"
         ? null
         : avatarSvg(a.character, {
             id,
@@ -114,8 +150,9 @@ export function RoleAvatar({
             border: theme || earned ? undefined : border,
           }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, a.initials, id, shape, px, page.kitColour, page.club, theme, earned, border],
+    [key, a.initials, portrait, id, shape, px, page.kitColour, page.club, theme, earned, border],
   );
+  const radius = px === null ? 0 : shape === "circle" ? px / 2 : (px * ROLE_AVATAR_RADIUS) / BOX;
   return (
     <View
       className={className}
@@ -126,7 +163,26 @@ export function RoleAvatar({
       importantForAccessibility={decorative ? "no-hide-descendants" : "yes"}
       onLayout={size ? undefined : (e) => setMeasured(Math.round(e.nativeEvent.layout.width))}
     >
-      {xml ? (
+      {portrait === "character" && source !== null ? (
+        <View
+          className="size-full overflow-hidden"
+          style={{
+            borderRadius: radius,
+            backgroundColor: a.tint.ground.hex,
+            borderWidth: 1,
+            borderColor: border,
+          }}
+        >
+          <Image
+            source={source}
+            className="size-full"
+            contentFit="cover"
+            contentPosition="bottom"
+            accessible={false}
+            onError={() => setFailedArt(source)}
+          />
+        </View>
+      ) : xml ? (
         <SvgXml xml={xml} width="100%" height="100%" />
       ) : (
         <Svg width="100%" height="100%" viewBox={`0 0 ${BOX} ${BOX}`}>

@@ -37,6 +37,7 @@ import {
 } from "./console";
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
+import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
 
 /*
  * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
@@ -740,6 +741,13 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
     ],
     idempotencyKey,
   });
+  // ACA-1470: the reviewers (never the person who added it) hear a photo waits.
+  await noticePhotoWaiting(a.tenantID, {
+    staffId,
+    fileId: id,
+    addedBy: a.userID,
+    rootPath: out.path,
+  });
 }
 
 async function withdraw(a: Caller, idempotencyKey: string) {
@@ -1002,6 +1010,14 @@ async function decide(
     reason: rejectReason,
     idempotencyKey: req.idempotencyKey,
   });
+  // ACA-1470: the staff member hears the outcome (the reason stays on their own profile).
+  await noticePhotoDecided(a.tenantID, {
+    staffId: s.staffId,
+    fileId: req.pendingFileId,
+    ownerUserId: s.userId ?? null,
+    decidedBy: a.userID,
+    outcome: req.decision === "approve" ? "approved" : "rejected",
+  });
   return { staffId: s.staffId };
 }
 
@@ -1153,6 +1169,15 @@ async function addForStaff(
       { field: "selfApproved", after: selfApproved, class: "public" },
     ],
     idempotencyKey: key,
+  });
+  // ACA-1470: a photo set by a reviewer is approved at once (nothing waits for the other
+  // reviewers); the staff member hears that their photo was added and approved.
+  await noticePhotoDecided(a.tenantID, {
+    staffId: s.staffId,
+    fileId: id,
+    ownerUserId: s.userId,
+    decidedBy: a.userID,
+    outcome: "approved",
   });
 }
 

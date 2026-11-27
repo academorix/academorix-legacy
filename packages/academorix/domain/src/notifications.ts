@@ -586,6 +586,15 @@ export interface NotificationPayloads {
      */
     video_analysis_ready: { matchId: string; fixtureId: string };
     video_analysis_failed: { matchId: string; fixtureId: string };
+    /**
+     * Staff official photos (ACA-1470): a photo waits for review (to every `staff.photos.review`
+     * holder but the person who added it), or the person's own photo was approved or not. Ids
+     * only: never the image, a file id, a link or another person's name; the reason for a "not
+     * approved" is read on the person's own profile, never in the notice.
+     */
+    staff_photo_waiting: { staffId: string };
+    staff_photo_approved: { staffId: string };
+    staff_photo_rejected: { staffId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -877,6 +886,18 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
   video_analysis_failed: {
     title: "Video analysis not finished",
     body: "The analysis could not finish. Open the match to try again.",
+  },
+  staff_photo_waiting: {
+    title: "Staff photo to review",
+    body: "A staff photo is waiting for your review.",
+  },
+  staff_photo_approved: {
+    title: "Staff photo approved",
+    body: "Your official staff photo was approved.",
+  },
+  staff_photo_rejected: {
+    title: "Staff photo not approved",
+    body: "Your official staff photo was not approved. Open your profile to see why and add another.",
   },
 };
 
@@ -1664,6 +1685,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   }),
   // The editor's quotes section shows each quote's permission; the inbox is enough on a phone.
   "staff.website_quote_answered": () => ({ mobile: "/notifications", console: "/website" }),
+  // Staff official photos (ACA-1470): reviewers open the Photos queue in the console; the person
+  // whose photo was decided opens their own official-photo screen (a root route, any persona).
+  "staff.staff_photo_waiting": () => ({
+    mobile: "/notifications",
+    console: "/settings/users?tab=photos",
+  }),
+  "staff.staff_photo_approved": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  "staff.staff_photo_rejected": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
   // The guardian answers the ask in the app (yes with a name choice, or no).
   "documents.quote_permission_asked": (d) => ({
     mobile: `/website-quote/${s(d.askId)}`,
@@ -1682,6 +1711,9 @@ export function notificationPersona(category: NotificationCategory, kind?: strin
 const PERSONA_FREE_STAFF_KINDS: readonly string[] = [
   "video_analysis_ready",
   "video_analysis_failed",
+  // The person's own photo screen is a root route: any persona opens it.
+  "staff_photo_approved",
+  "staff_photo_rejected",
 ];
 
 export function deepLinkFor(n: {
@@ -1846,6 +1878,9 @@ export const NEEDS_YOU: {
     website_quote_answered: false,
     video_analysis_ready: false,
     video_analysis_failed: true, // Retry or delete the upload
+    staff_photo_waiting: true, // Approve or reject
+    staff_photo_approved: false,
+    staff_photo_rejected: true, // Add another photo
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge

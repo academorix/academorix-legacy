@@ -767,8 +767,9 @@ describe("order of the registry's registration and link writes", () => {
     const w = world();
     const p = await registered(w);
 
-    // requestLink: the athlete id, then the key; the permission is checked inside the replay, so a
-    // caller without it hears about the key first and is then refused before anything is logged.
+    // requestLink: the athlete id, then the permission, then the key. The permission is checked in
+    // front of the replay (C-37, ACA-830), so a caller without it is refused with or without a key,
+    // and only a caller holding it hears about the key. Nothing is looked up or logged on a refusal.
     expect(
       await failure(
         person_registry.requestLink(
@@ -784,7 +785,7 @@ describe("order of the registry's registration and link writes", () => {
         ),
       ),
     ).toMatchObject(BAD_ID);
-    const ask = (key: string) =>
+    const ask = (key: string, authData: AuthData = w.guardian) =>
       person_registry.requestLink(
         {
           idempotencyKey: key,
@@ -793,12 +794,15 @@ describe("order of the registry's registration and link writes", () => {
           fields: ["name"],
           purpose: PURPOSE,
         },
-        { authData: w.guardian },
+        { authData },
       );
-    expect(await failure(ask(noKey))).toEqual(KEY_REQUIRED);
+    expect(await failure(ask(noKey))).toEqual(DENIED_LINKS_REQUEST);
     expect(await failure(ask(idem()))).toEqual(DENIED_LINKS_REQUEST);
+    expect(await failure(ask(noKey, w.requester))).toEqual(KEY_REQUIRED);
     expect(await lookupLog(w.homeId)).toEqual({ n: 0, limited: 0 });
     expect(lines(w.homeId, "person.looked_up")).toHaveLength(0);
+    expect(await lookupLog(w.requesterId)).toEqual({ n: 0, limited: 0 });
+    expect(lines(w.requesterId, "person.looked_up")).toHaveLength(0);
 
     // lookupPerson past the limit: the log row and the audit line are written, then it is refused.
     const caller = authAs({

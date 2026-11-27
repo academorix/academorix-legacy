@@ -8,20 +8,20 @@ variable "environment" {
 }
 
 variable "project" {
-  description = "Staging: academorix-staging (fake data only). Production: academorix-ops, the ops tools' OWN project, never academorix-prod (CTO ruling 1)."
+  description = "The ops tools' OWN project per environment (CTO rulings 1 and 27 Nov): staging academorix-ops-staging (fake data only), production academorix-ops. Never an app project (academorix-prod, academorix-staging): the project is the IAM boundary."
   type        = string
   validation {
-    condition     = var.project == lookup({ staging = "academorix-staging", production = "academorix-ops" }, var.environment, "")
-    error_message = "project must be academorix-staging for staging and academorix-ops for production."
+    condition     = var.project == lookup({ staging = "academorix-ops-staging", production = "academorix-ops" }, var.environment, "")
+    error_message = "project must be academorix-ops-staging for staging and academorix-ops for production (never academorix-prod or academorix-staging)."
   }
 }
 
 variable "region" {
-  description = "The environment's data region: the databases, buckets, secrets and backups never leave it."
+  description = "The data region, Doha (me-central1) in both environments: the databases, buckets, secrets and backups never leave it."
   type        = string
   validation {
-    condition     = var.region == lookup({ staging = "europe-west1", production = "me-central1" }, var.environment, "")
-    error_message = "region must be europe-west1 for staging and me-central1 for production."
+    condition     = var.region == "me-central1"
+    error_message = "region must be me-central1 for staging and for production."
   }
 }
 

@@ -6,6 +6,11 @@ GlitchTip (d569a2f4f7), Chatwoot (0ec89d7be1), Twenty (c80354b073), bootstrap an
 covers the shared platform (network, one Cloud SQL instance, one Memorystore Redis, the Resend key) and,
 per app, the database, bucket, secret names and the Cloud Run services an app gets with `serve.<app> = true`.
 
+**Staging moved to Doha (27 Nov).** The CTO's project-boundary ruling (27 Nov, FIG-88) puts staging in the ops
+tools' own project `academorix-ops-staging` in `me-central1`, like production. Every staging figure below is
+therefore priced at the Doha rates of section 1 (same sources, same reading); the Belgium column there is kept
+for the record only. Staging with all three apps moves from about $611 / $478 (Belgium) to about $788 / $602.
+
 **The owner says yes per app before its production apply** (ruling 7). Each yes covers the app's section
 below; the first yes also covers the platform (section 3). `serve` is empty in both tfvars today, so a
 first apply creates only the platform and the per-app data layer (section 3 and the "always" rows).
@@ -15,11 +20,11 @@ hours (2,628,000 s). Totals are rounded to the dollar; rows to the cent.
 
 ## 1. Unit prices (official GCP pricing pages, read 27 Nov 2026)
 
-Each pricing page has a region selector. The tables below were read for **Doha (`me-central1`)**,
-production, and **Belgium (`europe-west1`)**, staging, from the region tables embedded in the page (the
-same data the selector shows).
+Each pricing page has a region selector. The tables below were read for **Doha (`me-central1`)**, both
+environments since 27 Nov, and **Belgium (`europe-west1`)**, staging's region until then (kept for the record;
+no longer used), from the region tables embedded in the page (the same data the selector shows).
 
-| # | Item | Doha `me-central1` | Belgium `europe-west1` | Source |
+| # | Item | Doha `me-central1` (production and staging) | Belgium `europe-west1` (record only) | Source |
 | --- | --- | --- | --- | --- |
 | U1 | Cloud Run, services with instance-based billing (CPU always allocated) | $0.0000216 per vCPU-s, $0.0000024 per GiB-s | $0.000018, $0.000002 | [Cloud Run pricing][run], "Services (Instance-based billing)"; Doha is listed under Tier 2, Belgium under Tier 1 |
 | U2 | Cloud Run, services with request-based billing (`cpu_idle = true`), active | $0.0000336 per vCPU-s, $0.0000035 per GiB-s | $0.000024, $0.0000025 | [Cloud Run pricing][run], "Services (requests-based billing)" |
@@ -89,16 +94,16 @@ Notes on the sources:
 
 ## 3. The shared platform (paid from the first apply, whatever serves)
 
-| # | Resource | Production: `academorix-ops`, Doha | USD | Staging: `academorix-staging`, Belgium | USD |
+| # | Resource | Production: `academorix-ops`, Doha | USD | Staging: `academorix-ops-staging`, Doha | USD |
 | --- | --- | --- | --- | --- | --- |
-| P1 | Cloud SQL `academorix-ops`, PostgreSQL 16 Enterprise | `db-custom-2-7680` (2 vCPU, 7.5 GiB), HA: 730 × (2 × 0.1004 + 7.5 × 0.017) | 239.66 | `db-custom-1-3840` (1 vCPU, 3.75 GiB), zonal: 730 × (0.0413 + 3.75 × 0.007) | 49.31 |
-| P2 | Its SSD | 10 GiB HA | 4.13 | 10 GiB zonal | 1.70 |
-| P3 | Backups (14) and 7 days of point-in-time logs | about 10 GiB | 0.97 | about 5 GiB | 0.40 |
-| P4 | Memorystore `academorix-ops` | Standard HA, 1 GiB: 730 × 0.07776 | 56.76 | Basic, 1 GiB: 730 × 0.051 | 37.23 |
+| P1 | Cloud SQL `academorix-ops`, PostgreSQL 16 Enterprise | `db-custom-2-7680` (2 vCPU, 7.5 GiB), HA: 730 × (2 × 0.1004 + 7.5 × 0.017) | 239.66 | `db-custom-1-3840` (1 vCPU, 3.75 GiB), zonal: 730 × (0.0502 + 3.75 × 0.0085) | 59.91 |
+| P2 | Its SSD | 10 GiB HA | 4.13 | 10 GiB zonal: 10 × 0.2066 | 2.07 |
+| P3 | Backups (14) and 7 days of point-in-time logs | about 10 GiB | 0.97 | about 5 GiB: 5 × 0.0972 | 0.49 |
+| P4 | Memorystore `academorix-ops` | Standard HA, 1 GiB: 730 × 0.07776 | 56.76 | Basic, 1 GiB: 730 × 0.05954 | 43.46 |
 | P5 | Secret `ops-resend-smtp-key` | 1 version | 0.06 | 1 version | 0.06 |
 | P6 | Artifact Registry, the four ops repositories | about 2.3 GiB | 0.18 | about 2.3 GiB | 0.18 |
 | P7 | VPC, subnet, private services range and peering; logs and egress | no NAT, no load balancer | about 1.00 | same | about 1.00 |
-| | **Platform** | | **about 303** | | **about 90** |
+| | **Platform** | | **about 303** | | **about 107** |
 
 Cloud SQL is 79 % of the production platform. One HA instance carries all three databases (ruling 2), so
 GlitchTip, Chatwoot and Twenty do not each pay for a database server.
@@ -108,14 +113,14 @@ GlitchTip, Chatwoot and Twenty do not each pay for a database server.
 One Cloud Run service, instance-based (`cpu_idle = false`: its worker runs inside the web process), exactly
 one instance, 1 vCPU / 1 GiB plus the sidecar (`infra/gcp-ops/glitchtip/main.tf`).
 
-| # | Resource | Production (Doha) | USD | Staging (Belgium) | USD |
+| # | Resource | Production (Doha) | USD | Staging (Doha) | USD |
 | --- | --- | --- | --- | --- | --- |
-| G1 | `academorix-glitchtip`, app container | 2,628,000 × (0.0000216 + 1 × 0.0000024) | 63.07 | 2,628,000 × (0.000018 + 0.000002) | 52.56 |
-| G2 | Same, Auth Proxy sidecar | 2,628,000 × (0.0000216 + 0.25 × 0.0000024) | 58.34 | 2,628,000 × (0.000018 + 0.25 × 0.000002) | 48.62 |
-| G3 | Bucket `<project>-glitchtip-attachments` | about 5 GiB | 0.11 | about 5 GiB | 0.10 |
+| G1 | `academorix-glitchtip`, app container | 2,628,000 × (0.0000216 + 1 × 0.0000024) | 63.07 | the same shape and rates | 63.07 |
+| G2 | Same, Auth Proxy sidecar | 2,628,000 × (0.0000216 + 0.25 × 0.0000024) | 58.34 | the same | 58.34 |
+| G3 | Bucket `<project>-glitchtip-attachments` | about 5 GiB | 0.11 | about 5 GiB | 0.11 |
 | G4 | Secret `glitchtip-secret-key` | 1 version | 0.06 | 1 version | 0.06 |
 | G5 | Egress and logs | | 0.50 | | 0.50 |
-| | **GlitchTip** | | **about 122** | | **about 102** |
+| | **GlitchTip** | | **about 122** | | **about 122** |
 
 Its database lives in P2's first 10 GiB (90 days of events). GlitchTip does not use Redis.
 
@@ -125,21 +130,21 @@ Web service request-based with one warm instance (1 to 2), Sidekiq worker pool w
 (ruling 3: minimum 1), a daily retention job and its scheduler (`infra/gcp-ops/chatwoot/main.tf`).
 Redis index 1 on P4; its database on P1.
 
-| # | Resource | Production (Doha): ceiling / working month | Staging (Belgium): ceiling / working month |
+| # | Resource | Production (Doha): ceiling / working month | Staging (Doha): ceiling / working month |
 | --- | --- | --- | --- |
-| C1 | `academorix-chatwoot` web, app container, 1 vCPU / 2 GiB | 106.70 / 60.10 | 76.21 / 42.93 |
-| C2 | Same, Auth Proxy sidecar, 1 vCPU / 256 MiB | 90.60 / 44.01 | 64.71 / 31.43 |
-| C3 | Worker pool `academorix-chatwoot-worker` (Sidekiq), 1 vCPU / 2 GiB, always one | 43.25 | 36.04 |
-| C4 | Same, Auth Proxy sidecar | 36.43 | 30.36 |
-| C5 | Job `academorix-chatwoot-retention` + sidecar, daily, about 5 minutes (30 × 300 s) | 0.44 | 0.36 |
+| C1 | `academorix-chatwoot` web, app container, 1 vCPU / 2 GiB | 106.70 / 60.10 | 106.70 / 60.10 |
+| C2 | Same, Auth Proxy sidecar, 1 vCPU / 256 MiB | 90.60 / 44.01 | 90.60 / 44.01 |
+| C3 | Worker pool `academorix-chatwoot-worker` (Sidekiq), 1 vCPU / 2 GiB, always one | 43.25 | 43.25 |
+| C4 | Same, Auth Proxy sidecar | 36.43 | 36.43 |
+| C5 | Job `academorix-chatwoot-retention` + sidecar, daily, about 5 minutes (30 × 300 s) | 0.44 | 0.44 |
 | C6 | Cloud Scheduler `academorix-chatwoot-retention` | 0.10 | 0.10 |
 | C7 | Bucket `<project>-chatwoot-storage` (Cloud Storage FUSE) | 0.23 (10 GiB) | 0.02 (1 GiB) |
 | C8 | Five secrets (`chatwoot-secret-key-base`, `-hmac-token`, three `-ar-encryption-*`) | 0.30 | 0.30 |
-| C9 | Database growth on P1, about 5 GiB in the first year | 2.07 | 0.85 |
+| C9 | Database growth on P1, about 5 GiB in the first year | 2.07 (HA SSD) | 1.03 (zonal SSD: 5 × 0.2066) |
 | C10 | Egress to agents and the widget, requests, logs | 1.00 | 1.00 |
-| | **Chatwoot** | **about 281 / 188** | **about 210 / 143** |
+| | **Chatwoot** | **about 281 / 188** | **about 280 / 187** |
 
-How C1–C4 are worked (production; staging uses the Belgium rates the same way):
+How C1–C4 are worked (production; staging has the same shapes and, since 27 Nov, the same Doha rates):
 
 - C1 ceiling: 2,628,000 × (0.0000336 + 2 × 0.0000035) = 106.70. Working month: 1,080,000 × 0.0000406 +
   1,548,000 × (0.0000035 + 2 × 0.0000035) = 43.85 + 16.25 = 60.10.
@@ -158,17 +163,17 @@ Server request-based with exactly one instance, worker pool with exactly one ins
 edition (no licence line), sign-up closed (`infra/gcp-ops/twenty/main.tf`). Redis on P4; its database on P1.
 No scheduler: the server registers Twenty's cron jobs and the worker runs them.
 
-| # | Resource | Production (Doha): ceiling / working month | Staging (Belgium): ceiling / working month |
+| # | Resource | Production (Doha): ceiling / working month | Staging (Doha): ceiling / working month |
 | --- | --- | --- | --- |
-| T1 | `academorix-twenty` server, app container, 1 vCPU / 2 GiB | 106.70 / 60.10 | 76.21 / 42.93 |
-| T2 | Same, Auth Proxy sidecar | 90.60 / 44.01 | 64.71 / 31.43 |
-| T3 | Worker pool `academorix-twenty-worker`, 1 vCPU / 2 GiB, always one (mail, workflows and their `LOCAL` logic functions, calendar and mailbox sync, cron) | 43.25 | 36.04 |
-| T4 | Same, Auth Proxy sidecar | 36.43 | 30.36 |
+| T1 | `academorix-twenty` server, app container, 1 vCPU / 2 GiB | 106.70 / 60.10 | 106.70 / 60.10 |
+| T2 | Same, Auth Proxy sidecar | 90.60 / 44.01 | 90.60 / 44.01 |
+| T3 | Worker pool `academorix-twenty-worker`, 1 vCPU / 2 GiB, always one (mail, workflows and their `LOCAL` logic functions, calendar and mailbox sync, cron) | 43.25 | 43.25 |
+| T4 | Same, Auth Proxy sidecar | 36.43 | 36.43 |
 | T5 | Bucket `<project>-twenty-storage` (Cloud Storage FUSE) | 0.23 (10 GiB) | 0.02 (1 GiB) |
 | T6 | Two secrets (`twenty-app-secret`, `twenty-encryption-key`) | 0.12 | 0.12 |
-| T7 | Database growth on P1, about 5 GiB in the first year | 2.07 | 0.85 |
+| T7 | Database growth on P1, about 5 GiB in the first year | 2.07 (HA SSD) | 1.03 (zonal SSD) |
 | T8 | Egress, requests, logs | 1.00 | 1.00 |
-| | **Twenty** | **about 280 / 187** | **about 209 / 143** |
+| | **Twenty** | **about 280 / 187** | **about 279 / 186** |
 
 T1–T4 are worked exactly as C1–C4 (same shapes). Twenty's paid editions are never used (ruling 4), so there
 is no licence cost.
@@ -177,12 +182,13 @@ is no licence cost.
 
 | What serves | Production, ceiling | Production, working month | Staging, ceiling | Staging, working month |
 | --- | --- | --- | --- | --- |
-| Nothing (first apply: platform and data layer only) | 303 | 303 | 90 | 90 |
-| GlitchTip | 425 | 425 | 192 | 192 |
-| GlitchTip + Chatwoot | 706 | 613 | 402 | 335 |
-| GlitchTip + Chatwoot + Twenty | **986** | **800** | **611** | **478** |
+| Nothing (first apply: platform and data layer only) | 303 | 303 | 107 | 107 |
+| GlitchTip | 425 | 425 | 229 | 229 |
+| GlitchTip + Chatwoot | 706 | 613 | 509 | 416 |
+| GlitchTip + Chatwoot + Twenty | **986** | **800** | **788** | **602** |
 
-Both environments with all three apps: about **$1,597 a month at the ceiling, $1,278 in a working month**.
+Both environments with all three apps: about **$1,774 a month at the ceiling, $1,402 in a working month**
+(staging in Belgium, before 27 Nov: $1,597 / $1,278).
 
 The yes the owner gives per app (production):
 
@@ -197,13 +203,13 @@ The yes the owner gives per app (production):
 
 1. **Sidecar CPU.** Every Auth Proxy sidecar asks for a whole vCPU. At `cloud_sql_proxy.cpu = "0.25"` the
    production month drops by about $158 (working month; GlitchTip $42.57, Chatwoot web $31.28 and worker
-   $26.59, Twenty the same) and staging by about $124. Staging proves first that a quarter vCPU is accepted
+   $26.59, Twenty the same) and staging, same shapes and rates, by the same $158. Staging proves first that a quarter vCPU is accepted
    beside each app and holds the connections; the design does not change.
-2. **Redis only when needed.** `redis.tf` has no `count`, so a GlitchTip-only apply pays P4 ($56.76 / $37.23)
+2. **Redis only when needed.** `redis.tf` has no `count`, so a GlitchTip-only apply pays P4 ($56.76 / $43.46)
    with no user. Gating it on `serve.chatwoot || serve.twenty` removes that until the second app serves.
 3. **Staging serves only while it is being checked.** Staging's app lines exist only with `serve.<app>`; turning
-   an app off in staging after its checks saves its whole staging line (GlitchTip $102, Chatwoot $143–210,
-   Twenty $143–209) and keeps its database, bucket and secret names.
+   an app off in staging after its checks saves its whole staging line (GlitchTip $122, Chatwoot $187–280,
+   Twenty $186–279) and keeps its database, bucket and secret names.
 4. **Committed use** once the sizes are proven: Cloud SQL 1 year saves 25 % of P1 (about $60), Cloud Run 1 year
    about 17 % (the "Cloud Run CUD - 1 Year" column on the same pricing page).
 
@@ -213,6 +219,7 @@ The apply request (CI, `infra-gcp.yml`, job `apply-ops-production`) carries this
 day from the pricing pages above or the Cloud Billing Catalog API with the read-only plan identity, for:
 Cloud Run instance-based, request-based (active and idle), jobs and worker pools; Cloud SQL Enterprise HA
 vCPU, memory, SSD and backups; Memorystore Standard M1 (live page, not the archive); Cloud Storage Standard;
-Secret Manager; Cloud Scheduler. If an app's production total moves by more than 10 % from section 7, the
+Secret Manager; Cloud Scheduler. The same re-read prices the staging rows (Doha since 27 Nov; zonal Cloud SQL
+and Memorystore Basic instead of HA and Standard). If an app's production total moves by more than 10 % from section 7, the
 request says so and waits for the owner's word again. The owner sets `GCP_OPS_PRODUCTION_APPLY_OK` only after
 his yes (`docs/runbooks/gcp-infra.md` §13.3).

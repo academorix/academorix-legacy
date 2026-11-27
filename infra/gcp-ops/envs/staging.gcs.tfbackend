@@ -1,2 +1,2 @@
-bucket = "academorix-staging-tfstate"
+bucket = "academorix-ops-staging-tfstate"
 prefix = "gcp-ops"

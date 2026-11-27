@@ -5,9 +5,9 @@
 #
 #   ci.sh ready <env>          exit 0 if envs/<env>.tfvars can plan (project, region, the decisions the root
 #                              has no default for); else print why
-#   ci.sh ready-apply <env>    `ready`, plus what an APPLY needs; production: academorix-ops / me-central1
-#                              and the owner's hold switch GCP_OPS_PRODUCTION_APPLY_OK=true (set after the
-#                              owner's cost yes, docs/runbooks/gcp-ops-cost.md)
+#   ci.sh ready-apply <env>    `ready`, plus what an APPLY needs; production: also the owner's hold
+#                              switch GCP_OPS_PRODUCTION_APPLY_OK=true (set after the owner's cost yes,
+#                              docs/runbooks/gcp-ops-cost.md)
 #   ci.sh registry <env>       print the environment's Artifact Registry host
 #   ci.sh images <env>         print "<source>@<digest> <copy>:<tag> <digest>" per image of images.json
 #   ci.sh mirror <env>         copy each pinned upstream image unchanged (same digest) into the environment's
@@ -48,9 +48,11 @@ case "$cmd" in
     why=()
     project="$(tfvar project)"
     region="$(tfvar region)"
-    want_project="$([ "$env_name" = production ] && echo academorix-ops || echo academorix-staging)"
-    want_region="$([ "$env_name" = production ] && echo me-central1 || echo europe-west1)"
-    [ "$project" = "$want_project" ] || why+=("project must be ${want_project}, not \"${project}\" (CTO ruling 1)")
+    # Each environment's ops tools have their OWN project, both in Doha (CTO ruling 27 Nov: the project is
+    # the IAM boundary); never an app project (academorix-prod, academorix-staging).
+    want_project="$([ "$env_name" = production ] && echo academorix-ops || echo academorix-ops-staging)"
+    want_region="me-central1"
+    [ "$project" = "$want_project" ] || why+=("project must be ${want_project}, not \"${project}\" (CTO rulings 1 and 27 Nov)")
     [ "$region" = "$want_region" ] || why+=("region must be ${want_region}, not \"${region}\"")
     # The root has no default for these on purpose: a plan refuses without them.
     [ -n "$(tfbool public_ingestion)" ] || why+=("public_ingestion is not decided (a CTO decision: docs/runbooks/gcp-glitchtip.md section 2)")

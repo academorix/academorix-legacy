@@ -1,7 +1,8 @@
-# staging-gcp-ops (academorix-staging, europe-west1; fake data only). PLAN ONLY.
+# staging-gcp-ops (academorix-ops-staging, Doha me-central1; fake data only): the ops tools' own staging
+# project, holding the ops tools only (CTO ruling 27 Nov: the project is the IAM boundary). PLAN ONLY.
 environment = "staging"
-project     = "academorix-staging"
-region      = "europe-west1"
+project     = "academorix-ops-staging"
+region      = "me-central1"
 
 glitchtip_public_url = "https://errors-staging.academorix.com"
 chatwoot_public_url  = "https://support-staging.academorix.com"

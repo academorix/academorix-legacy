@@ -6,7 +6,9 @@ CI plans it on pull requests and applies it from `main` once the owner has run t
 (`infra/platform`, `docs/runbooks/glitchtip-errors.md`); this plan is its Google Cloud home. Production
 lives in the ops tools' **own project, `academorix-ops`, in Doha (`me-central1`)**, apart from
 `academorix-prod` and its children's data (no shared IAM, no shared network; CTO ruling 1, 27 Nov).
-Staging stays in `academorix-staging` (`europe-west1`, fake data only).
+Staging lives in the ops tools' own staging project, **`academorix-ops-staging`**, also in Doha (fake data
+only): the project is the IAM boundary in both environments (CTO ruling 27 Nov; `docs/runbooks/gcp-infra.md`
+§13).
 
 ## 1. What a plan creates (per environment)
 
@@ -29,9 +31,9 @@ GlitchTip's own (`infra/gcp-ops/glitchtip`, on the shared `app-base` and `cloud-
 | Cloud Run `academorix-glitchtip` (only when `serve = { glitchtip = true }`) | the image pinned by digest from this project's `academorix-glitchtip` registry (`infra/gcp-ops/images.json`), web and worker in one process (`SERVER_ROLE=all_in_one`), exactly one instance, CPU always allocated, 1 vCPU / 1 GiB plus the proxy sidecar, registration and organization creation off |
 | `roles/run.invoker` for `allUsers` | only when `public_ingestion = true` (section 2) |
 
-Variable validation ties project and region to the environment (`academorix-staging` / `europe-west1`,
+Variable validation ties project and region to the environment (`academorix-ops-staging` / `me-central1`,
 `academorix-ops` / `me-central1`). The runtime account is `academorix-glitchtip@<project>`, created by
-the bootstrap. The state bucket is `academorix-staging-tfstate` (staging) and `academorix-ops-tfstate`
+the bootstrap. The state bucket is `academorix-ops-staging-tfstate` (staging) and `academorix-ops-tfstate`
 (production), prefix `gcp-ops`.
 
 No secret value and no password is in Terraform or its state: there is no secret version, no generated
@@ -117,7 +119,7 @@ migrated: errors are short-lived and the 90-day window refills on its own.
 
 `docs/runbooks/gcp-ops-cost.md` section 4, from the GCP pricing pages read 27 Nov 2026: GlitchTip itself is
 about **$122 a month in production** (its always-on 1 vCPU / 1 GiB instance and the 1 vCPU proxy sidecar,
-nearly half of it) and about $102 in staging. The shared platform it is the first user of (section 3 there:
-the HA Cloud SQL instance, Memorystore, the Resend key) is about $303 in production and $90 in staging, so a
-GlitchTip-only production month is about $425. The apply request re-reads the prices on the day (section 9
+nearly half of it) and the same, about $122, in staging (also Doha). The shared platform it is the first user
+of (section 3 there: the HA Cloud SQL instance, Memorystore, the Resend key) is about $303 in production and
+$107 in staging, so a GlitchTip-only production month is about $425. The apply request re-reads the prices on the day (section 9
 there).

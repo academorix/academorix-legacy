@@ -12,7 +12,7 @@ import pg from "pg";
 
 import { ALL_SITE_APEXES, envConfig } from "../../lib/env-config";
 import { lazyRequire } from "../../lib/lazy-require";
-import type { RateLimitKey } from "../../lib/rate-limit";
+import type { RateLimitKey, RateLimitRule } from "../../lib/rate-limit";
 import { isSiteHost } from "../../lib/site-hosts";
 import { fakeProviders } from "../../lib/provider-mode";
 import {
@@ -21,6 +21,7 @@ import {
   emailRateLimitPlugin,
   PHONE_PASSWORD_RESET_PATHS,
   capPhoneSend,
+  capPhoneSendGlobal,
   type PhoneSendUserLimits,
 } from "./auth-rate-limit";
 import { phoneSendUserAttempts, signupAttempts } from "./cache";
@@ -276,10 +277,14 @@ const TWILIO_PHONE_CODES: PhoneCodes = {
  * `limits`: Better Auth's per-network limiter, the per-address limits, the per-user send-otp caps and the per-account lockout. On everywhere but
  * local and test; a test passes `true` to run requests through the limits exactly as deployed (createAuthForTest).
  */
-/** Tests only: the per-user send-otp cap on another counter (a failing cache) or other limits (ACA-2221). */
+/**
+ * Tests only: the per-user send-otp cap on another counter (a failing cache) or other limits (ACA-2221), and the
+ * platform-wide hourly ceiling under another rule (ACA-2225).
+ */
 export interface PhoneSendCapOverride {
   counter?: IntKeyspace<RateLimitKey>;
   limits?: PhoneSendUserLimits;
+  global?: RateLimitRule;
 }
 
 function create(
@@ -558,9 +563,12 @@ function create(
       // password is still asked for it.
       twoFactor({ issuer: "Academorix", allowPasswordless: true }),
       magicLink({
-        // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts). Tokens are stored
-        // plain (`magic-link:<token>`), which `isMagicLinkLive` reads.
+        // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts).
+        // F-13 (ACA-2216): the token is stored only as its SHA-256 (`magic-link:<base64url hash>`), so a
+        // read of the verification table can't sign anyone in; `isMagicLinkLive` hashes the same way.
+        // A link mailed before this shipped (fifteen minutes at most) stops working; the person asks again.
         expiresIn: MAGIC_LINK_TTL_SECONDS,
+        storeToken: "hashed",
         sendMagicLink: async ({ email, url, token }, ctx) => {
           // Delivered by notifications (Resend); never logged — the link and the code are
           // credentials. A magic link for a new address also creates the account, already verified.
@@ -654,6 +662,8 @@ function create(
               // ACA-2221: a session may ask for a code to any number (attaching or changing its own), so a signed-in
               // caller is capped per user (5 codes an hour, 10 numbers a day; auth-rate-limit.ts `capPhoneSend`),
               // counted here before the paid send, on top of the per-number and per-network caps everyone keeps.
+              // ACA-2225: every send that gets this far also spends the platform-wide hourly budget
+              // (`capPhoneSendGlobal`), signed in or not, so many accounts cannot add up to an unbounded bill.
               sendOTP: async ({ phoneNumber: to }, ctx) => {
                 if (ctx) {
                   const session = await getSessionFromCtx(ctx);
@@ -675,6 +685,15 @@ function create(
                     });
                     if (!known) return;
                   }
+                  await capPhoneSendGlobal(
+                    phoneSendUserAttempts,
+                    {
+                      enabled: limits,
+                      fromHttp: Boolean(ctx.request),
+                      ...(session ? { userId: session.user.id } : {}),
+                    },
+                    opts.phoneSend?.global,
+                  );
                 }
                 await (opts.phoneCodes ?? TWILIO_PHONE_CODES).start(to);
               },

@@ -238,7 +238,8 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   sizeBytes: f.sizeBytes,
   sha256: f.sha256 ?? null,
   storage: "object",
-  url: brandAssetUrl(f),
+  // ACA-1081 (CTO 26 Nov): no address for a file still being checked or found infected.
+  url: f.status === "clean" ? brandAssetUrl(f) : null,
   uploadedBy: f.uploadedBy,
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,

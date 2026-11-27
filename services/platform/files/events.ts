@@ -66,3 +66,19 @@ export interface FileDeriveV1 {
 export const fileDerive = new Topic<FileDeriveV1>("file-derive", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `files.brand-logo-ready` v1: an academy logo attached to its academy passed the virus scan, so
+ * its public brand-assets address may now be handed out (ACA-1081). Tenancy stores that address
+ * for emails and the signed-out screens; until this event it stays null. Ids only.
+ */
+export interface BrandLogoReadyV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  fileId: string;
+}
+
+export const brandLogoReady = new Topic<BrandLogoReadyV1>("brand-logo-ready", {
+  deliveryGuarantee: "at-least-once",
+});

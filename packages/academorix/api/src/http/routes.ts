@@ -55,6 +55,7 @@ import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
+import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
 
@@ -1859,6 +1860,7 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFLOW_ROUTES,
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
+  ...WORKFORCE_BOARD_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
 };

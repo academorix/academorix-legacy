@@ -2444,5 +2444,21 @@
     "resource": "enrollment",
     "invalidates": ["enrollment"],
     "idempotent": true
+  },
+  "workforce.insightToday": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight/today",
+    "resource": "workforceBoard",
+    "permission": "workforce.view"
+  },
+  "workforce.insightPeriod": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight/period",
+    "resource": "workforceBoard",
+    "permission": "workforce.view"
   }
 }

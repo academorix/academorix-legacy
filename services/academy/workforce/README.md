@@ -54,6 +54,15 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | clock (api-clock)                | POST   | `/workforce/clock`                      | self               | own phone: place check against the venue pin |
 |                                  | POST   | `/workforce/clock/manual`               | manage             | a manager's entry, reason of 10 to 500 characters, audited |
 |                                  | GET    | `/workforce/clock`                      | view / self        | `exceptions` filter (events with flags) |
+| insight board (api-insight-board) | GET   | `/workforce/insight/today`              | view / manage      | W13: who is in by venue, who is late, shifts nobody holds, first aider and safeguarding lead on site (first aiders in as ids), minutes worked so far against the day's plan; `date?` |
+|                                  | GET    | `/workforce/insight/period`             | view / manage      | W13: hours clocked against planned, punctuality, swaps asked and filled, empty shifts, credentials about to lapse; `from`, `to` (92 days at most) |
+
+The insight board (W13, ACA-1358) is read only, ids, counts and whole minutes. Its pure rules are in
+`rules-insight-board.ts`; the cover facts come from safety's internal `staffCover` (by user id: a valid
+first-aid credential, a place on the safeguarding lead rota, credentials expiring or expired: words,
+booleans and dates only). When safety does not answer the board still comes with `coverChecked: false`
+and the cover answers null. A branch manager's venue reach applies; the console's Staff today widget
+reads `/insight/today` and resolves names only from the staff list the viewer may already read.
 
 ## Files
 
@@ -67,6 +76,7 @@ with `cursor` / `limit` (`@academorix/db` cursors, 1 to 100, default 50).
 | `eligibility.ts`                     | `assertCanWork`: leave, availability and overlap for assigning or approving a swap |
 | `venues.ts`                          | the academy's venues, pins and time zone, read from scheduling's internal `occupancy` |
 | `wire.ts`                            | wire types and entity mappers for every area |
+| `api-insight-board.ts`, `rules-insight-board.ts` | the W13 insight board (today, period): the reads and their pure rules |
 | `settings-definitions.ts`, `settings-read.ts` | the seven `workforce.*` settings and their bounded reader |
 | `erasure.ts`, `member-erasure.ts`    | tenant erasure; account erasure (see AGENTS.md) |
 | `field-classes.ts`                   | the data class of every field |

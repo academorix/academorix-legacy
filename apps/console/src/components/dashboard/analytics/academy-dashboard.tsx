@@ -39,6 +39,7 @@ import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
 import { useIsKiosk } from "../studio/kiosk-privacy";
+import { StaffTodayWidget } from "../workforce/staff-today-widget";
 
 /*
  * Home for owners, admins and branch managers, built on Dashboard Studio (spec 051 §7): a
@@ -99,6 +100,7 @@ const BRANCH_MANAGER_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.sessionFill", span: 3 },
   { id: "academy.funnel", span: 1 },
   { id: "academy.retention", span: 1 },
+  { id: "academy.staffToday", span: 1 },
   { id: "academy.branches", span: 2 },
   { id: "academy.engagement", span: 3 },
 ];
@@ -172,6 +174,12 @@ export function AcademyDashboard() {
         id: "academy.today",
         label: t("console.analytics.overview.today"),
         render: () => <Today />,
+      },
+      {
+        id: "academy.staffToday",
+        label: t("console.home.workforce.today.title"),
+        permission: "workforce.view",
+        render: () => <StaffTodayWidget />,
       },
       {
         id: "academy.branches",

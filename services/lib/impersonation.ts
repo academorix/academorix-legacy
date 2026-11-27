@@ -1,7 +1,8 @@
 import { APIError, middleware } from "encore.dev/api";
-import { error } from "encore.dev/log";
+import { error, warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
 
+import { httpStatusOf, routeTemplate, type ApiKeyRequest } from "./api-key-log";
 import { coded } from "./errors";
 import { FINANCIAL_REFUSAL, guardDecision } from "./support-access";
 
@@ -40,6 +41,22 @@ export interface ImpersonatedRoute {
 export interface ImpersonationRecorder {
   begin(route: ImpersonatedRoute): Promise<{ requestId: string }>;
   end(req: { requestId: string; outcome: string }): Promise<unknown>;
+  /**
+   * ACA-949: report a request an academy API key made, once it was served (the developer request
+   * log, support/api-key-requests.ts): method, route template, status and time taken only. Never
+   * awaited by the request and never fails it. A service without it records nothing.
+   */
+  apiKey?(r: ApiKeyRequest): Promise<unknown>;
+}
+
+/** Report an API key's served request without holding up or failing the request itself. */
+function reportApiKeyRequest(rec: ImpersonationRecorder, r: ApiKeyRequest): void {
+  void rec.apiKey?.(r).catch((e: unknown) =>
+    warn("api key request not logged", {
+      status: r.status,
+      error: e instanceof Error ? e.name : "unknown",
+    }),
+  );
 }
 
 async function begin(rec: ImpersonationRecorder, route: ImpersonatedRoute): Promise<string> {
@@ -77,6 +94,25 @@ export function impersonationGuard(rec: ImpersonationRecorder) {
       actingFor: a?.actingFor ?? null,
       tags: meta.api.tags,
     });
+    // An academy API key the guard lets through: served as usual, then logged (never the guard's
+    // other branches: a key is never an operator's session).
+    if (decision.kind === "pass" && a?.apiKeyId && rec.apiKey) {
+      const started = Date.now();
+      let status = 200;
+      try {
+        return await next(req);
+      } catch (e) {
+        status = httpStatusOf(e);
+        throw e;
+      } finally {
+        reportApiKeyRequest(rec, {
+          method: meta.method,
+          route: routeTemplate(meta.path, meta.pathParams),
+          status,
+          latencyMs: Date.now() - started,
+        });
+      }
+    }
     if (decision.kind === "pass") return next(req);
     if (decision.kind === "not_found") throw coded.notFound("operator_not_in_session", "not found");
     const route: ImpersonatedRoute = {

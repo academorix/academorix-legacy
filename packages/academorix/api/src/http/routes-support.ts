@@ -323,6 +323,19 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     impl: (c) => (i) =>
       wire(c.enc.support.operatorReply(i.id, { idempotencyKey: i.idempotencyKey, body: i.body })),
   },
+  operatorRequestFile: {
+    service: "support",
+    endpoint: "POST /support/operator/tickets/:id/file-requests",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorRequestFile(i.id, { idempotencyKey: i.idempotencyKey, body: i.body }),
+      ),
+  },
+  operatorRequestedFile: {
+    service: "support",
+    endpoint: "GET /support/operator/tickets/:id/file-requests/:requestId/file",
+    impl: (c) => (i) => wire(c.enc.support.operatorRequestedFile(i.id, i.requestId)),
+  },
   operatorResolveTicket: {
     service: "support",
     endpoint: "PUT /support/operator/tickets/:id/resolve",
@@ -624,6 +637,33 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "PUT /support/tickets/:id/close",
     impl: (c) => (i) => wire(c.enc.support.closeTicket(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  sendRequestedFile: {
+    service: "support",
+    endpoint: "POST /support/tickets/:id/file-requests/:requestId/send",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.sendRequestedFile(i.id, i.requestId, {
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+        }),
+      ),
+  },
+  apiKeyRequests: {
+    service: "support",
+    endpoint: "GET /support/api-keys/:keyId/requests",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.apiKeyRequests(q.keyId, {
+          ...(q.cursor !== undefined ? { cursor: q.cursor } : {}),
+          ...(q.limit !== undefined ? { limit: q.limit } : {}),
+        }),
+      ),
+  },
+  supportRouting: {
+    service: "support",
+    endpoint: "GET /support/routing",
+    impl: (c) => () => wire(c.enc.support.supportRouting()),
   },
   intercomIdentity: {
     service: "support",

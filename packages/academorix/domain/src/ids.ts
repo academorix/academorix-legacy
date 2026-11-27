@@ -349,6 +349,8 @@ export const ID_PREFIX = {
   supportTicket: "stk",
   /** Support: one message in a ticket's thread (member or operator). */
   supportTicketMessage: "stm",
+  /** Support: a file an operator asked for inside a ticket (ACA-949). */
+  supportFileRequest: "sfq",
   // --- website control (Ops > Website) ---
   /** Website: one revision of a promotion (announcement bar, callout, banner). */
   websitePromotion: "wpr",

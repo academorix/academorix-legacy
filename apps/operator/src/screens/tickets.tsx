@@ -21,6 +21,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { AiAction } from "@/components/ai-action";
+import { AskForFile, TicketFileRequest } from "@/components/ticket-file-requests";
 import { AiMark } from "@/components/ai-mark";
 import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
@@ -42,7 +43,8 @@ import {
  * Support inbox (ACA-505, spec 046 "support & audit"): every academy's contact-support tickets,
  * newest activity first, filtered by status. A ticket opens its thread; operators reply and
  * resolve here (roster `support`; the server answers `not_found` to anyone else). The member is
- * notified of a reply by id only; message bodies are never cached.
+ * notified of a reply by id only; message bodies are never cached. Operators also ask for a file
+ * (ACA-949): it shows under the asking message and opens through a signed link once sent.
  */
 /** A ticket's status as a tone and an icon (open needs an operator; resolved and closed do not). */
 const TICKET_STATUS_STYLE: Record<SupportTicketStatus, { tone: ChipTone; icon: ChipIcon }> = {
@@ -243,7 +245,7 @@ export function TicketDetailScreen() {
   const [body, setBody] = useState("");
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
-  const { ticket, messages } = q.data;
+  const { ticket, messages, fileRequests } = q.data;
   const closed = ticket.status === "closed";
   const send = () => {
     const b = body.trim();
@@ -303,6 +305,11 @@ export function TicketDetailScreen() {
                   {t("ops.tickets.files", { count: m.fileRefs.length })}
                 </p>
               ) : null}
+              {fileRequests
+                .filter((r) => r.messageId === m.id)
+                .map((r) => (
+                  <TicketFileRequest key={r.id} request={r} ticketId={id} />
+                ))}
             </li>
           ))}
         </ol>
@@ -375,6 +382,7 @@ export function TicketDetailScreen() {
           </Button>
         </Section>
       )}
+      {closed ? null : <AskForFile ticketId={id} />}
     </div>
   );
 }

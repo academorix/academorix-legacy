@@ -183,6 +183,33 @@ export const useOperatorErasureConfirmation = () => {
 };
 
 /*
+ * File requests inside a support case (ACA-949): asking puts the operator's message in the thread
+ * and refreshes the ticket and the inbox; the sent file's link is asked for when the operator
+ * presses Open (each ask is on the trail) and dropped from the cache at once (five minutes).
+ */
+const opsTicketFileAsk: EndpointSpec = {
+  resource: "opsTickets",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsTickets", "support", "opsTrail"],
+};
+
+export const useOperatorRequestFile = () =>
+  useEndpointMutation(opsTicketFileAsk, (api, i: Parameters<typeof api.operatorRequestFile>[0]) =>
+    api.operatorRequestFile(i),
+  );
+
+export const useOperatorRequestedFile = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation<{ url: string; expiresAt: string }, Error, { id: string; requestId: string }>({
+    mutationFn: (i) => api.operatorRequestedFile(i),
+    gcTime: 0,
+    onSettled: () => qc.invalidateQueries({ queryKey: ["opsTrail"] }),
+  });
+};
+
+/*
  * Starter policy texts (Ops > Starter policies; roster `platform_config` writes, every operator
  * reads). The list is refreshed by every write, and the trail with it. Never kept across mounts:
  * the screen asks "what is the text now".

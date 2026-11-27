@@ -66,6 +66,8 @@ export const UPLOAD_PURPOSES = [
   "requirement_document",
   // marketing (ACA-712): the website's share image (link previews); public once attached.
   "site_share_image",
+  // support (ACA-949): a file support asked for inside a case; read by support through the request.
+  "support_file",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

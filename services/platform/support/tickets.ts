@@ -14,6 +14,7 @@ import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterRow, SupportTicketMessageRow, SupportTicketRow } from "./entities";
+import { fileRequestsOf } from "./file-request-store";
 import { getOrm } from "./orm";
 import { refuseInsideSession, requireOperatorFlag, rootPathOf, seesAcademyGrants } from "./policy";
 import { withPrivileged } from "./store";
@@ -29,6 +30,7 @@ import {
 import { logOperatorActionQuietly } from "./trail";
 import type {
   OperatorTicketWire,
+  SupportFileRequestWire,
   SupportTicketDetailWire,
   SupportTicketMessageWire,
   SupportTicketSummaryWire,
@@ -50,6 +52,7 @@ import type {
  *   GET  /support/operator/tickets/:id       ticket + thread
  *   POST /support/operator/tickets/:id/messages  reply → waiting_on_member + inbox intent
  *   PUT  /support/operator/tickets/:id/resolve   → resolved (idempotent, audited)
+ * File requests inside a ticket (ask, send, the operator's signed link): file-requests.ts.
  *
  * Bodies are free text (PII possible): never logged, never audited, never in a notification.
  */
@@ -149,7 +152,7 @@ function page<T extends { updatedAt: Date }>(rows: T[], limit: number) {
 }
 
 /** The caller's visible ticket, or `not_found` (cross-tenant and invisible look the same). */
-async function visibleTicket(em: EntityManager, a: AuthData, id: string): Promise<Ticket> {
+export async function visibleTicket(em: EntityManager, a: AuthData, id: string): Promise<Ticket> {
   if (!id.startsWith("stk_"))
     throw coded.notFound("support_request_not_found", "support request not found");
   const row = await em.findOne(SupportTicketRow, { id: id as never });
@@ -159,7 +162,7 @@ async function visibleTicket(em: EntityManager, a: AuthData, id: string): Promis
   return t;
 }
 
-async function announceTicket(a: AuthData, id: string): Promise<void> {
+export async function announceTicket(a: AuthData, id: string): Promise<void> {
   await announce(
     recordChanged.publish(
       recordChange(a.tenantID!, rootPathOf(a.grantedPaths) ?? "", "support_ticket", id, "update"),
@@ -207,7 +210,11 @@ export const getTicket = api(
       refuseInsideSession(a);
       return withTenant(await getOrm(), a, async (em) => {
         const t = await visibleTicket(em, a, req.id);
-        return { ticket: summary(t, a.userID), messages: await thread(em, t) };
+        return {
+          ticket: summary(t, a.userID),
+          messages: await thread(em, t),
+          fileRequests: await fileRequestsOf(em, t.id),
+        };
       });
     }),
 );
@@ -385,14 +392,21 @@ export const operatorTicket = api(
   }): Promise<{
     ticket: OperatorTicketWire;
     messages: SupportTicketMessageWire[];
+    /** Files asked for in this thread (ACA-949), oldest first. */
+    fileRequests: SupportFileRequestWire[];
   }> =>
     guard(async () => {
       await requireSupportOperator();
       const t = await privilegedTicket(req.id);
-      const messages = await withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>
-        thread(em, t),
+      const { messages, fileRequests } = await withTenant(
+        await getOrm(),
+        { tenantID: t.tenantId },
+        async (em) => ({
+          messages: await thread(em, t),
+          fileRequests: await fileRequestsOf(em, t.id),
+        }),
       );
-      return { ticket: operatorRow(t), messages };
+      return { ticket: operatorRow(t), messages, fileRequests };
     }),
 );
 
@@ -488,7 +502,7 @@ export const operatorResolveTicket = api(
 );
 
 /** The member's inbox gets `account.support_ticket_replied` — the request id, never the body. */
-async function notifyReply(t: Ticket, messageId: string): Promise<void> {
+export async function notifyReply(t: Ticket, messageId: string): Promise<void> {
   try {
     let locale: string | null = null;
     try {

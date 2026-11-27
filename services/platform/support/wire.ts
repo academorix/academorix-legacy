@@ -378,6 +378,25 @@ export interface SupportTicketDetailWire {
   ticket: SupportTicketSummaryWire;
   /** Oldest first; the opening message is the first entry. */
   messages: SupportTicketMessageWire[];
+  /** Files support asked for in this thread (ACA-949), oldest first. */
+  fileRequests: SupportFileRequestWire[];
+}
+
+/**
+ * A file an operator asked for inside a support case (ACA-949). The ask itself is the operator's
+ * message `messageId` in the thread; this carries ids only.
+ */
+export interface SupportFileRequestWire {
+  /** sfq_… */
+  id: string;
+  /** The operator's message (stm_…) that asks for it. */
+  messageId: string;
+  /** `open` until the member sends a file, then `sent`. */
+  status: "open" | "sent";
+  /** The sent file (fil_…, a private `support_file` upload); null while open. */
+  fileId: string | null;
+  createdAt: string;
+  sentAt: string | null;
 }
 
 /** The operator queue's row: the summary plus the academy it belongs to. */

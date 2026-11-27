@@ -124,6 +124,10 @@ const PURPOSES = [
   // attaches it to the academy (`attachSiteShareImage`, `site.content.edit`); only its EXIF-free
   // 1024 px copy then goes to the public bucket (`brand-assets.ts`). Images only.
   SITE_SHARE_IMAGE_PURPOSE,
+  // support (ACA-949): a file a member sends because support asked for it inside a case. Private,
+  // scanned; support attaches it to the file request (one owner for good). Its uploader reads it;
+  // the operator gets a link only through support (`ownedFileUrl`, request + purpose), never public.
+  "support_file",
 ] as const;
 
 /**
@@ -740,6 +744,8 @@ const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "staff_official_photo",
   // An identity or licence document belongs to one requirement item for good (ACA-2165).
   "requirement_document",
+  // A file sent to support belongs to the one request it answered (ACA-949).
+  "support_file",
 ]);
 
 /**

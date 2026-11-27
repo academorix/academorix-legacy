@@ -557,6 +557,58 @@ export interface SupportTicketDetail {
   ticket: SupportTicketSummary;
   /** Oldest first; the opening message is the first entry. */
   messages: readonly SupportTicketMessage[];
+  /** Files support asked for in this thread (ACA-949), oldest first. */
+  fileRequests: readonly SupportFileRequest[];
+}
+
+/**
+ * A file support asked for inside a request (ACA-949). The ask is the operator's message
+ * `messageId` in the thread; this carries ids only. The member answers with their own private
+ * `support_file` upload (`useSendRequestedFile`); support reads it through the request only.
+ */
+export interface SupportFileRequest {
+  /** sfq_… */
+  id: string;
+  /** The operator's message (stm_…) that asks for it. */
+  messageId: string;
+  status: "open" | "sent";
+  /** The sent file (fil_…); null while open. */
+  fileId: string | null;
+  createdAt: Iso;
+  sentAt: Iso | null;
+}
+
+/** One request an academy API key made (ACA-949): the route template, never ids or a query. */
+export interface ApiKeyRequestEntry {
+  /** evt_… */
+  id: string;
+  at: Iso;
+  method: string;
+  /** `/people/athletes/:id`: every path value back to its name. */
+  route: string;
+  status: number;
+  latencyMs: number;
+}
+
+/** A key's requests meter: counts over the kept log (90 days). */
+export interface ApiKeyRequestMeter {
+  last24h: number;
+  last30d: number;
+  /** Answered 4xx or 5xx in the last 30 days. */
+  failed30d: number;
+}
+
+export interface ApiKeyRequests {
+  entries: readonly ApiKeyRequestEntry[];
+  nextCursor: string | null;
+  meter: ApiKeyRequestMeter;
+}
+
+/** Premium support routing (ACA-949): whether the academy holds the `premium_support` add-on. */
+export interface SupportRouting {
+  premium: boolean;
+  /** How it holds it (`plan`, `purchased`, `trial`, `operator_grant`); null without. */
+  via: string | null;
 }
 
 /** One version of an academy starter policy text (a template with placeholders), draft or approved. */
@@ -1054,9 +1106,30 @@ export interface SupportApi {
     cursor?: string;
     limit?: number;
   }): Promise<{ items: readonly OperatorTicket[]; nextCursor: string | null }>;
-  operatorTicket(
-    id: string,
-  ): Promise<{ ticket: OperatorTicket; messages: readonly SupportTicketMessage[] }>;
+  operatorTicket(id: string): Promise<{
+    ticket: OperatorTicket;
+    messages: readonly SupportTicketMessage[];
+    /** Files asked for in this thread (ACA-949), oldest first. */
+    fileRequests: readonly SupportFileRequest[];
+  }>;
+  /**
+   * `POST /support/operator/tickets/:id/file-requests` (ACA-949): ask the member for a file. The
+   * text goes in the thread as the operator's message; the member gets the reply notice (no text).
+   * Roster `support`; at most 5 open asks per ticket; a closed ticket is `failed_precondition`.
+   */
+  operatorRequestFile(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<{ message: SupportTicketMessage; request: SupportFileRequest }>;
+  /**
+   * `GET /support/operator/tickets/:id/file-requests/:requestId/file`: a five-minute signed link to
+   * the file sent for a request (roster `support`; on the operator trail). Nothing sent: not_found.
+   */
+  operatorRequestedFile(input: { id: string; requestId: string }): Promise<{
+    url: string;
+    expiresAt: Iso;
+  }>;
   operatorReplyTicket(input: {
     idempotencyKey: string;
     id: string;
@@ -1226,6 +1299,24 @@ export interface SupportApi {
   }): Promise<SupportTicketMessage>;
   /** `PUT /support/tickets/:id/close` — idempotent. */
   closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
+  /**
+   * `POST /support/tickets/:id/file-requests/:requestId/send` (ACA-949): send the file support
+   * asked for: the caller's own clean `support_file` upload. A sent request or a closed ticket is
+   * `failed_precondition`; another purpose `invalid_argument`; someone else's file `not_found`.
+   */
+  sendRequestedFile(input: {
+    idempotencyKey: string;
+    id: string;
+    requestId: string;
+    fileId: string;
+  }): Promise<SupportFileRequest>;
+  /**
+   * `GET /support/api-keys/:keyId/requests` (ACA-949): one API key's request log, newest first,
+   * page by page, and its requests meter. Owners / admins (`settings.tenant.edit`).
+   */
+  apiKeyRequests(q: { keyId: string; cursor?: string; limit?: number }): Promise<ApiKeyRequests>;
+  /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
+  supportRouting(): Promise<SupportRouting>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
   /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
   supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;

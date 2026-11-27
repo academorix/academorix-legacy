@@ -120,6 +120,13 @@ export interface ResolveOptions {
    * allowed. Off: always dropped.
    */
   drafts?: boolean;
+  /**
+   * The answer used the demo engine's numbers: a tool result of this question was marked (the
+   * turn's `sample`, kept even when a later call to the same tool replaced that result) or an
+   * earlier answer of the saved conversation was (the thread's mark). Puts the `sample` block
+   * first, as a marked result in `raws` does.
+   */
+  sample?: boolean;
 }
 
 /**
@@ -360,7 +367,8 @@ function resolveOne(
 /**
  * Resolve the model's blocks against this question's tool results and handles; add the source
  * block (the tools used, by name: the apps show each tool's localised name), and put a `sample`
- * block first when any tool result is marked a sample, whatever blocks the model asked for.
+ * block first when any tool result is marked a sample or `opts.sample` says the question (or its
+ * conversation) used one, whatever blocks the model asked for.
  */
 export function resolveBlocks(
   input: readonly BlockInput[] | null,
@@ -370,7 +378,8 @@ export function resolveBlocks(
   opts: ResolveOptions = {},
 ): ResolvedBlocks {
   const blocks: AssistantBlockWire[] = [];
-  if (Object.values(raws).some(isSampleToolResult)) blocks.push({ kind: "sample" });
+  if (opts.sample === true || Object.values(raws).some(isSampleToolResult))
+    blocks.push({ kind: "sample" });
   let dropped = 0;
   for (const b of input ?? []) {
     const r = resolveOne(b, raws, handles, opts);

@@ -26274,6 +26274,12 @@ export namespace assistant {
 
         checks: DraftChecks
         model: string
+        /**
+         * Written from the demo engine's numbers, not from the video (video.match-summary, or a chat
+         * answer whose tools returned a sample): the apps show the "Sample result" notice with it.
+         */
+        sample: boolean
+
         createdAt: string
         /**
          * The caller's own verdict, if they left one.

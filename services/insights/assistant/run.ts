@@ -209,6 +209,7 @@ export const assistantRun = api(
               checks,
               model: res.model,
               callId: res.id,
+              sample: ctx.sample === true,
             });
           if (!checks.pass) {
             await draft("held");

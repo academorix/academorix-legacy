@@ -2650,7 +2650,7 @@
    },
    "output": {
     "type": "AiDraftWire",
-    "hash": "8ad4f7e9e5fe"
+    "hash": "34af1034fe18"
    },
    "source": "services/insights/assistant/drafts.ts"
   },

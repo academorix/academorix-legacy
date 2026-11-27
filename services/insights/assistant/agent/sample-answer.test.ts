@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { resolveBlocks } from "../blocks";
+import { sampleMarks } from "../thread-turns";
 import { Handles } from "./handles";
-import { isSampleToolResult, SAMPLE_FACTS_NOTE } from "./sample-facts";
-import { advance, newTurn, type TurnDeps } from "./turn";
+import { agentInstructions } from "./instructions";
+import { NO_PROFILE } from "./profile";
+import { isSampleToolResult, SAMPLE_FACTS_NOTE, SAMPLE_THREAD_LINE } from "./sample-facts";
+import { advance, newTurn, type TurnDeps, type TurnState } from "./turn";
 import type { AgentModel, ModelCallOptions, ModelPart, ReadTool } from "./types";
 import { videoAskFacts, type VideoAskRead } from "./video-ask-facts";
 import { videoStatsFacts, type VideoStatsRead } from "./video-stats-facts";
@@ -227,5 +230,108 @@ describe("'Ask about this match' facts (video_match_events)", () => {
     const f = videoAskFacts(read(false), new Set(["ath_adam"]), {});
     expect(f.facts).not.toHaveProperty("sample");
     expect(f.facts).not.toHaveProperty("sampleNote");
+  });
+});
+
+/** `video_match_stats` answering from a different read on each call (first, second, …). */
+const statsToolSeq = (first: VideoStatsRead, ...later: VideoStatsRead[]): ReadTool => {
+  const queue = [first, ...later];
+  return {
+    ...statsTool(first),
+    run: async () => {
+      // Each call takes the next read; the last one answers every call after it.
+      const read = queue.length > 1 ? (queue.shift() ?? first) : (queue[0] ?? first);
+      const c = videoStatsFacts(read, new Set(["ath_adam"]));
+      return { model: c.facts, raw: c.facts, records: c.records };
+    },
+  };
+};
+
+/** The blocks the chat socket resolves for a finished question (chat-agent.ts `settle`). */
+const settled = (s: TurnState, blocks: Parameters<typeof resolveBlocks>[0], thread = false) =>
+  resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, {
+    sample: sampleMarks(s.sample === true, thread).block,
+  }).blocks;
+
+describe("the sample mark holds for the whole question", () => {
+  it("a sample call, then a real call to the same tool: the answer still carries the sample block", async () => {
+    const m = scripted([
+      { calls: [{ name: "video_match_stats", input: {} }] },
+      { calls: [{ name: "video_match_stats", input: {} }] },
+      { text: "Adam reached 7.2 m/s." },
+    ]);
+    const o = await advance(deps(m.model, [statsToolSeq(stats(true), stats(false))]), start());
+    if (o.kind !== "answered") throw new Error(`expected an answer, got ${o.kind}`);
+    // The second (real) result replaced the first in `raws` ...
+    expect(isSampleToolResult(o.state.raws.video_match_stats)).toBe(false);
+    // ... but the question keeps the mark, so the server's block is still first.
+    expect(o.state.sample).toBe(true);
+    expect(settled(o.state, o.blocks).map((b) => b.kind)).toEqual(["sample", "source"]);
+  });
+
+  it("two real calls to the same tool: no mark, no sample block", async () => {
+    const m = scripted([
+      { calls: [{ name: "video_match_stats", input: {} }] },
+      { calls: [{ name: "video_match_stats", input: {} }] },
+      { text: "Adam reached 7.2 m/s." },
+    ]);
+    const o = await advance(deps(m.model, [statsToolSeq(stats(false), stats(false))]), start());
+    if (o.kind !== "answered") throw new Error(`expected an answer, got ${o.kind}`);
+    expect(o.state.sample).toBe(false);
+    expect(settled(o.state, o.blocks).map((b) => b.kind)).toEqual(["source"]);
+  });
+
+  it("a turn saved before the mark existed reads as unmarked", () => {
+    const s = start();
+    delete s.sample;
+    expect(settled(s, null)).toEqual([]);
+  });
+});
+
+describe("the sample mark holds for the whole saved conversation", () => {
+  const system = (sample: boolean) =>
+    agentInstructions({
+      locale: "en",
+      profile: { ...NO_PROFILE, staff: true },
+      writes: false,
+      ...(sample ? { sample: true } : {}),
+    });
+
+  it("a later question in a marked thread reminds the model and keeps the block without a video tool", async () => {
+    const m = scripted([{ text: "As I said, that was a sample." }]);
+    const s = newTurn({
+      turnId: "7d2e1b3f-9d2e-4f6a-8b8c-3d4e5f6a7b8c",
+      locale: "en",
+      system: system(true),
+      history: [
+        { role: "user", text: "How fast was Adam on Saturday?" },
+        { role: "assistant", text: "These are sample numbers: 7.2 m/s." },
+      ],
+      question: "Is that good for his age?",
+    });
+    const o = await advance(deps(m.model, []), s);
+    if (o.kind !== "answered") throw new Error(`expected an answer, got ${o.kind}`);
+    // The model was told, in its system text, that the conversation used sample numbers.
+    expect(JSON.stringify(m.calls[0]?.prompt)).toContain(SAMPLE_THREAD_LINE);
+    // No tool result of this question was marked; the thread's mark still puts the block first.
+    expect(o.state.sample).toBe(false);
+    expect(settled(o.state, o.blocks, true).map((b) => b.kind)).toEqual(["sample"]);
+    expect(sampleMarks(false, true)).toEqual({ block: true, markThread: false });
+  });
+
+  it("an unmarked thread's system text has no reminder and its answers no block", async () => {
+    expect(system(false)).not.toContain(SAMPLE_THREAD_LINE);
+    const m = scripted([{ text: "Tuesday at five." }]);
+    const o = await advance(deps(m.model, []), {
+      ...start(),
+      system: system(false),
+    });
+    if (o.kind !== "answered") throw new Error(`expected an answer, got ${o.kind}`);
+    expect(settled(o.state, o.blocks, false)).toEqual([]);
+  });
+
+  it("the first question that uses sample facts marks its thread", async () => {
+    const { o } = await ask(stats(true));
+    expect(sampleMarks(o.state.sample === true, false)).toEqual({ block: true, markThread: true });
   });
 });

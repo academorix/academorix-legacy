@@ -5793,7 +5793,7 @@
      "verdict"
     ]
    },
-   "source": "services/insights/assistant/drafts.ts:117"
+   "source": "services/insights/assistant/drafts.ts:129"
   },
   {
    "service": "assistant",
@@ -5926,6 +5926,9 @@
      "model": {
       "type": "string"
      },
+     "sample": {
+      "type": "boolean"
+     },
      "createdAt": {
       "type": "string"
      },
@@ -5956,12 +5959,13 @@
      "content",
      "checks",
      "model",
+     "sample",
      "createdAt",
      "feedback"
     ],
     "name": "AiDraftWire"
    },
-   "source": "services/insights/assistant/drafts.ts:80"
+   "source": "services/insights/assistant/drafts.ts:91"
   },
   {
    "service": "assistant",
@@ -10482,7 +10486,7 @@
      "deleted"
     ]
    },
-   "source": "services/insights/assistant/threads.ts:504"
+   "source": "services/insights/assistant/threads.ts:512"
   },
   {
    "service": "assistant",
@@ -10750,7 +10754,7 @@
      "messages"
     ]
    },
-   "source": "services/insights/assistant/threads.ts:404"
+   "source": "services/insights/assistant/threads.ts:412"
   },
   {
    "service": "assistant",
@@ -10826,7 +10830,7 @@
     ],
     "name": "AssistantThreadWire"
    },
-   "source": "services/insights/assistant/threads.ts:463"
+   "source": "services/insights/assistant/threads.ts:471"
   },
   {
    "service": "assistant",
@@ -10907,7 +10911,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/insights/assistant/threads.ts:349"
+   "source": "services/insights/assistant/threads.ts:357"
   },
   {
    "service": "assistant",
@@ -11481,7 +11485,7 @@
      "drafts"
     ]
    },
-   "source": "services/insights/assistant/drafts.ts:207"
+   "source": "services/insights/assistant/drafts.ts:219"
   },
   {
    "service": "assistant",
@@ -11523,7 +11527,7 @@
      "drafts"
     ]
    },
-   "source": "services/insights/assistant/drafts.ts:175"
+   "source": "services/insights/assistant/drafts.ts:187"
   },
   {
    "service": "assistant",
@@ -11557,7 +11561,7 @@
      "created"
     ]
    },
-   "source": "services/insights/assistant/drafts.ts:218"
+   "source": "services/insights/assistant/drafts.ts:230"
   },
   {
    "service": "assistant",

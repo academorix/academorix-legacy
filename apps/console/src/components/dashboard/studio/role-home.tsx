@@ -31,13 +31,16 @@ import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { usePanelSlot } from "@/components/platform/shell";
 import { AttentionChip, LifecycleChip } from "@/components/platform/status";
+import { useBootWaited } from "@/lib/boot-wait";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { useNotificationLabels } from "../notifications/labels";
 import { useSetup } from "../setup/use-setup";
-import { RowsSkeleton } from "../ui";
+import { RowsSkeleton, SkeletonBlock } from "../ui";
 import {
+  ASSISTANT_PROMPT_BODY_HEIGHT,
+  decidePrompt,
   NEEDS_YOU_BODY_HEIGHT,
   greetingPeriod,
   homeBandRowClass,
@@ -48,6 +51,13 @@ import {
   type HomeKind,
 } from "./role-home-model";
 import { useNow } from "@/lib/use-now";
+
+import {
+  firstRunOpen,
+  latchFirstRun,
+  type FirstRunCard,
+  type FirstRunDecision,
+} from "./first-run-model";
 
 /*
  * The role home's frame (R1-20, R1-31, R1-44): what every starting layout shares above its
@@ -67,6 +77,8 @@ export interface RoleHomeValue {
   canPick: boolean;
   /** The home's boot let the body (band, Today, Needs you, widgets) paint (`useRoleHomeBoot`). */
   ready: boolean;
+  /** The boot wait ran out: the dashboard waits no longer for its first-run cards or layout. */
+  waited: boolean;
   /** Set-up mode on this home (the set-up card, the band's chips), decided once before the header paints. */
   setupActive: boolean;
   pick(kind: HomeKind): void;
@@ -219,15 +231,27 @@ export function RoleHomeBand() {
   );
 }
 
-/** The Assistant prompt: one line to ask, and what this role usually asks. Brand mark, never a sparkle. */
-function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
+/**
+ * The Assistant prompt: one line to ask, and what this role usually asks. Brand mark, never a
+ * sparkle. Medical and safeguarding staff, and minors, get "not available for this role" instead:
+ * the server's answer, not a role check here. The home's boot usually has that answer before the
+ * band paints; when the wait ran out first, the body is a skeleton of the same box until it comes.
+ * Either way the form is decided once (`decidePrompt`) and the box is one fixed height for both
+ * forms (`ASSISTANT_PROMPT_BODY_HEIGHT`), so the answer never moves the cards below.
+ */
+export function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
   const { t } = useI18n();
   const assistant = useOptionalAssistant();
   const availability = useAssistantAvailability(!!assistant);
   const [text, setText] = useState("");
+  const answer = {
+    settled: availability.data !== undefined || availability.isError,
+    notForRole: aiNotForRole(availability.data),
+  };
+  const [kept, setKept] = useState(() => decidePrompt(null, answer));
+  const form = decidePrompt(kept, answer);
+  if (form !== kept) setKept(form);
   if (!assistant) return null;
-  // Medical and safeguarding staff, and minors: the server's answer, not a role check here.
-  if (aiNotForRole(availability.data)) return <AiNotForRole />;
   const ask = (prompt: string) => {
     const p = prompt.trim();
     if (!p) return;
@@ -239,13 +263,59 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
     ask(text);
   };
   return (
-    <div className="space-y-2" data-testid="home-assistant-prompt">
+    <ScrollShadow
+      // The 4 px inset keeps the field's and the suggestions' focus rings inside the box.
+      className={`${ASSISTANT_PROMPT_BODY_HEIGHT} -m-1 overflow-y-auto p-1`}
+      data-testid="home-assistant-prompt"
+      data-view={form ?? "skeleton"}
+    >
+      {form === "notForRole" ? (
+        <div className="flex h-full items-center">
+          <AiNotForRole />
+        </div>
+      ) : form === "ask" ? (
+        <AskForm kind={kind} text={text} onAsk={ask} onSubmit={onSubmit} onText={setText} />
+      ) : (
+        <div
+          aria-busy="true"
+          aria-label={t("console.state.loading")}
+          className="space-y-2"
+          role="status"
+        >
+          <SkeletonBlock className="h-10 w-full rounded-control" />
+          <div className="flex gap-2">
+            <SkeletonBlock className="h-8 w-40 max-w-[45%] rounded-control" />
+            <SkeletonBlock className="h-8 w-40 max-w-[45%] rounded-control" />
+          </div>
+        </div>
+      )}
+    </ScrollShadow>
+  );
+}
+
+/** The ask field and this role's two suggestions. */
+function AskForm({
+  kind,
+  text,
+  onText,
+  onAsk,
+  onSubmit,
+}: {
+  kind: Exclude<HomeKind, "medical">;
+  text: string;
+  onText: (text: string) => void;
+  onAsk: (prompt: string) => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-2">
       <form className="flex items-center gap-2" onSubmit={onSubmit}>
         <TextField
           aria-label={t("console.home.assistant.input")}
           className="min-w-0 flex-1"
           value={text}
-          onChange={setText}
+          onChange={onText}
         >
           <InputGroup fullWidth>
             <InputGroup.Prefix>
@@ -263,7 +333,7 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
           const prompt = t(`console.home.assistant.prompt.${kind}.${n}`);
           return (
             <li key={n}>
-              <AiAction action={prompt} size="sm" onPress={() => ask(prompt)} />
+              <AiAction action={prompt} size="sm" onPress={() => onAsk(prompt)} />
             </li>
           );
         })}
@@ -275,8 +345,8 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
 /**
  * The Assistant's "Today" card, then Needs you. The card lives here, in the page body under the
  * page header and the Assistant prompt, never above the page title. It reads the person's own
- * runs only while the server says AI is on for them. The band paints once `useRoleHomeReady` says
- * so, so the card's presence is decided from answered reads and never shifts the page.
+ * runs only while the server says AI is on for them. The band paints once `useFirstRunDecision`
+ * says so, so the card's presence is decided from answered reads and never shifts the page.
  */
 function TodayAndNeedsYou() {
   const openedAt = useNow();
@@ -290,14 +360,29 @@ function TodayAndNeedsYou() {
 }
 
 /**
- * Whether a dashboard may paint its body (band, first-run cards, widgets): at once outside a role
- * home, else once the home's boot says so (the set-up read and the reads the Today card's presence
- * depends on have answered, at most `TODAY_BOOT_WAIT_MS`). Until then the body is one skeleton
- * below the page header, so nothing that is painted moves when that data arrives.
+ * Whether a dashboard may paint its body (band, first-run cards, widgets), and which first-run
+ * cards it shows; null while it waits (`first-run-model`). It waits for the role home's boot (set-up
+ * mode and the reads the Today card's presence depends on), every card's reads and the person's
+ * layout setting, all within the boot wait (the home's, or one of its own outside a role home).
+ * Until then the body is one skeleton below the page header. The cards are decided at the render
+ * the body opens and kept, so a card never paints a skeleton that collapses and never pops in.
  */
-export function useRoleHomeReady(): boolean {
+export function useFirstRunDecision(
+  cards: readonly FirstRunCard[],
+  settingsSettled: boolean,
+): FirstRunDecision | null {
   const home = useRoleHome();
-  return home ? home.ready : true;
+  const ownWaited = useBootWaited(!home);
+  const open = firstRunOpen({
+    homeReady: home ? home.ready : true,
+    reads: cards.map((c) => c.read),
+    settingsSettled,
+    waited: home ? home.waited : ownWaited,
+  });
+  const [kept, setKept] = useState(() => latchFirstRun(null, open, cards));
+  const next = latchFirstRun(kept, open, cards);
+  if (next !== kept) setKept(next);
+  return next;
 }
 
 /**

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
@@ -66,6 +66,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [{ id: "medical.kpis"
 /** The medical home on Dashboard Studio (spec 051 §7). */
 export function MedicalDashboard() {
   const { t } = useI18n();
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useGetAppsCard()];
   const widgets = useMemo<DashboardWidget[]>(
     () => [
       {
@@ -88,10 +90,9 @@ export function MedicalDashboard() {
         />
       )}
       links={[{ id: "open", label: t("console.analytics.medical.open"), to: "/health/medical" }]}
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
 }
 

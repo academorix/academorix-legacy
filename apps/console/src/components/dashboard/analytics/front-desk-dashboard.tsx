@@ -7,10 +7,10 @@ import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatTime, formatWeekday } from "../format";
-import { FamiliesToChase } from "../families/families-to-chase";
+import { useFamiliesToChaseCard } from "../families/families-to-chase";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
@@ -32,6 +32,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
 
 export function FrontDeskDashboard() {
   const { t } = useI18n();
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useFamiliesToChaseCard(), useGetAppsCard()];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -61,11 +63,9 @@ export function FrontDeskDashboard() {
         />
       )}
       links={[{ id: "open", label: t("console.analytics.desk.openReception"), to: "/front-desk" }]}
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      <FamiliesToChase />
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
 }
 

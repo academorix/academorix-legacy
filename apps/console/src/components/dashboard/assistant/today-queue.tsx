@@ -10,6 +10,7 @@ import { Link } from "react-router";
 import { LifecycleChip } from "@/components/platform";
 import { AiMark } from "@/components/platform/ai-mark";
 import { ErrorState } from "@/components/platform/error-state";
+import { BOOT_WAIT_MS } from "@/lib/boot-wait";
 import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
@@ -47,7 +48,7 @@ import {
  */
 
 /** The longest the role home holds its body for the reads that decide its shape before painting anyway. */
-export const TODAY_BOOT_WAIT_MS = 1200;
+export const TODAY_BOOT_WAIT_MS = BOOT_WAIT_MS;
 
 /** The Today reads, as of `now` (ms). `enabled` false leaves all three idle. */
 export function useTodayState(

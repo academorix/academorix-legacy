@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useNow } from "@/lib/use-now";
 
 import { TODAY_BOOT_WAIT_MS, useTodayBootSettled } from "../assistant/today-queue";
-import { useSetup } from "../setup/use-setup";
+import { useSetupVisit } from "../setup/setup-visit";
 import {
   HOME_BOOT_CLOSED,
   HOME_KIND_DEFS,
@@ -17,7 +17,8 @@ import {
  * The role home's boot (role-home-model "the boot"): one wait of at most `TODAY_BOOT_WAIT_MS`
  * for the reads that decide the shape of the home's top section, so the set-up card, the page
  * header, the greeting band and the Today card paint in their final shape. The reads run at once,
- * side by side; the wait starts when the home opens.
+ * side by side; the wait starts when the home opens. Set-up mode is the console's decision for
+ * this page visit (`setup-visit.tsx`), the same one the set-up strip shows.
  */
 
 export interface HomeBootInput {
@@ -25,34 +26,51 @@ export interface HomeBootInput {
   enabled: boolean;
   /** This home has the band (and so the Today card). */
   band: boolean;
-  /** The set-up read: answered, and whether it says set-up mode. */
+  /** The set-up decision: taken, and whether it says set-up mode. */
   setup: { settled: boolean; active: boolean };
+  /** Called when the wait runs out (ends the set-up visit's wait in the same render). */
+  onWaited?: () => void;
 }
 
-export function useHomeBoot({ enabled, band, setup }: HomeBootInput): HomeBoot {
+/** The boot, and whether its wait ran out (first-run cards wait no longer than that). */
+export interface HomeBootState {
+  boot: HomeBoot;
+  waited: boolean;
+}
+
+export function useHomeBootState({ enabled, band, setup, onWaited }: HomeBootInput): HomeBootState {
   const openedAt = useNow();
   const todaySettled = useTodayBootSettled(enabled && band, openedAt);
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     if (!enabled) return;
-    const id = window.setTimeout(() => setWaited(true), TODAY_BOOT_WAIT_MS);
+    const id = window.setTimeout(() => {
+      setWaited(true);
+      onWaited?.();
+    }, TODAY_BOOT_WAIT_MS);
     return () => window.clearTimeout(id);
-  }, [enabled]);
+    // `onWaited` is stable for a page visit (the set-up visit's `close`), so the wait starts once.
+  }, [enabled, onWaited]);
   const open = homeBootOpen({ enabled, setupSettled: setup.settled, todaySettled, waited });
   const [kept, setKept] = useState<HomeBoot>(() =>
     latchHomeBoot(HOME_BOOT_CLOSED, open, setup.active),
   );
   const next = latchHomeBoot(kept, open, setup.active);
   if (next !== kept) setKept(next);
-  return next;
+  return { boot: next, waited: enabled && waited };
 }
 
-/** The boot of the role home of `kind`, with the set-up read behind it. */
-export function useRoleHomeBoot(kind: HomeKind, enabled: boolean): HomeBoot {
-  const setup = useSetup();
-  return useHomeBoot({
+export function useHomeBoot(input: HomeBootInput): HomeBoot {
+  return useHomeBootState(input).boot;
+}
+
+/** The boot of the role home of `kind`, with the page visit's set-up decision behind it. */
+export function useRoleHomeBoot(kind: HomeKind, enabled: boolean): HomeBootState {
+  const setup = useSetupVisit();
+  return useHomeBootState({
     enabled,
     band: HOME_KIND_DEFS[kind].band,
-    setup: { settled: setup.settled, active: setup.active },
+    setup: { settled: setup.decided !== null, active: setup.decided === true },
+    onWaited: setup.close,
   });
 }

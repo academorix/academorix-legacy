@@ -52935,7 +52935,8 @@ export namespace verification {
     idempotencyKey: string
 
     /**
-     * Why (the live operator reason rule, 10–500 by default); kept in the audit record.
+     * Why (the live operator reason rule, 10–500 by default); kept in the audit record. A reason
+     * that carries the reference is refused (`verification_reason_contains_reference`).
      */
     reason: string
 }): Promise<{

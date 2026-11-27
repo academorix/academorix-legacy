@@ -86918,7 +86918,7 @@
     "default": false
    },
    "input": {
-    "type": "{ id: string; /** * Every write carries one; a reveal is never replayed from the idempotency store (that would * keep the value there): each call is a new reveal, audited. */ idempotencyKey: Header<\"Idempotency-Key\">; /** Why (the live operator reason rule, 10–500 by default); kept in the audit record. */ reason: string; }",
+    "type": "{ id: string; /** * Every write carries one; a reveal is never replayed from the idempotency store (that would * keep the value there): each call is a new reveal, audited. */ idempotencyKey: Header<\"Idempotency-Key\">; /** * Why (the live operator reason rule, 10–500 by default); kept in the audit record. A reason * that carries the reference is refused (`verification_reason_contains_reference`). */ reason: string; }",
     "fields": 3,
     "hash": "08972dfdb701"
    },

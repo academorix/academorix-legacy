@@ -319715,7 +319715,7 @@
      "items"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:243"
+   "source": "services/platform/verification/requirements.ts:245"
   },
   {
    "service": "verification",
@@ -319858,7 +319858,7 @@
     ],
     "name": "AcademyRequirementWire"
    },
-   "source": "services/platform/verification/requirements.ts:268"
+   "source": "services/platform/verification/requirements.ts:270"
   },
   {
    "service": "verification",
@@ -320105,7 +320105,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:807"
+   "source": "services/platform/verification/requirements.ts:818"
   },
   {
    "service": "verification",
@@ -320954,7 +320954,7 @@
      "total"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:949"
+   "source": "services/platform/verification/requirements.ts:960"
   },
   {
    "service": "verification",
@@ -320986,7 +320986,7 @@
      "since"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:564"
+   "source": "services/platform/verification/requirements.ts:566"
   },
   {
    "service": "verification",
@@ -321233,7 +321233,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:634"
+   "source": "services/platform/verification/requirements.ts:642"
   },
   {
    "service": "verification",
@@ -321290,7 +321290,7 @@
      "openingsToday"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:509"
+   "source": "services/platform/verification/requirements.ts:511"
   },
   {
    "service": "verification",
@@ -321348,7 +321348,7 @@
      "reference"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:570"
+   "source": "services/platform/verification/requirements.ts:572"
   },
   {
    "service": "verification",
@@ -321559,7 +321559,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:477"
+   "source": "services/platform/verification/requirements.ts:479"
   },
   {
    "service": "verification",
@@ -321699,7 +321699,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:449"
+   "source": "services/platform/verification/requirements.ts:451"
   },
   {
    "service": "verification",

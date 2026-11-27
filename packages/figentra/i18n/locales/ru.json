@@ -33442,5 +33442,17 @@
   "ops.requirements.doc.panelOf": "Проверка документа: {document}, {name}",
   "ops.requirements.doc.file": "Файл документа",
   "console.home.today.brief.preparing": "Ваша утренняя сводка готовится.",
-  "ops.requirements.decide.academyReasonNoNumber": "Опишите проблему; не вводите сам номер."
+  "ops.requirements.decide.academyReasonNoNumber": "Опишите проблему; не вводите сам номер.",
+  "console.assistant.handoff.workingOn": "В работе: {label}",
+  "console.assistant.handoff.ready": "Готово. Ответ ниже.",
+  "console.assistant.handoff.needsAnswer": "Ассистент задал вам один вопрос ниже.",
+  "console.assistant.handoff.needsApproval": "Черновик, пока ничего не отправлено. Проверьте его ниже и подтвердите.",
+  "console.assistant.handoff.stopped": "Остановлено. Ничего не изменено.",
+  "console.assistant.handoff.waiting": "Отправьте запрос из поля ниже, когда будете готовы.",
+  "console.assistant.handoff.stopLabel": "Остановить работу: {label}",
+  "console.assistant.handoff.dismiss": "Убрать",
+  "console.assistant.handoff.action": "Передать Ассистенту",
+  "console.assistant.handoff.dismissLabel": "Убрать «{label}» с панели",
+  "console.assistant.handoff.stop": "Остановить",
+  "console.assistant.handoff.keepWorking": "Можно продолжать работу. Ассистент сообщит, когда черновик будет готов."
 }

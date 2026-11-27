@@ -11,7 +11,8 @@ import { onConsentChanged } from "./internal";
 import { getOrm } from "./orm";
 import { jobSpecFor, startWorkflow, VIDEO_MOMENT_STEP_MS } from "./pipeline";
 import { LocalFakeRunner, type VideoJobRunner } from "./runner";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { SAMPLE_MOMENT_REFUSED } from "./sample-result";
+import { asRealEngineResult, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
  * "Open this moment in Coach Studio" (AI scope wave 2, `video.studioMoment`), Encore test:
@@ -21,6 +22,8 @@ import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
  *   Coach Studio board through Studio's own endpoint (as the coach); the preview names only a
  *   coach-confirmed, consented athlete, the board names nobody (shirt numbers only, so a later
  *   withdrawal has nothing to chase); nobody else (another team's coach, a guardian) gets in;
+ * - a sample (the demo engine's result): the preview is labelled, the open is refused with the
+ *   reason (a board would keep demo positions with no label);
  * - a withdrawal deletes the child's position path.
  */
 
@@ -158,7 +161,21 @@ describe("video.studioMoment", () => {
     expect(await code(moment(601_000))).toBe("invalid_argument");
   });
 
+  it("a sample result's moment is shown labelled but never opened as a board", async () => {
+    expect((await moment(125_000)).sample).toBe(true);
+    const boards = async () => (await studio.studioBoards({}, as())).boards.length;
+    const before = await boards();
+    await expect(open()).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: SAMPLE_MOMENT_REFUSED,
+    });
+    expect(await boards()).toBe(before);
+  });
+
   it("opens the moment as a new Coach Studio board for the team, through Studio as the coach", async () => {
+    // From here on the result stands for a real engine's (the suite can only run the demo one).
+    await asRealEngineResult(w.tenantId, matchId);
+    expect((await moment(125_000)).sample).toBe(false);
     const key = idem();
     const made = await open(w.coach, key);
     expect(made.boardId).toMatch(/^brd_/);

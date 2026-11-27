@@ -56,6 +56,11 @@ export interface BuiltContext {
   rows?: Record<string, RowRef[]>;
   /** Typed values for answer blocks where `facts` pre-formats them (Money in minor units). */
   raw?: unknown;
+  /**
+   * video.match-summary: the numbers were made by the demo engine (video-analysis' `sample` mark),
+   * so the answer is labelled "Sample result" (agent/sample-facts.ts).
+   */
+  sample?: boolean;
 }
 
 /**

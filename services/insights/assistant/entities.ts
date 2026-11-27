@@ -64,6 +64,11 @@ export const AiDraftRow = defineEntity({
     checks: p.json<DraftChecks>(),
     model: p.text(),
     callId: publicIdRef("aiCall").nullable(),
+    /**
+     * Made from the demo engine's numbers (video-analysis' `sample` mark), not from the video; the
+     * apps show the "Sample result" notice with it (14_sample_marks.up.sql).
+     */
+    sample: p.boolean().default(false),
     createdAt: ts(),
   },
 });
@@ -96,6 +101,11 @@ export const AssistantThreadRow = defineEntity({
     title: p.text(),
     /** question | model | user */
     titleSource: p.text().default("question"),
+    /**
+     * An answer in this thread used sample facts (the demo engine's video numbers): every later
+     * answer keeps the "Sample result" block (14_sample_marks.up.sql). Never cleared.
+     */
+    sample: p.boolean().default(false),
     createdAt: ts(),
     updatedAt: ts(),
     lastMessageAt: ts(),

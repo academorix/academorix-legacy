@@ -1,5 +1,6 @@
 import { PageState } from "@/components/platform/page-states";
 import {
+  anySampleResult,
   isApiError,
   type TrialCandidateId,
   type TrialCandidateView,
@@ -43,6 +44,7 @@ import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { SampleResultNotice } from "../video/sample-result-notice";
 
 /*
  * Trial-day assessment from video (video.trialDay, on top of video.analysis). Three pieces:
@@ -186,7 +188,11 @@ export function TrialistVideoSection(
         rows={2}
       >
         {q.data ? (
-          <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
+          <div className="space-y-3">
+            {/* A section notice: this trialist's stats or clips carry the server's marker. */}
+            <SampleResultNotice sample={q.data.trialist.sample} />
+            <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
+          </div>
         ) : null}
       </PageState>
     </DrawerSection>
@@ -472,6 +478,15 @@ function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
       title={t("console.trialVideo.title")}
     >
       <div className="space-y-6">
+        {/* The drawer's notice, first in its body: the session's tracks, stats and every
+            trialist's clips below come from a run the server marked. */}
+        <SampleResultNotice
+          sample={anySampleResult([
+            s.session,
+            ...s.trialists,
+            ...s.trialists.map((x) => x.assessment),
+          ])}
+        />
         <p className="type-small flex items-start gap-1.5 text-muted">
           <ShieldCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           {t("console.trialVideo.privacyNote", { days: s.retentionDays })}

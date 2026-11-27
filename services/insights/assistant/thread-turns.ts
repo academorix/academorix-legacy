@@ -53,8 +53,16 @@ export interface StoredQuestion {
 /** The caller's own threads (every method is scoped to the person by the implementation). */
 export interface ThreadStore {
   create(title: string): Promise<{ id: string; title: string }>;
-  /** The caller's thread, or null (another person's or another academy's reads as null). */
-  find(threadId: string): Promise<{ id: string; title: string } | null>;
+  /**
+   * The caller's thread, or null (another person's or another academy's reads as null). `sample`:
+   * an earlier answer in it used the demo engine's numbers (`markSample`).
+   */
+  find(threadId: string): Promise<{ id: string; title: string; sample: boolean } | null>;
+  /**
+   * Mark the thread as having used sample facts (the demo engine's video numbers): every later
+   * answer in it keeps the "Sample result" block and the model is reminded. Never cleared.
+   */
+  markSample(threadId: string): Promise<void>;
   /** The last `limit` answered messages (kind message, status done), oldest first; before `beforeId` when given. */
   history(
     threadId: string,
@@ -131,6 +139,8 @@ export interface ThreadTurn {
   created: boolean;
   /** The stored question's message id (the turn's first message, for `tagTurn`). */
   questionId: string | null;
+  /** An earlier answer of this thread used sample facts (the thread's mark; false for a new one). */
+  sample: boolean;
 }
 
 const cleanId = (v: unknown): string | null =>
@@ -168,6 +178,7 @@ export async function beginThreadTurn(
       refused,
       created: false,
       questionId: q.id,
+      sample: t.sample,
     };
   }
 
@@ -175,11 +186,13 @@ export async function beginThreadTurn(
   const { question } = r.parsed;
   const refused = r.special(question);
   let thread: { id: string; title: string };
+  let sample = false;
   let history: { role: "user" | "assistant"; text: string }[] = [];
   if (named) {
     const t = await store.find(named);
     if (!t) throw new ThreadInputError("not_found", THREAD_NOT_FOUND);
     thread = t;
+    sample = t.sample;
     if (!refused) history = await store.history(named, THREAD_HISTORY);
   } else {
     // A new thread; the client's history (if any) still reaches the model, as without threads,
@@ -208,7 +221,21 @@ export async function beginThreadTurn(
     refused,
     created: !named,
     questionId,
+    sample,
   };
+}
+
+/**
+ * The "Sample result" marks of a finished question (vision engine G-15, agent/sample-facts.ts):
+ * the answer carries the sample block when this question used sample facts or an earlier answer
+ * of its saved conversation did; the conversation is marked (once, never cleared) when this
+ * question used them, so every later answer in it keeps the block. Pure.
+ */
+export function sampleMarks(
+  turnSample: boolean,
+  threadSample: boolean,
+): { block: boolean; markThread: boolean } {
+  return { block: turnSample || threadSample, markThread: turnSample && !threadSample };
 }
 
 /** The final answer of a turn as a thread message (text only when answered). */

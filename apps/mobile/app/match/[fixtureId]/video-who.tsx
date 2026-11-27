@@ -18,6 +18,7 @@ import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { DataNum } from "@/components/ui/typography";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import {
   canConfirmPick,
   DEFAULT_CONFIDENCE_THRESHOLD,
@@ -68,6 +69,7 @@ export default function VideoWhoRoute() {
             matchId={matchId as Id<"videoMatch">}
             track={track}
             roster={d.roster}
+            sample={d.sample}
             threshold={match.data?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD}
           />
         );
@@ -101,11 +103,14 @@ function WhoSheet({
   matchId,
   track,
   roster,
+  sample,
   threshold,
 }: {
   matchId: Id<"videoMatch">;
   track: VideoIdentityView;
   roster: VideoIdentities["roster"];
+  /** The server's marker on the identities read: the number reading is the demo engine's. */
+  sample: boolean;
   threshold: number;
 }) {
   const { t } = useI18n();
@@ -168,6 +173,8 @@ function WhoSheet({
           </Button.Label>
         </Button>
       </View>
+      {/* The sheet's notice, under its header: the shirt number reading below is analysis output. */}
+      <SampleResultNotice sample={sample} />
       <Text className="font-body text-sm text-muted">{readLine}</Text>
       <RadioGroup
         value={pick ?? ""}

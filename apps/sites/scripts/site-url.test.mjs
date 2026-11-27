@@ -28,7 +28,24 @@ test("normalizeHost lowercases and drops the port and trailing dot; rejects junk
 test("localeFor: `_` is the site default, known languages pass, anything else is a 404", () => {
   assert.equal(localeFor("_", "ar"), "ar");
   assert.equal(localeFor("ru", "en"), "ru");
-  assert.equal(localeFor("de", "en"), null);
+  // the fifteen, by their exact codes
+  for (const code of [
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "zh-Hans",
+    "fr",
+    "es",
+    "pt-BR",
+    "de",
+    "tr",
+  ])
+    assert.equal(localeFor(code, "en"), code, code);
+  for (const bad of ["zh-hans", "pt-br", "xx", "zh", "pt", "EN"])
+    assert.equal(localeFor(bad, "en"), null, bad);
   assert.equal(localeFor("programs", "en"), null);
 });
 

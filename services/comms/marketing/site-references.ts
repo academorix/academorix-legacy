@@ -20,7 +20,11 @@ import { tid } from "./tenant-sql";
  * which of them the caller may read (the same internal checks a save re-checks choices with), so
  * the answer never names a record the member can't see. Behind `sites.builder`.
  *
- *   GET /marketing/site/references?kind=team|plan|trial|branch   → { ids }
+ *   GET /marketing/site/references?kind=team|plan|trial|branch   → { ids, refs }
+ *
+ * `refs` names, per id, the label the website gives it and the pages it is on, so the chip can
+ * say "Shown on the website: Boys football, U10 on Home and Programmes" (the academy's own public
+ * words, in the site's first language).
  *
  * The site room's admission for presence (plan §3) lives here too: `siteRecordAccess`.
  */
@@ -66,6 +70,55 @@ export function namedRefs(
   ];
 }
 
+export interface SiteReferencePlace {
+  id: string;
+  /** The public label the website gives the record (site's first language); null when none. */
+  label: string | null;
+  /** The visible pages that show it, in the site's order. */
+  pages: { id: string; path: string; title: string }[];
+}
+
+const textIn = (t: Record<string, string> | undefined, lang: string): string | null => {
+  if (!t) return null;
+  const v =
+    t[lang]?.trim() ||
+    Object.values(t)
+      .find((x) => x?.trim())
+      ?.trim();
+  return v || null;
+};
+
+/** For each ref of a kind the published document names: its public label and pages (pure). */
+export function placesOf(
+  published: SiteDocument | SiteDocumentV2 | null,
+  kind: SiteReferenceKind,
+): Map<string, Omit<SiteReferencePlace, "id">> {
+  const out = new Map<string, Omit<SiteReferencePlace, "id">>();
+  if (!published || !isSiteV2(published)) return out;
+  const { sections, prefix } = KINDS[kind];
+  const lang = published.defaultLocale;
+  for (const page of published.pages) {
+    if (page.hidden) continue;
+    for (const s of page.sections) {
+      const live = s as LiveSection;
+      if (s.hidden || !sections.includes(s.kind) || !Array.isArray(live.items)) continue;
+      for (const c of live.items) {
+        if (typeof c.ref !== "string" || !c.ref.startsWith(prefix)) continue;
+        const at = out.get(c.ref) ?? { label: null, pages: [] };
+        at.label ??= textIn(c.label as Record<string, string>, lang);
+        if (!at.pages.some((p) => p.id === page.id))
+          at.pages.push({
+            id: page.id,
+            path: page.path,
+            title: textIn(page.title as Record<string, string>, lang) ?? page.path,
+          });
+        out.set(c.ref, at);
+      }
+    }
+  }
+  return out;
+}
+
 /** Teams whose programme card shows its plan's fee: their plans' prices are on the site too. */
 const feeTeams = (published: SiteDocument | SiteDocumentV2 | null): string[] =>
   !published || !isSiteV2(published)
@@ -99,7 +152,7 @@ async function readable(kind: SiteReferenceKind, refs: string[]): Promise<Set<st
  */
 export const siteReferences = api(
   { expose: true, auth: true, method: "GET", path: "/marketing/site/references" },
-  async (req: { kind: Query<"kind"> }): Promise<{ ids: string[] }> =>
+  async (req: { kind: Query<"kind"> }): Promise<{ ids: string[]; refs: SiteReferencePlace[] }> =>
     guard(async () => {
       const a = me();
       const kind = req.kind ?? "";
@@ -108,7 +161,7 @@ export const siteReferences = api(
           "marketing_reference_kind_invalid",
           "kind: team, plan, trial or branch",
         );
-      if (!(await config.capabilityFlag({ key: "sites.builder" })).on) return { ids: [] };
+      if (!(await config.capabilityFlag({ key: "sites.builder" })).on) return { ids: [], refs: [] };
       const published = await inTenant(a, async (em) => {
         const [r] = await em.execute<{ published: SiteDocument | SiteDocumentV2 | null }[]>(
           `SELECT published FROM site_documents WHERE tenant_id = ?::uuid`,
@@ -126,7 +179,13 @@ export const siteReferences = api(
         }
       }
       const ok = await readable(kind, refs);
-      return { ids: refs.filter((r) => ok.has(r)) };
+      const ids = refs.filter((r) => ok.has(r));
+      const places = placesOf(published, kind);
+      return {
+        ids,
+        // A plan shown through a programme's fee has no label of its own on the site.
+        refs: ids.map((id) => ({ id, ...(places.get(id) ?? { label: null, pages: [] }) })),
+      };
     }),
 );
 

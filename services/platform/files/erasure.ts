@@ -9,7 +9,8 @@ import {
   type TenantErasureRequestedV1,
 } from "../../platform/tenancy/events";
 import { errorClass, variantKey } from "./bucket";
-import { VARIANTS } from "./derive";
+import { SITE_SHARE_IMAGE_PURPOSE, SITE_SHARE_IMAGE_VARIANT } from "./brand-assets";
+import { SITE_IMAGE_VARIANTS, VARIANTS } from "./derive";
 import { CERTIFICATE_DIR } from "./erasure-certificate";
 import { brandAssetsOps } from "./object-cleanup";
 import { getOrm } from "./orm";
@@ -26,10 +27,12 @@ import {
 /*
  * files' part of tenant erasure (docs/policies/tenant-erasure.md): on `due`, the erased
  * academy's objects go first — every `files` row's key in the private `care-files` bucket, its
- * derived variants, and, for a `brand_logo` row only, the same key in the public `brand-assets`
- * bucket — then the academy's whole exact `<tenant uuid>/` prefix is listed in both buckets and
- * whatever is left goes too (objects with no row: Batch video job outputs under
- * `<tenant uuid>/video-jobs/` (video-job-files.ts), video parts, orphans of earlier failures).
+ * derived variants (every width of every purpose: a website picture has five), and, for a
+ * `brand_logo` row, the same key and its variants in the public `brand-assets` bucket (for a
+ * `site_share_image` row, its published 1024 px copy) — then the academy's whole exact
+ * `<tenant uuid>/` prefix is listed in both buckets and whatever is left goes too (objects with no
+ * row: Batch video job outputs under `<tenant uuid>/video-jobs/` (video-job-files.ts), video
+ * parts, orphans of earlier failures).
  * With the real video bucket (video-storage.ts) the academy's whole `<tenant uuid>/video/` and
  * `<tenant uuid>/skills/` prefixes are removed there too, in-flight multipart uploads included
  * (`removeTenantObjects`); deletion needs the bucket and keys but not the privacy switch; with no
@@ -116,6 +119,9 @@ async function countUnder(
   return n;
 }
 
+/** Every width a purpose can have: the standard two and the website picture's five (Y11). */
+const ALL_VARIANTS = [...new Set<string>([...VARIANTS, ...SITE_IMAGE_VARIANTS])];
+
 async function removeObjects(tenantId: string): Promise<number> {
   const prefix = tenantObjectPrefix(tenantId);
   // The certificate of erasure is retained (ACA-854): never swept, never counted as left.
@@ -150,11 +156,14 @@ async function removeObjects(tenantId: string): Promise<number> {
       });
     }
     await removeKey(careFilesOps, key, failed);
-    for (const v of VARIANTS) await removeKey(careFilesOps, variantKey(key, v), failed);
-    // A promoted brand logo is copied under the same key in the public bucket (brand-assets.ts).
+    for (const v of ALL_VARIANTS) await removeKey(careFilesOps, variantKey(key, v), failed);
+    // A promoted brand logo is copied under the same key in the public bucket (brand-assets.ts);
+    // a website share image publishes only its 1024 px copy there.
     if (row.purpose === "brand_logo") {
       await removeKey(brandAssetsOps, key, failed);
       for (const v of VARIANTS) await removeKey(brandAssetsOps, variantKey(key, v), failed);
+    } else if (row.purpose === SITE_SHARE_IMAGE_PURPOSE) {
+      await removeKey(brandAssetsOps, variantKey(key, SITE_SHARE_IMAGE_VARIANT), failed);
     }
   }
   // The real video bucket: everything under the academy's video prefixes, rows or not. Only the

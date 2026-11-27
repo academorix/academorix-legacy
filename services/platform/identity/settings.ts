@@ -60,6 +60,9 @@ export const appearanceRules = {
 /** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
 
+export const STEP_UP_CODE_MINUTES_MIN = 5;
+export const STEP_UP_CODE_MINUTES_MAX = 15;
+
 export default defineSettings("identity", {
   // ACA-2135 (owner, 23 Nov 2026): "Sign-up by invitation only". Ops-global, operators only, OFF by
   // default: a visitor may create an account and found an academy (founding while places remain,
@@ -1012,6 +1015,36 @@ export default defineSettings("identity", {
     group: "signup",
     order: 3,
     ui: { min: 10, max: 1_000_000 },
+    surfaces: ["console"],
+  },
+
+  "identity.stepUp.codeMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= STEP_UP_CODE_MINUTES_MIN &&
+      Number(v) <= STEP_UP_CODE_MINUTES_MAX
+        ? null
+        : `Choose a whole number of minutes from ${STEP_UP_CODE_MINUTES_MIN} to ${STEP_UP_CODE_MINUTES_MAX}`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.codeMinutes",
+      description: "setting.identity.stepUp.codeMinutes.description",
+    },
+    keywords: ["step-up", "code", "email", "second factor", "expiry", "security"],
+    page: "platform",
+    group: "security",
+    order: 1,
+    ui: {
+      control: "number",
+      min: STEP_UP_CODE_MINUTES_MIN,
+      max: STEP_UP_CODE_MINUTES_MAX,
+      unit: "setting.unit.minutes",
+    },
     surfaces: ["console"],
   },
 });

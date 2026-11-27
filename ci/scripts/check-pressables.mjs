@@ -18,12 +18,20 @@
  * baseline only ever shrinks (rerun with `--write`). Each site goes away when its screen moves to
  * the kit or the shared pressable. Comments and tests are not counted.
  *
+ * The academy sites (`apps/sites`) are library-free (ui.md "Public academy sites: library-free" and
+ * "navigation as plain links", CTO 27 Nov 2026): no HeroUI, so their shared pressables are three
+ * primitive files of their own (`SITE_PRIMITIVES`): `SiteNavLink` (nav-link.tsx) and `ExtLink`
+ * (ext.tsx) for links, `SiteButton` (site-button.tsx) for buttons. Inside those files the raw
+ * element each one draws is the primitive itself and is not counted; any other rule still is.
+ * Everywhere else in the sites a raw `<a>`, `<button>` or `onClick` counts like any other site.
+ *
  *   node ci/scripts/check-pressables.mjs <dir> [<dir> …] [--write]
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
-const repo = resolve(new URL("../..", import.meta.url).pathname);
+// PRESSABLES_ROOT stands in for the repository root in the tests (a temp tree with apps/sites/…).
+const repo = resolve(process.env.PRESSABLES_ROOT ?? new URL("../..", import.meta.url).pathname);
 const baselinePath =
   process.env.PRESSABLES_BASELINE ?? join(repo, "ci/scripts/pressables-baseline.json");
 const args = process.argv.slice(2);
@@ -67,6 +75,13 @@ const HINT = {
   "router-link": "the router's link: use a HeroUI Link or the shared pressable with `href`",
 };
 
+/** The sites' primitives (repo path → the rules whose raw element the file is): nowhere else. */
+export const SITE_PRIMITIVES = {
+  "apps/sites/components/site/nav-link.tsx": ["anchor"],
+  "apps/sites/components/site/ext.tsx": ["anchor"],
+  "apps/sites/components/site/site-button.tsx": ["button", "on-click"],
+};
+
 function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, (m) => m.replace(/[^\n]/g, " "));
 }
@@ -95,7 +110,9 @@ for (const dir of dirs) {
   for (const file of walk(dir)) {
     const path = relative(repo, file);
     const sites = countSites(readFileSync(file, "utf8"));
-    for (const rule of names) if (sites[rule]) counts[rule][path] = sites[rule];
+    const own = SITE_PRIMITIVES[path.split(sep).join("/")] ?? [];
+    for (const rule of names)
+      if (sites[rule] && !own.includes(rule)) counts[rule][path] = sites[rule];
   }
 }
 

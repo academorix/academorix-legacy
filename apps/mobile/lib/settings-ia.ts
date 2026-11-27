@@ -37,6 +37,8 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   // "Keep messages on screen longer" (accessibility.keepMessagesLonger): a switch row, ui.md 5g.8
   accessibility: { section: "appearance" },
   dismissed: { section: "appearance" },
+  // the Website editor's remembered panels (website.editor.panels): console-only, like layout
+  editorLayout: { section: "appearance" },
   // language and region
   language: { section: "language" },
   formats: { section: "language" },
@@ -50,6 +52,9 @@ export const SETTINGS_GROUP_SECTION: Record<string, Placement> = {
   calendar: { section: "persona", personas: ["coach"] },
   // "Live match alerts" (notifications.match.liveAlerts): its switch is on the live match screen
   match: { section: "notifications" },
+  // "Show me on the academy website" (marketing.website.showMe): its editor is Me › Website
+  // profile (board CoachConsent), with the surname and bio, so Settings shows no second switch
+  website: { section: "account", personas: ["coach", "staff"] },
   // privacy and data
   analytics: { section: "privacy" },
   profile: { section: "privacy", personas: ["athlete"] },

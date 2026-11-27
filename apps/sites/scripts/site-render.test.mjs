@@ -4,10 +4,12 @@
  * segment; the frame speaks en / ar / ru.
  */
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { W } from "./fixtures/words.mjs";
 
 const SITES = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(SITES, ...p), "utf8");
@@ -72,15 +74,13 @@ test("noindex sites close robots and empty the sitemap", () => {
   assert.match(read("app", "sitemap.ts"), /sitemapEntries\(/);
 });
 
-test("frame labels exist for every locale with the same keys", () => {
-  const labels = read("lib", "labels.ts");
-  const block = (l) =>
-    labels.slice(
-      labels.indexOf(`\n  ${l}: {`),
-      labels.indexOf("\n  },", labels.indexOf(`\n  ${l}: {`)),
-    );
-  const keys = (l) => [...block(l).matchAll(/\n    (\w+):/g)].map((m) => m[1]).sort();
+test("frame labels exist for every locale with the same keys, served by the word catalogue", () => {
+  const keys = (l) => Object.keys(W[l].labels).sort();
   for (const l of ["ar", "ru"]) assert.deepEqual(keys(l), keys("en"), l);
+  // No word of them is written in the app any more.
+  assert.equal(existsSync(join(SITES, "lib", "labels.ts")), false);
+  assert.equal(existsSync(join(SITES, "lib", "v2-labels.ts")), false);
+  assert.equal(existsSync(join(SITES, "lib", "strings")), false);
 });
 
 test("addresses and places use the locale-aware join, never a hard-coded comma", () => {
@@ -91,9 +91,16 @@ test("addresses and places use the locale-aware join, never a hard-coded comma",
 
 test("an unknown path on a known site gets a translated not-found page that is still a 404", () => {
   const page = read("app", "[locale]", "[[...path]]", "page.tsx");
-  // The page still answers through notFound() (a real 404), and its metadata is noindex.
-  assert.match(page, /if \(!r\) notFound\(\);/);
-  assert.match(page, /if \(!r\) return notFoundMetadata\(params\);/);
+  // The page still answers through notFound() (a real 404), and its metadata is noindex. A revamped
+  // site first offers its generated pages (sites revamp: trial, register, branch, programme), with
+  // the address's query for their filters. A page the site still explains (a programme taken off
+  // the website) still answers through notFound(); the Worker's fill draws its body.
+  assert.match(
+    page,
+    /if \(!r\) \{\s+const g = await generated\(params(?:, searchParams)?\);\s+const body = g \? await generatedPage\(g\) : null;\s+if \(body\) return body;[\s\S]{0,400}?notFound\(\);/,
+  );
+  assert.match(page, /return meta \?\? gone\?\.metadata \?\? notFoundMetadata\(params\);/);
+  assert.match(page, /if \(!found\?\.v2\) return null;/);
   assert.match(page, /const robots = \{ index: false, follow: false \};/);
   // One view, used by Next's boundary and by the page the Worker asks for.
   assert.match(read("app", "[locale]", "not-found.tsx"), /<NotFoundView found=\{found\}/);
@@ -105,11 +112,7 @@ test("an unknown path on a known site gets a translated not-found page that is s
   const nf = read("components", "not-found.tsx");
   for (const key of ["notFoundTitle", "notFoundBody", "notFoundHome"]) {
     assert.match(nf, new RegExp(`labels\\.${key}`));
-    for (const l of ["en", "ar", "ru"]) {
-      const labels = read("lib", "labels.ts");
-      const block = labels.slice(labels.indexOf(`\n  ${l}: {`));
-      assert.match(block.slice(0, block.indexOf("\n  },")), new RegExp(`${key}: "`), `${l}.${key}`);
-    }
+    for (const l of ["en", "ar", "ru"]) assert.ok(W[l].labels[key], `${l}.${key}`);
   }
   assert.match(nf, /found\.academy\.name/);
   assert.match(nf, /localizeHref\("\/", locale, fallback\)/);
@@ -140,7 +143,6 @@ test("event cards line their booking button up at the bottom", () => {
 });
 
 test("the Arabic trial label is a trial session, not an audition", () => {
-  const labels = read("lib", "labels.ts");
-  assert.match(labels, /eventTrial: "حصة تجريبية"/);
-  assert.equal(/eventTrial: "تجربة أداء"/.test(labels), false);
+  assert.equal(W.ar.labels.eventTrial, "حصة تجريبية");
+  assert.notEqual(W.ar.labels.eventTrial, "تجربة أداء");
 });

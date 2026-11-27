@@ -2,7 +2,10 @@ import { createHash, randomBytes } from "node:crypto";
 
 import {
   SITE_LIVE_KINDS,
+  isSiteV2,
   safePublicSiteView,
+  sitePromotedApp,
+  siteSafetyProblems,
   upgradeSite,
   type PublicSiteDocument,
   type SiteChoice,
@@ -29,7 +32,10 @@ import { sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { inTenant, me, type Caller } from "./shared";
 import { publicFavicon } from "./site";
-import { liveData } from "./site-v2";
+import { brandedAppOf } from "./site-app";
+import { gonePostsOf } from "./site-post-checks";
+import { liveData, publicKey } from "./site-v2";
+import { siteExtrasFor } from "./site-words";
 import { tid } from "./tenant-sql";
 
 /*
@@ -37,6 +43,9 @@ import { tid } from "./tenant-sql";
  *
  *   POST   /marketing/site/v2/preview        mint (or renew) the caller's preview token
  *   POST   /marketing/site/v2/preview/view   trade the token for a 60 s view handle (the framed URL's)
+ *   POST   /marketing/site/v2/preview/document  the same, for a document that is NOT saved (Start's
+ *                                            template preview): checked like a draft save, held
+ *                                            with the handle for 5 minutes, never stored
  *   DELETE /marketing/site/v2/preview        end the grant (the console calls it on sign-out)
  *   GET    /sites/preview?host=              PUBLIC, for the sites Worker: the DRAFT as the public would
  *                                            see it, authorised only by `X-Preview-Token` = a VIEW HANDLE
@@ -97,7 +106,18 @@ export interface PreviewView {
   grant: string;
   /** Epoch ms; checked as well as the cache expiry. */
   expiresAt: number;
+  /** A document shown instead of the saved draft (not saved; lives only with this handle). */
+  document?: SiteDocumentV2;
 }
+
+/** How long a document handle lives (Start's preview pane re-mints while it is open). */
+export const DOCUMENT_HANDLE_TTL_SECONDS = 300;
+
+/** Document handle hash → view (a longer life than a draft handle; the same shape). */
+export const previewDocuments = new StructKeyspace<{ hash: string }, PreviewView>(cluster, {
+  keyPattern: "marketing/site-preview-document/:hash",
+  defaultExpiry: expireInSeconds(DOCUMENT_HANDLE_TTL_SECONDS),
+});
 
 /** Handle hash → view. Exported for the tests (an expired or foreign handle is seeded directly). */
 export const previewViews = new StructKeyspace<{ hash: string }, PreviewView>(cluster, {
@@ -292,6 +312,55 @@ export const mintPreviewView = api(
     }),
 );
 
+const DOCUMENT = { bucket: "site-preview-document", max: 120, windowMs: 600_000 };
+
+/**
+ * `POST /marketing/site/v2/preview/document` — a view handle for a document that is not saved
+ * (EditorStart's live preview of a template). The token is checked as `mintPreviewView` checks
+ * it; the document is checked as a draft save checks it (schema 2 and the safety rules; chosen
+ * records are filtered as the member when drawn, as for the draft). It is kept with the handle in
+ * marketing's cache for 5 minutes and never written to the database. Every miss is `not_found`.
+ */
+export const mintPreviewDocument = api(
+  {
+    expose: true,
+    auth: true,
+    sensitive: true,
+    method: "POST",
+    path: "/marketing/site/v2/preview/document",
+  },
+  async (req: {
+    token?: Header<"X-Preview-Token">;
+    document: SiteDocumentV2;
+  }): Promise<SitePreviewViewWire> =>
+    guard(async () => {
+      const a = me();
+      await hit(sendLimits, DOCUMENT, `${a.tenantID}:${a.userID}`);
+      const token = req.token ?? "";
+      if (!TOKEN.test(token)) throw notFound();
+      const hash = tokenHash(token);
+      const g = await previewGrants.get({ hash }).catch(() => undefined);
+      if (!g || g.expiresAt <= Date.now() || g.tenant !== a.tenantID || g.user !== a.userID)
+        throw notFound();
+      if (!can(a, "site.content.edit", null)) throw notFound();
+      if (!(await config.capabilityFlag({ key: "sites.builder" })).on) throw notFound();
+      if (!isSiteV2(req.document))
+        throw coded.invalidArgument("marketing_site_schema_unsupported", "schema: must be 2");
+      const problems = siteSafetyProblems(req.document);
+      if (problems.length)
+        throw coded.invalidArgument("marketing_site_invalid_input", problems[0]!);
+      if (JSON.stringify(req.document).length > 512_000)
+        throw coded.invalidArgument("marketing_site_invalid_input", "The document is too large");
+      const handle = randomBytes(24).toString("base64url");
+      const expiresAt = Date.now() + DOCUMENT_HANDLE_TTL_SECONDS * 1000;
+      await previewDocuments.set(
+        { hash: tokenHash(handle) },
+        { grant: hash, expiresAt, document: req.document },
+      );
+      return { handle, expiresAt: new Date(expiresAt).toISOString() };
+    }),
+);
+
 /**
  * `DELETE /marketing/site/v2/preview` — end the caller's preview grant now (sign-out, closing the
  * editor); the view handles minted from it stop resolving. Needs no permission or flag: ending your own access must always work.
@@ -404,6 +473,8 @@ export async function withStagedBrand<A extends SitePreviewWire["academy"]>(
   };
 }
 
+type FeesChoices = { offers?: SiteChoice[]; camps?: SiteChoice[] };
+
 /** The live sections of a document (hidden ones too: their choices are filtered the same way). */
 const liveSectionsOf = (doc: SiteDocumentV2) =>
   doc.pages.flatMap((p) =>
@@ -425,14 +496,27 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
   ];
   const structural = refs(["programmes", "schedule", "branches"]);
   const trials = refs(["trials"]);
-  const plans = refs(["fees"]);
+  // Plans, offers and camps are all fees: one rule, commerce's (site-data.ts).
+  const plans = [
+    ...new Set([
+      ...refs(["fees"]),
+      ...sections
+        .flatMap((s) => [
+          ...((s as unknown as FeesChoices).offers ?? []),
+          ...((s as unknown as FeesChoices).camps ?? []),
+        ])
+        .map((c) => c.ref),
+    ]),
+  ];
+  const staff = refs(["coaches"]);
   const opts = { authData: as };
-  const [t, sch, com] = await Promise.all([
+  const [t, sch, com, stf] = await Promise.all([
     structural.length ? tenancy.siteChoicesAllowed({ refs: structural }, opts) : { allowed: [] },
     trials.length ? scheduling.siteChoicesAllowed({ refs: trials }, opts) : { allowed: [] },
     commerce.siteChoicesAllowed({ refs: plans }, opts),
+    staff.length ? tenancy.siteStaffChoicesAllowed({ refs: staff }, opts) : { allowed: [] },
   ]);
-  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed]);
+  const ok = new Set([...t.allowed, ...sch.allowed, ...com.allowed, ...stf.allowed]);
   return {
     ...doc,
     pages: doc.pages.map((p) => ({
@@ -440,10 +524,17 @@ export async function choosableDraft(doc: SiteDocumentV2, as: AuthData): Promise
       sections: p.sections.map((s) => {
         if (!(SITE_LIVE_KINDS as readonly string[]).includes(s.kind)) return s;
         const live = s as SiteSectionV2 & { items: SiteChoice[]; showFee?: boolean };
+        const fees = live as unknown as FeesChoices;
         return {
           ...live,
           items: live.items.filter((c) => ok.has(c.ref)),
           ...(live.kind === "programmes" ? { showFee: !!live.showFee && com.fees } : {}),
+          ...(live.kind === "fees" && fees.offers
+            ? { offers: fees.offers.filter((c) => ok.has(c.ref)) }
+            : {}),
+          ...(live.kind === "fees" && fees.camps
+            ? { camps: fees.camps.filter((c) => ok.has(c.ref)) }
+            : {}),
         } as SiteSectionV2;
       }),
     })),
@@ -472,6 +563,22 @@ async function draftFor(g: PreviewGrant): Promise<DraftRow | null> {
 }
 
 /**
+ * For a document handle: the site's data salt while the token's publish stamp still matches (a
+ * site never saved has no row: the grant's salt keys the live items). Null = the token ended.
+ */
+async function saltFor(g: PreviewGrant): Promise<DraftRow | null> {
+  return withTenant(await getOrm(), { tenantID: g.tenant }, async (em) => {
+    const [row] = await em.execute<{ since: string; data_salt: string | null }[]>(
+      `SELECT COALESCE(published_at::text, '') AS since, data_salt
+         FROM site_documents WHERE tenant_id = ?::uuid`,
+      [tid(em)],
+    );
+    if (!row) return g.since === "" ? { draft: null, data_salt: null } : null;
+    return row.since === g.since ? { draft: null, data_salt: row.data_salt } : null;
+  });
+}
+
+/**
  * `GET /sites/preview?host=` — PUBLIC on purpose, for the sites Worker only in practice: the view
  * handle in `X-Preview-Token` (a header, never the query) is the whole authorisation; a raw token
  * there is `not_found`, so the long-lived token can't be used through a URL. Every miss answers
@@ -490,7 +597,9 @@ export const sitePreview = api(
       const handle = req.token ?? "";
       const host = (req.host ?? "").slice(0, 253);
       if (!HANDLE.test(handle) || !host) throw notFound();
-      const view = await previewViews.get({ hash: tokenHash(handle) }).catch(() => undefined);
+      const view =
+        (await previewViews.get({ hash: tokenHash(handle) }).catch(() => undefined)) ??
+        (await previewDocuments.get({ hash: tokenHash(handle) }).catch(() => undefined));
       if (!view || view.expiresAt <= Date.now()) throw notFound();
       const g = await previewGrants.get({ hash: view.grant }).catch(() => undefined);
       if (!g || g.expiresAt <= Date.now()) throw notFound();
@@ -502,11 +611,20 @@ export const sitePreview = api(
       if (!can(as, "site.content.edit", null)) throw notFound();
       if (!(await config.capabilityFlag({ key: "sites.builder" }, { authData: as })).on)
         throw notFound();
-      const row = await draftFor(g);
-      if (!row?.draft) throw notFound();
+      const row = view.document ? await saltFor(g) : await draftFor(g);
+      if (!row || (!view.document && !row.draft)) throw notFound();
 
-      const draft = upgradeSite(row.draft);
-      const safe = safePublicSiteView(draft);
+      const draft = upgradeSite(view.document ?? row.draft!);
+      // The app the draft would promote (canvas EditorApp's live preview). Pictures and files stay
+      // out: their public paths serve only what is live.
+      const app = sitePromotedApp(await brandedAppOf(g.tenant), draft, academy.slug);
+      // The bar shows whatever its dates say; the editor's panel tells the state (EditorAnnouncementBar).
+      const socialGone = await gonePostsOf(g.tenant, draft);
+      const safe = safePublicSiteView(draft, undefined, {
+        app,
+        announcementAlways: true,
+        socialGone,
+      });
       if (!safe) throw notFound();
       const chosen = await choosableDraft(draft, as);
       const [{ academy: profile }, { primary }] = await Promise.all([
@@ -519,6 +637,23 @@ export const sitePreview = api(
         row.data_salt ?? g.salt,
         profile?.timezone ?? "UTC",
       );
+      // The bar's offer link, when that offer is among the draft's live offers (as on the live site).
+      const salt = row.data_salt ?? g.salt;
+      const offerRef = chosen.announcement?.offerRef;
+      const offerKeys = new Map<string, string>(
+        offerRef &&
+          data.sections.some((s) => s.offers?.some((i) => i.key === publicKey(salt, offerRef)))
+          ? [[offerRef, publicKey(salt, offerRef)]]
+          : [],
+      );
+      const siteView = offerKeys.size
+        ? (safePublicSiteView(draft, undefined, {
+            app,
+            announcementAlways: true,
+            offers: offerKeys,
+            socialGone,
+          })?.view ?? safe.view)
+        : safe.view;
       // Only what the preview draws: a hidden section's data stays behind.
       const shown = new Set(safe.view.pages.flatMap((p) => p.sections.map((s) => s.id)));
       const theme = academy.theme && {
@@ -543,14 +678,24 @@ export const sitePreview = api(
         g.tenant,
         staged,
       );
+      // The draft's words, trial and VAT terms and policies: what the member has written and not yet
+      // published shows (the overrides' draft text, the draft policy over the live one). A failure
+      // leaves them out and the preview falls back to the platform's defaults.
+      const extras = await siteExtrasFor(g.tenant, null, { draft: true }).catch(() => null);
       return {
         academy: shownAcademy,
-        site: safe.view,
+        site: siteView,
         renderer: "v2" as const,
         primaryHost: primary ?? normalHost(host),
         publishedAt: null,
         moved: false,
-        live: { ...data, sections: data.sections.filter((s) => shown.has(s.sectionId)) },
+        live: {
+          ...data,
+          sections: data.sections.filter((s) => shown.has(s.sectionId)),
+          ...(extras
+            ? { words: extras.words, terms: extras.terms, policies: extras.policies }
+            : {}),
+        },
         consoleOrigin: g.consoleOrigin,
       };
     }),

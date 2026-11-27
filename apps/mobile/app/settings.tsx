@@ -1,4 +1,9 @@
-import { useAssistantAvailability, useMyReferral, useMySecurity } from "@academorix/api/react";
+import {
+  useAssistantAvailability,
+  useMyQuoteAsks,
+  useMyReferral,
+  useMySecurity,
+} from "@academorix/api/react";
 import {
   DATA_REGION_HELP_URL,
   dataRegion,
@@ -82,6 +87,8 @@ export default function Settings() {
   const aiConsentRow =
     !!selfAthleteId && !!aiAvailability && aiAvailability.reason !== "minor_athlete";
   const personaGroups = groups("persona");
+  // Board QuotePermission: a guardian the academy asked to quote sees their answers here.
+  const quoteAsks = useMyQuoteAsks(persona === "family").data?.asks.length ?? 0;
   // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
   const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
     if (on) {
@@ -287,6 +294,14 @@ export default function Settings() {
             description={t("mobile.settings.privacyChoicesDescription")}
             href="/consent"
           />
+          {quoteAsks ? (
+            <NavRow
+              testID="settings.websiteQuotes"
+              label={t("mobile.websiteQuote.listTitle")}
+              description={t("mobile.websiteQuote.settingsDescription")}
+              href="/website-quotes"
+            />
+          ) : null}
           {aiConsentRow && selfAthleteId ? (
             <NavRow
               testID="settings.aiConsent"

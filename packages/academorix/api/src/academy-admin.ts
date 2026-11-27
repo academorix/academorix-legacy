@@ -62,8 +62,11 @@ export interface RotatedApiKey extends CreatedApiKey {
 
 export type CustomDomainProblem = "txt_missing" | "txt_mismatch" | "not_routed";
 
-/** What a custom domain serves: the console, or the academy website (ADR-0021 §4). */
-export type CustomDomainPurpose = "console" | "website";
+/**
+ * What a custom domain serves: the console, the academy website (ADR-0021 §4), or an
+ * organisation's hub page (`hub`: listed and managed only by the hub's own endpoints).
+ */
+export type CustomDomainPurpose = "console" | "website" | "hub";
 
 export interface CustomDomainView {
   id: Id<"customDomain">;
@@ -85,6 +88,37 @@ export interface CustomDomainView {
   liveAt: string | null;
   /** Cloudflare's reason when the certificate is stuck. */
   certificateProblem: string | null;
+  /** The name of the member who added it, as it was then ("Added … by Mariam Saleh"). */
+  createdByName: string | null;
+  /**
+   * True when the member who added it has erased their account (the name above was cleared): the
+   * console reads "Added by a former member". False while a name is shown.
+   */
+  addedByFormerMember: boolean;
+  /** What the last check found at the routing name when it points elsewhere ("parking.registrar.example"). */
+  foundCname: string | null;
+  /** When the certificate ends (ISO), once it is issued ("Valid until 10 Feb 2027"). */
+  certificateValidUntil: string | null;
+  /** A hub's main address: the free address forwards to it once it is live. */
+  isMain: boolean;
+  /** Not live yet: the background check's pace (minutes), until when it runs, and whether it paused. */
+  checkEveryMinutes: number;
+  checkingUntil: string | null;
+  checkingPaused: boolean;
+  /** The daily check of a live domain ("Checked every day · last check …"); null until the first. */
+  health: CustomDomainHealth | null;
+}
+
+/** The daily check of a live domain: DNS records and certificate. */
+export interface CustomDomainHealth {
+  status: "healthy" | "attention";
+  checkedAt: string;
+  dns: "found" | "changed" | "missing";
+  /** The value at the routing name when it changed. */
+  foundCname: string | null;
+  certificate: "valid" | "failed";
+  /** The domain keeps opening until then when it needs attention. */
+  opensUntil: string | null;
 }
 
 export type CustomDomainStage = "added" | "dns_verified" | "certificate_issued" | "live";
@@ -206,6 +240,13 @@ export interface AcademyAdminApi {
   removeCustomDomain(
     input: Idempotent & { domainId: Id<"customDomain"> },
   ): Promise<{ removed: boolean }>;
+  /**
+   * "Send these steps by email": the two DNS records, to the caller's own address or the one given
+   * (the person who runs the DNS). Answers the address with its middle hidden.
+   */
+  emailCustomDomainSteps(
+    input: Idempotent & { domainId: Id<"customDomain">; to?: string },
+  ): Promise<{ sentTo: string }>;
   /** Can this domain's DNS records be set up at its provider in one click? */
   domainConnectOffer(input: { domainId: Id<"customDomain"> }): Promise<DomainConnectOffer>;
   /** The Reply-To's verification status; the address only for `settings.tenant.edit`. */

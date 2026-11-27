@@ -30494,7 +30494,7 @@
    },
    "output": {
     "type": "SkillClipUploadWire",
-    "hash": "fe06f6ba378a"
+    "hash": "7e2f7394b9a5"
    },
    "source": "services/platform/files/skill-clip.ts"
   },
@@ -30585,7 +30585,7 @@
    },
    "output": {
     "type": "VideoUploadWire",
-    "hash": "75b8b9ac4098"
+    "hash": "5bdb3dd2a38b"
    },
    "source": "services/platform/files/video-upload.ts"
   },
@@ -30621,13 +30621,13 @@
     "default": false
    },
    "input": {
-    "type": "{ ownerId: string; fileId: string; }",
-    "fields": 2,
-    "hash": "2ff88a97330e"
+    "type": "{ ownerId: string; fileId: string; origin?: string; }",
+    "fields": 3,
+    "hash": "2a7014ece4a6"
    },
    "output": {
     "type": null,
-    "hash": "5f347f21a962"
+    "hash": "fd069bd94578"
    },
    "source": "services/platform/files/video-upload.ts"
   },
@@ -88484,7 +88484,7 @@
    },
    "output": {
     "type": "VideoUploadStartWire",
-    "hash": "55332af9fa44"
+    "hash": "852830fc585f"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -88526,7 +88526,7 @@
    },
    "output": {
     "type": "SkillUploadStartWire",
-    "hash": "396b21526293"
+    "hash": "b3bebcd05859"
    },
    "source": "services/coaching/video-analysis/skills-api.ts"
   },
@@ -88568,7 +88568,7 @@
    },
    "output": {
     "type": "VideoUploadStartWire",
-    "hash": "55332af9fa44"
+    "hash": "852830fc585f"
    },
    "source": "services/coaching/video-analysis/trial-day-api.ts"
   },

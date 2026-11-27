@@ -19595,6 +19595,14 @@ export namespace video_analysis {
             url: string
             sizeBytes: number
         }[]
+        /**
+         * The Doha bucket's one resumable session (then `parts` is empty); keep it in memory only.
+         */
+        resumable?: {
+            url: string
+            chunkBytes: number
+        }
+
         expiresAt: string
     }
 
@@ -20270,6 +20278,15 @@ export namespace video_analysis {
             url: string
             sizeBytes: number
         }[]
+        /**
+         * The Doha bucket's one resumable session (then `parts` is empty): send the bytes to `url` in
+         * order, `chunkBytes` at a time. A bearer URL: keep it in memory only.
+         */
+        resumable?: {
+            url: string
+            chunkBytes: number
+        }
+
         expiresAt: string
     }
 

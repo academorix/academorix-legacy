@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the part uploader: 3 GB layout, parallelism, retry, fresh links on expiry, progress never going back, abort, early refusal.
+// Purpose: pins the part uploader (3 GB layout, parallelism, retry, fresh links on expiry, progress never going back, abort, early refusal) and the Doha bucket's sequential resumable-session mode.
 // Boundary: fake file and fake put; no network, nothing allocated.
 // Runtime: vitest
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
@@ -12,11 +12,13 @@ import { isUploadAborted, PutStatusError, type PutBytes } from "./files";
 import type { VideoAnalysisApi, VideoUploadStart } from "./video";
 import {
   checkMatchVideo,
+  heldBytes,
   isVideoUploadRefusal,
   uploadMatchVideo,
   uploadMatchVideoParts,
   uploadVideoPartsVia,
   type MatchUploadInput,
+  type PutChunk,
   type VideoUploadStatus,
 } from "./video-upload";
 
@@ -467,5 +469,246 @@ describe("uploadVideoPartsVia — the same engine for a trial session and a skil
     await uploadVideoPartsVia(request, { file }, "video/quicktime", { put, ...instant });
     expect(calls).toEqual(["request", "request"]);
     expect([...server.held].sort()).toEqual([1, 2, 3]);
+  });
+});
+
+/**
+ * The Doha bucket's side: one GCS resumable session per request (a `s<n>` tag tells the era), the
+ * bytes it holds per session, and the object once the last byte lands. `persistAtMost` makes a
+ * session keep fewer bytes than were sent (GCS may), so the client must carry on from its answer.
+ */
+function fakeSessions(size: number, chunkBytes: number, opts: { persistAtMost?: number } = {}) {
+  const held = new Map<string, number>();
+  let stored = false;
+  let era = 0;
+  const expiresAt = () => new Date(Date.now() + 3_600_000).toISOString();
+  const start = async (): Promise<VideoUploadStart> => {
+    era++;
+    const base = { fileId: "file_1", uploadId: "gcs", partSize: chunkBytes, parts: [] };
+    if (stored) return { ...base, expiresAt: expiresAt() } as VideoUploadStart;
+    const url = `https://storage.googleapis.com/upload/storage/v1/b/doha/o?upload_id=s${era}`;
+    held.set(url, 0);
+    return { ...base, resumable: { url, chunkBytes }, expiresAt: expiresAt() } as VideoUploadStart;
+  };
+  const requestMatchUpload = vi.fn(
+    async (_input: Parameters<VideoAnalysisApi["requestMatchUpload"]>[0]) => start(),
+  );
+  const matchUploaded = vi.fn(
+    async (_input: Parameters<VideoAnalysisApi["matchUploaded"]>[0]) => ({ id: "vm_1" }) as never,
+  );
+  const ranges: string[] = [];
+  let inFlight = 0;
+  let peak = 0;
+  const putChunk = vi.fn<PutChunk>(async (url, body, headers, o) => {
+    const have = held.get(url);
+    if (have === undefined) return { status: 404, range: null };
+    const cr = headers["content-range"]!;
+    ranges.push(cr);
+    const answer = (n: number) =>
+      n === size
+        ? { status: 200, range: null }
+        : { status: 308, range: n > 0 ? `bytes=0-${n - 1}` : null };
+    if (body === null) return answer(have);
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((r) => setTimeout(r, 0));
+    inFlight--;
+    const m = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(cr)!;
+    const from = Number(m[1]);
+    const to = Number(m[2]) + 1;
+    expect(Number(m[3])).toBe(size);
+    expect(from).toBeLessThanOrEqual(have);
+    const b = body as unknown as FakeBlob;
+    expect([b.start, b.end]).toEqual([from, to]);
+    o.onProgress?.(1);
+    const kept = Math.min(to, from + (opts.persistAtMost ?? to - from));
+    held.set(url, Math.max(have, kept));
+    if (held.get(url) === size) {
+      stored = true;
+      held.delete(url);
+    }
+    return answer(stored ? size : held.get(url)!);
+  });
+  return { requestMatchUpload, matchUploaded, putChunk, ranges, held, start, peak: () => peak };
+}
+
+describe("the Doha bucket: one resumable session, in order", () => {
+  it("3 GB: 96 chunks of 32 MiB, one at a time, each with its Content-Range, then completes", async () => {
+    const size = 3 * 1024 * MIB;
+    const chunk = 32 * MIB;
+    const server = fakeSessions(size, chunk);
+    const put = vi.fn<PutBytes>();
+    const statuses: VideoUploadStatus[] = [];
+    const fractions: number[] = [];
+    await uploadMatchVideo(
+      server,
+      input(fakeFile(size), {
+        onStatus: (s) => statuses.push(s),
+        onProgress: (f) => fractions.push(f),
+      }),
+      { put, putChunk: server.putChunk, ...instant },
+    );
+    expect(put).not.toHaveBeenCalled();
+    expect(server.ranges).toHaveLength(96);
+    expect(server.ranges[0]).toBe(`bytes 0-${chunk - 1}/${size}`);
+    expect(server.ranges.at(-1)).toBe(`bytes ${95 * chunk}-${size - 1}/${size}`);
+    expect(server.peak()).toBe(1);
+    expect(server.requestMatchUpload).toHaveBeenCalledTimes(1);
+    expect(server.matchUploaded).toHaveBeenCalledTimes(1);
+    expect(statuses.at(-1)).toMatchObject({ partsDone: 96, partsTotal: 96, retrying: false });
+    expect(fractions.at(-1)).toBe(1);
+    expect(fractions.every((f, i) => i === 0 || f >= fractions[i - 1]!)).toBe(true);
+  });
+
+  it("a chunk size that is not a multiple of 256 KiB is rounded down to one", async () => {
+    const size = 2 * MIB;
+    const server = fakeSessions(size, MIB + 1000);
+    await uploadMatchVideoParts(server, input(fakeFile(size)), {
+      putChunk: server.putChunk,
+      ...instant,
+    });
+    expect(server.ranges).toEqual([
+      `bytes 0-${MIB - 1}/${size}`,
+      `bytes ${MIB}-${size - 1}/${size}`,
+    ]);
+  });
+
+  it("carries on from what the session says it holds, not from what was sent", async () => {
+    const server = fakeSessions(100, 256 * 1024, { persistAtMost: 40 });
+    await uploadMatchVideoParts(server, input(fakeFile(100)), {
+      putChunk: server.putChunk,
+      ...instant,
+    });
+    expect(server.ranges).toEqual(["bytes 0-99/100", "bytes 40-99/100", "bytes 80-99/100"]);
+  });
+
+  it("a blip: backs off, asks the session where it stands, and goes on from there", async () => {
+    const server = fakeSessions(600 * 1024, 256 * 1024);
+    let failed = false;
+    const delays: number[] = [];
+    const putChunk: PutChunk = async (url, body, headers, o) => {
+      if (body && !failed && headers["content-range"]!.startsWith("bytes 262144-")) {
+        failed = true;
+        throw new ApiError("unavailable", "offline");
+      }
+      return server.putChunk(url, body, headers, o);
+    };
+    await uploadMatchVideoParts(server, input(fakeFile(600 * 1024)), {
+      putChunk,
+      backoffMs: (a) => 100 * a,
+      sleep: async (ms) => void delays.push(ms),
+    });
+    expect(delays).toEqual([100]);
+    expect(server.ranges).toEqual([
+      "bytes 0-262143/614400",
+      "bytes */614400",
+      "bytes 262144-524287/614400",
+      "bytes 524288-614399/614400",
+    ]);
+    expect(server.requestMatchUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it("a 5xx answer is retried; a 4xx refusal is final", async () => {
+    const server = fakeSessions(10, 256 * 1024);
+    let n = 0;
+    await uploadMatchVideoParts(server, input(fakeFile(10)), {
+      putChunk: async (url, body, h, o) =>
+        body && n++ === 0 ? { status: 503, range: null } : server.putChunk(url, body, h, o),
+      ...instant,
+    });
+    expect(n).toBe(2);
+    const refused = fakeSessions(10, 256 * 1024);
+    const putChunk = vi.fn<PutChunk>(async () => ({ status: 400, range: null }));
+    await expect(
+      uploadMatchVideoParts(refused, input(fakeFile(10)), { putChunk, ...instant }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(putChunk).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after the retries and surfaces the error", async () => {
+    const server = fakeSessions(10, 256 * 1024);
+    const putChunk = vi.fn<PutChunk>(async (_u, body) =>
+      body ? { status: 502, range: null } : { status: 308, range: null },
+    );
+    await expect(
+      uploadMatchVideoParts(server, input(fakeFile(10)), { putChunk, retries: 2, ...instant }),
+    ).rejects.toMatchObject({ status: 502 });
+    // 1 + 2 retries, each retry preceded by a status query.
+    expect(putChunk.mock.calls.filter((c) => c[1] !== null)).toHaveLength(3);
+    expect(putChunk.mock.calls.filter((c) => c[1] === null)).toHaveLength(2);
+  });
+
+  it("a session that is gone asks again with the same key and starts the new session from the beginning", async () => {
+    const server = fakeSessions(600 * 1024, 256 * 1024);
+    let dropped = false;
+    const putChunk: PutChunk = async (url, body, headers, o) => {
+      if (!dropped && headers["content-range"]!.startsWith("bytes 262144-")) {
+        dropped = true;
+        server.held.delete(url);
+      }
+      return server.putChunk(url, body, headers, o);
+    };
+    const fractions: number[] = [];
+    await uploadMatchVideoParts(
+      server,
+      input(fakeFile(600 * 1024), { onProgress: (f) => fractions.push(f) }),
+      { putChunk, ...instant },
+    );
+    expect(server.requestMatchUpload).toHaveBeenCalledTimes(2);
+    const keys = server.requestMatchUpload.mock.calls.map((c) => c[0].idempotencyKey);
+    expect(new Set(keys)).toEqual(new Set(["key-1"]));
+    expect(server.ranges.filter((r) => r.startsWith("bytes 0-"))).toHaveLength(2);
+    // Progress never goes back, though the new session starts from 0.
+    expect(fractions.every((f, i) => i === 0 || f >= fractions[i - 1]!)).toBe(true);
+  });
+
+  it("when the server answers no session and no parts on a renewal, the object is complete", async () => {
+    const server = fakeSessions(10, 256 * 1024);
+    const putChunk: PutChunk = async () => ({ status: 412, range: null });
+    let calls = 0;
+    const request = async (): Promise<VideoUploadStart> => {
+      const up = await server.start();
+      if (calls++ === 0) return up;
+      const { resumable: _gone, ...done } = up;
+      return done;
+    };
+    await uploadVideoPartsVia(request, input(fakeFile(10)), "video/mp4", { putChunk, ...instant });
+    expect(calls).toBe(2);
+  });
+
+  it("gives up after 3 new sessions", async () => {
+    const server = fakeSessions(10, 256 * 1024);
+    const putChunk = vi.fn<PutChunk>(async () => ({ status: 410, range: null }));
+    await expect(
+      uploadMatchVideoParts(server, input(fakeFile(10)), { putChunk, ...instant }),
+    ).rejects.toMatchObject({ status: 410 });
+    expect(server.requestMatchUpload).toHaveBeenCalledTimes(4);
+  });
+
+  it("abort stops the upload and sends nothing more", async () => {
+    const server = fakeSessions(600 * 1024, 256 * 1024);
+    const ctl = new AbortController();
+    const putChunk: PutChunk = (_url, _b, _h, o) =>
+      new Promise((_resolve, reject) => {
+        o.signal!.addEventListener("abort", () => reject(new DOMException("x", "AbortError")), {
+          once: true,
+        });
+        queueMicrotask(() => ctl.abort());
+      });
+    await expect(
+      uploadMatchVideo(server, input(fakeFile(600 * 1024), { signal: ctl.signal }), {
+        putChunk,
+        ...instant,
+      }),
+    ).rejects.toSatisfy(isUploadAborted);
+    expect(server.matchUploaded).not.toHaveBeenCalled();
+  });
+
+  it("reads the session's Range answer", () => {
+    expect(heldBytes("bytes=0-99")).toBe(100);
+    expect(heldBytes(" bytes=0-0 ")).toBe(1);
+    expect(heldBytes(null)).toBe(0);
+    expect(heldBytes("bytes=5-9")).toBe(0);
+    expect(heldBytes("garbage")).toBe(0);
   });
 });

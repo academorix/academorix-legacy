@@ -114527,7 +114527,7 @@
      "objectKey"
     ]
    },
-   "source": "services/platform/files/skill-clip.ts:130"
+   "source": "services/platform/files/skill-clip.ts:133"
   },
   {
    "service": "files",
@@ -114574,7 +114574,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/skill-clip.ts:163"
+   "source": "services/platform/files/skill-clip.ts:166"
   },
   {
    "service": "files",
@@ -114721,6 +114721,22 @@
        "name": "VideoUploadPart"
       }
      },
+     "resumable": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "chunkBytes": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "url",
+       "chunkBytes"
+      ],
+      "name": "VideoResumableSession"
+     },
      "expiresAt": {
       "type": "string"
      }
@@ -114734,7 +114750,7 @@
     ],
     "name": "SkillClipUploadWire"
    },
-   "source": "services/platform/files/skill-clip.ts:56"
+   "source": "services/platform/files/skill-clip.ts:58"
   },
   {
    "service": "files",
@@ -115128,7 +115144,7 @@
      "objectKey"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:423"
+   "source": "services/platform/files/video-upload.ts:438"
   },
   {
    "service": "files",
@@ -115200,7 +115216,7 @@
      "fileIds"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:458"
+   "source": "services/platform/files/video-upload.ts:473"
   },
   {
    "service": "files",
@@ -115234,6 +115250,15 @@
      "wireName": "fileId",
      "in": "body",
      "required": true,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
      "schema": {
       "type": "string"
      }
@@ -115274,6 +115299,22 @@
        "name": "VideoUploadPart"
       }
      },
+     "resumable": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "chunkBytes": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "url",
+       "chunkBytes"
+      ],
+      "name": "VideoResumableSession"
+     },
      "expiresAt": {
       "type": "string"
      }
@@ -115286,7 +115327,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:361"
+   "source": "services/platform/files/video-upload.ts:372"
   },
   {
    "service": "files",
@@ -115333,7 +115374,7 @@
      "path"
     ]
    },
-   "source": "services/platform/files/video-upload.ts:521"
+   "source": "services/platform/files/video-upload.ts:536"
   },
   {
    "service": "files",
@@ -115480,6 +115521,22 @@
        "name": "VideoUploadPart"
       }
      },
+     "resumable": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "chunkBytes": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "url",
+       "chunkBytes"
+      ],
+      "name": "VideoResumableSession"
+     },
      "expiresAt": {
       "type": "string"
      }
@@ -115493,7 +115550,7 @@
     ],
     "name": "VideoUploadWire"
    },
-   "source": "services/platform/files/video-upload.ts:278"
+   "source": "services/platform/files/video-upload.ts:285"
   },
   {
    "service": "finance",
@@ -326242,6 +326299,21 @@
        ]
       }
      },
+     "resumable": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "chunkBytes": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "url",
+       "chunkBytes"
+      ]
+     },
      "expiresAt": {
       "type": "string"
      }
@@ -327194,6 +327266,21 @@
         "sizeBytes"
        ]
       }
+     },
+     "resumable": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "chunkBytes": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "url",
+       "chunkBytes"
+      ]
      },
      "expiresAt": {
       "type": "string"
@@ -328773,6 +328860,21 @@
         "sizeBytes"
        ]
       }
+     },
+     "resumable": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       },
+       "chunkBytes": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "url",
+       "chunkBytes"
+      ]
      },
      "expiresAt": {
       "type": "string"

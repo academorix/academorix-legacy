@@ -1263,17 +1263,21 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
-   * (the local fake: parts in the private `care-files` bucket) or "s3" (the video bucket in
-   * me-central-1, browser uploads in parts; the cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for). "fake" in every environment. "s3" alone does
-   * nothing: it still refuses until `video.privacy.assessmentSigned` is on and the environment has
-   * its bucket and keys (docs/runbooks/video-storage.md). Global.
+   * (the local fake: parts in the private `care-files` bucket), "gcs" (the Doha bucket in GCP
+   * me-central1, ADR 0073: one resumable upload session per video, short signed reads, keyless)
+   * or "s3" (the superseded AWS me-central-1 bucket, refused everywhere; browser uploads in parts).
+   * The cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for. "fake"
+   * in every environment. "gcs" or "s3" alone does nothing: it still refuses until
+   * `video.privacy.assessmentSigned` is on and the environment has its bucket (and, for GCS, the
+   * runtime identity on GCP and a bucket GCS reports in me-central1; docs/runbooks/video-storage.md).
+   * Global.
    */
   "video.storage.provider": {
-    label: "Video: storage (fake | s3)",
+    label: "Video: storage (fake | gcs | s3)",
     kind: "capability",
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
-    format: { kind: "enum", values: ["fake", "s3"] },
+    format: { kind: "enum", values: ["fake", "gcs", "s3"] },
     tenantOverridable: false,
     userOverridable: false,
   },

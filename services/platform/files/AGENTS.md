@@ -70,6 +70,18 @@
   (`setVideoStorageForTests`), never real ones. It ends `stored`, never
   `clean`: `downloadUrl` refuses it for everyone, its uploader included; only the worker reads it by
   object key. Its owner purges it after 30 days (`removeOwnedFiles` removes every part).
+- The Doha bucket (ADR 0073; `gcs-video.ts`, `video.storage.provider` = `gcs`, the path to use; S3 above is
+  superseded, refused everywhere and kept only in the deletion sweep): `GcsResumableVideoStorage` hands
+  the uploader ONE GCS resumable session for the server-built key (`<tenant uuid>/(video|skills)/<file uuid>`,
+  checked against the caller's academy), size and type pinned, create only (`ifGenerationMatch=0`); the
+  session URI is a bearer credential: return it in the `sensitive` response only, never log, store, cache
+  or put it in an error. Reads are V4 signed GET URLs (7 days at most) signed through IAM `signBlob`;
+  access is the runtime service account from the metadata server: no key, no secret. Same gates as S3
+  (privacy flag, bucket mapped in `VIDEO_GCS_BUCKET_BY_ENV_NAME`) plus GCP only, and the bucket must be
+  me-central1 twice over: the map is validated at load (`checkGcsVideoBuckets`) and GCS's own location
+  answer is checked before first use. Deletion needs bucket + identity only. `withRealBucketDeletion`
+  and `removeFromVideoBucket` reach every store (fake, s3, gcs) whichever the flag picks. Pure tests
+  (`gcs-video.test.ts`, plain vitest over `fake-gcs.ts`) never touch the network.
 - Highlight clips and reels (`highlight_clip`, `highlight_reel`, video.highlights): `storeGenerated` by
   `coaching/video-analysis` only (MP4, 40 MB at most), owned by the reel. `downloadUrl` refuses them
   for everyone (sealed, like `match_video`); they are signed only through `ownedFileUrl` after

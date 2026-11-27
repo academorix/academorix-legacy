@@ -207,7 +207,18 @@ export interface VideoUploadStart {
   partSize: number;
   /** Single-use signed part URLs (PUT the bytes with the declared content type). */
   parts: readonly { partNumber: number; url: string; sizeBytes: number }[];
+  /**
+   * The Doha bucket's one resumable session instead of parts (then `parts` is empty): the bytes go
+   * to `url` in order, `chunkBytes` at a time. A bearer URL: kept in memory only, never stored.
+   */
+  resumable?: VideoResumableSession;
   expiresAt: Iso;
+}
+
+/** A GCS resumable upload session for one object (see `VideoUploadStart.resumable`). */
+export interface VideoResumableSession {
+  url: string;
+  chunkBytes: number;
 }
 
 export interface VideoSummary {

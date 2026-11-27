@@ -518,6 +518,12 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope Â§Â
       "not_overridable",
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "s3")).toBeNull();
+    // The Doha bucket is a global choice too, never per academy or per member.
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "gcs")).toBeNull();
+    for (const layer of ["tenant", "user"] as const)
+      expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", layer, "gcs")).toBe(
+        "not_overridable",
+      );
     for (const layer of ["tenant", "user"] as const)
       expect(overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", layer, true)).toBe(
         "not_overridable",

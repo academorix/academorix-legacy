@@ -80,8 +80,10 @@ describe("flagValueProblem", () => {
       expect(flagValueProblem(def(key), "rfdetr")).not.toBeNull();
     }
     const storage = def("video.storage.provider");
-    for (const ok of ["fake", "s3"]) expect(flagValueProblem(storage, ok)).toBeNull();
-    expect(flagValueProblem(storage, "gcs")).not.toBeNull();
+    // "gcs" is the Doha bucket (ADR 0073); anything else is refused.
+    for (const ok of ["fake", "gcs", "s3"]) expect(flagValueProblem(storage, ok)).toBeNull();
+    for (const bad of ["GCS", "gcs-europe", "azure"])
+      expect(flagValueProblem(storage, bad)).not.toBeNull();
 
     const by = def("ai.provider.byCapability");
     expect(flagValueProblem(by, "")).toBeNull();

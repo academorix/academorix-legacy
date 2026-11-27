@@ -101,5 +101,7 @@ export interface SkillUploadStartWire {
   uploadId: string;
   partSize: number;
   parts: { partNumber: number; url: string; sizeBytes: number }[];
+  /** The Doha bucket's one resumable session (then `parts` is empty); keep it in memory only. */
+  resumable?: { url: string; chunkBytes: number };
   expiresAt: string;
 }

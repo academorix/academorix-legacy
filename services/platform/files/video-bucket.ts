@@ -1,17 +1,40 @@
 // Academorix file contract:
-// Purpose: names the real video bucket per environment, its region and the two secrets that open it.
-// Boundary: names only, never a value; the bucket map stays empty until infrastructure creates the bucket; secrets are read through readAppSecret.
+// Purpose: names the real video buckets per environment and their region: the Doha GCS bucket (validated to me-central1) and the superseded S3 bucket with the two secrets that open it.
+// Boundary: names only, never a value; both bucket maps stay empty until infrastructure creates the bucket; the GCS bucket needs no secret (runtime identity); S3 secrets are read through readAppSecret.
 // Runtime: encore service (files)
-// Governing contract: docs/adr/0041-video-analysis-pipeline.md
+// Governing contract: docs/adr/0041-video-analysis-pipeline.md, docs/adr/0073-video-analysis-cpu-doha.md
 
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
 import { readAppSecret } from "../../lib/secrets";
+import { checkGcsVideoBuckets, type GcsVideoBucket } from "./gcs-video";
 import type { S3Target } from "./s3";
 
 /*
- * Where the real match video bucket is, per environment (video-storage.ts
+ * The Doha bucket (ADR 0073, `video.storage.provider` = "gcs"; gcs-video.ts): a private GCS bucket
+ * in GCP me-central1 per Encore environment NAME. No secret: the service acts as its own runtime
+ * service account (metadata server), which infrastructure grants object access on this bucket
+ * only. The map is EMPTY on purpose until infrastructure creates the bucket (runbook), and it is
+ * validated when this module loads: an entry whose location is not exactly "me-central1", or whose
+ * name is not a bucket name, throws, so the files service does not start with video pointed at
+ * another region. The store also asks GCS where the bucket really is before its first use.
+ */
+export const VIDEO_GCS_BUCKET_BY_ENV_NAME: Readonly<Record<string, GcsVideoBucket>> =
+  checkGcsVideoBuckets({});
+
+/** The Doha bucket for an Encore environment name; null = none yet. Exact names only. */
+export function gcsVideoBucketFor(
+  encoreEnvName: string,
+  buckets: Readonly<Record<string, GcsVideoBucket>> = VIDEO_GCS_BUCKET_BY_ENV_NAME,
+): GcsVideoBucket | null {
+  const map = checkGcsVideoBuckets(buckets);
+  return Object.hasOwn(map, encoreEnvName) ? map[encoreEnvName]! : null;
+}
+
+/*
+ * The superseded S3 bucket (ADR 0045, replaced by ADR 0073; refused everywhere, kept until a later
+ * step removes it). Where the real match video bucket is, per environment (video-storage.ts
  * `S3MultipartVideoStorage`; docs/runbooks/video-storage.md). The names only, never a value:
  *
  *   VideoBucketAwsAccessKeyId / VideoBucketAwsSecretAccessKey   an IAM user limited to this one

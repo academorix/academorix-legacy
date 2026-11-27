@@ -90,6 +90,8 @@ export interface SkillUploadStart {
   uploadId: string;
   partSize: number;
   parts: readonly { partNumber: number; url: string; sizeBytes: number }[];
+  /** The Doha bucket's one resumable session instead of parts; kept in memory only. */
+  resumable?: { url: string; chunkBytes: number };
   expiresAt: Iso;
 }
 

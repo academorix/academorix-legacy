@@ -1,10 +1,11 @@
+import { newPublicId } from "@academorix/db";
 import { errorCodeOf } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { support } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { operatorWithCapabilities } from "./test-world";
+import { operatorWithCapabilities, supportWorld, type SupportWorld } from "./test-world";
 
 /*
  * ACA-2006: support's Ops writes are listed under "operator" in tools/scripts/data/write-permissions.json
@@ -12,8 +13,11 @@ import { operatorWithCapabilities } from "./test-world";
  * entries rely on: every write answers `not_found` to an academy owner or admin who is not an operator,
  * and every write that names a roster capability answers `not_found` to an operator without it. The
  * operators holding the capability keep each write: the operator-console, ops-platform, ops-jobs,
- * tickets, academy-invites, founding-offer and erasure-ops tests run them as such. The gate runs before any
- * validation, so the request bodies only need the path parameters.
+ * tickets, academy-invites, founding-offer and erasure-ops tests run them as such. The gate runs before
+ * the handler's own checks, but Encore checks the request's shape before the handler runs (a missing
+ * field is `invalid_argument` for every caller), so each body carries every field its request type
+ * requires, with placeholder values. The bodies are typed, so a new required field fails the typecheck
+ * here instead of the run.
  */
 
 type Call = (a: AuthData) => Promise<unknown>;
@@ -29,51 +33,149 @@ const outcome = async (p: Promise<unknown>): Promise<string> => {
   }
 };
 
-const body = (extra: Record<string, unknown> = {}) =>
-  ({ idempotencyKey: idem(), reason: "Operator write gate test", ...extra }) as never;
-const tenant = { id: "ten_x" };
+const reason = "Operator write gate test";
+const tenantAction = () => ({ idempotencyKey: idem(), id: "ten_x", reason });
 const opts = (a: AuthData) => ({ authData: a });
 
 /** Writes that need a roster capability; an operator holding only `website` is refused. */
 const CAPABILITY_WRITES: [string, Call][] = [
-  ["addOperatorNote", (a) => support.addOperatorNote(body(tenant), opts(a))],
-  ["applyTenantCoupon", (a) => support.applyTenantCoupon(body(tenant), opts(a))],
-  ["applyTenantCredit", (a) => support.applyTenantCredit(body(tenant), opts(a))],
-  ["changeTenantPlan", (a) => support.changeTenantPlan(body(tenant), opts(a))],
-  ["enterGrant", (a) => support.enterGrant(body({ id: "x" }), opts(a))],
-  ["extendTrial", (a) => support.extendTrial(body(tenant), opts(a))],
-  ["holdDunning", (a) => support.holdDunning(body(tenant), opts(a))],
-  ["inviteOperator", (a) => support.inviteOperator(body(), opts(a))],
-  ["issueAcademyInvite", (a) => support.issueAcademyInvite(body(), opts(a))],
-  ["markAcademyLive", (a) => support.markAcademyLive(body(tenant), opts(a))],
+  [
+    "addOperatorNote",
+    (a) => support.addOperatorNote({ idempotencyKey: idem(), id: "ten_x", body: "x" }, opts(a)),
+  ],
+  [
+    "applyTenantCoupon",
+    (a) => support.applyTenantCoupon({ ...tenantAction(), percentOff: 10, months: 1 }, opts(a)),
+  ],
+  [
+    "applyTenantCredit",
+    (a) => support.applyTenantCredit({ ...tenantAction(), amountMinor: 100 }, opts(a)),
+  ],
+  ["changeTenantPlan", (a) => support.changeTenantPlan({ ...tenantAction(), plan: "x" }, opts(a))],
+  ["enterGrant", (a) => support.enterGrant({ idempotencyKey: idem(), id: "x" }, opts(a))],
+  ["extendTrial", (a) => support.extendTrial({ ...tenantAction(), days: 1 }, opts(a))],
+  ["holdDunning", (a) => support.holdDunning({ ...tenantAction(), until: null }, opts(a))],
+  [
+    "inviteOperator",
+    (a) =>
+      support.inviteOperator(
+        {
+          idempotencyKey: idem(),
+          email: "x@example.test",
+          name: "x",
+          capabilities: ["support"],
+          reason,
+        },
+        opts(a),
+      ),
+  ],
+  ["issueAcademyInvite", (a) => support.issueAcademyInvite({ email: "x@example.test" }, opts(a))],
+  ["markAcademyLive", (a) => support.markAcademyLive(tenantAction(), opts(a))],
   [
     "operatorDecideRequirement",
-    (a) => support.operatorDecideRequirement(body({ itemId: "x" }), opts(a)),
+    (a) =>
+      support.operatorDecideRequirement(
+        { idempotencyKey: idem(), itemId: "x", decision: "approve" },
+        opts(a),
+      ),
   ],
-  ["operatorReply", (a) => support.operatorReply(body({ id: "stk_x" }), opts(a))],
-  ["operatorResolveTicket", (a) => support.operatorResolveTicket(body({ id: "stk_x" }), opts(a))],
-  ["operatorRetryDeadLetter", (a) => support.operatorRetryDeadLetter(body({ id: "x" }), opts(a))],
-  ["operatorTicketAiTriage", (a) => support.operatorTicketAiTriage(body({ id: "stk_x" }), opts(a))],
-  ["reinstateTenant", (a) => support.reinstateTenant(body(tenant), opts(a))],
+  [
+    "operatorReply",
+    (a) => support.operatorReply({ idempotencyKey: idem(), id: "stk_x", body: "x" }, opts(a)),
+  ],
+  [
+    "operatorResolveTicket",
+    (a) => support.operatorResolveTicket({ idempotencyKey: idem(), id: "stk_x" }, opts(a)),
+  ],
+  [
+    "operatorRetryDeadLetter",
+    (a) => support.operatorRetryDeadLetter({ idempotencyKey: idem(), id: "x", reason }, opts(a)),
+  ],
+  ["operatorTicketAiTriage", (a) => support.operatorTicketAiTriage({ id: "stk_x" }, opts(a))],
+  ["reinstateTenant", (a) => support.reinstateTenant(tenantAction(), opts(a))],
   [
     "releaseFoundingOfferPlace",
-    (a) => support.releaseFoundingOfferPlace(body({ id: "x" }), opts(a)),
+    (a) => support.releaseFoundingOfferPlace({ id: "x", reason }, opts(a)),
   ],
-  ["removeOperatorRoster", (a) => support.removeOperatorRoster(body({ userId: "x" }), opts(a))],
-  ["requestSupportAccess", (a) => support.requestSupportAccess(body(tenant), opts(a))],
-  ["resendOwnerEmail", (a) => support.resendOwnerEmail(body({ ...tenant, userId: "x" }), opts(a))],
-  ["resetOperatorFactor", (a) => support.resetOperatorFactor(body({ userId: "x" }), opts(a))],
-  ["resolveCountryReview", (a) => support.resolveCountryReview(body(tenant), opts(a))],
-  ["revokeAcademyInvite", (a) => support.revokeAcademyInvite(body({ id: "x" }), opts(a))],
-  ["setAnnouncement", (a) => support.setAnnouncement(body(), opts(a))],
-  ["setGlobalFlag", (a) => support.setGlobalFlag(body({ key: "x" }), opts(a))],
-  ["setOperatorRelease", (a) => support.setOperatorRelease(body({ platform: "ios" }), opts(a))],
-  ["setOperatorRoster", (a) => support.setOperatorRoster(body({ userId: "x" }), opts(a))],
-  ["setTenantFlag", (a) => support.setTenantFlag(body({ ...tenant, key: "x" }), opts(a))],
-  ["setTenantFoundingOffer", (a) => support.setTenantFoundingOffer(body(tenant), opts(a))],
-  ["setUserFlag", (a) => support.setUserFlag(body({ userId: "x", key: "x" }), opts(a))],
-  ["startOperatorErasure", (a) => support.startOperatorErasure(body(tenant), opts(a))],
-  ["suspendTenant", (a) => support.suspendTenant(body(tenant), opts(a))],
+  [
+    "removeOperatorRoster",
+    (a) => support.removeOperatorRoster({ idempotencyKey: idem(), userId: "x", reason }, opts(a)),
+  ],
+  ["requestSupportAccess", (a) => support.requestSupportAccess(tenantAction(), opts(a))],
+  [
+    "resendOwnerEmail",
+    (a) => support.resendOwnerEmail({ ...tenantAction(), userId: "x" }, opts(a)),
+  ],
+  [
+    "resetOperatorFactor",
+    (a) => support.resetOperatorFactor({ idempotencyKey: idem(), userId: "x", reason }, opts(a)),
+  ],
+  [
+    "resolveCountryReview",
+    (a) => support.resolveCountryReview({ ...tenantAction(), action: "clear" }, opts(a)),
+  ],
+  ["revokeAcademyInvite", (a) => support.revokeAcademyInvite({ id: "x" }, opts(a))],
+  [
+    "setAnnouncement",
+    (a) =>
+      support.setAnnouncement(
+        { idempotencyKey: idem(), state: "operational", message: null, until: null, reason },
+        opts(a),
+      ),
+  ],
+  [
+    "setGlobalFlag",
+    (a) =>
+      support.setGlobalFlag({ idempotencyKey: idem(), key: "x", value: null, reason }, opts(a)),
+  ],
+  [
+    "setOperatorRelease",
+    (a) =>
+      support.setOperatorRelease(
+        {
+          idempotencyKey: idem(),
+          platform: "ios",
+          minimumVersion: "1.0.0",
+          forceUpdateBelow: "1.0.0",
+          updateUrl: null,
+          reason,
+        },
+        opts(a),
+      ),
+  ],
+  [
+    "setOperatorRoster",
+    (a) =>
+      support.setOperatorRoster(
+        { idempotencyKey: idem(), userId: "x", capabilities: ["support"], reason },
+        opts(a),
+      ),
+  ],
+  [
+    "setTenantFlag",
+    (a) =>
+      support.setTenantFlag(
+        { idempotencyKey: idem(), id: "ten_x", key: "x", value: null, reason },
+        opts(a),
+      ),
+  ],
+  [
+    "setTenantFoundingOffer",
+    (a) => support.setTenantFoundingOffer({ ...tenantAction(), offer: null }, opts(a)),
+  ],
+  [
+    "setUserFlag",
+    (a) =>
+      support.setUserFlag(
+        { idempotencyKey: idem(), userId: "x", key: "x", value: null, reason },
+        opts(a),
+      ),
+  ],
+  [
+    "startOperatorErasure",
+    (a) => support.startOperatorErasure({ ...tenantAction(), academyName: "x" }, opts(a)),
+  ],
+  ["suspendTenant", (a) => support.suspendTenant(tenantAction(), opts(a))],
 ];
 
 /**
@@ -81,13 +183,17 @@ const CAPABILITY_WRITES: [string, Call][] = [
  * runs the assistant as an operator. Only the non-operator refusal is pinned here.
  */
 const ANY_OPERATOR_WRITES: [string, Call][] = [
-  ["operatorAssistant", (a) => support.operatorAssistant(body({ question: "x" }), opts(a))],
-  ["clearTestOutbox", (a) => support.clearTestOutbox(body(), opts(a))],
+  ["operatorAssistant", (a) => support.operatorAssistant({ question: "x" }, opts(a))],
+  ["clearTestOutbox", (a) => support.clearTestOutbox({ idempotencyKey: idem() }, opts(a))],
 ];
 
 let websiteOnly: AuthData;
+let W: SupportWorld;
 beforeAll(async () => {
-  websiteOnly = await operatorWithCapabilities(["website"], { name: "Wendy Website" });
+  [websiteOnly, W] = await Promise.all([
+    operatorWithCapabilities(["website"], { name: "Wendy Website" }),
+    supportWorld("sow"),
+  ]);
 });
 
 describe("support operator writes (ACA-2006)", () => {
@@ -108,10 +214,30 @@ describe("support operator writes (ACA-2006)", () => {
 
 describe("support own writes (ACA-2006)", () => {
   it("a member cannot end someone else's support session", async () => {
-    const root = testSlug("sow");
-    const a = authAs({ tenantID: root, grants: [grant("owner", root)], name: "Ola Owner" });
-    expect(await outcome(support.exitSession({ id: "x" } as never, opts(a)))).toBe(
-      "not_found/support_session_not_found",
+    // A real, open session: the academy's owner grants access and an operator enters it.
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 1, reason: "Plans page shows an error" },
+      { authData: W.owner },
     );
+    // A second factor proved just now, so the step-up holds however long the tests above ran.
+    const operator = { ...W.operator, secondFactorAt: new Date().toISOString() };
+    const s = await support.enterGrant({ id: g.id, idempotencyKey: idem() }, opts(operator));
+    const SESSION_NOT_FOUND = "not_found/support_session_not_found";
+    // The academy's own owner, and another operator, get the answer an id that names no session gets.
+    expect(await outcome(support.exitSession({ id: s.sessionId }, opts(W.owner)))).toBe(
+      SESSION_NOT_FOUND,
+    );
+    expect(await outcome(support.exitSession({ id: s.sessionId }, opts(websiteOnly)))).toBe(
+      SESSION_NOT_FOUND,
+    );
+    expect(
+      await outcome(
+        support.exitSession({ id: newPublicId("impersonationSession") }, opts(W.owner)),
+      ),
+    ).toBe(SESSION_NOT_FOUND);
+    // The operator who opened it still ends it.
+    expect(await support.exitSession({ id: s.sessionId }, opts(operator))).toEqual({
+      ended: true,
+    });
   });
 });

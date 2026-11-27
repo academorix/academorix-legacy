@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
-import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
+import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -121,6 +121,11 @@ export function AcademyDashboard() {
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
   const defaults = useMemo(() => overviewLayoutFor(role), [role]);
+  // The scope line: a branch by its own name; the whole academy as "All <the tenant's plural word
+  // for the level>" in the reader's language (useAllOfLevel), never the server's English (ACA-2254).
+  const allOf = useAllOfLevel();
+  const scopeLine = (x: AnalyticsOverview) =>
+    x.branchScopeId ? x.scopeLabel : allOf("branch", t("console.finance.overview.allBranches"));
 
   // This dashboard's widget registry. A widget the role may not see says so (`permission`).
   const widgets = useMemo<DashboardWidget[]>(
@@ -199,7 +204,7 @@ export function AcademyDashboard() {
             </>
           }
           description={
-            o ? `${formatWeekday(new Date())} · ${o.scopeLabel}` : formatWeekday(new Date())
+            o ? `${formatWeekday(new Date())} · ${scopeLine(o)}` : formatWeekday(new Date())
           }
           title={t("console.analytics.overview.title")}
         />
